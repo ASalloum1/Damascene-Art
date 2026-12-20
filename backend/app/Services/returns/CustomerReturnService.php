@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerReturnService
 {
+    use LocksReturnStore;
+
     private const SHIPPING_REFUND_REASONS = ['store_error', 'arrival_damage'];
 
     public function __construct(private readonly OrderRefundPriceAllocator $priceAllocator) {}
@@ -190,6 +192,7 @@ class CustomerReturnService
                     'product_snapshot' => $snapshot,
                     'gross_unit_amount' => $this->formatCents($this->toCents($snapshot['price'])),
                     'refundable_amount' => $refundablePrices[$ordinal - 1],
+                    'refund_amount' => $this->pieceRefund($item, $refundablePrices[$ordinal - 1]),
                     'decision' => $item['decision'],
                     'reason' => $item['reason'],
                     'note' => $item['note'] ?? null,
@@ -231,6 +234,7 @@ class CustomerReturnService
                 'refundable_amount' => $snapshot['refundable_unit_prices'][$ordinal - 1],
             ]);
             $item->fill([
+                'refund_amount' => $this->pieceRefund($input, $item->refundable_amount),
                 'decision' => $input['decision'], 'reason' => $input['reason'], 'note' => $input['note'] ?? null,
                 'customer_return_request_item_id' => $requestItemId,
                 'fulfills_visit_item_id' => in_array($input['decision'], ['accepted_sellable', 'accepted_damaged'], true) ? ($input['fulfills_visit_item_id'] ?? null) : null,
@@ -241,6 +245,20 @@ class CustomerReturnService
                 $item->delete();
             }
         }
+    }
+
+    private function pieceRefund(array $item, string $share): ?string
+    {
+        if (! isset($item['refund_amount'])) {
+            return null;
+        }
+        $amount = $this->toCents($item['refund_amount']);
+        if (! in_array($item['decision'], ['accepted_sellable', 'accepted_damaged'], true)
+            || $amount < 0 || $amount > $this->toCents($share)) {
+            abort(response()->json(['code' => 'pos_share', 'message' => 'The refund must be within the piece’s share.'], 422));
+        }
+
+        return $this->formatCents($amount);
     }
 
     private function validateDraftUnit(ProductCart $line, int $ordinal, array $input): void
@@ -320,9 +338,7 @@ class CustomerReturnService
         }
 
         return DB::transaction(function () use ($store, $user, $visitId, $candidate, $data): array {
-            if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
-                throw new HttpException(404, 'The receiving branch was not found.');
-            }
+            $this->lockStore($store);
 
             $order = Cart::query()->with(['productCarts', 'shipping'])->whereKey($candidate->cart_id)->lockForUpdate()->first();
             if (! $order) {
@@ -436,13 +452,11 @@ class CustomerReturnService
             $shippingDueCents = $this->toCents($refund['due']);
             $merchandiseDueCents = $acceptedItems->sum(fn (CustomerReturnVisitItem $item): int => $this->toCents($item->refundable_amount));
             $dueCents = $merchandiseDueCents + $shippingDueCents;
-            $actualPaidCents = array_key_exists('actual_paid', $data) && $data['actual_paid'] !== null
-                ? $this->toCents($data['actual_paid'])
-                : $dueCents;
+            $actualPaidCents = $this->pieceRefundTotal($acceptedItems) + $shippingDueCents;
 
-            if ($actualPaidCents > $dueCents) {
+            if (isset($data['actual_paid']) && $this->toCents($data['actual_paid']) !== $actualPaidCents) {
                 throw ValidationException::withMessages([
-                    'actual_paid' => 'The payout cannot exceed the confirmed return invoice.',
+                    'actual_paid' => 'The payout must match the saved piece refunds plus shipping due.',
                 ]);
             }
 
@@ -751,6 +765,12 @@ class CustomerReturnService
         ];
     }
 
+    /** @param  Collection<int, CustomerReturnVisitItem>  $accepted */
+    private function pieceRefundTotal(Collection $accepted): int
+    {
+        return $accepted->sum(fn (CustomerReturnVisitItem $item): int => $this->toCents($item->refund_amount ?? $item->refundable_amount));
+    }
+
     private function toCents(mixed $amount): int
     {
         if (! is_string($amount) && ! is_int($amount) && ! is_float($amount)) {
@@ -855,6 +875,7 @@ class CustomerReturnService
                 ],
                 'gross_unit_amount' => (float) $item->gross_unit_amount,
                 'refundable_amount' => (float) $item->refundable_amount,
+                'refund_amount' => $item->refund_amount === null ? null : (float) $item->refund_amount,
                 'decision' => $item->decision,
                 'reason' => $item->reason,
                 'note' => $item->note,

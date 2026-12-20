@@ -41,6 +41,8 @@ export default function Modal({
   variant,
   initialFocus,
   describedBy,
+  backdropClassName,
+  backdropTheme,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -132,7 +134,8 @@ export default function Modal({
 
   const content = (
     <div
-      className={styles.backdrop}
+      data-theme={backdropTheme}
+      className={[styles.backdrop, backdropClassName].filter(Boolean).join(' ')}
       hidden={suspended}
       onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}

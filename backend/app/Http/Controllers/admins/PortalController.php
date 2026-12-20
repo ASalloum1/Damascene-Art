@@ -18,6 +18,7 @@ use App\Services\shared\ProductNameTranslator;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
@@ -121,8 +122,9 @@ class PortalController extends Controller
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
                 'role' => ['required', 'string', 'in:admin,store-manager,online-manager,customers'],
-                'status' => ['required', 'string', 'max:255'],
-                'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+                'status' => ['required', 'string', 'in:active,disabled'],
+                // A branch only: never the Online store or the central warehouse (ADR 0006).
+                'store_id' => ['nullable', 'integer', Rule::exists('stores', 'id')->where('kind', 'physical')],
             ]);
 
             return [
@@ -148,8 +150,8 @@ class PortalController extends Controller
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
                 'role' => ['sometimes', 'string', 'in:admin,store-manager,online-manager,customers'],
-                'status' => ['sometimes', 'string', 'max:255'],
-                'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
+                'status' => ['sometimes', 'string', 'in:active,disabled'],
+                'store_id' => ['sometimes', 'nullable', 'integer', Rule::exists('stores', 'id')->where('kind', 'physical')],
             ]);
 
             return [
@@ -162,7 +164,7 @@ class PortalController extends Controller
     {
         return $this->respond(function () use ($request, $user): array {
             $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
+                'status' => ['required', 'string', 'in:active,disabled'],
             ]);
 
             return [
@@ -201,7 +203,7 @@ class PortalController extends Controller
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
-                'status' => ['required', 'string', 'max:255'],
+                'status' => ['required', 'string', 'in:active,disabled'],
             ]);
 
             return [
@@ -227,7 +229,7 @@ class PortalController extends Controller
                 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
-                'status' => ['sometimes', 'string', 'max:255'],
+                'status' => ['sometimes', 'string', 'in:active,disabled'],
             ]);
 
             return [
@@ -240,7 +242,7 @@ class PortalController extends Controller
     {
         return $this->respond(function () use ($request, $store): array {
             $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
+                'status' => ['required', 'string', 'in:active,disabled'],
             ]);
 
             return [

@@ -5,6 +5,8 @@ import { siteTimestampParts } from './reports/siteTimestamp.js';
 import './DailyStockLogView.css';
 
 const TYPE_LABELS = {
+  pos_return_restock: { ar: 'إرجاع بيع الفرع', en: 'In-store sale return' },
+  pos_return_refund: { ar: 'ردّ بيع الفرع', en: 'In-store sale refund' },
   pos_sale: { ar: 'بيع حضوري', en: 'POS Sale' },
   transfer_out: { ar: 'صرف تحويل', en: 'Transfer Out' },
   transfer_in: { ar: 'استلام تحويل', en: 'Transfer In' },
@@ -200,8 +202,8 @@ export default function DailyStockLogView({
                     <td><bdi dir="ltr">{formatTimeWestern(row.occurred_at, english, data.timezone)}</bdi></td>
                     <td><bdi>{row.product_name || '-'}</bdi></td>
                     <td>{label}</td>
-                    <td className="daily-log-page__qtyIn"><bdi dir="ltr">{Math.max(0, delta)}</bdi></td>
-                    <td className="daily-log-page__qtyOut"><bdi dir="ltr">{Math.max(0, -delta)}</bdi></td>
+                    <td className="daily-log-page__qtyIn"><bdi dir="ltr">{row.quantity_delta === null ? '—' : Math.max(0, delta)}</bdi></td>
+                    <td className="daily-log-page__qtyOut"><bdi dir="ltr">{row.quantity_delta === null ? '—' : Math.max(0, -delta)}</bdi></td>
                     {showStoreFilter ? <td><bdi>{row.store_name || '-'}</bdi></td> : null}
                     <td><bdi dir="ltr">{row.reference || '-'}</bdi></td>
                   </tr>

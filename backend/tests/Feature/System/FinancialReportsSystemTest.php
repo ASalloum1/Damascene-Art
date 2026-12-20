@@ -28,6 +28,21 @@ class FinancialReportsSystemTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_online_only_reports_exclude_branch_sale_refunds(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $online = Store::where('system_key', 'online-store')->firstOrFail();
+        $actor = $this->createOnlineManager($online);
+        $this->recordMovement($store, $manager, 'pos_return_refund', 'in_store_sale_return', 10, '-12.50', now()->toDateTimeString());
+        $admin = $this->createAdmin();
+        $this->signInPortal($admin)->getJson('/api/admin/reports/financial')->assertOk()
+            ->assertJsonPath('data.sales_by_channel.in_store.refunds_amount', '12.50');
+        $this->getJson('/api/admin/reports/financial?store_id='.$online->id)->assertOk()
+            ->assertJsonCount(0, 'data.returns')->assertJsonPath('data.sales_by_channel.in_store.refunds_amount', '0.00');
+        $this->signInPortal($actor)->getJson('/api/online-manager/reports/financial')->assertOk()
+            ->assertJsonCount(0, 'data.returns')->assertJsonPath('data.sales_by_channel.in_store.refunds_amount', '0.00');
+    }
+
     public function test_business_day_defaults_include_early_sales_and_settlements_in_damascus(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 22:30:00 UTC'));

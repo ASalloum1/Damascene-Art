@@ -40,9 +40,6 @@
 .od .receipt63 .order-title bdi {
   overflow-wrap: anywhere;
 }
-.od .receipt63 .piece-note {
-  margin-block-start: 16px;
-}
 .od .receipt63 .piece .status {
   color: var(--success);
 }
@@ -393,10 +390,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.od[data-layout='D'] .receipt63 .piece-note {
-  margin-block-start: var(--space-3);
-  font-size: var(--od-fs-meta);
-}
 
 /* «تأكيد القرار» stays reachable under the pieces while the list scrolls. */
 .od[data-layout='D'] .receipt63 .decision-bar {
@@ -512,16 +505,23 @@
 /* ── Refund popup: the in-store sale invoice layout (PosSalesPage.module.css) ── */
 .refund-popup {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   color: var(--color-text-primary);
   font-size: var(--od-fs-body);
 }
-.refund-popup [class*='_sectionHeading_'] {
-  margin: 0;
+.refund-popup .refund-popup-heading {
+  margin: 0 0 var(--space-2);
   align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
-.refund-popup [class*='_sectionHeading_'] p {
-  font-size: var(--od-fs-meta);
+.refund-popup .refund-popup-heading p {
+  margin: 0;
+  font-size: var(--od-fs-body);
 }
 .refund-popup-title {
   margin: 0;
@@ -541,34 +541,26 @@
 .refund-popup-status[data-state='paid'] {
   background: color-mix(in srgb, var(--color-green) 14%, transparent);
 }
-.refund-popup [class*='_cartLines_'] {
-  margin: 0;
-  border-block: 1px solid var(--color-cream-dark);
+.refund-popup-pieces ul {
+  border-block-start: 1px solid var(--color-cream-deep);
 }
-.refund-popup [class*='_cartLine_'] {
-  padding-block: var(--space-3);
+.refund-popup-pieces li:last-child {
+  padding-block-end: 0;
+}
+.refund-popup-piece .refund-popup-amount {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  text-align: end;
+}
+.refund-popup .refund-popup-piece p {
+  grid-column: 1;
+  margin-block-end: 0;
 }
 .refund-popup-others {
-  margin: 0;
+  margin: var(--space-3) 0 0;
   color: var(--color-text-secondary);
   font-size: var(--od-fs-meta);
-}
-.refund-popup-fields {
-  display: grid;
-  gap: var(--space-2);
-}
-.refund-popup [class*='_moneyField_'] > span:first-child {
-  color: var(--color-text-primary);
-  font-size: var(--od-fs-body);
-  font-weight: 600;
-}
-.refund-popup [class*='_moneyInputWrap_'] {
-  min-height: var(--od-input-h);
-  border-color: var(--color-stone-mid);
-}
-.refund-popup [class*='_moneyInputWrap_'] input {
-  font-size: var(--od-fs-sub);
-  font-weight: 700;
 }
 .refund-popup-error {
   margin: 0;
@@ -578,7 +570,16 @@
 }
 .refund-popup-cause {
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px var(--space-4);
+  align-items: start;
+}
+@container (min-width: 420px) {
+  .refund-popup-cause {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+  }
 }
 .refund-popup-cause label {
   font-size: var(--od-fs-body);
@@ -587,14 +588,17 @@
 .refund-popup-cause label + textarea {
   margin-block-end: 0;
 }
-.refund-popup-cause select + label {
-  margin-block-start: var(--space-2);
+@container (width < 420px) {
+  .refund-popup-cause select + label {
+    margin-block-start: var(--space-2);
+  }
 }
 .refund-popup-cause :is(select, textarea) {
   inline-size: 100%;
+  min-inline-size: 0;
   min-height: var(--od-input-h);
   padding: 10px 12px;
-  border: 1px solid var(--color-stone-mid);
+  border: 1px solid var(--field-line);
   border-radius: 10px;
   background: var(--color-white);
   color: var(--color-text-primary);
@@ -611,14 +615,36 @@
   outline: 2px solid var(--color-gold-dark);
   outline-offset: 2px;
 }
-.refund-popup [class*='_summaryRows_'] {
+.refund-popup .refund-popup-summary {
+  border-color: var(--color-cream-deep);
   padding-block-end: 0;
 }
-.refund-popup [class*='_summaryRows_'] strong {
+.refund-popup-summary > div {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+.refund-popup .refund-popup-summary strong {
+  margin-inline-start: auto;
   font-size: var(--od-fs-sub);
 }
-.refund-popup [class*='_summaryTotal_'] strong {
+.refund-popup-summary .refund-popup-total {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-cream-deep);
+  font-size: var(--od-fs-section);
+}
+.refund-popup .refund-popup-total strong {
   font-size: var(--od-fs-stat);
+}
+@container (width < 320px) {
+  .refund-popup .refund-popup-piece {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .refund-popup-piece .refund-popup-amount {
+    grid-column: 1;
+    grid-row: 3;
+    text-align: start;
+    white-space: normal;
+  }
 }
 .refund-popup-actions {
   display: flex;

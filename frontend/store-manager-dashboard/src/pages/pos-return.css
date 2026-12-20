@@ -1,0 +1,150 @@
+.od .receipt63 .lookup button.pos-recent-trigger {
+  min-height: var(--od-btn-h);
+  font-size: var(--od-fs-body);
+  padding: 0 14px;
+  border-radius: 10px;
+  align-self: center;
+}
+.od .receipt63 dialog.pos-sales-dialog {
+  width: min(680px, calc(100vw - 24px));
+}
+.od .pos-dialog-body {
+  padding-block-start: var(--space-4);
+}
+.od .pos-dialog-body .pos-recent {
+  container-type: inline-size;
+  max-block-size: 22rem;
+  overflow: auto;
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+.od .pos-recent ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.od .pos-recent li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 48px;
+}
+.od .pos-recent .pos-sale-columns,
+.od .pos-recent button.pos-sale-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) 16px;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: 12px 8px;
+  text-align: start;
+}
+.od .pos-recent .pos-sale-columns {
+  color: var(--muted);
+  font-size: var(--od-fs-meta);
+  font-weight: 700;
+}
+.od .pos-recent button.pos-sale-row {
+  width: 100%;
+  min-height: 46px;
+  padding-block: 13px;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--od-fs-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.od .pos-recent .pos-sale-columns > :nth-child(2),
+.od .pos-recent .pos-sale-row time {
+  text-align: center;
+}
+.od .pos-recent .pos-sale-paid {
+  text-align: end;
+  font-weight: 700;
+}
+.od .pos-recent .pos-sale-row svg:dir(rtl) {
+  transform: rotate(180deg);
+}
+.od .pos-recent button.pos-sale-row:hover:not(:disabled),
+.od .pos-recent button.pos-sale-row:focus-visible {
+  background: var(--tint);
+}
+.od .pos-recent button.pos-sale-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@container (max-width: 420px) {
+  .od .pos-recent .pos-sale-columns {
+    display: none;
+  }
+  .od .pos-recent button.pos-sale-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr) 16px;
+  }
+  .od .pos-recent .pos-sale-row time {
+    grid-area: 2 / 1;
+    text-align: start;
+    color: var(--muted);
+  }
+  .od .pos-recent .pos-sale-paid {
+    grid-area: 1 / 2 / 3;
+  }
+  .od .pos-recent .pos-sale-row svg {
+    grid-area: 1 / 3 / 3;
+  }
+}
+.od[data-layout='D'] .receipt63 .pos-search .lookup input {
+  min-height: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.od[data-layout='D'] .receipt63 .pos-search .lookup button.primary {
+  min-height: 38px;
+  padding: 0 14px;
+  align-self: center;
+}
+.od[data-layout='D'] .receipt63 .pos-search label {
+  font-size: 12px;
+}
+.od .receipt63 .form-row .pos-piece-amount {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.pos-piece-amount input {
+  box-sizing: border-box;
+  inline-size: 10rem;
+  max-inline-size: 100%;
+  block-size: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-stone-mid);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pos-piece-amount input:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+.pos-piece-amount input[aria-invalid='true'] {
+  border-color: var(--color-red);
+}
+.od .receipt63 .form-row .pos-piece-amount label {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.od .receipt63 .form-row .pos-piece-amount input {
+  width: 10rem;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}

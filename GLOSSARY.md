@@ -69,7 +69,7 @@ The reversal of a confirmed order before shipment. The online store manager hand
 
 **Customer return**
 
-The handover of purchased items by a customer who received them. Any store can receive and inspect them, regardless of which store supplied the order.
+The handover of items received from an online order. Any store can receive and inspect them, regardless of which store supplied the order.
 
 **Return inspection**
 
@@ -345,6 +345,9 @@ The total actual cash paid by branches for confirmed online returns, before bran
 
 A confirmed sale made at a physical store, where the agreed invoice total is collected there and the sold quantities leave that store's available stock.
 
+**In-store sale return**
+The selling branch’s inspection of individual pieces from an **In-store sale** through the end of the third **Business day** after the sale day, recording the decision and cash refunded for each piece. The Arabic interface calls it إرجاع بيع الفرع.
+
 ## Store accounting
 
 **Vendor**
@@ -380,6 +383,10 @@ An employee phone authorized to scan product labels and enter or remove a coupon
 A **Paired phone** that has recently reported its presence. The POS badge counts connected phones even while the laptop is temporarily unable to accept scans.
 
 ## Staff roles
+
+**Store manager**
+
+The staff role eligible to manage one physical branch at a time (مدير متجر). A store manager can have no branch, and a disabled account can remain a branch's assigned manager.
 
 **Stores Manager**
 

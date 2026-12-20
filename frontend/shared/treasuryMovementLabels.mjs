@@ -23,6 +23,7 @@ const TYPE_ALIASES = Object.freeze({
 
 /** Site cash movements that are not management operations (same wording as the workbench API). */
 const SITE_MOVEMENT_LABELS = Object.freeze({
+  pos_return_refund: { ar: 'ردّ بيع الفرع', en: 'In-store sale refund' },
   pos_sale: { ar: 'فاتورة بيع حضوري مؤكدة', en: 'Confirmed in-store POS invoice' },
   store_expense: { ar: 'مصروف تشغيلي للمتجر', en: 'Store operating expense' },
   vendor_invoice_payment: { ar: 'دفعة فاتورة مورّد', en: 'Vendor invoice payment' },
@@ -33,6 +34,7 @@ const SITE_MOVEMENT_LABELS = Object.freeze({
 });
 
 const SOURCE_LABELS = Object.freeze({
+  in_store_sale_return: { ar: 'إرجاع بيع الفرع', en: 'In-store sale return' },
   in_store_sale: { ar: 'بيع حضوري', en: 'In-store sale' },
   store_expense: { ar: 'مصروف المتجر', en: 'Store expense' },
   vendor_invoice_payment: { ar: 'فاتورة مورّد', en: 'Vendor invoice' },

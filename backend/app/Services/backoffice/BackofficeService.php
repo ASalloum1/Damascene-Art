@@ -172,9 +172,7 @@ class BackofficeService
             $this->ensureActorRelation($user, $type, $status);
 
             if ($type === 'store-manager' && ! empty($data['store_id'])) {
-                Store::query()->whereKey($data['store_id'])->update([
-                    'store_manager_id' => $user->storeManager->id,
-                ]);
+                $this->assignManagerStore($user->storeManager, (int) $data['store_id']);
             }
 
             if ($type === 'online-manager') {
@@ -238,6 +236,8 @@ class BackofficeService
             }
 
             $this->ensureActorRelation($user, $type, $status);
+            // A customer or stores manager made a store manager has just got its manager record.
+            $user->load('storeManager');
 
             if ($type === 'store-manager' && array_key_exists('store_id', $data) && $user->storeManager) {
                 $this->assignManagerStore($user->storeManager, $data['store_id'] === null ? null : (int) $data['store_id']);
@@ -245,6 +245,12 @@ class BackofficeService
 
             if ($previousType === 'online-manager' && $type !== 'online-manager') {
                 $this->releaseOnlineStoreManager($user);
+            }
+
+            // A store manager who becomes a stores manager or a customer no longer runs a branch. One who becomes
+            // the online manager keeps it, so assignOnlineStoreManager refuses until the branch is cleared (ADR 0006).
+            if ($previousType === 'store-manager' && in_array($type, ['admin', 'customers'], true) && $user->storeManager) {
+                $this->assignManagerStore($user->storeManager, null);
             }
 
             if ($type === 'online-manager') {
@@ -313,22 +319,22 @@ class BackofficeService
      */
     public function createStore(array $data): array
     {
-        $manager = StoreManager::query()->find($data['manager_id'] ?? null);
+        $store = DB::transaction(function () use ($data): Store {
+            $manager = $this->findBranchManager($data['manager_id'] ?? null);
+            $store = Store::query()->create([
+                'store_manager_id' => $manager->id,
+                'kind' => 'physical',
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+                'email' => $data['email'] ?? null,
+                'phone' => $data['phone'] ?? null,
+                'address' => $data['address'] ?? null,
+                'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
+            ]);
+            $this->assignManagerStore($manager, $store->id);
 
-        if (! $manager) {
-            throw new HttpException(422, 'A valid store manager is required.');
-        }
-
-        $store = Store::query()->create([
-            'store_manager_id' => $manager->id,
-            'kind' => 'physical',
-            'name' => $data['name'],
-            'description' => $data['description'] ?? null,
-            'email' => $data['email'] ?? null,
-            'phone' => $data['phone'] ?? null,
-            'address' => $data['address'] ?? null,
-            'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
-        ]);
+            return $store;
+        });
 
         return $this->mapStore($store->fresh(['manager.user', 'products']));
     }
@@ -338,13 +344,22 @@ class BackofficeService
      */
     public function showStore(int $storeId): array
     {
-        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
+        return $this->mapStore($this->findBranch($storeId));
+    }
+
+    /**
+     * A physical branch by id. The Online store and the central warehouse are not
+     * branches (ADR 0006), so the single-store routes answer as for a missing store.
+     */
+    private function findBranch(int $storeId): Store
+    {
+        $store = Store::query()->where('kind', 'physical')->with(['manager.user', 'products'])->find($storeId);
 
         if (! $store) {
             throw new HttpException(404, 'Store not found.');
         }
 
-        return $this->mapStore($store);
+        return $store;
     }
 
     /**
@@ -353,21 +368,7 @@ class BackofficeService
      */
     public function updateStore(int $storeId, array $data): array
     {
-        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
-
-        if (! $store) {
-            throw new HttpException(404, 'Store not found.');
-        }
-
-        if (! empty($data['manager_id'])) {
-            $manager = StoreManager::query()->find($data['manager_id']);
-
-            if (! $manager) {
-                throw new HttpException(422, 'A valid store manager is required.');
-            }
-
-            $store->store_manager_id = $manager->id;
-        }
+        $store = $this->findBranch($storeId);
 
         // A nullable field sent empty is cleared; a field left out (the status toggle) keeps its value.
         $nullable = fn (string $field): mixed => array_key_exists($field, $data) ? $data[$field] : $store->{$field};
@@ -378,7 +379,15 @@ class BackofficeService
             'phone' => $nullable('phone'),
             'address' => $nullable('address'),
             'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
-        ])->save();
+        ]);
+
+        DB::transaction(function () use ($store, $data): void {
+            $manager = empty($data['manager_id']) ? null : $this->findBranchManager($data['manager_id']);
+            $store->save();
+            if ($manager) {
+                $this->assignManagerStore($manager, $store->id);
+            }
+        });
 
         return $this->mapStore($store->fresh(['manager.user', 'products']));
     }
@@ -389,6 +398,23 @@ class BackofficeService
     public function updateStoreStatus(int $storeId, string $status): array
     {
         return $this->updateStore($storeId, ['status' => $status]);
+    }
+
+    /**
+     * The store form's manager: a store manager's record only, never the online manager's or one left by a user
+     * whose role changed. A disabled store manager stays allowed. Call it inside the store write: it locks the
+     * manager's account, the row a role change locks too, so the role it checks is the one the write keeps.
+     */
+    private function findBranchManager(mixed $managerId): StoreManager
+    {
+        $manager = StoreManager::query()->whereKey($managerId)->first();
+        $user = $manager ? User::query()->whereKey($manager->user_id)->lockForUpdate()->first() : null;
+
+        if (! $manager || $user?->type !== 'store-manager') {
+            throw ValidationException::withMessages(['manager_id' => 'The selected manager is not a store manager.']);
+        }
+
+        return $manager;
     }
 
     /**
@@ -1306,11 +1332,11 @@ class BackofficeService
             ->exists();
 
         if ($otherAssignment) {
-            throw new HttpException(422, 'An online manager cannot also manage a physical store.');
+            throw ValidationException::withMessages(['role' => "Clear this manager's branch before making them the online manager."]);
         }
 
         if ($onlineStore->store_manager_id && $onlineStore->store_manager_id !== $manager->id) {
-            throw new HttpException(422, 'An online manager is already assigned.');
+            throw ValidationException::withMessages(['role' => 'An online manager is already assigned.']);
         }
 
         $onlineStore->forceFill([

@@ -31,6 +31,11 @@ class InStoreSale extends Model
         ];
     }
 
+    public function invoiceNumber(): string
+    {
+        return 'POS-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);

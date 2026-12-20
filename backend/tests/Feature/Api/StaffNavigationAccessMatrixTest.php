@@ -164,6 +164,42 @@ class StaffNavigationAccessMatrixTest extends TestCase
         $this->getJson('/api/staff/me')->assertOk();
     }
 
+    // #330: only the stores manager reads accounts; every other caller is refused without any account data.
+    public function test_admin_user_reads_refuse_guests_customers_and_branch_and_online_managers_without_leaking_accounts(): void
+    {
+        $admin = $this->createAdmin('admin-users@example.com');
+        [$customer] = $this->createCustomer('reader-customer@example.com');
+        [$branchManager] = $this->createStoreManagerWithStore('reader-branch@example.com', 'Reader Branch');
+        $onlineManager = $this->createOnlineManager('reader-online@example.com');
+        $routes = ['/api/admin/users', "/api/admin/users/{$admin->id}", '/api/admin/users?search=admin-users'];
+        $assertNoAccounts = function ($response): void {
+            $body = $response->getContent();
+            $this->assertStringNotContainsString('admin-users@example.com', $body);
+            $this->assertStringNotContainsString('reader-branch@example.com', $body);
+            $this->assertNull($response->json('data'));
+        };
+
+        foreach ($routes as $route) {
+            $assertNoAccounts($this->getJson($route)->assertUnauthorized());
+        }
+
+        $this->signInPortal($customer);
+        foreach ($routes as $route) {
+            $assertNoAccounts($this->getJson($route)->assertUnauthorized());
+        }
+
+        foreach ([$branchManager, $onlineManager] as $manager) {
+            $this->signInPortal($manager);
+            foreach ($routes as $route) {
+                $assertNoAccounts($this->getJson($route)->assertForbidden());
+            }
+            $this->getJson('/api/staff/me')->assertOk();
+        }
+
+        $this->signInPortal($admin);
+        $this->getJson("/api/admin/users/{$admin->id}")->assertOk()->assertJsonPath('data.user.email', 'admin-users@example.com');
+    }
+
     private function createOnlineManager(string $email): User
     {
         $user = User::query()->create([
