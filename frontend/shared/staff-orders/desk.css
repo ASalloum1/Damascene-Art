@@ -220,10 +220,15 @@
   color: var(--danger);
   font-size: var(--od-fs-meta);
 }
+/* Every desk popup (owner review, 2026-12-20): the content on a soft white, under a full-width
+   navy title bar (staffDialogHeader.css), and the buttons, where a popup has them, in a footer
+   band on the page's cream (refusals.css). Dark mode takes the desk's dark paper and page wash. */
 .od-dialog {
   --dialog-inline-inset: var(--space-5);
+  --dialog-body: color-mix(in srgb, var(--paper) 75%, var(--color-cream));
+  --dialog-footer: var(--color-cream);
   color: var(--ink);
-  background: var(--wash);
+  background: var(--dialog-body);
   border: 1px solid var(--line);
   border-radius: 16px;
   width: min(680px, 94vw);
@@ -233,7 +238,16 @@
   padding: 0 var(--dialog-inline-inset) var(--space-5);
   box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
-  scrollbar-color: var(--accent) var(--wash);
+  scrollbar-color: var(--accent) var(--dialog-body);
+}
+.od[data-dark='true'] .od-dialog {
+  --dialog-body: var(--paper);
+  --dialog-footer: var(--wash);
+}
+/* In dark the title bar no longer matches the body, so it bleeds to the popup's edges with the gold
+   top trim, as the light title bar does. data-dark already resolves the system theme. */
+.od[data-dark='true'] .od-dialog > [data-staff-dialog-header] {
+  --staff-dialog-trim: '';
 }
 .od-dialog.od-dialog-photo {
   width: min(760px, 94vw);
