@@ -97,13 +97,20 @@ const SERVER_FIELD = {
 
 // #335: the backend refuses a role change on `role` when the Online store already has a manager (Q2) or when
 // a store manager still runs a branch (review S4). Returns the page's own text, or null for another refusal.
-function roleRefusal(error, en, users, editingUser) {
+async function roleRefusal(error, en, editingUser) {
   if (error?.status !== 422) return null;
   const text = String(error.body?.errors?.role ?? '');
   if (/already assigned/i.test(text)) {
-    const name = users.find(user => user.roleKey === 'online-manager' && user.id !== editingUser?.id)?.fullName;
     const message = en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل';
-    return name ? <>{message}: <bdi>{name}</bdi></> : message;
+    try {
+      // Another admin may have replaced the manager since this form opened.
+      const { users } = await fetchUsers({ role: 'online-manager' });
+      const name = users.find(user => user.store && user.id !== editingUser?.id)?.full_name;
+      return name ? <>{message}: <bdi>{name}</bdi></> : message;
+    } catch (lookupError) {
+      console.error('UserManagementPage.roleRefusal: online manager lookup failed', lookupError?.status);
+      return message;
+    }
   }
   if (/branch before/i.test(text)) return en ? "Remove the manager's branch first, then change the role" : 'أزِل ربط المدير بالفرع أولاً ثم غيّر دوره';
   return null;
@@ -360,7 +367,7 @@ export default function UserManagementPage() {
         error,
       );
       // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
-      const roleError = roleRefusal(error, en, users, editingUser);
+      const roleError = await roleRefusal(error, en, editingUser);
       if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en, roleError)));
       showToast({
         message: roleError ?? apiErrorMessage(error, { lang }),

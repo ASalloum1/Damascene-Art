@@ -2294,6 +2294,37 @@ test('a pointer resting on the page header edge leaves the header still', { sess
   expect(tops).toEqual([tops[0]]);
 });
 
+for (const lookup of ['replaced', 'unavailable']) {
+  test(`the online manager refusal uses the current assignment when the manager is ${lookup}`, { session: 'admin' }, async ({ app, browser, screen }) => {
+    await app.open('/users');
+    await screen.getByRole('main').getByRole('button', 'إضافة مستخدم جديد').tap();
+    const dialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
+    await dialog.getByLabel('الاسم الأول').fill('Samar');
+    await dialog.getByLabel('اسم العائلة').fill('Online');
+    await dialog.getByLabel('البريد الإلكتروني').fill(`e2e-refusal-${Date.now()}@example.com`);
+    await dialog.getByLabel('كلمة المرور').fill('password123');
+    await dialog.getByLabel('تأكيد كلمة المرور').fill('password123');
+    await dialog.getByLabel('الدور').selectOption('مدير المتجر الإلكتروني');
+
+    // The form loaded Online Manager. Only the lookup after the real 422 sees the new assignment.
+    await browser.route('**/api/admin/users?role=online-manager', async (route) => {
+      if (lookup === 'unavailable') return route.fulfill({ status: 503, json: {} });
+      const users = [
+        { id: 501, role: 'online-manager', full_name: 'Unassigned Manager', store: null },
+        { id: 502, role: 'online-manager', full_name: 'Lina Saad', store: { id: 1, name: 'المتجر الإلكتروني' } },
+      ];
+      await route.fulfill({ status: 200, json: { data: { users } } });
+    });
+    const refused = browser.waitForResponse(/\/api\/admin\/users$/);
+    await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+    expect((await refused).status).toBe(422);
+    const message = 'يوجد مدير للمتجر الإلكتروني بالفعل';
+    const expected = lookup === 'replaced' ? `${message}: Lina Saad` : message;
+    await expect(dialog.getByRole('alert')).toHaveText(expected);
+    await expect(screen.getByRole('alert').filter({ hasText: message })).toHaveText([expected, expected]);
+  });
+}
+
 // ADR 0027: whether design C reads as a table beside a details panel is in the pixels, not in the tree. CI has
 // no model, so it runs with --exclude-tag live-model. The phone card width stays a locator check above: a live
 // judgment passed it with the cards pushed past the screen.
