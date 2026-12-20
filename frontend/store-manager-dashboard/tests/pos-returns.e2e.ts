@@ -4,12 +4,12 @@ import { expect } from 'e2e';
 import { browserApi } from './support/staffSignIn';
 
 test('invoice errors stay under the input and failed invoice loads can be retried', { session: 'store-manager' }, async ({ app, screen }) => {
-  await app.open('/store/returns?section=pos');
+  await app.open('/store/returns');
   const main = screen.getByRole('main');
-  const field = main.getByLabel('رقم فاتورة بيع الفرع');
-  await main.getByRole('button', 'فتح الفاتورة').tap();
+  const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
+  await main.getByRole('button', 'بحث').tap();
   await expect.soft(field).toHaveAttribute('aria-invalid', 'true');
-  await expect.soft(main.getByRole('alert')).toHaveText('أدخل رقم فاتورة بيع الفرع.');
+  await expect.soft(main.getByRole('alert')).toHaveText('أدخل الرقم.');
   await field.fill('POS-XYZ');
   await expect(field).toHaveAttribute('aria-invalid', 'false');
   await field.press('Enter');
@@ -24,17 +24,8 @@ test('invoice errors stay under the input and failed invoice loads can be retrie
   await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toHaveCount(0);
 });
 
-test('receipt variant B switches between order and branch invoice lookup', { session: 'store-manager' }, async ({ app, screen }) => {
-  await app.open('/store/returns?variant=B&section=receipt');
-  const main = screen.getByRole('main');
-  await main.getByRole('button', 'فاتورة بيع الفرع').tap();
-  await expect(main.getByLabel('رقم فاتورة بيع الفرع')).toBeVisible();
-  await main.getByRole('button', 'طلب أونلاين').tap();
-  await expect(main.getByLabel('رقم الطلب من إيصال الزبون')).toBeVisible();
-});
-
 test('combined entry keeps online receipt guidance and the delivery status', { session: 'store-manager' }, async ({ app, browser, screen }) => {
-  await app.open('/store/returns?variant=C');
+  await app.open('/store/returns');
   const main = screen.getByRole('main');
   const help = main.getByRole('button', 'الزبون بلا رقم طلب');
   await expect(help).toBeVisible();
@@ -50,8 +41,8 @@ test('combined entry keeps online receipt guidance and the delivery status', { s
   await expect(main.getByText('اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
 });
 
-test('receipt variant C routes both number types and offers recent sales in a dialog', { session: 'store-manager' }, async ({ app, screen }) => {
-  await app.open('/store/returns?variant=C');
+test('receipt search routes both number types and offers recent sales in a dialog', { session: 'store-manager' }, async ({ app, screen }) => {
+  await app.open('/store/returns');
   const main = screen.getByRole('main');
   const number = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await expect(number).toBeVisible({ timeout: 8000 });
@@ -84,15 +75,18 @@ test('a sellable POS return pays one refund and records one restock at the selli
   expect((await browserApi(browser, '/api/store-manager/pos/draft/lease', 'DELETE', { tab_id: tab })).status).toBe(204);
   const invoice = sold.payload.sale.sale_number;
   await app.open('/store/returns');
-  await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^بيع الفرع/).tap();
-  await expect(main.getByRole('button', invoice)).toBeVisible();
+  await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button')).toHaveCount(4);
+  await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
+  const recent = screen.getByRole('dialog', 'مبيعات آخر 3 أيام');
+  await expect(recent.getByRole('button', new RegExp(invoice))).toBeVisible();
   const rowVisibility = await browser.evaluate((number) => {
     const row = [...document.querySelectorAll('main tbody tr')].find(row => row.textContent?.includes(number));
     return row && getComputedStyle(row).contentVisibility;
   }, invoice);
   expect(rowVisibility).toBe('auto');
-  await main.getByLabel('رقم فاتورة بيع الفرع').fill(invoice);
-  await main.getByRole('button', 'فتح الفاتورة').tap();
+  await recent.press('Escape');
+  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(invoice);
+  await main.getByRole('button', 'بحث').tap();
   await main.getByRole('checkbox', 'Mosaic Mirror').tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror').tap();
@@ -142,8 +136,9 @@ test('a stale refund shows the pieces and amount confirmed on another screen', {
   const invoice = (await receipt.textContent()).match(/POS-\d+/)?.[0];
   expect(invoice).toBeTruthy();
 
-  await app.open('/store/returns?section=pos');
-  await main.getByRole('button', invoice).tap();
+  await app.open('/store/returns');
+  await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
+  await screen.getByRole('dialog', 'مبيعات آخر 3 أيام').getByRole('button', new RegExp(invoice)).tap();
   await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
@@ -174,8 +169,8 @@ test('one accepted online piece keeps the approved English receipt wording', { s
   const main = screen.getByRole('main');
   const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
   const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
-  await main.getByLabel('Order number on the customer receipt').fill(number);
-  await main.getByRole('button', 'Open order').tap();
+  await main.getByLabel('Order or in-store invoice number').fill(number);
+  await main.getByRole('button', 'Search').tap();
   await main.getByRole('checkbox', 'Mosaic Mirror, piece 1').tap();
   await main.getByRole('button', 'Sellable Mosaic Mirror, piece 1').tap();
   await main.getByRole('button', 'Accept return Mosaic Mirror, piece 1').tap();

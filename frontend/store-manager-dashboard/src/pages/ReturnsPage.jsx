@@ -21,7 +21,7 @@ import Desk, { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
-import PosReturnReceipt, { InvoiceSearch, ReturnSource, ReturnVariants } from './PosReturnReceipt.jsx';
+import PosReturnReceipt, { InvoiceSearch } from './PosReturnReceipt.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 
 function returnLabels(t) {
@@ -103,23 +103,21 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       change={onFilterChange}
       kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
     >
-      <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft, query.variant])} catalog={catalog} />
+      <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft])} catalog={catalog} />
     </Desk>
   );
 }
 
 function BranchReturns({ catalog }) {
-  const { t, english, theme, query, change, confirming, confirmDiscard, products = [] } = useDesk();
+  const { t, english, theme, query, change, confirming, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED } = returnLabels(t);
-  const variant = import.meta.env.DEV && ['B', 'C'].includes(query.variant) ? query.variant : 'A';
   const [invoice, setInvoice] = useState(query.posDraft ? { draftId: query.posDraft } : null);
   const sections = [
     ['receipt', t('استلام الإرجاع', 'Receive return')],
     ['parcels', t('طرود المندوب', 'Courier parcels')],
     ['drafts', t('المسودات', 'Drafts')],
     ['damage', t('التالف', 'Damage')],
-    ...(variant === 'A' ? [['pos', t('بيع الفرع', 'In-store sale')]] : []),
   ];
   const section = sections.some(([key]) => key === query.section) ? query.section : 'receipt';
   const [loadError, setLoadError] = useState(false);
@@ -274,12 +272,7 @@ function BranchReturns({ catalog }) {
     });
   }
 
-  async function lookup(event, entered = orderNumber) {
-    event?.preventDefault();
-    const number = toLatinNum(entered.trim());
-    if (!number)
-      return setOrderNumberError(t('أدخل رقم الطلب من الإيصال.', 'Enter the order number from the receipt.'));
-    if (event && inspectionEdited && !await confirmDiscard()) return;
+  async function lookup(number) {
     setIsSearching(true);
 
     setOrderNumberError('');
@@ -632,19 +625,14 @@ function BranchReturns({ catalog }) {
     closePicker();
     setDamageModalOpen(false);
   };
-  const combined = variant === 'C' ? {
-    sale: invoice?.sale, order, orderNumber, busy: isSearching, lookup: number => lookup(null, number),
+  const combined = {
+    sale: invoice?.sale, order, orderNumber, busy: isSearching, lookup,
     close: () => setInvoice(null),
     error: orderNumberError, clearError: () => setOrderNumberError(''),
-  } : null;
-  const pos = section === 'pos' || (section === 'receipt' && (
-    (variant === 'B' && query.source === 'pos') ||
-    (combined && Boolean(invoice))
-  ));
+  };
+  const pos = section === 'receipt' && Boolean(invoice);
   const busy = Boolean(savingKey) || isSearching;
-  const source = variant === 'B' && <ReturnSource pos={pos} busy={busy} />;
   const sectionMeta = {
-    pos: t('إرجاع بيع الفرع', 'In-store sale return'),
     receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
     parcels: t('طرود مرفوضة', 'Refused parcels'),
     drafts: t(`${toLatinNum(drafts.length)} مسودة`, `${toLatinNum(drafts.length)} drafts`),
@@ -661,7 +649,6 @@ function BranchReturns({ catalog }) {
       }}
     >
       <div className="od-stack od-branch-returns" data-edited={edited}>
-        {import.meta.env.DEV && <ReturnVariants variant={variant} busy={busy} />}
         <div className="parcel-sections parcel-sections-D od-receipt">
           <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
             {sections.map(([key, title]) => (
@@ -670,7 +657,7 @@ function BranchReturns({ catalog }) {
                 type="button"
                 aria-pressed={section === key}
                 disabled={Boolean(savingKey) || isSearching}
-                onClick={() => change({ section: key, open: null, source: null, posDraft: null, invoice: key === 'receipt' ? query.invoice : null })}
+                onClick={() => change({ section: key, open: null, posDraft: null, invoice: key === 'receipt' ? query.invoice : null })}
               >
                 <span className="return-nav-top">
                   <strong>{title}</strong>
@@ -691,13 +678,12 @@ function BranchReturns({ catalog }) {
             )}
             {pos && (
               <PosReturnReceipt store={user.storeName} refresh={refreshAfterSave} setSavingKey={setSavingKey}
-                beforeSearch={source} combined={combined}
+                combined={combined}
                 initialDraft={drafts.find(draft => draft.sale_number && String(draft.id) === invoice?.draftId)} />
             )}
             {section === 'receipt' && !pos && (
               <ReturnReceipt
-                beforeSearch={source}
-                search={combined ? <InvoiceSearch combined={combined} dirty={inspectionEdited} busy={busy}
+                search={<InvoiceSearch combined={combined} dirty={inspectionEdited} busy={busy}
                   setBusy={setIsSearching} onSale={sale => {
                     setOrder(null);
                     setCurrentVisit(null);
@@ -705,16 +691,8 @@ function BranchReturns({ catalog }) {
                     setOrderNumber('');
                     setDraftDirty(false);
                     setInvoice({ sale });
-                  }} /> : null}
+                  }} />}
                 store={user.storeName}
-                orderNumber={orderNumber}
-                onNumber={(number) => {
-                  setOrderNumber(number);
-                  setOrderNumberError('');
-                }}
-                lookup={lookup}
-                searching={isSearching}
-                error={orderNumberError}
                 order={order}
                 units={units}
                 busy={Boolean(savingKey)}
@@ -790,9 +768,8 @@ function BranchReturns({ catalog }) {
                       disabled={savingKey !== ''}
                       aria-label={draft.sale_number ? t('فتح الفاتورة ', 'Open invoice ') + draft.sale_number : undefined}
                       onClick={() => change(draft.sale_number
-                        ? { section: variant === 'A' ? 'pos' : 'receipt', source: variant === 'B' ? 'pos' : null,
-                          posDraft: String(draft.id), invoice: null, receipt: null }
-                        : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null, source: null })}
+                        ? { section: 'receipt', posDraft: String(draft.id), invoice: null, receipt: null }
+                        : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null })}
                     >
                       {t('فتح الفاتورة', 'Open invoice')}
                     </Button>

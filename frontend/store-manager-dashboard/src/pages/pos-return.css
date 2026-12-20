@@ -1,4 +1,3 @@
-.od .receipt63 .pos-entry button.od-control,
 .od .receipt63 .lookup button.pos-recent-trigger {
   min-height: var(--od-btn-h);
   font-size: var(--od-fs-body);
@@ -24,10 +23,6 @@
 .od .pos-dialog-body .pos-recent {
   margin-block-start: 0;
 }
-.od .receipt63 .pos-entry button[aria-pressed='true'] {
-  background: var(--color-gold-bg);
-  border-color: var(--accent);
-}
 .od .pos-recent {
   min-inline-size: 0;
   overflow-x: auto;
@@ -39,11 +34,6 @@
   border-collapse: collapse;
   text-align: start;
   font-variant-numeric: tabular-nums;
-}
-.od .pos-recent caption {
-  font-size: 16px;
-  font-weight: 700;
-  text-align: start;
 }
 .od .pos-recent th {
   text-align: start;
@@ -80,16 +70,10 @@
 .od[data-layout='D'] .receipt63 .pos-search label {
   font-size: 12px;
 }
-.pos-piece-amount {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.od .receipt63 .form-row .pos-piece-amount {
+  display: grid;
+  gap: 6px;
   min-inline-size: 0;
-}
-.pos-piece-amount label {
-  font-size: 12px;
-  color: var(--color-text-primary);
 }
 .pos-piece-amount input {
   box-sizing: border-box;
@@ -111,13 +95,6 @@
 }
 .pos-piece-amount input[aria-invalid='true'] {
   border-color: var(--color-red);
-}
-.pos-piece-amount .refund-popup-error {
-  flex-basis: 100%;
-}
-.od .receipt63 .form-row .pos-piece-amount {
-  display: grid;
-  gap: 6px;
 }
 .od .receipt63 .form-row .pos-piece-amount label {
   display: block;

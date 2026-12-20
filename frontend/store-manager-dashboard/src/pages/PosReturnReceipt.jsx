@@ -7,45 +7,7 @@ import { toLatinNum } from '../utils/formatters.js';
 import ReturnReceipt, { OrderLookupStatus, Refund } from './ReturnReceipt.jsx';
 import './pos-return.css';
 
-export function ReturnVariants({ variant, busy }) {
-  const { t, change, query } = useDesk();
-  return (
-    <div className="od-actions" role="group" aria-label={t('خيارات عرض الإرجاع', 'Return entry variants')}>
-      {['A', 'B', 'C'].map(key => (
-        <button key={key} type="button" className="od-control" disabled={busy} aria-pressed={variant === key}
-          onClick={() => change({ variant: key, section: key === 'A' ? 'pos' : 'receipt', source: null,
-            posDraft: null, invoice: null, receipt: null })}>
-          <bdi>{key}</bdi>
-        </button>
-      ))}
-      <div className="od-actions" role="group" aria-label={t('موضع مبلغ الردّ', 'Refund amount placement')}>
-        {['A', 'B'].map(key => (
-          <button key={key} type="button" className="od-control" disabled={busy}
-            aria-pressed={(query.amountVariant === 'B' ? 'B' : 'A') === key}
-            onClick={() => change({ amountVariant: key })}>
-            <bdi>{key}</bdi> · {key === 'A' ? t('نافذة الردّ', 'Refund dialog') : t('بطاقة القطعة', 'Piece card')}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function ReturnSource({ pos, busy }) {
-  const { t, change } = useDesk();
-  return (
-    <div className="od-actions pos-entry" role="group" aria-label={t('مصدر الإرجاع', 'Return source')}>
-      {[[false, t('طلب أونلاين', 'Online order')], [true, t('فاتورة بيع الفرع', 'In-store invoice')]].map(([branch, label]) => (
-        <button key={label} type="button" className="od-control" disabled={busy} aria-pressed={branch === pos}
-          onClick={() => change({ source: branch ? 'pos' : null, posDraft: null, invoice: null, receipt: null })}>
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function RecentSales({ open, busy, inDialog }) {
+function RecentSales({ open, busy }) {
   const { t, english, money } = useDesk();
   const { data, isLoading, error, refresh } = useStoreResource('recentSales');
   const date = data?.length && new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
@@ -56,7 +18,6 @@ function RecentSales({ open, busy, inDialog }) {
       {data?.length ? (
         <div className="pos-recent">
           <table>
-            {!inDialog && <caption>{t('مبيعات آخر 3 أيام', 'Sales in the last 3 days')}</caption>}
             <thead><tr>
               <th scope="col">{t('الفاتورة', 'Invoice')}</th>
               <th scope="col">{t('وقت البيع', 'Sold at')}</th>
@@ -85,23 +46,22 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
   const [invalid, setInvalid] = useState(false);
   const [missing, setMissing] = useState(false);
   const [failure, setFailure] = useState(null);
-  const [number, setNumber] = useState(sale?.sale_number ?? combined?.orderNumber ?? '');
+  const [number, setNumber] = useState(sale?.sale_number ?? combined.orderNumber ?? '');
   const [recent, setRecent] = useState(false);
   const recentTitle = t('مبيعات آخر 3 أيام', 'Sales in the last 3 days');
-  const label = combined ? t('رقم الطلب أو فاتورة بيع الفرع', 'Order or in-store invoice number')
-    : t('رقم فاتورة بيع الفرع', 'In-store invoice number');
+  const label = t('رقم الطلب أو فاتورة بيع الفرع', 'Order or in-store invoice number');
   const error = invalid
     ? number.trim()
       ? t('أدخل رقم فاتورة مثل POS-123.', 'Enter an invoice number such as POS-123.')
-      : combined ? t('أدخل الرقم.', 'Enter a number.') : t('أدخل رقم فاتورة بيع الفرع.', 'Enter the in-store invoice number.')
-    : combined?.error;
+      : t('أدخل الرقم.', 'Enter a number.')
+    : combined.error;
 
   async function open(value) {
     setRecent(false);
     setMissing(false);
     setFailure(null);
-    combined?.clearError();
-    const online = combined && !/^pos/i.test(value);
+    combined.clearError();
+    const online = !/^pos/i.test(value);
     if (!value || (!online && !/^POS-[0-9]{1,19}$/i.test(value))) {
       setInvalid(true);
       field.current?.focus();
@@ -126,28 +86,25 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
         <label htmlFor="number">{label}</label>
         <div className="lookup">
           <input ref={field} id="number" dir="ltr" name="invoice" autoComplete="off" spellCheck={false}
-            aria-invalid={Boolean(error)} aria-describedby={combined || error ? 'lookup-status' : undefined}
+            aria-invalid={Boolean(error)} aria-describedby="lookup-status"
             value={number} onChange={event => {
               setNumber(event.target.value);
               setMissing(false);
               setInvalid(false);
               setFailure(null);
-              combined?.clearError();
+              combined.clearError();
             }} />
           <button type="submit" className="primary" disabled={busy}>
-            {busy ? t('جارٍ البحث…', 'Looking up…') : combined ? t('بحث', 'Search') : t('فتح الفاتورة', 'Open invoice')}
+            {busy ? t('جارٍ البحث…', 'Looking up…') : t('بحث', 'Search')}
           </button>
-          {combined && <button type="button" className="od-control pos-recent-trigger" disabled={busy}
-            onClick={() => setRecent(true)}>{recentTitle}</button>}
+          <button type="button" className="od-control pos-recent-trigger" disabled={busy}
+            onClick={() => setRecent(true)}>{recentTitle}</button>
         </div>
       </form>
-      {combined
-        ? <OrderLookupStatus order={combined.order} {...{ error, missing, setMissing }} />
-        : error && <p id="lookup-status" role="alert">{error}</p>}
+      <OrderLookupStatus order={combined.order} {...{ error, missing, setMissing }} />
       {failure && <SaleLoadError error={failure.error} retry={() => open(failure.value)} />}
-      {!combined && !sale && <RecentSales open={open} busy={busy} />}
       {recent && <Dialog title={recentTitle} close={() => setRecent(false)} className="pos-sales-dialog">
-        <div className="pos-dialog-body"><RecentSales open={open} busy={busy} inDialog /></div>
+        <div className="pos-dialog-body"><RecentSales open={open} busy={busy} /></div>
       </Dialog>}
     </section>
   );
@@ -214,7 +171,7 @@ function PieceAmount({ entry, busy, update }) {
   );
 }
 
-function saleRefundMode(t, sale, draft, payoutEdited) {
+function saleRefundMode(t, sale, draft) {
   const rejected = draft.items.filter(item => item.outcome === 'rejected').length;
   const accepted = draft.items.length - rejected;
   const paid = draft.status === 'confirmed';
@@ -229,7 +186,7 @@ function saleRefundMode(t, sale, draft, payoutEdited) {
   return {
     reference: sale.sale_number,
     cashLimit: Math.max(0, sale.treasury_balance),
-    payoutEdited,
+    payoutEdited: false,
     status,
     pieceLabel: t('قطعة', accepted === 1 ? 'piece' : 'pieces'),
     excludedLabel: rejected === 1
@@ -238,11 +195,10 @@ function saleRefundMode(t, sale, draft, payoutEdited) {
   };
 }
 
-export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, beforeSearch, combined }) {
-  const { t, showToast, query } = useDesk();
-  const onCard = import.meta.env.DEV && query.amountVariant === 'B';
+export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, combined }) {
+  const { t, showToast } = useDesk();
   const { request } = useStoreManager();
-  const [sale, setSale] = useState(combined?.sale ?? null);
+  const [sale, setSale] = useState(combined.sale ?? null);
   const [draft, setDraft] = useState(initialDraft);
   const [selection, setSelection] = useState(() => restore(initialDraft));
   const [dirty, setDirty] = useState(false);
@@ -277,7 +233,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       const amount = value.decision === 'rejected' ? '0.00' : value.amount ?? unit.share;
       const invalid = !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount) || Number(amount) > Number(unit.share);
       const entry = { key, line, unit: { ...unit, gross_unit_amount: item.unit_price }, complete: unit.returned, value, amount, invalid };
-      if (onCard && value.selected && value.choice === 'accept' && !unit.returned && !review) {
+      if (value.selected && value.choice === 'accept' && !unit.returned && !review) {
         return { ...entry, amountControl: <PieceAmount entry={entry} busy={busy} update={update} /> };
       }
       return entry;
@@ -320,7 +276,6 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
     const saved = await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items });
     setDraft(saved);
     setDirty(false);
-    return saved;
   }
 
   function save() {
@@ -333,8 +288,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
 
   function pay() {
     return perform(async () => {
-      const reviewed = dirty ? await saveDraft() : draft;
-      const paid = await request('confirmPosReturn', reviewed.id, reviewed.revision);
+      const paid = await request('confirmPosReturn', draft.id, draft.revision);
       setDraft(paid);
       setSelection(restore(paid));
       if (paid.replayed) {
@@ -349,24 +303,15 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
 
   function close() {
     setReview(false);
-    if (draft.status === 'confirmed') {
-      combined?.close();
-      setDraft(null);
-      setSale(null);
-      setSelection({});
-    } else if (dirty) {
-      setSelection(restore(draft));
-      setDirty(false);
-    }
+    if (draft.status === 'confirmed') combined.close();
   }
 
   return (
     <div data-edited={dirty}>
       <ReturnReceipt
-        beforeSearch={beforeSearch}
         title={t('إرجاع بيع الفرع', 'In-store sale return')}
         search={<InvoiceSearch key={sale?.id} sale={sale} onSale={open} dirty={dirty} combined={combined}
-          busy={busy || combined?.busy} setBusy={value => { setBusy(value); setSavingKey(value ? 'pos' : ''); }} />}
+          busy={busy || combined.busy} setBusy={value => { setBusy(value); setSavingKey(value ? 'pos' : ''); }} />}
         store={store} order={sale} units={units} busy={busy} locked={busy || review}
         toggle={(line, unit, checked) => update(line.id + ':' + unit.unit_ordinal, { selected: checked })}
         toggleAll={() => {
@@ -378,12 +323,12 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
         }}
         update={update} commit={save}
       >
-        {review && draft && <Refund order={sale} mode={saleRefundMode(t, sale, draft, dirty)} visit={{
+        {review && draft && <Refund order={sale} mode={saleRefundMode(t, sale, draft)} visit={{
           ...draft, preview_valid: true,
           items: selected.map(entry => ({
             id: entry.key, decision: entry.value.decision, unit_ordinal: entry.unit.unit_ordinal,
             refundable_amount: entry.unit.share, snapshot: entry.line.snapshot,
-            amountControl: !onCard && draft.status === 'draft' && <PieceAmount entry={entry} busy={busy} update={update} />,
+            amount: entry.amount,
           })),
         }} actualPaid={draft.status === 'confirmed' ? draft.actual_paid : payout} changed={{}} busy={busy} onClose={close} onPay={pay} />}
       </ReturnReceipt>

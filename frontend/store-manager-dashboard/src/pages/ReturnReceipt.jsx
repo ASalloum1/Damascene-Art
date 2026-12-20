@@ -153,15 +153,9 @@ export function OrderLookupStatus({ error, order, missing, setMissing }) {
 }
 
 export default function ReturnReceipt({
-  beforeSearch,
   search,
   title,
   store,
-  orderNumber,
-  onNumber,
-  lookup,
-  searching,
-  error,
   order,
   units,
   busy,
@@ -175,7 +169,6 @@ export default function ReturnReceipt({
   children,
 }) {
   const { t, dark } = useDesk();
-  const [missing, setMissing] = useState(false);
   const decisionBar = useRef(null);
   const commitButton = useRef(null);
   const chosen = units.filter((u) => u.value.selected && !u.complete && !locked);
@@ -208,40 +201,7 @@ export default function ReturnReceipt({
           </div>
         </div>
         <div className="workspace">
-          {beforeSearch}
-          {search ?? <section className="search">
-            <form
-              id="lookup"
-              onSubmit={(event) => {
-                setMissing(false);
-                lookup(event);
-              }}
-            >
-              <label htmlFor="number">
-                {t('رقم الطلب من إيصال الزبون', 'Order number on the customer receipt')}
-              </label>
-              <div className="lookup">
-                <input
-                  id="number"
-                  spellCheck={false}
-                  dir="ltr"
-                  name="order"
-                  autoComplete="off"
-                  value={orderNumber}
-                  onChange={(event) => {
-                    onNumber(event.target.value);
-                    setMissing(false);
-                  }}
-                  aria-invalid={Boolean(error)}
-                  aria-describedby="lookup-status"
-                />
-                <button className="primary" disabled={busy || searching}>
-                  {searching ? t('جارٍ البحث…', 'Looking up…') : t('فتح الطلب', 'Open order')}
-                </button>
-              </div>
-            </form>
-            <OrderLookupStatus {...{ error, order, missing, setMissing }} />
-          </section>}
+          {search}
           <section id="order" hidden={!order}>
             <div className="order-title">
               <div>
@@ -428,7 +388,7 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
             </p>
           </div>
           <strong className={pos.invoiceSubtotal}>
-            <bdi dir="ltr">{money(amount)}</bdi>
+            <bdi dir="ltr">{money(mode ? actualPaid : amount)}</bdi>
           </strong>
         </div>
         {accepted.length ? (
@@ -442,7 +402,7 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
                       <bdi>{item.snapshot.name}</bdi>
                     </strong>
                     <strong className={pos.cartLineTotal}>
-                      <bdi dir="ltr">{money(item.refundable_amount)}</bdi>
+                      <bdi dir="ltr">{money(item.amount ?? item.refundable_amount)}</bdi>
                     </strong>
                     <p>
                       {t('القطعة ', 'Piece ')}
@@ -451,7 +411,6 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
                     </p>
                   </div>
                 </div>
-                {item.amountControl}
               </li>
             ))}
           </ul>

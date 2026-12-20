@@ -42,8 +42,8 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   // The approved desk (4f95fc67): pick the piece, toggle its condition and decision,
   // confirm the decision, then pay out in the refund window.
-  await main.getByLabel('رقم الطلب من إيصال الزبون').fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
+  await main.getByRole('button', 'بحث').tap();
   const firstUnit = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   await expect(firstUnit).toBeVisible({ timeout: 10_000 });
   await firstUnit.tap();

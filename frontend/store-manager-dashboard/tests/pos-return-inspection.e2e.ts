@@ -23,8 +23,8 @@ test('a reduced damaged return and a rejection leave saleable stock unchanged an
 
   await app.open('/store/returns');
   const sections = main.getByRole('navigation', 'أقسام الإرجاع');
-  await sections.getByRole('button', /^بيع الفرع/).tap();
-  await main.getByRole('button', invoice).tap();
+  await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
+  await screen.getByRole('dialog', 'مبيعات آخر 3 أيام').getByRole('button', new RegExp(invoice)).press('Enter');
   await main.getByRole('button', 'تحديد الكل').tap();
   await expect(main.getByRole('button', /إحضار لاحقاً/)).toHaveCount(0);
   await main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 1').tap();
@@ -38,20 +38,22 @@ test('a reduced damaged return and a rejection leave saleable stock unchanged an
   await refund.press('Escape');
   await sections.getByRole('button', /^المسودات/).tap();
   await main.getByRole('button', new RegExp(invoice)).tap();
+  await expect(sections.getByRole('button', /^استلام الإرجاع/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue(invoice);
   await expect(main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 1')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 2')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'رفض الإرجاع Mosaic Mirror، القطعة 2')).toHaveAttribute('aria-pressed', 'true');
-  const amount = screen.getByRole('textbox', /مبلغ الردّ/);
-  const onCard = await amount.isVisible();
-  if (!onCard) await commit.tap();
+  const amount = main.getByRole('textbox', /مبلغ الردّ/);
   await expect(amount).toHaveCount(1);
   await expect(amount).toHaveValue('20.00');
   await amount.fill('20.01');
   await expect(amount).toHaveAttribute('aria-invalid', 'true');
   const pay = refund.getByRole('button', 'ردّ المبلغ');
-  await expect(onCard ? commit : pay).toBeDisabled();
+  await expect(commit).toBeDisabled();
   await amount.fill('7.25');
-  if (onCard) await commit.tap();
+  await commit.tap();
+  await expect(refund.getByRole('listitem')).toContainText('$7.25');
+  await expect(refund.getByRole('textbox')).toHaveCount(0);
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$7.25');
   await pay.tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible();

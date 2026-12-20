@@ -83,8 +83,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   // The approved desk (4f95fc67, #272 round 6): pieces are toggles, «تأكيد القرار» saves the
   // draft and opens the refund window, and the receipt summary aside is gone.
-  await main.getByLabel('رقم الطلب من إيصال الزبون').fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
+  await main.getByRole('button', 'بحث').tap();
   await expect(main.getByText(/^طلب إرجاع مرتبط RET-/)).toBeVisible({ timeout: 10_000 });
   const piece1 = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   const piece2 = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 2');
@@ -216,9 +216,9 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
     if (!notDelivered) return route.continue();
     await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { order_status: ['Only delivered orders can be returned.'] } } });
   });
-  const orderField = main.getByLabel('رقم الطلب من إيصال الزبون');
+  const orderField = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await orderField.fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByRole('button', 'بحث').tap();
   // Why this order number cannot be opened is a field error: under the order field, tied to it (17.3, Q52).
   await expect.soft(orderField).toHaveAttribute('aria-invalid', 'true');
   const fieldError = await browser.evaluate(() => {
@@ -229,7 +229,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   expect.soft(fieldError).toBe('يمكن إرجاع الطلبات المسلّمة فقط');
 
   notDelivered = false;
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(treasury).toHaveCount(0);
   await expect.soft(main.getByText('طلب مسلّم للزبون.', { exact: true })).toBeVisible();
@@ -321,8 +321,8 @@ test('at phone width only the review bar is fixed and the decision panel covers 
   const orders = await browserApi(browser, '/api/store-manager/orders');
   const orderNumber: string = orders.payload.data.orders.map((order) => order.order_number)
     .find((number: string) => ORDER_NUMBER.test(number));
-  await main.getByLabel('رقم الطلب من إيصال الزبون').fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
+  await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   const units: string[] = await browser.evaluate(() => [...document.querySelectorAll('.piece input[type="checkbox"]')]
     .filter((box) => !(box as HTMLInputElement).disabled)
