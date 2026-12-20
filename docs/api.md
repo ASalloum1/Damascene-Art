@@ -373,7 +373,9 @@ Partial receipt moves only the counted quantity to the recipient. The remaining 
 
 Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own, inside its return window.
 
-**Return window (#297).** A delivered online order can be returned until the end of the 3rd day after its delivery day on the site calendar (Damascus time). The window starts at `completed_at`; an order delivered before delivery dates were recorded starts at its last update. The customer request, the branch lookup, draft creation and edits, and visit confirmation all check it, and answer a closed window with `422` on `return_window`:
+**International orders (#297).** For shipments outside Syria, the customer contacts the team by agreement. Refusal at delivery, a customer return request, branch lookup, draft creation and edits, and confirmation return `422` on `international_order`. No refusal or return is recorded, the refusal count stays unchanged, and there is no return window. See [ADR 0044](../decisions/0044-refused-delivery.md) for missing countries and accepted domestic names.
+
+**Return window (#297).** An online order delivered within Syria can be returned until the end of the 3rd day after its delivery day on the site calendar (Damascus time). The window starts at `completed_at`; an order delivered before delivery dates were recorded starts at its last update. The customer request, the branch lookup, draft creation and edits, and visit confirmation all check it, and answer a closed window with `422` on `return_window`:
 
 ```json
 {
@@ -2503,7 +2505,7 @@ Success `200`:
 
 `store_review` is the customer's store rating for that order, or `null`. Its `status` is `published`, `pending` or `hidden`, as in [Customer reviews](#customer-reviews).
 
-`delivered_at` is the recorded delivery (`completed_at`), or `null` for an order delivered before delivery dates were recorded. `return_window` is set only for a `completed` order and is `null` otherwise: `ends_at` is the last instant (UTC) a return can start, `ends_on` the same last day on the site calendar ([ADR 0040](../decisions/0040-business-day.md)), and `open` whether it has not passed yet. See [Returns, refunds, and damaged inventory](#returns-refunds-and-damaged-inventory) for the window. One order (`GET /customers/orders/{cart}`) carries the same two fields. Each of an order's `product_carts` also carries `returned_ordinals`: the unit ordinals a branch accepted back, so a partly returned order shows them; a return request refuses those units.
+`delivered_at` is the recorded delivery (`completed_at`), or `null` for an order delivered before delivery dates were recorded. `return_window` is set only for a domestic `completed` order and is `null` otherwise: `ends_at` is the last instant (UTC) a return can start, `ends_on` the same last day on the site calendar ([ADR 0040](../decisions/0040-business-day.md)), and `open` whether it has not passed yet. See [Returns, refunds, and damaged inventory](#returns-refunds-and-damaged-inventory) for the window. One order (`GET /customers/orders/{cart}`) carries the same two fields. Each of an order's `product_carts` also carries `returned_ordinals`: the unit ordinals a branch accepted back, so a partly returned order shows them; a return request refuses those units.
 
 ### GET `/customers/orders/{cart}`
 
@@ -4062,9 +4064,9 @@ The stores manager has the same online-visibility actions in the Admin Products 
 
 ### Online order outcome: deliver and refuse
 
-A shipped parcel ends in one of two ways (#297). Both answer `409` unless the order is `shipped`, so a second delivery, a refusal after delivery, a delivery after refusal and a second refusal are all refused. Each sends `fulfillment.status.changed` after commit.
+A domestic shipped parcel ends in one of two ways (#297). The Admin and online order payloads expose `is_domestic`. For a shipment outside Syria, the online manager sees `can_deliver: true` and `can_refuse: false` while shipped, and a refusal attempt returns `422` on `international_order`. Both answer `409` unless the order is `shipped`, so a second delivery, a refusal after delivery, a delivery after refusal and a second refusal are all refused. Each sends `fulfillment.status.changed` after commit.
 
-- `POST /online-manager/orders/{order}/deliver`, no body: the order becomes `completed`, `delivered_at` is now and `delivered_by` the online manager. The 3-day return window starts on this date. A missing order answers `404` to deliver and refuse.
+- `POST /online-manager/orders/{order}/deliver`, no body: the order becomes `completed`, `delivered_at` is now and `delivered_by` the online manager. For a domestic shipment the 3-day return window starts on this date. A missing order answers `404` to deliver and refuse.
 - `POST /online-manager/orders/{order}/refuse`:
 
 ```json

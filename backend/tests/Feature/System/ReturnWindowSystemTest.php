@@ -26,6 +26,33 @@ class ReturnWindowSystemTest extends TestCase
 
     private const FIRST_CLOSED = '2026-12-19 21:00:00';
 
+    public function test_international_delivery_has_no_return_action_or_branch_return_even_on_delivery_day(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('abroad@example.com');
+        [$manager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Window Branch');
+        $product = $this->createLegacyProduct($branch, 'Window Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $this->travelTo(self::DELIVERED);
+        $order = $this->deliveredOrder($customer->id, 'ORD-BEIRUT', $product->id, 1);
+        $order->shipping()->create(['country' => 'Lebanon', 'city' => 'Beirut']);
+        $unit = ['product_cart_id' => $this->line($order)->id, 'unit_ordinal' => 1, 'reason' => 'customer_preference'];
+        $path = '/api/customers/orders/'.$order->id;
+
+        $this->signInPortal($customerUser)->postJson($path.'/return-requests', ['items' => [$unit]])
+            ->assertUnprocessable()->assertJsonValidationErrors('international_order');
+        $this->getJson($path)->assertOk()->assertJsonPath('data.order.return_window', null);
+        $this->signInPortal($manager)->getJson('/api/store-manager/return-orders?order_number=ORD-BEIRUT')
+            ->assertUnprocessable()->assertJsonValidationErrors('international_order');
+        $this->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [$unit + ['decision' => 'accepted_sellable']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('international_order');
+        $this->travelTo(self::FIRST_CLOSED);
+        $this->signInPortal($manager)->getJson('/api/store-manager/return-orders?order_number=ORD-BEIRUT')
+            ->assertUnprocessable()->assertJsonValidationErrors('international_order')->assertJsonMissingPath('return_window');
+        $this->assertDatabaseCount('customer_return_requests', 0);
+        $this->assertDatabaseCount('customer_return_visits', 0);
+    }
+
     public function test_customer_return_request_closes_after_the_third_damascus_day(): void
     {
         [$customerUser, $customer] = $this->createCustomer('window-request@example.com');

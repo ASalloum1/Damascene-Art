@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
+use App\Support\DomesticDelivery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -47,6 +48,7 @@ class OrderRefusalService
             if (ApiPresenter::normalizeOrderStatus($cart->status) !== 'shipped' || ! $cart->shipped_at) {
                 throw new HttpException(409, 'يُسجَّل الرفض عند الاستلام لطلب مشحون فقط.');
             }
+            DomesticDelivery::assertEligible($cart);
             $destination = collect($this->destinations())->firstWhere('store_id', (int) $data['destination_store_id']);
             if (! $destination) {
                 throw ValidationException::withMessages([

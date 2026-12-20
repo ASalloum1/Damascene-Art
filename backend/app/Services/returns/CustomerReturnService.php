@@ -603,10 +603,11 @@ class CustomerReturnService
      */
     private function assertReturnWindowOpen(Cart $order, ?iterable $units = null): void
     {
-        if (OrderReturnWindow::isOpen($order)) {
-            return;
-        }
+        OrderReturnWindow::assertOpen($order, fn (): bool => $this->onlyPromisedUnits($order, $units));
+    }
 
+    private function onlyPromisedUnits(Cart $order, ?iterable $units): bool
+    {
         $promised = CustomerReturnVisitItem::query()
             ->whereIn('product_cart_id', $order->productCarts->pluck('id'))
             ->where('decision', 'promised')
@@ -615,13 +616,10 @@ class CustomerReturnService
             ->get(['product_cart_id', 'unit_ordinal'])
             ->map(fn (CustomerReturnVisitItem $item): string => $item->product_cart_id.':'.$item->unit_ordinal);
         $requested = collect($units ?? [])->map(fn ($unit): string => (int) data_get($unit, 'product_cart_id').':'.(int) data_get($unit, 'unit_ordinal'));
-        $onlyPromises = $units === null
+
+        return $units === null
             ? $promised->isNotEmpty()
             : $requested->isNotEmpty() && $requested->diff($promised)->isEmpty();
-
-        if (! $onlyPromises) {
-            OrderReturnWindow::assertOpen($order);
-        }
     }
 
     /**

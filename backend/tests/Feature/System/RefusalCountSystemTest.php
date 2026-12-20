@@ -69,6 +69,44 @@ class RefusalCountSystemTest extends TestCase
             ->assertOk()->assertJsonPath('data.order.customer_no_defect_refusals', 0);
     }
 
+    public function test_international_delivery_cannot_be_refused_or_raise_the_counter(): void
+    {
+        [, $customer] = $this->createCustomer('abroad@example.com');
+        $this->refusedOrder($customer, 'no_defect');
+        $order = $this->shippedOrder($customer);
+        $order->shipping()->update(['country' => 'Lebanon', 'city' => 'Beirut']);
+        $path = '/api/online-manager/orders/'.$order->id;
+
+        $this->signInPortal($this->onlineManager)->postJson($path.'/refuse', [
+            'reason' => 'no_defect',
+            'destination_store_id' => $this->branch->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('international_order');
+        $this->assertDatabaseMissing('order_refusals', ['cart_id' => $order->id]);
+        $this->getJson($path)->assertOk()
+            ->assertJsonPath('data.order.is_domestic', false)
+            ->assertJsonPath('data.order.can_refuse', false)
+            ->assertJsonPath('data.order.can_deliver', true)
+            ->assertJsonPath('data.order.customer_no_defect_refusals', 1);
+        $this->signInPortal($this->admin)->getJson('/api/admin/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.is_domestic', false)
+            ->assertJsonPath('data.order.can_deliver', true);
+        $this->signInPortal($this->onlineManager)->postJson($path.'/deliver')->assertOk()->assertJsonPath('data.order.status', 'completed');
+    }
+
+    public function test_domestic_country_spellings_and_missing_values_keep_both_delivery_actions(): void
+    {
+        [, $customer] = $this->createCustomer('domestic@example.com');
+        $order = $this->shippedOrder($customer);
+        $this->signInPortal($this->onlineManager);
+        foreach ([null, ' ', 'سوريا', 'سورية', 'الجمهورية العربية السورية', ' Syria ', 'sY', 'SYR', 'syrian  Arab Republic'] as $country) {
+            $order->shipping()->update(['country' => $country]);
+            $this->getJson('/api/online-manager/orders/'.$order->id)->assertOk()
+                ->assertJsonPath('data.order.is_domestic', true)
+                ->assertJsonPath('data.order.can_refuse', true)
+                ->assertJsonPath('data.order.can_deliver', true);
+        }
+    }
+
     public function test_the_refuse_response_already_counts_the_refusal_it_records(): void
     {
         [, $customer] = $this->createCustomer('repeat@example.com');

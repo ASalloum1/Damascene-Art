@@ -34,6 +34,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\DomesticDelivery;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -1609,6 +1610,7 @@ class BackofficeService
             'refusal' => $this->orderRefusals->mapRefusal($cart->refusal),
             // The admin's count (#303, #194); a branch manager's scoped view does not show it.
             'customer_no_defect_refusals' => $store ? null : NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
+            'is_domestic' => DomesticDelivery::includes($cart),
             // «تم التسليم» follows the online rule on an online order; a legacy order has no shipped_at rule.
             'can_deliver' => ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped'
                 && ($cart->shipped_at !== null || $cart->productCarts->every(fn (ProductCart $line): bool => $line->allocations->isEmpty())),

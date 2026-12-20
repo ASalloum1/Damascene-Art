@@ -121,10 +121,12 @@ export function Delivery({ order, run, pending }) {
     >
       {mode === 'deliver' ? (
         <p>
-          {t(
-            'تأكيد استلام الزبون كامل الطلب اليوم؟ تبدأ مهلة الإرجاع من تاريخ التسليم.',
-            'Confirm delivery of the entire order today? The return window starts on the delivery date.',
-          )}
+          {order.is_domestic === false
+            ? t('تأكيد استلام الزبون كامل الطلب اليوم؟', 'Confirm delivery of the entire order today?')
+            : t(
+                'تأكيد استلام الزبون كامل الطلب اليوم؟ تبدأ مهلة الإرجاع من تاريخ التسليم.',
+                'Confirm delivery of the entire order today? The return window starts on the delivery date.',
+              )}
         </p>
       ) : (
         <>

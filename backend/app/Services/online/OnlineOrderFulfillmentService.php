@@ -18,6 +18,7 @@ use App\Services\messaging\FulfillmentMessageService;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
+use App\Support\DomesticDelivery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -620,6 +621,7 @@ class OnlineOrderFulfillmentService
 
         // Deliver and refuse both end a shipped parcel (#297).
         $shippedParcel = ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped' && $cart->shipped_at !== null;
+        $domestic = DomesticDelivery::includes($cart);
 
         return [
             'id' => $cart->id,
@@ -645,8 +647,9 @@ class OnlineOrderFulfillmentService
             'delivered_at' => $cart->completed_at,
             'delivered_by' => OrderRefusalService::person($cart->deliveredBy),
             'refusal' => $this->refusals->mapRefusal($cart->refusal),
+            'is_domestic' => $domestic,
             'can_deliver' => $shippedParcel,
-            'can_refuse' => $shippedParcel,
+            'can_refuse' => $shippedParcel && $domestic,
             'refusal_destinations' => $this->refusals->destinations(),
             'customer_no_defect_refusals' => NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
             'can_cancel' => ! $this->isPastPreparation($cart),
