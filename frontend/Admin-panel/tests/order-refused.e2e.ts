@@ -37,6 +37,7 @@ test('the admin sees a refused order in all orders, filters by its status and op
   const outcome = dialog.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
   await expect(outcome).toBeVisible({ timeout: 10_000 });
   await expect(outcome).toContainText('بلا عيب');
+  await expect(dialog.getByRole('region', 'بيانات الزبون والتوصيل')).toContainText('Qassaa Street، Damascus، سوريا');
   await expect(outcome).toContainText('Damascene Art Downtown');
   await expect(outcome.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
   await expect(dialog.getByRole('button', 'تم التسليم')).toHaveCount(0);

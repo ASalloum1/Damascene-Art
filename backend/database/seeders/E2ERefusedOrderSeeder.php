@@ -82,7 +82,7 @@ class E2ERefusedOrderSeeder extends Seeder
         $user = $customer->user()->firstOrFail();
         app(ProductCartService::class)->store($customer, Product::query()->where('name', self::PRODUCT)->firstOrFail()->id, 1);
         $order = app(CustomerPortalService::class)->checkout($customer, [
-            'country' => 'Syria',
+            'country' => 'SY',
             'city' => 'Damascus',
             'street' => 'Qassaa Street',
             'zip_code' => '10013',
