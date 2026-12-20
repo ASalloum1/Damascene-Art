@@ -50,9 +50,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   const disabled = locked || complete;
   const id = 'unit-' + index;
   const title = product.name;
-  const details = typeof product.specifications === 'string'
-    ? product.specifications
-    : (product.category?.name ?? product.code);
+  const details = typeof product.specifications === 'string' ? product.specifications : product.category?.name;
   const ordinal = line.quantity > 1 ? t('، القطعة ', ', piece ') + unit.unit_ordinal : '';
   const options = [
     [
@@ -119,7 +117,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
         <p className="muted">
           {t('الكمية', 'Quantity')} <bdi>{line.quantity}</bdi> · {t('نصيب القطعة', 'Unit share')}{' '}
           <bdi dir="ltr">{money(unit.share ?? unit.refundable_amount)}</bdi>
-          {details && <> · <bdi>{details}</bdi></>}
+          {details ? <> · <bdi>{details}</bdi></> : product.code && <> · <bdi dir="ltr">{product.code}</bdi></>}
           {request && (
             <>
               {' · '}
@@ -413,7 +411,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
           <div className={`${pos.sectionHeading} refund-popup-heading`}>
             <h3 className="refund-popup-title" id="refund-pieces-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              {accepted.length} {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
+              <bdi>{accepted.length}</bdi> {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
           {accepted.length ? (
@@ -431,7 +429,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
                       </strong>
                       <p>
                         {t('القطعة ', 'Piece ')}
-                        {item.unit_ordinal} ·{' '}
+                        <bdi>{item.unit_ordinal}</bdi> ·{' '}
                         {item.decision === 'accepted_damaged' ? t('تالفة', 'Damaged') : t('سليمة', 'Sellable')}
                       </p>
                     </div>
@@ -447,7 +445,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
           )}
           {others > 0 && (
             <p className="refund-popup-others">
-              {others} {excludedPieces(t, visit.items, others)}
+              <bdi>{others}</bdi> {excludedPieces(t, visit.items, others)}
             </p>
           )}
         </section>
