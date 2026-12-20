@@ -205,6 +205,9 @@
   line-height: 1.55;
   max-width: 72ch;
 }
+.parcel-inspect-card .od-card-desc[dir='auto'] {
+  white-space: pre-wrap;
+}
 .parcel-incoming-badge {
   font-size: var(--od-fs-micro);
   padding: 3px 9px;

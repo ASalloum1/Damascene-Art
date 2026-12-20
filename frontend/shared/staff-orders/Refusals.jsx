@@ -321,8 +321,8 @@ function Inspection({ parcel, close, receive, pending }) {
             {parcel.reason === 'defect' ? t('سبب الرفض: فيه عيب', 'Reason: defective') : t('سبب الرفض: بلا عيب', 'Reason: no defect')}
             {' · '}
             <bdi>{destinationName(parcel.destination, t)}</bdi>
-            {parcel.note ? <> · <bdi dir="auto">{parcel.note}</bdi></> : null}
           </p>
+          {parcel.note ? <p className="od-card-desc" dir="auto">{parcel.note}</p> : null}
           {received ? (
             <p className="od-card-desc">
               {t('استلمه', 'Received by')} <bdi>{parcel.received_by?.name}</bdi> · <bdi dir="ltr">{date(parcel.received_at)}</bdi>
