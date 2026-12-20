@@ -14,7 +14,7 @@ async function productPath(baseUrl: string, name: string) {
   return `/products/${product.id}`;
 }
 
-priceChangeTest('purchase C uses the discounted unit price, online maximum and a fresh quantity on navigation', async ({ app, browser, screen, changeProductPrice }) => {
+priceChangeTest('purchase C uses the discounted unit price, order limit and a fresh quantity on navigation', async ({ app, browser, screen, changeProductPrice }) => {
   const main = screen.getByRole('main');
   const path = await productPath(app.baseUrl, 'Copper Tray');
   await changeProductPrice('Copper Tray', 63.57);
@@ -46,19 +46,24 @@ priceChangeTest('purchase C uses the discounted unit price, online maximum and a
       await expect(subtotal).toHaveText('$190.71');
       for (let count = 3; count < max; count++) await increase.tap();
       await expect(increase).toBeDisabled();
+      await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toBeVisible();
+      await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
       await expect(main.getByRole('region', english ? 'Customer reviews' : 'تقييمات العملاء')).toBeVisible();
       await main.getByRole('region', english ? 'Similar products' : 'منتجات مشابهة').getByRole('button', 'Damascus Lantern').tap();
       await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
+      await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toHaveCount(0);
       await expect(decrease).toBeDisabled();
       await expect(subtotal).toHaveText('$79');
     }
   }
 });
 
-test('a direct link retains a sold-out product and disables purchase, and a short supply caps the selector', async ({ app, browser, screen }) => {
+test('a sold-out product disables purchase and a low balance keeps the same policy limit', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const increase = main.getByRole('button', 'زيادة الكمية');
-  await app.open(await productPath(app.baseUrl, 'E2E Sold Out Teapot'));
+  const soldOutPath = await productPath(app.baseUrl, 'E2E Sold Out Teapot');
+  const [soldOut] = await Promise.all([browser.waitForResponse(DETAILS), app.open(soldOutPath)]);
+  const policyLimit = (await soldOut.json()).data.product.max_quantity;
   await expect(main.getByRole('heading', 'E2E Sold Out Teapot', { level: 1 })).toBeVisible();
   await expect(main.getByText('غير متوفر', { exact: true })).toBeVisible();
   await expect(main.getByText('لم تُقيَّم بعد').first()).toBeVisible();
@@ -67,11 +72,16 @@ test('a direct link retains a sold-out product and disables purchase, and a shor
   await expect(main.getByRole('button', 'تقليل الكمية')).toBeDisabled();
   await expect(main.getByRole('group', 'الكمية')).toContainText('0');
   await expect(main.getByText('مجموع القطع')).toHaveCount(0);
-  await app.open(await productPath(app.baseUrl, 'Limited Quantity Bowl'));
+  const bowlPath = await productPath(app.baseUrl, 'Limited Quantity Bowl');
+  const [bowl] = await Promise.all([browser.waitForResponse(DETAILS), app.open(bowlPath)]);
+  expect((await bowl.json()).data.product.max_quantity).toBe(policyLimit);
   await increase.tap();
   await increase.tap();
-  await expect(increase).toBeDisabled();
+  await expect(increase).toBeEnabled();
   await expect(main.getByText('$285', { exact: true })).toBeVisible();
+  for (let count = 3; count < policyLimit; count++) await increase.tap();
+  await expect(increase).toBeDisabled();
+  await expect(main.getByRole('link', 'أرسل طلب جملة')).toBeVisible();
 });
 
 test('a customer sees the gallery primary first in both languages and themes', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -390,7 +400,9 @@ test('an in-stock product shows availability without a shipping time in either l
     main.getByRole('button', 'Mosaic Mirror').tap(),
   ]);
   expect(details.status).toBe(200);
-  expect(Number((await details.json()).data.product.amount)).toBeGreaterThan(0);
+  const product = (await details.json()).data.product;
+  expect(product.in_stock).toBe(true);
+  expect(product).not.toHaveProperty('amount');
   for (const language of ['ar', 'en'] as const) {
     if (language === 'en') {
       await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));

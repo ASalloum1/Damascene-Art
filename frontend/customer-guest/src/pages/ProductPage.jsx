@@ -120,7 +120,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         category: card.cat,
         categoryEnglish: card.catEnglish,
         categoryId: card.categoryId,
-        inStock: product.amount > 0,
+        inStock: card.inStock,
         maxQuantity: product.max_quantity ?? 0,
       });
     } catch (err) {
@@ -228,16 +228,17 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       const code = err.body?.code;
       console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, status: err.status });
       const message = customerErrorMessage(err, cartCopy);
-      const maximum = code === 'sold_out' || code === 'product_unavailable' ? 0 : err.body?.max_quantity;
-      if (Number.isInteger(maximum) && maximum >= 0) {
-        setProductData((current) => ({ ...current, inStock: maximum > 0, maxQuantity: maximum }));
-        setQuantity((current) => Math.min(current, maximum));
+      if (code === 'sold_out' || code === 'product_unavailable') {
+        setProductData((current) => ({ ...current, inStock: false }));
+      } else if (code === 'cart_quantity_limit' && Number.isInteger(err.body.max_quantity)) {
+        setProductData((current) => ({ ...current, maxQuantity: err.body.max_quantity }));
+        setQuantity((current) => Math.min(current, err.body.max_quantity));
       }
       if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
         setCart({ status: 'invalid', message });
         return;
       }
-      setCart({ status: 'idle' });
+      setCart({ status: code === 'insufficient_stock' ? 'shortage' : 'idle' });
       showToast({ type: 'error', message, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
     } finally {
       adding.current = false;
@@ -313,6 +314,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           product={productData}
           name={name}
           quantity={quantity}
+          stockRefused={cart.status === 'shortage'}
           rating={<ProductRatingSlot reviews={reviews} />}
           quantityError={cart.status === 'invalid' ? cart.message : null}
           selector={
