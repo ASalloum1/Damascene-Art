@@ -811,20 +811,23 @@ function BranchReturns({ catalog }) {
                     </span>
                   </div>
                   <div className={styles.draftActions}>
+                    {/* Owner review 2026-12-20: delete first, icon only, then «فتح الفاتورة». */}
+                    <button
+                      type="button"
+                      className={styles.draftDelete}
+                      aria-label={t('حذف المسودة', 'Delete draft')}
+                      title={t('حذف المسودة', 'Delete draft')}
+                      disabled={savingKey !== ''}
+                      onClick={() => setDraftToDelete(draft)}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
                     <Button
                       variant="outline"
                       disabled={savingKey !== ''}
                       onClick={() => change({ section: 'receipt', invoice: String(draft.id), receipt: null })}
                     >
                       {t('فتح الفاتورة', 'Open invoice')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      icon={Trash2}
-                      disabled={savingKey !== ''}
-                      onClick={() => setDraftToDelete(draft)}
-                    >
-                      {t('حذف المسودة', 'Delete draft')}
                     </Button>
                   </div>
                 </article>
