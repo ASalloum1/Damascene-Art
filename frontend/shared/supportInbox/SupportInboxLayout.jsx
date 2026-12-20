@@ -10,6 +10,7 @@ import ConversationBar from '../ConversationBar.jsx';
 import {
   ListStatus, MessageList, ReplyBanner, SupportReplyComposer, StartFields, StartMessageAndPhoto, ThreadEmpty,
 } from './SupportInboxParts.jsx';
+import { StartActions } from './StartPhotoField.jsx';
 import { formatSupportTime, linkedRecordLabel, previewText, supportGroups } from './supportInboxText.js';
 import s from './SupportInboxLayout.module.css';
 
@@ -190,6 +191,7 @@ function StartDialog({ inbox, photoInputRef }) {
     <dialog
       ref={ref}
       className={s.dialog}
+      data-staff-popup=""
       aria-labelledby="support-start-dialog-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -208,6 +210,7 @@ function StartDialog({ inbox, photoInputRef }) {
           <StartFields inbox={inbox} />
           <StartMessageAndPhoto inbox={inbox} photoInputRef={photoInputRef} />
         </div>
+        <StartActions english={english} submitting={start.submitting} onCancel={start.cancel} />
       </form>
     </dialog>
   );

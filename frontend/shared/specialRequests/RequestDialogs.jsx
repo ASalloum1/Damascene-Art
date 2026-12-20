@@ -123,6 +123,7 @@ export default function RequestDialog({ kind, request, english, actions, onClose
     <dialog
       ref={ref}
       className={s.dialog}
+      data-staff-popup=""
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === ref.current) onClose(); }}
     >
@@ -262,7 +263,7 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
         </p>
       ) : null}
 
-      <footer className={s.foot}>
+      <footer className={s.foot} data-staff-dialog-footer="">
         <button type="button" className={p.btn} data-tone="ghost" onClick={onClose}>{copy.dismiss ? t(copy.dismiss) : (english ? 'Cancel' : 'إلغاء')}</button>
         <button type="submit" className={p.btn} data-tone={copy.tone} disabled={busy}>
           {busy ? (english ? 'Saving...' : 'جارٍ الحفظ...') : t(copy.submit)}

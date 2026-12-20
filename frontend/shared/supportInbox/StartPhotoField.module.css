@@ -159,9 +159,10 @@
   line-height: 1.5;
 }
 
+/* A band out to the popup's edges under its body; colours: staffDialogHeader.css. */
 .actions:global(.im-thread-actions) {
-  margin-block-start: var(--space-3);
   justify-content: flex-end;
+  padding: 14px 20px;
 }
 
 .spin {

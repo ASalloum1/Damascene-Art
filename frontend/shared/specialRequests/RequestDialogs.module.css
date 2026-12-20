@@ -104,4 +104,12 @@
   font-weight: 600;
 }
 
-.foot { display: flex; justify-content: flex-end; gap: 8px; }
+/* The buttons sit in a band out to the popup's edges (owner review, 2026-12-20); its colours are the
+   staff popups' (staffDialogHeader.css). */
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--dialog-inline-inset)) calc(-1 * var(--dialog-start-inset));
+  padding: 14px var(--dialog-inline-inset);
+}
