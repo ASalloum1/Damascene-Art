@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { formatDateTime } from '../../../shared/reports/reportFormat.js';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Dialog, Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
@@ -10,29 +12,35 @@ import './pos-return.css';
 function RecentSales({ open, busy }) {
   const { t, english, money } = useDesk();
   const { data, isLoading, error, refresh } = useStoreResource('recentSales');
-  const date = data?.length && new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
-    dateStyle: 'short', timeStyle: 'short', timeZone: data[0].timezone,
-  });
   return (
     <Resource loading={isLoading} error={error} retry={refresh}>
       {data?.length ? (
         <div className="pos-recent">
-          <table>
-            <thead><tr>
-              <th scope="col">{t('الفاتورة', 'Invoice')}</th>
-              <th scope="col">{t('وقت البيع', 'Sold at')}</th>
-              <th scope="col">{t('المدفوع', 'Paid')}</th>
-            </tr></thead>
-            <tbody>{data.map(sale => (
-              <tr key={sale.id}>
-                <td><button className="od-link" type="button" disabled={busy} onClick={() => open(sale.sale_number)}>
-                  <bdi dir="ltr">{sale.sale_number}</bdi>
-                </button></td>
-                <td><bdi>{date.format(new Date(sale.confirmed_at))}</bdi></td>
-                <td><bdi dir="ltr">{money(sale.total)}</bdi></td>
-              </tr>
-            ))}</tbody>
-          </table>
+          <div className="pos-sale-columns" aria-hidden="true">
+            <span>{t('الفاتورة', 'Invoice')}</span>
+            <span>{t('وقت البيع', 'Sold at')}</span>
+            <span className="pos-sale-paid">{t('المدفوع', 'Paid')}</span>
+          </div>
+          <ul>
+            {data.map(sale => (
+              <li key={sale.id}>
+                <button className="pos-sale-row" type="button" disabled={busy} onClick={() => open(sale.sale_number)}>
+                  <strong>
+                    <span className="visually-hidden">{t('فتح الفاتورة', 'Open invoice')} </span>
+                    <bdi dir="ltr">{sale.sale_number}</bdi>
+                  </strong>
+                  <time dateTime={sale.confirmed_at}>
+                    <bdi>{formatDateTime(sale.confirmed_at, english, sale.timezone)}</bdi>
+                  </time>
+                  <span className="pos-sale-paid">
+                    <span className="visually-hidden">{t('المدفوع', 'Paid')} </span>
+                    <bdi dir="ltr">{money(sale.total)}</bdi>
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : <p className="muted">{t('لا مبيعات ضمن مهلة الإرجاع.', 'No sales within the return window.')}</p>}
     </Resource>

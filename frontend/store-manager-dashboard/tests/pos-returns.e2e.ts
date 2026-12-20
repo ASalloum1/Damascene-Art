@@ -53,7 +53,7 @@ test('receipt search routes both number types and offers recent sales in a dialo
   await number.press('Enter');
   await expect(screen.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
   await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
-  await expect(screen.getByRole('dialog', 'مبيعات آخر 3 أيام')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'مبيعات آخر 3 أيام')).toContainText('لا مبيعات ضمن مهلة الإرجاع.');
 });
 
 test('a sellable POS return pays one refund and records one restock at the selling branch', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -78,9 +78,11 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button')).toHaveCount(4);
   await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
   const recent = screen.getByRole('dialog', 'مبيعات آخر 3 أيام');
-  await expect(recent.getByRole('button', new RegExp(invoice))).toBeVisible();
+  const saleRow = recent.getByRole('button', new RegExp('فتح الفاتورة ' + invoice));
+  await expect(saleRow).toContainText('$12.50');
+  await expect(saleRow).toContainText(/· \d{2}:\d{2}/);
   const rowVisibility = await browser.evaluate((number) => {
-    const row = [...document.querySelectorAll('main tbody tr')].find(row => row.textContent?.includes(number));
+    const row = [...document.querySelectorAll('main dialog li')].find(row => row.textContent?.includes(number));
     return row && getComputedStyle(row).contentVisibility;
   }, invoice);
   expect(rowVisibility).toBe('auto');
