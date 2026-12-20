@@ -11,6 +11,7 @@ import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/Pro
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useToast } from '../components/toastContext.js';
@@ -354,18 +355,25 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               ariaLabel={favoriteLabel}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
-              disabled={wishlist.busy}
+              disabled={wishlist.busy || wishlist.loadFailed}
+              aria-busy={wishlist.busy}
               aria-pressed={wishlist.saved}
             >
               <span className={styles.favoriteLabel}>{favoriteLabel}</span>
               <span className={styles.shortLabel}>{english ? 'Wishlist' : 'المفضلة'}</span>
             </Button>
           }
-          feedback={cart.status === 'success' && (
-            <p className={styles.statusSuccess} role="status" aria-live="polite">
-              {english ? '✓ Added to cart.' : '✓ تم إضافة المنتج للسلة بنجاح'}
-            </p>
-          )}
+          feedback={<>
+            {cart.status === 'success' && (
+              <p className={styles.statusSuccess} role="status" aria-live="polite">
+                {english ? '✓ Added to cart.' : '✓ تم إضافة المنتج للسلة بنجاح'}
+              </p>
+            )}
+            {wishlist.loadFailed && (
+              <LoadErrorCard compact title={english ? 'Unable to load wishlist' : 'تعذّر تحميل المفضلة'}
+                retryLabel={english ? 'Retry' : 'إعادة المحاولة'} onRetry={wishlist.retry} />
+            )}
+          </>}
         />
       </div>
 
