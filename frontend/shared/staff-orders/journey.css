@@ -499,10 +499,18 @@
   flex: 1 1 190px;
 }
 
-/* #297 has the same .od-dialog.od-dialog-form rules in refusals.css. */
+/* #297 has the same .od-dialog.od-dialog-form rules in refusals.css (a0fd2b38). */
 .od-dialog.od-dialog-form {
   --dialog-inline-inset: 22px;
+  --dialog-body: color-mix(in srgb, var(--paper) 75%, var(--color-cream));
+  --dialog-footer: var(--color-cream);
   width: min(680px, calc(100vw - 24px));
+  background: var(--dialog-body);
+  padding-block-end: 0;
+}
+.od[data-dark='true'] .od-dialog.od-dialog-form {
+  --dialog-body: var(--paper);
+  --dialog-footer: var(--wash);
 }
 .od-dialog.od-dialog-form > header strong {
   font-size: 17px;
@@ -546,9 +554,18 @@
   padding: 12px 0 0;
 }
 /* Back first, then the confirm button at the inline end, as in #297's popups. */
-.op-shipping-actions,
+.op-shipping-actions {
+  justify-content: flex-end;
+}
 .op-shipping .od-dialog-form > form > .od-actions {
   justify-content: flex-end;
+  position: sticky;
+  inset-block-end: 0;
+  margin-block-start: 6px;
+  margin-inline: calc(-1 * var(--dialog-inline-inset));
+  padding: 14px var(--dialog-inline-inset);
+  background: var(--dialog-footer);
+  border-block-start: 1px solid var(--line);
 }
 
 @container (max-width: 480px) {
