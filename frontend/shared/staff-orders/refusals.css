@@ -109,6 +109,11 @@
   --dialog-body: var(--paper);
   --dialog-footer: var(--wash);
 }
+/* In dark mode the title bar no longer matches the body, so it bleeds to the popup's edges with the
+   gold top trim, as the light title bar does (staffDialogHeader.css). */
+.od[data-dark='true'] .od-dialog.od-dialog-form > [data-staff-dialog-header] {
+  --staff-dialog-trim: '';
+}
 .od-dialog-form .refusal-form > .od-actions {
   justify-content: flex-end;
   position: sticky;
