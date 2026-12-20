@@ -13,6 +13,8 @@ Run these commands from `frontend/store-manager-dashboard`. The runner uses the 
 ### CI and laptop replay
 
 CI discovers `tests/` with strict replay and excludes `live-model`. Preserve the recordings in `.e2e/cache/`.
+Before pushing a branch, replay only the files that cover the change, one command per file
+([commands](../../README.md#before-pushing-a-frontend-change)). The full runner below is for CI and the release run.
 
 ```sh
 npm run test:e2e:ci -- --plan   # inspect the complete selection without starting apps
