@@ -218,10 +218,10 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `GET` | `/customers/categories` | Homepage category grid, navbar category list, and guest browsing entry points. |
-| `GET` | `/customers/products` | Main shop page product listing. For products with location balances, `amount` is available online stock; products without location balances keep the legacy amount value. |
+| `GET` | `/customers/products` | Custom and wholesale request picker. Visible products may have zero available online stock. |
 | `POST` | `/customers/products/details` | Product details page initial load. |
 | `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
-| `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
+| `GET` | `/customers/search` | Shop, search results and home featured products. Returns the full matching assortment available online. |
 | `GET` | `/customers/categories/{category}/products` | Dedicated category page with SEO-friendly category route. |
 | `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021), those whose photos look most like this one first once the queue has ranked them, then the same category (skipped for a product with no category) and the closest price within 20% ([ADR 0032](../decisions/0032-similar-products-by-photo-shape.md)). |
 | `GET` | `/customers/products/{product}/reviews` | Product page reviews and the summary the header shows. |
@@ -1022,7 +1022,7 @@ Success `201`:
 
 ### GET `/customers/categories`
 
-List the active categories that hold at least one product a customer can see, in the order the Admin saved. `products_count` counts only those visible products. «غير مصنف» (Uncategorized) is not a category and is never listed; its products appear in `/customers/search` without a category filter.
+List active categories in the order the Admin saved. Each must have at least one visible product with positive available online stock. `products_count` counts those products once each, before the shopper's search, category, price or rating filters. Eligible uncategorized products appear in `/customers/search` without a category filter. They have no category entry.
 
 Auth: none
 
@@ -1053,7 +1053,7 @@ The supplying branch is not sent ([ADR 0041](../decisions/0041-shop-branch-visib
 
 ### GET `/customers/products`
 
-List all products with their category relation.
+List all visible products with their category relation, including sold-out products for custom and wholesale requests. Use `/customers/search` to browse the shop.
 
 Each product carries `english_name`, the name the English interface shows: the staff's English name, else the queued translation of the current Arabic `name`, else `null` for the saved name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff field and the stored translation are not sent.
 
@@ -1093,7 +1093,7 @@ Success `200`:
 
 ### POST `/customers/products/details`
 
-Get one product by id.
+Get one visible product by id, even when its available online stock reaches zero.
 
 Auth: none
 
@@ -1130,7 +1130,7 @@ Success `200`:
 
 ### POST `/customers/products/by-category`
 
-List products for one category.
+List visible products with positive available online stock for one category, using the same eligibility rule as `/customers/search`.
 
 Auth: none
 
@@ -2035,7 +2035,11 @@ Common normalized values used in the portal APIs:
 
 Search products by product name and category name. The supplying branch is never matched, filtered or sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
-Integration note: use on the customer search page, header search modal, or shop filters.
+Guests and signed-in customers get every matching visible product with `amount > 0`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
+
+Search, category results and similar products return the mean of the product's public reviews under [ADR 0031](../decisions/0031-review-moderation-policy.md) as `average_rate`, or `null` when there are none. The shop compares this value to the selected minimum before rounding.
+
+The inventory service computes `amount` from available Online-store stock plus enabled sources where the product is visible. Reserved units are excluded once. The warehouse contributes at most its available stock and remaining allowance. Only products with **no** location balance rows use the legacy `products.amount`. Even a single zero balance prevents that fallback ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)).
 
 Auth: none
 
@@ -2043,7 +2047,7 @@ Query params:
 
 - `q` optional free-text search
 - `category_id` optional category filter
-- `store_id` and `store` are ignored
+- `store_id`, `store` and `in_stock` are ignored
 
 Body: none
 
@@ -2058,6 +2062,7 @@ Success `200`:
       {
         "id": 1,
         "name": "Mosaic Mirror",
+        "english_name": null,
         "image": "mirror.jpg",
         "price": 120,
         "old_price": "120.00",
@@ -2065,7 +2070,7 @@ Success `200`:
         "amount": 6,
         "status": "active",
         "status_label": "نشط",
-        "average_rate": "4.70",
+        "average_rate": 4.7,
         "category": {
           "id": 3,
           "name": "Handmade Decor"
@@ -2144,7 +2149,7 @@ Record a customer click on a ranked visual-search product. This public endpoint 
 
 ### GET `/customers/categories/{category}/products`
 
-List products for one category using a path parameter.
+Return the same products as `/customers/search?category_id={category}`, with positive available online stock. An active category with no eligible products returns an empty list. Missing or inactive categories return `404`.
 
 Integration note: use on the customer category page and category-specific landing sections.
 

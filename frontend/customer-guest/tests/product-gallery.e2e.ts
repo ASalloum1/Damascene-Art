@@ -15,7 +15,7 @@ test('a customer sees the gallery primary first in both languages and themes', a
 
   // Header B follows the interface language (#253), so its English navigation names are English.
   await header.getByRole('navigation', 'Main navigation').getByRole('button', 'Shop').tap();
-  const productCard = main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray');
+  const productCard = main.getByRole('list', 'Products').getByRole('button', 'Copper Tray');
   await expect(productCard).toBeVisible({ timeout: 10_000 });
   const legacyCardImage = await productCard.getByRole('img', 'Copper Tray').getAttribute('src');
   const [detailsResponse] = await Promise.all([

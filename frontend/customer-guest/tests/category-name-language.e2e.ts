@@ -15,6 +15,7 @@ const UNTRANSLATED = 'فوانيس نحاسية';
 const stamp = Date.now();
 // Product names that do not repeat their category's name.
 const PRODUCTS = { [TRANSLATED]: `صينية مطروقة ${stamp}`, [UNTRANSLATED]: `فانوس معلّق ${stamp}` };
+const LANTERN = 'Hanging Brass Lantern';
 
 async function addProducts(baseUrl: string) {
   const staff = createStaffJar(baseUrl);
@@ -27,7 +28,10 @@ async function addProducts(baseUrl: string) {
     const response = await staff.request('/api/admin/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: PRODUCTS[category], category_id: categoryId, price: 150, quantity: 3 }),
+      body: JSON.stringify({
+        name: PRODUCTS[category], name_en: category === UNTRANSLATED ? LANTERN : null,
+        category_id: categoryId, price: 150.5, quantity: 3,
+      }),
     });
     expect(response.status).toBe(201);
     ids.push((await response.json() as { data: { product: { id: number } } }).data.product.id);
@@ -66,10 +70,15 @@ async function checkNames({ app, browser, screen }) {
 
   // The shop's category filter.
   await app.open('/shop');
-  const filters = main.getByRole('complementary', 'فلاتر المتجر');
+  const filters = main.getByRole('complementary', 'Filters');
+  await filters.getByRole('button', 'Category All categories').tap();
   await expect(filters.getByLabel(ENGLISH, { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(filters.getByLabel(UNTRANSLATED, { exact: true })).toBeVisible();
   await expect(filters.getByLabel(TRANSLATED, { exact: true })).toHaveCount(0);
+  // Product and category each fall back independently. Equal old and current prices appear once.
+  await expect(card(LANTERN)).toContainText(UNTRANSLATED);
+  await expect(card(LANTERN).getByText('$150.50')).toHaveCount(1);
+  await expect(card(PRODUCTS[TRANSLATED])).toContainText(ENGLISH);
 
   // The category page title and its product card's category line.
   await app.open('/categories');
@@ -89,8 +98,11 @@ async function checkNames({ app, browser, screen }) {
   await expect(card(TRANSLATED)).toBeVisible({ timeout: 15_000 });
   await expect(card(ENGLISH)).toHaveCount(0);
   await app.open('/shop');
-  await expect(filters.getByLabel(TRANSLATED, { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(filters.getByLabel(ENGLISH, { exact: true })).toHaveCount(0);
+  const arabicFilters = main.getByRole('complementary', 'الفلاتر');
+  await arabicFilters.getByRole('button', 'التصنيف كل التصنيفات').tap();
+  await expect(arabicFilters.getByLabel(TRANSLATED, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(arabicFilters.getByLabel(ENGLISH, { exact: true })).toHaveCount(0);
+  await expect(card(PRODUCTS[UNTRANSLATED])).toContainText(UNTRANSLATED);
   await app.open('/categories');
   await card(TRANSLATED).tap({ timeout: 15_000 });
   await expect(main.getByRole('heading', TRANSLATED, { level: 1 })).toBeVisible({ timeout: 15_000 });

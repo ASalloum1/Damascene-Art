@@ -18,6 +18,7 @@ use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +35,7 @@ class CustomerPortalService
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly OnlineInventoryService $onlineInventoryService,
+        private readonly ProductService $productService,
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
         private readonly OrderStockAllocator $orderStockAllocator,
@@ -196,15 +198,22 @@ class CustomerPortalService
         ];
     }
 
+    /** @return Builder<Product> */
+    private function shopProducts(): Builder
+    {
+        return Product::query()
+            ->customerVisible()
+            ->with(['category', 'productImages'])
+            ->withAvg(['rateFeedbackProducts as public_rating' => fn ($reviews) => $reviews->visible()], 'rate');
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function searchProducts(?string $query, ?int $categoryId = null): array
     {
         // Matches product and category names only, never the supplying branch (ADR 0041).
-        $products = Product::query()
-            ->customerVisible()
-            ->with(['category', 'productImages'])
+        $products = $this->shopProducts()
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
                     $nested
@@ -216,13 +225,13 @@ class CustomerPortalService
             ->orderBy('id')
             ->get();
 
-        $availability = $this->onlineInventoryService->customerAvailability($products);
-
         return [
             'query' => $query,
-            'products' => $products
-                ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
-                ->values()
+            'products' => $this->productService->availableForShop($products)
+                ->map(fn (Product $product): array => [
+                    ...$this->mapShopProduct($product),
+                    'english_name' => $product->english_name,
+                ])
                 ->all(),
         ];
     }
@@ -232,17 +241,7 @@ class CustomerPortalService
      */
     public function categoryProducts(Category $category): array
     {
-        $products = $category->products()
-            ->customerVisible()
-            ->with(['category', 'productImages'])
-            ->orderBy('id')
-            ->get();
-        $availability = $this->onlineInventoryService->customerAvailability($products);
-
-        return $products
-            ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
-            ->values()
-            ->all();
+        return $this->searchProducts(null, $category->id)['products'];
     }
 
     /**
@@ -269,8 +268,7 @@ class CustomerPortalService
         $high = $price * (1 + self::SIMILAR_PRICE_BAND);
         $shapeRanks = array_flip($this->productShapeRanking->rankedIds($product) ?? []);
 
-        $candidates = Product::query()
-            ->customerVisible()
+        $candidates = $this->shopProducts()
             ->whereKeyNot($product->id)
             ->where(function ($query) use ($product, $low, $high, $shapeRanks): void {
                 $query
@@ -281,12 +279,9 @@ class CustomerPortalService
                     // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
             })
-            ->with(['category', 'productImages'])
             ->get();
-        $availability = $this->onlineInventoryService->customerAvailability($candidates);
 
-        return $candidates
-            ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
+        return $this->productService->availableForShop($candidates)
             ->sortBy([
                 fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
                 fn (Product $a, Product $b): int => $this->sharesCategory($b, $product) <=> $this->sharesCategory($a, $product),
@@ -294,7 +289,7 @@ class CustomerPortalService
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
             ])
             ->take(self::SIMILAR_LIMIT)
-            ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
+            ->map(fn (Product $candidate): array => $this->mapShopProduct($candidate))
             ->values()
             ->all();
     }
@@ -508,10 +503,19 @@ class CustomerPortalService
         return (float) ($product->new_price ?? $product->old_price ?? 0);
     }
 
+    /** @return array<string, mixed> */
+    private function mapShopProduct(Product $product): array
+    {
+        return [
+            ...$this->mapCatalogProduct($product),
+            'average_rate' => $product->public_rating === null ? null : (float) $product->public_rating,
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
-    private function mapCatalogProduct(Product $product, ?int $amount = null): array
+    private function mapCatalogProduct(Product $product): array
     {
         return [
             'id' => $product->id,
@@ -526,7 +530,7 @@ class CustomerPortalService
             'price' => $this->catalogPrice($product),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'amount' => $amount ?? (int) $product->amount,
+            'amount' => (int) $product->amount,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'average_rate' => $product->average_rate,

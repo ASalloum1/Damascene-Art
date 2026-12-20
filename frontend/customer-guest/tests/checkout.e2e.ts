@@ -173,7 +173,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
   const productLine = main.getByRole('listitem').filter({ hasText: 'Limited Quantity Bowl' });
   await expect(productLine).toContainText('Limited Quantity Bowl');
-  await expect(main.getByText(/طلبت 5، والمتاح حالياً 2/)).toBeVisible();
+  await expect(main.getByText(/طلبت 5، والمتاح حالياً 3/)).toBeVisible();
   await expect(main.getByRole('button', 'التواصل مع دعم المتجر الإلكتروني')).toBeVisible();
 
   await main.getByRole('button', 'متابعة الشراء').tap();
@@ -181,7 +181,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByText(SHIPPING_NOTICE)).toBeVisible();
   await expect(main.getByRole('complementary').getByText('$475.00').first()).toBeVisible();
   await main.getByRole('button', 'تأكيد الطلب').tap();
-  await expect(main.getByText(/طلبت 5، والمتاح الآن 2/)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(/طلبت 5، والمتاح الآن 3/)).toBeVisible({ timeout: 10_000 });
   const shortage = toast(screen, 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة.');
   await expect(shortage.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
   await expect(shortage.getByRole('button')).toHaveCount(1);
@@ -192,9 +192,10 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
 
   const decreaseQuantity = main.getByRole('button', 'تقليل الكمية');
   await decreaseQuantity.tap();
+  await expect(main.getByText(/طلبت 4، والمتاح حالياً 3/)).toBeVisible();
   await decreaseQuantity.tap();
+  await expect(main.getByText(/والمتاح حالياً/)).toHaveCount(0);
   await decreaseQuantity.tap();
-  await expect(main.getByText(/طلبت 5، والمتاح حالياً 2/)).toHaveCount(0);
 
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();

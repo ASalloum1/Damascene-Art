@@ -12,16 +12,15 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * Two customers for the customer E2E review flows (tests/reviews.e2e.ts), each
- * with their own received order, so no other test sees their rows:
+ * Three customers with received orders for the storefront E2E tests.
  * - review-states@example.com received a Gift Basket, whose review staff hid for
  *   personal data after replying to it publicly, and a Ceramic Vase they have not
- *   reviewed. Their order already
- *   has a store rating, so the store rating prompt never covers their review form.
+ *   reviewed. Their published store rating has no text, so it stays out of
+ *   home testimonials and the store rating prompt stays closed.
  * - store-feedback@example.com received a Copper Tray and has not rated the
  *   store, so the store rating prompt asks about that order.
- * Neither review is public, and the store rating has no text, so the product
- * pages and the home page's ratings stay as other tests expect.
+ * - shop-ratings@example.com published product reviews at both shop filter
+ *   thresholds and above them. These also affect the home page's featured products.
  * This seeder is invoked only by the customer E2E stack.
  */
 class E2ECustomerReviewSeeder extends Seeder
@@ -62,6 +61,26 @@ class E2ECustomerReviewSeeder extends Seeder
 
         $storeFeedback = $this->customer('store-feedback@example.com', 'Sami', 'Nasser', '0999777772');
         $this->receivedOrder($storeFeedback, [Product::query()->where('name', 'Copper Tray')->firstOrFail()]);
+
+        $shopper = $this->customer('shop-ratings@example.com', 'Dima', 'Saleh', '0999777789');
+        // Keep the tray and lantern among the four featured products for wishlist journeys.
+        $ratings = [
+            'Copper Tray' => 5, 'Damascus Lantern' => 5,
+            'Ramadan Candle Set' => 4, 'Wooden Box' => 4,
+            'Limited Quantity Bowl' => 3,
+        ];
+        $products = Product::query()->whereIn('name', array_keys($ratings))->get();
+        $this->receivedOrder($shopper, $products->all());
+        foreach ($products as $product) {
+            RateFeedbackProduct::query()->updateOrCreate([
+                'customer_id' => $shopper->id,
+                'product_id' => $product->id,
+            ], [
+                'rate' => $ratings[$product->name],
+                'status' => 'published',
+                'submitted_at' => now(),
+            ]);
+        }
     }
 
     private function customer(string $email, string $firstName, string $lastName, string $phone): Customer

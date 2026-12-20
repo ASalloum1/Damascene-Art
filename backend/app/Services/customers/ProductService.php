@@ -64,12 +64,26 @@ class ProductService
      */
     public function byCategory(Category $category)
     {
-        return $this->forCustomers(Product::query()
+        return $this->availableForShop(Product::query()
             ->customerVisible()
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get());
+    }
+
+    /**
+     * Apply the shop rule to visible products before counting or paging (ADR 0041).
+     * Details, request pickers and visual search may still show sold-out products.
+     *
+     * @param  Collection<int, Product>  $products
+     * @return Collection<int, Product>
+     */
+    public function availableForShop(Collection $products): Collection
+    {
+        return $this->forCustomers($products)
+            ->filter(fn (Product $product): bool => $product->amount > 0)
+            ->values();
     }
 
     /**

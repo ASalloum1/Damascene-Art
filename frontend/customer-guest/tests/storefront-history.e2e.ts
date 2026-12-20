@@ -63,7 +63,7 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
   // Page 2: Shop
   await nav.getByRole('button', 'المتجر').tap();
   await expect(browser).toHaveURL('/shop');
-  await expect(main.getByRole('heading', 'المتجر', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'كل المنتجات', { level: 2 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
   await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
@@ -116,7 +116,9 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const historyLenBeforeFilters = await browser.evaluate(() => window.history.length);
 
   await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
-  await main.getByRole('complementary', 'فلاتر المتجر').getByLabel(CATEGORY).check();
+  const filters = main.getByRole('complementary', 'الفلاتر');
+  await filters.getByRole('button', 'التصنيف كل التصنيفات').tap();
+  await filters.getByLabel(CATEGORY).check();
   await expect(products).toHaveCount(2, { timeout: 10_000 });
 
   const filteredSearch = await browser.evaluate(() => window.location.search);
@@ -158,12 +160,20 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const chatbotFab = screen.getByRole('button', 'المساعد الذكي، Damascene Art');
   await chatbotFab.tap();
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'true', { timeout: 10_000 });
+  const drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect(drawer).toBeVisible();
+  await browser.evaluate(async () => {
+    const drawer = document.getElementById('chatbot-drawer')!;
+    await Promise.all(drawer.getAnimations().map(animation => animation.finished));
+  });
   expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeDrawer);
   expect(await browser.evaluate(() => window.location.href)).toBe(urlBeforeDrawer);
 
-  await nav.getByRole('button', 'المتجر').tap();
-  await expect(browser).toHaveURL('/shop');
+  // The open drawer covers Shop on short desktop screens. Contact stays beside it.
+  await nav.getByRole('button', 'تواصل').tap();
+  await expect(browser).toHaveURL('/contact');
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+  await expect(drawer).toHaveCount(0);
 });
 
 test('choosing a scene photo keeps the URL and history unchanged, and a reload opens the editor cleanly', { session: 'customer' }, async ({ app, browser, screen }) => {
