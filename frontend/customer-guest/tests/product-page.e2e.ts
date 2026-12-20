@@ -29,9 +29,30 @@ test('a visitor who adds a product to the cart signs in and comes back to the pr
   await expect(main.getByRole('heading', 'Ceramic Vase', { level: 1 })).toBeVisible({ timeout: 10_000 });
 });
 
+test('the English document title uses the localized product heading', async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+  });
+  await browser.route(DETAILS, async (route) => {
+    const upstream = await route.fetch();
+    const body = await upstream.json();
+    Object.assign(body.data.product, { name: 'صينية نحاسية', english_name: 'Copper Tray' });
+    return route.fulfill({ status: upstream.status, json: body });
+  });
+  await app.open('/shop');
+  const main = screen.getByRole('main');
+  await main.getByRole('button', 'Copper Tray').tap();
+  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => document.title)).toContain('Copper Tray');
+});
+
 test('the product price follows the catalog rule: an old price only when higher, and the old price when there is no new one', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const unit = main.getByRole('group', 'سعر القطعة');
+  const currentDecoration = () => browser.evaluate(() => {
+    const current = document.querySelector('main [aria-label="سعر القطعة"] span bdi')!;
+    return getComputedStyle(current.parentElement!).textDecorationLine;
+  });
   let change: (product: Record<string, unknown>) => void = (product) => { product.old_price = product.new_price; };
   let newPrice = '';
   let oldPrice = '';
@@ -50,6 +71,7 @@ test('the product price follows the catalog rule: an old price only when higher,
   // The old price equals the price, so nothing is struck through.
   await expect(unit.getByText(newPrice, { exact: true })).toHaveCount(1);
   await expect(browser.locator('main [role="group"][aria-label="سعر القطعة"] s')).toHaveCount(0);
+  expect(await currentDecoration()).toBe('none');
 
   // A product saved with no new price sells at its old one, as the cart charges it.
   change = (product) => { product.new_price = null; };
@@ -57,6 +79,7 @@ test('the product price follows the catalog rule: an old price only when higher,
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(unit.getByText(oldPrice, { exact: true })).toHaveCount(1);
   await expect(browser.locator('main [role="group"][aria-label="سعر القطعة"] s')).toHaveCount(0);
+  expect(await currentDecoration()).toBe('none');
   await expect(main.getByText('$0', { exact: true })).toHaveCount(0);
   await expect(main.getByText('NaN', { exact: false })).toHaveCount(0);
 });

@@ -141,7 +141,6 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         inStock: product.amount > 0,
         maxQuantity: product.max_quantity ?? 0,
       });
-      onTitleChange?.(product.name);
     } catch (err) {
       if (signal.aborted) return;
       console.error('ProductPage.fetchProductDetails: product request failed', { productId: activeProductId, message: err?.message });
@@ -149,7 +148,12 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [activeProductId, baseUrl, endpoints, onNotFound, onTitleChange]);
+  }, [activeProductId, baseUrl, endpoints, onNotFound]);
+
+  const name = english && productData?.englishName || productData?.name;
+  useEffect(() => {
+    if (name) onTitleChange?.(name);
+  }, [name, onTitleChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -286,7 +290,6 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
     );
   }
 
-  const name = english && productData.englishName || productData.name;
   const favoriteLabel = english
     ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist')
     : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة');
