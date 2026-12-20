@@ -261,7 +261,7 @@ function OrderReceipt({ order, lang }) {
         {courierPrice != null ? (
           // Display only: the stored order total stays the products after the discount.
           <>
-            <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+            <div className={`${styles.receiptRow} ${styles.receiptTotal}`} data-receipt-total>
               <dt>{copy.orderTotal}</dt>
               <dd><Money value={order.total_price} lang={lang} /></dd>
             </div>
