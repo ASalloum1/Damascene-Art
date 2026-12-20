@@ -74,8 +74,7 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
 
   await app.open('/');
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  // The customer E2E stack adds one visible checkout-stock fixture to the
-  // eight catalog-seeded products.
+  // Eight catalog products plus the checkout and gallery fixtures span two pages.
   await expect(products).toHaveCount(9, { timeout: 10_000 });
 
   await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
@@ -84,7 +83,9 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
   await expect(products.nth(1).getByRole('button', 'Ceramic Vase')).toBeVisible();
   await expect(products.nth(1)).toContainText('$39');
 
-  await main.getByRole('complementary', 'فلاتر المتجر').getByLabel(CATEGORY).check();
+  const filters = main.getByRole('complementary', 'الفلاتر');
+  await filters.getByRole('button', 'التصنيف كل التصنيفات').tap();
+  await filters.getByLabel(CATEGORY).check();
   await expect(products).toHaveCount(2, { timeout: 10_000 });
   await expect(products).toContainText(CATEGORY_PRODUCTS);
   await expect(main.getByRole('button', 'Mosaic Mirror')).toHaveCount(0);

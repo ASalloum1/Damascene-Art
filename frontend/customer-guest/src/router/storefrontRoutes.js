@@ -19,7 +19,6 @@ export const DEFAULT_SHOP_FILTERS = Object.freeze({
   minPrice: '',
   maxPrice: '',
   minRating: 0,
-  inStockOnly: false,
   sort: 'newest',
 });
 
@@ -147,7 +146,6 @@ export function parseShopQuery(query = {}) {
   const maxPrice = normalizeNonNegativePrice(source.max_price);
   const parsedRating = Number(source.min_rating);
   const minRating = VALID_SHOP_RATINGS.has(parsedRating) ? parsedRating : 0;
-  const inStockOnly = source.in_stock === '1' || source.in_stock === 'true';
   const sort = VALID_SHOP_SORTS.has(source.sort) ? source.sort : 'newest';
   const parsedPage = Number.parseInt(source.page, 10);
   const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
@@ -158,7 +156,6 @@ export function parseShopQuery(query = {}) {
       minPrice,
       maxPrice,
       minRating,
-      inStockOnly,
       sort,
     },
     page,
@@ -178,7 +175,6 @@ export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   if (minPrice !== '') params.set('min_price', minPrice);
   if (maxPrice !== '') params.set('max_price', maxPrice);
   if (VALID_SHOP_RATINGS.has(minRating) && minRating > 0) params.set('min_rating', String(minRating));
-  if (filters?.inStockOnly) params.set('in_stock', '1');
   if (sort !== 'newest') params.set('sort', sort);
   if (safePage > 1) params.set('page', String(safePage));
 
@@ -186,9 +182,9 @@ export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   return encoded ? `?${encoded}` : '';
 }
 
-/** True when an old shop link still names a branch, which the shop drops from its URL. */
+/** Keep only the live shop controls when opening old catalog and prototype links. */
 export function hasRetiredShopParams(query) {
-  return query?.store != null || query?.store_id != null;
+  return query?.store != null || query?.store_id != null || query?.in_stock != null || query?.variant != null;
 }
 
 export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', historyState = null) {
