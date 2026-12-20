@@ -8,28 +8,19 @@ import { browserApi, signInStaff, switchStaff } from './support/staffSignIn';
 // checkout, fulfillment and delivery services.
 const ENDED = /^انتهت مهلة الإرجاع لهذا الطلب \(3 أيام بعد التسليم\) يوم [0-9]{2}\/[0-9]{2}\/[0-9]{4}\.$/;
 
-// ReturnWindowSystemTest and InStoreSaleReturnTest exercise the real clock boundary.
-// Present both sides of that boundary together without ageing another test's sales.
-test('only expired online and in-store drafts show the deadline message on their own row', { session: 'store-manager' }, async ({ app, browser, screen }) => {
-  const drafts = [null, '2026-12-13'].map((return_expired_on, index) => ({
-    id: index + 1, items: [{}], created_at: '2026-12-10T12:00:00Z', return_expired_on,
-  }));
-  await browser.route('**/api/store-manager/return-visits', route => route.fulfill({
-    json: { data: { drafts: drafts.map(draft => ({ ...draft, order_number: 'ORD-20261210-000' + draft.id })) } },
-  }));
+// InStoreSaleReturnTest exercises the real clock boundary for POS drafts.
+test('only the expired in-store draft shows the deadline message on its row', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.route('**/api/store-manager/pos/returns', route => route.fulfill({
-    json: { data: drafts.map(draft => ({ ...draft, sale_number: 'POS-000' + draft.id })) },
+    json: { data: [null, '2026-12-13'].map((return_expired_on, index) => ({
+      id: index + 1, sale_number: 'POS-000' + (index + 1), items: [{}], created_at: '2026-12-10T12:00:00Z', return_expired_on,
+    })) },
   }));
   await app.open('/store/returns?section=drafts');
   const rows = screen.getByRole('main').getByRole('article');
-  await expect(rows).toHaveCount(4);
-  for (const prefix of ['ORD-20261210-000', 'POS-000']) {
-    const open = rows.filter({ hasText: prefix + '1' });
-    await expect(open).toBeVisible();
-    await expect.soft(open).not.toContainText('انتهت مهلة');
-  }
-  await expect.soft(rows.filter({ hasText: 'ORD-20261210-0002' })).toContainText('انتهت مهلة الإرجاع لهذا الطلب (3 أيام بعد التسليم) يوم 13/12/2026.');
-  await expect.soft(rows.filter({ hasText: 'POS-0002' })).toContainText('انتهت مهلة الإرجاع لهذه الفاتورة.');
+  const open = rows.filter({ hasText: 'POS-0001' });
+  await expect(open).toBeVisible();
+  await expect(open).not.toContainText('انتهت مهلة');
+  await expect(rows.filter({ hasText: 'POS-0002' })).toContainText('انتهت مهلة الإرجاع لهذه الفاتورة.');
 });
 
 test('the branch desk refuses an order past its 3-day return window and names the last day', async ({ app, browser, screen }) => {
@@ -78,22 +69,33 @@ test('the branch desk refuses an order past its 3-day return window and names th
   const lookup = (number: string) => browserApi(browser, `/api/store-manager/return-orders?order_number=${encodeURIComponent(number)}`);
   const ended = await lookup(orderNumber);
   expect(ended.status).toBe(422);
+  expect(fieldError).toContain(ended.payload.return_window.ends_on.split('-').reverse().join('/'));
   const line = (await lookup(open.order_number)).payload.data.order.items[0];
   const draft = await browserApi(browser, '/api/store-manager/return-visits', 'POST', {
     order_number: open.order_number,
     items: [{ product_cart_id: line.product_cart_id, unit_ordinal: 1, decision: 'rejected', reason: 'other' }],
   });
   expect(draft.status).toBe(201);
+  await app.open('/store/returns?section=drafts');
+  const saved = main.getByRole('article').filter({ hasText: open.order_number });
+  await expect(saved).toBeVisible();
+  await expect(saved).not.toContainText('انتهت مهلة');
+  const visits = await browserApi(browser, '/api/store-manager/return-visits');
+  const visit = visits.payload.data.drafts.find(row => row.id === draft.payload.data.visit.id);
+  expect(visit.return_expired_on).toBe(null);
+  visit.return_expired_on = ended.payload.return_window.ends_on;
+  await browser.route('**/api/store-manager/return-visits', route => route.fulfill({ json: visits.payload }));
   await browser.route('**/api/store-manager/return-orders**', (route) =>
     route.fulfill({ status: ended.status, json: ended.payload }));
   await app.open('/store/returns?section=drafts');
-  const saved = main.getByRole('article').filter({ hasText: open.order_number });
+  await expect.soft(saved.getByText(fieldError, { exact: true })).toBeVisible();
   await saved.getByRole('button', 'فتح الفاتورة').tap();
   await expect(orderField).toHaveValue(open.order_number);
   await expect(orderField).toHaveAttribute('aria-invalid', 'true');
   await expect(main.getByText(fieldError, { exact: true })).toBeVisible();
   await expect(main.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await expect(main.getByRole('checkbox')).toHaveCount(0);
+  await browser.unroute('**/api/store-manager/return-visits');
   await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^المسودات/).tap();
   await saved.getByRole('button', 'حذف المسودة').tap();
   await screen.getByRole('dialog', 'حذف مسودة الإرجاع').getByRole('button', 'حذف المسودة').tap();
@@ -199,4 +201,45 @@ test('the desk closes the order with its reason when it cannot reopen after a co
   await expect(orderField).toHaveAttribute('aria-invalid', 'true');
   await expect(main.getByText('يمكن إرجاع الطلبات المسلّمة فقط', { exact: true })).toBeVisible();
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
+});
+
+test('a draft fulfilling an open promise can still be opened after the deadline', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/returns');
+  const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
+  const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
+  const lookup = '/api/store-manager/return-orders?order_number=' + number;
+  const line = (await browserApi(browser, lookup)).payload.data.order.items[0];
+  const item = { product_cart_id: line.product_cart_id, unit_ordinal: 3, reason: 'customer_preference' };
+  const path = '/api/store-manager/return-visits';
+  const promise = await browserApi(browser, path, 'POST', {
+    order_number: number, items: [{ ...item, decision: 'promised' }],
+  });
+  expect(promise.status).toBe(201);
+  const visit = promise.payload.data.visit;
+  const confirmed = await browserApi(browser, path + '/' + visit.id + '/confirm', 'POST', {
+    actual_paid: 0, preview_fingerprint: visit.preview_fingerprint,
+  });
+  expect(confirmed.status).toBe(200);
+  const draft = await browserApi(browser, path, 'POST', {
+    order_number: number,
+    items: [{ ...item, decision: 'accepted_sellable', fulfills_visit_item_id: visit.items[0].id, refund_amount: 0 }],
+  });
+  expect(draft.status).toBe(201);
+
+  // Only move the lookup past the deadline. The server keeps this draft eligible
+  // through the open promise (ReturnWindowSystemTest).
+  const response = await browserApi(browser, lookup);
+  response.payload.data.order.return_window.open = false;
+  await browser.route('**' + lookup, route => route.fulfill({ json: response.payload }));
+  await app.open('/store/returns?section=drafts');
+  const main = screen.getByRole('main');
+  const row = main.getByRole('article').filter({ hasText: number });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText('انتهت مهلة');
+  await row.getByRole('button', 'فتح الفاتورة').tap();
+  await expect(main.getByRole('heading', 'قطع الطلب ' + number)).toBeVisible();
+  const piece = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 3');
+  await expect(piece).toBeChecked();
+  await expect(piece).toBeEnabled();
+  await expect(main.getByRole('checkbox', 'Mosaic Mirror، القطعة 2')).toBeDisabled();
 });
