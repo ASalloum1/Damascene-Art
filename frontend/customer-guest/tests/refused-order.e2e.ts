@@ -9,8 +9,8 @@ const PRODUCT = 'Wall Hanging';
 const PAST = /^طلبات سابقة/;
 const VIEW = /^عرض الطلب ORD-/;
 
-async function signIn(screen: Screen) {
-  const account = credentials.user('refusedOrder');
+async function signIn(screen: Screen, user = 'refusedOrder') {
+  const account = credentials.user(user);
   const header = screen.getByRole('banner');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
   await header.getByRole('button', 'تسجيل الدخول').tap();
@@ -53,4 +53,26 @@ test('a refused order shows its status and the stopped banner and offers no revi
   const own = main.getByRole('region', 'أضف تقييمك');
   await expect(own.getByText('التقييم بعد الاستلام')).toBeVisible({ timeout: 10_000 });
   await expect(own.getByRole('button', 'إرسال التقييم')).toHaveCount(0);
+});
+
+// E2ERefusalCountSeeder ships both $45 orders for $12.50 before recording each refusal.
+test('only a refusal without a defect shows the courier charge, never a grand total', async ({ app, screen }) => {
+  await app.open('/');
+  await signIn(screen, 'refusalCount');
+  const main = screen.getByRole('main');
+  for (const [product, paysCourier] of [['Refusal Count Bowl', true], ['Refusal Count Jug', false]] as const) {
+    await app.open('/orders');
+    const row = main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: product });
+    await expect(row).toContainText('مرفوض عند الاستلام');
+    const charge = row.getByText('$12.50 للمندوب عند الاستلام');
+    if (paysCourier) await expect.soft(charge).toBeVisible();
+    else await expect.soft(row).not.toContainText('$12.50');
+
+    await row.getByRole('button', VIEW).tap();
+    const summary = main.getByRole('region', 'الملخص');
+    await expect(summary).toContainText('$45.00');
+    if (paysCourier) await expect.soft(summary).toContainText(/الشحن \(للمندوب\)\s*\$12\.50/);
+    else await expect.soft(summary).not.toContainText(/للمندوب|\$12\.50/);
+    await expect.soft(summary).not.toContainText(/المبلغ الكلي|\$57\.50/);
+  }
 });
