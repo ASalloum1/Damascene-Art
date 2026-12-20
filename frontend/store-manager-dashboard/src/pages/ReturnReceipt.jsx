@@ -410,51 +410,48 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
           {refundStatus(t, paid, noRefund, visit.actual_paid)}
         </p>
-        <div className={pos.sectionHeading}>
-          <div>
-            <h3 className="refund-popup-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
+        <section className="refund-popup-pieces" aria-labelledby="refund-pieces-title">
+          <div className={`${pos.sectionHeading} refund-popup-heading`}>
+            <h3 className="refund-popup-title" id="refund-pieces-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
               {accepted.length} {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
-          <strong className={pos.invoiceSubtotal}>
-            <bdi dir="ltr">{money(merchandiseCents / 100)}</bdi>
-          </strong>
-        </div>
-        {accepted.length ? (
-          <ul className={pos.cartLines} id="invoice-items" aria-label={t('بنود فاتورة الإرجاع', 'Return invoice lines')}>
-            {accepted.map((item) => (
-              <li className={pos.cartLine} key={item.id}>
-                <div className={pos.cartLineInfo}>
-                  <InvoicePhoto item={item.snapshot} />
-                  <div className={pos.cartLineDetails}>
-                    <strong>
-                      <bdi>{item.snapshot.name}</bdi>
-                    </strong>
-                    <strong className={pos.cartLineTotal}>
-                      <bdi dir="ltr">{money(item.refund_amount ?? item.refundable_amount)}</bdi>
-                    </strong>
-                    <p>
-                      {t('القطعة ', 'Piece ')}
-                      {item.unit_ordinal} ·{' '}
-                      {item.decision === 'accepted_damaged' ? t('تالفة', 'Damaged') : t('سليمة', 'Sellable')}
-                    </p>
+          {accepted.length ? (
+            <ul className={pos.cartLines} id="invoice-items" aria-label={t('بنود فاتورة الإرجاع', 'Return invoice lines')}>
+              {accepted.map((item) => (
+                <li className={pos.cartLine} key={item.id}>
+                  <div className={pos.cartLineInfo}>
+                    <InvoicePhoto item={item.snapshot} />
+                    <div className={`${pos.cartLineDetails} refund-popup-piece`}>
+                      <strong>
+                        <bdi>{item.snapshot.name}</bdi>
+                      </strong>
+                      <strong className={`${pos.cartLineTotal} refund-popup-amount`}>
+                        <bdi dir="ltr">{money(item.refund_amount ?? item.refundable_amount)}</bdi>
+                      </strong>
+                      <p>
+                        {t('القطعة ', 'Piece ')}
+                        {item.unit_ordinal} ·{' '}
+                        {item.decision === 'accepted_damaged' ? t('تالفة', 'Damaged') : t('سليمة', 'Sellable')}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className={pos.emptyCart}>
-            <p>{t('لا قطع مقبولة للردّ', 'No accepted pieces')}</p>
-            <span>{t('سجّل القرارات دون صرف مبلغ.', 'Record the decisions without a payout.')}</span>
-          </div>
-        )}
-        {others > 0 && (
-          <p className="refund-popup-others">
-            {others} {excludedPieces(t, visit.items, others)}
-          </p>
-        )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className={pos.emptyCart}>
+              <p>{t('لا قطع مقبولة للردّ', 'No accepted pieces')}</p>
+              <span>{t('سجّل القرارات دون صرف مبلغ.', 'Record the decisions without a payout.')}</span>
+            </div>
+          )}
+          {others > 0 && (
+            <p className="refund-popup-others">
+              {others} {excludedPieces(t, visit.items, others)}
+            </p>
+          )}
+        </section>
         {reasons && (
           <div className="refund-popup-cause">
             <label htmlFor="refund-reason">{t('سبب الإرجاع', 'Return reason')}</label>
@@ -499,7 +496,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
             />
           </div>
         )}
-        <section className={pos.summaryRows} id="refund-ledger" aria-label={t('ملخّص الصرف', 'Payout summary')}>
+        <section className={`${pos.summaryRows} refund-popup-summary`} id="refund-ledger" aria-label={t('ملخّص الصرف', 'Payout summary')}>
           <div>
             <span>{t('قيمة القطع المقبولة', 'Accepted pieces value')}</span>
             <strong id="refund-total">
@@ -518,13 +515,11 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
               <bdi dir="ltr">{money(order.treasury_balance)}</bdi>
             </strong>
           </div>
-          <div className={pos.summaryTotal}>
+          <div className={`${pos.summaryTotal} refund-popup-total`}>
             <span>{t('المبلغ المُعاد للزبون', 'Refunded to customer')}</span>
-            <div>
-              <strong id="refunded-amount">
-                <bdi dir="ltr">{money(payout)}</bdi>
-              </strong>
-            </div>
+            <strong id="refunded-amount" aria-live="polite">
+              <bdi dir="ltr">{money(payout)}</bdi>
+            </strong>
           </div>
         </section>
         {!paid && error && <p className="refund-popup-error" role="status">{error}</p>}
