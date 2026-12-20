@@ -233,7 +233,8 @@ The system shall provide category filtering that allows users to view products b
 - Only active categories with at least 1 product customers can see are shown, in the order the admin saved
 - An inactive category and its products are hidden from customers
 - "Uncategorized" is never shown as a category
-- A link to an inactive or deleted category shows the "page not found" page
+- A category page link (`/categories/{id}`) to an inactive or deleted category shows the "page not found" page
+- A shop link (`/shop?category={id}`) to a category customers cannot see keeps the shop open and names the category unavailable ([ADR 0041](../../decisions/0041-shop-branch-visibility.md#shop-links-to-a-category-customers-cannot-see))
 - Category hierarchy: single level for MVP (no nested categories)
 
 **Acceptance Criteria:**
