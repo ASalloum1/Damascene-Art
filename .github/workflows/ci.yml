@@ -297,7 +297,9 @@ jobs:
   e2e-admin:
     name: E2E (Admin-panel)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 44 test files in December 2026 ran into the 20-minute limit with nothing
+    # failing (#369), so 20 left no room.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: frontend/Admin-panel
