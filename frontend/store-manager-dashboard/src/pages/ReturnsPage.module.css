@@ -124,13 +124,21 @@
 :global([role='dialog'][data-variant='return-draft-delete']) > :last-child {
   background: var(--color-cream);
 }
-/* Dark redefines --color-white as navy; keep the red delete label light, like staff-confirm. */
+/* Dark redefines --color-white as navy; keep the red delete label light, like staff-confirm. Its
+   title bar takes the delivery popups' navy (owner review, 2026-12-20, round 4): the Modal's dark
+   theme swaps --color-navy to cream and --color-cream to that navy. */
 :global([data-auth-theme='dark'] [data-variant='return-draft-delete'] button[data-danger]) {
   color: var(--color-text-primary);
+}
+:global([data-auth-theme='dark'] [data-variant='return-draft-delete'] > [data-staff-dialog-header]) {
+  background: var(--color-cream);
 }
 @media (prefers-color-scheme: dark) {
   :global([data-auth-theme='system'] [data-variant='return-draft-delete'] button[data-danger]) {
     color: var(--color-text-primary);
+  }
+  :global([data-auth-theme='system'] [data-variant='return-draft-delete'] > [data-staff-dialog-header]) {
+    background: var(--color-cream);
   }
 }
 /* Icon-only delete (owner review, 2026-12-20): the red of the damage section's refused chip. */
