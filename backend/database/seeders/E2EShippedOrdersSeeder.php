@@ -75,7 +75,6 @@ class E2EShippedOrdersSeeder extends Seeder
             'street' => 'Port Avenue',
             'zip_code' => '30031',
             'shipping_type' => 'standard',
-            'wrapping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
@@ -85,10 +84,9 @@ class E2EShippedOrdersSeeder extends Seeder
         return Cart::query()->findOrFail($order['id']);
     }
 
-    /** The one «شحن» call: #298 adds the agreed shipping price here. */
     private function ship(Cart $order, User $onlineManager): void
     {
-        app(OnlineOrderFulfillmentService::class)->shipOrder($order->id, $onlineManager);
+        app(OnlineOrderFulfillmentService::class)->shipOrder($order->id, $onlineManager, 12.50);
     }
 
     /** The next position, so the category sorts after E2ECategoriesSeeder's numbered ones. */

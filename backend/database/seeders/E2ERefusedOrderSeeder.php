@@ -87,7 +87,6 @@ class E2ERefusedOrderSeeder extends Seeder
             'street' => 'Qassaa Street',
             'zip_code' => '10013',
             'shipping_type' => 'standard',
-            'wrapping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
@@ -117,6 +116,6 @@ class E2ERefusedOrderSeeder extends Seeder
                 $fulfillment->receive($order->id, $allocation->id, $onlineManager);
             }
         }
-        $fulfillment->shipOrder($order->id, $onlineManager);
+        $fulfillment->shipOrder($order->id, $onlineManager, 12.50);
     }
 }

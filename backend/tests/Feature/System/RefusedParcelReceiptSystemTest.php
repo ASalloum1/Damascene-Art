@@ -361,7 +361,7 @@ class RefusedParcelReceiptSystemTest extends TestCase
             ]);
         }
 
-        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/ship')->assertOk();
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/ship', ['agreed_shipping_price' => 12.50])->assertOk();
         $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/refuse', [
             'reason' => $reason,
             'destination_store_id' => $destination->id,

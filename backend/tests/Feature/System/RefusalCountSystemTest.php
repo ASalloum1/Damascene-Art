@@ -173,7 +173,7 @@ class RefusalCountSystemTest extends TestCase
     {
         $order = $this->createOrder($customer);
         $this->signInPortal($this->onlineManager)
-            ->postJson('/api/online-manager/orders/'.$order->id.'/ship')
+            ->postJson('/api/online-manager/orders/'.$order->id.'/ship', ['agreed_shipping_price' => 12.50])
             ->assertOk()
             ->assertJsonPath('data.order.status', 'shipped');
 

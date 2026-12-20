@@ -57,7 +57,7 @@ class E2ERefusalCountSeeder extends Seeder
                     ['quantity' => 1],
                 );
                 $order = $this->placeOrder($customer, $product);
-                app(OnlineOrderFulfillmentService::class)->shipOrder($order->id, $onlineManager);
+                app(OnlineOrderFulfillmentService::class)->shipOrder($order->id, $onlineManager, 12.50);
                 app(OrderRefusalService::class)->refuse($order->id, $onlineManager, [
                     'reason' => $reason,
                     'destination_store_id' => $onlineStore->id,
@@ -96,7 +96,6 @@ class E2ERefusalCountSeeder extends Seeder
             'street' => 'Al-Hamra Street',
             'zip_code' => '31001',
             'shipping_type' => 'standard',
-            'wrapping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,

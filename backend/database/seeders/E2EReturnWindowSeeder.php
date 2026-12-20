@@ -36,7 +36,6 @@ class E2EReturnWindowSeeder extends Seeder
         'street' => 'Shaalan Street',
         'zip_code' => '10012',
         'shipping_type' => 'standard',
-        'wrapping_type' => 'standard',
         'payment_method' => 'cash_on_delivery',
     ];
 
@@ -123,7 +122,7 @@ class E2EReturnWindowSeeder extends Seeder
                 $fulfillment->receive($order->id, $allocation->id, $onlineManager);
             }
         }
-        $fulfillment->shipOrder($order->id, $onlineManager);
+        $fulfillment->shipOrder($order->id, $onlineManager, 12.50);
         app(BackofficeService::class)->updateOrderStatus($order->id, 'completed');
     }
 

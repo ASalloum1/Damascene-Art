@@ -338,7 +338,7 @@ class EndShippedOrderSystemTest extends TestCase
     {
         $order = $this->createOrder('received');
         $this->signInPortal($this->onlineManager)
-            ->postJson('/api/online-manager/orders/'.$order->id.'/ship')
+            ->postJson('/api/online-manager/orders/'.$order->id.'/ship', ['agreed_shipping_price' => 12.50])
             ->assertOk()
             ->assertJsonPath('data.order.status', 'shipped');
 

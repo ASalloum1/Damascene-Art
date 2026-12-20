@@ -39,7 +39,7 @@ trait CreatesShippedOnlineOrders
     {
         $order = $this->receivedOnlineOrder($product, $customerEmail);
         $this->signInPortal($onlineManager)
-            ->postJson('/api/online-manager/orders/'.$order->id.'/ship')
+            ->postJson('/api/online-manager/orders/'.$order->id.'/ship', ['agreed_shipping_price' => 12.50])
             ->assertOk()
             ->assertJsonPath('data.order.status', 'shipped');
 
