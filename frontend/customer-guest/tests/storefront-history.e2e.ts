@@ -160,12 +160,20 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const chatbotFab = screen.getByRole('button', 'المساعد الذكي، Damascene Art');
   await chatbotFab.tap();
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'true', { timeout: 10_000 });
+  const drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect(drawer).toBeVisible();
+  await browser.evaluate(async () => {
+    const drawer = document.getElementById('chatbot-drawer')!;
+    await Promise.all(drawer.getAnimations().map(animation => animation.finished));
+  });
   expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeDrawer);
   expect(await browser.evaluate(() => window.location.href)).toBe(urlBeforeDrawer);
 
-  await nav.getByRole('button', 'المتجر').tap();
-  await expect(browser).toHaveURL('/shop');
+  // The open drawer covers Shop on short desktop screens. Contact stays beside it.
+  await nav.getByRole('button', 'تواصل').tap();
+  await expect(browser).toHaveURL('/contact');
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+  await expect(drawer).toHaveCount(0);
 });
 
 test('choosing a scene photo keeps the URL and history unchanged, and a reload opens the editor cleanly', { session: 'customer' }, async ({ app, browser, screen }) => {
