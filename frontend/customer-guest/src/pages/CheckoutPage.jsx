@@ -593,7 +593,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               <span className={styles.radioCardLabel}>{shipping.standard}</span>
               <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
             </label>
-            <p className={styles.quoteStatus} dir="auto">{shipping.notice}</p>
+            <p className={styles.quoteStatus}>{shipping.notice}</p>
           </div>
 
           {/* 3. Payment */}
@@ -609,7 +609,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               </Suspense>
             ) : (
               <>
-                <p className={styles.stateMsg} dir="auto">
+                <p className={styles.stateMsg}>
                   {cartSummary && (
                     <>
                       <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
