@@ -202,6 +202,16 @@
   border-block-start: 3px solid var(--wb-gold);
   box-shadow: var(--wb-header-shadow);
   transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease;
+  position: relative;
+}
+
+/* The hover lifts the header 2px; this strip keeps a pointer on its bottom edge inside, so the hover does not flicker. */
+.pageHeader::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: 4px;
 }
 
 .pageHeader:hover {

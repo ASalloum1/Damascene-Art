@@ -36,6 +36,8 @@ await stack.startBackend({
     'E2EDashboardSettlementSeeder',
     'E2ECategoriesSeeder',
     'E2EProductRequestCategorySeeder',
+    // Owner comparison previews only: users and branches in every state /users and /stores show. E2E runs leave it out.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewAdminUsersStoresSeeder'] : []),
   ],
 });
 

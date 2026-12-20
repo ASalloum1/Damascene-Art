@@ -2895,7 +2895,7 @@ Query params for `GET /admin/users`:
 - `role` optional role filter, for example `admin`, `customers`, `store-manager`, or `online-manager`
 - `status` optional status filter
 
-Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. Admin store lists contain physical branches only.
+Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. When the Online store already has a manager, creating a second one, or changing another account's role to `online-manager`, returns `422` with `errors.role` (`An online manager is already assigned.`) and saves nothing of the request. A store manager who still runs a branch cannot become the online manager: `422` with `errors.role` (`Clear this manager's branch before making them the online manager.`); clear its store first. Admin store lists contain physical branches only.
 
 Create body for `POST /admin/users`:
 
@@ -2926,7 +2926,7 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
-Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store. A branch that already has a manager takes the new one, and the old manager keeps the account without a store. `store_id` must name a physical branch: the Online store, the central warehouse or a missing id returns `422` with `errors.store_id`. Other roles ignore `store_id`. A store manager whose role changes to `admin` or `customers` releases its branch, and a role change to `store-manager` keeps the `store_id` sent in the same request.
 
 Status body for `POST /admin/users/{user}/status`:
 
@@ -2993,6 +2993,8 @@ Create body for `POST /admin/stores`:
 }
 ```
 
+`manager_id` is the manager record's `store_manager_id` (from the user list), not its user `id`. It must belong to an account whose role is `store-manager`; a disabled one is allowed. The online manager, an account whose role changed, or a missing id returns `422` with `errors.manager_id`. The role is checked inside the store write, with the manager's account locked, so a role change saved after the request was sent but before the write still gets this `422`. A branch has one manager and a manager runs one branch, so choosing a manager who runs another branch releases that branch.
+
 Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
 
 Status body for `POST /admin/stores/{store}/status`:
@@ -3002,6 +3004,8 @@ Status body for `POST /admin/stores/{store}/status`:
   "status": "disabled"
 }
 ```
+
+`status` takes only `active` or `disabled`; any other value, an empty one or a missing key answers 422 with `errors.status` and changes nothing. The route changes only the branch's status: its details, its manager and the manager's own account status stay as they were. A missing store, the Online store and the central warehouse answer 404 `Store not found.`
 
 Success shape:
 
