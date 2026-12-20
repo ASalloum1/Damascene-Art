@@ -225,6 +225,8 @@ function OrdersGroups({ onNavigate, lang }) {
 function OrderReceipt({ order, lang }) {
   const copy = ORDERS_COPY[lang];
   const lines = orderLines(order, lang);
+  // Older orders with a saved fee already show it in the "shipping" row of receiptRows.
+  const courierPrice = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
 
   const products = (
     <section className={styles.section} aria-labelledby="order-c-products">
@@ -256,10 +258,28 @@ function OrderReceipt({ order, lang }) {
             <dd><Money value={row.value} lang={lang} /></dd>
           </div>
         ))}
-        <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
-          <dt>{copy.total}</dt>
-          <dd><Money value={order.total_price} lang={lang} /></dd>
-        </div>
+        {courierPrice != null ? (
+          // Display only: the stored order total stays the products after the discount.
+          <>
+            <div className={styles.receiptRow}>
+              <dt>{copy.orderTotal}</dt>
+              <dd><Money value={order.total_price} lang={lang} /></dd>
+            </div>
+            <div className={styles.receiptRow}>
+              <dt>{copy.courierShipping}</dt>
+              <dd><Money value={courierPrice} lang={lang} /></dd>
+            </div>
+            <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+              <dt>{copy.grandTotal}</dt>
+              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
+            </div>
+          </>
+        ) : (
+          <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+            <dt>{copy.total}</dt>
+            <dd><Money value={order.total_price} lang={lang} /></dd>
+          </div>
+        )}
       </dl>
     </section>
   );
