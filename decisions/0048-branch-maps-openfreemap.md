@@ -28,7 +28,7 @@ Google's map products cannot be used:
 ## Consequences
 
 - Neither OpenFreeMap nor any other free tile service promises availability. OpenFreeMap can be self-hosted later.
-- Nobody has checked whether the tiles and Google Maps load from inside Syria. They loaded from the development laptop on 2026-12-20.
+- On 2026-12-20 the owner opened a MapLibre page with OpenFreeMap tiles and a Google Maps directions link on a phone in Syria. Both loaded, with street names in Arabic and English. This was one phone on one network.
 - A future Content-Security-Policy must allow the tile host and MapLibre's worker.
 
 ## Alternatives rejected
