@@ -58,9 +58,6 @@
   font-weight: 700;
   color: var(--ink);
 }
-.od:has(> .refusal-count) {
-  padding: 0;
-}
 
 .refusal-form {
   padding: 14px 16px;
