@@ -12,7 +12,7 @@ import styles from './StartPhotoField.module.css';
 const LABEL_ID = 'support-start-photo-label';
 const ERROR_ID = 'support-start-photo-error';
 
-export default function StartPhotoField({ english, photo, inputRef, body, onBodyChange, submitting, onCancel }) {
+export default function StartPhotoField({ english, photo, inputRef, body, onBodyChange, submitting }) {
   const [dragging, setDragging] = useState(false);
   const optional = Boolean(photo.file);
   const errorText = photoErrorText(photo.error, english);
@@ -109,16 +109,21 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
           <p id={ERROR_ID} className={styles.error} role="alert">{errorText}</p>
         ) : null}
       </div>
-
-      <div className={`im-thread-actions ${styles.actions}`}>
-        <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
-          {english ? 'Cancel' : 'إلغاء'}
-        </button>
-        <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
-          {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
-          <span>{submitting ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
-        </button>
-      </div>
     </>
+  );
+}
+
+/** The form's buttons, in the popup's footer band below its body (owner review, 2026-12-20). */
+export function StartActions({ english, submitting, onCancel }) {
+  return (
+    <div className={`im-thread-actions ${styles.actions}`} data-staff-dialog-footer="">
+      <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
+        {english ? 'Cancel' : 'إلغاء'}
+      </button>
+      <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
+        {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
+        <span>{submitting ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
+      </button>
+    </div>
   );
 }

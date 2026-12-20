@@ -15,8 +15,7 @@
 /* Approved dialog chrome (ProductsManagementIntegrationPrototype.module.css). */
 [role='dialog'][data-variant='approved-restock'] { border-block-start: 6px solid var(--color-gold); }
 [role='dialog'][data-variant='approved-restock'] > :first-child { background: var(--color-navy); border-block-end-color: var(--color-navy); }
-[role='dialog'][data-variant='approved-restock'] > :first-child :is(h2, button) { color: var(--color-white); }
-[role='dialog'][data-variant='approved-restock'] > :first-child button:hover { background: var(--color-navy-light); }
+[role='dialog'][data-variant='approved-restock'] > :first-child h2 { color: var(--color-white); }
 
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #1D6A42; border-color: rgba(39, 174, 96, 0.24); }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #A52F24; border-color: rgba(192, 57, 43, 0.24); }
@@ -65,11 +64,13 @@ body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-var
   color: var(--color-text-primary);
 }
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
+/* The shared product form writes in --color-navy, which this palette makes near-black. */
+body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] form { color: var(--color-text-primary); }
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: #D4B062; }
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: #14192D; color: #F3EDE2; border-color: #30395C; }
-body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
-body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child :is(h2, button) { color: #F3EDE2; }
-body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child button:hover { background: #273054; }
+/* In dark the footer band takes the title bar's own colour (owner review, 2026-12-20). */
+body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :is(:first-child, [data-staff-dialog-footer]) { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
+body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child h2 { color: var(--color-text-primary); }
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #7BE3A5; background-color: rgba(39, 174, 96, 0.22); border-color: rgba(123, 227, 165, 0.3); }
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #FF8A7A; background-color: rgba(192, 57, 43, 0.24); border-color: rgba(255, 138, 122, 0.32); }
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #FFC078; background-color: rgba(230, 126, 34, 0.22); border-color: rgba(255, 192, 120, 0.3); }
@@ -118,11 +119,11 @@ body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-var
     color: var(--color-text-primary);
   }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
+  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] form { color: var(--color-text-primary); }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: #D4B062; }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: #14192D; color: #F3EDE2; border-color: #30395C; }
-  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
-  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child :is(h2, button) { color: #F3EDE2; }
-  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child button:hover { background: #273054; }
+  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :is(:first-child, [data-staff-dialog-footer]) { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
+  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child h2 { color: var(--color-text-primary); }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #7BE3A5; background-color: rgba(39, 174, 96, 0.22); border-color: rgba(123, 227, 165, 0.3); }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #FF8A7A; background-color: rgba(192, 57, 43, 0.24); border-color: rgba(255, 138, 122, 0.32); }
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #FFC078; background-color: rgba(230, 126, 34, 0.22); border-color: rgba(255, 192, 120, 0.3); }

@@ -43,7 +43,7 @@ The point at which the customer secures all the requested quantities together an
 
 **Agreed shipping price**
 
-The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products.
+The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products. On a **Refused delivery**, the customer owes only the courier charge if there is no defect and owes nothing if there is a defect.
 
 **Order total**
 
@@ -52,7 +52,7 @@ _Avoid_: Grand total
 
 **Grand total**
 
-The **Order total** plus the **Agreed shipping price**, shown to the customer once the order ships as the amount handed over on delivery. The store never collects or stores it.
+The **Order total** plus the **Agreed shipping price**, shown to the customer once the order ships as the amount handed over on delivery. A **Refused delivery** has no combined amount to hand over. The store never collects or stores the grand total.
 _Avoid_: Order total, amount due
 
 **Available stock**
@@ -65,7 +65,12 @@ The available stock at a location minus quantities on outgoing transfers awaitin
 
 **Cancellation**
 
-The reversal of a confirmed order before shipment. The online store manager handles this reversal for online orders. The location holding the goods determines where they become available.
+The reversal of a confirmed order before shipment. The online store manager handles this reversal for online orders. The location holding the goods determines where they become available. A shipped order the customer refuses at the door is a **Refused delivery**, not a cancellation.
+
+**Refused delivery** («مرفوض عند الاستلام»)
+
+A shipped online order whose customer refuses the whole parcel at the door, for a defect or for no defect. The parcel goes back to the **Online store** or a branch, which receives it and inspects each unit. It is not a sale, a **Cancellation** or a **Customer return**, and it is not a **Received order**.
+_Avoid_: Cancelled after shipping, returned at the door, failed delivery
 
 **Customer return**
 
@@ -177,7 +182,7 @@ _Avoid_: General review, تقييم عام
 
 **Received order**
 
-An order that was delivered, including one later returned. Only a received order allows a **Product review** or a **Store rating**.
+An order that was delivered, including one later returned. A **Refused delivery** was never received. Only a received order allows a **Product review** or a **Store rating**, and only a delivered one a **Return request**.
 
 **Hidden review**
 

@@ -16,6 +16,7 @@ const COPY = {
     413: 'الملف أكبر من الحجم المسموح.',
     419: 'انتهت صلاحية الصفحة، حدّثها ثم أعد المحاولة.',
     422: 'بعض الحقول غير صالحة، راجعها ثم أعد المحاولة.',
+    international_order: 'للطلبات المشحونة خارج سوريا، تواصل مع الفريق للاتفاق على الرفض أو الإرجاع.',
     429: 'محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.',
     server: 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.',
     fallback: 'حدث خطأ غير متوقع، أعد المحاولة.',
@@ -29,6 +30,7 @@ const COPY = {
     413: 'The file is larger than the allowed size.',
     419: 'This page has expired. Refresh it and try again.',
     422: 'Some fields are not valid. Review them and try again.',
+    international_order: 'For orders shipped outside Syria, contact the team to arrange a refusal or return.',
     429: 'Too many attempts. Wait a moment and try again.',
     server: 'Something went wrong on the server. Try again shortly.',
     fallback: 'Something went wrong. Try again.',
@@ -74,6 +76,7 @@ export function apiErrorMessage({ status, body } = {}, options = {}) {
     for (const field of Object.keys(payload.errors)) {
       const pattern = Object.keys(byField).find((key) => fieldMatches(key, field));
       if (pattern) return byField[pattern];
+      if (field === 'international_order') return copy.international_order;
     }
   }
 

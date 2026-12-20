@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef } from 'react';
+import { useContext, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import StaffDialogClose from '../../../../shared/StaffDialogClose.jsx';
+import { AuthPreferencesContext } from '../../../../shared/authPreferencesContext.js';
+import { useStaffDark } from '../../../../shared/useStaffDark.js';
 import styles from './Modal.module.css';
 
 const SIZE_MAP = {
@@ -44,6 +46,11 @@ export default function Modal({
   backdropClassName,
   backdropTheme,
 }) {
+  // Every staff dialog follows the staff theme unless its caller names one (owner, 2026-12-20).
+  // Read without throwing: a Modal may render outside the preferences provider.
+  const staffTheme = useContext(AuthPreferencesContext)?.preferences.theme;
+  const resolvedTheme = theme ?? staffTheme;
+  const dark = useStaffDark(resolvedTheme);
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
@@ -134,10 +141,12 @@ export default function Modal({
 
   const content = (
     <div
+      data-staff-modal={dark ? 'dark' : 'light'}
       data-theme={backdropTheme}
       className={[styles.backdrop, backdropClassName].filter(Boolean).join(' ')}
       hidden={suspended}
       onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
+      data-auth-theme={resolvedTheme}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >
       <div
@@ -150,7 +159,7 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={describedBy}
-        data-theme={theme}
+        data-theme={resolvedTheme}
         lang={lang}
         dir={dir}
         tabIndex={-1}
@@ -160,21 +169,14 @@ export default function Modal({
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className={styles.closeBtn}
-            aria-label={closeLabel}
-          >
-            <X size={18} strokeWidth={1.8} aria-hidden="true" />
-          </button>
+          <StaffDialogClose label={closeLabel} onClose={onClose} />
         </div>
 
         {/* Body */}
         <div className={styles.body}>{children}</div>
 
         {/* Footer */}
-        {footer ? <div className={styles.footer}>{footer}</div> : null}
+        {footer ? <div className={styles.footer} data-staff-dialog-footer="">{footer}</div> : null}
       </div>
     </div>
   );

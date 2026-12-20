@@ -4,6 +4,7 @@ namespace App\Services\messaging;
 
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
+use App\Models\CustomerReturnUnitAcceptance;
 use App\Models\OrderItemAllocation;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
@@ -234,7 +235,9 @@ class BroadcastChannelGrantService
             ->pluck('store_id')
             ->map(static fn ($id): int => (int) $id)
             ->all();
-        if ($storeIds === []) {
+        // Legacy orders have no tasks. Only the Admin sees their accepted returns (#297).
+        if ($storeIds === [] && ! CustomerReturnUnitAcceptance::query()
+            ->whereHas('productCart', static fn ($line) => $line->where('cart_id', $orderId))->exists()) {
             return [];
         }
 
@@ -253,7 +256,7 @@ class BroadcastChannelGrantService
         $users = User::query()
             ->whereRaw('LOWER(TRIM(status)) IN (?, ?, ?, ?)', PortalActorAccess::ACTIVE_STATUSES)
             ->where(static function ($recipients) use ($storeIds): void {
-                $recipients->whereIn('type', ['admin', 'online-manager'])
+                $recipients->whereIn('type', $storeIds === [] ? ['admin'] : ['admin', 'online-manager'])
                     ->orWhere(static fn ($branch) => $branch
                         ->where('type', 'store-manager')
                         ->whereHas('storeManager.store', static fn ($store) => $store->whereKey($storeIds)));

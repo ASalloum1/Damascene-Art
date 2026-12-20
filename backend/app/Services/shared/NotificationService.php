@@ -5,6 +5,7 @@ namespace App\Services\shared;
 use App\Models\Cart;
 use App\Models\ContactUs;
 use App\Models\OrderItemAllocation;
+use App\Models\OrderRefusal;
 use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Models\Store;
@@ -62,6 +63,31 @@ class NotificationService
             $title ?? trim('مهمة تجهيز للطلب '.$orderNumber),
             $description ?? 'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
             '/store/fulfillment-tasks?allocation='.$task->id,
+        );
+    }
+
+    /**
+     * Tells the manager of the branch a refused parcel comes back to (#194, #301). A parcel the
+     * courier returns to the online store notifies no one: the online manager recorded it.
+     */
+    public function notifyRefusedParcel(OrderRefusal $refusal): void
+    {
+        $refusal->loadMissing('destinationStore', 'cart');
+        if ($refusal->destinationStore?->kind !== 'physical' || ! $refusal->cart) {
+            return;
+        }
+
+        // ADR 0039: plain text, so the LTR order number sits in a Unicode isolate.
+        $number = ApiPresenter::orderNumber($refusal->cart);
+        $orderNumber = "\u{2066}".$number."\u{2069}";
+        $this->createNotification(
+            'store-manager',
+            (int) $refusal->destination_store_id,
+            'order',
+            'طرد مرفوض عند الاستلام '.$orderNumber,
+            'رفض الزبون الطلب '.$orderNumber.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
+            '/store/returns?section=parcels&open='.$refusal->id,
+            translation: ['key' => 'refused_parcel', 'order_number' => $number],
         );
     }
 
@@ -235,6 +261,7 @@ class NotificationService
         string $title,
         string $description,
         ?string $link = null,
+        ?array $translation = null,
     ): void {
         $exists = SystemNotification::query()
             ->where('audience', $audience)
@@ -255,6 +282,7 @@ class NotificationService
             'type' => $type,
             'title' => $title,
             'description' => $description,
+            'translation' => $translation,
             'link' => $link,
             'is_read' => false,
         ]);

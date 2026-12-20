@@ -499,33 +499,6 @@
   flex: 1 1 190px;
 }
 
-/* #297 has the same .od-dialog.od-dialog-form rules in refusals.css (a0fd2b38). */
-.od-dialog.od-dialog-form {
-  --dialog-inline-inset: 22px;
-  --dialog-body: color-mix(in srgb, var(--paper) 75%, var(--color-cream));
-  --dialog-footer: var(--color-cream);
-  width: min(680px, calc(100vw - 24px));
-  background: var(--dialog-body);
-  padding-block-end: 0;
-}
-.od[data-dark='true'] .od-dialog.od-dialog-form {
-  --dialog-body: var(--paper);
-  --dialog-footer: var(--wash);
-}
-/* In dark mode the title bar no longer matches the body, so it bleeds to the popup's edges with the
-   gold top trim, as the light title bar does (staffDialogHeader.css). Same as #297 (0dfd67eb). */
-.od[data-dark='true'] .od-dialog.od-dialog-form > [data-staff-dialog-header] {
-  --staff-dialog-trim: '';
-}
-.od-dialog.od-dialog-form > header strong {
-  font-size: 17px;
-}
-@media (max-width: 600px) {
-  .od-dialog.od-dialog-form {
-    --dialog-inline-inset: 10px;
-  }
-}
-
 .op-shipping,
 .op-main > .od-stack {
   border-block-start: 1px solid var(--rule);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { WalletCards, X } from 'lucide-react';
+import { WalletCards } from 'lucide-react';
+import StaffDialogClose from '../StaffDialogClose.jsx';
 import { deriveReceivables, STATUS, STATUS_ORDER } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, formatMoneyCents } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, SendForm, SettlementActions, SettlementTimeline, StatusBadge } from './ReportParts.jsx';
@@ -77,14 +78,14 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
     return () => element.close();
   }, []);
   return (
-    <dialog ref={dialog} className={styles.detail} aria-labelledby="report-recv-detail"
+    <dialog ref={dialog} className={styles.detail} data-staff-popup="" aria-labelledby="report-recv-detail"
       id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
       <header data-staff-dialog-header="accent">
         <div>
           <h3 id="report-recv-detail"><bdi dir="ltr">{settlement.reference}</bdi></h3>
           <p><bdi>{settlement.branch?.name}</bdi> · {t('أرسلها', 'sent by')} <bdi>{settlement.sent_by ?? '—'}</bdi></p>
         </div>
-        <button type="button" className={styles.close} onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}><X size={18} aria-hidden="true" /></button>
+        <StaffDialogClose label={t('إغلاق التفاصيل', 'Close details')} onClose={onClose} />
       </header>
       <StatusBadge status={settlement.status} english={english} />
       <dl className={styles.detailFacts}>

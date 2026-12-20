@@ -8,6 +8,8 @@ export const ORDERS_COPY = {
     subtitle: 'كل ما طلبته من المتجر، من الأحدث إلى الأقدم.',
     orderNumber: 'رقم الطلب',
     date: 'التاريخ',
+    deliveredOn: 'تاريخ التسليم',
+    placedOn: 'تاريخ الطلب',
     products: 'المنتجات',
     status: 'الحالة',
     total: 'الإجمالي',
@@ -42,6 +44,7 @@ export const ORDERS_COPY = {
     payment: 'الدفع',
     address: 'العنوان',
     quantity: (n) => `الكمية: ${n}`,
+    returned: (n) => `مرتجع: ${n}`,
     unitPrice: 'للمنتج',
     stoppedTitle: (label) => `هذا الطلب ${label}`,
     stoppedText: 'لن تتقدم حالته بعد الآن.',
@@ -52,6 +55,8 @@ export const ORDERS_COPY = {
     subtitle: 'Everything you ordered from the store, newest first.',
     orderNumber: 'Order',
     date: 'Date',
+    deliveredOn: 'Delivered',
+    placedOn: 'Ordered',
     products: 'Products',
     status: 'Status',
     total: 'Total',
@@ -86,6 +91,7 @@ export const ORDERS_COPY = {
     payment: 'Payment',
     address: 'Address',
     quantity: (n) => `Quantity: ${n}`,
+    returned: (n) => `Returned: ${n}`,
     unitPrice: 'each',
     stoppedTitle: (label) => `This order is ${label.toLowerCase()}`,
     stoppedText: 'Its status will not change any further.',
@@ -145,6 +151,8 @@ export function orderLines(order, lang) {
       count,
       sum,
       unit: count > 0 ? sum / count : sum,
+      // Units a branch accepted back (#297): shown inside the order, never offered for return again.
+      returnedOrdinals: line.returned_ordinals ?? [],
     };
   });
 }

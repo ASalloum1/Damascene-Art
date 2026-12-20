@@ -18,6 +18,7 @@ use Database\Seeders\E2EOnlineInventorySeeder;
 use Database\Seeders\E2EOnlineManagerSeeder;
 use Database\Seeders\E2EOrderFulfillmentSeeder;
 use Database\Seeders\E2EProductGallerySeeder;
+use Database\Seeders\E2EShippedOrdersSeeder;
 use Database\Seeders\E2EStockTransferSeeder;
 use Database\Seeders\OwnerPreviewStaffSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,6 +44,7 @@ class OwnerPreviewStaffSeederTest extends TestCase
             E2EStockTransferSeeder::class,
             E2EOrderFulfillmentSeeder::class,
             E2EProductGallerySeeder::class,
+            E2EShippedOrdersSeeder::class,
         ]);
         $before = Cart::query()->max('id');
 

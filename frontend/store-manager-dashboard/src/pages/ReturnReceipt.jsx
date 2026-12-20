@@ -44,10 +44,10 @@ function PieceAmount({ entry, update }) {
 
 function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   const { t, money } = useDesk();
-  const { line, unit, value, complete, request } = entry;
+  const { line, unit, value, complete, closed, request } = entry;
   const selected = Boolean(value.selected && !locked);
   const product = line.snapshot;
-  const disabled = locked || complete;
+  const disabled = locked || complete || closed;
   const id = 'unit-' + index;
   const title = product.name;
   const details = typeof product.specifications === 'string' ? product.specifications : product.category?.name;
@@ -153,6 +153,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
           {selected && !complete && value.choice === 'accept' && <PieceAmount entry={entry} update={update} />}
         </div>
         {complete && <p className="status">{t('تم استلامها', 'Received')}</p>}
+        {closed && <p className="status">{t('انتهت مهلة إرجاعها', 'Return period ended')}</p>}
       </div>
     </article>
   );
@@ -197,10 +198,10 @@ export default function ReturnReceipt({
   const { t, dark } = useDesk();
   const decisionBar = useRef(null);
   const commitButton = useRef(null);
-  const chosen = units.filter((u) => u.value.selected && !u.complete && !locked);
+  const chosen = units.filter((u) => u.value.selected && !u.complete && !u.closed && !locked);
   const incomplete = chosen.filter(entry => !entry.value.condition || !entry.value.decision || invalidRefund(entry));
   const ready = chosen.length > 0 && !incomplete.length;
-  const remaining = units.filter((u) => !u.complete);
+  const remaining = units.filter((u) => !u.complete && !u.closed);
   const hint = locked
     ? t('القرار مفتوح في نافذة ردّ المبلغ.', 'The decision is open in the refund window.')
     : !chosen.length

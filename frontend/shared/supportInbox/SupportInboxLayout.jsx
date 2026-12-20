@@ -5,11 +5,13 @@
 
 import TruncatedValue from '../TruncatedValue.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronDown, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
+import StaffDialogClose from '../StaffDialogClose.jsx';
 import ConversationBar from '../ConversationBar.jsx';
 import {
   ListStatus, MessageList, ReplyBanner, SupportReplyComposer, StartFields, StartMessageAndPhoto, ThreadEmpty,
 } from './SupportInboxParts.jsx';
+import { StartActions } from './StartPhotoField.jsx';
 import { formatSupportTime, linkedRecordLabel, previewText, supportGroups } from './supportInboxText.js';
 import s from './SupportInboxLayout.module.css';
 
@@ -190,6 +192,7 @@ function StartDialog({ inbox, photoInputRef }) {
     <dialog
       ref={ref}
       className={s.dialog}
+      data-staff-popup=""
       aria-labelledby="support-start-dialog-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -199,15 +202,14 @@ function StartDialog({ inbox, photoInputRef }) {
       <form className={s.dialogForm} onSubmit={start.submit}>
         <div className={s.dialogHeader} data-staff-dialog-header="accent">
           <h2 id="support-start-dialog-title" className={s.dialogTitle}>{english ? 'New support thread' : 'محادثة دعم جديدة'}</h2>
-          <button type="button" className={s.close} onClick={start.cancel} aria-label={english ? 'Cancel' : 'إلغاء'} disabled={start.submitting}>
-            <X size={18} aria-hidden="true" />
-          </button>
+          <StaffDialogClose label={english ? 'Cancel' : 'إلغاء'} onClose={start.cancel} disabled={start.submitting} />
         </div>
         <div className={s.dialogBody}>
           {start.error ? <p className={s.dialogError} role="alert">{start.error}</p> : null}
           <StartFields inbox={inbox} />
           <StartMessageAndPhoto inbox={inbox} photoInputRef={photoInputRef} />
         </div>
+        <StartActions english={english} submitting={start.submitting} onCancel={start.cancel} />
       </form>
     </dialog>
   );

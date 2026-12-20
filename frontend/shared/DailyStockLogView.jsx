@@ -13,6 +13,7 @@ const TYPE_LABELS = {
   stock_intake: { ar: 'توريد مخزون', en: 'Stock Intake' },
   return_restock: { ar: 'إرجاع صالح للبيع', en: 'Return Restock' },
   online_order: { ar: 'تخصيص طلب أونلاين', en: 'Online Allocation' },
+  refusal_restock: { ar: 'طرد مرفوض سليم', en: 'Refused Parcel Restock' },
 };
 
 function formatTimeWestern(value, english, timeZone) {

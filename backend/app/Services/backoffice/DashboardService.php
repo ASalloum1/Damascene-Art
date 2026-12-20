@@ -328,8 +328,9 @@ class DashboardService
         $day = BusinessDay::containing($asOf);
         $start = $day->startUtc();
         $end = $day->endUtc();
-        $terminalStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'shipped', 'completed', 'returned']);
-        $nonSalesStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled']);
+        $terminalStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'shipped', 'completed', 'returned', 'refused']);
+        // A refused parcel is not a sale, like a cancelled order (#194).
+        $nonSalesStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'refused']);
 
         $incomingQuery = OrderItemAllocation::query()
             ->where('fulfillment_status', 'in_transit')
@@ -652,7 +653,7 @@ class DashboardService
         $onlineOrdersToday = $onlineStore
             ? Cart::query()
                 ->whereNotNull('status')
-                ->whereNotIn('status', ['in-progres', 'in_progress', 'cart', 'cancelled', 'canceled', 'ملغي'])
+                ->whereNotIn('status', ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'refused']))
                 ->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start->format('Y-m-d H:i:s')])
                 ->whereRaw('COALESCE(placed_at, created_at) < ?', [$end->format('Y-m-d H:i:s')])
                 ->get(['id', 'total_price_after_coupon'])

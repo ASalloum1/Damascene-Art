@@ -40,4 +40,21 @@ class ProductCart extends Model
     {
         return $this->hasMany(OrderItemAllocation::class);
     }
+
+    /** Units a branch accepted back in a confirmed return visit (ADR 0011). */
+    public function returnAcceptances(): HasMany
+    {
+        return $this->hasMany(CustomerReturnUnitAcceptance::class);
+    }
+
+    /**
+     * The ordinals of the units accepted back, so a partly returned order shows them inside it
+     * (#297, owner 2026-12-18). Load `returnAcceptances` with the order to keep lists to one query.
+     *
+     * @return list<int>
+     */
+    public function returnedOrdinals(): array
+    {
+        return $this->returnAcceptances->pluck('unit_ordinal')->map(fn ($ordinal): int => (int) $ordinal)->sort()->values()->all();
+    }
 }

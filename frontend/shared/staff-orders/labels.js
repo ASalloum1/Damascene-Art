@@ -5,6 +5,7 @@ const labels = {
   completed: ['تم التسليم', 'Delivered'],
   cancelled: ['ملغي', 'Cancelled'],
   returned: ['مرتجع', 'Returned'],
+  refused: ['مرفوض عند الاستلام', 'Refused at delivery'],
   reserved: ['محجوز في المصدر', 'Reserved at source'],
   in_transit: ['بالطريق إلى الأونلاين', 'In transit'],
   received: ['مستلم لدى الأونلاين', 'Received online'],
@@ -78,6 +79,8 @@ export function matchesDateFilter(rawDate, query, defaultMode = '') {
 
 export function selectedRecord(rows, query, role) {
   const requested = query.open || (role === 'task' ? query.allocationId : query.orderId);
+  // `?open=refuse` (or `delivery`) opens the first shipped order, as the approved prototype did.
+  if (['refuse', 'delivery'].includes(requested)) return rows.find((row) => row.status === 'shipped');
   if (requested) return rows.find((row) => String(row.id) === String(requested));
   if (role === 'online' && query.allocationId) {
     return rows.find((row) =>

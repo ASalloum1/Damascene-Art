@@ -1,6 +1,7 @@
-// Language and direction for the staff apps' toasts (#131 owner review). A toast is portalled to
-// <body>, outside every window, so it takes the language the app shell set on <html> when it was
-// raised: English toasts read left to right with English controls, Arabic ones right to left.
+// Language and direction for the staff apps' toasts (#131 owner review). A toast is portalled
+// outside every window (to <body>, or over the topmost modal dialog: toastTopLayer.mjs), so it takes
+// the language the app shell set on <html> when it was raised: English toasts read left to right
+// with English controls, Arabic ones right to left.
 const COPY = {
   en: { dir: 'ltr', regionLabel: 'Notifications', dismissLabel: 'Dismiss notification' },
   ar: { dir: 'rtl', regionLabel: 'الإشعارات', dismissLabel: 'إغلاق الإشعار' },

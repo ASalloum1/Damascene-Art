@@ -633,7 +633,7 @@ class PortalController extends Controller
             ]);
 
             return [
-                'order' => $this->backofficeService->updateOrderStatus($order, $data['status']),
+                'order' => $this->backofficeService->updateOrderStatus($order, $data['status'], actor: $request->user()),
             ];
         }, 'Order status updated successfully.', 'Unable to update order status right now.');
     }

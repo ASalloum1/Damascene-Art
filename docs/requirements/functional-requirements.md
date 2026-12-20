@@ -1004,8 +1004,8 @@ The system shall provide an order management interface for admins to track and u
   - Payment status
   - Order timeline (created, paid, shipped, delivered)
   - Add internal notes
-- **Update Order Status:**
-  - Dropdown: Pending, Processing, Shipped, Delivered, Cancelled
+- **Order Status:**
+  - The admin sees each order's status. On a shipped online order, the admin records «تم التسليم» (Delivered) from the order window, under the same rule as the online manager: it saves who delivered it and when (#297, owner decision 2026-12-18). The online workflow owns every other status change; only the online manager records a refusal at the door.
   - Email notification sent on status change (with FR-015)
 - **Print Invoice:**
   - Generate printable invoice PDF
@@ -1015,7 +1015,7 @@ The system shall provide an order management interface for admins to track and u
 
 **Inputs:**
 - Order filters (status, date range)
-- Status update (dropdown selection)
+- «تم التسليم» on a shipped online order
 
 **Outputs:**
 - Order list

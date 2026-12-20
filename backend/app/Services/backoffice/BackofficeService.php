@@ -27,10 +27,14 @@ use App\Services\Auth\RevokeUserCredentials;
 use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\messaging\SupportConversationService;
+use App\Services\online\NoDefectRefusalCounts;
+use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\OrderRefusalService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\DomesticDelivery;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -47,6 +51,8 @@ class BackofficeService
         private readonly ProductImageGalleryService $galleryService,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
         private readonly CategoryCreator $categoryCreator,
+        private readonly OnlineOrderFulfillmentService $onlineFulfillment,
+        private readonly OrderRefusalService $orderRefusals,
     ) {}
 
     /**
@@ -60,6 +66,7 @@ class BackofficeService
         $products = $productsQuery->get();
         $customersCount = Customer::query()->count();
         $today = BusinessDay::today();
+        $recentRefusals = $store ? [] : NoDefectRefusalCounts::forCustomers($orders->take(10)->pluck('customer_id'));
 
         return [
             'summary' => [
@@ -72,7 +79,7 @@ class BackofficeService
             ],
             'recent_orders' => $orders
                 ->take(10)
-                ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store))
+                ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store, $recentRefusals))
                 ->values()
                 ->all(),
             'top_products' => $this->topProducts($store)->take(5)->all(),
@@ -107,7 +114,8 @@ class BackofficeService
      */
     public function financials(): array
     {
-        $orders = $this->orderQuery()->get();
+        // Cash on delivery was never paid for a refused parcel: no payment and no refund (#297).
+        $orders = $this->withoutRefused($this->orderQuery()->get());
         $transactions = $orders
             ->map(fn (Cart $cart): array => $this->mapTransaction($cart))
             ->values();
@@ -129,7 +137,7 @@ class BackofficeService
      */
     public function users(array $filters = []): array
     {
-        return User::query()
+        $users = User::query()
             ->with(['admin', 'customer', 'storeManager.store'])
             ->when($filters['search'] ?? null, function ($query, string $search): void {
                 $query->where(function ($nested) use ($search): void {
@@ -142,8 +150,11 @@ class BackofficeService
             ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('type', $this->normalizeRole($role)))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeUserStatus($status)))
             ->latest('id')
-            ->get()
-            ->map(fn (User $user): array => $this->mapUser($user))
+            ->get();
+        $noDefectRefusals = NoDefectRefusalCounts::forCustomers($users->map(fn (User $user) => $user->customer?->id));
+
+        return $users
+            ->map(fn (User $user): array => $this->mapUser($user, $noDefectRefusals))
             ->values()
             ->all();
     }
@@ -625,7 +636,7 @@ class BackofficeService
      */
     public function orders(array $filters = [], ?Store $store = null): array
     {
-        return $this->orderQuery($store)
+        $orders = $this->orderQuery($store)
             ->when($filters['search'] ?? null, function ($query, string $search): void {
                 $query->where(function ($nested) use ($search): void {
                     $nested
@@ -637,8 +648,11 @@ class BackofficeService
             })
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeOrderStatus($status)))
             ->when($filters['payment_method'] ?? null, fn ($query, string $paymentMethod) => $query->where('payment_method', ApiPresenter::normalizePaymentMethod($paymentMethod)))
-            ->get()
-            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store))
+            ->get();
+        $noDefectRefusals = $store ? [] : NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
+
+        return $orders
+            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store, $noDefectRefusals))
             ->values()
             ->all();
     }
@@ -660,7 +674,7 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    public function updateOrderStatus(int $orderId, string $status, ?Store $store = null): array
+    public function updateOrderStatus(int $orderId, string $status, ?Store $store = null, ?User $actor = null): array
     {
         $cart = $this->orderQuery($store)->whereKey($orderId)->first();
 
@@ -671,8 +685,13 @@ class BackofficeService
         $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
+        // Only the online manager records a parcel refused at the door (#297).
+        if ($newStatus === 'refused') {
+            throw new HttpException(409, 'Only the online manager records a refused delivery.');
+        }
+
         $completedAllocatedOrder = false;
-        DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
+        DB::transaction(function () use ($cart, $oldStatus, $newStatus, $actor, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
             if ($newStatus === 'processing' && $currentStatus !== 'processing') {
@@ -685,16 +704,18 @@ class BackofficeService
                 throw new HttpException(409, 'Only shipped orders can be delivered.');
             }
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
+                // The Admin records «تم التسليم» under the online manager's rule (#297, FR-014).
+                if ($newStatus === 'completed') {
+                    $this->onlineFulfillment->markDelivered($lockedCart, $actor);
+                    $completedAllocatedOrder = true;
+
+                    return;
+                }
                 if ($newStatus === $currentStatus) {
                     return;
                 }
-                if ($currentStatus !== 'shipped' || $newStatus !== 'completed' || ! $lockedCart->shipped_at) {
-                    throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
-                }
-                $lockedCart->update(['status' => 'completed']);
-                $completedAllocatedOrder = true;
 
-                return;
+                throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
             }
             if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($oldStatus, ['cancelled', 'returned'], true)) {
                 foreach ($cart->productCarts as $productCart) {
@@ -732,6 +753,7 @@ class BackofficeService
 
             $cart->forceFill([
                 'status' => $newStatus,
+                ...($newStatus === 'completed' && $oldStatus !== 'completed' ? ['delivered_by_user_id' => $actor?->id] : []),
             ])->save();
         });
 
@@ -740,7 +762,7 @@ class BackofficeService
             $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
         }
 
-        return $this->mapOrder($cart->fresh(['productCarts.product.category', 'shipping', 'customer.user']), $store);
+        return $this->mapOrder($cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS]), $store);
     }
 
     /**
@@ -1394,12 +1416,15 @@ class BackofficeService
     /** Where a line's snapshot keeps its store id: store_id, or store.id on older lines. */
     private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
 
+    /** Who delivered an order and its refusal at the door (#297). */
+    private const ORDER_OUTCOME_RELATIONS = ['productCarts.returnAcceptances', 'deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
+
     private function orderQuery(?Store $store = null)
     {
         return Cart::query()
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS])
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
                 ->whereHas('productCarts', fn ($lineQuery) => $lineQuery->where(function ($paths) use ($store): void {
@@ -1453,9 +1478,10 @@ class BackofficeService
     }
 
     /**
+     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
      * @return array<string, mixed>
      */
-    private function mapUser(User $user): array
+    private function mapUser(User $user, ?array $noDefectRefusals = null): array
     {
         $store = $user->storeManager?->store;
 
@@ -1479,6 +1505,8 @@ class BackofficeService
             ] : null,
             'registered_at' => $user->created_at,
             'last_active_at' => $user->last_active_at,
+            // Customers only (#303): staff have no refusals to count.
+            'no_defect_refusals' => $user->type === 'customers' ? NoDefectRefusalCounts::of($user->customer?->id, $noDefectRefusals) : null,
         ];
     }
 
@@ -1561,7 +1589,10 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapOrder(Cart $cart, ?Store $store = null): array
+    /**
+     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
+     */
+    private function mapOrder(Cart $cart, ?Store $store = null, ?array $noDefectRefusals = null): array
     {
         [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
         $customerShippingCost = (float) ($cart->shipping?->shipping_fee ?? 0);
@@ -1600,6 +1631,15 @@ class BackofficeService
             'status' => ApiPresenter::normalizeOrderStatus($cart->status),
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
             'date' => $cart->placed_at ?? $cart->created_at,
+            'delivered_at' => $cart->completed_at,
+            'delivered_by' => OrderRefusalService::person($cart->deliveredBy),
+            'refusal' => $this->orderRefusals->mapRefusal($cart->refusal),
+            // The admin's count (#303, #194); a branch manager's scoped view does not show it.
+            'customer_no_defect_refusals' => $store ? null : NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
+            'is_domestic' => DomesticDelivery::includes($cart),
+            // «تم التسليم» follows the online rule on an online order; a legacy order has no shipped_at rule.
+            'can_deliver' => ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped'
+                && ($cart->shipped_at !== null || $cart->productCarts->every(fn (ProductCart $line): bool => $line->allocations->isEmpty())),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
             'items' => $items
                 ->map(fn (ProductCart $productCart) => [
@@ -1607,6 +1647,7 @@ class BackofficeService
                     'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
                     'store' => $productCart->product_snapshot['store']['name'] ?? null,
                     'quantity' => (int) $productCart->count,
+                    'returned_ordinals' => $productCart->returnedOrdinals(),
                     'price' => (float) ($productCart->sum_price ?? 0),
                     // Where the line's pieces come from, so a split line names each source with its count.
                     'sources' => $store ? [] : $productCart->allocations
@@ -1908,6 +1949,7 @@ class BackofficeService
             'type_label' => ApiPresenter::notificationTypeLabel($notification->type),
             'title' => $notification->title,
             'description' => $notification->description,
+            ...($notification->translation ? ['translation' => $notification->translation] : []),
             'timestamp' => $notification->created_at,
             'read' => (bool) $notification->is_read,
             'link' => $notification->link,
@@ -1921,7 +1963,10 @@ class BackofficeService
     {
         return Product::query()
             ->with(['category'])
-            ->withSum('productCarts as sold_count', 'count')
+            ->withSum(['productCarts as sold_count' => fn ($lines) => $lines->whereDoesntHave(
+                'cart',
+                fn ($cart) => $cart->whereIn('status', ApiPresenter::orderStatusAliases(['refused'])),
+            )], 'count')
             ->when($store, fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->orderByDesc('sold_count')
             ->limit(10)
@@ -1966,7 +2011,7 @@ class BackofficeService
     private function monthlyRevenue(Collection $orders, ?Store $store = null): array
     {
         $currentMonth = BusinessDay::today()->start->startOfMonth();
-        $byMonth = $orders->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
+        $byMonth = $this->withoutRefused($orders)->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
 
         return collect(range(11, 0))
             ->map(function (int $offset) use ($byMonth, $store, $currentMonth): array {
@@ -2044,6 +2089,17 @@ class BackofficeService
             ->take(10)
             ->values()
             ->all();
+    }
+
+    /**
+     * A refused parcel is not a sale (#194, ADR 0044), and nothing was paid for it to refund.
+     *
+     * @param  Collection<int, Cart>  $orders
+     * @return Collection<int, Cart>
+     */
+    private function withoutRefused(Collection $orders): Collection
+    {
+        return $orders->reject(fn (Cart $cart): bool => ApiPresenter::normalizeOrderStatus($cart->status) === 'refused')->values();
     }
 
     /**

@@ -13,6 +13,7 @@ import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
 import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder, selectedRecord } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
+import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import './orders.css';
 import './variants.css';
@@ -70,16 +71,22 @@ function RecordButton({ row, select, task, expanded }) {
   );
 }
 
+// A partial return changes only the accepted units, leaving the delivery status and timestamp intact.
+// Refresh the window's snapshot when the list picks up any of these changes (ADR 0034).
 function AdminDetails({ row, children }) {
   const { getOrder, t } = useDesk();
   const [record, setRecord] = useState(null);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
+  const receivedAt = row.refusal?.received_at ?? null;
+  const returnedOrdinals = JSON.stringify(row.items.map(item => item.returned_ordinals));
   useEffect(() => {
     const controller = new AbortController();
     getOrder(row.id, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setRecord(data.order);
+        if (controller.signal.aborted) return;
+        setRecord(data.order);
+        setError(false);
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -88,8 +95,8 @@ function AdminDetails({ row, children }) {
         }
       });
     return () => controller.abort();
-  }, [getOrder, row.id, version]);
-  if (!record)
+  }, [getOrder, row.id, row.status, row.updated_at, receivedAt, returnedOrdinals, version]);
+  if (!record || error)
     return (
       <State
         loading={!error}
@@ -97,11 +104,16 @@ function AdminDetails({ row, children }) {
         empty={t('لا يوجد طلب', 'Order unavailable')}
         retry={() => {
           setError(false);
+          setRecord(null);
           setVersion(version + 1);
         }}
       />
     );
-  return children(merchandiseOrder(record));
+  // Another order can change this customer's count without changing this order's snapshot.
+  return children({
+    ...merchandiseOrder(record),
+    customer_no_defect_refusals: row.customer_no_defect_refusals ?? record.customer_no_defect_refusals,
+  });
 }
 
 function CustomerRecord({ row, rows, close, backToOrder = false }) {
@@ -122,6 +134,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
           <h2>
             <bdi>{customer.name}</bdi>
           </h2>
+          <RefusalCount count={row.customer_no_defect_refusals} />
         </div>
         <ul className="slip-contact-meta">
           {customer.email ? (
@@ -352,7 +365,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
 }
 
 // titleInHeader: the app header already names this list (store app), so the list drops its h1.
-export default function Orders({ records, role, request, refresh, notify, titleInHeader = false }) {
+export default function Orders({ records, role, request, refresh, notify, listError, titleInHeader = false }) {
   const { query, change, t, variant, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
@@ -399,6 +412,7 @@ export default function Orders({ records, role, request, refresh, notify, titleI
     sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
   if (sort.key) results.sort((a, b) => (value(a) - value(b)) * (sort.direction === 'asc' ? 1 : -1));
   const selected = selectedRecord(rows, query, role);
+  const orderDialog = admin && selected && !query.customer && !lightbox;
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selectedId || admin) return;
@@ -434,6 +448,18 @@ export default function Orders({ records, role, request, refresh, notify, titleI
       return true;
     } catch (error) {
       console.error('Orders.run', { endpoint, status: error.status });
+      if (endpoint === 'refuseOrder' && error.status === 422 && error.body?.errors?.destination_store_id) {
+        // The form stays open while the orders endpoint refreshes its active destinations.
+        refresh();
+        return {
+          destinationError: apiErrorMessage(error, {
+            lang: english ? 'en' : 'ar',
+            byField: {
+              destination_store_id: t('اختر المتجر الإلكتروني أو فرعاً نشطاً.', 'Choose the online store or an active branch.'),
+            },
+          }),
+        };
+      }
       notify({
         type: 'error',
         message: apiErrorMessage(error, { lang: english ? 'en' : 'ar' }),
@@ -479,6 +505,7 @@ export default function Orders({ records, role, request, refresh, notify, titleI
   );
   return (
     <div className="od-stack od-orders">
+      {listError && !orderDialog && <State error retry={refresh} />}
       {!repeatsHeader || (showSort && !admin) ? (
         <header className="od-line">
           {repeatsHeader ? null : (
@@ -570,15 +597,19 @@ export default function Orders({ records, role, request, refresh, notify, titleI
       ) : (
         <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       )}
-      {admin && selected && !query.customer && !lightbox && (
+      {orderDialog && (
         <Dialog
           title={title}
           label={`${t('الطلب', 'Order')} ${selected.order_number}`}
           close={close}
         >
-          <AdminDetails key={selected.id} row={selected}>
-            {details}
-          </AdminDetails>
+          {listError ? (
+            <State error retry={refresh} />
+          ) : (
+            <AdminDetails key={selected.id} row={selected}>
+              {details}
+            </AdminDetails>
+          )}
         </Dialog>
       )}
       {!task && selected && query.customer && !lightbox && (

@@ -14,6 +14,7 @@ import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import { branchDueAmount } from './reports/receivablesModel.js';
 import styles from './DailyWorkbench.module.css';
+import StaffDialogClose from './StaffDialogClose.jsx';
 import ShippingPriceField from './ShippingPriceField.jsx';
 
 const ROLE_COPY = {
@@ -1221,7 +1222,7 @@ function CenteredPopupModal({
   onWithdrawSite,
   onReverseMovement,
 }) {
-  const { ArrowDownToLine, ChevronDown, Send, X } = icons;
+  const { ArrowDownToLine, ChevronDown, Send } = icons;
   const dialogRef = useRef(null);
   // Choose once on open. A live refresh must never redirect an edited payment to another branch.
   const [settleSiteId, setSettleSiteId] = useState(() => {
@@ -1276,6 +1277,7 @@ function CenteredPopupModal({
   let subtitle = '';
   let compact = false;
   let body = null;
+  let footer = null;
   const displayDate = formatBusinessDate(businessDate);
 
   if (modal.type === 'cashCount') {
@@ -1347,6 +1349,19 @@ function CenteredPopupModal({
       : 'دفعات التسديد تُخصم من خزينة الأونلاين عند الدفع الفعلي للفرع فقط وتظهر ضمن حركات الدفع اليوم.';
     compact = true;
     const maxAvail = Number(selectedRec?.available_amount || 0);
+    if (role === 'online' && selectedRec) {
+      footer = (
+        <button
+          type="button"
+          className={styles.primaryBtn}
+          disabled={busy || maxAvail <= 0 || Number(settleAmount) <= 0 || Number(settleAmount) > maxAvail}
+          onClick={() => onSendSettlement(selectedRec.store_id, settleAmount)}
+        >
+          <Send size={15} aria-hidden="true" />
+          <span>{isEn ? 'Confirm Payment' : 'تأكيد الدفع والإرسال'}</span>
+        </button>
+      );
+    }
     body = (
       <>
         <div className={styles.kvList}>
@@ -1416,15 +1431,6 @@ function CenteredPopupModal({
                   onChange={(e) => setSettleDraft(e.target.value)}
                 />
               </div>
-              <button
-                type="button"
-                className={styles.primaryBtn}
-                disabled={busy || maxAvail <= 0 || Number(settleAmount) <= 0 || Number(settleAmount) > maxAvail}
-                onClick={() => onSendSettlement(selectedRec.store_id, settleAmount)}
-              >
-                <Send size={15} aria-hidden="true" />
-                <span>{isEn ? 'Confirm Payment' : 'تأكيد الدفع والإرسال'}</span>
-              </button>
             </div>
           </div>
         ) : null}
@@ -1506,6 +1512,7 @@ function CenteredPopupModal({
         aria-modal="true"
         aria-labelledby="popup-modal-title"
         data-testid="centered-popup-dialog"
+        data-staff-popup=""
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.modalHead} data-staff-dialog-header="accent">
@@ -1513,19 +1520,13 @@ function CenteredPopupModal({
             <h2 id="popup-modal-title" className={styles.modalTitle}>{title}</h2>
             {subtitle ? <p className={styles.modalSub}>{subtitle}</p> : null}
           </div>
-          <button
-            type="button"
-            className={styles.modalClose}
-            onClick={onClose}
-            aria-label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+          <StaffDialogClose label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'} onClose={onClose} />
         </div>
         {saveError ? <p className={`${styles.toastBanner} ${styles.toastError}`} role="alert">{saveError}</p> : null}
         <div className={styles.modalBody} data-testid="popup-modal-body">
           {body}
         </div>
+        {footer && <div className={styles.modalFooter} data-staff-dialog-footer="">{footer}</div>}
       </div>
     </div>
   );
