@@ -13,6 +13,7 @@ import {
   CheckCircle,
   XCircle,
   AlertTriangle,
+  RefreshCcw,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -615,8 +616,10 @@ export default function UserManagementPage() {
                     <SelectField ariaLabel={role.label} options={roleCounts.slice(1).map(item => ({ ...item, label: `${item.label} (${item.count})` }))} value={roleFilter}
                       placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => filterRole(e.target.value)} />
                   {statusSelect}
-                  <button className={`${wb.secondaryBtn} ${wb.smallBtn}`} onClick={resetFilters}>
-                    {en ? 'Reset' : 'مسح الفلاتر'}
+                  {/* Owner review 2026-12-20: icon-only, square and gold, as tall as the filter selects. */}
+                  <button type="button" className={`${wb.primaryBtn} ${styles.resetFilters}`} onClick={resetFilters}
+                    aria-label={en ? 'Reset filters' : 'مسح الفلاتر'} title={en ? 'Reset filters' : 'مسح الفلاتر'}>
+                    <RefreshCcw size={18} aria-hidden="true" />
                   </button>
                 </div>
               </DirectoryHead>
