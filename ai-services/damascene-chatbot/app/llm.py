@@ -1,4 +1,6 @@
 import logging
+import re
+import unicodedata
 from functools import lru_cache
 
 import openai
@@ -14,11 +16,38 @@ from app.errors import (
     ProviderUnavailableError,
     TranslationUnusableError,
 )
-from app.prompts import CATEGORY_NAME_TRANSLATION_PROMPT, PRODUCT_NAME_TRANSLATION_PROMPT, get_system_prompt
+from app.prompts import (
+    CATEGORY_NAME_TRANSLATION_PROMPT,
+    PRODUCT_NAME_TRANSLATION_PROMPT,
+    branch_translation_prompt,
+    get_system_prompt,
+)
 
 logger = logging.getLogger(__name__)
 
 HISTORY_TURNS = 30
+
+TRANSLATION_INTRO = re.compile(
+    r"^[\s*#_>\x60]*(?:"
+    r"here(?:['’]s| is| are| you go)\b|"
+    r"(?:sure|certainly|of course)[!,.:]|"
+    r"(?:this is )?(?:the )?(?:english )?translation\b|"
+    r"(?:(?:the|english|translated|branch)\s+)*(?:text|name|address|description)\s*[:-]|"
+    r"english\s*:)",
+    re.IGNORECASE,
+)
+
+
+def valid_branch_translation(field: str, source: str, answer: str) -> bool:
+    if TRANSLATION_INTRO.match(answer) or not any(c.isalpha() for c in answer):
+        return False
+    if any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN ") for c in answer):
+        return False
+    if any(c.isdecimal() and not c.isascii() for c in answer):
+        return False
+    if field == "description":
+        return len(answer) <= 3 * len(source)
+    return len(answer.splitlines()) == 1 and (field != "name" or len(answer) <= 70)
 
 
 class LLMService:
@@ -106,6 +135,16 @@ class LLMService:
         The same contract as product names, with the rule for short category labels.
         """
         return self._translate_name(CATEGORY_NAME_TRANSLATION_PROMPT, name, "translate_category_name")
+
+    def translate_branch_text(self, field: str, text: str) -> str:
+        messages = [
+            {"role": "system", "content": branch_translation_prompt(field)},
+            {"role": "user", "content": text},
+        ]
+        answer = self._complete(messages, 0.0, "translate_branch_text").strip('"“”').strip()
+        if not valid_branch_translation(field, text, answer):
+            raise self._logged(TranslationUnusableError(), None, "translate_branch_text")
+        return answer
 
     def _translate_name(self, prompt: str, name: str, caller: str) -> str:
         """One name translated under `prompt`, at temperature 0."""
