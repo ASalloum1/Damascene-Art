@@ -32,12 +32,20 @@ test('the admin records delivery of a shipped order from its order window', { se
   await expect(deliverButton).toBeFocused();
   await deliverButton.tap();
   await expect(confirm.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
+  // A saved delivery must not leave the former action available if the list refresh fails.
+  const listUrl = /\/api\/admin\/orders$/;
+  await browser.route(listUrl, (route) => route.fulfill({ status: 500, json: {} }));
   const [response] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/admin/orders/${lamp.id}/status$`)),
     confirm.getByRole('button', 'تأكيد التسليم').tap(),
   ]);
   expect(response.status).toBe(200);
   await expect(confirm).toHaveCount(0);
+  const retry = dialog.getByRole('button', 'إعادة المحاولة');
+  await expect(retry).toBeVisible();
+  await expect(deliverButton).toHaveCount(0);
+  await browser.unroute(listUrl);
+  await retry.tap();
 
   // The window refetches its order: the dated result replaces the buttons and the status changes.
   await expect(dialog.getByRole('status').filter({ hasText: 'تم التسليم ·' })).toBeVisible({ timeout: 10_000 });

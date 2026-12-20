@@ -361,7 +361,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
 }
 
 // titleInHeader: the app header already names this list (store app), so the list drops its h1.
-export default function Orders({ records, role, request, refresh, notify, titleInHeader = false }) {
+export default function Orders({ records, role, request, refresh, notify, listError, titleInHeader = false }) {
   const { query, change, t, variant, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
@@ -408,6 +408,7 @@ export default function Orders({ records, role, request, refresh, notify, titleI
     sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
   if (sort.key) results.sort((a, b) => (value(a) - value(b)) * (sort.direction === 'asc' ? 1 : -1));
   const selected = selectedRecord(rows, query, role);
+  const orderDialog = admin && selected && !query.customer && !lightbox;
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selectedId || admin) return;
@@ -488,6 +489,7 @@ export default function Orders({ records, role, request, refresh, notify, titleI
   );
   return (
     <div className="od-stack od-orders">
+      {listError && !orderDialog && <State error retry={refresh} />}
       {!repeatsHeader || (showSort && !admin) ? (
         <header className="od-line">
           {repeatsHeader ? null : (
@@ -579,15 +581,19 @@ export default function Orders({ records, role, request, refresh, notify, titleI
       ) : (
         <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       )}
-      {admin && selected && !query.customer && !lightbox && (
+      {orderDialog && (
         <Dialog
           title={title}
           label={`${t('الطلب', 'Order')} ${selected.order_number}`}
           close={close}
         >
-          <AdminDetails key={selected.id} row={selected}>
-            {details}
-          </AdminDetails>
+          {listError ? (
+            <State error retry={refresh} />
+          ) : (
+            <AdminDetails key={selected.id} row={selected}>
+              {details}
+            </AdminDetails>
+          )}
         </Dialog>
       )}
       {!task && selected && query.customer && !lightbox && (

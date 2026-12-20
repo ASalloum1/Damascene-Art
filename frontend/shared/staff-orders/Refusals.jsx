@@ -77,6 +77,8 @@ export function Delivery({ order, run, pending }) {
       </section>
     );
 
+  // The write has committed. Do not offer the old actions while the list and details reload.
+  if (mode === 'saved') return <State loading />;
   if (!order.can_deliver && !order.can_refuse) return null;
 
   async function submit(event) {
@@ -99,7 +101,7 @@ export function Delivery({ order, run, pending }) {
       saved.current = false;
       return;
     }
-    setMode('');
+    setMode('saved');
     // The `?open=refuse` link picks the first shipped order; keep this order open once it is not
     // shipped. Clear the saved form first, or the unsaved-changes guard holds the link change.
     if (['refuse', 'delivery'].includes(query.open)) {
