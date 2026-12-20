@@ -38,8 +38,8 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   const row = main.getByRole('row').filter({ hasText: CUSTOMER });
   await search.fill(CUSTOMER);
   await row.getByRole('button').tap();
-  const count = browser.locator('#record-details .refusal-count');
-  await expect(count).toHaveText('مرات الرفض بلا عيب1');
+  const panel = browser.locator('#record-details dl');
+  await expect(panel).toContainText('مرات الرفض بلا عيب1');
   await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'عرض').tap();
   const profile = screen.getByRole('dialog', 'عرض بيانات المستخدم');
@@ -54,7 +54,7 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   // A customer who never refused shows 0, unflagged.
   await search.fill(CLEAN_CUSTOMER);
   await main.getByRole('row').filter({ hasText: CLEAN_CUSTOMER }).getByRole('button').tap();
-  await expect(count).toHaveText('مرات الرفض بلا عيب0');
+  await expect(panel).toContainText('مرات الرفض بلا عيب0');
   await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'عرض').tap();
   await expect(screen.getByRole('dialog', 'عرض بيانات المستخدم').getByText('مرات الرفض بلا عيب')).toBeVisible({ timeout: 10_000 });
@@ -65,7 +65,8 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
 
   await search.fill('admin@example.com');
   await main.getByRole('row').filter({ hasText: 'admin@example.com' }).getByRole('button').tap();
-  await expect(count).toHaveCount(0);
+  await expect(panel).toContainText('المتجر');
+  await expect(panel).not.toContainText('مرات الرفض بلا عيب');
   await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'عرض').tap();
   await expect(profile).toBeVisible();
@@ -90,7 +91,7 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'تعطيل الحساب').tap();
   await expect(row).toContainText('معطّل', { timeout: 10_000 });
-  await expect(count).toHaveText('مرات الرفض بلا عيب1');
+  await expect(panel).toContainText('مرات الرفض بلا عيب1');
   const users = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/users', { headers: { Accept: 'application/json' } })).json()).data.users);
   const saved = users.find((user) => user.email === CUSTOMER);

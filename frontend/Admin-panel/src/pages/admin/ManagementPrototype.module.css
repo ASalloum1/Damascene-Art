@@ -126,12 +126,6 @@
   --color-text-primary: var(--staff-popup-on-bar);
 }
 
-.surface :global(.refusal-count) {
-  --ink: var(--wb-ink);
-  --quiet: var(--wb-ink-muted);
-  --paper: var(--wb-surface);
-}
-
 .overlay form > *, .overlay form > div > * {
   min-inline-size: 0;
 }
@@ -356,10 +350,6 @@
   overflow-wrap: anywhere;
   font-weight: 700;
   color: var(--wb-ink);
-}
-
-.extra {
-  padding: 16px 20px 0;
 }
 
 .actions {

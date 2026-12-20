@@ -412,7 +412,7 @@ test('the details panel shows the chosen account and moves under the list on a p
   await expect.poll(() => readDetails(browser)).toMatchObject({
     title: `Details Customer ${stamp}`,
     head: expect.stringContaining('معطّل'),
-    facts: { 'الدور': 'عميل', 'المتجر': '—', 'رقم الهاتف': '—', 'معرف المستخدم': String(customer.id) },
+    facts: { 'الدور': 'عميل', 'مرات الرفض بلا عيب': '0', 'رقم الهاتف': '—', 'معرف المستخدم': String(customer.id) },
   });
   await expect.poll(() => browser.evaluate(() => document.activeElement?.id)).toBe('record-details');
   const layout = await browser.evaluate(() => {
