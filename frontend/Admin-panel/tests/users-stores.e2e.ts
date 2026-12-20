@@ -2144,16 +2144,26 @@ test('an admin creates a branch from the header form and finds it on the cards a
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await createAccounts(browser, [{ first_name: 'Header', last_name: `Manager${stamp}`, email: `e2e-header-${stamp}@example.com`, role: 'store-manager' }]);
+  const [manager] = await createAccounts(browser, [{
+    first_name: 'Header', last_name: `Manager${stamp}`, email: `e2e-header-${stamp}@example.com`, role: 'store-manager', status: 'disabled',
+  }]);
   await app.open('/stores');
   await expect(main.getByRole('article', SEED.store)).toBeVisible({ timeout: 15_000 });
 
   await main.getByRole('button', 'إضافة متجر جديد').tap();
   const dialog = screen.getByRole('dialog', 'إضافة متجر جديد');
   await dialog.getByLabel('اسم المتجر').fill(storeName);
-  await dialog.getByLabel('مدير المتجر').selectOption(managerName);
+  const picker = dialog.getByLabel('مدير المتجر');
+  const warning = dialog.getByRole('status');
+  await expect(picker.getByRole('option', `${managerName} (معطّل)`)).toHaveCount(1);
+  await picker.selectOption({ value: String(manager.store_manager_id) });
+  await expect(warning).toHaveText('هذا الحساب معطّل ولا يستطيع تسجيل الدخول حتى يُفعَّل.');
+  await expect(picker).toHaveAttribute('aria-invalid', 'false');
+  await picker.selectOption('Store Manager One');
+  await expect(warning).toHaveCount(0);
+  await picker.selectOption(`${managerName} (معطّل)`);
   await dialog.getByLabel('الحالة').selectOption('نشط');
-  await dialog.getByLabel('البريد الإلكتروني').fill(`header-${stamp}@example.com`);
+  await expect(dialog.getByLabel('البريد الإلكتروني')).toHaveCount(0);
   await dialog.getByLabel('رقم الهاتف').fill('0115556666');
   await dialog.getByLabel('العنوان الجغرافي').fill('Old city, Damascus');
   const created = browser.waitForResponse(/\/api\/admin\/stores(?:\?|$)/);
@@ -2172,6 +2182,20 @@ test('an admin creates a branch from the header form and finds it on the cards a
   await expect(edit.getByLabel('رقم الهاتف')).toHaveValue('0115556666');
   await expect(edit.getByLabel('العنوان الجغرافي')).toHaveValue('Old city, Damascus');
   await edit.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await choosePreference(screen, 'اللغة', 'English');
+  try {
+    await card.getByRole('button', `Edit store ${storeName}`).tap();
+    const english = screen.getByRole('dialog', `Edit store ${storeName}`);
+    const selected = english.getByLabel('Store manager').getByRole('option', `${managerName} (disabled)`);
+    await expect(selected).toBeSelected();
+    await expect(english.getByRole('status')).toHaveText("This account is disabled and can't sign in until it is enabled.");
+    await english.getByRole('button', 'Cancel').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+  } finally {
+    if (await screen.getByRole('dialog').isVisible()) await app.open('/stores');
+    await choosePreference(screen, 'Language', 'العربية');
+  }
 
   await app.open('/users');
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });

@@ -138,9 +138,13 @@ export default function StoresManagementPage() {
   }, []);
 
   const managerOptions = useMemo(
-    () => managers.map((u) => ({ value: String(u.store_manager_id), label: u.full_name })),
-    [managers]
+    () => managers.map((u) => ({
+      value: String(u.store_manager_id),
+      label: u.status === 'disabled' ? `${u.full_name} (${en ? 'disabled' : 'معطّل'})` : u.full_name,
+    })),
+    [managers, en]
   );
+  const selectedManager = managers.find(manager => String(manager.store_manager_id) === form.managerId);
 
   function updateField(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -421,6 +425,9 @@ export default function StoresManagementPage() {
             onChange={(e) => updateField('managerId', e.target.value)}
             options={managerOptions}
             error={formErrors.managerId}
+            warning={selectedManager?.status === 'disabled'
+              ? (en ? "This account is disabled and can't sign in until it is enabled." : 'هذا الحساب معطّل ولا يستطيع تسجيل الدخول حتى يُفعَّل.')
+              : undefined}
             required
           />
           <SelectField

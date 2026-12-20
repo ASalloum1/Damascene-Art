@@ -10,6 +10,7 @@ import styles from './SelectField.module.css';
  * @param {function} onChange
  * @param {string} [placeholder] — default empty option text
  * @param {string} [error]
+ * @param {string} [warning] — informational text for a valid selection
  * @param {boolean} [required=false]
  * @param {boolean} [disabled=false]
  * @param {string} [ariaLabel] — the select's name when no label is shown
@@ -21,6 +22,7 @@ export default function SelectField({
   onChange,
   placeholder,
   error,
+  warning,
   required = false,
   disabled = false,
   id,
@@ -47,6 +49,7 @@ export default function SelectField({
         required={required}
         aria-label={label ? undefined : ariaLabel}
         aria-invalid={!!error}
+        aria-describedby={warning ? `${selectId}-warning` : undefined}
         className={[styles.select, error ? styles.selectError : '']
           .filter(Boolean)
           .join(' ')}
@@ -60,6 +63,11 @@ export default function SelectField({
           </option>
         ))}
       </select>
+      {warning ? (
+        <span id={`${selectId}-warning`} className={styles.warning} role="status">
+          {warning}
+        </span>
+      ) : null}
       {error ? (
         <span className={styles.errorMsg} role="alert">
           {error}
