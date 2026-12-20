@@ -554,7 +554,6 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   const main = screen.getByRole('main');
   const saved = {
     description: 'Mosaic boxes and brass lamps',
-    email: `card-${stamp}@example.com`,
     phone: '0115556666',
     address: 'Bab Touma, Damascus',
   };
@@ -570,8 +569,12 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   });
 
   const writes = [];
+  const bodies = [];
   await browser.route('**/api/admin/stores/**', async (route) => {
-    if (route.request.method !== 'GET') writes.push(`${route.request.method} ${route.request.url}`);
+    if (route.request.method !== 'GET') {
+      writes.push(`${route.request.method} ${route.request.url}`);
+      bodies.push(route.request.postData);
+    }
     await route.continue();
   });
 
@@ -591,7 +594,8 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
     await expect(editDialog.getByLabel('وصف المتجر')).toHaveValue(values.description);
     await expect(editDialog.getByLabel('مدير المتجر')).toHaveValue(String(storeManagerId));
     await expect(editDialog.getByLabel('الحالة')).toHaveValue('active');
-    await expect(editDialog.getByLabel('البريد الإلكتروني')).toHaveValue(values.email);
+    // Owner decision 2026-12-20: a branch has no email field (nothing in the system uses one).
+    await expect(editDialog.getByLabel('البريد الإلكتروني')).toHaveCount(0);
     await expect(editDialog.getByLabel('رقم الهاتف')).toHaveValue(values.phone);
     await expect(editDialog.getByLabel('العنوان الجغرافي')).toHaveValue(values.address);
   };
@@ -632,12 +636,10 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
 
   const edited = {
     description: 'Brass lamps only',
-    email: `card-edited-${stamp}@example.com`,
     phone: '0117778888',
     address: 'Straight Street, Damascus',
   };
   await editDialog.getByLabel('وصف المتجر').fill(edited.description);
-  await editDialog.getByLabel('البريد الإلكتروني').fill(edited.email);
   await editDialog.getByLabel('رقم الهاتف').fill(edited.phone);
   await editDialog.getByLabel('العنوان الجغرافي').fill(edited.address);
   const [update] = await Promise.all([
@@ -648,6 +650,7 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatch(/^PUT /);
+  expect(JSON.parse(bodies[0])).not.toHaveProperty('email');
 
   await app.open('/stores');
   await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
@@ -955,7 +958,7 @@ test('the stores page retries a failed load, keeps a refused save, and points to
   await expect(main.getByRole('alert')).toHaveCount(0);
   await browser.unroute('**/api/admin/stores');
 
-  // A refused save: the server answers 422 on the email; the dialog keeps every typed value.
+  // A refused save: the server answers 422 on the phone; the dialog keeps every typed value.
   const puts = [];
   await browser.route('**/api/admin/stores/*', async (route) => {
     if (route.request.method !== 'PUT') {
@@ -963,16 +966,16 @@ test('the stores page retries a failed load, keeps a refused save, and points to
       return;
     }
     puts.push(route.request.postData);
-    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { email: ['The email field must be a valid email address.'] } } });
+    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { phone: ['The phone field must not be greater than 255 characters.'] } } });
   });
   await storeCard.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
   const editDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
-  await editDialog.getByLabel('البريد الإلكتروني').fill('coast@example.test');
+  await editDialog.getByLabel('رقم الهاتف').fill('0119990000');
   await editDialog.getByLabel('العنوان الجغرافي').fill('Refused address');
   await editDialog.getByRole('button', 'حفظ التغييرات').doubleTap();
-  await expect(editDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toBeVisible({ timeout: 10_000 });
+  await expect(editDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible({ timeout: 10_000 });
   await expect(editDialog).toBeVisible();
-  await expect(editDialog.getByLabel('البريد الإلكتروني')).toHaveValue('coast@example.test');
+  await expect(editDialog.getByLabel('رقم الهاتف')).toHaveValue('0119990000');
   await expect(editDialog.getByLabel('العنوان الجغرافي')).toHaveValue('Refused address');
   expect(puts).toHaveLength(1);
   await editDialog.getByRole('button', 'إلغاء').tap();
@@ -1897,8 +1900,8 @@ test('reset password errors go when their field changes', { session: 'admin' }, 
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
 
-// Review T2: in the store form a refused email stays while an unchanged resubmit runs, and a failed resubmit with no
-// field errors (a server error) leaves it in place too; editing the email clears it.
+// Review T2: in the store form a refused phone stays while an unchanged resubmit runs, and a failed resubmit with no
+// field errors (a server error) leaves it in place too; editing the phone clears it.
 test('store form errors stay until their value changes', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
@@ -1916,26 +1919,26 @@ test('store form errors stay until their value changes', { session: 'admin' }, a
       await route.fulfill({ status: 500, json: { message: 'Server error.' } });
       return;
     }
-    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { email: ['The email field must be a valid email address.'] } } });
+    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { phone: ['The phone field must not be greater than 255 characters.'] } } });
   });
   await app.open('/stores');
   const storeCard = main.getByRole('article', SEED.store);
   await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
   await storeCard.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
-  await storeDialog.getByLabel('البريد الإلكتروني').fill('coast@example.test');
+  await storeDialog.getByLabel('رقم الهاتف').fill('0119990000');
   await storeDialog.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(storeDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toBeVisible({ timeout: 10_000 });
+  await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible({ timeout: 10_000 });
   gate = held();
   await storeDialog.getByRole('button', 'حفظ التغييرات').tap();
   await expect.poll(() => puts.length).toBe(2);
-  await expect(storeDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toBeVisible();
+  await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible();
   gate.release();
   await expect(screen.getByRole('alert').filter({ hasText: 'حدث خطأ في الخادم' })).toBeVisible({ timeout: 10_000 });
   await expect(storeDialog.getByRole('button', 'حفظ التغييرات')).toBeEnabled({ timeout: 10_000 });
-  await expect(storeDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toBeVisible();
-  await storeDialog.getByLabel('البريد الإلكتروني').fill('coast2@example.test');
-  await expect(storeDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toHaveCount(0);
+  await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible();
+  await storeDialog.getByLabel('رقم الهاتف').fill('0119990001');
+  await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toHaveCount(0);
   await storeDialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await browser.unroute('**/api/admin/stores/*');

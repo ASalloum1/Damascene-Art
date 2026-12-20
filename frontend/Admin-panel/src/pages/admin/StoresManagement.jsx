@@ -48,7 +48,6 @@ const EMPTY_FORM = {
   name: '',
   description: '',
   managerId: '',
-  email: '',
   phone: '',
   address: '',
   status: 'active',
@@ -58,7 +57,6 @@ const SERVER_FIELD = {
   name: 'name',
   description: 'description',
   manager_id: 'managerId',
-  email: 'email',
   phone: 'phone',
   address: 'address',
   status: 'status',
@@ -66,7 +64,6 @@ const SERVER_FIELD = {
 
 const serverMessages = (en) => ({
   ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
-  email: (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا'),
   manager_id: (en ? 'Select an existing manager' : 'اختر مديرًا موجودًا'),
 });
 
@@ -74,9 +71,6 @@ function validateStoreForm(form, en) {
   const errors = {};
   if (!form.name.trim()) errors.name = (en ? 'Enter the store name' : 'أدخل اسم المتجر');
   if (!form.managerId) errors.managerId = (en ? 'Select a store manager' : 'اختر مدير المتجر');
-  if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-    errors.email = (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا');
-  }
   return errors;
 }
 
@@ -86,7 +80,6 @@ function storeFields(form) {
     description: form.description.trim() || null,
     // store_managers.id, not users.id (see adminApi.js).
     manager_id: Number(form.managerId),
-    email: form.email.trim() || null,
     phone: form.phone.trim() || null,
     address: form.address.trim() || null,
     status: form.status,
@@ -167,7 +160,6 @@ export default function StoresManagementPage() {
       name: store.name || '',
       description: store.description || '',
       managerId: store.manager?.store_manager_id ? String(store.manager.store_manager_id) : '',
-      email: store.email || '',
       phone: store.phone || '',
       address: store.address || '',
       status: store.status || 'active',
@@ -439,24 +431,18 @@ export default function StoresManagementPage() {
             options={statuses}
             error={formErrors.status}
           />
-          <InputField
-            label={en ? 'Email' : 'البريد الإلكتروني'}
-            type="email" spellCheck={false}
-            placeholder="store@example.com"
-            name="email"
-            value={form.email}
-            onChange={(e) => updateField('email', e.target.value)}
-            error={formErrors.email}
-          />
-          <InputField
-            label={en ? 'Phone' : 'رقم الهاتف'}
-            type="tel"
-            placeholder="+963 ..."
-            name="phone"
-            value={form.phone}
-            onChange={(e) => updateField('phone', e.target.value)}
-            error={formErrors.phone}
-          />
+          {/* Owner decision 2026-12-20: no branch email field (nothing in the system uses one); the phone takes the row. */}
+          <div className={styles.formFull}>
+            <InputField
+              label={en ? 'Phone' : 'رقم الهاتف'}
+              type="tel"
+              placeholder="+963 ..."
+              name="phone"
+              value={form.phone}
+              onChange={(e) => updateField('phone', e.target.value)}
+              error={formErrors.phone}
+            />
+          </div>
           <div className={styles.formFull}>
             <InputField
               label={en ? 'Address' : 'العنوان الجغرافي'}
