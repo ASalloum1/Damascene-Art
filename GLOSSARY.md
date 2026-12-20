@@ -43,7 +43,7 @@ The point at which the customer secures all the requested quantities together an
 
 **Agreed shipping price**
 
-The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products.
+The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products. On a **Refused delivery** without a defect, the customer sees the charge and pays only the courier. A customer who refuses because of a defect pays nothing and does not see the charge.
 
 **Order total**
 
@@ -52,7 +52,7 @@ _Avoid_: Grand total
 
 **Grand total**
 
-The **Order total** plus the **Agreed shipping price**, shown to the customer once the order ships as the amount handed over on delivery. The store never collects or stores it.
+The **Order total** plus the **Agreed shipping price**, shown to the customer once the order ships as the amount handed over on delivery. A **Refused delivery** has no combined amount to hand over. The store never collects or stores the grand total.
 _Avoid_: Order total, amount due
 
 **Available stock**

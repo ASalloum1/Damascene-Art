@@ -94,13 +94,25 @@ function RequestsGroup({ lang, onNavigate, live }) {
   );
 }
 
+function OrderAmount({ order, lang }) {
+  const amount = <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>;
+  if (order.status !== 'shipped' && order.status !== 'refused') return amount;
+  const price = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
+  if (price == null) return amount;
+  return (
+    <div className={styles.total}>
+      {amount}
+      <p className={styles.courierPrice}>
+        <Money value={price} lang={lang} /> {ORDERS_COPY[lang].toCourierOnDelivery}
+      </p>
+    </div>
+  );
+}
+
 function CurrentOrder({ order, lang, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
   const dates = stepDates(order);
-  const courierPrice = order.status === 'shipped' && order.shipping?.pay_courier_separately
-    ? order.shipping.agreed_shipping_price
-    : null;
   return (
     <li className={styles.current}>
       <div className={styles.currentTop}>
@@ -112,14 +124,7 @@ function CurrentOrder({ order, lang, onNavigate }) {
           </p>
         </div>
         <div className={styles.actions}>
-          <div className={styles.total}>
-            <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
-            {courierPrice != null ? (
-              <p className={styles.courierPrice}>
-                <Money value={courierPrice} lang={lang} /> {copy.toCourierOnDelivery}
-              </p>
-            ) : null}
-          </div>
+          <OrderAmount order={order} lang={lang} />
           <Button
             variant="outline"
             size="sm"
@@ -149,7 +154,7 @@ function PastOrder({ order, lang, onNavigate }) {
         <p className={styles.meta}>{copy[shown.kind === 'delivered' ? 'deliveredOn' : 'placedOn']}: {formatDate(shown.date, lang)} · {productCount(order.items_count, lang)}</p>
       </div>
       <Badge text={status.label} variant={status.tone} />
-      <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
+      <OrderAmount order={order} lang={lang} />
       <Button
         variant="outline"
         size="sm"
@@ -270,10 +275,12 @@ function OrderReceipt({ order, lang }) {
               <dt>{copy.courierShipping}</dt>
               <dd><Money value={courierPrice} lang={lang} /></dd>
             </div>
-            <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
-              <dt>{copy.grandTotal}</dt>
-              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
-            </div>
+            {order.status !== 'refused' ? (
+              <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+                <dt>{copy.grandTotal}</dt>
+                <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
+              </div>
+            ) : null}
           </>
         ) : (
           <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>

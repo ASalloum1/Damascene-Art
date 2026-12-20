@@ -346,7 +346,7 @@
 
   .pastMain { grid-area: main; }
   .past > :global(span) { grid-area: badge; justify-self: end; }
-  .past .amount { grid-area: amount; justify-self: start; }
+  .past > :is(.amount, .total) { grid-area: amount; justify-self: start; justify-items: start; }
   .past .pastAction { grid-area: action; justify-self: end; }
   .pastSlot { grid-area: slot; }
 
