@@ -1075,7 +1075,9 @@ No session required. Returns `{"branches":[]}` when there is nothing to show. Th
 }
 ```
 
-Each `english_*` display value contains the manager's English text or an empty string. Fall back to the corresponding original field independently. Address, description and phone can be null.
+Each `english_*` field independently returns the manager’s English text, then a translation of the current Arabic text if available, otherwise `""`. For an empty value, display the corresponding original field. Text without Arabic letters stays as written. Address, description and phone can be null.
+
+After a branch save commits, the queue requests missing translations through the [chatbot service](../ai-services/damascene-chatbot/INTEGRATION.md#post-translatebranch-text). A failed translation can be requested again on the next save. Generated text and its source stay out of the admin edit fields.
 
 The server evaluates `open` once per response on the [site clock](../decisions/0040-business-day.md) (Asia/Damascus). A branch opens at `opens` inclusive and closes at `closes` exclusive. It stays closed all day on each weekday in `off`. Days are numbered Sunday 0 through Saturday 6 and returned Saturday first.
 
