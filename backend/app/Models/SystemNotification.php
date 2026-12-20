@@ -17,12 +17,14 @@ class SystemNotification extends Model
         'type',
         'title',
         'description',
+        'translation',
         'link',
         'is_read',
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
+        'translation' => 'array',
     ];
 
     public function store(): BelongsTo

@@ -78,7 +78,8 @@ class NotificationService
         }
 
         // ADR 0039: plain text, so the LTR order number sits in a Unicode isolate.
-        $orderNumber = "\u{2066}".ApiPresenter::orderNumber($refusal->cart)."\u{2069}";
+        $number = ApiPresenter::orderNumber($refusal->cart);
+        $orderNumber = "\u{2066}".$number."\u{2069}";
         $this->createNotification(
             'store-manager',
             (int) $refusal->destination_store_id,
@@ -86,6 +87,7 @@ class NotificationService
             'طرد مرفوض عند الاستلام '.$orderNumber,
             'رفض الزبون الطلب '.$orderNumber.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
             '/store/returns?section=parcels&open='.$refusal->id,
+            translation: ['key' => 'refused_parcel', 'order_number' => $number],
         );
     }
 
@@ -259,6 +261,7 @@ class NotificationService
         string $title,
         string $description,
         ?string $link = null,
+        ?array $translation = null,
     ): void {
         $exists = SystemNotification::query()
             ->where('audience', $audience)
@@ -279,6 +282,7 @@ class NotificationService
             'type' => $type,
             'title' => $title,
             'description' => $description,
+            'translation' => $translation,
             'link' => $link,
             'is_read' => false,
         ]);

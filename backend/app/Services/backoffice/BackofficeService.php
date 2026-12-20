@@ -1921,6 +1921,7 @@ class BackofficeService
             'type_label' => ApiPresenter::notificationTypeLabel($notification->type),
             'title' => $notification->title,
             'description' => $notification->description,
+            ...($notification->translation ? ['translation' => $notification->translation] : []),
             'timestamp' => $notification->created_at,
             'read' => (bool) $notification->is_read,
             'link' => $notification->link,

@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { choosePreference } from './support/staffShell.ts';
 
 type Notification = { id: number; title: string; link: string | null };
 
@@ -28,4 +29,18 @@ test('the branch manager is notified of a refused parcel coming back and opens t
   const sections = screen.getByRole('main').getByRole('navigation', 'أقسام الإرجاع');
   await expect(sections.getByRole('button', /^طرود المندوب/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
   await app.screenshot('branch-refused-parcel-notification');
+
+  await app.open('/store/notifications');
+  const main = screen.getByRole('main');
+  await expect(main.getByText(parcel!.title)).toBeVisible();
+  await choosePreference(screen, 'اللغة', 'English');
+  const number = parcel!.title.split(' ').at(-1)!;
+  const title = 'Parcel refused at delivery ' + number;
+  const description = `The customer refused order ${number} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`;
+  await expect(main.getByText(title)).toBeVisible();
+  await expect(main.getByText(description)).toBeVisible();
+  await screen.getByRole('button', /^Notifications/).tap();
+  const englishPanel = screen.getByRole('dialog', 'Notifications panel');
+  await expect(englishPanel.getByText(title)).toBeVisible();
+  await expect(englishPanel.getByText(description)).toBeVisible();
 });
