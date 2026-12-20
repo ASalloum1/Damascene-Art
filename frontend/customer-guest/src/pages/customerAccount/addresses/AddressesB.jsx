@@ -7,6 +7,7 @@ import ConfirmModal from '../../../components/ConfirmModal.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useToast } from '../../../components/toastContext.js';
 import { useAccountLanguage } from '../format.js';
+import { countryName, editCountry, suggestedCountry } from '../../../../../shared/countries.mjs';
 import { ADDRESSES_COPY } from './addressesCopy.js';
 import { AddressFields } from './AddressFields.jsx';
 import { useLabelExit } from './disintegrate.js';
@@ -18,7 +19,7 @@ const NEW = 'new';
 
 function toForm(address) {
   return {
-    country: address?.country ?? '',
+    country: editCountry(address.country),
     city: address?.city ?? '',
     street: address?.street ?? '',
     zip_code: address?.zip_code ?? '',
@@ -51,7 +52,7 @@ export default function AddressesB() {
   const returnFocusRef = useRef(null);
 
   useEffect(() => {
-    if (open !== null) openCardRef.current?.querySelector('input')?.focus();
+    if (open !== null) openCardRef.current?.querySelector('select, input')?.focus();
     else if (returnFocusRef.current !== null) {
       const target = returnFocusRef.current === NEW ? addTileRef.current : togglesRef.current.get(returnFocusRef.current);
       (target ?? addTileRef.current)?.focus();
@@ -64,7 +65,7 @@ export default function AddressesB() {
   const openCard = (key, address) => {
     if (saving || deleting || leaving !== null) return;
     setOpen(key);
-    setForm(key === NEW ? EMPTY_ADDRESS : toForm(address));
+    setForm(key === NEW ? { ...EMPTY_ADDRESS, country: suggestedCountry() } : toForm(address));
     setErrors({});
     setConfirming(false);
   };
@@ -154,7 +155,7 @@ export default function AddressesB() {
         </div>
         <form onSubmit={submit} noValidate className={styles.openForm}>
           <div className={styles.fields}>
-            <AddressFields values={form} errors={errors} onChange={setField} disabled={saving || deleting} t={t} idPrefix="addresses-b" />
+            <AddressFields values={form} errors={errors} onChange={setField} disabled={saving || deleting} t={t} lang={lang} idPrefix="addresses-b" />
           </div>
           <div className={styles.editActions}>
             {isNew ? null : (
@@ -251,7 +252,7 @@ export default function AddressesB() {
                       </h2>
                       <p className={styles.street}><bdi>{address.street}</bdi></p>
                       <p className={styles.line}>
-                        <bdi>{address.country}</bdi>
+                        <bdi>{countryName(address.country, lang)}</bdi>
                         <span className={styles.zip}>
                           <span className={styles.zipLabel}>{t.zip}</span>
                           <bdi dir="ltr" className="tabular">{address.zip_code}</bdi>

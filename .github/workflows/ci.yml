@@ -276,7 +276,15 @@ jobs:
         run: npm run test:reverb-lifecycle
 
       - name: Run e2e tests
+        env:
+          E2E_BROWSER_TIMEZONE: Asia/Damascus
         run: npm run test:e2e -- --exclude-tag live-model --reporter list,junit
+
+      - name: Check address suggestions in Berlin and UTC
+        run: |
+          for zone in Europe/Berlin UTC; do
+            E2E_BROWSER_TIMEZONE="$zone" npm run test:e2e -- tests/country.e2e.ts tests/country-delivery.e2e.ts --exclude-tag live-model --reporter list,junit --output ".e2e/country-${zone##*/}"
+          done
 
       - name: Upload e2e report and traces
         if: ${{ !cancelled() }}
@@ -288,6 +296,7 @@ jobs:
             frontend/customer-guest/.e2e/junit.xml
             frontend/customer-guest/.e2e/results
             frontend/customer-guest/.e2e/logs
+            frontend/customer-guest/.e2e/country-*
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7

@@ -10,6 +10,7 @@ use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Services\customers\ShippingQuoteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +21,20 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
+
+    public function test_preview_shipping_keeps_name_based_city_and_country_rates_for_codes(): void
+    {
+        config(['shipping.destination_rates' => [
+            'syria|damascus' => ['standard' => 12.5],
+            'syria|*' => ['standard' => 19],
+            'ألمانيا|*' => ['standard' => 25],
+        ]]);
+        $quotes = app(ShippingQuoteService::class);
+        $this->assertSame(12.5, $quotes->fee('standard', 'SY', 'Damascus'));
+        $this->assertSame(12.5, $quotes->fee('standard', 'Syria', 'Damascus'));
+        $this->assertSame(19.0, $quotes->fee('standard', 'SY', 'Homs'));
+        $this->assertSame(25.0, $quotes->fee('standard', 'DE', 'Berlin'));
+    }
 
     public function test_cart_quote_and_confirmed_order_charge_only_products_and_keep_the_product_snapshot(): void
     {
@@ -76,11 +91,13 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             'last_name' => 'Ali',
             'phone' => '0999555555',
             'address_id' => $address->id,
+            'country' => 'DE',
             'shipping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',
             'price_review_token' => $summary->json('data.price_review_token'),
         ])
             ->assertCreated()
+            ->assertJsonPath('data.order.shipping.country', 'Syria')
             ->assertJsonPath('data.order.shipping_cost', 0)
             ->assertJsonPath('data.order.wrapping_cost', 0)
             ->assertJsonPath('data.order.total_price', 240)

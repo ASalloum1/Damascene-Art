@@ -20,6 +20,23 @@ class CustomerPortalTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_inline_checkout_rejects_missing_or_unlisted_country_before_placing_an_order(): void
+    {
+        [$user] = $this->createCustomer('customer@example.com');
+        $this->signInPortal($user);
+        $payload = [
+            'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555',
+            'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
+        ];
+
+        foreach (['Syria', 'ZZ', 'sy', null] as $country) {
+            $this->postJson('/api/customers/checkout', ['country' => $country] + $payload, ['Accept-Language' => 'ar'])
+                ->assertUnprocessable()->assertJsonPath('errors.country.0', 'اختر بلداً من القائمة.');
+        }
+        $this->postJson('/api/customers/checkout', $payload, ['Accept-Language' => 'en'])
+            ->assertUnprocessable()->assertJsonPath('errors.country.0', 'Choose a country from the list.');
+    }
+
     public function test_customer_can_retrieve_account_summary_and_checkout_an_order(): void
     {
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
@@ -91,7 +108,7 @@ class CustomerPortalTest extends TestCase
         $checkoutResponse = $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama',
             'last_name' => 'Ali',
-            'country' => 'Syria',
+            'country' => 'DE',
             'street' => 'Bab Touma Street',
             'city' => 'Damascus',
             'zip_code' => '10011',
@@ -103,6 +120,7 @@ class CustomerPortalTest extends TestCase
 
         $checkoutResponse
             ->assertCreated()
+            ->assertJsonPath('data.order.shipping.country', 'DE')
             ->assertJsonPath('data.order.payment_method_label', 'الدفع عند الاستلام')
             ->assertJsonPath('data.order.payment_method_label_en', 'Cash on delivery')
             ->assertJsonFragment([

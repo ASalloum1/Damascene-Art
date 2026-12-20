@@ -1,6 +1,7 @@
 import { formatPrice } from '../utils/currency.js';
 import { SHIPPING_COPY } from '../utils/shippingCopy.js';
 import { isolatedList } from '../../../shared/inlineValue.jsx';
+import { countryName } from '../../../shared/countries.mjs';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '../components/Button.jsx';
 import { paymentLabel, useAccountLanguage } from './customerAccount/format.js';
@@ -32,7 +33,7 @@ export function ConfirmationPage({ onNavigate, params }) {
   const items = order.product_carts ?? [];
   const shipping = order.shipping;
   const address = shipping
-    ? [shipping.street, shipping.city, shipping.country].filter(Boolean)
+    ? [shipping.street, shipping.city, countryName(shipping.country, lang)].filter(Boolean)
     : [];
 
   return (

@@ -1548,13 +1548,15 @@ Success `200`:
 
 Create a new address for the logged-in customer.
 
+Send `country` as an uppercase ISO 3166-1 alpha-2 code from the [country list](../backend/resources/countries.json). An invalid value returns `422` with `errors.country`. Existing addresses and order snapshots may still contain free text.
+
 Auth: customer cookie session
 
 Body:
 
 ```json
 {
-  "country": "Syria",
+  "country": "SY",
   "street": "Baghdad Street",
   "city": "Damascus",
   "zip_code": "1000"
@@ -1574,7 +1576,7 @@ Success `201`:
     "address": {
       "id": 1,
       "customer_id": 1,
-      "country": "Syria",
+      "country": "SY",
       "street": "Baghdad Street",
       "city": "Damascus",
       "zip_code": "1000"
@@ -2661,6 +2663,8 @@ Convert the latest `in-progres` cart into an order and create/update shipping de
 
 Integration note: use on the checkout page submit button and final confirmation flow.
 
+Send a saved `address_id` or an inline address with the same country code rule as `POST /customers/addresses`. A saved address supplies the country unchanged, including legacy text. If also supplied, an inline country must still be a valid code.
+
 Send the cart summary's `payment_method`. Omitting it or sending any value other than `cash_on_delivery` returns `422` with `errors.payment_method`.
 
 Auth: customer cookie session
@@ -2671,12 +2675,11 @@ Body:
 {
   "first_name": "Rama",
   "last_name": "Ali",
-  "country": "Syria",
+  "country": "SY",
   "street": "Bab Touma Street",
   "city": "Damascus",
   "zip_code": "10011",
   "phone": "0999555555",
-  "address_id": 1,
   "shipping_type": "standard",
   "payment_method": "cash_on_delivery",
   "price_review_token": "<64-character HMAC-SHA256 token>",

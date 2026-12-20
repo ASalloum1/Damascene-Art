@@ -20,7 +20,7 @@ class UpdateAddressTest extends TestCase
         $this->signInPortal($customerUser);
 
         $response = $this->putJson("/api/customers/addresses/{$address->id}", [
-            'country' => 'Syria',
+            'country' => 'SY',
             'city' => 'Aleppo',
             'street' => 'Baron Street',
             'zip_code' => '20022',
@@ -52,7 +52,7 @@ class UpdateAddressTest extends TestCase
         $this->signInPortal($customerUser);
 
         $this->putJson("/api/customers/addresses/{$address->id}", [
-            'country' => 'Syria',
+            'country' => 'SY',
             'city' => 'Homs',
             'street' => 'Taken Street',
             'zip_code' => '30033',
@@ -76,7 +76,7 @@ class UpdateAddressTest extends TestCase
         $this->signInPortal($customerUser);
 
         $this->putJson("/api/customers/addresses/{$address->id}", [
-            'country' => 'Syria',
+            'country' => 'SY',
             'city' => '',
             'street' => str_repeat('x', 256),
         ])
@@ -98,7 +98,7 @@ class UpdateAddressTest extends TestCase
         $this->signInPortal($customerUser);
 
         $this->putJson('/api/customers/addresses/999999', [
-            'country' => 'Syria',
+            'country' => 'SY',
             'city' => 'Homs',
             'street' => 'Nowhere Street',
             'zip_code' => '30033',
