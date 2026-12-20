@@ -146,8 +146,8 @@ test('an admin lists and creates users, then changes a store status', { session:
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 
   // Enable it again so later tests see the seeded state.
-  await storeCard.getByRole('button', `تشغيل المتجر ${SEED.store}`).tap();
-  await screen.getByRole('dialog', 'تشغيل المتجر').getByRole('button', 'تشغيل').tap();
+  await storeCard.getByRole('button', `تفعيل المتجر ${SEED.store}`).tap();
+  await screen.getByRole('dialog', 'تفعيل المتجر').getByRole('button', 'تفعيل').tap();
   await expect(storeCard.getByText('نشط')).toBeVisible({ timeout: 10_000 });
 });
 
@@ -776,8 +776,9 @@ test('an admin disables and re-enables a branch from its power button, once per 
   ]);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
-  const enableButton = storeCard.getByRole('button', `تشغيل المتجر ${storeName}`);
+  const enableButton = storeCard.getByRole('button', `تفعيل المتجر ${storeName}`);
   await expect(enableButton).toBeVisible();
+  await expect(enableButton).toHaveAttribute('title', 'تفعيل المتجر');
   expect(requests).toHaveLength(1);
   expect(requests[0]).toMatch(statusUrl);
   expect(JSON.parse(requests[0].split(' ').slice(1).join(' '))).toEqual({ status: 'disabled' });
@@ -787,13 +788,14 @@ test('an admin disables and re-enables a branch from its power button, once per 
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 15_000 });
   await expect(enableButton).toBeVisible();
 
-  // Re-enable through «تشغيل المتجر»: again one request, and the result survives a reload.
+  // Re-enable through «تفعيل المتجر»: again one request, and the result survives a reload.
   await enableButton.tap();
-  const enableDialog = screen.getByRole('dialog', 'تشغيل المتجر');
+  const enableDialog = screen.getByRole('dialog', 'تفعيل المتجر');
   await expectOnlyConfirm(enableDialog);
+  await expect(enableDialog).toContainText(`تفعيل متجر «${storeName}»`);
   await Promise.all([
     browser.waitForResponse(/\/api\/admin\/stores\/\d+\/status$/),
-    clickTwiceAtOnce(browser, 'تشغيل'),
+    clickTwiceAtOnce(browser, 'تفعيل'),
   ]);
   await expect(storeCard.getByRole('button', `تعطيل المتجر ${storeName}`)).toBeVisible({ timeout: 10_000 });
   expect(requests).toHaveLength(2);
@@ -873,7 +875,7 @@ test('a failed branch status save keeps the badge, shows an error and can be ret
 
   await app.open('/stores');
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 15_000 });
-  await expect(storeCard.getByRole('button', `تشغيل المتجر ${storeName}`)).toBeVisible();
+  await expect(storeCard.getByRole('button', `تفعيل المتجر ${storeName}`)).toBeVisible();
 });
 
 // #334: in English, dark mode and on a phone the power button names the action and the branch,

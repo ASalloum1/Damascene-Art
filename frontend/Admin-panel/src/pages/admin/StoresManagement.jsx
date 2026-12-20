@@ -247,7 +247,7 @@ export default function StoresManagementPage() {
   const isNew = editingStore === null;
   const targetActive = statusTarget?.status === 'active';
   const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
-  const enableLabel = en ? 'Enable store' : 'تشغيل المتجر';
+  const enableLabel = en ? 'Enable store' : 'تفعيل المتجر';
 
   const statusOf = store => statuses.find(item => item.value === store.status)?.label ?? store.status_label;
 
@@ -474,8 +474,8 @@ export default function StoresManagementPage() {
         title={targetActive ? disableLabel : enableLabel}
         message={en
           ? <>{targetActive ? 'Disable' : 'Enable'} <bdi>{statusTarget?.name}</bdi>? This affects customer access to its products.</>
-          : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تشغيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
-        confirmLabel={targetActive ? (en ? 'Disable' : 'تعطيل') : (en ? 'Enable' : 'تشغيل')}
+          : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تفعيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
+        confirmLabel={targetActive ? (en ? 'Disable' : 'تعطيل') : (en ? 'Enable' : 'تفعيل')}
         danger={targetActive}
       />
     </div>
