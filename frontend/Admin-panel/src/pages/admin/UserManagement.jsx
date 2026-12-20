@@ -13,7 +13,7 @@ import {
   CheckCircle,
   XCircle,
   AlertTriangle,
-  RefreshCcw,
+  FunnelX,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -619,7 +619,7 @@ export default function UserManagementPage() {
                   {/* Owner review 2026-12-20: icon-only, square and gold, as tall as the filter selects. */}
                   <button type="button" className={`${wb.primaryBtn} ${styles.resetFilters}`} onClick={resetFilters}
                     aria-label={en ? 'Reset filters' : 'مسح الفلاتر'} title={en ? 'Reset filters' : 'مسح الفلاتر'}>
-                    <RefreshCcw size={18} aria-hidden="true" />
+                    <FunnelX size={18} aria-hidden="true" />
                   </button>
                 </div>
               </DirectoryHead>
