@@ -374,7 +374,7 @@ _Avoid_: shop, outlet, showroom
 
 **Opening hours**
 
-The time a **Branch** opens and the time it closes, the same on every day of the week, on the Damascus clock. A branch is open now when the current Damascus time falls between the two. The Arabic interface calls them ساعات الدوام.
+The time a **Branch** opens and the time it closes, the same on every day it works, plus its weekly days off, on the Damascus clock. A branch is open now when today is not a day off and the current Damascus time falls between the two. The Arabic interface calls them ساعات الدوام.
 _Avoid_: working hours, business hours (the **Business day** is a different idea)
 
 ## Staff roles
