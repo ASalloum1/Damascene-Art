@@ -16,3 +16,10 @@
   --color-text-secondary: #d8d4cf;
   --overlay-bg: rgb(8 11 27 / 78%);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  body [data-staff-modal],
+  [data-staff-modal] > [role='dialog'] {
+    animation: none;
+  }
+}
