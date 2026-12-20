@@ -124,6 +124,42 @@ test('a warehouse task changed in another session updates the open page without 
   expect(await browser.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
 });
 
+// #297: the first accepted unit leaves a multi-unit order delivered. The open Admin
+// window must show it even when the cart timestamp and status have not changed.
+test('a partial branch return updates the open admin order without a reload', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  await app.open('/orders?tab=all-orders');
+  const order = await browser.evaluate(async () => {
+    const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
+    return orders.find(row => row.status === 'completed' && row.items.some(item => item.product_name === 'Mosaic Mirror' && item.quantity === 3));
+  });
+  await app.open(`/orders?tab=all-orders&order=${order.id}`);
+  const dialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
+  await expect(dialog.getByText('تم التسليم', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByText('مرتجع 1')).toHaveCount(0);
+  expect(await waitForChannel(browser, 'private-fulfillment-status.')).toBe(true);
+
+  const branch = await signInStaffApi(app.baseUrl, credentials.user('manager').username, process.env.E2E_USER_MANAGER_PASSWORD || 'password123');
+  const lookup = await branch('/api/store-manager/return-orders?order_number=' + encodeURIComponent(order.order_number));
+  expect(lookup.status).toBe(200);
+  const line = (await lookup.json()).data.order.items[0];
+  const draft = await branch('/api/store-manager/return-visits', {
+    method: 'POST',
+    body: JSON.stringify({
+      order_number: order.order_number,
+      items: [{ product_cart_id: line.product_cart_id, unit_ordinal: 2, decision: 'accepted_damaged', reason: 'arrival_damage' }],
+    }),
+  });
+  expect(draft.status).toBe(201);
+  const visit = (await draft.json()).data.visit;
+  const confirmed = await branch(`/api/store-manager/return-visits/${visit.id}/confirm`, {
+    method: 'POST', body: JSON.stringify({ actual_paid: 0, preview_fingerprint: visit.preview_fingerprint }),
+  });
+  expect(confirmed.status).toBe(200);
+  await expect(dialog.getByText('مرتجع 1')).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByText('تم التسليم', { exact: true })).toBeVisible();
+});
+
 /** Waits until this page has joined a private channel whose name starts with `prefix`. */
 async function waitForChannel(browser, prefix: string) {
   return browser.evaluate(async (channelPrefix: string) => {

@@ -5,8 +5,10 @@ namespace App\Services\returns;
 use App\Models\Cart;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\DomesticDelivery;
 use App\Support\ReturnWindow;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -18,10 +20,10 @@ final class OrderReturnWindow
 {
     private function __construct() {}
 
-    /** @return array{ends_at: string, ends_on: string, open: bool}|null  null unless the order is delivered */
+    /** @return array{ends_at: string, ends_on: string, open: bool}|null  only for a domestic delivery */
     public static function summary(Cart $order): ?array
     {
-        if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
+        if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed' || ! DomesticDelivery::includes($order)) {
             return null;
         }
 
@@ -30,19 +32,15 @@ final class OrderReturnWindow
         return [
             'ends_at' => $endsAt->toIso8601ZuluString(),
             'ends_on' => $endsAt->setTimezone(BusinessDay::timezone())->toDateString(),
-            'open' => self::isOpen($order),
+            'open' => ReturnWindow::isOpen(self::start($order)),
         ];
     }
 
-    public static function isOpen(Cart $order): bool
+    /** A branch promise can extend a domestic window only. Check it after the deadline, if needed. */
+    public static function assertOpen(Cart $order, ?Closure $onlyPromises = null): void
     {
-        return ReturnWindow::isOpen(self::start($order));
-    }
-
-    /** A 422 on `return_window` naming the last day in site time, with that day as data for the clients. */
-    public static function assertOpen(Cart $order): void
-    {
-        if (self::isOpen($order)) {
+        DomesticDelivery::assertEligible($order);
+        if (ReturnWindow::isOpen(self::start($order)) || ($onlyPromises && $onlyPromises())) {
             return;
         }
 

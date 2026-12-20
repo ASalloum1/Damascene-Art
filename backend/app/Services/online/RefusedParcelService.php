@@ -235,8 +235,9 @@ class RefusedParcelService
         $onlineStoreId = (int) Store::query()->where('system_key', 'online-store')->value('id');
         $quantities = $intact->countBy(fn (array $unit): int => (int) $unit['line']->product_id)->sortKeys();
         foreach ($quantities as $productId => $quantity) {
-            if (! StoreStockBalance::query()->where('product_id', $productId)->exists()) {
-                $product = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+            // A receipt at another location may have moved the legacy amount while we waited.
+            $product = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+            if (! StoreStockBalance::query()->where('product_id', $productId)->lockForUpdate()->exists()) {
                 if ($storeId === $onlineStoreId) {
                     $product->increment('amount', $quantity);
                     Product::query()->whereKey($productId)->where('status', 'out_of_stock')->update(['status' => 'active']);
@@ -249,11 +250,10 @@ class RefusedParcelService
                 $product->forceFill(['amount' => 0])->save();
                 Product::query()->whereKey($productId)->where('status', 'out_of_stock')->update(['status' => 'active']);
             }
-            StoreStockBalance::query()->firstOrCreate(
+            $balance = StoreStockBalance::query()->lockForUpdate()->firstOrCreate(
                 ['product_id' => $productId, 'store_id' => $storeId],
                 ['quantity' => 0, 'reserved_quantity' => 0],
             );
-            $balance = StoreStockBalance::query()->where('product_id', $productId)->where('store_id', $storeId)->lockForUpdate()->firstOrFail();
             StoreStockBalance::query()->whereKey($balance->id)->increment('quantity', $quantity, ['updated_at' => now()]);
         }
     }

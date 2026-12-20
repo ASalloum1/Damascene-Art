@@ -2,7 +2,11 @@
 
 Accepted on 2026-12-19 for the [refused delivery specification](https://github.com/ASalloum1/Damascene-Art/issues/297), from the owner's [decision on #194](https://github.com/ASalloum1/Damascene-Art/issues/194#issuecomment-7714937792) and the [shipping and returns policy on #193](https://github.com/ASalloum1/Damascene-Art/issues/193#issuecomment-7487932981).
 
-A shipped online order ends in one of two ways, and only from «تم الشحن». The online manager records «تم التسليم» or «رفض عند الاستلام»; the Admin can record «تم التسليم» only. Any other starting status, a second delivery and a second refusal are refused with a conflict, so a parcel never has two outcomes.
+An online order shipped within Syria ends in one of two ways, and only from «تم الشحن». The online manager records «تم التسليم» or «رفض عند الاستلام»; the Admin can record «تم التسليم» only. Any other starting status, a second delivery and a second refusal are refused with a conflict, so a parcel never has two outcomes.
+
+**International orders (owner decision, 2026-12-20).** For shipments outside Syria, staff can record delivery only. The customer contacts the team to arrange any refusal or return by agreement. Neither customers nor staff can record these in the system, so the 3-day window and refusal counter do not apply. This follows the domestic scope of [#297](https://github.com/ASalloum1/Damascene-Art/issues/297), the [refusal decision on #194](https://github.com/ASalloum1/Damascene-Art/issues/194#issuecomment-7714937792) and [#193, items 9–16](https://github.com/ASalloum1/Damascene-Art/issues/193#issuecomment-7487932981). An unlimited in-app return would still record a transaction that the team handles separately.
+
+Use the country saved with the shipment. Checkout accepts free text, so Arabic and English names for Syria and the SY and SYR codes all count as domestic. Preserve the existing domestic rules when the country is blank or missing, including older orders with no shipping record.
 
 **Delivered.** The order becomes «تم التسليم». Its delivery date is the order's existing completion date, with who recorded it. The 3-day return window runs from that date to the end of the 3rd site day after it ([`ReturnWindow`](../backend/app/Support/ReturnWindow.php), [ADR 0040](0040-business-day.md)). An order delivered before the date was kept uses its last update for the window only; customers still see no date for it, as the stage-date migration of #253 promised. A return promised inside the window can still be kept after it.
 

@@ -48,6 +48,12 @@ class OrderReturnedStatusSystemTest extends TestCase
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'reason' => 'customer_preference']],
         ])->assertCreated();
 
+        // This older order has no fulfillment tasks. Only the Admin follows it.
+        $this->signInPortal($this->createRefusingOnlineManager())->getJson('/api/staff/me')->assertOk();
+        $adminKey = $this->signInPortal($this->createAdmin())->getJson('/api/staff/me')->assertOk()->json('data.user.broadcast_channel_key');
+        $channels = fn () => collect((new FulfillmentStatusChanged($order->id))->broadcastOn())->pluck('name')->all();
+        $this->assertSame([], $channels());
+
         // One unit back, one rejected: a partial return stays delivered.
         $this->confirmVisit($firstManager, [
             ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference'],
@@ -55,7 +61,9 @@ class OrderReturnedStatusSystemTest extends TestCase
         ], $request->json('data.request.id'));
         $this->assertSame('completed', $order->fresh()->status);
         $this->assertNull($order->fresh()->returned_at);
-        Event::assertNotDispatched(FulfillmentStatusChanged::class);
+        Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 1);
+        $this->assertSame(['private-fulfillment-status.'.$adminKey], $channels());
+        Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
 
         // The last unit, at another branch: every purchased unit is back.
         $this->confirmVisit($secondManager, [
@@ -63,6 +71,7 @@ class OrderReturnedStatusSystemTest extends TestCase
         ]);
         $this->assertSame('returned', $order->fresh()->status);
         $this->assertNotNull($order->fresh()->returned_at);
+        Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 2);
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
 
         // The customer keeps the return request on the returned order; nothing is left to request.
