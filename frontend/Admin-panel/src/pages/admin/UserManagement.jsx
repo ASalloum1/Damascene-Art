@@ -97,16 +97,21 @@ const SERVER_FIELD = {
 
 // #335: the backend refuses a role change on `role` when the Online store already has a manager (Q2) or when
 // a store manager still runs a branch (review S4). Returns the page's own text, or null for another refusal.
-function roleRefusalText(text, en) {
-  if (/already assigned/i.test(text)) return en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل';
+function roleRefusal(error, en, users, editingUser) {
+  if (error?.status !== 422) return null;
+  const text = String(error.body?.errors?.role ?? '');
+  if (/already assigned/i.test(text)) {
+    const name = users.find(user => user.roleKey === 'online-manager' && user.id !== editingUser?.id)?.fullName;
+    const message = en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل';
+    return name ? <>{message}: <bdi>{name}</bdi></> : message;
+  }
   if (/branch before/i.test(text)) return en ? "Remove the manager's branch first, then change the role" : 'أزِل ربط المدير بالفرع أولاً ثم غيّر دوره';
   return null;
 }
-const roleRefusal = (error, en) => (error?.status === 422 ? roleRefusalText(String(error.body?.errors?.role ?? ''), en) : null);
 
-const serverMessages = (en) => ({
+const serverMessages = (en, roleError) => ({
   ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
-  role: (text) => roleRefusalText(text, en) ?? (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'),
+  role: roleError ?? (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'),
   email: (text) =>
     /taken/i.test(text) ? (en ? 'This email is already in use' : 'هذا البريد مستخدم لحساب آخر') : (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا'),
   password: (text) =>
@@ -355,9 +360,10 @@ export default function UserManagementPage() {
         error,
       );
       // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
-      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
+      const roleError = roleRefusal(error, en, users, editingUser);
+      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en, roleError)));
       showToast({
-        message: roleRefusal(error, en) ?? apiErrorMessage(error, { lang }),
+        message: roleError ?? apiErrorMessage(error, { lang }),
         type: 'error',
       });
     } finally {
@@ -439,10 +445,13 @@ export default function UserManagementPage() {
     setStatusBusy(null);
     const failed = results.filter((r) => r.status === 'rejected');
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));
+    const successMessage = targets.length === 0
+      ? (en ? 'No accounts need updating' : 'لا توجد حسابات بحاجة إلى تحديث')
+      : (en ? `Accounts updated: ${targets.length}` : `تم تحديث ${toLatinNum(targets.length)} حسابات`);
     showToast({
       message: failed.length > 0
         ? en ? `Could not update ${failed.length} of ${targets.length} accounts` : `تعذّر تحديث ${toLatinNum(failed.length)} من ${toLatinNum(targets.length)} حسابات`
-        : en ? `Accounts updated: ${targets.length}` : `تم تحديث ${toLatinNum(targets.length)} حسابات`,
+        : successMessage,
       type: failed.length > 0 ? 'error' : 'success',
     });
     setSelectedIds([]);

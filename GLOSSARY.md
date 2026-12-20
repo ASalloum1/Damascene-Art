@@ -367,6 +367,10 @@ A **Paired phone** that has recently reported its presence. The POS badge counts
 
 ## Staff roles
 
+**Store manager**
+
+The staff role eligible to manage one physical branch at a time (مدير متجر). A store manager can have no branch, and a disabled account can remain a branch's assigned manager.
+
 **Stores Manager**
 
 The Admin role: the staff member who runs every store, the warehouse and the management treasury. The Arabic interface calls it مدير المتاجر (owner decision on #243).

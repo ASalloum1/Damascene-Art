@@ -53,6 +53,11 @@
   box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.12);
 }
 
+.warning {
+  font-size: var(--font-size-xs);
+  color: var(--wb-warning, var(--color-text-secondary));
+}
+
 .errorMsg {
   font-size: var(--font-size-xs);
   color: var(--color-red);
