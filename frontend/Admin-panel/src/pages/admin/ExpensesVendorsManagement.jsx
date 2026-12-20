@@ -379,7 +379,19 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
   const title = kind === 'payment' ? 'تصحيح دفعة تاجر' : kind === 'note' ? 'تصحيح ملاحظة الفاتورة' : kind === 'expense' ? 'تصحيح مصروف' : '';
   const set = (name) => (event) => onChange(name, event.target.value);
   return (
-    <Modal isOpen={Boolean(dialog)} onClose={onClose} title={title} size="md" closeOnBackdrop={!isSaving}>
+    <Modal
+      isOpen={Boolean(dialog)}
+      onClose={onClose}
+      title={title}
+      size="md"
+      closeOnBackdrop={!isSaving}
+      footer={dialog ? (
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isSaving}>إلغاء</Button>
+          <Button type="submit" form="expense-vendor-correction" loading={isSaving}>حفظ التصحيح</Button>
+        </>
+      ) : null}
+    >
       {dialog ? <form id="expense-vendor-correction" className={styles.form} onSubmit={onSubmit}>
         {kind === 'payment' ? <>
           <InputField label="المبلغ المصحح" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
@@ -395,10 +407,6 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
         <p className={styles.formHint}>سيبقى تاريخ الإدخال أو الدفع الأصلي كما هو، وسيتضمن سجل التدقيق اسم الفاعل والسبب.</p>
         {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
       </form> : null}
-      {dialog ? <div className={styles.formActions}>
-        <Button variant="ghost" onClick={onClose} disabled={isSaving}>إلغاء</Button>
-        <Button type="submit" form="expense-vendor-correction" loading={isSaving}>حفظ التصحيح</Button>
-      </div> : null}
     </Modal>
   );
 }

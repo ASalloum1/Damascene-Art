@@ -96,23 +96,11 @@
     --dialog-inline-inset: 10px;
   }
 }
-/* Two parts (owner review, 2026-12-20, round 2): the content on a soft white, then the buttons in
-   a footer band on the page's cream, divided by a rule. Both popups end with «تراجع» then the
-   confirm button, at the inline end. Dark mode takes the desk's dark paper and page wash. */
+/* Two parts (owner review, 2026-12-20, round 2): the content, then the buttons in the desk popups'
+   footer band (desk.css), divided by a rule. Both popups end with «تراجع» then the confirm button,
+   at the inline end. */
 .od-dialog.od-dialog-form {
-  --dialog-body: color-mix(in srgb, var(--paper) 75%, var(--color-cream));
-  --dialog-footer: var(--color-cream);
-  background: var(--dialog-body);
   padding-block-end: 0;
-}
-.od[data-dark='true'] .od-dialog.od-dialog-form {
-  --dialog-body: var(--paper);
-  --dialog-footer: var(--wash);
-}
-/* In dark mode the title bar no longer matches the body, so it bleeds to the popup's edges with the
-   gold top trim, as the light title bar does (staffDialogHeader.css). */
-.od[data-dark='true'] .od-dialog.od-dialog-form > [data-staff-dialog-header] {
-  --staff-dialog-trim: '';
 }
 .od-dialog-form .refusal-form > .od-actions {
   justify-content: flex-end;

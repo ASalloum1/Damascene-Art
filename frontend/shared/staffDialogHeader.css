@@ -41,3 +41,28 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
   background: var(--color-navy);
   pointer-events: none;
 }
+
+/* Every staff Modal and ConfirmModal in both apps (owner review, 2026-12-20): the body on the
+   palette's surface (--color-white), then the buttons in a full-width band on its page tone
+   (--color-cream), set off by the footer's existing line. In dark, the Modal swaps the palette
+   (Modal.module.css), so the page tone is the deep navy and the title bar takes it too. Themed
+   variants that redefine these tokens (approved-restock, review-moderation) get the band in their
+   own palette; approved-restock keeps its own dark title bar (#86). */
+[role='dialog'] > [data-staff-dialog-footer] {
+  background: var(--color-cream);
+}
+[data-auth-theme='dark'] > [role='dialog'] > [data-staff-dialog-header] {
+  background: var(--color-cream);
+}
+/* The dark palette redefines --color-white as the surface; keep the red button's label light. */
+[data-auth-theme='dark'] > [role='dialog'] button:is([data-danger], [class*='variant-danger']) {
+  color: var(--color-text-primary);
+}
+@media (prefers-color-scheme: dark) {
+  [data-auth-theme='system'] > [role='dialog'] > [data-staff-dialog-header] {
+    background: var(--color-cream);
+  }
+  [data-auth-theme='system'] > [role='dialog'] button:is([data-danger], [class*='variant-danger']) {
+    color: var(--color-text-primary);
+  }
+}
