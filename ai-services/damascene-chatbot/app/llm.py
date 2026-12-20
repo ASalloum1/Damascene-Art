@@ -28,9 +28,12 @@ logger = logging.getLogger(__name__)
 HISTORY_TURNS = 30
 
 TRANSLATION_INTRO = re.compile(
-    r"^[\s*#_>\x60]*(?:here(?:['’]s| is| are)\b|(?:sure|certainly|of course)[!,.:]|"
-    r"(?:(?:the|english|translated|branch)\s+)*(?:translation|name|address|description)\s*[:\-]|"
-    r"(?:the )?(?:english )?translation (?:is|of)\b|english\s*:)",
+    r"^[\s*#_>\x60]*(?:"
+    r"here(?:['’]s| is| are| you go)\b|"
+    r"(?:sure|certainly|of course)[!,.:]|"
+    r"(?:this is )?(?:the )?(?:english )?translation\b|"
+    r"(?:(?:the|english|translated|branch)\s+)*(?:text|name|address|description)\s*[:-]|"
+    r"english\s*:)",
     re.IGNORECASE,
 )
 
