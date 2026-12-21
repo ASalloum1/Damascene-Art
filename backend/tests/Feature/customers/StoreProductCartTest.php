@@ -17,6 +17,21 @@ class StoreProductCartTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cart_and_checkout_summary_use_the_products_english_display_name(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+        $product = $this->createProduct('مرآة موزاييك');
+        $product->update(['name_en' => 'Mosaic Mirror']);
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id])->assertCreated()
+            ->assertJsonPath('data.cart.product_carts.0.product.english_name', 'Mosaic Mirror');
+
+        $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.product_carts.0.product.name', 'مرآة موزاييك')
+            ->assertJsonPath('data.product_carts.0.product.english_name', 'Mosaic Mirror')
+            ->assertJsonMissingPath('data.product_carts.0.product.name_en');
+    }
+
     public function test_product_limit_applies_across_additions_and_increments_without_disclosing_the_balance(): void
     {
         [$user] = $this->createCustomer();

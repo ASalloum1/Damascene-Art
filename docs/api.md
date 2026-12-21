@@ -2439,6 +2439,9 @@ Possible errors:
 ### GET `/customers/cart-summary`
 
 Return a current-price cart summary and a signed token for the exact quote.
+The cart and checkout use `data.product_carts[].product.english_name` in English.
+It follows [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)
+and falls back to `product.name` when null, just as on add and quantity changes.
 Each `data.product_carts[]` line carries `in_stock`, `quantity_available` (whether stock
 covers the combined quantity of this product), and `max_quantity` (the same effective
 limit as product details). Add and quantity changes return these fields on the
@@ -2494,7 +2497,7 @@ Success `200`:
         "in_stock": true,
         "quantity_available": true,
         "max_quantity": 5,
-        "product": { "id": 1, "name": "Handmade Table" }
+        "product": { "id": 1, "name": "طاولة يدوية", "english_name": "Handmade Table" }
       }
     ]
   }

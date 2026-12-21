@@ -224,10 +224,7 @@ class CustomerPortalService
         return [
             'query' => $query,
             'products' => $this->productService->availableForShop($products)
-                ->map(fn (Product $product): array => [
-                    ...$this->mapShopProduct($product),
-                    'english_name' => $product->english_name,
-                ])
+                ->map(fn (Product $product): array => $this->mapShopProduct($product))
                 ->all(),
         ];
     }
@@ -517,6 +514,7 @@ class CustomerPortalService
         return [
             'id' => $product->id,
             'name' => $product->name,
+            'english_name' => $product->english_name,
             'details' => $product->details,
             'image' => $product->image,
             'images' => $product->productImages
