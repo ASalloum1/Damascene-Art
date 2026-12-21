@@ -28,7 +28,7 @@
 
 .comboTrigger {
   width: 100%;
-  min-height: 49px;
+  min-height: 48px;
   padding-block: 12px;
   padding-inline-start: 12px;
   padding-inline-end: 12px;
@@ -161,7 +161,7 @@
 }
 
 .error {
-  color: var(--color-red);
+  color: var(--color-danger-text);
   font-size: var(--font-size-sm);
 }
 
@@ -316,7 +316,7 @@
 }
 
 .optionCount {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--cp-muted);
   background: var(--cp-surface-subtle);
