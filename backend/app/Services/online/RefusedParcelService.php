@@ -128,7 +128,7 @@ class RefusedParcelService
             if ($courierPaid > 0) {
                 $this->expenses->createExpense($location, $actor, [
                     'request_key' => (string) Str::uuid(),
-                    'description' => 'أجرة المندوب للطلب '.ApiPresenter::orderNumber($order),
+                    'description' => ApiPresenter::orderNumber($order),
                     'category' => 'transport',
                     'amount' => $courierPaid,
                 ], cartId: $refusal->cart_id, paidAt: $refusal->received_at);

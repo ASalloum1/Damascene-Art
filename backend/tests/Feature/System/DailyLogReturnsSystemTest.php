@@ -46,7 +46,7 @@ class DailyLogReturnsSystemTest extends TestCase
         $entries = $this->getJson('/api/store-manager/daily-log')->assertOk()
             ->assertJsonCount(2, 'data.entries')->assertJsonPath('data.entries.0.type', 'expense')
             ->assertJsonPath('data.entries.0.category', 'transport')->assertJsonPath('data.entries.0.amount', '12.50')
-            ->assertJsonPath('data.entries.0.description', 'أجرة المندوب للطلب '.$order->order_number)
+            ->assertJsonPath('data.entries.0.description', $order->order_number)
             ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:00+00:00')
             ->assertJsonPath('data.entries.0.order_number', $order->order_number)
             ->assertJsonPath('data.entries.1.courier_paid', '12.50')

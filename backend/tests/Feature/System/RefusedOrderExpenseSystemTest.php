@@ -35,7 +35,7 @@ class RefusedOrderExpenseSystemTest extends TestCase
         $body = ['units' => $this->units($order)];
         $this->signInPortal($manager)->withHeader('Accept-Language', 'ar')
             ->post($url, $body)->assertUnprocessable()->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonPath('errors.courier_paid.0', 'أدخل المبلغ المدفوع للمندوب، أو 0 إذا لم تدفع شيئاً.');
+            ->assertJsonPath('errors.courier_paid.0', 'Enter the amount paid to the courier, or 0 if you paid nothing.');
         $this->withHeader('Accept-Language', 'en')->postJson($url, $body)->assertUnprocessable()
             ->assertJsonPath('errors.courier_paid.0', 'Enter the amount paid to the courier, or 0 if you paid nothing.');
         $maximum = $this->getJson('/api/store-manager/refused-parcels')->assertOk()
@@ -90,8 +90,9 @@ class RefusedOrderExpenseSystemTest extends TestCase
         $this->travel(1)->day();
         $correction = '/api/admin/expenses-vendors/expenses/'.$expense.'/correction';
         $data = ['description' => 'Adjusted fee', 'reason' => 'Receipt', 'amount' => '9.99'];
-        $this->signInPortal($this->createAdmin())->patchJson($correction, $data + ['category' => 'misc'])
-            ->assertUnprocessable()->assertJsonValidationErrors('category');
+        $this->signInPortal($this->createAdmin())->withHeader('Accept-Language', 'ar')->patchJson($correction, $data + ['category' => 'misc'])
+            ->assertUnprocessable()->assertJsonValidationErrors('category')
+            ->assertJsonPath('errors.category.0', 'A courier fee linked to a refused order must stay in Transport.');
         $this->patchJson($correction, $data + ['category' => 'transport'])->assertOk();
         $this->travelBack();
         $this->signInPortal($manager)->getJson('/api/store-manager/daily-log')->assertOk()

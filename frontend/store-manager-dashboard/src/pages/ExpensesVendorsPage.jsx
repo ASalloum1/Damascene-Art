@@ -1,4 +1,6 @@
 import { createElement, useMemo, useState } from 'react';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { expenseDescription } from '../../../shared/expenseDescription.mjs';
 import { Banknote, Boxes, CircleAlert, FilePlus2, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -56,7 +58,10 @@ export default function ExpensesVendorsPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
-  const expenses = data?.expenses ?? EMPTY_LIST;
+  const { preferences } = useAuthPreferences();
+  const expenses = useMemo(() => (data?.expenses ?? EMPTY_LIST).map(expense => ({
+    ...expense, displayDescription: expenseDescription(expense, preferences.language === 'en'),
+  })), [data?.expenses, preferences.language]);
   const movements = data?.treasury_movements ?? EMPTY_LIST;
   const treasuryTotal = movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0);
   const vendors = data?.vendors ?? EMPTY_LIST;
@@ -75,7 +80,7 @@ export default function ExpensesVendorsPage() {
   const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
   const filteredExpenses = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
-    return expenses.filter((expense) => !needle || `${expense.description} ${expense.expense_number} ${expense.category}`.toLocaleLowerCase().includes(needle));
+    return expenses.filter((expense) => !needle || `${expense.displayDescription} ${expense.expense_number} ${expense.category}`.toLocaleLowerCase().includes(needle));
   }, [expenses, search]);
   const visibleVendors = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
@@ -311,7 +316,7 @@ export default function ExpensesVendorsPage() {
                 <thead><tr><th>تفاصيل المشتريات</th><th>التصنيف</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th></tr></thead>
                 <tbody>{filteredExpenses.map((expense) => (
                   <tr key={expense.id}>
-                    <td><b><bdi>{expense.description}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi></small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: <bdi>{correction.reason}</bdi></small>)}</td>
+                    <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi></small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: <bdi>{correction.reason}</bdi></small>)}</td>
                     <td>{CATEGORY_LABELS[expense.category] || expense.category}</td>
                     <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                     <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -342,7 +347,7 @@ export default function ExpensesVendorsPage() {
                     return (
                       <tr key={movement.id}>
                         <td><span className={`${styles.movementType} ${isExpense ? styles.expenseType : ''}`}>{isExpense ? 'مصروف' : 'دفعة تاجر'}</span></td>
-                        <td>{expense?.description ? <bdi>{expense.description}</bdi> : <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || 'تاجر'}</bdi></>}</td>
+                        <td>{expense?.description ? <bdi>{expense.displayDescription}</bdi> : <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || 'تاجر'}</bdi></>}</td>
                         <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                         <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                       </tr>

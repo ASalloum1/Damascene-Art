@@ -500,9 +500,7 @@ class ExpensesVendorsService
                 ->firstOrFail();
             if ($expense->cart_id !== null && $data['category'] !== 'transport') {
                 throw ValidationException::withMessages([
-                    'category' => request()->getPreferredLanguage(['ar', 'en']) === 'en'
-                        ? 'A courier fee linked to a refused order must stay in Transport.'
-                        : 'يجب أن تبقى أجرة المندوب المرتبطة بطلب مرفوض ضمن تصنيف النقل.',
+                    'category' => 'A courier fee linked to a refused order must stay in Transport.',
                 ]);
             }
             $beforeAmount = $this->money($expense->amount);

@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { choosePreference } from './support/staffShell.ts';
 import { browserApi, signInStaff, switchStaff } from './support/staffSignIn.ts';
 
 test('daily expenses keep the corrected payment, isolate sites and summarize the full day during search', async ({ app, browser, screen }) => {
@@ -65,6 +66,12 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   const courierDetail = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(courierDetail.getByText(parcel.order_number, { exact: true })).toHaveAttribute('dir', 'ltr');
   await browser.keyboard.press('Escape');
+  await choosePreference(screen, 'اللغة', 'English');
+  await expect(main.getByRole('table', 'Daily expenses')).toContainText(`Courier fee for order ${parcel.order_number}`);
+  await choosePreference(screen, 'Language', 'العربية');
+  await app.open('/store/expenses-vendors');
+  await main.getByRole('tab', /المصروفات/).tap();
+  await expect(main.getByRole('row').filter({ hasText: parcel.order_number })).toContainText('أجرة المندوب للطلب');
 
   await switchStaff(staff, credentials.user('admin'));
   const correction = await browserApi(browser, `/api/admin/expenses-vendors/expenses/${expense.id}/correction`, 'PATCH', {
@@ -125,6 +132,15 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
 
   const ledger = await browserApi(browser, '/api/admin/expenses-vendors');
   const fee = ledger.payload.data.expenses.find(item => item.order_number === parcel.order_number);
+  await app.open('/admin/expenses-vendors');
+  await main.getByRole('tab', /المصروفات/).tap();
+  const linked = main.getByRole('row').filter({ hasText: fee.expense_number });
+  await expect(linked).toContainText(`أجرة المندوب للطلب ${parcel.order_number}`);
+  await linked.getByRole('button', 'تصحيح المصروف').tap();
+  const category = screen.getByRole('dialog').getByLabel('التصنيف');
+  await expect(category).toHaveValue('transport');
+  await expect(category).toBeDisabled();
+  await browser.keyboard.press('Escape');
   const corrected = await browserApi(browser, `/api/admin/expenses-vendors/expenses/${fee.id}/correction`, 'PATCH', {
     description: 'Courier fee', category: 'transport', amount: '1250.00', reason: 'Corrected receipt',
   });
@@ -140,4 +156,5 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await search.fill(parcel.order_number);
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(total('1,250')).toBeVisible();
+  await expect(table).toContainText('Courier fee');
 });

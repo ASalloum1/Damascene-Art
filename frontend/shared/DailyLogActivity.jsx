@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { ChevronDown, ClipboardList, FileChartColumn, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
+import { expenseDescription } from './expenseDescription.mjs';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
@@ -67,11 +68,12 @@ function groupActivities(data, locations, en) {
         : type.startsWith('transfer_') ? 'transfers' : type === 'stock_intake' ? 'intake' : 'sales';
     const names = row.lines?.map(line => line.name).filter(Boolean) || [];
     const items = type === 'refused_parcel' ? [...new Set(names)] : names;
-    const detail = items.join(en ? ', ' : '، ') || row.product_name || row.description || '—';
+    const description = type === 'expense' ? expenseDescription(row, en) : row.description;
+    const detail = items.join(en ? ', ' : '، ') || row.product_name || description || '—';
     const quantity = row.quantity_delta ?? row.lines?.reduce((sum, line) => sum + Number(line.quantity), 0);
     const site = data.store ? locationName(data.store, en) : locations.get(String(row.store_id));
     groups[section].push({
-      ...row, detail, quantity,
+      ...row, description, detail, quantity,
       second: type.endsWith('_return') || type === 'transfer_out' || type === 'wholesale',
       time: parts ? `${parts.hour}:${parts.minute}` : '—',
       location: site || (en ? 'Management' : 'الإدارة'),

@@ -21,16 +21,12 @@ class ReceiveRefusedParcelRequest extends ApiFormRequest
 
     public function messages(): array
     {
-        $english = $this->getPreferredLanguage(['ar', 'en']) === 'en';
-        $invalid = $english
-            ? 'Enter a USD amount from 0 to '.OrderRefusal::COURIER_PAID_MAX.' with up to two decimal places.'
-            : 'أدخل مبلغاً بالدولار بين 0 و'.OrderRefusal::COURIER_PAID_MAX.' بمنزلتين عشريتين على الأكثر.';
+        $invalid = 'Enter a USD amount from 0 to '.OrderRefusal::COURIER_PAID_MAX.' with up to two decimal places.';
 
         return [
-            'courier_paid.required' => $english
-                ? 'Enter the amount paid to the courier, or 0 if you paid nothing.'
-                : 'أدخل المبلغ المدفوع للمندوب، أو 0 إذا لم تدفع شيئاً.',
+            'courier_paid.required' => 'Enter the amount paid to the courier, or 0 if you paid nothing.',
             'courier_paid.numeric' => $invalid,
+            'courier_paid.max' => $invalid,
             'courier_paid.regex' => $invalid,
         ];
     }
