@@ -198,7 +198,7 @@ export const onlineManagerApi = {
   // body: { reason: 'defect' | 'no_defect', destination_store_id, note }
   refuseOrder: (token, orderId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/refuse`, { method: 'POST', body, token }),
   refusedParcels: (token, signal) => apiFetch(`${ONLINE_BASE}/refused-parcels`, { token, signal }),
-  // units: [{ product_cart_id, unit_ordinal, condition: 'intact' | 'damaged' | 'missing', note }]
+  // Body: { courier_paid, units: [{ product_cart_id, unit_ordinal, condition: 'intact' | 'damaged' | 'missing', note }] }
   receiveRefusedParcel: (token, refusalId, body) => apiFetch(`${ONLINE_BASE}/refused-parcels/${refusalId}/receive`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productImages: (token, productId, signal) => apiFetch(`${ONLINE_BASE}/products/${productId}/images`, { token, signal }),
