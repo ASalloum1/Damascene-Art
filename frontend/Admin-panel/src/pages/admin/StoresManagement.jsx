@@ -73,6 +73,14 @@ const SERVER_FIELD = {
   'visit.description_en': 'description_en',
 };
 
+// The order the fields appear in, store section first: a failed save focuses the earliest one (#368).
+const FIELD_ORDER = [
+  'name', 'name_en', 'description', 'description_en', 'managerId', 'status', 'phone', 'address', 'address_en',
+  'coordinates', 'opens', 'closes', 'off',
+];
+// Owner 2026-12-21: the English fields sit beside their Arabic ones in the store section.
+const sectionOf = key => key in visitDefaults && !key.endsWith('_en') ? 'visit' : 'store';
+
 const coordinateError = en => en ? 'Enter latitude, longitude' : 'أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح';
 
 const serverMessages = (en) => ({
@@ -220,11 +228,9 @@ export default function StoresManagementPage() {
   async function handleSaveStore(event) {
     event?.preventDefault();
     const element = event.currentTarget;
-    // The server lists store fields around the visit ones, so open the earliest section in the form.
+    // The server lists errors in its own order, so open the section of the earliest field in the form.
     function focusFirstError(errors) {
-      const sectionOf = key => key.endsWith('_en') ? 'english' : key in visitDefaults ? 'visit' : 'store';
-      const order = ['store', 'visit', 'english'];
-      const [key] = Object.keys(errors).sort((a, b) => order.indexOf(sectionOf(a)) - order.indexOf(sectionOf(b)));
+      const key = FIELD_ORDER.find(field => errors[field]);
       if (!key) return;
       setSection(sectionOf(key));
       requestAnimationFrame(() => element.elements.namedItem(key)?.focus());
@@ -297,6 +303,8 @@ export default function StoresManagementPage() {
   }
 
   const isNew = editingStore === null;
+  const englishHint = en ? 'Empty fields use the automatic translation when available, otherwise Arabic.'
+    : 'إذا تركت الحقل فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.';
   const targetActive = statusTarget?.status === 'active';
   const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
   const enableLabel = en ? 'Enable store' : 'تفعيل المتجر';
@@ -449,33 +457,45 @@ export default function StoresManagementPage() {
       >
         <form id="store-form" className={styles.formGrid} onSubmit={handleSaveStore} noValidate>
           <div className={styles.sections}>
-            {Object.entries(en ? { store: 'Store', visit: 'Location & hours', english: 'English' }
-              : { store: 'بيانات المتجر', visit: 'الموقع والدوام', english: 'الإنجليزية' }).map(([id, title]) =>
+            {Object.entries(en ? { store: 'Store', visit: 'Location & hours' }
+              : { store: 'بيانات المتجر', visit: 'الموقع والدوام' }).map(([id, title]) =>
               <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{title}</button>)}
           </div>
           {section === 'store' && <>
-          <div className={styles.formFull}>
-            <InputField
-              label={en ? 'Store name' : 'اسم المتجر'}
-              placeholder={en ? 'Enter the full store name' : 'أدخل اسم المتجر الكامل'}
-              name="name"
-              value={form.name}
-              onChange={(e) => updateField('name', e.target.value)}
-              error={formErrors.name}
-              required
-            />
-          </div>
-          <div className={styles.formFull}>
-            <TextArea
-              label={en ? 'Description' : 'وصف المتجر'}
-              placeholder={en ? 'Describe the store and its activities…' : 'أدخل وصفاً تفصيلياً للمتجر ونشاطه…'}
-              name="description"
-              value={form.description}
-              onChange={(e) => updateField('description', e.target.value)}
-              error={formErrors.description}
-              autoGrow
-            />
-          </div>
+          <InputField
+            label={en ? 'Store name' : 'اسم المتجر'}
+            placeholder={en ? 'Enter the full store name' : 'أدخل اسم المتجر الكامل'}
+            name="name"
+            value={form.name}
+            onChange={(e) => updateField('name', e.target.value)}
+            error={formErrors.name}
+            required
+          />
+          <InputField
+            label={en ? 'English name' : 'اسم الفرع بالإنجليزية'}
+            hint={englishHint}
+            name="name_en"
+            value={form.name_en}
+            onChange={(e) => updateField('name_en', e.target.value)}
+            error={formErrors.name_en}
+          />
+          <TextArea
+            label={en ? 'Description' : 'وصف المتجر'}
+            placeholder={en ? 'Describe the store and its activities…' : 'أدخل وصفاً تفصيلياً للمتجر ونشاطه…'}
+            name="description"
+            value={form.description}
+            onChange={(e) => updateField('description', e.target.value)}
+            error={formErrors.description}
+            autoGrow
+          />
+          <TextArea
+            label={en ? 'English description' : 'الوصف بالإنجليزية'}
+            name="description_en"
+            value={form.description_en}
+            onChange={(e) => updateField('description_en', e.target.value)}
+            error={formErrors.description_en}
+            autoGrow
+          />
           <SelectField
             label={en ? 'Store manager' : 'مدير المتجر'}
             placeholder={managerOptions.length > 0 ? (en ? 'Select a manager' : 'اختر المدير المسؤول') : (en ? 'Add a store manager in User management first' : 'لا يوجد مدراء متاجر، أضف مديرًا من إدارة المستخدمين')}
@@ -497,28 +517,31 @@ export default function StoresManagementPage() {
             options={statuses}
             error={formErrors.status}
           />
-          {/* Owner decision 2026-12-20: no branch email field (nothing in the system uses one); the phone takes the row. */}
-          <div className={styles.formFull}>
-            <InputField
-              label={en ? 'Phone' : 'رقم الهاتف'}
-              type="tel"
-              placeholder="+963 ..."
-              name="phone"
-              value={form.phone}
-              onChange={(e) => updateField('phone', e.target.value)}
-              error={formErrors.phone}
-            />
-          </div>
-          <div className={styles.formFull}>
-            <InputField
-              label={en ? 'Address' : 'العنوان الجغرافي'}
-              placeholder={en ? 'City, street, building number or landmark' : 'المدينة، الشارع، رقم البناء أو علامة مميزة'}
-              name="address"
-              value={form.address}
-              onChange={(e) => updateField('address', e.target.value)}
-              error={formErrors.address}
-            />
-          </div>
+          {/* Owner decision 2026-12-20: no branch email field (nothing in the system uses one). */}
+          <InputField
+            label={en ? 'Phone' : 'رقم الهاتف'}
+            type="tel"
+            placeholder="+963 ..."
+            name="phone"
+            value={form.phone}
+            onChange={(e) => updateField('phone', e.target.value)}
+            error={formErrors.phone}
+          />
+          <InputField
+            label={en ? 'Address' : 'العنوان الجغرافي'}
+            placeholder={en ? 'City, street, building number or landmark' : 'المدينة، الشارع، رقم البناء أو علامة مميزة'}
+            name="address"
+            value={form.address}
+            onChange={(e) => updateField('address', e.target.value)}
+            error={formErrors.address}
+          />
+          <InputField
+            label={en ? 'English address' : 'العنوان بالإنجليزية'}
+            name="address_en"
+            value={form.address_en}
+            onChange={(e) => updateField('address_en', e.target.value)}
+            error={formErrors.address_en}
+          />
           </>}
           {formOpen && <BranchFields {...{ en, form, updateField, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>}
         </form>
