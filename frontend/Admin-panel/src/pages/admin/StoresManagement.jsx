@@ -52,6 +52,7 @@ const EMPTY_FORM = {
   description: '',
   managerId: '',
   phone: '',
+  landline: '',
   address: '',
   status: 'active',
 };
@@ -61,6 +62,7 @@ const SERVER_FIELD = {
   description: 'description',
   manager_id: 'managerId',
   phone: 'phone',
+  landline: 'landline',
   address: 'address',
   status: 'status',
   'visit.lat': 'coordinates',
@@ -75,7 +77,7 @@ const SERVER_FIELD = {
 
 // The order the fields appear in, store section first: a failed save focuses the earliest one (#368).
 const FIELD_ORDER = [
-  'name', 'name_en', 'description', 'description_en', 'managerId', 'status', 'phone', 'address', 'address_en',
+  'name', 'name_en', 'description', 'description_en', 'managerId', 'status', 'phone', 'landline', 'address', 'address_en',
   'coordinates', 'opens', 'closes', 'off',
 ];
 // Owner 2026-12-21: the English fields sit beside their Arabic ones in the store section.
@@ -118,6 +120,7 @@ function storeFields(form) {
     // store_managers.id, not users.id (see adminApi.js).
     manager_id: Number(form.managerId),
     phone: form.phone.trim() || null,
+    landline: form.landline.trim() || null,
     address: form.address.trim() || null,
     status: form.status,
   };
@@ -211,6 +214,7 @@ export default function StoresManagementPage() {
       description: store.description || '',
       managerId: store.manager?.store_manager_id ? String(store.manager.store_manager_id) : '',
       phone: store.phone || '',
+      landline: store.landline || '',
       address: store.address || '',
       status: store.status || 'active',
     });
@@ -517,7 +521,7 @@ export default function StoresManagementPage() {
             options={statuses}
             error={formErrors.status}
           />
-          {/* Owner decision 2026-12-20: no branch email field (nothing in the system uses one). */}
+          {/* Owner decisions: no branch email field (2026-12-20); the landline sits beside the phone (2026-12-21). */}
           <InputField
             label={en ? 'Phone' : 'رقم الهاتف'}
             type="tel"
@@ -526,6 +530,15 @@ export default function StoresManagementPage() {
             value={form.phone}
             onChange={(e) => updateField('phone', e.target.value)}
             error={formErrors.phone}
+          />
+          <InputField
+            label={en ? 'Landline' : 'رقم الهاتف الأرضي'}
+            type="tel"
+            placeholder="011 ..."
+            name="landline"
+            value={form.landline}
+            onChange={(e) => updateField('landline', e.target.value)}
+            error={formErrors.landline}
           />
           <InputField
             label={en ? 'Address' : 'العنوان الجغرافي'}

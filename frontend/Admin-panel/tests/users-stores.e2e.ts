@@ -2405,6 +2405,7 @@ test('branch visit data survives section changes and reloads even when the map i
     await expect(dialog.getByLabel(label)).toHaveAttribute('dir', 'auto');
     await dialog.getByLabel(label).fill(value);
   }
+  await dialog.getByLabel('رقم الهاتف الأرضي').fill('0112245777');
   await section('الموقع والدوام').tap();
   await expect(dialog.getByText('تعذّر تحميل الخريطة.')).toBeVisible();
   await expect(coords).toHaveAttribute('dir', 'ltr');
@@ -2437,6 +2438,8 @@ test('branch visit data survives section changes and reloads even when the map i
   await coords.fill('33.501، 36.292');
   await expect(dialog.getByText(noLocationWarning)).toHaveCount(0);
   await section('بيانات المتجر').tap();
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveValue('0112245777');
+  await dialog.getByLabel('رقم الهاتف الأرضي').fill('');
   for (const [label, value] of english) {
     await expect(dialog.getByLabel(label)).toHaveValue(value);
     await dialog.getByLabel(label).fill('');
@@ -2448,6 +2451,7 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(card).not.toContainText(/33\.501|09:30|18:45/);
   await open();
   for (const [label] of english) await expect(dialog.getByLabel(label)).toHaveValue('');
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveValue('');
   await section('الموقع والدوام').tap();
   await expect(coords).toHaveValue('33.501, 36.292');
   await section('مسح الموقع').tap();
@@ -2532,6 +2536,7 @@ test('a refused store save shows each server error beside its field and opens th
       'visit.off': ['Choose distinct weekdays and keep at least one working day.'],
       'visit.name_en': ['Enter a name of up to 255 characters.'],
       phone: ['The phone field must not be greater than 255 characters.'],
+      landline: ['The landline field must not be greater than 255 characters.'],
     } } });
   });
   const { dialog, button, coords, closes, englishName, phone } = await openSeedStoreDialog(browser, app, screen);
@@ -2545,6 +2550,7 @@ test('a refused store save shows each server error beside its field and opens th
   await expect(englishName).toHaveAttribute('aria-invalid', 'true');
   await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
   await expect(phone).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveAttribute('aria-invalid', 'true');
   expect(puts).toHaveLength(1);
   expect(puts[0].visit).toMatchObject({ lat: 33.5, lng: 36.3, name_en: 'Coast' });
   await button('الموقع والدوام').tap();
