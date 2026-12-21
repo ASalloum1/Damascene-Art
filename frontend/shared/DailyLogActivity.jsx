@@ -4,6 +4,7 @@ import { ChevronDown, ClipboardList, FileChartColumn, Search } from 'lucide-reac
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
 import { expenseDescription } from './expenseDescription.mjs';
+import { saleProductSummary } from './saleProductSummary.mjs';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
@@ -67,13 +68,15 @@ function groupActivities(data, locations, en) {
       : type === 'custom' || type === 'wholesale' ? 'requests'
         : type.startsWith('transfer_') ? 'transfers' : type === 'stock_intake' ? 'intake' : 'sales';
     const names = row.lines?.map(line => line.name).filter(Boolean) || [];
+    // Keep detail searchable by every name, even when the table shows only the first.
+    const saleSummary = type === 'pos_sale' || type === 'online_sale' ? saleProductSummary(names, en) : null;
     const items = type === 'refused_parcel' ? [...new Set(names)] : names;
     const description = type === 'expense' ? expenseDescription(row, en) : row.description;
     const detail = items.join(en ? ', ' : '، ') || row.product_name || description || '—';
     const quantity = row.quantity_delta ?? row.lines?.reduce((sum, line) => sum + Number(line.quantity), 0);
     const site = data.store ? locationName(data.store, en) : locations.get(String(row.store_id));
     groups[section].push({
-      ...row, description, detail, quantity,
+      ...row, description, detail, saleSummary, quantity,
       second: type.endsWith('_return') || type === 'transfer_out' || type === 'wholesale',
       time: parts ? `${parts.hour}:${parts.minute}` : '—',
       location: site || (en ? 'Management' : 'الإدارة'),
@@ -137,7 +140,12 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
             <tr key={row.id}>
               <td><time dateTime={row.occurred_at}><bdi dir="ltr">{row.time}</bdi></time></td>
               <td>
-                <strong><bdi>{row.detail}</bdi></strong>
+                <strong>
+                  <bdi>{row.saleSummary?.first ?? row.detail}</bdi>
+                  {row.saleSummary && (
+                    <> <bdi><bdi dir="ltr">{row.saleSummary.count}</bdi> {row.saleSummary.label}</bdi></>
+                  )}
+                </strong>
                 {!stock && row.quantity > 0 && <small><bdi>{formatNum(row.quantity)}</bdi> {en ? 'units' : 'قطعة'}</small>}
                 {row.otherSite && <small>{row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من')} <bdi>{row.otherSite}</bdi></small>}
               </td>

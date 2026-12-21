@@ -17,7 +17,8 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(table).not.toContainText('DA-349');
   const search = main.getByRole('searchbox');
   await search.fill('بيع حضوري');
-  await expect(table).toContainText('Mosaic Mirror');
+  await expect(table).toContainText('Mosaic Mirror +1 منتج آخر');
+  await expect(table).not.toContainText('Wooden Box');
   await search.fill('wooden');
   const invoice = table.getByRole('button', /^POS-\d+$/);
   await invoice.press('Enter');
@@ -38,6 +39,7 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(search).toHaveValue('');
   await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByRole('table', 'Sales and returns')).toContainText('$50');
+  await expect(main.getByRole('table', 'Sales and returns')).toContainText('Mosaic Mirror +1 more product');
   await expect(main.getByRole('region', 'Daily log')).toHaveAttribute('dir', 'ltr');
 });
 
