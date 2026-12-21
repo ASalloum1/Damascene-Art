@@ -7,7 +7,7 @@ import ProductLine from './ProductLine.jsx';
 import { countWords } from '../countWords.mjs';
 import CourierPayment from '../CourierPayment.jsx';
 import { toLatinDecimal } from '../toLatinDigits.mjs';
-import { withDollarSign } from '../staffCurrency.mjs';
+import { formatMoney } from '../dailyWorkbenchHelpers.mjs';
 import './refusals.css';
 
 // Ported from the approved #272 prototype (d247742b, frontend/shared/staff-orders/Refusals.jsx).
@@ -462,7 +462,7 @@ function Inspection({ parcel, close, receive, pending }) {
             <>
               {parcel.agreed_shipping_price != null && (
                 <p className="parcel-summary-note">
-                  {t('سعر التوصيل المتفق عليه:', 'Agreed shipping price:')} <bdi dir="ltr">{withDollarSign(parcel.agreed_shipping_price)}</bdi>
+                  {t('سعر التوصيل المتفق عليه:', 'Agreed shipping price:')} <bdi dir="ltr">{formatMoney(parcel.agreed_shipping_price)}</bdi>
                 </p>
               )}
               <label className="od-field">
