@@ -94,11 +94,16 @@ function Money({ cents }) {
   return <bdi dir="ltr" className={w.num}>{formatMoney(cents / 100)}</bdi>;
 }
 
+function UnitCount({ count, en }) {
+  const label = en ? (count === 1 ? 'unit' : 'units') : 'قطعة';
+  return <><bdi>{formatNum(count)}</bdi> {label}</>;
+}
+
 function Total({ rows, section, en }) {
   if (section === 'requests') return <bdi>{formatNum(rows.length)}</bdi>;
   if (section === 'intake' || section === 'transfers') {
     const units = rows.reduce((sum, row) => sum + Math.abs(row.quantity), 0);
-    return <><bdi>{formatNum(units)}</bdi> {en ? 'units' : 'قطعة'}</>;
+    return <UnitCount count={units} en={en} />;
   }
   return <Money cents={rows.reduce((sum, row) => sum + toCents(row.amount), 0)} />;
 }
@@ -146,7 +151,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
                     <> <bdi><bdi dir="ltr">{row.productSummary.count}</bdi> {row.productSummary.label}</bdi></>
                   )}
                 </strong>
-                {!stock && row.quantity > 0 && <small><bdi>{formatNum(row.quantity)}</bdi> {en ? 'units' : 'قطعة'}</small>}
+                {!stock && row.quantity > 0 && <small><UnitCount count={row.quantity} en={en} /></small>}
                 {row.otherSite && <small>{row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من')} <bdi>{row.otherSite}</bdi></small>}
               </td>
               <td><bdi>{row.kind}</bdi></td>
