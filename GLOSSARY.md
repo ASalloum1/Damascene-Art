@@ -363,7 +363,7 @@ The selling branch’s inspection of individual pieces from an **In-store sale**
 
 A record of a location’s activity on one business day, with sales and returns together and separate groups for operating expenses, transfers between locations, stock intake, and custom and wholesale requests. Supplying an online order does not make it an in-store sale at the supplying branch.
 
-On receipt, a **Refused delivery** appears as «طرد مرفوض» alongside sales and returns at the receiving location, with no sale or refund amount. Any fee paid to the courier counts once as an operating expense on the payment day.
+On receipt, a **Refused delivery** appears as «طرد مرفوض» alongside sales and returns at the receiving location, with no sale or refund amount. The receiver records how much the location paid the courier, including zero. A positive payment counts once as a transport expense linked to the order. The parcel and expense show the same amount after any correction.
 
 **Vendor**
 

@@ -18,6 +18,8 @@ Use the country saved with the shipment. Checkout accepts free text, so Arabic a
 
 The data lives in its own tables. `order_refusals` holds one refusal per order (reason, note, destination, who refused and received, and when). `order_refusal_units` holds one inspection result per unit, and a damaged unit links to it from `damaged_inventory_units`. `carts` gains only who delivered the order and when it was refused.
 
+**Courier payment at receipt (owner decision, 2026-12-21, [#348](https://github.com/ASalloum1/Damascene-Art/issues/348)).** The receiver enters the amount the location actually paid, including zero. The [agreed shipping price](0046-courier-price-at-dispatch.md) is a reference. It cannot tell us what the receiving store paid, so the field starts empty. A positive amount creates one transport expense linked to the order in the receipt transaction, with the usual treasury debit. This avoids a separate entry that could be missed, duplicated or attached to the wrong order. Zero creates no expense. A recorded-answer flag distinguishes zero from an older receipt with no answer. The daily log reads the amount from the linked expense so an admin correction also updates the parcel without counting a sale or refund.
+
 ## Considered options
 
 - **«ملغي» once the parcel is back**, as [Amazon.in](https://www.amazon.in/gp/help/customer/display.html?nodeId=GCC7G9HKYQBZT5FX) does: our cancellation happens before shipping, so a refused parcel would blur the two.
