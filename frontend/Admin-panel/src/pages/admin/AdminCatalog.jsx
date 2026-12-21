@@ -133,7 +133,8 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
   );
 }
 
-export default function AdminCatalog({ onProductAction, productAction = null, initialCategory = '' }) {
+export default function AdminCatalog({ onProductAction, productAction = null, navigationOptions = {} }) {
+  const { category: initialCategory = '', code } = navigationOptions;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -251,7 +252,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, in
       ) : null}
 
       {details ? (
-        <AdminProductDetails product={details} location={catalogLocation} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
+        <AdminProductDetails codePlacement={code} product={details} location={catalogLocation} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
       ) : null}
 
       {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}

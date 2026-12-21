@@ -22,7 +22,7 @@ const loadGallery = (productId, signal) => listProductImages(productId, { signal
  * @param visibility from `useAdminOnlineVisibility`
  * @param actions `{ label, icon, onClick, disabled? }[]`
  */
-export default function AdminProductDetails({ product, location, english, visibility, actions, onClose }) {
+export default function AdminProductDetails({ product, location, english, visibility, actions, onClose, codePlacement }) {
   // The viewer falls back to the card's mirrored primary photo until (or unless) the gallery loads.
   const images = useProductGallery(product.id, loadGallery, 'AdminProductDetails.loadGallery');
 
@@ -34,6 +34,7 @@ export default function AdminProductDetails({ product, location, english, visibi
   return (
     <ProductDetailsDialog
       Modal={Modal}
+      codePlacement={codePlacement === 'header' || codePlacement === 'details' ? codePlacement : undefined}
       Badge={Badge}
       product={{ ...product, category: product.categoryName }}
       imageSrc={resolveImageUrl(product.image)}

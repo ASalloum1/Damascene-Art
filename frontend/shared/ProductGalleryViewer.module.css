@@ -7,7 +7,7 @@
 }
 
 .detailMainBtn { position: relative; display: block; inline-size: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
-.detailMainBtn img { display: block; inline-size: 100%; block-size: 260px; object-fit: contain; }
+.detailMainBtn img { display: block; inline-size: 100%; block-size: calc(260px + var(--gallery-extra, 0px)); object-fit: contain; }
 .detailMainBtn:focus-visible { outline: 2px solid var(--color-focus-ring, var(--color-gold-dark)); outline-offset: 2px; }
 .detailPrimaryChip { position: absolute; inset-block-start: 8px; inset-inline-start: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--color-gold); color: var(--color-text-on-gold); font-size: 11px; font-weight: 700; }
 .detailSceneChip { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--color-navy); color: var(--color-gold-light); font-size: 11px; font-weight: 700; }
@@ -22,5 +22,5 @@
 .detailThumbScene { position: absolute; inset-block-end: 3px; inset-inline-start: 3px; display: inline-flex; align-items: center; justify-content: center; inline-size: 16px; block-size: 16px; border-radius: 999px; background: rgba(26, 31, 58, 0.84); color: var(--color-gold-light); }
 
 @media (max-width: 600px) {
-  .detailMainBtn img { block-size: 180px; }
+  .detailMainBtn img { block-size: calc(180px + var(--gallery-extra, 0px)); }
 }
