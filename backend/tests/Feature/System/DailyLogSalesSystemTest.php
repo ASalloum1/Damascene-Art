@@ -124,6 +124,17 @@ class DailyLogSalesSystemTest extends TestCase
         $this->getJson('/api/admin/reports/financial')->assertOk()->assertJsonPath('data.sales_by_channel.online.sales_amount', '0.00');
     }
 
+    public function test_both_sales_views_exclude_legacy_cart_cancellation_and_refusal_aliases(): void
+    {
+        [, $customer] = $this->createCustomer();
+        foreach (['in-progres', ' CANCELED ', 'refused-at-delivery', 'مرفوض عند الاستلام', null] as $status) {
+            Cart::create(['customer_id' => $customer->id, 'status' => $status, 'total_price_after_coupon' => '15.00']);
+        }
+        $this->signInPortal($this->createAdmin())->getJson('/api/admin/daily-log')->assertOk()
+            ->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.amount', '15.00');
+        $this->getJson('/api/admin/reports/financial')->assertOk()->assertJsonPath('data.sales_by_channel.online.sales_amount', '15.00');
+    }
+
     public function test_placement_or_legacy_creation_decides_the_half_open_day_and_newest_first_order(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 21:00:00 UTC'));

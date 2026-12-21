@@ -28,12 +28,8 @@ final class Sales
         $online = $scope->store ?? Store::where('system_key', 'online-store')->first();
         if ($online?->system_key === 'online-store') {
             $orders = Cart::with('productCarts.product')->withCasts(['total_price_after_coupon' => 'decimal:2'])
-                ->whereRaw('COALESCE(placed_at, created_at) >= ? AND COALESCE(placed_at, created_at) < ?', [$scope->day->startUtc(), $scope->day->endUtc()])
-                ->get();
+                ->onlineSalesBetween($scope->day->startUtc(), $scope->day->endUtc())->get();
             foreach ($orders as $order) {
-                if (in_array(ApiPresenter::normalizeOrderStatus($order->status), ['cart', 'cancelled', 'refused'], true)) {
-                    continue;
-                }
                 $rows[] = [
                     'id' => 'online_sale:'.$order->id, 'type' => 'online_sale', 'store_id' => $online->id,
                     'occurred_at' => ($order->placed_at ?? $order->created_at)->toIso8601String(),

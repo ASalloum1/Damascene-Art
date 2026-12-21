@@ -3,15 +3,29 @@
 namespace App\Models;
 
 use App\Support\ApiPresenter;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Cart extends Model
 {
     use HasFactory;
+
+    public function scopeOnlineSalesBetween(Builder $query, DateTimeInterface $start, DateTimeInterface $endExclusive): Builder
+    {
+        // Match ApiPresenter's case and separator normalization before loading any order lines.
+        $excluded = array_map(fn ($status) => str_replace(['-', ' '], '_', $status),
+            ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'refused']));
+
+        return $query->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start])
+            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive])
+            ->whereNotIn(DB::raw("REPLACE(REPLACE(LOWER(TRIM(COALESCE(status, ''))), '-', '_'), ' ', '_')"), $excluded);
+    }
 
     protected $fillable = [
         'customer_id',
