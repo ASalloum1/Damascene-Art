@@ -17,7 +17,7 @@
   font-size: 22px;
 }
 
-.page section > header {
+.page > section > header {
   padding: 16px 20px;
 }
 
@@ -204,6 +204,21 @@
 
 .details div + div {
   border-block-start: 1px solid var(--wb-border);
+}
+
+.details > div:has(.productLabel) {
+  align-items: center;
+}
+
+.productLabel {
+  --rq-sunk: var(--wb-surface-subtle);
+  --rq-border: var(--wb-border);
+  --rq-muted: var(--wb-ink-muted);
+  --rq-gold: var(--wb-gold);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 100%;
 }
 
 .details dt {

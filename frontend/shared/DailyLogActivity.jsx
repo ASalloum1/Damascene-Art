@@ -7,6 +7,7 @@ import { expenseDescription } from './expenseDescription.mjs';
 import { saleProductSummary } from './saleProductSummary.mjs';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
+import { ItemPicture } from './specialRequests/RequestParts.jsx';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import w from './DailyWorkbench.module.css';
@@ -220,12 +221,21 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
     ref.current.close();
     dismiss();
   }
+  function productLabel(item, name) {
+    if (item.image_url === undefined) return name;
+    return (
+      <span className={s.productLabel}>
+        <ItemPicture src={item.image_url} name={name} english={en} />
+        <span><bdi>{name}</bdi>{item.condition && <> · {parcelConditions[item.condition]?.[+en]}</>}</span>
+      </span>
+    );
+  }
   const details = row ? [
     [en ? 'Time' : 'الوقت', row.time, 'ltr'],
     [en ? 'Type' : 'النوع', row.kind],
-    [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && row.detail), 'auto'],
+    [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && productLabel(row, row.detail)), 'auto'],
     ...(row.lines || []).map(line => [
-      line.condition ? <><bdi>{line.name || '—'}</bdi> · {parcelConditions[line.condition]?.[+en]}</> : line.name || '—',
+      productLabel(line, line.name || '—'),
       formatNum(line.quantity),
     ]),
     [en ? 'Units' : 'الكمية', row.quantity_delta && formatNum(Math.abs(row.quantity_delta))],

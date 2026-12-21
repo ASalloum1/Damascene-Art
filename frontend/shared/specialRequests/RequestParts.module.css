@@ -354,6 +354,14 @@
 .itemPicture:hover { border-color: var(--rq-gold); }
 .itemPicture:focus-visible { outline: 2px solid var(--rq-gold); outline-offset: 2px; }
 
+.itemPicture[data-empty] {
+  display: grid;
+  place-items: center;
+  color: var(--rq-muted);
+  border-color: var(--rq-border);
+  cursor: default;
+}
+
 .itemPictureZoom {
   position: absolute;
   inset-block-end: 4px;
