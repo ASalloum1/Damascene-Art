@@ -39,7 +39,7 @@ A customer's selection of products and quantities for a potential order. Items i
 
 **Max quantity per order** (أقصى كمية بالطلب)
 
-The most units of a **Product** allowed in one online order, counting all its **Cart** lines together. The global limit applies unless staff set a lower limit for that product.
+The most units of a **Product** allowed in one online order, counting all its **Cart** lines together. Only admins and online managers can set a lower product limit than the global one, and in-store (POS) sales have no per-order limit.
 
 **Effective maximum**
 

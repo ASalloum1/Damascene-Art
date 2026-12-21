@@ -60,6 +60,28 @@ class BranchProductsFromStockTest extends TestCase
         $this->assertSame(1, (int) StoreStockBalance::query()->where('store_id', $store->id)->where('product_id', $product->id)->value('quantity'));
     }
 
+    public function test_pos_sale_can_exceed_both_online_order_limits(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $quantity = config('cart.max_quantity_per_order') + 1;
+        $product = $this->stockedProduct($store, 'Brass Bell', null, $quantity);
+        $product->update(['max_quantity_per_order' => 1]);
+        $this->signInPortal($manager);
+
+        $this->postJson('/api/store-manager/pos/draft/lease', ['tab_id' => self::TAB])->assertOk();
+        $this->putJson('/api/store-manager/pos/draft/line', [
+            'tab_id' => self::TAB, 'revision' => 0, 'product_id' => $product->id, 'quantity' => $quantity,
+        ])->assertOk()->assertJsonPath('lines.0.quantity', $quantity);
+        $this->postJson('/api/store-manager/pos/draft/review', ['tab_id' => self::TAB, 'revision' => 1])->assertOk();
+        $this->postJson('/api/store-manager/pos/draft/sale', [
+            'tab_id' => self::TAB, 'revision' => 1, 'confirmation_key' => (string) Str::uuid(), 'prices' => [],
+        ])->assertCreated()->assertJsonPath('sale.items.0.quantity', $quantity);
+
+        $this->assertDatabaseHas('store_stock_balances', [
+            'store_id' => $store->id, 'product_id' => $product->id, 'quantity' => 0,
+        ]);
+    }
+
     public function test_pos_sells_a_product_of_an_inactive_category_and_ignores_the_category_branch(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
