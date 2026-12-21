@@ -149,7 +149,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/treasury/counts?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Cash-count audit history with optional date and site filters. |
 | `GET` | `/admin/treasury/counts/{count}` | Detail for a saved cash count, including the counted and calculated amounts, actor, site, and variance. |
 | `GET` | `/admin/expenses-vendors` | Admin cross-store ledger review and branch filter for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
-| `PATCH` | `/admin/expenses-vendors/expenses/{expense}/correction` | Admin correction form for a store expense; records before/after values and reason while updating its original treasury movement. |
+| `PATCH` | `/admin/expenses-vendors/expenses/{expense}/correction` | Correct a store expense with a reason. Only a linked courier expense accepts zero to void it. |
+| `PATCH` | `/admin/refused-parcels/{refusal}/courier-payment` | Correct a received parcel’s recorded courier payment, including changes to or from zero. |
 | `PATCH` | `/admin/expenses-vendors/vendor-payments/{payment}/correction` | Admin correction form for a vendor payment; records before/after values and reason while updating its original treasury movement. |
 | `PATCH` | `/admin/expenses-vendors/vendor-notes/{note}/correction` | Admin correction form for a vendor invoice note; records before/after text and reason. |
 | `GET` | `/admin/users` | Admin user management list with search and filters. |
@@ -4166,7 +4167,7 @@ Each item adds the order ID and number, `can_receive` (pending and sent to the c
 
 Under the [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md) lock order (receiving store, then order, then refusal) each unit takes effect once. An intact unit adds 1 to the receiving location's balance. A product that still has no balance row anywhere ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md)) goes back to `products.amount` when the online store receives it; when a branch receives it, its `products.amount` first moves once into an online-store row, so the shop keeps the same stock. A damaged unit enters damaged inventory at that location in the receiver's custody, with `classification_reason` `refused_delivery` and the gross purchase price as its amount. A missing unit moves no stock. The parcel saves `received_by` and `received_at`, the order sends `fulfillment.status.changed`, and each intact unit appears in that location's daily log as a `refusal_restock` row. A second receipt changes nothing and answers the stored result. The response is `{ "data": { "parcel": { … } } }`.
 
-The receipt transaction creates one linked `transport` expense and one treasury debit at the receiving location for a positive payment. Zero creates neither. Replaying a receipt returns its saved result. The daily log's `refused_parcel` entry includes `courier_paid` without a sale or refund `amount`. Only the `expense` entry counts the payment. Both entries reflect later expense corrections on the original business day.
+The receipt transaction creates one linked `transport` expense and one treasury debit at the receiving location for a positive payment. Zero creates neither. Replaying a receipt returns its saved result. The daily log's `refused_parcel` entry includes `courier_paid` without a sale or refund `amount`. Only the `expense` entry counts the payment. The parcel stays on the receipt day and reflects [later corrections](#admin-correction-endpoints). A new expense created by correction appears on the correction day.
 
 `customer_no_defect_refusals` («مرات الرفض بلا عيب», #303) is how many of the order's customer's orders were refused with reason `no_defect`; a `defect` refusal does not count, and `0` means none. It is on every online order row and on the Admin's `GET /admin/orders` and `GET /admin/orders/{order}` rows (`null` on a branch manager's store-scoped rows and for an order with no customer). The customer never receives it. A list counts every row's customer in one grouped query.
 
@@ -4334,7 +4335,7 @@ Both update routes return the saved `source` inside the standard `{message, data
 
 Physical store-manager endpoints require the staff cookie session for a `store-manager` assigned to a physical store. Ledger reads and writes are scoped to that assigned store. Invalid or foreign-store record ids return `404`. Admin review and corrections require the staff cookie session for an `admin`; the admin ledger may be filtered with `GET /admin/expenses-vendors?store_id={store}`.
 
-Amounts must be positive numbers with at most two decimal places. Expense categories are `supplies`, `staff`, `transport`, and `misc`. Creation endpoints accept a UUID `request_key`; repeating a key with the same data returns the original record without creating another entry, while reusing it with different data returns `409`.
+Amounts must be positive numbers with at most two decimal places, except for a courier payment correction to zero. Expense categories are `supplies`, `staff`, `transport`, and `misc`. Creation endpoints accept a UUID `request_key`; repeating a key with the same data returns the original record without creating another entry, while reusing it with different data returns `409`.
 
 ### POST `/store-manager/expenses`
 
@@ -4351,7 +4352,7 @@ Body:
 
 Returns `data.expense` with the paid date and store. The same transaction records one negative treasury movement for the actual amount paid.
 
-The expense ledger, daily log and financial report expense items expose `order_number` for courier expenses created at [parcel receipt](#refused-parcels-receive-and-inspect). The generated description stores the order number alone so staff apps can label a courier fee in the selected language. A custom description entered during correction stays as written. Other expenses have a null order number. Manual creation and correction ignore an `order_number` input. A linked expense keeps its original order and `transport` category when an admin corrects the amount or description.
+The expense ledger, daily log and financial report expense items expose `order_number` for courier expenses created at [parcel receipt](#refused-parcels-receive-and-inspect) or by correction. The ledger also provides `courier_paid_max` for linked expenses (null otherwise). The generated description stores the order number alone so staff apps can label a courier fee in the selected language. A custom description entered during correction stays as written. Other expenses have a null order number. Manual creation and correction ignore an `order_number` input. A linked expense keeps its original order and `transport` category when an admin corrects the amount or description.
 
 ### POST `/store-manager/vendor-invoices`
 
@@ -4405,7 +4406,23 @@ Body:
 
 ### Admin correction endpoints
 
-`PATCH /admin/expenses-vendors/expenses/{expense}/correction` accepts `description`, `category`, `amount`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-payments/{payment}/correction` accepts `amount`, optional `note`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-notes/{note}/correction` accepts `body` and required `reason`. Text fields and reasons have a 10,000-character maximum, except descriptions (255 characters). These actions retain the original paid/created date, append an audit record with actor, reason, and before/after values, and update the existing treasury movement when an expense or payment amount changes. They never create a second movement. Invalid request bodies return `422`; missing records return `404`.
+`PATCH /admin/refused-parcels/{refusal}/courier-payment` takes the refusal ID from `refused_parcel:{id}` and requires both fields.
+
+```json
+{ "courier_paid": "0.00", "reason": "The customer paid the courier directly." }
+```
+
+The Admin may correct only a received parcel with a recorded answer. The receipt rules apply to `courier_paid` (0 through `courier_paid_max`, at most two fractional digits). Pending or unanswered parcels return `404`. A successful response contains `data.expense` with its corrections, or null if zero was already recorded. Repeating the current amount leaves the ledger unchanged.
+
+- From zero, a positive amount creates a linked transport expense and one debit at the receiving store at correction time.
+- Between positive amounts, the original expense and debit change in place. The payment date stays fixed.
+- To zero, the expense is voided and its audit records the change to zero. The full treasury retains the original debit and a matching positive `store_expense_reversal` with the correction reason at correction time. The expense and its outflow disappear from active expense ledgers, daily expenses and financial expense totals. A voided expense ID returns `404` on correction, even after a replacement is created.
+
+`PATCH /admin/expenses-vendors/expenses/{expense}/correction` accepts `description`, `category`, `amount`, and required `reason`. A linked courier expense follows the same rules above and stays in `transport`. Other expenses still require at least `0.01`.
+
+`PATCH /admin/expenses-vendors/vendor-payments/{payment}/correction` accepts `amount`, optional `note`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-notes/{note}/correction` accepts `body` and required `reason`. These corrections retain the original date and update an existing debit in place where applicable.
+
+All corrections record the actor, reason and before/after values. Text fields and reasons have a 10,000-character maximum, except descriptions (255 characters). Invalid bodies return `422` with field errors. Missing records return `404` and manager accounts receive `403`.
 
 ## Branch Return Settlements
 
@@ -4515,7 +4532,7 @@ Sales, returns and refused parcels include `image_urls` on each line. Transfers 
 | `online_sale` | Online order at placement, falling back to creation. Excludes carts, cancellations and refusals. | Post-coupon `amount` (zero if missing), `lines` |
 | `online_return` | Confirmed visit at the receiving store with at least one accepted unit | `order_number`, actual `amount`, `actor`, accepted `lines` |
 | `pos_return` | Refund movement or unpaid receipt as described below | `amount`, `actor`, `invoice_number`, accepted `lines`. An unverified local invoice gives null and an empty list. |
-| `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown). No `amount` or contribution to sales or returns. |
+| `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
 | `expense` | Operating expense at payment | `description`, `category`, current corrected `amount`, `actor`, nullable `order_number` for linked courier payments |
 | `custom`, `wholesale` | Special request at creation | Current `status`, nullable `description`, `lines` |
 

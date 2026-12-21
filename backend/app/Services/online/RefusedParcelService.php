@@ -16,7 +16,6 @@ use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -126,12 +125,7 @@ class RefusedParcelService
                 'received_by_user_id' => $actor->id, 'received_at' => now(), 'courier_payment_recorded' => true,
             ])->save();
             if ($courierPaid > 0) {
-                $this->expenses->createExpense($location, $actor, [
-                    'request_key' => (string) Str::uuid(),
-                    'description' => ApiPresenter::orderNumber($order),
-                    'category' => 'transport',
-                    'amount' => $courierPaid,
-                ], cartId: $refusal->cart_id, paidAt: $refusal->received_at);
+                $this->expenses->recordCourierExpense($location, $order, $actor, $courierPaid, $refusal->received_at);
             }
             $applied = true;
         }, attempts: 3);

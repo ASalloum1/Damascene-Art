@@ -11,7 +11,7 @@ final class Expenses
     {
         $rows = [];
         // Corrections update the original expense in place. Its paid_at and recorder stay unchanged.
-        $expenses = $scope->atStore(StoreExpense::query(), 'paid_at')
+        $expenses = $scope->atStore(StoreExpense::query()->active(), 'paid_at')
             ->with(['recordedBy:id,first_name,last_name', 'order:id,order_number,placed_at,created_at'])
             ->get(['id', 'store_id', 'cart_id', 'paid_at', 'recorded_by_user_id', 'description', 'category', 'amount']);
         foreach ($expenses as $expense) {

@@ -20,6 +20,12 @@ The data lives in its own tables. `order_refusals` holds one refusal per order (
 
 **Courier payment at receipt (owner decision, 2026-12-21, [#348](https://github.com/ASalloum1/Damascene-Art/issues/348)).** The receiver enters the amount the location actually paid, including zero. The [agreed shipping price](0046-courier-price-at-dispatch.md) is a reference. It cannot tell us what the receiving store paid, so the field starts empty. A positive amount creates one transport expense linked to the order in the receipt transaction, with the usual treasury debit. This avoids a separate entry that could be missed, duplicated or attached to the wrong order. Zero creates no expense. A recorded-answer flag distinguishes zero from an older receipt with no answer. The daily log reads the amount from the linked expense so an admin correction also updates the parcel without counting a sale or refund.
 
+**Correcting a recorded courier payment (owner decision, 2026-12-21, [#348](https://github.com/ASalloum1/Damascene-Art/issues/348)).** Only the Admin can correct a received parcel's recorded answer, with a reason, from its daily-log details or its linked expense. An older receipt with no answer remains unknown. Both routes use the same transaction and lock the receiving store, order, refusal and current expense in receipt order. The expense audit records the actor, reason, time and amounts before and after each change.
+
+- A change between positive amounts keeps the original payment date and updates the existing debit.
+- Changing to zero voids the expense. Keep its order link, audit and debit, then append an equal credit at correction time. The void drops out of operating expenses on the original day. Both movements remain visible in treasury history. This is a store-ledger correction under [ADR 0021](0021-treasury-variance-adjustment-and-movement-reversal.md), separate from management reversals.
+- Changing zero to a positive amount creates a new linked transport expense and debit **at correction time**, including after a void. Backdating would put a newly recorded cash movement into an earlier day's treasury. The parcel stays on its receipt day and shows the latest answer. Only one expense per order can be active, so a repeat submission cannot charge the store twice.
+
 ## Considered options
 
 - **«ملغي» once the parcel is back**, as [Amazon.in](https://www.amazon.in/gp/help/customer/display.html?nodeId=GCC7G9HKYQBZT5FX) does: our cancellation happens before shipping, so a refused parcel would blur the two.

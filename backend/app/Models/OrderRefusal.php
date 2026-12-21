@@ -37,7 +37,7 @@ class OrderRefusal extends Model
 
     public function courierExpense(): HasOne
     {
-        return $this->hasOne(StoreExpense::class, 'cart_id', 'cart_id')->where('category', 'transport');
+        return $this->hasOne(StoreExpense::class, 'cart_id', 'cart_id')->active()->where('category', 'transport');
     }
 
     public function courierPaid(): ?string

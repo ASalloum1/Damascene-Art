@@ -7,10 +7,15 @@ use App\Models\OrderRefusalUnit;
 
 class ReceiveRefusedParcelRequest extends ApiFormRequest
 {
+    public static function courierPaidRules(): array
+    {
+        return ['bail', 'required', 'numeric', 'max:'.OrderRefusal::COURIER_PAID_MAX, 'regex:/^[0-9]+(?:\.[0-9]{1,2})?$/D'];
+    }
+
     public function rules(): array
     {
         return [
-            'courier_paid' => ['bail', 'required', 'numeric', 'max:'.OrderRefusal::COURIER_PAID_MAX, 'regex:/^[0-9]+(?:\.[0-9]{1,2})?$/D'],
+            'courier_paid' => self::courierPaidRules(),
             'units' => ['required', 'array', 'min:1'],
             'units.*.product_cart_id' => ['required', 'integer'],
             'units.*.unit_ordinal' => ['required', 'integer', 'min:1'],

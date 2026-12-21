@@ -122,6 +122,7 @@ final class Returns
                 'store_id' => $parcel->destination_store_id, 'occurred_at' => $parcel->received_at->toIso8601String(),
                 'reference' => ApiPresenter::orderNumber($parcel->cart),
                 'courier_paid' => $parcel->courierPaid(),
+                'courier_paid_max' => OrderRefusal::COURIER_PAID_MAX,
                 'actor' => ApiPresenter::fullName($parcel->receivedBy?->first_name, $parcel->receivedBy?->last_name),
                 'lines' => $parcel->units->groupBy(fn ($unit) => $unit->product_cart_id.':'.$unit->condition)
                     ->map(function ($units) {

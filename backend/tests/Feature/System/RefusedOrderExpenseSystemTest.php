@@ -105,6 +105,130 @@ class RefusedOrderExpenseSystemTest extends TestCase
         $this->getJson('/api/store-manager/refused-parcels')->assertOk()->assertJsonPath('data.parcels.0.courier_paid', '9.99');
     }
 
+    private function receivedParcel(string $paid): array
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $order = $this->refusedOnlineOrder($this->createRefusingOnlineManager(), $this->onlineStockProduct($branch, 'Tray'), destination: $branch);
+        $this->signInPortal($manager)->postJson('/api/store-manager/refused-parcels/'.$order->refusal->id.'/receive', [
+            'units' => $this->units($order), 'courier_paid' => $paid,
+        ])->assertOk();
+        $this->signInPortal($this->createAdmin());
+
+        return [$order, $manager];
+    }
+
+    public function test_voiding_a_linked_expense_preserves_the_debit_and_audits_one_reversal(): void
+    {
+        [$order, $manager] = $this->receivedParcel('10.05');
+        $expense = $this->getJson('/api/admin/expenses-vendors')->assertOk()->json('data.expenses.0');
+        $this->assertSame($this->getJson('/api/admin/daily-log')->assertOk()->json('data.entries.1.courier_paid_max'),
+            $expense['courier_paid_max']);
+        $url = '/api/admin/expenses-vendors/expenses/'.$expense['id'].'/correction';
+        $body = ['description' => $order->order_number, 'category' => 'transport', 'amount' => '0', 'reason' => 'Customer paid'];
+        $this->patchJson($url, $body)->assertOk()
+            ->assertJsonPath('data.expense.corrections.0.reason', 'Customer paid')
+            ->assertJsonPath('data.expense.corrections.0.amount_before', 10.05)
+            ->assertJsonPath('data.expense.corrections.0.amount_after', 0);
+        $this->patchJson($url, $body)->assertNotFound();
+        $this->getJson('/api/admin/expenses-vendors')->assertOk()->assertJsonPath('data.expenses', [])
+            ->assertJsonPath('data.totals.expenses_paid', 0)->assertJsonPath('data.treasury_movements', []);
+        $this->signInPortal($manager)->getJson('/api/store-manager/treasury')->assertOk()
+            ->assertJsonCount(2, 'data.movements')->assertJsonPath('data.calculated_balance', '0.00')
+            ->assertJsonPath('data.incoming_amount', '10.05')->assertJsonPath('data.outgoing_amount', '10.05')
+            ->assertJsonFragment(['type' => 'store_expense_reversal', 'reason' => 'Customer paid']);
+        $this->getJson('/api/store-manager/expenses-vendors')->assertOk()->assertJsonPath('data.expenses', [])
+            ->assertJsonPath('data.treasury_movements', []);
+        $this->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.courier_paid', '0.00');
+        $this->getJson('/api/store-manager/reports/financial')->assertOk()
+            ->assertJsonPath('data.expenses.items', [])->assertJsonPath('data.expenses.expense_total', '0.00');
+        $this->getJson('/api/store-manager/dashboard')->assertOk()
+            ->assertJsonPath('data.workbench.site.treasury.operating_expenses', '0.00')
+            ->assertJsonPath('data.workbench.site.treasury.calculated_balance', '0.00');
+    }
+
+    public function test_only_admins_can_correct_a_recorded_payment_in_whole_cents_with_a_reason(): void
+    {
+        [$order, $manager] = $this->receivedParcel('0');
+        $url = '/api/admin/refused-parcels/'.$order->refusal->id.'/courier-payment';
+        $body = ['courier_paid' => '5.10', 'reason' => 'Receipt'];
+        $this->signInPortal($manager)->patchJson($url, $body)->assertForbidden();
+        $this->signInPortal($order->refusal->refusedBy)->patchJson($url, $body)->assertForbidden();
+        $this->signInPortal($this->createAdmin('other-admin@example.com'));
+        $maximum = $this->getJson('/api/admin/daily-log')->assertOk()
+            ->assertJsonStructure(['data' => ['entries' => [['courier_paid_max']]]])->json('data.entries.0.courier_paid_max');
+        foreach ([null, '', -1, '1.001', '1e3', (string) ((int) $maximum + 1), true] as $amount) {
+            $this->patchJson($url, ['courier_paid' => $amount] + $body)->assertUnprocessable()
+                ->assertJsonPath('message', 'Validation failed.')->assertJsonValidationErrors('courier_paid');
+        }
+        foreach ([null, '   ', str_repeat('a', 10001)] as $reason) {
+            $this->patchJson($url, ['reason' => $reason] + $body)->assertUnprocessable()->assertJsonValidationErrors('reason');
+        }
+        $this->getJson('/api/admin/expenses-vendors')->assertOk()->assertJsonPath('data.expenses', []);
+    }
+
+    public function test_correcting_a_positive_payment_keeps_one_debit_and_the_original_expense(): void
+    {
+        [$order, $manager] = $this->receivedParcel('10.05');
+        $url = '/api/admin/refused-parcels/'.$order->refusal->id.'/courier-payment';
+        $original = $this->getJson('/api/admin/expenses-vendors')->assertOk()->json('data.expenses.0');
+        $this->travel(1)->day();
+        $this->signInPortal($this->createAdmin('next-day@example.com'));
+        $body = ['courier_paid' => '8.30', 'reason' => 'Receipt'];
+        $this->patchJson($url, $body)->assertOk()->assertJsonPath('data.expense.id', $original['id'])
+            ->assertJsonPath('data.expense.paid_at', $original['paid_at'])->assertJsonPath('data.expense.amount', 8.3);
+        $this->patchJson($url, $body)->assertOk()->assertJsonCount(1, 'data.expense.corrections');
+        $this->signInPortal($manager)->getJson('/api/store-manager/expenses-vendors')->assertOk()
+            ->assertJsonCount(1, 'data.treasury_movements')->assertJsonPath('data.treasury_movements.0.signed_amount', -8.3);
+    }
+
+    public function test_zero_to_paid_posts_once_on_the_correction_day_and_a_void_can_be_corrected_again(): void
+    {
+        [$order, $manager] = $this->receivedParcel('0');
+        $url = '/api/admin/refused-parcels/'.$order->refusal->id.'/courier-payment';
+        $this->travel(1)->day();
+        $this->signInPortal($this->createAdmin('next-day@example.com'));
+        $body = ['courier_paid' => '6.25', 'reason' => 'Found receipt'];
+        $id = $this->patchJson($url, $body)->assertOk()
+            ->assertJsonPath('data.expense.description', $order->order_number)
+            ->assertJsonPath('data.expense.order_number', $order->order_number)
+            ->assertJsonPath('data.expense.category', 'transport')
+            ->assertJsonPath('data.expense.corrections.0.reason', 'Found receipt')
+            ->assertJsonPath('data.expense.corrections.0.amount_before', 0)
+            ->assertJsonPath('data.expense.corrections.0.amount_after', 6.25)->json('data.expense.id');
+        $this->patchJson($url, $body)->assertOk()->assertJsonPath('data.expense.id', $id)
+            ->assertJsonCount(1, 'data.expense.corrections');
+        $this->getJson('/api/admin/daily-log')->assertOk()->assertJsonCount(1, 'data.entries')
+            ->assertJsonPath('data.entries.0.type', 'expense')->assertJsonPath('data.entries.0.amount', '6.25');
+        $this->getJson('/api/admin/expenses-vendors')->assertOk()->assertJsonCount(1, 'data.treasury_movements')
+            ->assertJsonPath('data.treasury_movements.0.signed_amount', -6.25);
+        $void = ['courier_paid' => '0.00', 'reason' => 'Wrong receipt'];
+        $this->patchJson($url, $void)->assertOk();
+        $this->patchJson($url, $void)->assertOk();
+        $replacement = $this->patchJson($url, ['courier_paid' => '7.40'] + $body)->assertOk()->json('data.expense.id');
+        $this->assertNotSame($id, $replacement);
+        $this->patchJson("/api/admin/expenses-vendors/expenses/$id/correction", [
+            'category' => 'transport', 'description' => 'Stale', 'reason' => 'Old tab', 'amount' => 0,
+        ])->assertNotFound();
+        $this->signInPortal($manager)->getJson('/api/store-manager/treasury')->assertOk()
+            ->assertJsonCount(3, 'data.movements')->assertJsonPath('data.calculated_balance', '-7.40');
+        $this->travelBack();
+        $this->signInPortal($manager)->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.courier_paid', '7.40');
+    }
+
+    public function test_a_pending_or_unanswered_parcel_cannot_create_a_payment(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $order = $this->refusedOnlineOrder($this->createRefusingOnlineManager(), $this->onlineStockProduct($branch, 'Tray'), destination: $branch);
+        $url = '/api/admin/refused-parcels/'.$order->refusal->id.'/courier-payment';
+        $body = ['courier_paid' => '5.10', 'reason' => 'Receipt'];
+        $this->signInPortal($this->createAdmin())->patchJson($url, $body)->assertNotFound();
+        $order->refusal->update(['received_at' => now(), 'received_by_user_id' => $manager->id]);
+        $this->patchJson($url, $body)->assertNotFound();
+        $this->getJson('/api/admin/expenses-vendors')->assertOk()->assertJsonPath('data.expenses', []);
+    }
+
     public function test_a_legacy_receipt_has_no_recorded_courier_answer(): void
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore();
@@ -169,6 +293,9 @@ class RefusedOrderExpenseSystemTest extends TestCase
         $id = $this->signInPortal($manager)->postJson('/api/store-manager/expenses', $data)
             ->assertCreated()->assertJsonPath('data.expense.order_number', null)->json('data.expense.id');
         $this->signInPortal($this->createAdmin())->patchJson("/api/admin/expenses-vendors/expenses/$id/correction",
+            ['amount' => '0.00', 'reason' => 'Invoice'] + $data)
+            ->assertUnprocessable()->assertJsonValidationErrors('amount');
+        $this->patchJson("/api/admin/expenses-vendors/expenses/$id/correction",
             ['amount' => '10.00', 'reason' => 'Invoice'] + $data)
             ->assertOk()->assertJsonPath('data.expense.order_number', null);
     }
