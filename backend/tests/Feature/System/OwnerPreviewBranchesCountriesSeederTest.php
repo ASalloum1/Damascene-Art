@@ -75,6 +75,9 @@ class OwnerPreviewBranchesCountriesSeederTest extends TestCase
         $this->assertSame(['opens' => '10:00', 'closes' => '18:00', 'off' => [5]], collect($branches['فرع الحميدية'])->only('opens', 'closes', 'off')->all());
         $this->assertSame([0], $branches['فرع باب شرقي']['off']);
         $this->assertEqualsWithDelta(33.5217, $branches['فرع الصالحية']['lat'], 0.00001);
+        // #368: a branch with a landline and one without, for both states of the card's contact lines.
+        $this->assertSame('0112245001', $branches['فرع الصالحية']['landline']);
+        $this->assertNull($branches['فرع الحميدية']['landline']);
 
         $this->signInPortal(User::query()->where('email', 'admin@example.com')->firstOrFail());
         $stores = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->keyBy('name');
@@ -86,6 +89,8 @@ class OwnerPreviewBranchesCountriesSeederTest extends TestCase
         $this->assertSame('دمشق، شارع الصالحية، قرب ساحة عرنوس', $salihiyah['address']);
         $this->assertSame('Al Salihiyah Street, near Arnous Square, Damascus', $salihiyah['visit']['address_en']);
         $this->assertSame(['10:00', '22:00', [5]], [$salihiyah['visit']['opens'], $salihiyah['visit']['closes'], $salihiyah['visit']['off']]);
+        $this->assertSame(['0112230001', '0112245001'], [$salihiyah['phone'], $salihiyah['landline']]);
+        $this->assertNull($stores['فرع الحميدية']['landline']);
         // The automatic translation is not written English: the dialog's English fields stay empty.
         $this->assertNull($stores['فرع الحميدية']['visit']['name_en']);
     }

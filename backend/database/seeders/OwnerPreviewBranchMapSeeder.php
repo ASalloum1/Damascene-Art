@@ -15,9 +15,11 @@ use Illuminate\Support\Facades\DB;
  *
  * The prototype's values go through BackofficeService::updateStore, the call the store dialog
  * makes. The catalog branches lose the coordinates CatalogSeeder gives them, as in the prototype,
- * so only Salihiyah, Hamidiyah and Bab Sharqi reach «فروعنا». The prototype has no translation:
- * Hamidiyah's name and address get a stored automatic translation of their current Arabic, which
- * only the translation job writes, and its description keeps the Arabic fallback.
+ * so only Salihiyah, Hamidiyah and Bab Sharqi reach «فروعنا». Salihiyah and Bab Sharqi have a
+ * landline (#368) and Hamidiyah has none, so both states of the contact lines show. The prototype
+ * has no translation: Hamidiyah's name and address get a stored automatic translation of their
+ * current Arabic, which only the translation job writes, and its description keeps the Arabic
+ * fallback.
  */
 class OwnerPreviewBranchMapSeeder extends Seeder
 {
@@ -25,6 +27,7 @@ class OwnerPreviewBranchMapSeeder extends Seeder
     private const BRANCHES = [
         '0112230001' => [
             'name' => 'فرع الصالحية',
+            'landline' => '0112245001',
             'address' => 'دمشق، شارع الصالحية، قرب ساحة عرنوس',
             'description' => 'المدخل من جهة السوق، بجانب ممر المشاة.',
             'visit' => [
@@ -41,6 +44,7 @@ class OwnerPreviewBranchMapSeeder extends Seeder
         ],
         '0112230003' => [
             'name' => 'فرع باب شرقي',
+            'landline' => '0112245003',
             'address' => 'دمشق القديمة، الشارع المستقيم',
             'description' => 'على يمينك بعد الدخول من باب شرقي.',
             'visit' => [
