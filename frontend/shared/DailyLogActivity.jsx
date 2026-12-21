@@ -200,6 +200,7 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
     [en ? 'Status' : 'الحالة', row.status && statusLabel(row.status, en)],
     [en ? 'Recorded by' : 'المنفّذ', row.actor],
     [en ? 'Order' : 'الطلب', row.order_number, 'ltr'],
+    [en ? 'Invoice' : 'الفاتورة', row.invoice_number, 'ltr'],
     [en ? 'Reference' : 'المرجع', row.reference, 'ltr'],
   ].filter(([, value]) => value) : null;
   return (
@@ -268,7 +269,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   }, [category, change, data, section]);
   const rows = groups[section];
   const term = query.trim().toLowerCase();
-  const matches = term ? rows.filter(row => [row.detail, row.description, row.reference, row.order_number, row.kind, row.otherSite]
+  const matches = term ? rows.filter(row => [row.detail, row.description, row.reference, row.order_number, row.invoice_number, row.kind, row.otherSite]
     .some(value => value?.toLowerCase().includes(term))) : rows;
   const summary = en ? 'Section summary' : 'ملخّص القسم';
   function select(filters) {
