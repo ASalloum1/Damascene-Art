@@ -110,7 +110,7 @@ class DailyLogTransfersSystemTest extends TestCase
                 $this->assertSame($incoming ? 'in' : 'out', $row['direction']);
                 $this->assertSame($shipment['reference'], $row['reference']);
                 $this->assertSame('Inlaid tray', $row['product_name']);
-                $this->assertSame($photo, $row['image_url'] ?? null);
+                $this->assertSame([$photo], $row['image_urls'] ?? null);
                 $this->assertSame('Store Manager', $row['actor']);
                 $this->assertSame(['name' => $other->name, 'system_key' => $other->system_key], $row['counterparty']);
             }

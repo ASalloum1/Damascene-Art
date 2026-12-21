@@ -99,7 +99,7 @@ class DailyLogIntakeSystemTest extends TestCase
             ->assertJsonPath('data.movements.0.quantity_delta', 3)
             ->assertJsonPath('data.movements.0.product_id', $received->id)
             ->assertJsonPath('data.movements.0.product_name', 'Large box')
-            ->assertJsonPath('data.movements.0.image_url', $photo)
+            ->assertJsonPath('data.movements.0.image_urls', [$photo])
             ->assertJsonPath('data.movements.0.store_id', $branch->id)
             ->assertJsonPath('data.movements.0.store_name', $branch->name)
             ->assertJsonMissingPath('data.movements.0.counterparty')

@@ -20,7 +20,7 @@ final class Sales
                 'actor' => ApiPresenter::fullName($sale->confirmedBy?->first_name, $sale->confirmedBy?->last_name),
                 'lines' => $sale->items->map(fn ($item) => [
                     'name' => $item->product_name, 'quantity' => $item->quantity,
-                    'image_url' => $item->product?->images[0] ?? null,
+                    'image_urls' => $item->product?->images ?? [],
                 ])->all(),
             ];
         }
@@ -38,7 +38,7 @@ final class Sales
                     'amount' => $order->total_price_after_coupon ?? '0.00',
                     'lines' => $order->productCarts->map(fn ($line) => [
                         'name' => $line->product_snapshot['name'] ?? $line->product?->name, 'quantity' => $line->count,
-                        'image_url' => $line->product?->images[0] ?? null,
+                        'image_urls' => $line->product?->images ?? [],
                     ])->all(),
                 ];
             }

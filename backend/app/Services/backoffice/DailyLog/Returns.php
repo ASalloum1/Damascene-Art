@@ -41,7 +41,7 @@ final class Returns
                     return [
                         'name' => $item->product_snapshot['name'] ?? $item->productCart?->product?->name,
                         'quantity' => $units->count(),
-                        'image_url' => $item->productCart?->product?->images[0] ?? null,
+                        'image_urls' => $item->productCart?->product?->images ?? [],
                     ];
                 })->values()->all(),
             ];
@@ -103,7 +103,7 @@ final class Returns
             ->whereStrict('saleItem.in_store_sale_id', $receipt->in_store_sale_id)
             ->groupBy('sale_item_id')->map(fn ($units) => [
                 'name' => $units->first()->saleItem->product_name, 'quantity' => $units->count(),
-                'image_url' => $units->first()->saleItem->product?->images[0] ?? null,
+                'image_urls' => $units->first()->saleItem->product?->images ?? [],
             ])->values()->all();
     }
 
@@ -131,7 +131,7 @@ final class Returns
                         return [
                             'name' => $line->product_snapshot['name'] ?? $line->product?->name,
                             'quantity' => $units->count(), 'condition' => $unit->condition,
-                            'image_url' => $line?->product?->images[0] ?? null,
+                            'image_urls' => $line?->product?->images ?? [],
                         ];
                     })->values()->all(),
             ];

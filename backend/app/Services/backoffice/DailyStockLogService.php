@@ -144,7 +144,7 @@ class DailyStockLogService
             $occurredAt = $event->created_at?->toIso8601String();
             // Match the transfer reference even after the shared product card is renamed.
             $productName = $transfer->product_name;
-            $imageUrl = $transfer->product?->images[0] ?? null;
+            $imageUrls = $transfer->product?->images ?? [];
             $actorName = $event->actor
                 ? ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name)
                 : '';
@@ -160,7 +160,7 @@ class DailyStockLogService
                     'quantity_delta' => -1 * $quantity,
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
-                    'image_url' => $imageUrl,
+                    'image_urls' => $imageUrls,
                     'store_id' => $transfer->from_store_id,
                     'store_name' => $transfer->fromStore?->name ?? '',
                     'actor' => $actorName,
@@ -178,7 +178,7 @@ class DailyStockLogService
                     'quantity_delta' => $quantity,
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
-                    'image_url' => $imageUrl,
+                    'image_urls' => $imageUrls,
                     'store_id' => $transfer->to_store_id,
                     'store_name' => $transfer->toStore?->name ?? '',
                     'actor' => $actorName,
@@ -208,7 +208,7 @@ class DailyStockLogService
                 // The decision names the card the stock went to; a new-card or linked request has no product_id.
                 'product_id' => $request->resolved_product_id,
                 'product_name' => $request->resolvedProduct?->name ?? '',
-                'image_url' => $request->resolvedProduct?->images[0] ?? null,
+                'image_urls' => $request->resolvedProduct?->images ?? [],
                 'store_id' => $request->store_id,
                 'store_name' => $request->store?->name ?? '',
                 'actor' => $request->reviewer_name
