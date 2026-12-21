@@ -413,6 +413,11 @@ class ProductRequestService
                     return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
+                if (isset($data['max_quantity_per_order'])
+                    && ($decision === 'link' || $request->type !== 'addition' || $request->product_id !== null)) {
+                    throw ValidationException::withMessages(['max_quantity_per_order' => 'Only a new product can receive an order limit during review.']);
+                }
+
                 if ($decision === 'link') {
                     if ($request->type !== 'addition') {
                         throw ValidationException::withMessages(['decision' => 'Only an intake request can be linked to an existing product.']);
@@ -484,7 +489,10 @@ class ProductRequestService
                     $pendingInitialGalleryRequestId = $request->type === 'addition' && $willPublishGallery
                         ? $request->id
                         : null;
-                    $product = $this->createProduct($proposal, $reviewer, $pendingInitialGalleryRequestId);
+                    $product = $this->createProduct([
+                        ...$proposal,
+                        'max_quantity_per_order' => $data['max_quantity_per_order'] ?? null,
+                    ], $reviewer, $pendingInitialGalleryRequestId);
                 } elseif ($decision === 'edit') {
                     $this->applyProposal($product, $proposal, $reviewer);
                 }
