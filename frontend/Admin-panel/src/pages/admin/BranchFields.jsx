@@ -7,13 +7,13 @@ import s from './StoresManagement.module.css';
 
 const BranchMap = lazy(() => import('../../../../shared/BranchMap.jsx'));
 
-export default function BranchFields({ en, dark, section, form, errors, updateField }) {
+export default function BranchFields({ en, dark, form, errors, updateField }) {
   const point = parsePoint(form.coordinates);
   const days = en ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
     : ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const field = name => ({ name, value: form[name], error: errors[name], onChange: event => updateField(name, event.target.value) });
   return <>
-    {section === 'visit' && <div className={s.visit}>
+    <div className={s.visit}>
       <h3>{en ? 'Branch location' : 'موقع الفرع'}</h3>
       <p>{en ? 'Click the map, drag the pin or paste coordinates from Google Maps.' : 'اضغط على الخريطة، اسحب الدبوس أو الصق الإحداثيات من Google Maps.'}</p>
       <div className={s.minimap}>
@@ -43,6 +43,6 @@ export default function BranchFields({ en, dark, section, form, errors, updateFi
         })}
       </fieldset>
       {errors.off && <p className={s.error} role="alert">{errors.off}</p>}
-    </div>}
+    </div>
   </>;
 }

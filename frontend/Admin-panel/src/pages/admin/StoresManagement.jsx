@@ -587,7 +587,7 @@ export default function StoresManagementPage() {
           </p>
           </div>}
           {formOpen && section === 'visit' && <div role="tabpanel" id="store-panel-visit" aria-labelledby="store-tab-visit" className={styles.formFull}>
-            <BranchFields {...{ en, form, updateField, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>
+            <BranchFields {...{ en, form, updateField }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>
           </div>}
         </form>
       </Modal>
