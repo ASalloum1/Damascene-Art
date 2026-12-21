@@ -70,8 +70,9 @@ function EnglishNameField({ draft, english, change, errors, nameHintId }) {
   );
 }
 
-export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false, categories, theme, busy }) {
+export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false, withOrderLimit = false, categories, theme, busy }) {
   const nameHintId = useId();
+  const limitId = useId();
   return (
     <>
       <label className={styles.field}>
@@ -102,13 +103,26 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
         <input required type="number" min="0" step="0.01" value={draft.price} onChange={(event) => change('price', event.target.value)} />
         <FieldError message={errors.price} />
       </label>
+      {withOrderLimit && (
+        <div className={styles.field}>
+          <label htmlFor={limitId}>{english ? 'Max quantity per order' : 'أقصى كمية بالطلب'}</label>
+          <input id={limitId} dir="ltr" inputMode="numeric" value={draft.max_quantity_per_order}
+            aria-invalid={Boolean(errors.max_quantity_per_order)} aria-describedby={`${limitId}-hint`}
+            onChange={(event) => change('max_quantity_per_order', event.target.value)} />
+          <div id={`${limitId}-hint`} className={styles.hint}>
+            {errors.max_quantity_per_order
+              ? <FieldError message={errors.max_quantity_per_order} />
+              : (english ? 'Leave blank to use the global limit.' : 'اتركه فارغاً لاستخدام الحد العام.')}
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
 export default function ProductIntakeDialog({
   ui, english, theme, selected, imageSrc, draft, change, errors, onClose, onSubmit, busy,
-  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, categories, children,
+  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, withOrderLimit = false, categories, children,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
@@ -139,7 +153,7 @@ export default function ProductIntakeDialog({
           <>
             {children}
             <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName}
-              categories={categories} theme={theme} busy={busy}
+              categories={categories} theme={theme} busy={busy} withOrderLimit={withOrderLimit}
               priceLabel={admin ? (english ? 'Approved price' : 'السعر المعتمد') : (english ? 'Suggested price' : 'السعر المقترح')} />
           </>
         )}

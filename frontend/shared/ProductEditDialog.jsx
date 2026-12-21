@@ -62,7 +62,7 @@ export default function ProductEditDialog({
             {children}
           </GalleryDeleteContext.Provider>
           <ProductFields draft={draft} change={change} errors={errors} english={english} detailsRequired={!metadata} withEnglishName={withEnglishName}
-            categories={categories} theme={theme} busy={busy}
+            categories={categories} theme={theme} busy={busy} withOrderLimit={!branch}
             priceLabel={branch ? (english ? 'Proposed Price' : 'السعر المقترح') : (english ? 'Price' : 'السعر')} />
           {metadata && <div className={styles.fields}>{metadata}</div>}
         </form>
