@@ -131,7 +131,7 @@ class RefusedParcelService
                     'description' => 'أجرة المندوب للطلب '.ApiPresenter::orderNumber($order),
                     'category' => 'transport',
                     'amount' => $courierPaid,
-                ], $refusal);
+                ], cartId: $refusal->cart_id, paidAt: $refusal->received_at);
             }
             $applied = true;
         }, attempts: 3);

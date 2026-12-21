@@ -2,7 +2,6 @@
 
 namespace App\Services\backoffice;
 
-use App\Models\OrderRefusal;
 use App\Models\Store;
 use App\Models\StoreExpense;
 use App\Models\TreasuryMovement;
@@ -12,6 +11,7 @@ use App\Models\VendorInvoice;
 use App\Models\VendorInvoiceDiscount;
 use App\Models\VendorInvoiceNote;
 use App\Models\VendorInvoicePayment;
+use DateTimeInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -105,14 +105,13 @@ class ExpensesVendorsService
      * @param  array{request_key: string, description: string, category: string, amount: int|float|string}  $data
      * @return array{expense: array<string, mixed>, created: bool}
      */
-    public function createExpense(Store $store, User $actor, array $data, ?OrderRefusal $receipt = null): array
+    public function createExpense(Store $store, User $actor, array $data, ?int $cartId = null, ?DateTimeInterface $paidAt = null): array
     {
         $description = trim($data['description']);
         $fingerprint = $this->fingerprint([
             'description' => $description,
             'category' => $data['category'],
             'amount' => $this->money($data['amount']),
-            ...($receipt ? ['cart_id' => $receipt->cart_id] : []),
         ]);
         $existing = StoreExpense::query()
             ->where('store_id', $store->id)
@@ -126,12 +125,12 @@ class ExpensesVendorsService
         }
 
         try {
-            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint, $receipt): int {
+            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint, $cartId, $paidAt): int {
                 $this->lockStoreForTreasury($store->id);
-                $paidAt = $receipt?->received_at ?? now();
+                $paidAt ??= now();
                 $expense = StoreExpense::query()->create([
                     'store_id' => $store->id,
-                    'cart_id' => $receipt?->cart_id,
+                    'cart_id' => $cartId,
                     'recorded_by_user_id' => $actor->id,
                     'request_key' => $data['request_key'],
                     'request_fingerprint' => $fingerprint,

@@ -34,7 +34,6 @@ class ExpensesVendorsController extends Controller
             $data = $this->validateApiRequest($request, [
                 'description' => ['required', 'string', 'max:255'],
                 'category' => ['required', 'in:supplies,staff,transport,misc'],
-                'order_number' => ['missing'],
                 'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999999.99', 'decimal:0,2'],
                 'reason' => ['required', 'string', 'max:10000'],
             ]);

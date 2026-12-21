@@ -145,9 +145,14 @@ class RefusedOrderExpenseSystemTest extends TestCase
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         $order = $this->refusedOnlineOrder($this->createRefusingOnlineManager(), $this->onlineStockProduct($branch, 'Tray'), destination: $branch);
-        $this->signInPortal($manager)->postJson('/api/store-manager/expenses', [
+        $data = [
             'request_key' => (string) Str::uuid(), 'description' => 'Courier',
             'category' => 'transport', 'amount' => '12.50', 'order_number' => $order->order_number,
-        ])->assertUnprocessable()->assertJsonValidationErrors('order_number');
+        ];
+        $id = $this->signInPortal($manager)->postJson('/api/store-manager/expenses', $data)
+            ->assertCreated()->assertJsonPath('data.expense.order_number', null)->json('data.expense.id');
+        $this->signInPortal($this->createAdmin())->patchJson("/api/admin/expenses-vendors/expenses/$id/correction",
+            ['amount' => '10.00', 'reason' => 'Invoice'] + $data)
+            ->assertOk()->assertJsonPath('data.expense.order_number', null);
     }
 }
