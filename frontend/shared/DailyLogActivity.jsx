@@ -1,6 +1,6 @@
 // Daily log A, ordered by time within the selected section.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronDown, ClipboardList, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
+import { ChevronDown, ClipboardList, FileChartColumn, Search, ZoomIn } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
 import { expenseDescription } from './expenseDescription.mjs';
@@ -208,7 +208,7 @@ function ByTime({ search, ...table }) {
   );
 }
 
-function ProductLabel({ item, name, en, variant, onPreview }) {
+function ProductLabel({ item, name, en, onPreview }) {
   const condition = item.condition && <> · {parcelConditions[item.condition]?.[+en]}</>;
   const label = <bdi>{name}</bdi>;
   if (!item.image_urls?.length) return <>{label}{condition}</>;
@@ -217,29 +217,19 @@ function ProductLabel({ item, name, en, variant, onPreview }) {
     event.currentTarget.focus();
     onPreview(name, item.image_urls);
   }
-  if (variant === 'name') {
-    return (
-      <>
-        <button type="button" className={s.photoName} aria-haspopup="dialog" onClick={open}>{label}</button>
-        {condition}
-      </>
-    );
-  }
-  const iconOnly = variant === 'icon';
-  const tooltip = iconOnly ? (en ? 'View product photos' : 'عرض صور المنتج') : undefined;
+  const tooltip = en ? 'View product photos' : 'عرض صور المنتج';
   return (
     <span className={s.productLabel}>
       <span>{label}{condition}</span>
-      <button type="button" className={`${w.secondaryBtn} ${iconOnly ? s.photoIcon : s.photoButton}`}
+      <button type="button" className={`${w.secondaryBtn} ${s.photoIcon}`}
         aria-haspopup="dialog" aria-label={tooltip} title={tooltip} onClick={open}>
-        <ImageIcon size={16} aria-hidden="true" />
-        {!iconOnly && (en ? 'View product' : 'عرض المنتج')}
+        <ZoomIn size={16} aria-hidden="true" />
       </button>
     </span>
   );
 }
 
-function LogDialog({ row, rows, date, site, en, section, photoVariant, dismiss }) {
+function LogDialog({ row, rows, date, site, en, section, dismiss }) {
   const ref = useRef(null);
   const [preview, setPreview] = useState(null);
   useEffect(() => {
@@ -256,7 +246,7 @@ function LogDialog({ row, rows, date, site, en, section, photoVariant, dismiss }
     setPreview({ name, gallery: urls.map(url => ({ url, alt: name })), index: 0, target: ref.current });
   }
   function productLabel(item, name) {
-    return <ProductLabel item={item} name={name} en={en} variant={photoVariant} onPreview={showPhotos} />;
+    return <ProductLabel item={item} name={name} en={en} onPreview={showPhotos} />;
   }
   const details = row ? [
     [en ? 'Time' : 'الوقت', row.time, 'ltr'],
@@ -323,7 +313,7 @@ function availableSections(stores, storeId) {
   });
 }
 
-export default function DailyLogActivity({ preferences, category, photoVariant, date, storeId, stores, data, error, retry, change }) {
+export default function DailyLogActivity({ preferences, category, date, storeId, stores, data, error, retry, change }) {
   const en = preferences.language === 'en';
   const prefersDark = useSyncExternalStore(watchTheme, () => dark.matches);
   const [query, setQuery] = useState('');
@@ -405,7 +395,7 @@ export default function DailyLogActivity({ preferences, category, photoVariant, 
               section={section} label={sections[section][+en]}
               search={<SearchBox en={en} query={query} setQuery={setQuery} />} />}
       {dialog && <LogDialog row={dialog === 'summary' ? null : dialog} rows={summarizedRows(rows)} site={site}
-        date={date} section={section} en={en} photoVariant={photoVariant} dismiss={() => setDialog(null)} />}
+        date={date} section={section} en={en} dismiss={() => setDialog(null)} />}
     </section>
   );
 }

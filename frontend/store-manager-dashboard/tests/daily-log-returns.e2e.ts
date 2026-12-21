@@ -120,7 +120,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(main.getByText('المبيعات $0')).toBeVisible();
   await row.getByRole('button', paidRef).tap();
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
-  await expect(details).toContainText('Mosaic Mirror عرض المنتج 2');
+  await expect(details).toContainText('Mosaic Mirror 2');
   await expect(details).toContainText('الطلب ' + orderNumber);
   await expect(details).toContainText('المنفّذ Store Manager One');
   await expect(details).toContainText('المبلغ $12.50');

@@ -14,7 +14,7 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText('00:00');
   await expect(table).toContainText('3 قطعة');
-  await expect(table.getByRole('button', 'عرض المنتج')).toHaveCount(0);
+  await expect(table.getByRole('button', 'عرض صور المنتج')).toHaveCount(0);
   await expect(table).not.toContainText('DA-349');
   const search = main.getByRole('searchbox');
   await search.fill('بيع حضوري');
@@ -25,14 +25,14 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await invoice.press('Enter');
   const dialog = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(dialog).toContainText('Damascene Art Downtown');
-  await expect(dialog).toContainText('Mosaic Mirror عرض المنتج 1');
+  await expect(dialog).toContainText('Mosaic Mirror 1');
   await expect(dialog).toContainText('Wooden Box 2');
   const box = dialog.getByRole('term').filter({ hasText: 'Wooden Box' });
   await expect(box).toBeVisible();
   await expect(box.getByRole('button')).toHaveCount(0);
   await expect(dialog).toContainText('$50');
   await expect(dialog).toContainText('المنفّذ');
-  const picture = dialog.getByRole('button', 'عرض المنتج');
+  const picture = dialog.getByRole('button', 'عرض صور المنتج');
   await expect(picture).toHaveCount(1);
   await picture.tap();
   const lightbox = screen.getByRole('dialog', 'Mosaic Mirror');
