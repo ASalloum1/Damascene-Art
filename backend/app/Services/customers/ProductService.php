@@ -57,19 +57,15 @@ class ProductService
         return $available === 1 ? 1 : min($global, $product?->max_quantity_per_order ?? $global);
     }
 
-    public function assertWithinOrderLimit(int $quantity, int $maximum): void
+    public function rejectOrderLimit(int $maximum, array $context): never
     {
-        if ($quantity <= $maximum) {
-            return;
-        }
-
         $message = 'This exceeds the per-order limit for this product.';
         abort(response()->json([
             'code' => 'cart_quantity_limit',
             'message' => $message,
             'max_quantity' => $maximum,
             'errors' => ['count' => [$message]],
-        ], 422));
+        ] + $context, 422));
     }
 
     /** @param  Collection<int, ProductCart>  $lines */
@@ -86,8 +82,19 @@ class ProductService
 
     public function assertCartLimits(Collection $lines): void
     {
+        $excess = [];
         foreach ($this->cartQuantities($lines) as [$rows, $maximum]) {
-            $this->assertWithinOrderLimit($rows->sum('count'), $maximum);
+            if ($rows->sum('count') > $maximum) {
+                $line = $rows->first();
+                $excess[] = [
+                    'product_id' => $line->product_id,
+                    'name' => $line->product?->name,
+                    'max_quantity' => $maximum,
+                ];
+            }
+        }
+        if ($excess) {
+            $this->rejectOrderLimit($excess[0]['max_quantity'], ['data' => ['over_limit_items' => $excess]]);
         }
     }
 

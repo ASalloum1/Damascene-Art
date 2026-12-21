@@ -14,6 +14,29 @@ class ReservedStockCheckoutTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_checkout_names_all_products_over_their_limits_together(): void
+    {
+        [$customer] = $this->createCustomer();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $hanging = $this->createLegacyProduct($branch, 'Wall Hanging', amount: 8);
+        $tray = $this->createLegacyProduct($branch, 'Copper Tray', amount: 9);
+        $this->signInPortal($customer);
+        config(['cart.max_quantity_per_order' => 8]);
+        foreach ([[$hanging, 2], [$tray, 6], [$hanging, 2]] as [$product, $count]) {
+            $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => $count])->assertCreated();
+        }
+        $payload = $this->checkoutPayload($this->getJson('/api/customers/cart-summary')->json('data.price_review_token'));
+        $hanging->update(['max_quantity_per_order' => 3]);
+        config(['cart.max_quantity_per_order' => 5]);
+        $response = $this->postJson('/api/customers/checkout', $payload)
+            ->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit')
+            ->assertJsonCount(2, 'data.over_limit_items');
+        $this->assertEqualsCanonicalizing([
+            ['product_id' => $hanging->id, 'name' => 'Wall Hanging', 'max_quantity' => 3],
+            ['product_id' => $tray->id, 'name' => 'Copper Tray', 'max_quantity' => 5],
+        ], $response->json('data.over_limit_items'));
+    }
+
     public function test_checkout_applies_the_current_product_and_single_unit_limits_across_saved_rows(): void
     {
         [$customer] = $this->createCustomer();

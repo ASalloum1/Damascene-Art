@@ -1730,7 +1730,7 @@ Order confirmation rechecks availability and allocates stock.
 
 The storefront maps these response codes to copy in the page language. The API
 returns an English `message`. Only `cart_quantity_limit` includes the effective
-`max_quantity` at the top level. Stock refusals include no quantity.
+`max_quantity` and the customer's own `cart_count` for this product at the top level. Stock refusals include no quantity.
 
 | HTTP | `code` | Reason |
 | --- | --- | --- |
@@ -2699,7 +2699,7 @@ review is required, the token may be omitted.
 
 Checkout checks each product's combined quantity against its current effective
 limit before allocating stock. An excess returns `422` with
-code `cart_quantity_limit`, top-level `max_quantity` and `errors.count`. The cart
+code `cart_quantity_limit`, `errors.count` and `data.over_limit_items` listing every affected product once with `product_id`, `name` and `max_quantity`. Top-level `max_quantity` retains the first affected limit for existing clients. The cart
 remains in progress so the customer can lower the quantity.
 
 If the requested quantities are no longer available, checkout returns `409`

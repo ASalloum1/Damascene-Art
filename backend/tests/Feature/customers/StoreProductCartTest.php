@@ -196,6 +196,7 @@ class StoreProductCartTest extends TestCase
         $this->postJson('/api/customers/product-carts', $item + ['count' => 2])->assertCreated();
         $this->withHeader('Accept-Language', 'ar')->postJson('/api/customers/product-carts', $item)
             ->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit')
+            ->assertJsonPath('cart_count', 4)
             ->assertJsonPath('message', 'This exceeds the per-order limit for this product.');
         $this->getJson('/api/customers/cart-summary')->assertOk()
             ->assertJsonPath('data.count', 4)->assertJsonPath('data.subtotal', 342);
