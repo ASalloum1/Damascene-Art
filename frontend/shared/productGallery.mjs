@@ -229,6 +229,7 @@ export function reviewRequestBody(payload) {
   const body = new FormData();
   Object.entries(payload).forEach(([key, value]) => {
     if (key === 'images') value.forEach((file) => body.append('images[]', file));
+    else if (key === 'max_quantity_per_order' && value === null) body.append(key, '');
     else if (typeof value === 'boolean') body.append(key, value ? '1' : '0');
     else if (value !== undefined && value !== null) body.append(key, String(value));
   });

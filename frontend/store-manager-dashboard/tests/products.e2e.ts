@@ -51,6 +51,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('اسم الصنف').fill(product);
   await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق، حواف محفورة يدويًا');
   await intake.getByLabel('السعر المقترح').fill('240');
+  await expect(intake.getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
   await intake.getByLabel('الكمية الواردة').fill('4');
   // #131's proposed gallery replaces #130's temporary photo card in the branch add window.
   await intake.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
@@ -110,6 +111,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(totalCells().nth(0)).toHaveText('0');
   await expect(totalCells().nth(1)).toHaveText('4');
   await reviewDialog().getByRole('button', /ربط بمنتج موجود/).tap();
+  await expect(reviewDialog().getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
   await expect(reviewDialog().getByRole('button', 'تأكيد الربط وإضافة الكمية')).toBeDisabled();
   // The warehouse row is what the warehouse offers now: the bowl's one granted unit is sold, so 0.
   const allowanceCells = () => impact().getByRole('row').filter({ hasText: 'منحة المستودع' }).getByRole('cell');
@@ -133,11 +135,25 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await browser.setViewport({ width: 1280, height: 720 });
   await reviewDialog().getByRole('button', /إضافة منتج جديد/).tap();
   await reviewDialog().getByLabel('السعر', { exact: true }).fill('260');
+  const limit = reviewDialog().getByLabel('أقصى كمية بالطلب');
+  await expect(limit).toHaveValue('');
+  await limit.fill('0');
+  await reviewDialog().getByRole('button', 'قبول', { exact: true }).tap();
+  await expect(limit).toHaveAttribute('aria-invalid', 'true');
+  await expect(reviewDialog().getByRole('alert')).toContainText('أدخل عدداً صحيحاً من 1 حتى الحد العام');
+  await limit.fill('2');
+  await expect(limit).toHaveAttribute('aria-invalid', 'false');
   await reviewDialog().getByRole('button', 'قبول', { exact: true }).tap();
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
+  const savedLimit = await browser.evaluate(async (name: string) => {
+    const reply = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
+    return (await reply.json()).data.products.find((row) => row.name === name)?.max_quantity_per_order;
+  }, product);
+  expect(savedLimit).toBe(2);
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   await expect(reviewDialog()).toContainText('حسمه');
+  await expect(reviewDialog().getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
   await expect(storeCells().nth(0)).toHaveText('0');
   await expect(storeCells().nth(1)).toHaveText('4');
 });

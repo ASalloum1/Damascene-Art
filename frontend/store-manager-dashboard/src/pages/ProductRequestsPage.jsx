@@ -9,6 +9,7 @@ import styles from './ProductRequestsPage.module.css';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
+import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
@@ -50,6 +51,8 @@ export default function ProductRequestsPage() {
       requestsResource.refresh();
       productsResource.refresh();
     } catch (error) {
+      const invalid = productFieldErrors(error, english);
+      if (invalid.max_quantity_per_order) return invalid;
       console.error('ProductRequestsPage.decide: review action failed', {
         requestId: item.id,
         decision: payload.decision,
