@@ -2281,7 +2281,7 @@ test('a long branch name keeps the cards and their power buttons inside a phone 
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
-test('the store description refits unchanged text when the form narrows and widens', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the store description refits unchanged text when its width changes', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/stores');
   await screen.getByRole('main').getByRole('button', 'إضافة متجر جديد').tap();
