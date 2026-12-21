@@ -151,11 +151,33 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(treasury).toContainText('إرجاع بيع الفرع');
   await expect(treasury).toContainText('−$12.50');
   await openFromRail(screen, 'السجل اليومي');
-  const restock = main.getByRole('row').filter({ hasText: 'إرجاع بيع الفرع' });
-  await expect(restock.getByRole('cell').nth(3)).toHaveText('1');
-  await expect(restock).toContainText(invoice);
-  const payment = main.getByRole('row').filter({ hasText: 'ردّ بيع الفرع' });
-  await expect(payment.getByRole('cell').nth(5)).toHaveText(invoice + ' · −$12.50');
+  const log = (await browserApi(browser, '/api/store-manager/daily-log')).payload.data;
+  const restocks = log.movements.filter(row => row.type === 'pos_return_restock');
+  expect(restocks).toHaveLength(1);
+  expect(restocks[0].reference).toBe(invoice);
+  expect(restocks[0].quantity_delta).toBe(1);
+  const payments = log.movements.filter(row => row.type === 'pos_return_refund');
+  expect(payments).toHaveLength(1);
+  expect(payments[0].reference).toBe(invoice + ' · −$12.50');
+  const table = main.getByRole('table', 'البيع والمرتجعات');
+  const payment = table.getByRole('row').filter({ hasText: 'مرتجع حضوري' });
+  await expect(payment).toHaveCount(1);
+  await expect(payment).toContainText('Mosaic Mirror');
+  await expect(payment).toContainText('1 قطعة');
+  await expect(payment.getByRole('cell').nth(3)).toHaveText('$12.50');
+  await expect(table).not.toContainText('إرجاع بيع الفرع');
+  await expect(table).not.toContainText('ردّ بيع الفرع');
+  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await payment.getByRole('button', /^POS-RET-\d+$/).tap();
+  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  await expect(details).toContainText('الفاتورة ' + invoice);
+  await expect(details).toContainText('Mosaic Mirror 1');
+  await expect(details).toContainText('$12.50');
+  await details.press('Escape');
+  await main.getByRole('searchbox').fill(invoice);
+  await expect(payment).toHaveCount(1);
+  await expect(main.getByText('المبيعات $12.50')).toBeVisible();
+  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
 });
 
 test('a stale refund shows the pieces and amount confirmed on another screen', { session: 'store-manager' }, async ({ app, browser, screen }) => {

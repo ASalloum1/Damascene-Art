@@ -206,9 +206,8 @@ class DailyStockLogService
                 'product_name' => $request->resolvedProduct?->name ?? '',
                 'store_id' => $request->store_id,
                 'store_name' => $request->store?->name ?? '',
-                'actor' => $request->reviewer
-                    ? ApiPresenter::fullName($request->reviewer->first_name, $request->reviewer->last_name)
-                    : '',
+                'actor' => $request->reviewer_name
+                    ?? ApiPresenter::fullName($request->reviewer?->first_name, $request->reviewer?->last_name),
                 'reference' => $request->request_number,
             ]);
         }
