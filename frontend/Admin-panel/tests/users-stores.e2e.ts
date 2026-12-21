@@ -2694,7 +2694,7 @@ test('the store dialog groups the location warning with the empty coordinates ab
   await expect(dialog.getByRole('region', 'خريطة الفروع')).toBeVisible({ timeout: 15_000 });
   await expect(dialog.getByText(noLocationWarning)).toBeVisible();
   await agent.assert(
-    'In the Arabic store dialog the location and hours section is visually selected among two section buttons. The empty coordinates field and its clear button sit together below the map. A readable warning about the branch being absent from the branches page sits directly under that row, clearly separate from the opening hours and weekday controls below. Nothing overlaps or clips the warning.',
+    'In the Arabic store dialog the location and hours section is visually selected among two section buttons. The empty coordinates field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon, the same height as the dialog's footer buttons. A readable warning about the branch being absent from the branches page sits directly under that row, clearly separate from the opening hours and weekday controls below. Nothing overlaps or clips the warning.',
     { vision: true, timeout: 120_000 },
   );
 });
