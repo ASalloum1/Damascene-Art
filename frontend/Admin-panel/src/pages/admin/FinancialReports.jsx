@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCw, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
 import {
   fetchFinancialReport,
   fetchStores,
@@ -250,7 +251,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <MoneyTable label="المصاريف ودفعات التجار" rows={report.expenses.items} columns={[
           { key: 'kind', label: 'النوع', render: (value) => value === 'expense' ? 'مصروف' : 'دفعة تاجر' },
           { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
-          { key: 'description', label: 'التفاصيل', render: (value) => <bdi>{value ?? '—'}</bdi> },
+          { key: 'description', label: 'التفاصيل', render: (_, item) => <bdi>{expenseDescription(item, english) ?? '—'}</bdi> },
           { key: 'amount', label: 'المبلغ', render: formatCurrency },
           { key: 'paid_at', label: 'تاريخ الدفع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
         ]} />

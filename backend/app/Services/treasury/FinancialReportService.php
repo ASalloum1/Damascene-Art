@@ -2162,7 +2162,7 @@ class FinancialReportService
     /** @return array<string, mixed> */
     private function expenses(?Store $selectedStore, CarbonImmutable $start, CarbonImmutable $endExclusive): array
     {
-        $expenses = StoreExpense::query()->with('store:id,name')
+        $expenses = StoreExpense::query()->with(['store:id,name', 'order:id,order_number,placed_at,created_at'])
             ->when($selectedStore, fn (Builder $query) => $query->where('store_id', $selectedStore->id))
             ->where('paid_at', '>=', $start->format('Y-m-d H:i:s'))
             ->where('paid_at', '<', $endExclusive->format('Y-m-d H:i:s'))
@@ -2179,6 +2179,7 @@ class FinancialReportService
             'vendor_payment_total' => $this->money($payments->sum(fn (VendorInvoicePayment $payment): int => $this->cents($payment->amount))),
             'items' => $expenses->map(fn (StoreExpense $expense): array => [
                 'kind' => 'expense', 'id' => $expense->id, 'description' => $expense->description,
+                'order_number' => $expense->orderNumber(),
                 'amount' => $this->money($this->cents($expense->amount)), 'paid_at' => $expense->paid_at?->toIso8601String(),
                 'store' => ['id' => $expense->store_id, 'name' => $expense->store?->name],
             ])->concat($payments->map(fn (VendorInvoicePayment $payment): array => [

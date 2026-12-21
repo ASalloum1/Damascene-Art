@@ -254,7 +254,7 @@ export default function ExpensesVendorsManagement() {
               <thead><tr><th>تفاصيل المصروف</th><th>الفرع</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th><th>التصحيح</th></tr></thead>
               <tbody>{filteredExpenses.map((expense) => (
                 <tr key={expense.id}>
-                  <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi> · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" /></td>
+                  <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi> · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" orderNumber={expense.order_number} /></td>
                   <td><bdi>{expense.store.name}</bdi></td>
                   <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                   <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -355,8 +355,10 @@ function InvoiceDetails({ invoice, onCorrect }) {
   );
 }
 
-function AuditTrail({ entries = EMPTY_LIST, type }) {
+function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
+  const { preferences } = useAuthPreferences();
   if (!entries.length) return null;
+  const label = (description) => expenseDescription({ order_number: orderNumber, description }, preferences.language === 'en') || '—';
   return <div className={styles.auditTrail} aria-label="سجل التصحيحات">
     {entries.map((entry) => (
       <small key={entry.id}>
@@ -369,7 +371,7 @@ function AuditTrail({ entries = EMPTY_LIST, type }) {
           النص قبل: <bdi>{entry.body_before || '—'}</bdi> · بعد: <bdi>{entry.body_after || '—'}</bdi>
         </span> : null}
         {type === 'expense' ? <span className={styles.auditChanges}>
-          الوصف قبل: <bdi>{entry.description_before || '—'}</bdi> · بعد: <bdi>{entry.description_after || '—'}</bdi>
+          الوصف قبل: <bdi>{label(entry.description_before)}</bdi> · بعد: <bdi>{label(entry.description_after)}</bdi>
           {' · '}التصنيف قبل: {CATEGORY_LABELS[entry.category_before] || entry.category_before} · بعد: {CATEGORY_LABELS[entry.category_after] || entry.category_after}
           {' · '}المبلغ قبل: {formatCurrency(entry.amount_before)} · بعد: {formatCurrency(entry.amount_after)}
         </span> : null}

@@ -81,6 +81,9 @@ class RefusedOrderExpenseSystemTest extends TestCase
             ->assertJsonCount(1, 'data.expenses')->assertJsonCount(1, 'data.treasury_movements')
             ->assertJsonPath('data.expenses.0.order_number', $order->order_number)
             ->assertJsonPath('data.expenses.0.amount', 10.05)->json('data.expenses.0.id');
+        $this->getJson('/api/store-manager/reports/financial')->assertOk()
+            ->assertJsonPath('data.expenses.items.0.id', $expense)
+            ->assertJsonPath('data.expenses.items.0.order_number', $order->order_number);
         $this->assertDatabaseHas('treasury_movements', [
             'movement_type' => 'store_expense', 'store_id' => $branch->id, 'source_id' => $expense, 'signed_amount' => -10.05,
         ]);

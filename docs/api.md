@@ -4351,7 +4351,7 @@ Body:
 
 Returns `data.expense` with the paid date and store. The same transaction records one negative treasury movement for the actual amount paid.
 
-The expense ledger and daily log expose `order_number` for courier expenses created at [parcel receipt](#refused-parcels-receive-and-inspect). The generated description stores the order number alone so staff apps can label a courier fee in the selected language. A custom description entered during correction stays as written. Other expenses have a null order number. Manual creation and correction ignore an `order_number` input. A linked expense keeps its original order and `transport` category when an admin corrects the amount or description.
+The expense ledger, daily log and financial report expense items expose `order_number` for courier expenses created at [parcel receipt](#refused-parcels-receive-and-inspect). The generated description stores the order number alone so staff apps can label a courier fee in the selected language. A custom description entered during correction stays as written. Other expenses have a null order number. Manual creation and correction ignore an `order_number` input. A linked expense keeps its original order and `transport` category when an admin corrects the amount or description.
 
 ### POST `/store-manager/vendor-invoices`
 

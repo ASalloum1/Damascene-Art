@@ -132,16 +132,23 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
 
   const ledger = await browserApi(browser, '/api/admin/expenses-vendors');
   const fee = ledger.payload.data.expenses.find(item => item.order_number === parcel.order_number);
+  const feeLabel = `أجرة المندوب للطلب ${parcel.order_number}`;
+  const correctionPath = `/api/admin/expenses-vendors/expenses/${fee.id}/correction`;
+  const amountOnly = await browserApi(browser, correctionPath, 'PATCH', {
+    description: fee.description, category: 'transport', amount: '2.50', reason: 'Corrected amount only',
+  });
+  expect(amountOnly.status).toBe(200);
   await app.open('/admin/expenses-vendors');
   await main.getByRole('tab', /المصروفات/).tap();
   const linked = main.getByRole('row').filter({ hasText: fee.expense_number });
-  await expect(linked).toContainText(`أجرة المندوب للطلب ${parcel.order_number}`);
+  await expect(linked).toContainText(feeLabel);
+  await expect(linked).toContainText(`الوصف قبل: ${feeLabel} · بعد: ${feeLabel}`);
   await linked.getByRole('button', 'تصحيح المصروف').tap();
   const category = screen.getByRole('dialog').getByLabel('التصنيف');
   await expect(category).toHaveValue('transport');
   await expect(category).toBeDisabled();
   await browser.keyboard.press('Escape');
-  const corrected = await browserApi(browser, `/api/admin/expenses-vendors/expenses/${fee.id}/correction`, 'PATCH', {
+  const corrected = await browserApi(browser, correctionPath, 'PATCH', {
     description: 'Courier fee', category: 'transport', amount: '1250.00', reason: 'Corrected receipt',
   });
   expect(corrected.status).toBe(200);
