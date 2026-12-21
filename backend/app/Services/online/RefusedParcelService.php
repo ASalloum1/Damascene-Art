@@ -128,10 +128,10 @@ class RefusedParcelService
             if ($courierPaid > 0) {
                 $this->expenses->createExpense($location, $actor, [
                     'request_key' => (string) Str::uuid(),
-                    'description' => 'أجرة المندوب للطلب '.ApiPresenter::orderNumber($order),
+                    'description' => ApiPresenter::orderNumber($order),
                     'category' => 'transport',
                     'amount' => $courierPaid,
-                ], $refusal);
+                ], cartId: $refusal->cart_id, paidAt: $refusal->received_at);
             }
             $applied = true;
         }, attempts: 3);
@@ -186,6 +186,7 @@ class RefusedParcelService
 
         return [
             'agreed_shipping_price' => $agreed === null ? null : number_format((float) $agreed, 2, '.', ''),
+            'courier_paid_max' => OrderRefusal::COURIER_PAID_MAX,
             'courier_paid' => $own ? $refusal->courierPaid() : null,
             'order_id' => (int) $refusal->cart_id,
             'order_number' => ApiPresenter::orderNumber($refusal->cart),

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { ChevronDown, ClipboardList, FileChartColumn, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
+import { expenseDescription } from './expenseDescription.mjs';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
@@ -67,11 +68,12 @@ function groupActivities(data, locations, en) {
         : type.startsWith('transfer_') ? 'transfers' : type === 'stock_intake' ? 'intake' : 'sales';
     const names = row.lines?.map(line => line.name).filter(Boolean) || [];
     const items = type === 'refused_parcel' ? [...new Set(names)] : names;
-    const detail = items.join(en ? ', ' : '، ') || row.product_name || row.description || '—';
+    const description = type === 'expense' ? expenseDescription(row, en) : row.description;
+    const detail = items.join(en ? ', ' : '، ') || row.product_name || description || '—';
     const quantity = row.quantity_delta ?? row.lines?.reduce((sum, line) => sum + Number(line.quantity), 0);
     const site = data.store ? locationName(data.store, en) : locations.get(String(row.store_id));
     groups[section].push({
-      ...row, detail, quantity,
+      ...row, description, detail, quantity,
       second: type.endsWith('_return') || type === 'transfer_out' || type === 'wholesale',
       time: parts ? `${parts.hour}:${parts.minute}` : '—',
       location: site || (en ? 'Management' : 'الإدارة'),
@@ -114,6 +116,7 @@ function Empty({ en, children }) {
 }
 
 function ActivityTable({ rows, en, admin, section, open, label }) {
+  const t = (arabic, english) => en ? english : arabic;
   const special = section === 'requests';
   const stock = ['transfers', 'intake'].includes(section);
   const detailTitle = section === 'expenses' ? (en ? 'Description' : 'البيان') : (en ? 'Item' : 'الصنف');
@@ -136,7 +139,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
               <td>
                 <strong><bdi>{row.detail}</bdi></strong>
                 {row.type === 'refused_parcel' && row.courier_paid != null && (
-                  <small><CourierPayment amount={row.courier_paid} en={en} /></small>
+                  <small><CourierPayment amount={row.courier_paid} t={t} /></small>
                 )}
                 {!stock && row.quantity > 0 && <small><bdi>{formatNum(row.quantity)}</bdi> {en ? 'units' : 'قطعة'}</small>}
                 {row.otherSite && <small>{row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من')} <bdi>{row.otherSite}</bdi></small>}
@@ -273,6 +276,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   const site = stores ? locations.get(storeId) || (en ? 'All locations' : 'كل المواقع') : locationName(data?.store, en);
   const groups = useMemo(() => groupActivities(data, locations, en), [data, locations, en]);
   const available = availableSections(stores, storeId);
+  const waitingForLocation = storeId && stores?.length === 0;
   const section = available.includes(category) ? category : available[0];
   // A notification or history navigation can change the scope without clicking a filter.
   const scope = JSON.stringify([date, storeId, section]);
@@ -293,7 +297,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   function select(filters) {
     const allowed = availableSections(stores, filters.store_id ?? storeId);
     const next = filters.section ?? section;
-    change({ date, ...filters, section: allowed.includes(next) ? next : allowed[0] });
+    change({ ...filters, section: allowed.includes(next) ? next : allowed[0] });
   }
   return (
     <section className={`daily-log-page ${w.workbench} ${s.page}`} lang={en ? 'en' : 'ar'} dir={en ? 'ltr' : 'rtl'}
@@ -321,13 +325,13 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
           <label>{en ? 'Date' : 'التاريخ'}
             <input name="date" type="date" dir="ltr" className={w.input} value={date} onChange={event => select({ date: event.target.value })} />
           </label>
-          <button type="button" className={w.primaryBtn} disabled={!data || !rows.length} onClick={() => setDialog('summary')} aria-haspopup="dialog">
+          <button type="button" className={w.primaryBtn} disabled={!data || !summarizedRows(rows).length} onClick={() => setDialog('summary')} aria-haspopup="dialog">
             <FileChartColumn size={16} aria-hidden="true" />{summary}
           </button>
         </div>
       </header>
       <div className={s.filters} role="group" aria-label={en ? 'Daily log section' : 'قسم السجل اليومي'}>
-        {available.map(key => (
+        {!waitingForLocation && available.map(key => (
           <button type="button" className={`${w.chip} ${section === key ? w.chipActive : ''}`}
             key={key} aria-pressed={section === key} onClick={() => select({ section: key })}>
             {sections[key][+en]}

@@ -198,4 +198,12 @@ test('a refused parcel shows each inspection result without a sale or refund', {
   await main.getByRole('button', 'ملخّص القسم').tap();
   const summary = screen.getByRole('dialog', 'البيع والمرتجعات');
   await expect(summary).not.toContainText('طرد مرفوض');
+
+  // Isolate a parcel-only section using this real receipt, regardless of other sales seeded today.
+  const log = (await browserApi(browser, '/api/online-manager/daily-log')).payload;
+  log.data.entries = log.data.entries.filter(entry => entry.type === 'refused_parcel');
+  await browser.route('**/api/online-manager/daily-log**', route => route.fulfill({ json: log }));
+  await app.open('/store/daily-log');
+  await expect(table).toContainText(vase.order_number);
+  await expect(main.getByRole('button', 'ملخّص القسم')).toBeDisabled();
 });

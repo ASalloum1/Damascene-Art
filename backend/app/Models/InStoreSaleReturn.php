@@ -37,6 +37,11 @@ class InStoreSaleReturn extends Model
         return $this->belongsTo(InStoreSale::class, 'in_store_sale_id');
     }
 
+    public function confirmedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by_user_id');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(InStoreSaleReturnItem::class);

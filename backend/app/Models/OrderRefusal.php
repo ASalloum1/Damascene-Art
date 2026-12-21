@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /** A shipped order the customer refused at the door (#297): one per order. */
 class OrderRefusal extends Model
 {
+    public const COURIER_PAID_MAX = '999999999999.99';
+
     public const REASONS = ['defect', 'no_defect'];
 
     protected $fillable = [

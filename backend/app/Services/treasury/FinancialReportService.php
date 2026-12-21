@@ -85,13 +85,8 @@ class FinancialReportService
 
         $onlineOrders = collect();
         if ($includeOnlineSales) {
-            $onlineOrders = Cart::query()
-                ->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start->format('Y-m-d H:i:s')])
-                ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive->format('Y-m-d H:i:s')])
-                ->orderByRaw('COALESCE(placed_at, created_at)')
-                ->get()
-                ->filter(fn (Cart $cart): bool => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cart', 'cancelled', 'refused'], true))
-                ->values();
+            $onlineOrders = Cart::query()->onlineSalesBetween($start, $endExclusive)
+                ->orderByRaw('COALESCE(placed_at, created_at)')->get();
         }
 
         $posQuery = InStoreSale::query()

@@ -1,5 +1,7 @@
 import { isolatedList } from '../../../../shared/inlineValue.jsx';
 import { useEffect, useMemo, useState } from 'react';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
 import { Banknote, Boxes, CircleAlert, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -66,7 +68,10 @@ export default function ExpensesVendorsManagement() {
   }, [storeId, refreshVersion]);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
-  const expenses = data?.expenses ?? EMPTY_LIST;
+  const { preferences } = useAuthPreferences();
+  const expenses = useMemo(() => (data?.expenses ?? EMPTY_LIST).map(expense => ({
+    ...expense, displayDescription: expenseDescription(expense, preferences.language === 'en'),
+  })), [data?.expenses, preferences.language]);
   const movements = data?.treasury_movements ?? EMPTY_LIST;
   const vendors = data?.vendors ?? EMPTY_LIST;
   const storeById = useMemo(() => new Map((data?.stores ?? EMPTY_LIST).map((store) => [store.id, store])), [data?.stores]);
@@ -82,7 +87,7 @@ export default function ExpensesVendorsManagement() {
   const filteredInvoices = useMemo(() => invoices.filter((invoice) =>
     !needle || `${invoice.invoice_number} ${invoice.vendor.name} ${invoice.store.name}`.toLocaleLowerCase().includes(needle)), [invoices, needle]);
   const filteredExpenses = useMemo(() => expenses.filter((expense) =>
-    !needle || `${expense.expense_number} ${expense.description} ${expense.store.name}`.toLocaleLowerCase().includes(needle)), [expenses, needle]);
+    !needle || `${expense.expense_number} ${expense.displayDescription} ${expense.store.name}`.toLocaleLowerCase().includes(needle)), [expenses, needle]);
   const filteredVendors = useMemo(() => vendors.filter((vendor) =>
     !needle || vendor.name.toLocaleLowerCase().includes(needle)), [vendors, needle]);
   const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
@@ -249,7 +254,7 @@ export default function ExpensesVendorsManagement() {
               <thead><tr><th>تفاصيل المصروف</th><th>الفرع</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th><th>التصحيح</th></tr></thead>
               <tbody>{filteredExpenses.map((expense) => (
                 <tr key={expense.id}>
-                  <td><b><bdi>{expense.description}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi> · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" /></td>
+                  <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi> · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" /></td>
                   <td><bdi>{expense.store.name}</bdi></td>
                   <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                   <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -271,7 +276,7 @@ export default function ExpensesVendorsManagement() {
                   const paymentInvoice = movement.source_type === 'vendor_invoice_payment' ? invoiceByPaymentId.get(movement.source_id) : null;
                   return (
                     <tr key={movement.id}>
-                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description ? <bdi>{expense.description}</bdi> : <><bdi dir="ltr">{paymentInvoice?.invoice_number || '—'}</bdi> · <bdi>{paymentInvoice?.vendor?.name || 'تاجر'}</bdi></>}</small></td>
+                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description ? <bdi>{expense.displayDescription}</bdi> : <><bdi dir="ltr">{paymentInvoice?.invoice_number || '—'}</bdi> · <bdi>{paymentInvoice?.vendor?.name || 'تاجر'}</bdi></>}</small></td>
                       <td><bdi>{storeById.get(movement.store_id)?.name || '—'}</bdi></td>
                       <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                       <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
@@ -400,7 +405,7 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
         {kind === 'note' ? <TextArea label="نص الملاحظة المصحح" rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} required /> : null}
         {kind === 'expense' ? <>
           <InputField label="وصف المصروف المصحح" value={form.description || ''} onChange={set('description')} required maxLength={255} />
-          <SelectField label="التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} required />
+          <SelectField label="التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} required disabled={Boolean(dialog.record.order_number)} />
           <InputField label="المبلغ المصحح" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
         </> : null}
         <TextArea label="سبب التصحيح" rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />

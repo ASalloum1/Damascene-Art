@@ -70,15 +70,39 @@ final class Returns
                 'reference' => 'POS-RET-'.$refund->source_id, 'amount' => ltrim($refund->signed_amount, '-'),
                 'actor' => ApiPresenter::fullName($refund->recordedBy?->first_name, $refund->recordedBy?->last_name),
                 'invoice_number' => $receipt?->sale->invoiceNumber(),
-                'lines' => $receipt?->items->whereIn('outcome', ['sellable', 'damaged'])
-                    ->whereStrict('saleItem.in_store_sale_id', $receipt->in_store_sale_id)
-                    ->groupBy('sale_item_id')->map(fn ($units) => [
-                        'name' => $units->first()->saleItem->product_name, 'quantity' => $units->count(),
-                    ])->values()->all() ?? [],
+                'lines' => $receipt ? $this->posLines($receipt) : [],
+            ];
+        }
+
+        // Look across all days and stores so a later or relocated payout never gets a second receipt row.
+        $unpaid = $scope->atStore(InStoreSaleReturn::query(), 'confirmed_at')
+            ->where('status', 'confirmed')
+            ->whereNotIn('id', TreasuryMovement::select('source_id')
+                ->where('source_type', 'in_store_sale_return')->where('movement_type', 'pos_return_refund'))
+            ->with(['sale:id,store_id', 'items.saleItem', 'confirmedBy'])->get();
+        foreach ($unpaid as $receipt) {
+            if ($receipt->sale?->store_id !== $receipt->store_id || ! ($lines = $this->posLines($receipt))) {
+                continue;
+            }
+            $rows[] = [
+                'id' => 'pos_return_receipt:'.$receipt->id, 'type' => 'pos_return', 'store_id' => $receipt->store_id,
+                'occurred_at' => $receipt->confirmed_at->toIso8601String(), 'reference' => 'POS-RET-'.$receipt->id,
+                'amount' => '0.00',
+                'actor' => ApiPresenter::fullName($receipt->confirmedBy?->first_name, $receipt->confirmedBy?->last_name),
+                'invoice_number' => $receipt->sale->invoiceNumber(), 'lines' => $lines,
             ];
         }
 
         return $rows;
+    }
+
+    private function posLines(InStoreSaleReturn $receipt): array
+    {
+        return $receipt->items->whereIn('outcome', ['sellable', 'damaged'])
+            ->whereStrict('saleItem.in_store_sale_id', $receipt->in_store_sale_id)
+            ->groupBy('sale_item_id')->map(fn ($units) => [
+                'name' => $units->first()->saleItem->product_name, 'quantity' => $units->count(),
+            ])->values()->all();
     }
 
     private function refusedParcels(DailyLogScope $scope): array

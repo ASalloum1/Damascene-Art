@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { choosePreference } from './support/staffShell.ts';
 
 type Parcel = {
   id: number;
@@ -160,7 +161,8 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await expect(payment).toHaveValue('');
   await expect(card).toContainText('سعر التوصيل المتفق عليه: $12.50');
   await app.screenshot('branch-parcel-courier-empty');
-  await payment.fill('10.05');
+  await payment.fill('\u0661\u0662\u0665\u0660\u066b\u0660\u0660');
+  await expect(payment).toHaveValue('1250.00');
   const receive = new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`);
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   await browser.route(receive, (route) => route.fulfill({ status: 500, json: {} }));
@@ -170,15 +172,19 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await toasts.getByRole('button', 'إغلاق الإشعار').tap();
   await expect(toasts).toHaveCount(0);
   await browser.unroute(receive);
-  await expect(payment).toHaveValue('10.05');
+  await expect(payment).toHaveValue('1250.00');
   const [receipt] = await Promise.all([
     browser.waitForResponse(receive),
     card.getByRole('button', 'تأكيد استلام الطرد').tap(),
   ]);
   expect(receipt.status).toBe(200);
   await expect(toasts).toContainText('تم استلام الطرد وتسجيل الفحص');
-  await expect(card).toContainText('دفعنا للمندوب: $10.05');
+  await expect(card).toContainText('دفعنا للمندوب: $1,250');
+  await expect(card).not.toContainText('$1,250.00');
   await app.screenshot('branch-parcel-courier-recorded');
+  await choosePreference(screen, 'اللغة', 'English');
+  await expect(card).toContainText('We paid the courier: $1,250');
+  await choosePreference(screen, 'Language', 'العربية');
   await expect(card.getByRole('status').filter({ hasText: 'تم استلام الطرد وتسجيل الفحص' })).toBeVisible({ timeout: 10_000 });
 
   await card.getByRole('button', 'رجوع').tap();
