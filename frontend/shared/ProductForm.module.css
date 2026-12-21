@@ -90,10 +90,8 @@
 .hint { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); line-height:1.5; }
 
 .editPanels { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
-.pricing { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
-.pricing .field { grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 3; }
-.editForm .growingDetails { field-sizing:content; resize:none; min-inline-size:0; }
-.editForm .photoAction, button.backAction { padding:0 14px; min-height:38px; border-radius:10px; font-size:13px; }
-.editForm .photoAction { color:var(--color-text-primary); justify-self:start; }
-button.backAction { margin-inline-end:12px; color:var(--color-text-on-navy); }
-.backAction + h2 { flex:1; overflow-wrap:anywhere; }
+.paired { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.paired .field, .paired .name { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 3; gap:8px; }
+.paired .field :is(input, select) { align-self:start; min-inline-size:0; }
+.paired .name { grid-row:span 4; min-inline-size:0; overflow-wrap:anywhere; }
+textarea.growingDetails[rows] { field-sizing:content; resize:none; min-inline-size:0; }

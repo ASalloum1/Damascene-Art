@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { FieldError } from './ProductIntakeDialog.jsx';
-import productForm from './ProductForm.module.css';
+import { DescriptionField, OrderLimitField } from './ProductIntakeDialog.jsx';
 import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
 import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productRequestLabels.js';
@@ -234,7 +233,6 @@ export default function ProductRequestReviewDialog({
   const [sceneAdding, setSceneAdding] = useState(false);
   const [sceneError, setSceneError] = useState('');
   const [categoryId, setCategoryId] = useState(() => requestCategoryStart(item));
-  const limitId = useId();
   const limitInput = useRef(null);
   const [orderLimit, setOrderLimit] = useState('');
   const [limitError, setLimitError] = useState('');
@@ -345,6 +343,8 @@ export default function ProductRequestReviewDialog({
       ? (english ? 'Select the existing product to link' : 'اختر المنتج الذي ستُضاف كميته إلى هذا المتجر')
       : (english ? `Add ${item.quantity} pcs to this site only` : `إضافة ${qtyText(item.quantity, false)} إلى رصيد هذا المتجر فقط`)}</span>
   </div> : null;
+
+  const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} onChange={setCategoryId} english={english} theme={theme} />;
 
   const footer = !reviewing ? (
     <div className={styles.footer} dir={footerDir}>
@@ -526,25 +526,14 @@ export default function ProductRequestReviewDialog({
                   <span>$</span>
                 </span>
               </label>
+              {addition && <div>{categoryField}</div>}
               {addition && !rejecting && (
-                <div className={`${productForm.field} ${styles.fieldWide}`}>
-                  <label htmlFor={limitId}>{english ? 'Max quantity per order' : 'أقصى كمية بالطلب'}</label>
-                  <input ref={limitInput} id={limitId} name="max_quantity_per_order" dir="ltr" inputMode="numeric"
-                    autoComplete="off" readOnly={busy} value={orderLimit}
-                    aria-invalid={Boolean(limitError)} aria-describedby={`${limitId}-hint`}
-                    onChange={(event) => { setOrderLimit(event.target.value); setLimitError(''); }} />
-                  <div id={`${limitId}-hint`} className={productForm.hint}>
-                    {limitError
-                      ? <FieldError message={limitError} />
-                      : (english ? 'Leave blank to use the global limit.' : 'اتركه فارغاً لاستخدام الحد العام.')}
-                  </div>
-                </div>
+                <OrderLimitField english={english} inputRef={limitInput} busy={busy} value={orderLimit} error={limitError}
+                  onChange={(value) => { setOrderLimit(value); setLimitError(''); }} />
               )}
-              <label className={`${styles.field} ${styles.fieldWide}`}>
-                <span>{english ? 'Specifications' : 'المواصفات'}</span>
-                <textarea dir="auto" aria-label={english ? 'Specifications' : 'المواصفات'} rows="2" value={draft.details} onChange={(event) => setDraft((current) => ({ ...current, details: event.target.value }))} />
-              </label>
-              <RequestCategoryField item={item} categories={categories} value={categoryId} onChange={setCategoryId} english={english} theme={theme} />
+              <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${styles.field} ${styles.fieldWide}`}
+                value={draft.details} onChange={(details) => setDraft((current) => ({ ...current, details }))} />
+              {!addition && categoryField}
             </div>
           </section>
           {liveImpact}

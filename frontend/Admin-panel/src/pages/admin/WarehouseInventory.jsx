@@ -109,7 +109,7 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
       />
 
       {detailsProduct ? (
-        <AdminProductDetails codePlacement={navigationOptions.code} product={detailsProduct} english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeDetails} />
+        <AdminProductDetails product={detailsProduct} english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeDetails} />
       ) : null}
       {addFor ? <DirectAddStock key={addFor.id} product={addFor} onClose={() => setAddFor(null)} onAdded={reload} /> : null}
       {batchOpen ? (

@@ -1,7 +1,5 @@
 import { createContext } from 'react';
 
-// Only the live product editor permanently deletes photos. Its form owns the decision.
+// Branch requests retain the existing dialog. Direct edits confirm over the saved card.
 export const GalleryDeleteContext = createContext(null);
-
-// Only the Admin edit previews replace the meta row with the handle's position menu.
-export const GalleryPreviewContext = createContext(null);
+export const DirectGalleryContext = createContext(false);

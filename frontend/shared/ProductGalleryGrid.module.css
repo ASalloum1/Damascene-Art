@@ -583,7 +583,7 @@
 
 .deleteConfirmText {
   margin: 0;
-  font-size: var(--font-size-xs);
+  font-size: max(12px, var(--font-size-xs));
   font-weight: var(--font-weight-bold);
   line-height: 1.5;
   color: var(--gallery-danger-text);
@@ -606,7 +606,7 @@
   border-radius: var(--radius-sm);
   background: var(--color-cream);
   font: inherit;
-  font-size: var(--font-size-xs);
+  font-size: max(12px, var(--font-size-xs));
   font-weight: var(--font-weight-bold);
   cursor: pointer;
 }

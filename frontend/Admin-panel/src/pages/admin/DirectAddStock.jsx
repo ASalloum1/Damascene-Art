@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import '../../../../shared/approvedRestockTheme.css';
@@ -75,7 +76,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     const gallery = product ? null : draftGallerySubmission(images);
     if (gallery && gallery.files.length === 0) {
       setActionError(english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.');
-      return;
+      return { photos: true };
     }
     setErrors({});
     setBusy(true);
@@ -109,6 +110,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       if (!Object.keys(invalid).length) showToast({ type: 'error', message: error?.status === 422
         ? (english ? 'Check the location, quantity, and card details.' : 'راجع الموقع والكمية وبيانات البطاقة.')
         : describeApiError(error, english ? 'The quantity could not be added.' : 'تعذّرت إضافة الكمية') });
+      return invalid;
     } finally {
       setBusy(false);
     }
@@ -116,6 +118,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
 
   return (
     <ProductIntakeDialog
+      Tabs={Tabs}
       ui={labelUi} english={english} selected={product} imageSrc={product && resolveImageUrl(product.image)}
       draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose} withOrderLimit
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}

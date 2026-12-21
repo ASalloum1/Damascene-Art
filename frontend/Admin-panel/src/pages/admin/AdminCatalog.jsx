@@ -74,7 +74,7 @@ function deleteFailureMessage(error, english) {
  * The #98 photo gallery and «مشهد تسويقي» save immediately.
  * The form saves the name, specifications, price and category together.
  */
-function EditCardDialog({ product, categories, english, theme, onClose, onSaved, editVariant, deleteMode }) {
+function EditCardDialog({ product, categories, english, theme, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: product.name ?? '',
     name_en: product.name_en ?? '',
@@ -126,21 +126,17 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved,
 
   return (
     <ProductEditDialog
+      Tabs={Tabs}
       ui={labelUi} english={english} theme={theme} selected={product} draft={form}
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
       categories={categories}
-      editVariant={editVariant}
-      deleteMode={deleteMode}
-      Tabs={editVariant === 'v2' ? Tabs : undefined}
     >
       <AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} />
     </ProductEditDialog>
   );
 }
 
-export default function AdminCatalog({ onProductAction, productAction = null, navigationOptions = {} }) {
-  const { category: initialCategory = '', code, edit } = navigationOptions;
-  const editVariant = edit === 'v1' || edit === 'v2' ? edit : undefined;
+export default function AdminCatalog({ onProductAction, productAction = null, initialCategory = '' }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -258,17 +254,13 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
       ) : null}
 
       {details ? (
-        <AdminProductDetails codePlacement={code} product={details} location={catalogLocation} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
+        <AdminProductDetails product={details} location={catalogLocation} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
       ) : null}
 
       {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
       {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
-      {editing ? (
-        <EditCardDialog key={editing.id} product={editing} categories={data.categories} english={english} theme={preferences.theme}
-          editVariant={editVariant} deleteMode={navigationOptions.delete === 'card' ? 'card' : 'modal'}
-          onClose={() => setEditId(null)} onSaved={reload} />
-      ) : null}
+      {editing ? <EditCardDialog key={editing.id} product={editing} categories={data.categories} english={english} theme={preferences.theme} onClose={() => setEditId(null)} onSaved={reload} /> : null}
       <ConfirmModal
         isOpen={Boolean(deleting)}
         onClose={closeDelete}

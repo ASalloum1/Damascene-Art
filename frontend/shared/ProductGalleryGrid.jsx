@@ -5,7 +5,7 @@
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
 import TruncatedValue from './TruncatedValue.jsx';
 import { inlineValue } from './inlineValue.jsx';
-import { GalleryDeleteContext, GalleryPreviewContext } from './galleryDeleteContext.js';
+import { GalleryDeleteContext, DirectGalleryContext } from './galleryDeleteContext.js';
 import { memo, useContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
@@ -159,14 +159,28 @@ const VariantACard = memo(function VariantACard({
   // Draft and proposal changes are reversible. Only saved live photos need confirmation.
   const askDelete = useContext(GalleryDeleteContext);
   const asksBeforeDelete = image.productImageId != null && !image.keepOnRemove && !isRemoved;
-  const preview = useContext(GalleryPreviewContext);
+  const direct = useContext(DirectGalleryContext);
   const [confirming, setConfirming] = useState(false);
+  const deleting = useRef(false);
   const deleteButtonRef = useRef(null);
   const focusOnMount = useCallback((node) => node?.focus({ preventScroll: true }), []);
 
   function cancelDelete() {
     setConfirming(false);
     deleteButtonRef.current?.focus({ preventScroll: true });
+  }
+
+  async function confirmDelete(event) {
+    if (busy || deleting.current) return;
+    deleting.current = true;
+    // Keep Escape inside the confirmation while its buttons are disabled.
+    event.currentTarget.closest('[role="group"]').focus({ preventScroll: true });
+    try {
+      await onDelete(image.id);
+    } finally {
+      deleting.current = false;
+      setConfirming(false);
+    }
   }
 
   let deleteLabel;
@@ -193,7 +207,7 @@ const VariantACard = memo(function VariantACard({
       style={style}
       className={[
         styles.aCard,
-        preview ? styles.expandedCard : '',
+        direct ? styles.expandedCard : '',
         image.isPrimary ? styles.aCardPrimary : '',
         isRemoved ? styles.aCardRemoved : '',
         isDragging ? styles.draggingCard : '',
@@ -210,7 +224,7 @@ const VariantACard = memo(function VariantACard({
           {image.url ? <img src={image.url} alt={label} className={styles.aThumb} draggable={false} /> : null}
         </button>
 
-        {!readOnly && preview ? (
+        {!readOnly && direct ? (
           <MoveHandle index={index} total={total} english={english} busy={busy} onMove={onMove}
             setActivatorNodeRef={setActivatorNodeRef} listeners={listeners} />
         ) : !readOnly ? (
@@ -266,7 +280,7 @@ const VariantACard = memo(function VariantACard({
       </div>
 
       <div className={styles.aCardBody}>
-        {!preview && <div className={styles.aMetaRow}>
+        {!direct && <div className={styles.aMetaRow}>
           <span className={styles.orderBadge}><bdi dir="ltr">#{index + 1}</bdi></span>
           <span className={styles.fileName} title={label}>{image.name ? <TruncatedValue>{label}</TruncatedValue> : label}</span>
           {!readOnly && !isRemoved && total > 1 ? (
@@ -299,15 +313,19 @@ const VariantACard = memo(function VariantACard({
           <div
             className={styles.confirmOverlay}
             onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setConfirming(false);
+              if (deleting.current || event.currentTarget.contains(event.relatedTarget)) return;
+              if (event.currentTarget.closest('[role="dialog"]').contains(event.relatedTarget)) setConfirming(false);
+              else cancelDelete();
             }}
             role="group"
+            tabIndex={-1}
+            dir={english ? 'ltr' : 'rtl'}
             aria-label={english ? `Confirm deleting photo ${index + 1}` : `تأكيد حذف الصورة ${index + 1}`}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 // The confirmation closes, not the window around the gallery.
                 event.stopPropagation();
-                cancelDelete();
+                if (!deleting.current) cancelDelete();
               }
             }}
           >
@@ -319,15 +337,13 @@ const VariantACard = memo(function VariantACard({
                 type="button"
                 className={styles.deleteConfirmBtn}
                 disabled={busy}
-                onClick={() => {
-                  setConfirming(false);
-                  onDelete(image.id);
-                }}
+                aria-busy={busy}
+                onClick={confirmDelete}
               >
                 <Trash2 size={14} aria-hidden="true" />
                 <span>{english ? 'Delete' : 'حذف'}</span>
               </button>
-              <button type="button" ref={focusOnMount} className={styles.deleteCancelBtn} onClick={cancelDelete}>
+              <button type="button" ref={focusOnMount} disabled={busy} className={styles.deleteCancelBtn} onClick={cancelDelete}>
                 {english ? 'Cancel' : 'إلغاء'}
               </button>
             </div>
@@ -355,10 +371,10 @@ const VariantACard = memo(function VariantACard({
               ref={deleteButtonRef}
               type="button"
               className={styles.deleteIconBtn}
-              disabled={busy || !canDelete || (asksBeforeDelete && !askDelete)}
+              disabled={busy || !canDelete || (asksBeforeDelete && !direct && !askDelete)}
               onClick={() => {
                 if (!asksBeforeDelete) return onDelete(image.id);
-                if (preview === 'card') return setConfirming(true);
+                if (direct) return setConfirming(true);
                 askDelete({
                   position: index + 1,
                   remove: () => onDelete(image.id),

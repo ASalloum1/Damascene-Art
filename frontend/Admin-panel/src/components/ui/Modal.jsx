@@ -33,7 +33,6 @@ export default function Modal({
   preserveLayout = false,
   closeOnFocusExit = false,
   onClose,
-  headerStart,
   title,
   closeLabel = 'إغلاق',
   theme,
@@ -180,7 +179,6 @@ export default function Modal({
       >
         {/* Header */}
         <div className={styles.header} data-staff-dialog-header="">
-          {headerStart}
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
