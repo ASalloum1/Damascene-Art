@@ -4,7 +4,7 @@ import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
-import { StockRefusal } from '../components/OrderLimitHint.jsx';
+import { CartLimitRefusal, StockRefusal } from '../components/OrderLimitHint.jsx';
 import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
@@ -240,7 +240,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         return;
       }
       if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
-        setCart({ status: 'invalid', message });
+        setCart({ status: 'invalid', message, code, cartCount: err.body?.cart_count });
         return;
       }
       setCart({ status: 'idle' });
@@ -320,7 +320,13 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           name={name}
           quantity={quantity}
           rating={<ProductRatingSlot reviews={reviews} />}
-          quantityError={cart.status === 'shortage' ? <StockRefusal code={cart.code} english={english} /> : cart.message}
+          onNavigate={onNavigate}
+          limitRefused={cart.code === 'cart_quantity_limit'}
+          quantityError={cart.status === 'shortage'
+            ? <StockRefusal code={cart.code} english={english} onNavigate={onNavigate} />
+            : cart.code === 'cart_quantity_limit'
+              ? <CartLimitRefusal count={cart.cartCount} english={english} />
+              : cart.message}
           selector={
             <QuantitySelector
               value={productData.inStock ? quantity : 0}

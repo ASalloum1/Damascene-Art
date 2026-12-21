@@ -1,24 +1,36 @@
-import { buildStorefrontUrl } from '../router/storefrontRoutes.js';
+import { PolicyLink } from './PolicyLink.jsx';
 import { cartCopy } from '../utils/cartCopy.js';
 import styles from './OrderLimitHint.module.css';
 
-function ContactLink({ english }) {
-  return <a className={styles.contact} href={buildStorefrontUrl('contact')}>{english ? 'Contact us' : 'تواصل معنا'}</a>;
+export function CartLimitRefusal({ count, english }) {
+  const message = cartCopy.byCode.cart_quantity_limit[english ? 'en' : 'ar'];
+  if (!(count > 0)) return message;
+  return (
+    <>
+      {message} {english ? 'Already in your cart: ' : 'الكمية الموجودة في سلتك: '}
+      <bdi dir="ltr">{count}</bdi>.
+    </>
+  );
 }
 
-export function StockRefusal({ code = 'insufficient_stock', english, children }) {
+export function StockRefusal({ code = 'insufficient_stock', english, onNavigate, children }) {
+  const reduce = !children && code === 'insufficient_stock';
   return (
     <>
       {children ?? cartCopy.byCode[code][english ? 'en' : 'ar']}{' '}
-      <ContactLink english={english} />
+      {reduce && (english ? 'Reduce it or ' : 'خفّض الكمية أو ')}
+      <PolicyLink page="contact" onNavigate={onNavigate}>
+        {english ? (reduce ? 'contact us' : 'Contact us') : 'تواصل معنا'}
+      </PolicyLink>
     </>
   );
 }
 
 function PieceCount({ limit, english, question = false }) {
+  if (english && limit === 1) return 'one piece';
   if (!english && limit === 1) return question ? 'قطعة' : 'قطعة واحدة';
   if (!english && limit === 2) return question ? 'قطعتين' : 'قطعتان';
-  const unit = english ? (limit === 1 ? 'piece' : 'pieces') : (limit <= 10 ? 'قطع' : 'قطعة');
+  const unit = english ? 'pieces' : (limit <= 10 ? 'قطع' : 'قطعة');
   return <><bdi dir="ltr">{limit}</bdi> {unit}</>;
 }
 
@@ -31,13 +43,15 @@ export function OrderLimitExceeded({ limit, english }) {
   );
 }
 
-export function OrderLimitHint({ limit, english }) {
+export function OrderLimitHint({ limit, english, onNavigate }) {
   return (
     <p className={styles.hint} role="status">
       {english ? 'Need more than ' : 'تحتاج أكثر من '}<PieceCount limit={limit} english={english} question />{english ? '? ' : '؟ '}
-      <a href={buildStorefrontUrl('custom', { type: 'wholesale' })}>{english ? 'Send a wholesale request' : 'أرسل طلب جملة'}</a>
+      <PolicyLink page="custom" params={{ type: 'wholesale' }} onNavigate={onNavigate}>
+        {english ? 'Send a wholesale request' : 'أرسل طلب جملة'}
+      </PolicyLink>
       {english ? ' or ' : ' أو '}
-      <ContactLink english={english} />
+      <PolicyLink page="contact" onNavigate={onNavigate}>{english ? 'contact us' : 'تواصل معنا'}</PolicyLink>
     </p>
   );
 }

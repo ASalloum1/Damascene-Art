@@ -37,6 +37,18 @@ _Avoid_: Related products, recommendations
 
 A customer's selection of products and quantities for a potential order. Items in a cart remain available to other customers.
 
+**Max quantity per order** (أقصى كمية بالطلب)
+
+The most units of a **Product** allowed in one online order, counting all its **Cart** lines together. The global limit applies unless staff set a lower limit for that product.
+
+**Effective maximum**
+
+The **Max quantity per order** a customer can select for an in-stock product. It falls to 1 when exactly one unit is available online. At the maximum or after a limit refusal, the customer can request wholesale quantities or contact the store.
+
+**Stock refusal**
+
+The requested quantity exceeds **Available online stock**. The customer can reduce the quantity or contact the store. A refusal reveals no stock count and offers no wholesale request.
+
 **Order confirmation**
 
 The point at which the customer secures all the requested quantities together and those quantities leave available stock.
@@ -268,7 +280,7 @@ The quantity of a warehouse product the admin currently offers for online sale. 
 
 **Available online stock**
 
-The online store's own stock plus the stock of enabled, product-visible sources. Warehouse stock contributes only up to the allowance remaining for online sale.
+The online store's own stock plus the stock of enabled, product-visible sources. Warehouse stock contributes only up to the allowance remaining for online sale. Customers learn whether a product and their requested quantity are available. The balance stays private except for the single-unit **Effective maximum**.
 
 **Damaged inventory**
 

@@ -343,7 +343,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'name' => ['sometimes', 'string', 'max:255'],
                 'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
-                'max_quantity_per_order' => BackofficeService::orderLimitRules(),
+                'max_quantity_per_order' => BackofficeService::orderLimitRules($product),
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 // Stock moves through intake and transfers, never a card edit (ADR 0043).
                 'store_id' => ['prohibited'],

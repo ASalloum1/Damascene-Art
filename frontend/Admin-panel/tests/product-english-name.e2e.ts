@@ -68,9 +68,21 @@ test('an admin adds a card with an English name at the length limit and changes 
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue(englishName);
   const limit = edit.getByLabel('أقصى كمية بالطلب');
   await expect(limit).toHaveValue('3');
-  await limit.fill('6');
-  await edit.getByRole('button', 'حفظ التعديلات').tap();
-  await expect(edit.getByRole('alert').filter({ hasText: 'الحد العام' })).toBeVisible();
+  await limit.fill('0');
+  const [invalid] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}`),
+    edit.getByRole('button', 'حفظ التعديلات').tap(),
+  ]);
+  expect(invalid.status).toBe(422);
+  const maximum = (await invalid.json()).global_order_limit;
+  expect(maximum).toBeGreaterThan(0);
+  await limit.fill(String(maximum + 1));
+  const [above] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}`),
+    edit.getByRole('button', 'حفظ التعديلات').tap(),
+  ]);
+  expect(above.status).toBe(422);
+  await expect(edit.getByRole('alert').filter({ hasText: `الحد العام (${maximum})` })).toBeVisible();
   await limit.fill('');
   await edit.getByLabel('الاسم بالإنجليزية (اختياري)').fill(`Engraved Copper Tray, Round, 30 cm ${stamp}`);
   // Categories are catalog-wide (ADR 0043): the window has no store field, and saves without one.

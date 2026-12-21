@@ -21,6 +21,9 @@ trait ValidatesApiRequests
             throw new HttpResponseException(response()->json([
                 'message' => 'Validation failed.',
                 'errors' => $validator->errors(),
+                ...($validator->errors()->has('max_quantity_per_order')
+                    ? ['global_order_limit' => config('cart.max_quantity_per_order')]
+                    : []),
             ], 422));
         }
 

@@ -331,7 +331,7 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
-                'max_quantity_per_order' => BackofficeService::orderLimitRules(),
+                'max_quantity_per_order' => BackofficeService::orderLimitRules($product),
                 // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
                 'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);

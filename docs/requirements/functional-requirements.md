@@ -330,7 +330,8 @@ The system shall provide a shopping cart where users can add, remove, and view s
 **Business Rules:**
 - Cannot add out-of-stock products
 - Apply the FR-002 limit across all lines for the same product on add, increment and checkout. Preserve saved lines above a lowered limit, show the current limit on each affected line and allow reductions.
-- Separate additions may create multiple lines for the same product. Their combined quantity shares one limit.
+- Cannot add same product twice (increase quantity instead).
+  - Known gap (deferred). Separate additions currently create multiple lines. Their combined quantity shares one limit.
 - Cart persists for 30 days (logged-in users) or until session ends (guests)
 - Prices are locked at time of adding to cart
 
