@@ -19,12 +19,13 @@ use Database\Seeders\E2ERefusedParcelsSeeder;
 use Database\Seeders\E2EShippedOrdersSeeder;
 use Database\Seeders\OwnerPreviewAdminUsersStoresSeeder;
 use Database\Seeders\OwnerPreviewBranchMapSeeder;
+use Database\Seeders\OwnerPreviewCountriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * The #363 owner-preview data, seeded on the Admin E2E stack in the order
+ * The #363 and #374 owner-preview data, seeded on the Admin E2E stack in the order
  * frontend/Admin-panel/scripts/e2e-stack.js runs it with OWNER_PREVIEW_SEED=1, as staff and the
  * storefront read it through the API.
  */
@@ -87,5 +88,22 @@ class OwnerPreviewBranchesCountriesSeederTest extends TestCase
         $this->assertSame(['10:00', '22:00', [5]], [$salihiyah['visit']['opens'], $salihiyah['visit']['closes'], $salihiyah['visit']['off']]);
         // The automatic translation is not written English: the dialog's English fields stay empty.
         $this->assertNull($stores['فرع الحميدية']['visit']['name_en']);
+    }
+
+    public function test_countries_preview_gives_a_customer_legacy_and_coded_countries(): void
+    {
+        $this->artisan('db:seed', ['--class' => OwnerPreviewCountriesSeeder::class])->assertSuccessful();
+
+        $customer = User::query()->where('email', OwnerPreviewCountriesSeeder::CUSTOMER_EMAIL)->firstOrFail();
+        $this->signInPortal($customer);
+        $countries = collect($this->getJson('/api/customers/addresses')->assertOk()->json('data.addresses'))->pluck('country')->sort()->values()->all();
+        $this->assertSame(['DE', 'Syria'], $countries);
+        $this->assertNotEmpty($this->getJson('/api/customers/cart-summary')->assertOk()->json('data.product_carts'));
+        $orders = collect($this->getJson('/api/customers/orders')->assertOk()->json('data.orders'));
+        $order = $orders->firstWhere('shipping.country', 'DE');
+        $this->assertNotNull($order, 'The customer should have an order shipped to DE.');
+
+        $this->signInPortal(User::query()->where('email', 'admin@example.com')->firstOrFail());
+        $this->getJson("/api/admin/orders/{$order['id']}")->assertOk()->assertJsonPath('data.order.shipping.country', 'DE');
     }
 }
