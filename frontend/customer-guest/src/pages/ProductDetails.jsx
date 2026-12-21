@@ -32,11 +32,13 @@ export default function ProductDetails({
           <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
           {price}
         </div>
-        <div className={styles.split} role="group" aria-label={english ? 'Quantity' : 'الكمية'}
-          aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? 'quantity-error' : undefined}>
-          <span>{english ? 'Quantity' : 'الكمية'}</span>
-          {selector}
-        </div>
+        {(!available || product.maxQuantity !== 1) && (
+          <div className={styles.split} role="group" aria-label={english ? 'Quantity' : 'الكمية'}
+            aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? 'quantity-error' : undefined}>
+            <span>{english ? 'Quantity' : 'الكمية'}</span>
+            {selector}
+          </div>
+        )}
         {available && !quantityError && quantity === product.maxQuantity && (
           <OrderLimitHint limit={product.maxQuantity} english={english} />
         )}

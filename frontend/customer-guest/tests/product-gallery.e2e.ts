@@ -3,6 +3,7 @@ import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { createStaffJar } from './support/staff-jar.mjs';
 import { priceChangeTest } from './support/price-change-fixture.ts';
+import { emptyCart } from './support/customer-api.ts';
 
 const DETAILS = '**/api/customers/products/details';
 
@@ -55,6 +56,38 @@ priceChangeTest('purchase C uses the discounted unit price, order limit and a fr
       await expect(decrease).toBeDisabled();
       await expect(subtotal).toHaveText('$79');
     }
+  }
+});
+
+test('one online unit has no stepper and adds exactly one, while a product limit stops the selector', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const single = await productPath(app.baseUrl, 'Gift Basket');
+  const capped = await productPath(app.baseUrl, 'Wall Hanging');
+  await app.open('/');
+  for (const language of ['ar', 'en']) {
+    const english = language === 'en';
+    await browser.evaluate((lang) => localStorage.setItem('damascene.auth.customer.language.v1', lang), language);
+    await app.open(single);
+    const add = main.getByRole('button', english ? 'Add to cart' : 'أضف للسلة');
+    await expect(add).toBeEnabled();
+    const plus = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
+    await expect(plus).toHaveCount(0);
+    await expect(main.getByRole('button', english ? 'Decrease quantity' : 'تقليل الكمية')).toHaveCount(0);
+    await expect(main).toContainText(english ? 'Need more than 1 piece?' : 'تحتاج أكثر من قطعة؟');
+    await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
+    try {
+      const [added] = await Promise.all([browser.waitForResponse('**/api/customers/product-carts'), add.tap()]);
+      expect(added.status).toBe(201);
+      expect((await added.json()).data.product_cart).toMatchObject({ count: 1, max_quantity: 1 });
+    } finally {
+      await emptyCart(browser);
+    }
+    await app.open(capped);
+    await plus.tap();
+    await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toHaveCount(0);
+    await plus.tap();
+    await expect(plus).toBeDisabled();
+    await expect(main).toContainText(english ? 'Need more than 3 pieces?' : 'تحتاج أكثر من 3 قطع؟');
   }
 });
 
