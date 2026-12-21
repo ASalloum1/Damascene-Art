@@ -58,7 +58,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     expect.soft(product).not.toHaveProperty('amount');
     expect.soft(product.in_stock).toBe(true);
     const limit = product.max_quantity;
-    expect.soft(limit).toBeGreaterThan(5);
+    expect.soft(limit).toBe(5);
     const plus = main.getByRole('button', 'زيادة الكمية');
     await expect(main.getByRole('button', 'أضف للسلة')).toBeEnabled();
     stock.run(2, balance.id);
@@ -66,8 +66,10 @@ test('a drop from five to two refuses four without revealing stock or changing t
     const [refusal] = await Promise.all([browser.waitForResponse(ADD), main.getByRole('button', 'أضف للسلة').tap()]);
     expect(refusal.status).toBe(409);
     expect.soft(await refusal.json()).toEqual({ code: 'insufficient_stock', message: 'The requested quantity exceeds available stock.' });
-    const stockNotice = toast(screen, 'الكمية المطلوبة تتجاوز المخزون المتاح.');
+    const stockNotice = main.getByRole('alert').filter({ hasText: 'الكمية المطلوبة غير متوفرة حالياً، خفّض الكمية أو' });
     await expect(stockNotice).toBeVisible();
+    await expect(stockNotice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact');
+    await expect(screen.getByRole('button', 'إغلاق الإشعار')).toHaveCount(0);
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
     await expect.soft(plus).toBeEnabled({ timeout: 1000 });
     await expect.soft(main.getByRole('group', 'الكمية')).toContainText('4', { timeout: 1000 });
@@ -87,6 +89,8 @@ test('a drop from five to two refuses four without revealing stock or changing t
     const [increment] = await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), plus.tap()]);
     expect(increment.status).toBe(409);
     await expect(stockNotice).toBeVisible();
+    await expect(stockNotice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact');
+    await expect(screen.getByRole('button', 'إغلاق الإشعار')).toHaveCount(0);
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
     await expect(plus).toBeEnabled();
     await expect(wholesale).toHaveCount(0);
@@ -217,7 +221,7 @@ for (const language of ['ar', 'en']) {
       [422, '', 'product_id', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
       [0, '', '', 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.', 'Could not reach the server. Check the connection and try again.'],
       [503, '', '', 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.', 'Something went wrong on the server. Try again shortly.'],
-      [409, 'insufficient_stock', '', 'الكمية المطلوبة تتجاوز المخزون المتاح.', 'The requested quantity exceeds available stock.'],
+      [409, 'insufficient_stock', '', 'الكمية المطلوبة غير متوفرة حالياً، خفّض الكمية أو', 'The requested quantity is unavailable. Reduce it or'],
       [404, 'product_unavailable', '', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
       [409, 'sold_out', '', 'نفدت كمية هذا المنتج.', 'This product is sold out.'],
     ] as const) {
@@ -247,10 +251,15 @@ for (const language of ['ar', 'en']) {
         })).toEqual([true, 42]);
         await increase.tap();
         await expect(main.getByRole('alert')).toHaveCount(0);
+      } else if (status === 409) {
+        const notice = main.getByRole('alert');
+        await expect(notice).toContainText(message);
+        await expect(notice.getByRole('link', english ? 'Contact us' : 'تواصل معنا')).toHaveAttribute('href', '/contact');
+        expect.soft(await notice.textContent()).not.toMatch(/\p{Number}/u);
+        await expect(screen.getByRole('button', english ? 'Close' : 'إغلاق الإشعار')).toHaveCount(0);
       } else {
         const notice = toast(screen, message);
         await expect(notice).toBeVisible();
-        if (code === 'insufficient_stock') expect.soft(await notice.textContent()).not.toMatch(/\p{Number}/u);
         await expect(main.getByText(message)).toHaveCount(0);
         await notice.getByRole('button', english ? 'Close' : 'إغلاق الإشعار').tap();
         await expect(notice).toHaveCount(0);
@@ -459,17 +468,25 @@ test('cart increments distinguish product refusals from a missing line', { sessi
   ] as const) {
     await browser.route(path, (route) => route.fulfill({ status, json: { code, errors: { count: ['internal'] } } }));
     await plus.first().tap();
-    const notice = toast(screen, message);
+    const notice = status === 409 ? main.getByRole('alert').filter({ hasText: message }) : toast(screen, message);
     await expect(notice).toBeVisible();
+    if (status === 409) await expect(notice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact');
     expect(await notice.textContent()).not.toMatch(/\p{Number}/u);
     await expect.soft(toast(screen, 'هذا المنتج لم يعد في سلتك')).toHaveCount(0);
     await browser.unroute(path);
   }
-  maximum = 2;
-  await browser.reload();
+  // The policy changed while two rows of the same product were already in the cart.
+  await browser.route(path, (route) => {
+    maximum = 2;
+    return route.fulfill({ status: 422, json: { code: 'cart_quantity_limit', max_quantity: maximum } });
+  });
+  await plus.first().tap();
   await expect(plus).toHaveCount(2);
   await expect(plus.first()).toBeDisabled();
   await expect(plus.last()).toBeDisabled();
+  await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(0);
+  await browser.reload();
+  await expect(main.getByRole('link', 'أرسل طلب جملة').first()).toBeVisible();
 });
 
 test('a cart line shows the current unit price, as the order summary does', { session: 'customer' }, async ({ app, browser, screen }) => {

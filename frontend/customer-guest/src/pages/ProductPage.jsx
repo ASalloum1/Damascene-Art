@@ -4,6 +4,7 @@ import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
+import { StockRefusal } from '../components/OrderLimitHint.jsx';
 import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
@@ -234,11 +235,15 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         setProductData((current) => ({ ...current, maxQuantity: err.body.max_quantity }));
         setQuantity((current) => Math.min(current, err.body.max_quantity));
       }
+      if (code === 'sold_out' || code === 'insufficient_stock') {
+        setCart({ status: 'shortage', code });
+        return;
+      }
       if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
         setCart({ status: 'invalid', message });
         return;
       }
-      setCart({ status: code === 'insufficient_stock' ? 'shortage' : 'idle' });
+      setCart({ status: 'idle' });
       showToast({ type: 'error', message, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
     } finally {
       adding.current = false;
@@ -314,14 +319,13 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           product={productData}
           name={name}
           quantity={quantity}
-          stockRefused={cart.status === 'shortage'}
           rating={<ProductRatingSlot reviews={reviews} />}
-          quantityError={cart.status === 'invalid' ? cart.message : null}
+          quantityError={cart.status === 'shortage' ? <StockRefusal code={cart.code} english={english} /> : cart.message}
           selector={
             <QuantitySelector
               value={productData.inStock ? quantity : 0}
               max={productData.maxQuantity}
-              invalid={cart.status === 'invalid'}
+              invalid={cart.status === 'invalid' || cart.status === 'shortage'}
               disabled={isAddingToCart || !productData.inStock}
               onChange={(next) => {
                 setCart({ status: 'idle' });

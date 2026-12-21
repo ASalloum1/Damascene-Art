@@ -5,7 +5,7 @@ import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { useAccountLanguage } from './customerAccount/format.js';
-import { OrderLimitHint } from '../components/OrderLimitHint.jsx';
+import { OrderLimitExceeded, OrderLimitHint, StockRefusal } from '../components/OrderLimitHint.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { Button } from '../components/Button.jsx';
@@ -50,6 +50,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [quantityError, setQuantityError] = useState('');
+  const [quantityRefusal, setQuantityRefusal] = useState(null);
   const [quantityErrorVariant, setQuantityErrorVariant] = useState('error');
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
@@ -97,7 +98,7 @@ export function CartPage({ onNavigate, onCartChange }) {
     return () => cartRequestRef.current?.abort();
   }, [fetchCart]);
 
-  // #243 round 2: a failed operation (quantity, coupon removal, line removal) is a Toast.
+  // Stock refusals stay beside the line. Other operation failures use a toast.
   const showError = (msg) => {
     showToast({ message: msg, type: 'error' });
   };
@@ -108,9 +109,10 @@ export function CartPage({ onNavigate, onCartChange }) {
     setTimeout(() => setQuantityError(''), duration);
   };
 
-  const handleQuantityChange = async (cartItemId, currentQty, newQty) => {
+  const handleQuantityChange = async ({ id: cartItemId, product_id: productId, count: currentQty }, newQty) => {
     if (newQty === currentQty) return;
     const action = newQty > currentQty ? 'plus-one' : 'minus-one';
+    setQuantityRefusal(null);
     try {
       setQuantityError('');
       const response = await customerFetch(`${baseUrl}/api/customers/product-carts/${action}`, {
@@ -127,8 +129,13 @@ export function CartPage({ onNavigate, onCartChange }) {
       // The server rechecks combined quantities across every row for a product.
       setCartData((prev) => ({ ...prev, cart: data.cart, product_carts: data.cart.product_carts }));
     } catch (err) {
-      showError(customerErrorMessage(err, CART_COPY.quantity));
-      if (Object.hasOwn(cartCopy.byCode, err.body?.code)) await fetchCart();
+      const code = err.body?.code;
+      const stockCode = code === 'sold_out' || code === 'insufficient_stock' ? code : null;
+      if (!stockCode) showError(customerErrorMessage(err, CART_COPY.quantity));
+      if (Object.hasOwn(cartCopy.byCode, code)) {
+        setQuantityRefusal({ id: cartItemId, productId, stockCode });
+        await fetchCart();
+      }
     }
   };
 
@@ -225,6 +232,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       });
 
       const data = await readCustomerResponse(response, CART_COPY.remove);
+      setQuantityRefusal(null);
       onCartChange?.();
 
       setCartData((prev) => ({ ...prev, cart: data.data.cart, product_carts: data.data.cart.product_carts }));
@@ -342,6 +350,7 @@ export function CartPage({ onNavigate, onCartChange }) {
               const quantity = item.count;
               const otherUnits = productCounts.get(item.product_id) - quantity;
               const maximum = item.in_stock === false ? 0 : item.max_quantity;
+              const refusal = quantityRefusal?.id === item.id ? quantityRefusal.stockCode : null;
               const productName = item.product?.name ?? 'منتج غير متوفر';
               const imageUrl = resolveImageUrl(item.product?.image);
               return (
@@ -364,24 +373,26 @@ export function CartPage({ onNavigate, onCartChange }) {
                     <p className={styles.itemCat}>
                       السعر: <bdi dir="ltr">{formatCurrency(currentUnitPrice(item))}</bdi>
                     </p>
-                    {item.quantity_available === false && (
-                      <div className={styles.stockNotice} role="status">
-                        {!item.in_stock ? (
-                          <p>{english ? 'This product is unavailable. Remove it to confirm your order.' : 'هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.'}</p>
-                        ) : (
-                          <p>{english ? 'The requested quantity is unavailable. Reduce it to confirm your order.' : 'الكمية المطلوبة غير متوفرة حالياً، خفّض الكمية قبل تأكيد الطلب.'}</p>
-                        )}
-                        <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
-                          {english ? 'Contact online store support' : 'التواصل مع دعم المتجر الإلكتروني'}
-                        </Button>
+                    {quantity + otherUnits > item.max_quantity && (
+                      <div className={styles.stockNotice} role="alert">
+                        <OrderLimitExceeded limit={item.max_quantity} english={english} />
+                      </div>
+                    )}
+                    {(refusal || item.quantity_available === false) && (
+                      <div className={styles.stockNotice} role={refusal ? 'alert' : 'status'}>
+                        <StockRefusal english={english} code={refusal ?? 'insufficient_stock'}>
+                          {!refusal && !item.in_stock
+                            ? <p>{english ? 'This product is unavailable. Remove it to confirm your order.' : 'هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.'}</p>
+                            : null}
+                        </StockRefusal>
                       </div>
                     )}
                     <QuantitySelector
                       value={quantity}
                       max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
-                      onChange={(next) => handleQuantityChange(item.id, quantity, next(quantity))}
+                      onChange={(next) => handleQuantityChange(item, next(quantity))}
                     />
-                    {item.in_stock && item.quantity_available && quantity + otherUnits === maximum && (
+                    {quantityRefusal?.productId !== item.product_id && item.in_stock && item.quantity_available && quantity + otherUnits === maximum && (
                       <OrderLimitHint limit={maximum} english={english} />
                     )}
                   </div>

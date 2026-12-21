@@ -4,8 +4,8 @@ export const cartCopy = {
     product_unavailable: unavailable,
     sold_out: { ar: 'نفدت كمية هذا المنتج.', en: 'This product is sold out.' },
     insufficient_stock: {
-      ar: 'الكمية المطلوبة تتجاوز المخزون المتاح.',
-      en: 'The requested quantity exceeds available stock.',
+      ar: 'الكمية المطلوبة غير متوفرة حالياً، خفّض الكمية أو',
+      en: 'The requested quantity is unavailable. Reduce it or',
     },
     cart_quantity_limit: {
       ar: 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.',

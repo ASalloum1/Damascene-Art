@@ -4,7 +4,7 @@ import { OrderLimitHint } from '../components/OrderLimitHint.jsx';
 import styles from './ProductPage.module.css';
 
 export default function ProductDetails({
-  english, product, name, quantity, rating, selector, quantityError, stockRefused, cart, favorite, feedback,
+  english, product, name, quantity, rating, selector, quantityError, cart, favorite, feedback,
 }) {
   const available = product.inStock;
   const stock = available ? (english ? 'In stock' : 'متوفر') : (english ? 'Out of stock' : 'غير متوفر');
@@ -37,7 +37,7 @@ export default function ProductDetails({
           <span>{english ? 'Quantity' : 'الكمية'}</span>
           {selector}
         </div>
-        {available && !stockRefused && quantity === product.maxQuantity && (
+        {available && !quantityError && quantity === product.maxQuantity && (
           <OrderLimitHint limit={product.maxQuantity} english={english} />
         )}
         {quantityError && <p id="quantity-error" role="alert" className={styles.statusError}>{quantityError}</p>}

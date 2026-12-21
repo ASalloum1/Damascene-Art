@@ -16,7 +16,7 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
 import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
-import { OrderLimitHint } from '../components/OrderLimitHint.jsx';
+import { OrderLimitExceeded, OrderLimitHint, StockRefusal } from '../components/OrderLimitHint.jsx';
 import { ORDERS_COPY, productName } from './customerAccount/orders/orderCopy.js';
 import './customerAccount/accountSurface.css';
 import receipt from './customerAccount/orders/OrdersC.module.css';
@@ -71,7 +71,7 @@ function CheckoutLayout({ children }) {
   );
 }
 
-function CheckoutProducts({ items, lang, shortages }) {
+function CheckoutProducts({ items, lang, showLimitHints }) {
   const copy = ORDERS_COPY[lang];
   const counts = new Map();
   for (const item of items) counts.set(item.product_id, (counts.get(item.product_id) ?? 0) + item.count);
@@ -89,8 +89,7 @@ function CheckoutProducts({ items, lang, shortages }) {
                 {copy.quantity('')}<bdi dir="ltr">{formatNumber(item.count, lang)}</bdi>
                 {' · '}<span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>
               </p>
-              {item.in_stock && item.quantity_available && counts.get(item.product_id) === item.max_quantity
-                && !shortages.some((line) => line.product_id === item.product_id) && (
+              {showLimitHints && item.in_stock && item.quantity_available && counts.get(item.product_id) === item.max_quantity && (
                   <OrderLimitHint limit={item.max_quantity} english={lang === 'en'} />
               )}
             </div>
@@ -120,7 +119,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [recipient, setRecipient] = useState({ first_name: '', last_name: '', phone: '' });
   const [orderNotes, setOrderNotes] = useState('');
   const [cartSummary, setCartSummary] = useState(null);
-  const [stockUnavailableItems, setStockUnavailableItems] = useState([]);
+  const [quantityRefusal, setQuantityRefusal] = useState(null);
   const [priceReviewAcknowledged, setPriceReviewAcknowledged] = useState(false);
   const [reviewAfterConflict, setReviewAfterConflict] = useState(false);
   const [summaryState, setSummaryState] = useState('loading');
@@ -346,6 +345,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         }),
       );
       const data = await res.json().catch(() => ({}));
+      if (res.status === 422 && data?.code === 'cart_quantity_limit') {
+        setQuantityRefusal({ limit: data.max_quantity });
+        return;
+      }
       if (res.status === 422 && data?.errors) {
         const fields = mapCheckoutErrors(data.errors);
         setCheckoutErrors(fields);
@@ -381,10 +384,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         return;
       }
       if (res.status === 409 && Array.isArray(data?.data?.unavailable_items)) {
-        setStockUnavailableItems(data.data.unavailable_items);
-        notifyFailure(english
-          ? 'Some quantities are no longer available. Review your cart and choose a smaller quantity.'
-          : 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع السلة واختر كمية أقل.');
+        setQuantityRefusal({ items: data.data.unavailable_items });
         try {
           const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
@@ -409,7 +409,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         return;
       }
       const order = data?.data?.order;
-      setStockUnavailableItems([]);
+      setQuantityRefusal(null);
       await onCartChange?.();
       onNavigate?.('confirmation', { order }, { replace: true });
     } catch (err) {
@@ -451,7 +451,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       <p className={styles.productCount}>
         {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{formatNumber(cartSummary.items_count, lang)}</bdi></strong>
       </p>
-      <CheckoutProducts items={productCarts} lang={lang} shortages={stockUnavailableItems} />
+      <CheckoutProducts items={productCarts} lang={lang} showLimitHints={!quantityRefusal} />
     </OrderSummary>
   );
 
@@ -634,26 +634,28 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   placeholder={english ? 'For example, call before delivery…' : 'مثلاً: اتصل بي قبل التوصيل…'}
                   error={checkoutErrors.note?.[lang]}
                 />
-                {stockUnavailableItems.length > 0 ? (
+                {quantityRefusal && (
                   <div className={styles.stockConflict} role="alert">
                     <h4>{english ? 'Review quantities' : 'راجع الكميات'}</h4>
-                    <ul>
-                      {stockUnavailableItems.map((item) => (
-                        <li key={item.product_id ?? item.name}>
-                          <bdi>{item.name}</bdi>: {english ? 'The requested quantity is unavailable.' : 'الكمية المطلوبة غير متوفرة حالياً.'}
-                        </li>
-                      ))}
-                    </ul>
+                    {quantityRefusal.items ? (
+                      <>
+                        <ul>
+                          {quantityRefusal.items.map((item) => (
+                            <li key={item.product_id ?? item.name}><bdi>{item.name}</bdi></li>
+                          ))}
+                        </ul>
+                        <StockRefusal english={english} />
+                      </>
+                    ) : (
+                      <OrderLimitExceeded limit={quantityRefusal.limit} english={english} />
+                    )}
                     <div className={styles.stockActions}>
                       <Button variant="outline" onClick={() => onNavigate?.('cart')}>
                         {english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية'}
                       </Button>
-                      <Button variant="ghost" onClick={() => onNavigate?.('contact')}>
-                        {english ? 'Contact online store support' : 'التواصل مع دعم المتجر الإلكتروني'}
-                      </Button>
                     </div>
                   </div>
-                ) : null}
+                )}
                 {priceReviewRequired ? (
                   <div className={styles.priceReview}>
                     <p>{english ? 'Review each product’s current price in the summary before confirming.' : 'راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.'}</p>
