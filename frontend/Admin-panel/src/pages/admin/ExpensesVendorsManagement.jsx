@@ -8,9 +8,9 @@ import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import InputField from '../../components/ui/InputField.jsx';
 import Modal from '../../components/ui/Modal.jsx';
-import SelectField from '../../components/ui/SelectField.jsx';
+import ExpenseCorrectionDialog from './ExpenseCorrectionDialog.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
-import { describeApiError, fetchExpenseVendorLedger, correctStoreExpense, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
+import { describeApiError, fetchExpenseVendorLedger, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
 import { formatCurrency, formatDate, formatTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './ExpensesVendorsManagement.module.css';
 
@@ -23,7 +23,7 @@ const SECTIONS = [
 
 const STATUS_LABELS = { open: 'جارية', on_hold: 'معلّقة', closed: 'مغلقة' };
 const CATEGORY_LABELS = { supplies: 'مستلزمات', staff: 'موظفون', transport: 'نقل', misc: 'متفرقات' };
-const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+const CATEGORY_NAMES_EN = { supplies: 'Supplies', staff: 'Staff', transport: 'Transport', misc: 'Other' };
 const EMPTY_LIST = Object.freeze([]);
 
 function dateLabel(value) {
@@ -99,7 +99,6 @@ export default function ExpensesVendorsManagement() {
     setDialog({ kind, record });
     if (kind === 'payment') setForm({ amount: record.amount, note: record.note || '', reason: '' });
     else if (kind === 'note') setForm({ body: record.body, reason: '' });
-    else setForm({ description: record.displayDescription, category: record.category, amount: record.amount, reason: '' });
   }
 
   function closeDialog() {
@@ -130,15 +129,6 @@ export default function ExpensesVendorsManagement() {
       } else if (dialog.kind === 'note') {
         await correctVendorNote(dialog.record.id, {
           body: form.body.trim(),
-          reason: form.reason.trim(),
-        });
-      } else {
-        const description = form.description.trim();
-        await correctStoreExpense(dialog.record.id, {
-          // An amount-only correction must not save the localized label as free text.
-          description: description === dialog.record.displayDescription ? dialog.record.description : description,
-          category: form.category,
-          amount: Number(form.amount),
           reason: form.reason.trim(),
         });
       }
@@ -185,7 +175,9 @@ export default function ExpensesVendorsManagement() {
 
       <div className={styles.scopeNotice} data-approved-theme="">
         <CircleAlert size={17} aria-hidden="true" />
-        <span>تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد، ويحدث حركة الخزينة الأصلية فقط.</span>
+        <span>{preferences.language === 'en'
+          ? 'Corrections record who made the change, why, and the previous and new values. Voiding a courier expense reverses the treasury debit.'
+          : 'تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد. إلغاء مصروف المندوب يعكس الخصم من الخزينة.'}</span>
       </div>
 
       {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
@@ -310,7 +302,17 @@ export default function ExpensesVendorsManagement() {
         ) : <EmptyState title="لا يوجد سجل للتجار" description="لا توجد فواتير ضمن النطاق الحالي." /> : null}
       </section>
 
-      <CorrectionDialog dialog={dialog} form={form} formError={formError} isSaving={isSaving} onClose={closeDialog} onSubmit={submitCorrection} onChange={setField} />
+      {dialog?.kind === 'expense' ? (
+        <ExpenseCorrectionDialog expense={dialog.record} onClose={closeDialog}
+          categories={Object.entries(preferences.language === 'en' ? CATEGORY_NAMES_EN : CATEGORY_LABELS).map(([value, label]) => ({ value, label }))}
+          onSaved={() => {
+            closeDialog();
+            setNotice(preferences.language === 'en' ? 'Expense correction saved.' : 'سُجل تصحيح المصروف.');
+            setRefreshVersion(version => version + 1);
+          }} />
+      ) : (
+        <CorrectionDialog dialog={dialog} form={form} formError={formError} isSaving={isSaving} onClose={closeDialog} onSubmit={submitCorrection} onChange={setField} />
+      )}
     </div>
   );
 }
@@ -387,7 +389,7 @@ function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
 
 function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit, onChange }) {
   const kind = dialog?.kind;
-  const title = kind === 'payment' ? 'تصحيح دفعة تاجر' : kind === 'note' ? 'تصحيح ملاحظة الفاتورة' : kind === 'expense' ? 'تصحيح مصروف' : '';
+  const title = kind === 'payment' ? 'تصحيح دفعة تاجر' : kind === 'note' ? 'تصحيح ملاحظة الفاتورة' : '';
   const set = (name) => (event) => onChange(name, event.target.value);
   return (
     <Modal
@@ -395,7 +397,6 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
       onClose={onClose}
       title={title}
       size="md"
-      backdropClassName={kind === 'expense' ? styles.correction : undefined}
       closeOnBackdrop={!isSaving}
       footer={dialog ? (
         <>
@@ -410,11 +411,6 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
           <TextArea label="ملاحظة الدفعة المصححة" rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
         </> : null}
         {kind === 'note' ? <TextArea label="نص الملاحظة المصحح" rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} required /> : null}
-        {kind === 'expense' ? <>
-          <InputField name="description" autoComplete="off" label="وصف المصروف المصحح" value={form.description || ''} onChange={set('description')} required maxLength={255} />
-          <SelectField name="category" label="التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} required disabled={Boolean(dialog.record.order_number)} />
-          <InputField name="amount" autoComplete="off" label="المبلغ المصحح" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
-        </> : null}
         <TextArea name="reason" label="سبب التصحيح" rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
         <p className={styles.formHint}>سيبقى تاريخ الإدخال أو الدفع الأصلي كما هو، وسيتضمن سجل التدقيق اسم الفاعل والسبب.</p>
         {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}

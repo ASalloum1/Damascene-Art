@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import DailyLogActivity from './DailyLogActivity.jsx';
 
-export default function DailyStockLogView({ loadDailyLog, showStoreFilter, filters, onFilterChange }) {
+export default function DailyStockLogView({ loadDailyLog, showStoreFilter, filters, onFilterChange, CourierDialog }) {
   const { preferences } = useAuthPreferences();
   const date = filters.date || '';
   const storeId = showStoreFilter ? filters.store_id || '' : '';
@@ -33,6 +33,7 @@ export default function DailyStockLogView({ loadDailyLog, showStoreFilter, filte
   return (
     <DailyLogActivity
       preferences={preferences}
+      CourierDialog={CourierDialog}
       category={filters.section}
       date={date || current?.data?.date || ''}
       storeId={storeId}

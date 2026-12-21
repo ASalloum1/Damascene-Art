@@ -234,7 +234,7 @@ function ProductLabel({ item, name, en, onPreview }) {
   );
 }
 
-function LogDialog({ row, rows, date, site, en, section, dismiss }) {
+function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCourier }) {
   const ref = useRef(null);
   const [preview, setPreview] = useState(null);
   useEffect(() => {
@@ -301,6 +301,16 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
           </>
         )}
       </div>
+      {onCorrectCourier && row?.type === 'refused_parcel' && row.courier_paid != null && (
+        <footer className={w.modalFooter}>
+          <button type="button" className={w.primaryBtn} aria-haspopup="dialog" onClick={() => {
+            close();
+            onCorrectCourier(row);
+          }}>
+            {en ? 'Correct courier payment' : 'تصحيح مبلغ المندوب'}
+          </button>
+        </footer>
+      )}
       {preview && (
         <ImageLightbox title={<bdi>{preview.name}</bdi>} english={en} portalTarget={preview.target}
           gallery={preview.gallery} activeIndex={preview.index}
@@ -318,7 +328,7 @@ function availableSections(stores, storeId) {
   });
 }
 
-export default function DailyLogActivity({ preferences, category, date, storeId, stores, data, error, retry, change }) {
+export default function DailyLogActivity({ preferences, category, date, storeId, stores, data, error, retry, change, CourierDialog }) {
   const en = preferences.language === 'en';
   const prefersDark = useSyncExternalStore(watchTheme, () => dark.matches);
   const [query, setQuery] = useState('');
@@ -399,8 +409,16 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
           : <ByTime key={section} rows={matches} en={en} open={setDialog} admin={Boolean(stores && !storeId)}
               section={section} label={sections[section][+en]}
               search={<SearchBox en={en} query={query} setQuery={setQuery} />} />}
-      {dialog && <LogDialog row={dialog === 'summary' ? null : dialog} rows={summarizedRows(rows)} site={site}
-        date={date} section={section} en={en} dismiss={() => setDialog(null)} />}
+      {CourierDialog && dialog?.parcel ? (
+        <CourierDialog parcel={dialog.parcel} onClose={() => setDialog(null)} onSaved={() => {
+          setDialog(null);
+          retry();
+        }} />
+      ) : dialog && (
+        <LogDialog row={dialog === 'summary' ? null : dialog} rows={summarizedRows(rows)} site={site}
+          date={date} section={section} en={en} dismiss={() => setDialog(null)}
+          onCorrectCourier={CourierDialog && (parcel => setDialog({ parcel }))} />
+      )}
     </section>
   );
 }
