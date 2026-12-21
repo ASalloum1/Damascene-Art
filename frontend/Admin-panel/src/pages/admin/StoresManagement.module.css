@@ -220,14 +220,13 @@
 .coordinates, .hours { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:start; }
 .hours { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .coordinates button { margin-top:24px; white-space:nowrap; }
-.days, .sections { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; border:0; }
+.days { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; border:0; }
 .days legend { margin-bottom:8px; }
-.days button, .sections button {
+.days button {
   border:1px solid var(--wb-border-strong); color:var(--wb-ink-body); background:var(--wb-surface);
   min-height:32px; border-radius:10px; padding:0 8px; font-size:12px; cursor:pointer;
 }
-.sections button { flex:1; }
-.days button[aria-pressed=true], .sections button[aria-pressed=true] {
+.days button[aria-pressed=true] {
   background:var(--wb-gold-bg); color:var(--wb-gold-text); border-color:currentColor; font-weight:700;
 }
 .visit .warning { color:var(--wb-warning); display:flex; gap:6px; align-items:center; }
@@ -249,6 +248,35 @@
   grid-column: 1 / -1;
 }
 
+/* The dialog's section tabs: HubTabs (orders and reports), each tab half the bar as before. */
+.sections > button { flex: 1; }
+/* The hub's dark rules key on the staff shell, which a portalled dialog sits outside: the dialog
+   follows its own theme, with the shell's dark look (gold selected tab) in workbench tokens. */
+:global([data-theme="dark"]) .sections {
+  background: var(--wb-surface);
+  border-color: var(--wb-border-strong);
+}
+:global([data-theme="dark"]) .sections > button { color: var(--wb-ink); }
+:global([data-theme="dark"]) .sections > button[aria-selected="true"] {
+  background: var(--wb-gold);
+  border-color: var(--wb-gold);
+  color: var(--wb-on-gold);
+}
+
+.panel {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+/* The field hint's type (InputField .hint), for the one note under the English fields. */
+.englishHint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
 /* #368: the store section's fields take the #165 input size the location section uses, so the
    English fields keep their size beside the Arabic ones (owner: nothing shrinks). */
 .formGrid input:not([type="time"]) { height:40px; padding:0 12px; }
@@ -268,7 +296,7 @@
     grid-template-columns: 1fr;
   }
 
-  .formGrid {
+  .formGrid, .panel {
     grid-template-columns: 1fr;
   }
 }

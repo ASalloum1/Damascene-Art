@@ -33,6 +33,8 @@ import {
 } from '../../api/adminApi.js';
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
+// Owner 2026-12-21: the dialog's sections read as tabs, in the orders and reports hub style.
+import hub from './HubTabs.module.css';
 import BranchFields from './BranchFields.jsx';
 import { formatCoordinates, parsePoint, visitDefaults } from './branchVisit.js';
 
@@ -82,6 +84,12 @@ const FIELD_ORDER = [
 ];
 // Owner 2026-12-21: the English fields sit beside their Arabic ones in the store section.
 const sectionOf = key => key in visitDefaults && !key.endsWith('_en') ? 'visit' : 'store';
+
+// Owner 2026-12-21: one hint for every English field, under the last row of the store section.
+const ENGLISH_HINT_ID = 'store-english-hint';
+
+const SECTION_IDS = ['store', 'visit'];
+const sectionTitles = en => en ? { store: 'Store', visit: 'Location & hours' } : { store: 'بيانات المتجر', visit: 'الموقع والدوام' };
 
 const coordinateError = en => en ? 'Enter latitude, longitude' : 'أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح';
 
@@ -186,6 +194,20 @@ export default function StoresManagementPage() {
     [managers, en]
   );
   const selectedManager = managers.find(manager => String(manager.store_manager_id) === form.managerId);
+
+  // Arrow keys follow the reading direction; Home and End go to the first and last tab.
+  function handleSectionKeyDown(event) {
+    const index = SECTION_IDS.indexOf(section);
+    const steps = { [en ? 'ArrowRight' : 'ArrowLeft']: 1, [en ? 'ArrowLeft' : 'ArrowRight']: -1 };
+    let next;
+    if (event.key in steps) next = SECTION_IDS[(index + steps[event.key] + SECTION_IDS.length) % SECTION_IDS.length];
+    else if (event.key === 'Home') next = SECTION_IDS[0];
+    else if (event.key === 'End') next = SECTION_IDS[SECTION_IDS.length - 1];
+    else return;
+    event.preventDefault();
+    setSection(next);
+    document.getElementById(`store-tab-${next}`)?.focus();
+  }
 
   function updateField(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -307,8 +329,6 @@ export default function StoresManagementPage() {
   }
 
   const isNew = editingStore === null;
-  const englishHint = en ? 'Empty fields use the automatic translation when available, otherwise Arabic.'
-    : 'إذا تركت الحقل فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.';
   const targetActive = statusTarget?.status === 'active';
   const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
   const enableLabel = en ? 'Enable store' : 'تفعيل المتجر';
@@ -460,12 +480,16 @@ export default function StoresManagementPage() {
         }
       >
         <form id="store-form" className={styles.formGrid} onSubmit={handleSaveStore} noValidate>
-          <div className={styles.sections}>
-            {Object.entries(en ? { store: 'Store', visit: 'Location & hours' }
-              : { store: 'بيانات المتجر', visit: 'الموقع والدوام' }).map(([id, title]) =>
-              <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{title}</button>)}
+          <div className={`${hub.tabBar} ${styles.sections}`} role="tablist" aria-label={en ? 'Store form sections' : 'أقسام نموذج المتجر'}>
+            {Object.entries(sectionTitles(en)).map(([id, title]) => {
+              const selected = section === id;
+              return <button type="button" key={id} id={`store-tab-${id}`} role="tab" aria-selected={selected}
+                aria-controls={selected ? `store-panel-${id}` : undefined} tabIndex={selected ? 0 : -1}
+                className={`${hub.tabBtn} ${selected ? hub.tabActive : ''}`}
+                onClick={() => setSection(id)} onKeyDown={handleSectionKeyDown}>{title}</button>;
+            })}
           </div>
-          {section === 'store' && <>
+          {section === 'store' && <div role="tabpanel" id="store-panel-store" aria-labelledby="store-tab-store" className={styles.panel}>
           <InputField
             label={en ? 'Store name' : 'اسم المتجر'}
             placeholder={en ? 'Enter the full store name' : 'أدخل اسم المتجر الكامل'}
@@ -477,7 +501,7 @@ export default function StoresManagementPage() {
           />
           <InputField
             label={en ? 'English name' : 'اسم الفرع بالإنجليزية'}
-            hint={englishHint}
+            aria-describedby={ENGLISH_HINT_ID}
             name="name_en"
             value={form.name_en}
             onChange={(e) => updateField('name_en', e.target.value)}
@@ -494,6 +518,7 @@ export default function StoresManagementPage() {
           />
           <TextArea
             label={en ? 'English description' : 'الوصف بالإنجليزية'}
+            aria-describedby={ENGLISH_HINT_ID}
             name="description_en"
             value={form.description_en}
             onChange={(e) => updateField('description_en', e.target.value)}
@@ -550,13 +575,20 @@ export default function StoresManagementPage() {
           />
           <InputField
             label={en ? 'English address' : 'العنوان بالإنجليزية'}
+            aria-describedby={ENGLISH_HINT_ID}
             name="address_en"
             value={form.address_en}
             onChange={(e) => updateField('address_en', e.target.value)}
             error={formErrors.address_en}
           />
-          </>}
-          {formOpen && <BranchFields {...{ en, form, updateField, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>}
+          <p id={ENGLISH_HINT_ID} className={`${styles.formFull} ${styles.englishHint}`}>
+            {en ? 'Any English field left empty uses the automatic translation when available, otherwise Arabic.'
+              : 'إذا تركت أي حقل بالإنجليزية فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.'}
+          </p>
+          </div>}
+          {formOpen && section === 'visit' && <div role="tabpanel" id="store-panel-visit" aria-labelledby="store-tab-visit" className={styles.formFull}>
+            <BranchFields {...{ en, form, updateField, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>
+          </div>}
         </form>
       </Modal>
 
