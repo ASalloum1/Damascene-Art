@@ -104,7 +104,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
       reload();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
-      if (invalid.max_quantity_per_order) return invalid;
+      if (invalid.name_en || invalid.max_quantity_per_order) return invalid;
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision: payload.decision, status: error?.status, message: error?.message });
       setActionError(error?.status === 409
         ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')

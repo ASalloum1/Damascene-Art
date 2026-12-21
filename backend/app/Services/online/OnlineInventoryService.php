@@ -44,6 +44,7 @@ class OnlineInventoryService
             return [
                 'id' => $product->id,
                 'name' => $product->name,
+                'name_en' => $product->name_en,
                 'english_name' => $product->english_name,
                 'max_quantity_per_order' => $product->max_quantity_per_order,
                 'details' => $product->details,

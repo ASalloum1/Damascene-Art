@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { DescriptionField, OrderLimitField } from './ProductIntakeDialog.jsx';
+import { DescriptionField, OrderLimitField, ProductNames } from './ProductIntakeDialog.jsx';
 import productForm from './ProductForm.module.css';
 import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
@@ -163,7 +163,7 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
   const selectRef = useRef(null);
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      panelRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
       selectRef.current?.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -178,17 +178,17 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
         </div>
       </div>
       <div className={styles.rejectionForm}>
-        <label className={styles.field}>
+        <label className={productForm.field}>
           <span>{english ? 'Rejection Reason' : 'سبب الرفض'}</span>
-          <select ref={selectRef} aria-label={english ? 'Rejection Reason' : 'سبب الرفض'} value={reason} onChange={(event) => onReason(event.target.value)}>
+          <select name="rejection_reason" ref={selectRef} aria-label={english ? 'Rejection Reason' : 'سبب الرفض'} value={reason} onChange={(event) => onReason(event.target.value)}>
             <option value="">{english ? 'Select a reason' : 'اختر السبب'}</option>
             {REASONS.map(([ar, en]) => <option key={ar} value={ar}>{english ? en : ar}</option>)}
           </select>
         </label>
-        {reason === OTHER_REASON ? <label className={styles.field}>
-          <span>{english ? 'Explain the reason' : 'وضّح السبب'}</span>
-          <textarea dir="auto" aria-label={english ? 'Rejection reason details' : 'توضيح سبب الرفض'} rows="2" maxLength={2000} value={note} onChange={(event) => onNote(event.target.value)} />
-        </label> : null}
+        {reason === OTHER_REASON && (
+          <DescriptionField name="rejection_details" label={english ? 'Rejection reason details' : 'توضيح سبب الرفض'}
+            maxLength={2000} value={note} onChange={onNote} />
+        )}
         <div className={styles.actionButtons}>
           <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={busy || !reason || (reason === OTHER_REASON && !note.trim())}>{english ? 'Confirm Rejection' : 'تأكيد الرفض'}</button>
           <button type="button" className={styles.secondaryButton} onClick={onBack} disabled={busy}>{english ? 'Cancel' : 'رجوع'}</button>
@@ -224,6 +224,7 @@ export default function ProductRequestReviewDialog({
   const [candidateId, setCandidateId] = useState(item.product?.id ?? null);
   const [query, setQuery] = useState('');
   const [photoExpanded, setPhotoExpanded] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -236,8 +237,14 @@ export default function ProductRequestReviewDialog({
   const [categoryId, setCategoryId] = useState(() => requestCategoryStart(item));
   const limitInput = useRef(null);
   const [orderLimit, setOrderLimit] = useState('');
-  const [limitError, setLimitError] = useState('');
+  const englishInput = useRef(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  function changeField(field, value) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  }
   const [draft, setDraft] = useState(() => ({
+    name_en: '',
     name: item.proposal?.name || item.product?.name || '',
     details: item.proposal?.details || item.product?.details || '',
     price: String(item.proposal?.price ?? item.product?.price ?? ''),
@@ -308,13 +315,16 @@ export default function ProductRequestReviewDialog({
       payload.name = draft.name.trim();
       payload.details = draft.details.trim();
       payload.price = Number(draft.price);
-      if (addition) payload.max_quantity_per_order = orderLimit.trim() || null;
+      if (addition && !item.product) {
+        payload.name_en = draft.name_en.trim() || null;
+        payload.max_quantity_per_order = orderLimit.trim() || null;
+      }
       Object.assign(payload, requestCategoryPayload(item, categoryId));
     }
     const invalid = await onDecide(payload);
-    if (invalid?.max_quantity_per_order) {
-      setLimitError(invalid.max_quantity_per_order);
-      limitInput.current?.focus();
+    if (invalid?.name_en || invalid?.max_quantity_per_order) {
+      setFieldErrors(invalid);
+      (invalid.name_en ? englishInput : limitInput).current?.focus();
     }
   }
 
@@ -382,17 +392,19 @@ export default function ProductRequestReviewDialog({
       <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>
-          <button type="button" className={styles.photoPreview} aria-expanded={photoExpanded} onClick={() => setPhotoExpanded((value) => !value)} aria-label={photoExpanded ? (english ? 'Shrink photo' : 'تصغير صورة المنتج') : (english ? 'Expand photo' : 'تكبير صورة المنتج')}>
-            <Photo src={image} alt={title} />
-            <span><Maximize2 size={13} aria-hidden="true" />{photoExpanded ? (english ? 'Shrink Photo' : 'تصغير الصورة') : (english ? 'Zoom Photo' : 'تكبير الصورة')}</span>
-          </button>
+          {image && !photoFailed ? (
+            <button type="button" className={styles.photoPreview} aria-expanded={photoExpanded} onClick={() => setPhotoExpanded((value) => !value)} aria-label={photoExpanded ? (english ? 'Shrink photo' : 'تصغير صورة المنتج') : (english ? 'Expand photo' : 'تكبير صورة المنتج')}>
+              <img src={image} alt={title} onError={() => { setPhotoFailed(true); setPhotoExpanded(false); }} />
+              <span><Maximize2 size={13} aria-hidden="true" />{photoExpanded ? (english ? 'Shrink Photo' : 'تصغير الصورة') : (english ? 'Zoom Photo' : 'تكبير الصورة')}</span>
+            </button>
+          ) : <Photo alt="" />}
           <div>
             <p>{requestStatusLabel(item, english)}</p>
             <h3><bdi>{title}</bdi></h3>
             <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{item.store?.name}</bdi></strong></p>
             {addition ? <p>{english ? 'Quantity to add' : 'الكمية المطلوب إضافتها'}: {qtyText(item.quantity, english)}</p> : null}
             {reviewing ? null : <RequestCategoryLine item={item} english={english} />}
-            {details ? <p dir="auto">{details}</p> : null}
+            {details ? <p><bdi>{details}</bdi></p> : null}
           </div>
         </div>
 
@@ -474,7 +486,7 @@ export default function ProductRequestReviewDialog({
             <h3>{english ? 'Search and select matching product' : 'ابحث واختر المنتج الذي يمثّل نفس الصنف'}</h3>
             <label>
               {english ? 'Search catalog' : 'البحث في الكتالوج'}
-              <input dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details' : 'اسم المنتج أو رقمه أو مواصفاته'} />
+              <input name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
             </label>
             <div className={styles.results}>
               {matches.map((product) => (
@@ -482,8 +494,8 @@ export default function ProductRequestReviewDialog({
                   <Photo src={imageFor(product.image)} alt="" />
                   <span>
                     <strong><bdi>{product.name}</bdi></strong>
-                    <small>{productCode(product.id)} · {moneyText(product.price, english)}</small>
-                    {product.details ? <small dir="auto">{product.details}</small> : null}
+                    <small><bdi dir="ltr">{productCode(product.id)}</bdi> · <bdi dir="ltr">{moneyText(product.price, english)}</bdi></small>
+                    {product.details ? <small><bdi>{product.details}</bdi></small> : null}
                   </span>
                   {candidate?.id === product.id ? <Check className={styles.selectedCheck} size={20} aria-hidden="true" /> : null}
                 </button>
@@ -516,22 +528,26 @@ export default function ProductRequestReviewDialog({
               </div>
             </div>
             <div className={styles.fieldsGrid}>
-              <label className={productForm.field}>
-                <span>{english ? 'Product Name' : 'اسم البطاقة'}</span>
-                <input dir="auto" aria-label={english ? 'Product Name' : 'اسم البطاقة'} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
-              </label>
-              <label className={productForm.field}>
+              <div className={addition && !rejecting ? styles.namePair : undefined}>
+                <ProductNames nameLabel={english ? 'Product Name' : 'اسم البطاقة'} draft={draft} english={english}
+                  withEnglishName={addition && !rejecting} englishInput={englishInput} busy={busy}
+                  errors={fieldErrors} change={changeField} />
+              </div>
+              {addition && !rejecting && (
+                <>
+                  <div>{categoryField}</div>
+                  <OrderLimitField english={english} inputRef={limitInput} busy={busy} value={orderLimit} error={fieldErrors.max_quantity_per_order}
+                    onChange={(value) => { setOrderLimit(value); setFieldErrors((current) => ({ ...current, max_quantity_per_order: undefined })); }} />
+                </>
+              )}
+              <label className={addition && !rejecting ? `${productForm.field} ${styles.fieldWide}` : productForm.field}>
                 <span>{english ? 'Price' : 'السعر'}</span>
-                <span className={styles.priceInput}>
-                  <input aria-label={english ? 'Price' : 'السعر'} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} />
+                <span className={styles.priceInput} dir="ltr">
                   <span>$</span>
+                  <input name="price" autoComplete="off" aria-label={english ? 'Price' : 'السعر'} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} />
                 </span>
               </label>
-              {addition && <div>{categoryField}</div>}
-              {addition && !rejecting && (
-                <OrderLimitField english={english} inputRef={limitInput} busy={busy} value={orderLimit} error={limitError}
-                  onChange={(value) => { setOrderLimit(value); setLimitError(''); }} />
-              )}
+              {addition && rejecting && <div>{categoryField}</div>}
               <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${productForm.field} ${styles.fieldWide}`}
                 value={draft.details} onChange={(details) => setDraft((current) => ({ ...current, details }))} />
               {!addition && categoryField}

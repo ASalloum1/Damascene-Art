@@ -114,6 +114,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   const modificationRequest = () => screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(modificationRequest()).toBeVisible();
   await expect(modificationRequest().getByLabel('اسم البطاقة', { exact: true })).toBeVisible();
+  await expect(modificationRequest().getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveCount(0);
   await expect(modificationRequest().getByLabel('السعر', { exact: true })).toBeVisible();
   await expect(modificationRequest().getByLabel('المواصفات', { exact: true })).toBeVisible();
   await expect(modificationRequest().getByRole('region', 'أثر القرار على كل رصيد')).toContainText('المستودع المركزي');
@@ -121,6 +122,17 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(modificationRequest().getByRole('button', 'رفض مع السبب')).toBeVisible();
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('review-request-modification-ar-light-desktop');
+  await modificationRequest().getByRole('button', 'رفض مع السبب').tap();
+  await modificationRequest().getByLabel('سبب الرفض', { exact: true }).selectOption({ label: 'سبب آخر' });
+  const details = modificationRequest().getByLabel('توضيح سبب الرفض');
+  await expect(details).toHaveAttribute('rows', '1');
+  await details.fill('السعر غير واضح\nيرجى التحقق منه\nثم إعادة الطلب');
+  expect(await browser.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    const note = dialog.querySelector('textarea[name="rejection_details"]');
+    const reason = dialog.querySelector('select[name="rejection_reason"]');
+    return getComputedStyle(note).resize === 'none' && note.clientHeight > reason.clientHeight && reason.offsetHeight >= 48;
+  })).toBe(true);
   await screen.getByRole('dialog').getByRole('button', 'إغلاق').tap();
   await main.getByRole('tab', /^طلبات تعديل/).tap();
   await expect(modificationCard()).toBeVisible();

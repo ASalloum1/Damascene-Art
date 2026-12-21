@@ -48,7 +48,6 @@ function Photo({ src, alt }) {
 export default function ProductDetailsDialog(props) {
   const { Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose } = props;
   const category = product.category?.name ?? product.category;
-  const { showCodeInDetails } = props;
   const code = <span className={styles.productCode}><bdi dir="ltr">{productCode(product.id)}</bdi></span>;
   const name = <bdi>{product.name}</bdi>;
   const switches = visibility?.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} label={<bdi>{item.label}</bdi>} />);
@@ -56,7 +55,7 @@ export default function ProductDetailsDialog(props) {
   return (
     <Modal isOpen onClose={onClose} title={name} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
       <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-        <div className={styles.detailPhoto} data-expanded={showCodeInDetails ? '' : undefined}>
+        <div className={styles.detailPhoto}>
           <ProductGalleryViewer
             key={product.id}
             images={images}
@@ -66,20 +65,19 @@ export default function ProductDetailsDialog(props) {
             english={english}
             placeholder={<Photo src="" alt={product.name} />}
           />
-          {!showCodeInDetails && code}
         </div>
         <div className={styles.detailInfo}>
           <Badge text={category ? <bdi>{category}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
-          {showCodeInDetails && code}
+          {code}
           <p dir={product.details ? 'auto' : undefined} className={styles.detailDescription}>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
           <div className={styles.detailPrice}>
             <span>{english ? 'Base Price' : 'السعر الأساسي'}</span>
-            <strong>{moneyText(product.price, english)}</strong>
+            <strong><bdi dir="ltr">{moneyText(product.price, english)}</bdi></strong>
           </div>
           <section className={styles.detailStock}>
             <h3>{stockTitle}</h3>
             {rowsError ? <p role="alert">{rowsError}</p> : null}
-            {!rows && !rowsError ? <p role="status">{english ? 'Loading stock...' : 'جارٍ تحميل الأرصدة...'}</p> : null}
+            {!rows && !rowsError ? <p role="status">{english ? 'Loading stock…' : 'جارٍ تحميل الأرصدة…'}</p> : null}
             {rows ? (
               <dl>
                 {rows.map((row) => (
@@ -94,7 +92,7 @@ export default function ProductDetailsDialog(props) {
           {visibility && (
             <section className={styles.detailPublication}>
               <h3>{english ? 'Online Visibility by Store' : 'ظهور المنتج أونلاين حسب المتجر'}</h3>
-              {showCodeInDetails ? <StoreGrid>{switches}</StoreGrid> : <div className={catalog.visibilityList}>{switches}</div>}
+              <StoreGrid>{switches}</StoreGrid>
             </section>
           )}
         </div>

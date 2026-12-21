@@ -52,7 +52,7 @@ export default function ProductRequestsPage() {
       productsResource.refresh();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
-      if (invalid.max_quantity_per_order) return invalid;
+      if (invalid.name_en || invalid.max_quantity_per_order) return invalid;
       console.error('ProductRequestsPage.decide: review action failed', {
         requestId: item.id,
         decision: payload.decision,

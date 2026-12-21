@@ -548,13 +548,9 @@ class BackofficeService
     }
 
     /**
-     * @param  array<string, mixed>  $data
-     * @return array<string, mixed>
-     */
-    /**
-     * Name, specifications and price of a shared catalog card; stock, category and status are untouched.
+     * Edit the shared catalog card without changing stock or status.
      *
-     * @param  array{name?:string,details?:string|null,price?:float|int|string}  $data
+     * @param  array{name?:string,name_en?:string|null,details?:string|null,price?:float|int|string,category_id?:int|null,max_quantity_per_order?:int|null}  $data
      * @return array<string, mixed>
      */
     public function updateCard(int $productId, array $data): array
@@ -563,7 +559,7 @@ class BackofficeService
         $product->forceFill(array_filter([
             'name' => $data['name'] ?? null,
             'new_price' => isset($data['price']) ? (float) $data['price'] : null,
-        ], fn ($value): bool => $value !== null) + array_intersect_key($data, array_flip(['details', 'max_quantity_per_order']))
+        ], fn ($value): bool => $value !== null) + array_intersect_key($data, array_flip(['name_en', 'details', 'max_quantity_per_order']))
             + (array_key_exists('category_id', $data) ? ['category_id' => $this->resolveCategoryId($data)] : []))->save();
 
         return $this->mapProduct($product->fresh('category'));

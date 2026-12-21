@@ -41,7 +41,7 @@ import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
-const INITIAL_FORM = { name: '', category_id: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
+const INITIAL_FORM = { name: '', name_en: '', category_id: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 function displayNumber(value) {
   return toLatinNum(value);
@@ -222,6 +222,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setSelectedProduct(product);
     setForm({
       name: product.name ?? '',
+      name_en: product.name_en ?? '',
       // Branch rows carry the category object; the online list names it and carries category_id.
       category_id: String(product.category?.id ?? product.category_id ?? ''),
       details: product.details ?? '',
@@ -332,6 +333,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         if (kind === 'new') {
           // The picker's empty value is «غير مصنف» (#325).
           if (form.category_id) body.append('category_id', form.category_id);
+          body.append('name_en', form.name_en.trim());
           body.append('max_quantity_per_order', form.max_quantity_per_order);
           directAddGalleryFields(draftGallerySubmission(draftImages)).forEach(([key, value]) => body.append(key, value));
         }
@@ -357,6 +359,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       if (onlineManager && requestType === 'modification') {
         await request('updateCatalogCard', selectedProduct.id, {
           name: form.name.trim(),
+          name_en: form.name_en.trim(),
           details: form.details.trim(),
           price: Number(form.price),
           max_quantity_per_order: form.max_quantity_per_order || null,
@@ -386,7 +389,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         status: error?.status,
       });
       const invalid = productFieldErrors(error, english);
-      if (['category_id', 'name', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
+      if (['category_id', 'name', 'name_en', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
         setErrors(invalid);
         return invalid;
       }
@@ -542,7 +545,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
       {modalOpen && requestType === 'addition' && (
         <ProductIntakeDialog
-          Tabs={Tabs}
+          Tabs={Tabs} withEnglishName={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme}
           selected={selectedProduct} imageSrc={selectedProduct && resolveImageUrl(selectedProduct.image)}
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
@@ -564,7 +567,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       )}
       {modalOpen && requestType === 'modification' && selectedProduct && (
         <ProductEditDialog
-          Tabs={Tabs}
+          Tabs={Tabs} withEnglishName={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
           selected={selectedProduct} imageSrc={resolveImageUrl(selectedProduct.image) || ''}
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}

@@ -1,9 +1,8 @@
 // Product gallery manager, ported from the approved #98 prototype design A
 // (`prototype/product-multi-images` @ e13c4f18, ProductMultiImagesPrototype.jsx) without the
 // sandbox tools. One card grid for add, edit and review: upload card last, lightbox, desktop
-// drag (pointer + keyboard), earlier/later buttons, primary badge/pill, «تعيين كرئيسية» in
+// drag (pointer + keyboard), position menu, primary badge/pill, «تعيين كرئيسية» in
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
-import TruncatedValue from './TruncatedValue.jsx';
 import { inlineValue } from './inlineValue.jsx';
 import { GalleryModeContext } from './galleryDeleteContext.js';
 import { memo, useContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -26,8 +25,6 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   AlertCircle,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Crown,
   GripVertical,
   Info,
@@ -144,7 +141,7 @@ const VariantACard = memo(function VariantACard({
   onDelete,
   onZoom,
 }) {
-  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
     id: image.id,
     disabled: readOnly || busy,
   });
@@ -154,8 +151,6 @@ const VariantACard = memo(function VariantACard({
   const isAdded = image.reviewChange === 'added';
   const isRemoved = image.reviewChange === 'removed';
   const canDelete = isRemoved ? !image.keepOnRemove : activeTotal > 1;
-  const EarlierIcon = english ? ChevronLeft : ChevronRight;
-  const LaterIcon = english ? ChevronRight : ChevronLeft;
   const mode = useContext(GalleryModeContext);
   const savedPhoto = image.productImageId != null && !image.keepOnRemove && !isRemoved;
   const asksBeforeDelete = mode === 'request' || savedPhoto;
@@ -206,7 +201,6 @@ const VariantACard = memo(function VariantACard({
       style={style}
       className={[
         styles.aCard,
-        mode ? styles.expandedCard : '',
         image.isPrimary ? styles.aCardPrimary : '',
         isRemoved ? styles.aCardRemoved : '',
         isDragging ? styles.draggingCard : '',
@@ -223,21 +217,9 @@ const VariantACard = memo(function VariantACard({
           {image.url ? <img src={image.url} alt={label} className={styles.aThumb} draggable={false} /> : null}
         </button>
 
-        {!readOnly && mode ? (
+        {!readOnly ? (
           <MoveHandle index={index} total={total} english={english} busy={busy} onMove={onMove}
             setActivatorNodeRef={setActivatorNodeRef} listeners={listeners} />
-        ) : !readOnly ? (
-          <button
-            type="button"
-            ref={setActivatorNodeRef}
-            className={styles.dragChip}
-            aria-label={english ? `Drag to reorder photo ${index + 1}` : `اسحب لإعادة ترتيب الصورة ${index + 1}`}
-            disabled={busy}
-            {...attributes}
-            {...listeners}
-          >
-            <GripVertical size={15} aria-hidden="true" />
-          </button>
         ) : null}
 
         <button
@@ -279,35 +261,6 @@ const VariantACard = memo(function VariantACard({
       </div>
 
       <div className={styles.aCardBody}>
-        {!mode && <div className={styles.aMetaRow}>
-          <span className={styles.orderBadge}><bdi dir="ltr">#{index + 1}</bdi></span>
-          <span className={styles.fileName} title={label}>{image.name ? <TruncatedValue>{label}</TruncatedValue> : label}</span>
-          {!readOnly && !isRemoved && total > 1 ? (
-            <div className={styles.miniMoveGroup}>
-              <button
-                type="button"
-                className={styles.miniIconBtn}
-                disabled={busy || index === 0}
-                onClick={() => onMove(index, index - 1)}
-                aria-label={english ? `Move photo ${index + 1} earlier` : `تقديم الصورة ${index + 1}`}
-                title={english ? 'Move earlier' : 'تقديم'}
-              >
-                <EarlierIcon size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={styles.miniIconBtn}
-                disabled={busy || index === total - 1}
-                onClick={() => onMove(index, index + 1)}
-                aria-label={english ? `Move photo ${index + 1} later` : `تأخير الصورة ${index + 1}`}
-                title={english ? 'Move later' : 'تأخير'}
-              >
-                <LaterIcon size={14} aria-hidden="true" />
-              </button>
-            </div>
-          ) : null}
-        </div>}
-
         {!readOnly && confirming && (
           <div
             className={styles.confirmOverlay}
@@ -374,7 +327,7 @@ const VariantACard = memo(function VariantACard({
               ref={deleteButtonRef}
               type="button"
               className={styles.deleteIconBtn}
-              disabled={busy || !canDelete || (savedPhoto && !mode)}
+              disabled={busy || !canDelete}
               onClick={() => asksBeforeDelete ? setConfirming(true) : onDelete(image.id)}
               aria-label={deleteLabel}
               title={deleteTitle}

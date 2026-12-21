@@ -25,9 +25,9 @@ export function ProductSummary(props) {
         <h3><bdi>{selected.name}</bdi></h3>
         <p>
           {!selected.qr_code && <><bdi dir="ltr">{productCode(selected.id)}</bdi> · </>}
-          {moneyText(selected.price, english)}
+          <bdi dir="ltr">{moneyText(selected.price, english)}</bdi>
         </p>
-        <p dir={selected.details ? 'auto' : undefined}>{selected.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
+        <p>{selected.details ? <bdi>{selected.details}</bdi> : (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
       </div>
       {selected.qr_code && (
         <div className={styles.summaryQr}>
@@ -109,11 +109,11 @@ export function OrderLimitField({ english, value, onChange, error, inputRef, bus
   );
 }
 
-export function DescriptionField({ label, value, onChange, error, required, maxLength, className = styles.field }) {
+export function DescriptionField({ label, name = 'details', value, onChange, error, required, maxLength, className = styles.field }) {
   return (
     <label className={className}>
       <span>{label}</span>
-      <textarea dir="auto" aria-label={label} required={required} maxLength={maxLength} rows={1}
+      <textarea name={name} autoComplete="off" dir="auto" aria-label={label} required={required} maxLength={maxLength} rows={1}
         className={styles.growingDetails} value={value} onChange={(event) => onChange(event.target.value)} />
       <FieldError message={error} />
     </label>
@@ -123,17 +123,14 @@ export function DescriptionField({ label, value, onChange, error, required, maxL
 /** The English name's limit, as the server's ProductNameTranslator::MAX_LENGTH (ADR 0038). */
 const ENGLISH_NAME_MAX = 70;
 
-/**
- * #264 (ADR 0038): the Admin's optional English name, with the owner's naming rule of
- * 13 Dec 2026 as hints. Without one the site translates the Arabic name on the queue.
- */
-function ProductNames({ draft, english, change, errors, withEnglishName }) {
+// Staff enter a manual name here. The queued translation is display-only (ADR 0038).
+export function ProductNames({ draft, english, change, errors, withEnglishName, nameLabel, englishInput, busy }) {
   const nameHintId = useId();
   const id = useId();
   const name = (
     <label className={styles.field}>
-      {english ? 'Product Name' : 'اسم الصنف'}
-      <input dir="auto" required maxLength={255} value={draft.name} onChange={(event) => change('name', event.target.value)}
+      {nameLabel ?? (english ? 'Product Name' : 'اسم الصنف')}
+      <input name="name" autoComplete="off" dir="auto" required readOnly={busy} maxLength={255} value={draft.name} onChange={(event) => change('name', event.target.value)}
         aria-describedby={withEnglishName ? nameHintId : undefined} />
       <FieldError message={errors.name} />
     </label>
@@ -153,7 +150,8 @@ function ProductNames({ draft, english, change, errors, withEnglishName }) {
       <div className={styles.name}>
         <label className={styles.field}>
           {english ? 'English name (optional)' : 'الاسم بالإنجليزية (اختياري)'}
-          <input dir="ltr" lang="en" maxLength={ENGLISH_NAME_MAX} value={draft.name_en} aria-describedby={`${id}-hint`}
+          <input name="name_en" ref={englishInput} autoComplete="off" readOnly={busy} aria-invalid={Boolean(errors.name_en)}
+            dir="ltr" lang="en" maxLength={ENGLISH_NAME_MAX} value={draft.name_en} aria-describedby={`${id}-hint`}
             onChange={(event) => change('name_en', event.target.value)} />
           <FieldError message={errors.name_en} />
         </label>
@@ -173,14 +171,14 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
   const price = (
     <label className={styles.field}>
       {priceLabel}
-      <input required type="number" min="0" step="0.01" value={draft.price} onChange={(event) => change('price', event.target.value)} />
+      <input name="price" autoComplete="off" dir="ltr" required type="number" min="0" step="0.01" value={draft.price} onChange={(event) => change('price', event.target.value)} />
       <FieldError message={errors.price} />
     </label>
   );
   const detailsLabel = english ? 'Material & Specifications' : 'المادة والمواصفات';
   return (
     <>
-      <ProductNames draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName} />
+      <ProductNames draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName} busy={busy} />
       {categories && (
         <CategoryPickerField
           categories={categories}
@@ -222,7 +220,7 @@ export default function ProductIntakeDialog({
       {!selected ? (english ? 'Available quantity' : 'الكمية المتاحة')
         : admin ? (english ? 'Quantity' : 'الكمية') : (english ? 'Incoming quantity' : 'الكمية الواردة')}
       <input
-        type="number"
+        type="number" name="quantity" autoComplete="off" dir="ltr"
         min="1"
         step="1"
         inputMode="numeric"
@@ -237,14 +235,14 @@ export default function ProductIntakeDialog({
     <label className={styles.field}>
       {admin ? (english ? 'Location' : 'الموقع') : (english ? 'Stock Location' : 'موقع الكمية')}
       {admin ? (
-        <select required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
+        <select name="store_id" required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
           <option value="">{english ? 'Choose a store or the warehouse' : 'اختر متجرًا أو مستودعًا'}</option>
           {locations.map((site) => (
             <option key={site.id} value={site.id}>{site.name}{site.kind === 'warehouse' ? (english ? ' · Warehouse' : ' · مستودع') : ''}</option>
           ))}
         </select>
       ) : (
-        <input dir="auto" readOnly value={location} />
+        <input name="location" readOnly value={location} />
       )}
       <FieldError message={errors.store_id} />
     </label>

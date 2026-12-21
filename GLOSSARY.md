@@ -23,7 +23,7 @@ One sellable design with its own name and specifications, such as a 28 cm round 
 
 **English name**
 
-The name a **Product** shows in the English interface: the one staff wrote, or else a translation of its Arabic name. Without either, the English interface shows the Arabic name. The Arabic interface calls it الاسم بالإنجليزية.
+The name a **Product** shows in the English interface: the one staff wrote, or else a translation of its Arabic name. Without either, the English interface shows the Arabic name. Admin or the online manager can enter it when creating or editing a card, including when approving a new branch product. The Arabic interface calls it الاسم بالإنجليزية.
 _Avoid_: Translated name
 
 **Similar products**
