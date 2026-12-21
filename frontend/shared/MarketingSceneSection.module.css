@@ -108,7 +108,7 @@
   color: var(--color-gold-light);
 }
 
-.generate:hover:not(:disabled) {
+.generate:where(:hover):not(:disabled) {
   border-color: var(--color-navy-light);
   background: var(--color-navy-light);
 }
@@ -121,7 +121,7 @@
 }
 
 .generate:disabled svg {
-  opacity: 0.55;
+  color: currentColor;
 }
 
 .comparison {
@@ -392,7 +392,7 @@
 }
 
 .fullAlert svg {
-  color: var(--color-orange);
+  color: var(--color-focus-ring);
   flex-shrink: 0;
   margin-block-start: 2px;
 }
