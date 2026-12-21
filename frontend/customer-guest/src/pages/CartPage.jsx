@@ -1,4 +1,4 @@
-import { formatCurrency, formatPrice } from '../utils/currency.js';
+import { formatPrice } from '../utils/currency.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
@@ -355,7 +355,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             </div>
           )}
 
-          <div>
+          <div className={styles.items}>
             {cartData?.product_carts?.map((item) => {
               const quantity = item.count;
               const { firstId, count } = productCounts.get(item.product_id);
@@ -385,7 +385,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName}><bdi>{name}</bdi></p>
                     <p className={styles.itemCat}>
-                      {english ? 'Price' : 'السعر'}: <bdi dir="ltr">{formatCurrency(currentUnitPrice(item))}</bdi>
+                      {english ? 'Price' : 'السعر'}: <bdi dir="ltr">{formatPrice(currentUnitPrice(item))}</bdi>
                     </p>
                     {count > item.max_quantity && (
                       <div className={styles.stockNotice} role="alert">
@@ -401,6 +401,8 @@ export function CartPage({ onNavigate, onCartChange }) {
                         </StockRefusal>
                       </div>
                     )}
+                  </div>
+                  <div className={styles.purchaseRow}>
                     {item.max_quantity === 1 ? (
                       <>
                         <span>{english ? 'Quantity' : 'الكمية'} <bdi dir="ltr">{formatNumber(quantity, lang)}</bdi></span>
@@ -416,19 +418,19 @@ export function CartPage({ onNavigate, onCartChange }) {
                         onChange={(next) => handleQuantityChange(item, next(quantity))}
                       />
                     )}
-                    {showHint && <OrderLimitHint english={english} productId={item.product_id} limit={maximum} onNavigate={onNavigate} />}
+                    <span className={styles.itemPrice}>
+                      <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.deleteBtn}
+                      aria-label={english ? 'Remove product' : 'حذف المنتج'}
+                      onClick={() => requestDeleteItem(item.id)}
+                    >
+                      <Trash2 size={18} />
+                    </button>
                   </div>
-                  <span className={styles.itemPrice}>
-                    <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.deleteBtn}
-                    aria-label={english ? 'Remove product' : 'حذف المنتج'}
-                    onClick={() => requestDeleteItem(item.id)}
-                  >
-                    <Trash2 size={18} />
-                  </button>
+                  {showHint && <OrderLimitHint english={english} productId={item.product_id} limit={maximum} onNavigate={onNavigate} />}
                 </div>
               );
             })}

@@ -36,7 +36,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // The current cart quote must show the product's live price.
   await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('السعر: $55')).toBeVisible();
+  await expect(main.getByText('السعر: $55.00')).toBeVisible();
   const desktopCartLayout = await browser.evaluate(() => ({
     direction: getComputedStyle(document.documentElement).direction,
     viewportWidth: window.innerWidth,
