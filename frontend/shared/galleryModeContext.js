@@ -1,4 +1,4 @@
 import { createContext } from 'react';
 
-// Review galleries are proposals. Direct product forms opt into live deletion copy.
+// Only saved photos in branch proposals request removal on approval.
 export const GalleryModeContext = createContext('request');

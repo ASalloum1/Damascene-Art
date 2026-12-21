@@ -4,7 +4,7 @@
 // drag (pointer + keyboard), position menu, primary badge/pill, «تعيين كرئيسية» in
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
 import { inlineValue } from './inlineValue.jsx';
-import { GalleryModeContext } from './galleryDeleteContext.js';
+import { GalleryModeContext } from './galleryModeContext.js';
 import { memo, useContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
@@ -82,9 +82,10 @@ function MoveHandle({ index, total, english, busy, onMove, setActivatorNodeRef, 
     const items = event.currentTarget.querySelectorAll('[role="menuitemradio"]');
     const current = Array.from(items).indexOf(event.target);
     const step = { ArrowDown: 1, ArrowUp: -1, ArrowLeft: english ? -1 : 1, ArrowRight: english ? 1 : -1 }[event.key];
-    if (!step) return;
+    const target = { Home: 0, End: total - 1 }[event.key] ?? (step ? (current + step + total) % total : undefined);
+    if (target === undefined) return;
     event.preventDefault();
-    items[(current + step + total) % total].focus();
+    items[target].focus();
   }
 
   return (
@@ -108,7 +109,6 @@ function MoveHandle({ index, total, english, busy, onMove, setActivatorNodeRef, 
       </button>
       {open && (
         <div className={styles.positionMenu} id={menuId} role="menu" aria-label={label} aria-orientation="horizontal" onKeyDown={navigate}>
-          <span>{label}</span>
           {Array.from({ length: total }, (_, position) => (
             <button type="button" key={position} role="menuitemradio" aria-checked={position === index}
               tabIndex={-1} autoFocus={position === index} disabled={busy}
@@ -153,7 +153,7 @@ const VariantACard = memo(function VariantACard({
   const canDelete = isRemoved ? !image.keepOnRemove : activeTotal > 1;
   const mode = useContext(GalleryModeContext);
   const savedPhoto = image.productImageId != null && !image.keepOnRemove && !isRemoved;
-  const asksBeforeDelete = mode === 'request' || savedPhoto;
+  const asksBeforeDelete = mode !== 'direct' || savedPhoto;
   const [confirming, setConfirming] = useState(false);
   const deleting = useRef(false);
   const deleteButtonRef = useRef(null);
@@ -282,7 +282,7 @@ const VariantACard = memo(function VariantACard({
             }}
           >
             <p className={styles.deleteConfirmText}>
-              {mode !== 'request'
+              {mode === 'direct'
                 ? (english ? `Permanently delete photo ${index + 1} from the gallery?` : `حذف الصورة ${index + 1} من المعرض نهائياً؟`)
                 : image.keepOnRemove
                   ? (english ? `Request removal of photo ${index + 1} on approval?` : `طلب حذف الصورة ${index + 1} عند اعتماد التعديل؟`)
@@ -297,7 +297,9 @@ const VariantACard = memo(function VariantACard({
                 onClick={confirmDelete}
               >
                 <Trash2 size={14} aria-hidden="true" />
-                <span>{english ? 'Delete' : 'حذف'}</span>
+                <span>{mode === 'branch' && image.keepOnRemove
+                  ? (english ? 'Request removal' : 'طلب الحذف')
+                  : (english ? 'Delete' : 'حذف')}</span>
               </button>
               <button type="button" ref={focusOnMount} disabled={busy} className={styles.deleteCancelBtn} onClick={cancelDelete}>
                 {english ? 'Cancel' : 'إلغاء'}
@@ -364,6 +366,7 @@ function VariantAEditorialGrid({
   const isEn = lang === 'en';
   const remaining = Math.max(0, maxImages - activeCount);
   const galleryFull = activeCount >= maxImages;
+  const fullLabel = isEn ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`;
 
   return (
     <div className={styles.variantRoot}>
@@ -401,7 +404,7 @@ function VariantAEditorialGrid({
                 tabIndex={dropDisabled ? -1 : 0}
                 aria-disabled={dropDisabled}
                 aria-busy={busy || undefined}
-                aria-label={isEn ? 'Upload product photos by dragging or clicking' : 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار'}
+                aria-label={galleryFull ? fullLabel : isEn ? 'Upload product photos by dragging or clicking' : 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار'}
                 onClick={() => !dropDisabled && onOpenPicker()}
                 onKeyDown={(e) => {
                   if (dropDisabled) return;
@@ -417,7 +420,7 @@ function VariantAEditorialGrid({
                 </span>
                 <strong className={styles.aDropTitle}>
                   {galleryFull
-                    ? (isEn ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`)
+                    ? fullLabel
                     : busy
                       ? (isEn ? 'Saving photos…' : 'جارٍ حفظ الصور…')
                       : (isEn ? 'Drag photos here or click to upload' : 'اسحب الصور هنا أو انقر للاختيار')}

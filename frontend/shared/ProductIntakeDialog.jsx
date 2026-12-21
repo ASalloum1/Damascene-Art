@@ -1,7 +1,7 @@
 // ProductIntakeDialogPrototype (R-IMG e13c4f18) and the R-QR fc183b12 inline toggle.
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { GalleryModeContext } from './galleryDeleteContext.js';
+import { GalleryModeContext } from './galleryModeContext.js';
 import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
 import CategoryPickerField from './CategoryPickerField.jsx';
 import { productCode } from './productCode.mjs';
@@ -27,7 +27,7 @@ export function ProductSummary(props) {
           {!selected.qr_code && <><bdi dir="ltr">{productCode(selected.id)}</bdi> · </>}
           <bdi dir="ltr">{moneyText(selected.price, english)}</bdi>
         </p>
-        <p>{selected.details ? <bdi>{selected.details}</bdi> : (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
+        <p dir={selected.details ? 'auto' : undefined}>{selected.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
       </div>
       {selected.qr_code && (
         <div className={styles.summaryQr}>
@@ -75,7 +75,7 @@ export function ProductForm({ id, className, english, Tabs, gallery, branch, chi
     <div className={styles.editPanels}>
       <Tabs tabs={tabs} activeTab={active} onChange={setActive} />
       <div role="tabpanel" id="tabpanel-product-photos" aria-label={tabs[0].label} hidden={!photos} ref={pictures}>
-        <GalleryModeContext.Provider value={branch ? 'request' : 'direct'}>
+        <GalleryModeContext.Provider value={branch ? 'branch' : 'direct'}>
           <div className={styles.editPanels}>{gallery}</div>
         </GalleryModeContext.Provider>
       </div>

@@ -484,7 +484,6 @@
   border-radius: var(--radius-sm);
   font-size: max(12px, var(--font-size-xs));
 }
-.positionMenu span { flex-basis: 100%; }
 .positionMenu button {
   flex: 1;
   min-inline-size: 24px;
@@ -550,6 +549,7 @@
 }
 
 .deleteConfirmBtn {
+  flex: 1 0 auto;
   border: 1px solid var(--gallery-danger-text);
   color: var(--gallery-danger-text);
 }
