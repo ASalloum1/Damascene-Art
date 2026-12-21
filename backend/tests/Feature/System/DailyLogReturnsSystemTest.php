@@ -13,6 +13,7 @@ use App\Services\backoffice\PointOfSaleService;
 use App\Services\returns\CustomerReturnService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\CreatesShippedOnlineOrders;
@@ -32,6 +33,8 @@ class DailyLogReturnsSystemTest extends TestCase
         $order = $this->refusedOnlineOrder($online, $this->onlineStockProduct($branch, 'Parcel tray'), destination: $branch);
         $refusal = $order->refusal;
         $line = $order->productCarts()->sole();
+        Storage::fake('public');
+        $photo = $this->addProductPhoto($line->product, 'copper-tray.jpg');
         $this->signInPortal($manager)->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);
         $this->travel(1)->second();
         $this->postJson("/api/store-manager/refused-parcels/$refusal->id/receive", [
@@ -56,8 +59,8 @@ class DailyLogReturnsSystemTest extends TestCase
             ->assertJsonPath('data.entries.1.occurred_at', '2026-12-15T21:00:00+00:00')
             ->assertJsonPath('data.entries.1.actor', 'Store Manager')
             ->assertJsonPath('data.entries.1.lines', [
-                ['name' => 'Parcel tray', 'quantity' => 1, 'condition' => 'intact'],
-                ['name' => 'Parcel tray', 'quantity' => 1, 'condition' => 'missing'],
+                ['name' => 'Parcel tray', 'quantity' => 1, 'condition' => 'intact', 'image_url' => $photo],
+                ['name' => 'Parcel tray', 'quantity' => 1, 'condition' => 'missing', 'image_url' => $photo],
             ])->assertJsonCount(1, 'data.movements')->assertJsonPath('data.movements.0.type', 'refusal_restock')
             ->assertJsonPath('data.movements.0.quantity_delta', 1)->json('data.entries');
         $this->signInPortal($online)->getJson('/api/online-manager/daily-log?store_id='.$branch->id)
@@ -90,6 +93,8 @@ class DailyLogReturnsSystemTest extends TestCase
         $onlineManager = $this->createRefusingOnlineManager();
         $online = Store::where('system_key', 'online-store')->firstOrFail();
         $line = $this->deliveredLine($other);
+        Storage::fake('public');
+        $photo = $this->addProductPhoto($line->product, 'mosaic-mirror.jpg');
         foreach ([[$manager, $branch], [$onlineManager, $online]] as [$actor, $site]) {
             TreasuryMovement::create([
                 'store_id' => $site->id, 'movement_type' => 'opening_cash', 'source_type' => 'opening_cash',
@@ -126,7 +131,7 @@ class DailyLogReturnsSystemTest extends TestCase
             ->assertJsonPath('data.entries.0.store_id', $branch->id)->assertJsonPath('data.entries.0.actor', 'Store Manager')
             ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:00+00:00')
             ->assertJsonPath('data.entries.0.order_number', 'DA-350')->assertJsonPath('data.entries.0.amount', '12.50')
-            ->assertJsonPath('data.entries.0.lines', [['name' => 'Purchased mirror', 'quantity' => 2]])
+            ->assertJsonPath('data.entries.0.lines', [['name' => 'Purchased mirror', 'quantity' => 2, 'image_url' => $photo]])
             ->assertJsonCount(1, 'data.movements')->assertJsonPath('data.movements.0.type', 'return_restock')
             ->assertJsonPath('data.movements.0.quantity_delta', 1)->assertJsonPath('data.movements.0.product_id', $line->product_id)
             ->json('data.entries.0');
@@ -204,7 +209,7 @@ class DailyLogReturnsSystemTest extends TestCase
             'id' => 'pos_return_receipt:'.$id, 'type' => 'pos_return', 'store_id' => $store->id,
             'occurred_at' => '2026-12-15T21:00:00+00:00', 'reference' => 'POS-RET-'.$id,
             'amount' => '0.00', 'actor' => 'Store Manager', 'invoice_number' => $sale['sale_number'],
-            'lines' => [['name' => 'Mosaic Mirror', 'quantity' => 2]],
+            'lines' => [['name' => 'Mosaic Mirror', 'quantity' => 2, 'image_url' => null]],
         ]]);
         $this->getJson('/api/store-manager/reports/financial')->assertOk()->assertJsonPath('data.returns', []);
         $this->assertDatabaseMissing('treasury_movements', ['movement_type' => 'pos_return_refund']);
@@ -215,6 +220,8 @@ class DailyLogReturnsSystemTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-12-15 20:59:59 UTC'));
         [$manager, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store);
+        Storage::fake('public');
+        $photo = $this->addProductPhoto($product, 'mosaic-mirror.jpg');
         $sale = app(PointOfSaleService::class)->confirmSale($store, $manager, [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $product->id, 'quantity' => 3]],
@@ -240,7 +247,7 @@ class DailyLogReturnsSystemTest extends TestCase
             ->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.id', 'pos_return:'.$refund->id)
             ->assertJsonPath('data.entries.0.store_id', $store->id)->assertJsonPath('data.entries.0.reference', 'POS-RET-'.$id)
             ->assertJsonPath('data.entries.0.invoice_number', $sale['sale_number'])
-            ->assertJsonPath('data.entries.0.lines', [['name' => 'Mosaic Mirror', 'quantity' => 2]])
+            ->assertJsonPath('data.entries.0.lines', [['name' => 'Mosaic Mirror', 'quantity' => 2, 'image_url' => $photo]])
             ->assertJsonPath('data.entries.0.actor', 'Store Manager')->assertJsonPath('data.entries.0.amount', '12.50')
             ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:00+00:00')->json('data');
         $this->assertEqualsCanonicalizing(['pos_return_restock', 'pos_return_refund'], array_column($log['movements'], 'type'));
@@ -273,7 +280,7 @@ class DailyLogReturnsSystemTest extends TestCase
         ]);
         $receipt->items()->where('outcome', 'damaged')->update(['sale_item_id' => InStoreSale::findOrFail($otherSale['id'])->items()->sole()->id]);
         $this->getJson('/api/store-manager/daily-log')->assertOk()
-            ->assertJsonPath('data.entries.0.lines', [['name' => 'Mosaic Mirror', 'quantity' => 1]])
+            ->assertJsonPath('data.entries.0.lines', [['name' => 'Mosaic Mirror', 'quantity' => 1, 'image_url' => $photo]])
             ->assertJsonMissing(['name' => 'Private tray']);
         $refund->update(['store_id' => $other->id, 'signed_amount' => '-7.25', 'posted_at' => now()->addDay()]);
         $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);

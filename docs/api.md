@@ -4507,6 +4507,8 @@ The response’s `data` contains `date`, `timezone`, `entries` and `movements`. 
 
 Each entry includes a stable string `id` (normally `<type>:<source id>`), `type`, ISO 8601 `occurred_at`, `reference` and `store_id`. Amounts are two-decimal USD strings. Each item in `lines` has `name` and `quantity`. The warehouse has no entries. Only the admin’s all-locations view includes management requests, whose `store_id` is null.
 
+Sales, returns and refused parcels also include `image_url` on each line. Transfer and stock intake movements carry the same field on the movement itself. It gives the first image in the product’s current gallery (primary first), or null when the product or its photo is missing. A saved product name can therefore appear beside a newer photo. For linked intake, the image belongs to the product that received the stock.
+
 | Type | Source and time | Additional fields |
 | --- | --- | --- |
 | `pos_sale` | Invoice at confirmation | `amount`, `actor`, `lines` |

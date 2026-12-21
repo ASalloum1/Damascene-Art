@@ -8,6 +8,7 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -89,6 +90,8 @@ class DailyLogTransfersSystemTest extends TestCase
             ])->assertOk();
         }
         $product->update(['name' => 'Renamed after receipt']);
+        Storage::fake('public');
+        $photo = $this->addProductPhoto($product, 'copper-tray.jpg');
 
         $this->signInPortal($admin);
         $inventory = fn () => $this->getJson('/api/admin/transfers')->assertOk()->json('data');
@@ -107,6 +110,7 @@ class DailyLogTransfersSystemTest extends TestCase
                 $this->assertSame($incoming ? 'in' : 'out', $row['direction']);
                 $this->assertSame($shipment['reference'], $row['reference']);
                 $this->assertSame('Inlaid tray', $row['product_name']);
+                $this->assertSame($photo, $row['image_url'] ?? null);
                 $this->assertSame('Store Manager', $row['actor']);
                 $this->assertSame(['name' => $other->name, 'system_key' => $other->system_key], $row['counterparty']);
             }

@@ -9,6 +9,7 @@ use App\Models\StoreStockBalance;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -67,6 +68,8 @@ class DailyLogIntakeSystemTest extends TestCase
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         $proposed = $this->createProduct($branch, 'Small box');
         $received = $this->createProduct($branch, 'Large box', amount: 2);
+        Storage::fake('public');
+        $photo = $this->addProductPhoto($received, 'wooden-box.jpg');
         $admin = $this->createAdmin();
 
         $this->travelTo(CarbonImmutable::parse('2026-12-15 20:59:59 UTC'));
@@ -96,6 +99,7 @@ class DailyLogIntakeSystemTest extends TestCase
             ->assertJsonPath('data.movements.0.quantity_delta', 3)
             ->assertJsonPath('data.movements.0.product_id', $received->id)
             ->assertJsonPath('data.movements.0.product_name', 'Large box')
+            ->assertJsonPath('data.movements.0.image_url', $photo)
             ->assertJsonPath('data.movements.0.store_id', $branch->id)
             ->assertJsonPath('data.movements.0.store_name', $branch->name)
             ->assertJsonMissingPath('data.movements.0.counterparty')

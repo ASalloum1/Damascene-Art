@@ -14,6 +14,7 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText('00:00');
   await expect(table).toContainText('3 قطعة');
+  await expect(table.getByRole('button', /تكبير صورة/)).toHaveCount(0);
   await expect(table).not.toContainText('DA-349');
   const search = main.getByRole('searchbox');
   await search.fill('بيع حضوري');
@@ -28,6 +29,14 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(dialog).toContainText('Wooden Box 2');
   await expect(dialog).toContainText('$50');
   await expect(dialog).toContainText('المنفّذ');
+  const picture = dialog.getByRole('button', 'تكبير صورة Mosaic Mirror');
+  await expect(picture).toBeVisible();
+  await picture.tap();
+  const lightbox = screen.getByRole('dialog', 'Mosaic Mirror');
+  await expect(lightbox.getByRole('img', 'Mosaic Mirror')).toBeVisible();
+  await lightbox.getByRole('button', 'إغلاق المعاينة').tap();
+  await expect(lightbox).toHaveCount(0);
+  await expect(picture).toBeFocused();
   await browser.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(search).toHaveValue('wooden');

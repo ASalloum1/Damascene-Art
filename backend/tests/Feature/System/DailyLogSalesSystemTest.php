@@ -7,8 +7,11 @@ use App\Models\InStoreSale;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
+use App\Services\backoffice\DailyStockLogService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -26,6 +29,9 @@ class DailyLogSalesSystemTest extends TestCase
         $online = Store::where('system_key', 'online-store')->firstOrFail();
         $mirror = $this->createProduct($branch);
         $box = $this->createProduct($branch, 'Box');
+        Storage::fake('public')->put('secondary.jpg', file_get_contents(database_path('seeders/catalog-images/gift-basket.jpg')));
+        $box->productImages()->create(['image_path' => 'secondary.jpg', 'sort_order' => 0]);
+        $photo = $this->addProductPhoto($box, 'wooden-box.jpg');
         $sale = InStoreSale::create([
             'store_id' => $branch->id, 'confirmed_by_user_id' => $manager->id,
             'confirmation_key' => (string) Str::uuid(), 'request_fingerprint' => str_repeat('a', 64),
@@ -65,11 +71,14 @@ class DailyLogSalesSystemTest extends TestCase
             ->assertJsonPath('data.entries.0.id', 'online_sale:'.$order->id)
             ->assertJsonPath('data.entries.0.reference', 'DA-349')
             ->assertJsonPath('data.entries.0.amount', '80.00')
-            ->assertJsonPath('data.entries.0.lines', [['name' => 'Original box', 'quantity' => 2]])
+            ->assertJsonPath('data.entries.0.lines', [['name' => 'Original box', 'quantity' => 2, 'image_url' => $photo]])
             ->assertJsonPath('data.entries.1.id', 'pos_sale:'.$sale->id)
             ->assertJsonPath('data.entries.1.reference', $sale->invoiceNumber())
             ->assertJsonPath('data.entries.1.amount', '50.00')
-            ->assertJsonPath('data.entries.1.lines', [['name' => 'Mosaic Mirror', 'quantity' => 2], ['name' => 'Box', 'quantity' => 1]])
+            ->assertJsonPath('data.entries.1.lines', [
+                ['name' => 'Mosaic Mirror', 'quantity' => 2, 'image_url' => null],
+                ['name' => 'Box', 'quantity' => 1, 'image_url' => $photo],
+            ])
             ->json('data');
         $this->assertEqualsCanonicalizing(['pos_sale', 'pos_sale', 'online_order', 'online_order'], array_column($all['movements'], 'type'));
         $this->assertSame($all['entries'], $this->getJson('/api/admin/daily-log')->json('data.entries'));
@@ -90,6 +99,41 @@ class DailyLogSalesSystemTest extends TestCase
         $this->assertEquals($balances, StoreStockBalance::pluck('quantity', 'id'));
         $this->assertEquals($movements, TreasuryMovement::pluck('signed_amount', 'id'));
         $this->assertSame('completed', $order->fresh()->status);
+    }
+
+    public function test_sale_photos_are_loaded_in_bulk_and_a_missing_product_keeps_only_its_snapshot_name(): void
+    {
+        Storage::fake('public');
+        [, $customer] = $this->createCustomer();
+        $online = Store::where('system_key', 'online-store')->firstOrFail();
+        $order = Cart::create(['customer_id' => $customer->id, 'status' => 'completed', 'placed_at' => now()]);
+        $log = app(DailyStockLogService::class);
+        $read = function () use ($log, $online) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $lines = $log->forStore($online)['entries'][0]['lines'];
+            DB::disableQueryLog();
+
+            return [count(DB::getQueryLog()), $lines];
+        };
+        $photos = [];
+        foreach (['mosaic-mirror.jpg', 'wooden-box.jpg', 'copper-tray.jpg'] as $index => $file) {
+            $product = $this->createProduct($online, $file);
+            $photos[] = $this->addProductPhoto($product, $file);
+            $order->productCarts()->create(['product_id' => $product->id, 'count' => 1]);
+            if ($index === 0) {
+                [$single] = $read();
+            }
+        }
+        [$multiple, $lines] = $read();
+        $this->assertSame($single, $multiple);
+        $this->assertEqualsCanonicalizing($photos, array_column($lines, 'image_url'));
+
+        $order->productCarts()->create([
+            'product_id' => null, 'count' => 1, 'product_snapshot' => ['name' => 'Archived box', 'image' => $photos[0]],
+        ]);
+        [, $lines] = $read();
+        $this->assertContains(['name' => 'Archived box', 'quantity' => 1, 'image_url' => null], $lines);
     }
 
     public function test_simultaneous_sales_and_stock_movements_sort_by_numeric_id(): void
