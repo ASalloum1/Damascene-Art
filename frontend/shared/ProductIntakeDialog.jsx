@@ -70,9 +70,31 @@ function EnglishNameField({ draft, english, change, errors, nameHintId }) {
   );
 }
 
-export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false, withOrderLimit = false, categories, theme, busy }) {
+export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false, withOrderLimit = false, categories, theme, busy, editVariant }) {
   const nameHintId = useId();
   const limitId = useId();
+  const pricing = (
+    <>
+      <label className={styles.field}>
+        {priceLabel}
+        <input required type="number" min="0" step="0.01" value={draft.price} onChange={(event) => change('price', event.target.value)} />
+        <FieldError message={errors.price} />
+      </label>
+      {withOrderLimit && (
+        <div className={styles.field}>
+          <label htmlFor={limitId}>{english ? 'Max quantity per order' : 'أقصى كمية بالطلب'}</label>
+          <input id={limitId} dir="ltr" inputMode="numeric" value={draft.max_quantity_per_order}
+            aria-invalid={Boolean(errors.max_quantity_per_order)} aria-describedby={`${limitId}-hint`}
+            onChange={(event) => change('max_quantity_per_order', event.target.value)} />
+          <div id={`${limitId}-hint`} className={styles.hint}>
+            {errors.max_quantity_per_order
+              ? <FieldError message={errors.max_quantity_per_order} />
+              : (english ? 'Leave blank to use the global limit.' : 'اتركه فارغاً لاستخدام الحد العام.')}
+          </div>
+        </div>
+      )}
+    </>
+  );
   return (
     <>
       <label className={styles.field}>
@@ -95,27 +117,12 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
       )}
       <label className={styles.field}>
         {english ? 'Material & Specifications' : 'المادة والمواصفات'}
-        <textarea dir="auto" required={detailsRequired} maxLength={10000} rows="3" value={draft.details} onChange={(event) => change('details', event.target.value)} />
+        <textarea dir="auto" required={detailsRequired} maxLength={10000} rows={editVariant ? 1 : 3}
+          className={editVariant ? styles.growingDetails : undefined}
+          value={draft.details} onChange={(event) => change('details', event.target.value)} />
         <FieldError message={errors.details} />
       </label>
-      <label className={styles.field}>
-        {priceLabel}
-        <input required type="number" min="0" step="0.01" value={draft.price} onChange={(event) => change('price', event.target.value)} />
-        <FieldError message={errors.price} />
-      </label>
-      {withOrderLimit && (
-        <div className={styles.field}>
-          <label htmlFor={limitId}>{english ? 'Max quantity per order' : 'أقصى كمية بالطلب'}</label>
-          <input id={limitId} dir="ltr" inputMode="numeric" value={draft.max_quantity_per_order}
-            aria-invalid={Boolean(errors.max_quantity_per_order)} aria-describedby={`${limitId}-hint`}
-            onChange={(event) => change('max_quantity_per_order', event.target.value)} />
-          <div id={`${limitId}-hint`} className={styles.hint}>
-            {errors.max_quantity_per_order
-              ? <FieldError message={errors.max_quantity_per_order} />
-              : (english ? 'Leave blank to use the global limit.' : 'اتركه فارغاً لاستخدام الحد العام.')}
-          </div>
-        </div>
-      )}
+      {editVariant ? <div className={styles.pricing}>{pricing}</div> : pricing}
     </>
   );
 }

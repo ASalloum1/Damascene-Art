@@ -17,6 +17,7 @@ import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import FilterBar from '../../components/ui/FilterBar.jsx';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   deleteProduct,
@@ -73,7 +74,7 @@ function deleteFailureMessage(error, english) {
  * The #98 photo gallery and «مشهد تسويقي» save immediately.
  * The form saves the name, specifications, price and category together.
  */
-function EditCardDialog({ product, categories, english, theme, onClose, onSaved }) {
+function EditCardDialog({ product, categories, english, theme, onClose, onSaved, editVariant }) {
   const [form, setForm] = useState({
     name: product.name ?? '',
     name_en: product.name_en ?? '',
@@ -117,6 +118,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
       const invalid = productFieldErrors(saveError, english);
       setErrors(invalid);
       if (!Object.keys(invalid).length) showToast({ type: 'error', message: describeApiError(saveError, english ? 'The card could not be saved.' : 'تعذّر حفظ البطاقة.') });
+      return invalid;
     } finally {
       setBusy(false);
     }
@@ -127,6 +129,8 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
       ui={labelUi} english={english} theme={theme} selected={product} draft={form}
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
       categories={categories}
+      editVariant={editVariant}
+      Tabs={editVariant === 'v2' ? Tabs : undefined}
     >
       <AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} />
     </ProductEditDialog>
@@ -134,7 +138,8 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
 }
 
 export default function AdminCatalog({ onProductAction, productAction = null, navigationOptions = {} }) {
-  const { category: initialCategory = '', code } = navigationOptions;
+  const { category: initialCategory = '', code, edit } = navigationOptions;
+  const editVariant = edit === 'v1' || edit === 'v2' ? edit : undefined;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -258,7 +263,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
       {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
       {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
-      {editing ? <EditCardDialog key={editing.id} product={editing} categories={data.categories} english={english} theme={preferences.theme} onClose={() => setEditId(null)} onSaved={reload} /> : null}
+      {editing ? <EditCardDialog key={editing.id} editVariant={editVariant} product={editing} categories={data.categories} english={english} theme={preferences.theme} onClose={() => setEditId(null)} onSaved={reload} /> : null}
       <ConfirmModal
         isOpen={Boolean(deleting)}
         onClose={closeDelete}
