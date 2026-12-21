@@ -4,6 +4,8 @@ namespace Tests\Feature\System;
 
 use App\Models\Cart;
 use App\Models\StoreExpense;
+use App\Models\TreasuryMovement;
+use App\Services\online\RefusedParcelService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -84,6 +86,43 @@ class RefusedOrderExpenseSystemTest extends TestCase
             ->assertJsonPath('data.entries.0.order_number', $order->order_number)
             ->assertJsonPath('data.entries.1.courier_paid', '9.99')->assertJsonMissingPath('data.entries.1.amount');
         $this->getJson('/api/store-manager/refused-parcels')->assertOk()->assertJsonPath('data.parcels.0.courier_paid', '9.99');
+    }
+
+    public function test_a_legacy_receipt_has_no_recorded_courier_answer(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $order = $this->refusedOnlineOrder($this->createRefusingOnlineManager(), $this->onlineStockProduct($branch, 'Tray'), destination: $branch);
+        $order->refusal->forceFill(['received_at' => now(), 'received_by_user_id' => $manager->id, 'courier_payment_recorded' => false])->save();
+        $this->signInPortal($manager)->getJson('/api/store-manager/refused-parcels')->assertOk()
+            ->assertJsonPath('data.parcels.0.can_receive', false)->assertJsonPath('data.parcels.0.courier_paid', null);
+        $this->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonPath('data.entries.0.type', 'refused_parcel')->assertJsonPath('data.entries.0.courier_paid', null);
+    }
+
+    public function test_a_treasury_insert_failure_rolls_back_damage_stock_payment_and_receipt(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->onlineStockProduct($branch, 'Tray');
+        $order = $this->refusedOnlineOrder($this->createRefusingOnlineManager(), $product, destination: $branch);
+        $units = $this->units($order);
+        $units[1]['condition'] = 'damaged';
+        TreasuryMovement::creating(function () {
+            throw new \RuntimeException('Simulated treasury insert failure');
+        });
+        // Exercise the receipt transaction independently of the portal session transaction.
+        try {
+            app(RefusedParcelService::class)->receive($branch, $manager, $order->refusal->id, $units, '0.01');
+            $this->fail('The failed treasury insert must abort receipt.');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Simulated treasury insert failure', $error->getMessage());
+        }
+        $this->assertDatabaseHas('order_refusals', ['id' => $order->refusal->id, 'courier_payment_recorded' => false]);
+        $this->assertNull($order->refusal->fresh()->received_at);
+        $this->assertDatabaseCount('order_refusal_units', 0);
+        $this->assertDatabaseCount('damaged_inventory_units', 0);
+        $this->assertDatabaseCount('store_expenses', 0);
+        $this->assertDatabaseCount('treasury_movements', 0);
+        $this->assertDatabaseMissing('store_stock_balances', ['product_id' => $product->id, 'store_id' => $branch->id]);
     }
 
     public function test_an_expense_failure_rolls_back_the_inspection_and_stock(): void

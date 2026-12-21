@@ -186,11 +186,18 @@ class StaffNavigationAccessMatrixTest extends TestCase
         [$manager, , $store] = $this->createStoreManagerWithStore();
         $online = $this->createOnlineManager('unassigned@example.com');
         $this->signInPortal($manager);
+        $store->update(['kind' => 'online']);
+        $this->getJson('/api/store-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
         $store->update(['kind' => 'warehouse']);
         $this->getJson('/api/store-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
         $store->update(['store_manager_id' => null]);
         $this->getJson('/api/store-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
         $this->signInPortal($online);
+        // Middleware finds the online assignment, but the manager's first assignment is now a branch.
+        $onlineStore = Store::where('system_key', 'online-store')->sole();
+        $onlineStore->update(['system_key' => null, 'kind' => 'physical']);
+        $store->update(['store_manager_id' => $onlineStore->store_manager_id, 'system_key' => 'online-store', 'kind' => 'online']);
+        $this->getJson('/api/online-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
         Store::where('system_key', 'online-store')->update(['store_manager_id' => null]);
         $this->getJson('/api/online-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
     }

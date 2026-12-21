@@ -3,6 +3,8 @@
 namespace Tests\Feature\System;
 
 use App\Models\Cart;
+use App\Models\InStoreSale;
+use App\Models\InStoreSaleReturn;
 use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
@@ -249,8 +251,30 @@ class DailyLogReturnsSystemTest extends TestCase
         $this->assertEquals($balances, StoreStockBalance::pluck('quantity', 'id'));
         $this->assertEquals($cash, TreasuryMovement::pluck('signed_amount', 'id'));
 
+        // A different source can share the same numeric key as a genuine refund.
+        $unrelated = $refund->replicate()->fill(['source_type' => 'legacy', 'signed_amount' => '-1.23']);
+        $unrelated->save();
+        $this->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonPath('data.entries.1.id', 'pos_return:'.$unrelated->id)
+            ->assertJsonPath('data.entries.1.invoice_number', null)->assertJsonPath('data.entries.1.lines', []);
+        $unrelated->update(['posted_at' => now()->subDay()]);
+
+        $receipt = InStoreSaleReturn::findOrFail($id);
+        $receipt->update(['status' => 'draft']);
+        $this->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonPath('data.entries.0.invoice_number', null)->assertJsonPath('data.entries.0.lines', []);
+        $receipt->update(['status' => 'confirmed']);
+
         // A historical posting can outlive a reliable link to its receipt.
         [$otherManager, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other');
+        $otherSale = app(PointOfSaleService::class)->confirmSale($other, $otherManager, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $this->createProduct($other, 'Private tray')->id, 'quantity' => 1]],
+        ]);
+        $receipt->items()->where('outcome', 'damaged')->update(['sale_item_id' => InStoreSale::findOrFail($otherSale['id'])->items()->sole()->id]);
+        $this->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonPath('data.entries.0.lines', [['name' => 'Mosaic Mirror', 'quantity' => 1]])
+            ->assertJsonMissing(['name' => 'Private tray']);
         $refund->update(['store_id' => $other->id, 'signed_amount' => '-7.25', 'posted_at' => now()->addDay()]);
         $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);
         $this->signInPortal($otherManager)->getJson('/api/store-manager/daily-log?date=2026-12-17')->assertOk()
