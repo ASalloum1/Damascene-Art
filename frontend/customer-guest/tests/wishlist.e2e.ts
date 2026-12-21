@@ -115,7 +115,10 @@ for (const language of ['ar', 'en']) {
         await route.fallback();
       });
       try {
-        await button.tap();
+        await browser.evaluate(() => {
+          const heart = document.querySelector('main button[aria-pressed]')!;
+          for (let i = 0; i < 2; i++) heart.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute('aria-busy', 'true');
         await checkPurchaseRow(browser, label, english);
