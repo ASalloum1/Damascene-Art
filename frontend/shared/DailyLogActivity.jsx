@@ -273,6 +273,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   const site = stores ? locations.get(storeId) || (en ? 'All locations' : 'كل المواقع') : locationName(data?.store, en);
   const groups = useMemo(() => groupActivities(data, locations, en), [data, locations, en]);
   const available = availableSections(stores, storeId);
+  const waitingForLocation = storeId && stores?.length === 0;
   const section = available.includes(category) ? category : available[0];
   // A notification or history navigation can change the scope without clicking a filter.
   const scope = JSON.stringify([date, storeId, section]);
@@ -327,7 +328,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
         </div>
       </header>
       <div className={s.filters} role="group" aria-label={en ? 'Daily log section' : 'قسم السجل اليومي'}>
-        {available.map(key => (
+        {!waitingForLocation && available.map(key => (
           <button type="button" className={`${w.chip} ${section === key ? w.chipActive : ''}`}
             key={key} aria-pressed={section === key} onClick={() => select({ section: key })}>
             {sections[key][+en]}

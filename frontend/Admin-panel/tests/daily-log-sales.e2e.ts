@@ -130,3 +130,25 @@ test('the default day stays implicit when changing the section or location', { s
   await expect(browser).toHaveURL(/store_id=/);
   expect(new URL(await browser.url()).searchParams.has('date')).toBe(false);
 });
+
+test('a warehouse deep link waits for its location before offering sections', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/daily-log');
+  const main = screen.getByRole('main');
+  const warehouse = await main.getByRole('option', 'المستودع المركزي').getAttribute('value');
+  let release: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await browser.route('**/api/admin/daily-log**', async route => {
+    await held;
+    await route.continue();
+  });
+  const chips = main.getByRole('group', 'قسم السجل اليومي').getByRole('button');
+  try {
+    await app.open(`/daily-log?store_id=${warehouse}`);
+    await expect(main.getByRole('status')).toContainText('جارٍ تحميل السجل');
+    await expect(chips).toHaveCount(0);
+  } finally {
+    release!();
+  }
+  await expect(chips).toHaveCount(2);
+  await expect(chips.first()).toHaveText('النقل بين المتاجر');
+});
