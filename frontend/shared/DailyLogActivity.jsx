@@ -114,6 +114,7 @@ function Empty({ en, children }) {
 }
 
 function ActivityTable({ rows, en, admin, section, open, label }) {
+  const t = (arabic, english) => en ? english : arabic;
   const special = section === 'requests';
   const stock = ['transfers', 'intake'].includes(section);
   const detailTitle = section === 'expenses' ? (en ? 'Description' : 'البيان') : (en ? 'Item' : 'الصنف');
@@ -136,7 +137,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
               <td>
                 <strong><bdi>{row.detail}</bdi></strong>
                 {row.type === 'refused_parcel' && row.courier_paid != null && (
-                  <small><CourierPayment amount={row.courier_paid} en={en} /></small>
+                  <small><CourierPayment amount={row.courier_paid} t={t} /></small>
                 )}
                 {!stock && row.quantity > 0 && <small><bdi>{formatNum(row.quantity)}</bdi> {en ? 'units' : 'قطعة'}</small>}
                 {row.otherSite && <small>{row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من')} <bdi>{row.otherSite}</bdi></small>}

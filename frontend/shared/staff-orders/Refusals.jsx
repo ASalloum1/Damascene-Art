@@ -278,7 +278,7 @@ const toChoice = (condition) => (condition === 'intact' ? 'sound' : condition ||
 const toCondition = (choice) => (choice === 'sound' ? 'intact' : choice);
 
 function Inspection({ parcel, close, receive, pending }) {
-  const { t, Button, date, english } = useDesk();
+  const { t, Button, date } = useDesk();
   const received = Boolean(parcel.received_at);
   const [courierPaid, setCourierPaid] = useState('');
   const paymentErrorId = useId();
@@ -485,7 +485,7 @@ function Inspection({ parcel, close, receive, pending }) {
             </>
           )}
           {received && parcel.courier_paid != null && (
-            <p className="parcel-summary-note"><CourierPayment amount={parcel.courier_paid} en={english} /></p>
+            <p className="parcel-summary-note"><CourierPayment amount={parcel.courier_paid} t={t} /></p>
           )}
           {received ? (
             <div className="parcel-confirmed-badge" role="status">

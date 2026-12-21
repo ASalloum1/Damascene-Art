@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { choosePreference } from './support/staffShell.ts';
 
 type Parcel = {
   id: number;
@@ -181,6 +182,9 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await expect(card).toContainText('دفعنا للمندوب: $1,250');
   await expect(card).not.toContainText('$1,250.00');
   await app.screenshot('branch-parcel-courier-recorded');
+  await choosePreference(screen, 'اللغة', 'English');
+  await expect(card).toContainText('We paid the courier: $1,250');
+  await choosePreference(screen, 'Language', 'العربية');
   await expect(card.getByRole('status').filter({ hasText: 'تم استلام الطرد وتسجيل الفحص' })).toBeVisible({ timeout: 10_000 });
 
   await card.getByRole('button', 'رجوع').tap();
