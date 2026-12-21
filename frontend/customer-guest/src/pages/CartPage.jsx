@@ -1,10 +1,11 @@
 import { formatCurrency, formatPrice } from '../utils/currency.js';
-import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
+import { useAccountLanguage } from './customerAccount/format.js';
+import { OrderLimitHint } from '../components/OrderLimitHint.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { Button } from '../components/Button.jsx';
@@ -17,11 +18,11 @@ import { customerErrorMessage, readCustomerResponse, refusedField } from '../uti
 import { cartCopy } from '../utils/cartCopy.js';
 import styles from './CartPage.module.css';
 
-// The cart page has no English copy yet, so its failures stay in Arabic too.
+// Product quantity refusals follow the customer's language. Other cart actions are Arabic.
 const LINE_GONE = 'هذا المنتج لم يعد في سلتك، حدّث الصفحة.';
 const CART_COPY = {
   load: { lang: 'ar', fallback: 'تعذّر تحميل السلة.' },
-  quantity: { lang: 'ar', byCode: cartCopy.byCode, byField: { product_cart_id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر تغيير الكمية.' },
+  quantity: { byCode: cartCopy.byCode, byField: { product_cart_id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر تغيير الكمية.' },
   remove: { lang: 'ar', byField: { id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر إزالة المنتج من السلة.' },
   applyCoupon: {
     lang: 'ar',
@@ -44,10 +45,10 @@ function currentUnitPrice(item) {
 
 export function CartPage({ onNavigate, onCartChange }) {
   const { baseUrl } = useApi();
+  const { english } = useAccountLanguage();
   const [cartData, setCartData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [quantityMap, setQuantityMap] = useState({});
   const [quantityError, setQuantityError] = useState('');
   const [quantityErrorVariant, setQuantityErrorVariant] = useState('error');
   const [couponCode, setCouponCode] = useState('');
@@ -80,13 +81,6 @@ export function CartPage({ onNavigate, onCartChange }) {
       const data = await readCustomerResponse(response, CART_COPY.load);
       if (controller.signal.aborted) return;
       setCartData(data.data);
-
-      // Initialize quantity map
-      const qtyMap = {};
-      data.data.product_carts?.forEach((item) => {
-        qtyMap[item.id] = item.count;
-      });
-      setQuantityMap(qtyMap);
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(customerErrorMessage(err, CART_COPY.load));
@@ -114,90 +108,27 @@ export function CartPage({ onNavigate, onCartChange }) {
     setTimeout(() => setQuantityError(''), duration);
   };
 
-  const handleQuantityChange = async (cartItemId, newQtyOrFn) => {
-    const currentQty = quantityMap[cartItemId] || 0;
-    // QuantitySelector passes a function, so we need to evaluate it
-    const newQty = typeof newQtyOrFn === 'function' ? newQtyOrFn(currentQty) : newQtyOrFn;
+  const handleQuantityChange = async (cartItemId, currentQty, newQty) => {
+    if (newQty === currentQty) return;
+    const action = newQty > currentQty ? 'plus-one' : 'minus-one';
+    try {
+      setQuantityError('');
+      const response = await customerFetch(`${baseUrl}/api/customers/product-carts/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+        },
+        body: JSON.stringify({ product_cart_id: cartItemId }),
+      });
+      const { data } = await readCustomerResponse(response, CART_COPY.quantity);
+      onCartChange?.();
 
-    // Handle + button (increment)
-    if (newQty > currentQty) {
-      try {
-        setQuantityError('');
-        const response = await customerFetch(`${baseUrl}/api/customers/product-carts/plus-one`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-          },
-          body: JSON.stringify({
-            product_cart_id: cartItemId,
-          }),
-        });
-
-        const data = await readCustomerResponse(response, CART_COPY.quantity);
-        onCartChange?.();
-
-        // A successful increment can return a new limit for every row of this product.
-        const updated = data.data.product_cart;
-        setCartData((prev) => ({
-          ...prev,
-          cart: data.data.cart,
-          product_carts: prev.product_carts.map((item) => {
-            if (item.product_id !== updated.product_id) return item;
-            return {
-              ...(item.id === cartItemId ? updated : item),
-              available_quantity: updated.product?.amount ?? item.available_quantity,
-              max_quantity: updated.product?.max_quantity ?? item.max_quantity,
-            };
-          }),
-        }));
-
-        // Update quantityMap with new count from API response
-        setQuantityMap((prev) => ({
-          ...prev,
-          [cartItemId]: data.data.product_cart.count,
-        }));
-      } catch (err) {
-        showError(customerErrorMessage(err, CART_COPY.quantity));
-        if (Object.hasOwn(cartCopy.byCode, err.body?.code)) await fetchCart();
-      }
-    } else if (newQty < currentQty) {
-      // Handle - button (decrement)
-      try {
-        setQuantityError('');
-        const response = await customerFetch(`${baseUrl}/api/customers/product-carts/minus-one`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-          },
-          body: JSON.stringify({
-            product_cart_id: cartItemId,
-          }),
-        });
-
-        const data = await readCustomerResponse(response, CART_COPY.quantity);
-        onCartChange?.();
-
-        // Update cartData with new cart and product_carts
-        setCartData((prev) => ({
-          ...prev,
-          cart: data.data.cart,
-          product_carts: prev.product_carts.map((item) =>
-            item.id === cartItemId
-              ? { ...data.data.product_cart, available_quantity: item.available_quantity, max_quantity: item.max_quantity }
-              : item
-          ),
-        }));
-
-        // Update quantityMap with new count from API response
-        setQuantityMap((prev) => ({
-          ...prev,
-          [cartItemId]: data.data.product_cart.count,
-        }));
-      } catch (err) {
-        showError(customerErrorMessage(err, CART_COPY.quantity));
-      }
+      // The server rechecks combined quantities across every row for a product.
+      setCartData((prev) => ({ ...prev, cart: data.cart, product_carts: data.cart.product_carts }));
+    } catch (err) {
+      showError(customerErrorMessage(err, CART_COPY.quantity));
+      if (Object.hasOwn(cartCopy.byCode, err.body?.code)) await fetchCart();
     }
   };
 
@@ -296,19 +227,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       const data = await readCustomerResponse(response, CART_COPY.remove);
       onCartChange?.();
 
-      // Update cartData - remove the deleted item and update cart totals
-      setCartData((prev) => ({
-        ...prev,
-        cart: data.data.cart,
-        product_carts: prev.product_carts.filter((item) => item.id !== cartItemId),
-      }));
-
-      // Remove from quantityMap
-      setQuantityMap((prev) => {
-        const updated = { ...prev };
-        delete updated[cartItemId];
-        return updated;
-      });
+      setCartData((prev) => ({ ...prev, cart: data.data.cart, product_carts: data.data.cart.product_carts }));
 
       showSuccess('تم حذف المنتج من السلة بنجاح');
     } catch (err) {
@@ -318,8 +237,6 @@ export function CartPage({ onNavigate, onCartChange }) {
       setIsDeletingItem(false);
     }
   };
-
-  const formatQuantity = (quantity) => Number(quantity || 0).toLocaleString(AR_LOCALE);
 
   // Calculate totals
   const calculateTotals = () => {
@@ -339,7 +256,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   const productCounts = new Map();
   let totalItemsCount = 0;
   for (const item of cartData?.product_carts ?? []) {
-    const count = quantityMap[item.id] ?? item.count;
+    const count = item.count;
     productCounts.set(item.product_id, (productCounts.get(item.product_id) ?? 0) + count);
     totalItemsCount += count;
   }
@@ -376,7 +293,7 @@ export function CartPage({ onNavigate, onCartChange }) {
 
   // Prepare summary items from cart data
   const summaryItems = cartData?.product_carts?.map((item) => {
-    const qty = quantityMap[item.id] || item.count;
+    const qty = item.count;
     const unitPrice = currentUnitPrice(item);
     const subtotal = unitPrice * qty;
     return {
@@ -422,9 +339,9 @@ export function CartPage({ onNavigate, onCartChange }) {
           {/* Left: Items */}
           <div>
             {cartData?.product_carts?.map((item) => {
-              const quantity = quantityMap[item.id] ?? item.count;
+              const quantity = item.count;
               const otherUnits = productCounts.get(item.product_id) - quantity;
-              const maximum = item.max_quantity ?? item.available_quantity;
+              const maximum = item.in_stock === false ? 0 : item.max_quantity;
               const productName = item.product?.name ?? 'منتج غير متوفر';
               const imageUrl = resolveImageUrl(item.product?.image);
               return (
@@ -447,28 +364,26 @@ export function CartPage({ onNavigate, onCartChange }) {
                     <p className={styles.itemCat}>
                       السعر: <bdi dir="ltr">{formatCurrency(currentUnitPrice(item))}</bdi>
                     </p>
-                    {item.available_quantity != null
-                      && (quantityMap[item.id] || item.count) > item.available_quantity ? (
-                        <div className={styles.stockNotice} role="status">
-                          {/* Nothing left online, its category inactive for one: the line is unavailable (#324). */}
-                          {item.available_quantity === 0 ? (
-                            <p>هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.</p>
-                          ) : (
-                            <p>
-                              طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
-                              عدّل الكمية التي تريدها قبل تأكيد الطلب.
-                            </p>
-                          )}
-                          <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
-                            التواصل مع دعم المتجر الإلكتروني
-                          </Button>
-                        </div>
-                      ) : null}
+                    {item.quantity_available === false && (
+                      <div className={styles.stockNotice} role="status">
+                        {!item.in_stock ? (
+                          <p>{english ? 'This product is unavailable. Remove it to confirm your order.' : 'هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.'}</p>
+                        ) : (
+                          <p>{english ? 'The requested quantity is unavailable. Reduce it to confirm your order.' : 'الكمية المطلوبة غير متوفرة حالياً، خفّض الكمية قبل تأكيد الطلب.'}</p>
+                        )}
+                        <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
+                          {english ? 'Contact online store support' : 'التواصل مع دعم المتجر الإلكتروني'}
+                        </Button>
+                      </div>
+                    )}
                     <QuantitySelector
                       value={quantity}
                       max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
-                      onChange={(newQty) => handleQuantityChange(item.id, newQty)}
+                      onChange={(next) => handleQuantityChange(item.id, quantity, next(quantity))}
                     />
+                    {item.in_stock && item.quantity_available && quantity + otherUnits === maximum && (
+                      <OrderLimitHint limit={maximum} english={english} />
+                    )}
                   </div>
                   <span className={styles.itemPrice}>
                     <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>

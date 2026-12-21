@@ -41,9 +41,10 @@ test('a cart 401 returns to the same product after signing in again', async ({ a
 
 // The checkout seed gives this product one contributing branch. Change its
 // balance while the page is open, then restore it for the other checkout flows.
-test('a drop from five to two caps a refused four-piece purchase and a stale cart increment', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('a drop from five to two refuses four without revealing stock or changing the policy limit', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const db = new DatabaseSync(process.env.E2E_DATABASE_PATH || '../../backend/database/e2e.sqlite');
+  db.exec('PRAGMA busy_timeout = 5000');
   const bowl = db.prepare("SELECT id FROM products WHERE name = 'Limited Quantity Bowl'").get()!;
   const balance = db.prepare('SELECT id, quantity FROM store_stock_balances WHERE product_id = ? AND quantity > 0').get(bowl.id)!;
   const stock = db.prepare('UPDATE store_stock_balances SET quantity = ? WHERE id = ?');
@@ -53,19 +54,31 @@ test('a drop from five to two caps a refused four-piece purchase and a stale car
       browser.waitForResponse('**/api/customers/products/details'),
       app.open(`/products/${bowl.id}`),
     ]);
-    expect((await details.json()).data.product.max_quantity).toBe(5);
+    const product = (await details.json()).data.product;
+    expect.soft(product).not.toHaveProperty('amount');
+    expect.soft(product.in_stock).toBe(true);
+    const limit = product.max_quantity;
+    expect.soft(limit).toBeGreaterThan(5);
     const plus = main.getByRole('button', 'زيادة الكمية');
     await expect(main.getByRole('button', 'أضف للسلة')).toBeEnabled();
     stock.run(2, balance.id);
     for (let i = 1; i < 4; i++) await plus.tap();
     const [refusal] = await Promise.all([browser.waitForResponse(ADD), main.getByRole('button', 'أضف للسلة').tap()]);
     expect(refusal.status).toBe(409);
-    expect((await refusal.json()).max_quantity).toBe(2);
+    expect.soft(await refusal.json()).toEqual({ code: 'insufficient_stock', message: 'The requested quantity exceeds available stock.' });
     const stockNotice = toast(screen, 'الكمية المطلوبة تتجاوز المخزون المتاح.');
     await expect(stockNotice).toBeVisible();
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
-    await expect.soft(plus).toBeDisabled({ timeout: 1000 });
-    await expect.soft(main.getByRole('group', 'الكمية')).toContainText('2', { timeout: 1000 });
+    await expect.soft(plus).toBeEnabled({ timeout: 1000 });
+    await expect.soft(main.getByRole('group', 'الكمية')).toContainText('4', { timeout: 1000 });
+    const wholesale = main.getByRole('link', 'أرسل طلب جملة');
+    await expect(wholesale).toHaveCount(0);
+    for (let i = 4; i < limit; i++) await plus.tap();
+    await expect(plus).toBeDisabled();
+    await expect(main).toContainText(`تحتاج أكثر من ${limit} قطع؟`);
+    await expect(wholesale).toHaveAttribute('href', '/custom-order?type=wholesale');
+    await main.getByRole('button', 'أضف للسلة').tap();
+    await expect(wholesale).toHaveCount(0);
     expect((await customerRequest(browser, '/api/customers/cart-summary')).body.data.count).toBe(0);
     await addProductToCart(browser, 'Limited Quantity Bowl');
     await app.open('/cart');
@@ -75,17 +88,20 @@ test('a drop from five to two caps a refused four-piece purchase and a stale car
     expect(increment.status).toBe(409);
     await expect(stockNotice).toBeVisible();
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
-    await expect(plus).toBeDisabled({ timeout: 2000 });
+    await expect(plus).toBeEnabled();
+    await expect(wholesale).toHaveCount(0);
 
-    // A successful increment can also carry a smaller limit than the open cart.
+    // At exactly the available quantity the browser still only knows policy.
     stock.run(5, balance.id);
     await browser.reload();
     await expect(plus).toBeEnabled();
     stock.run(2, balance.id);
     const [accepted] = await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), plus.tap()]);
     expect(accepted.status).toBe(200);
-    expect((await accepted.json()).data.product_cart.product.max_quantity).toBe(2);
-    await expect(plus).toBeDisabled();
+    const body = await accepted.json();
+    expect(body.data.product_cart.product.max_quantity).toBe(limit);
+    expect(JSON.stringify(body)).not.toMatch(/"(amount|available_quantity)":/);
+    await expect(plus).toBeEnabled();
   } finally {
     stock.run(balance.quantity, balance.id);
     db.close();
@@ -111,6 +127,8 @@ test('one pending cart request adds the selected maximum once and resets immedia
   const increase = main.getByRole('button', 'Increase quantity');
   for (let i = 1; i < count; i++) await increase.tap();
   await expect(increase).toBeDisabled();
+  await expect.soft(main).toContainText(`Need more than ${count} pieces?`, { timeout: 1000 });
+  await expect.soft(main.getByRole('link', 'Send a wholesale request')).toHaveAttribute('href', '/custom-order?type=wholesale', { timeout: 1000 });
   const posts: unknown[] = [];
   const held = Promise.withResolvers<void>();
   await browser.route(ADD, async (route) => {
@@ -131,6 +149,7 @@ test('one pending cart request adds the selected maximum once and resets immedia
     held.resolve();
   }
   await expect(main.getByRole('status').filter({ hasText: 'Added to cart.' })).toBeVisible();
+  await expect(main.getByRole('link', 'Send a wholesale request')).toHaveCount(0);
   expect(posts).toEqual([{ product_id: id, count }]);
   await expect(main.getByRole('button', 'Decrease quantity')).toBeDisabled({ timeout: 500 });
   await expect(screen.getByRole('banner').getByRole('button', `Cart: ${count} products`)).toHaveText(String(count));
@@ -146,7 +165,36 @@ test('one pending cart request adds the selected maximum once and resets immedia
   expect(summary.body.data.product_carts[0]).toMatchObject({ product_id: id, count });
   await app.open('/cart');
   await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1500 });
+  await expect.soft(main.getByRole('link', 'Send a wholesale request')).toBeVisible({ timeout: 1000 });
+  await main.getByRole('button', 'متابعة الشراء').tap();
+  await expect.soft(main.getByRole('link', 'Contact us')).toHaveAttribute('href', '/contact', { timeout: 1500 });
   await emptyCart(browser);
+});
+
+test('the policy hint opens the wholesale form and contact page', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  for (const contact of [false, true]) {
+    await app.open('/shop');
+    const [details] = await Promise.all([
+      browser.waitForResponse('**/api/customers/products/details'),
+      main.getByRole('button', PRODUCT.name).tap(),
+    ]);
+    const limit = (await details.json()).data.product.max_quantity;
+    const link = main.getByRole('link', contact ? 'تواصل معنا' : 'أرسل طلب جملة');
+    await expect(link).toHaveCount(0);
+    for (let i = 1; i < limit; i++) await main.getByRole('button', 'زيادة الكمية').tap();
+    await link.tap();
+    if (!contact) {
+      await expect(browser).toHaveURL('/login');
+      const customer = credentials.user('customer');
+      await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+      await main.getByLabel('كلمة المرور').fill(customer.password);
+      await main.getByRole('button', 'تسجيل الدخول').tap();
+    }
+    await expect(browser).toHaveURL(contact ? '/contact' : '/custom-order?type=wholesale');
+    await expect(main.getByRole('heading', contact ? 'تواصل معنا' : 'طلب جملة')).toBeVisible();
+    if (!contact) await expect(main.getByRole('heading', /ماذا تحتاج؟$/)).toBeVisible();
+  }
 });
 
 for (const language of ['ar', 'en']) {
@@ -370,7 +418,8 @@ const cartLine = (overrides: CartLine = {}): CartLine => ({
   current_unit_price: 60,
   current_sum_price: 60,
   price_changed: true,
-  available_quantity: 5,
+  in_stock: true,
+  quantity_available: true,
   allocations: [],
   product: { id: 1, name: PRODUCT.name, image: '/storage/wooden-box.jpg', price: 80, new_price: 80, old_price: 95 },
   ...overrides,
