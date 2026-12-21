@@ -4490,7 +4490,41 @@ Settlement status is derived as `in_transit`, `shortage`, `received`, or `resolv
 
 ## Daily log
 
+| Read endpoint | Location scope |
+| --- | --- |
+| `GET /api/admin/daily-log` | All locations by default. Pass `store_id` for one store or the central warehouse. |
+| `GET /api/store-manager/daily-log` | The manager’s assigned physical store. |
+| `GET /api/online-manager/daily-log` | The manager’s assigned `online-store`. |
+
+The optional `date` is a Damascus business day (`YYYY-MM-DD`, default today). The server includes local midnight and excludes the next midnight. A valid `store_id` on a manager request cannot change the assigned location. `section` is a client filter. Reads leave stock, balances and statuses unchanged.
+
+- `401` indicates a missing session. `403` covers the wrong role, a missing assignment or an assignment outside the role’s scope, including a branch manager assigned to a warehouse.
+- `422` identifies an invalid or empty date or an invalid, empty or nonexistent store ID in `errors`.
+
+The response’s `data` contains `date`, `timezone`, `entries` and `movements`. Managers receive `store`. Admins receive `stores` and `selected_store_id` (null for all). Locations contain `id`, `name` and `system_key`. Both activity lists are arrays, empty when there are no results, newest first with natural ID order for ties.
+
+### Activity entries
+
+Each entry includes a stable string `id` (normally `<type>:<source id>`), `type`, ISO 8601 `occurred_at`, `reference` and `store_id`. Amounts are two-decimal USD strings. Each item in `lines` has `name` and `quantity`. The warehouse has no entries. Only the admin’s all-locations view includes management requests, whose `store_id` is null.
+
+| Type | Source and time | Additional fields |
+| --- | --- | --- |
+| `pos_sale` | Invoice at confirmation | `amount`, `actor`, `lines` |
+| `online_sale` | Online order at placement, falling back to creation. Excludes carts, cancellations and refusals. | Post-coupon `amount` (zero if missing), `lines` |
+| `online_return` | Confirmed visit at the receiving store with at least one accepted unit | `order_number`, actual `amount`, `actor`, accepted `lines` |
+| `pos_return` | Refund movement or unpaid receipt as described below | `amount`, `actor`, `invoice_number`, accepted `lines`. An unverified local invoice gives null and an empty list. |
+| `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown). No `amount` or contribution to sales or returns. |
+| `expense` | Operating expense at payment | `description`, `category`, current corrected `amount`, `actor`, nullable `order_number` for linked courier payments |
+| `custom`, `wholesale` | Special request at creation | Current `status`, nullable `description`, `lines` |
+
 A `pos_return` entry uses `pos_return:<movement id>` on the payout day. A confirmed receipt with accepted units and no payout movement uses `pos_return_receipt:<return id>` on the confirmation day with amount `"0.00"`. It adds no treasury movement.
+
+### Stock movements
+
+The stock history remains available in `movements`. Each row includes `id`, `type`, `occurred_at`, `direction`, `quantity_delta`, `product_id`, `product_name`, `store_id`, `store_name`, `actor` and `reference`. Only these types also supply daily log table rows.
+
+- `transfer_out` and `transfer_in` share a transfer reference. Each positive receipt contributes a separate pair at the actual receipt time, scoped to the visible sides. `counterparty` gives the other location’s `name` and `system_key` when available. `product_name` now uses the saved transfer name even after a catalog rename.
+- `stock_intake` represents positive approved or linked additions at review, without a counterparty. `actor` now prefers the saved `reviewer_name`, falling back to the reviewer’s account name.
 
 ## Financial Reports and Daily Treasury
 
