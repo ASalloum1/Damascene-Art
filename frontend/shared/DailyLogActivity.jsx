@@ -322,7 +322,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
           <label>{en ? 'Date' : 'التاريخ'}
             <input name="date" type="date" dir="ltr" className={w.input} value={date} onChange={event => select({ date: event.target.value })} />
           </label>
-          <button type="button" className={w.primaryBtn} disabled={!data || !rows.length} onClick={() => setDialog('summary')} aria-haspopup="dialog">
+          <button type="button" className={w.primaryBtn} disabled={!data || !summarizedRows(rows).length} onClick={() => setDialog('summary')} aria-haspopup="dialog">
             <FileChartColumn size={16} aria-hidden="true" />{summary}
           </button>
         </div>
