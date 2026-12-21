@@ -12,7 +12,7 @@ final class Sales
     public function entries(DailyLogScope $scope): array
     {
         $rows = [];
-        foreach ($scope->atStore(InStoreSale::query(), 'confirmed_at')->with(['items', 'confirmedBy'])->get() as $sale) {
+        foreach ($scope->atStore(InStoreSale::query(), 'confirmed_at')->with(['items.product.productImages', 'confirmedBy'])->get() as $sale) {
             $rows[] = [
                 'id' => 'pos_sale:'.$sale->id, 'type' => 'pos_sale', 'store_id' => $sale->store_id,
                 'occurred_at' => $sale->confirmed_at->toIso8601String(),
@@ -20,6 +20,7 @@ final class Sales
                 'actor' => ApiPresenter::fullName($sale->confirmedBy?->first_name, $sale->confirmedBy?->last_name),
                 'lines' => $sale->items->map(fn ($item) => [
                     'name' => $item->product_name, 'quantity' => $item->quantity,
+                    'image_url' => $item->product?->images[0] ?? null,
                 ])->all(),
             ];
         }
@@ -27,7 +28,7 @@ final class Sales
         // Match the sales report: one order belongs to the online store, even with multiple pickup sites.
         $online = $scope->store ?? Store::where('system_key', 'online-store')->first();
         if ($online?->system_key === 'online-store') {
-            $orders = Cart::with('productCarts.product')->withCasts(['total_price_after_coupon' => 'decimal:2'])
+            $orders = Cart::with('productCarts.product.productImages')->withCasts(['total_price_after_coupon' => 'decimal:2'])
                 ->onlineSalesBetween($scope->day->startUtc(), $scope->day->endUtc())->get();
             foreach ($orders as $order) {
                 $rows[] = [
@@ -37,6 +38,7 @@ final class Sales
                     'amount' => $order->total_price_after_coupon ?? '0.00',
                     'lines' => $order->productCarts->map(fn ($line) => [
                         'name' => $line->product_snapshot['name'] ?? $line->product?->name, 'quantity' => $line->count,
+                        'image_url' => $line->product?->images[0] ?? null,
                     ])->all(),
                 ];
             }

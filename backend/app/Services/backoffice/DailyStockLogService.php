@@ -118,7 +118,8 @@ class DailyStockLogService
 
         // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005)
         $receiptEvents = StockTransferEvent::query()
-            ->with(['transfer.fromStore:id,name,system_key', 'transfer.toStore:id,name,system_key', 'actor:id,first_name,last_name'])
+            ->with(['transfer.fromStore:id,name,system_key', 'transfer.toStore:id,name,system_key',
+                'transfer.product.productImages', 'actor:id,first_name,last_name'])
             ->where('event_type', 'receipt')
             ->where('quantity', '>', 0)
             ->where('created_at', '>=', $start)
@@ -143,6 +144,7 @@ class DailyStockLogService
             $occurredAt = $event->created_at?->toIso8601String();
             // Match the transfer reference even after the shared product card is renamed.
             $productName = $transfer->product_name;
+            $imageUrl = $transfer->product?->images[0] ?? null;
             $actorName = $event->actor
                 ? ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name)
                 : '';
@@ -158,6 +160,7 @@ class DailyStockLogService
                     'quantity_delta' => -1 * $quantity,
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
+                    'image_url' => $imageUrl,
                     'store_id' => $transfer->from_store_id,
                     'store_name' => $transfer->fromStore?->name ?? '',
                     'actor' => $actorName,
@@ -175,6 +178,7 @@ class DailyStockLogService
                     'quantity_delta' => $quantity,
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
+                    'image_url' => $imageUrl,
                     'store_id' => $transfer->to_store_id,
                     'store_name' => $transfer->toStore?->name ?? '',
                     'actor' => $actorName,
@@ -186,7 +190,7 @@ class DailyStockLogService
         // 3. Approved stock intake (approved/linked additions with quantity > 0). Card changes
         // may carry a quantity but add no stock, and restock lines arrive as transfer receipts.
         $approvedRequests = ProductRequest::query()
-            ->with(['store', 'resolvedProduct', 'reviewer'])
+            ->with(['store', 'resolvedProduct.productImages', 'reviewer'])
             ->where('type', 'addition')
             ->whereIn('status', ['approved', 'linked'])
             ->where('quantity', '>', 0)
@@ -204,6 +208,7 @@ class DailyStockLogService
                 // The decision names the card the stock went to; a new-card or linked request has no product_id.
                 'product_id' => $request->resolved_product_id,
                 'product_name' => $request->resolvedProduct?->name ?? '',
+                'image_url' => $request->resolvedProduct?->images[0] ?? null,
                 'store_id' => $request->store_id,
                 'store_name' => $request->store?->name ?? '',
                 'actor' => $request->reviewer_name

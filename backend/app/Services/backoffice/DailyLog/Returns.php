@@ -23,7 +23,7 @@ final class Returns
     {
         $rows = [];
         $visits = $scope->atStore(CustomerReturnVisit::query(), 'confirmed_at')->where('status', 'confirmed')
-            ->with(['items.productCart.product', 'order', 'confirmedBy'])->get();
+            ->with(['items.productCart.product.productImages', 'order', 'confirmedBy'])->get();
         foreach ($visits as $visit) {
             $accepted = $visit->items->whereIn('decision', ['accepted_sellable', 'accepted_damaged']);
             if ($accepted->isEmpty()) {
@@ -41,6 +41,7 @@ final class Returns
                     return [
                         'name' => $item->product_snapshot['name'] ?? $item->productCart?->product?->name,
                         'quantity' => $units->count(),
+                        'image_url' => $item->productCart?->product?->images[0] ?? null,
                     ];
                 })->values()->all(),
             ];
@@ -54,7 +55,7 @@ final class Returns
         $rows = [];
         $refunds = $scope->atStore(TreasuryMovement::query(), 'posted_at')
             ->where('movement_type', 'pos_return_refund')->with('recordedBy')->get();
-        $receipts = InStoreSaleReturn::with(['sale:id,store_id', 'items.saleItem'])
+        $receipts = InStoreSaleReturn::with(['sale:id,store_id', 'items.saleItem.product.productImages'])
             ->where('status', 'confirmed')
             ->whereIn('id', $refunds->where('source_type', 'in_store_sale_return')->pluck('source_id'))
             ->get()->keyBy('id');
@@ -79,7 +80,7 @@ final class Returns
             ->where('status', 'confirmed')
             ->whereNotIn('id', TreasuryMovement::select('source_id')
                 ->where('source_type', 'in_store_sale_return')->where('movement_type', 'pos_return_refund'))
-            ->with(['sale:id,store_id', 'items.saleItem', 'confirmedBy'])->get();
+            ->with(['sale:id,store_id', 'items.saleItem.product.productImages', 'confirmedBy'])->get();
         foreach ($unpaid as $receipt) {
             if ($receipt->sale?->store_id !== $receipt->store_id || ! ($lines = $this->posLines($receipt))) {
                 continue;
@@ -102,12 +103,13 @@ final class Returns
             ->whereStrict('saleItem.in_store_sale_id', $receipt->in_store_sale_id)
             ->groupBy('sale_item_id')->map(fn ($units) => [
                 'name' => $units->first()->saleItem->product_name, 'quantity' => $units->count(),
+                'image_url' => $units->first()->saleItem->product?->images[0] ?? null,
             ])->values()->all();
     }
 
     private function refusedParcels(DailyLogScope $scope): array
     {
-        $parcels = OrderRefusal::with(['cart', 'receivedBy', 'units.productCart.product', 'courierExpense:id,cart_id,store_id,amount'])
+        $parcels = OrderRefusal::with(['cart', 'receivedBy', 'units.productCart.product.productImages', 'courierExpense:id,cart_id,store_id,amount'])
             ->where('received_at', '>=', $scope->day->startUtc())
             ->where('received_at', '<', $scope->day->endUtc())
             ->when($scope->store, fn ($query, $store) => $query->where('destination_store_id', $store->id))
@@ -129,6 +131,7 @@ final class Returns
                         return [
                             'name' => $line->product_snapshot['name'] ?? $line->product?->name,
                             'quantity' => $units->count(), 'condition' => $unit->condition,
+                            'image_url' => $line?->product?->images[0] ?? null,
                         ];
                     })->values()->all(),
             ];
