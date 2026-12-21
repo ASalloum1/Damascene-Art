@@ -2548,11 +2548,13 @@ test('a refused store save shows each server error beside its field and opens th
     } } });
   });
   const { dialog, button, tab, coords, closes, englishName, phone } = await openSeedStoreDialog(browser, app, screen);
+  await englishName.fill('Coast');
   await tab('الموقع والدوام').tap();
   await coords.fill('33.5, 36.3');
-  await tab('بيانات المتجر').tap();
-  await englishName.fill('Coast');
+  // Saved from «الموقع والدوام»: the 422's earliest field is the English name, so the store section opens.
   await button('حفظ التغييرات').tap();
+  await expect(tab('بيانات المتجر')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('الموقع والدوام')).toHaveAttribute('aria-selected', 'false');
   // The English name comes before the phones in the store section.
   await expect(englishName).toBeFocused();
   await expect(englishName).toHaveAttribute('aria-invalid', 'true');
@@ -2570,6 +2572,8 @@ test('a refused store save shows each server error beside its field and opens th
   await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
   await tab('بيانات المتجر').tap();
   await expect(englishName).toHaveValue('Coast');
+  await expect(englishName).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
   await button('إلغاء').tap();
 });
 
