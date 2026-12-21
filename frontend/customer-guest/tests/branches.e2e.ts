@@ -97,6 +97,23 @@ test('branch details, phone and directions remain usable without the map host', 
   await expectVisitLinks(directory, '0112230002', '33.5116%2C36.3041');
 });
 
+test('a tile that fails after the map loads leaves the map and its pins in place', async ({ app, browser, screen }) => {
+  // Story 20: a phone in the street can drop one tile; MapLibre asks for it again on the next pan.
+  const tiles = { down: false, aborted: 0 };
+  await mockMapHost(browser, { tiles });
+  await app.open('/branches');
+  const pin = screen.getByRole('button', first, { exact: true });
+  await expect(pin).toBeVisible();
+  tiles.down = true;
+  // Zoom out past the source's tile zoom, so the view needs tiles it has not loaded yet.
+  for (let step = 0; step < 3; step++) await screen.getByRole('button', 'تصغير').tap();
+  for (let wait = 0; tiles.aborted === 0 && wait < 50; wait++) await new Promise(resolve => setTimeout(resolve, 100));
+  expect(tiles.aborted).toBeGreaterThan(0);
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  await expect(screen.getByText('تعذّر تحميل الخريطة.')).toHaveCount(0);
+  await expect(pin).toBeVisible();
+});
+
 test('an empty directory is distinct from a failed request and retry loads real branches', async ({ app, browser, screen }) => {
   await mockMapHost(browser);
   await browser.route(api, route => route.fulfill({ json: { branches: [] } }));

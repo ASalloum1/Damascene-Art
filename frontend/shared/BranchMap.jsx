@@ -34,10 +34,16 @@ export default function BranchMap({ en, dark, branches, selected, onSelect, poin
       });
       instance.addControl(new NavigationControl({ showCompass: false }), 'top-right');
       instance.on('click', event => place(event.lngLat));
+      let loaded = false;
       instance.on('error', event => {
-        if (event.sourceId === 'openmaptiles' || !instance.isStyleLoaded()) fail();
+        // After load, MapLibre asks for a failed tile again on the next pan: only a style error hides the map.
+        if (loaded ? !event.sourceId && !instance.isStyleLoaded()
+          : event.sourceId === 'openmaptiles' || !instance.isStyleLoaded()) fail();
       });
-      instance.on('load', () => { if (!controller.signal.aborted) setMap(instance); });
+      instance.on('load', () => {
+        loaded = true;
+        if (!controller.signal.aborted) setMap(instance);
+      });
     }).catch(fail);
     return () => { controller.abort(); instance?.remove(); };
   }, [en, dark]);
