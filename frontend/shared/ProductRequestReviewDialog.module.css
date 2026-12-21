@@ -2,13 +2,13 @@
  * Ported from prototype commit 24c50983: ProductRequestCardsPrototype.module.css
  * and ProductRequestReviewPrototype.module.css.
  */
+.review, .footer { --font-size-xs: 12px; --font-size-tiny: 12px; }
 .review {
   --panel: var(--color-white);
   --panel-soft: var(--color-cream);
   --panel-muted: var(--color-cream-dark);
   --ink: var(--color-text-primary);
   --ink-muted: var(--color-text-secondary);
-  --accent-strong: #85601E;
   --line: var(--color-cream-mid);
   --good: #1D6A42;
   --good-soft: var(--color-success-bg);
@@ -61,19 +61,16 @@
 .results button[aria-pressed='true'] { border-color: var(--color-navy); background: var(--color-cream); }
 .results img, .results .imagePlaceholder { width: 64px; height: 64px; object-fit: contain; flex-shrink: 0; }
 .results button > span:not(.imagePlaceholder) { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 7px; }
-.results small { color: var(--color-text-secondary); line-height: 1.6; }
+.results small { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
 .selectedCheck { flex-shrink: 0; }
 
 .productFields, .impactPanel, .decisionPanel { min-width: 0; padding: var(--space-4); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .sectionHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-3); }
 .sectionHeading h3, .pendingNote h3 { margin: 0; color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 .sectionHeading p, .pendingNote p { margin-block-start: 3px; color: var(--ink-muted); font-size: var(--font-size-xs); }
-.fieldsGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(95px, .45fr); gap: var(--space-3); }
+.fieldsGrid { border: 0; padding: 0; margin: 0; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(95px, .45fr); gap: var(--space-3); }
 .namePair, .namePair > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: inherit; }
-.priceInput > span { color: var(--ink-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 .fieldWide { grid-column: 1 / -1; }
-.priceInput { display: flex; align-items: center; gap: 7px; }
-.priceInput input { min-width: 0; }
 
 .impactPanel .sectionHeading { align-items: center; }
 .totalImpact { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 5px 9px; color: var(--ink); background: var(--panel-muted); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
@@ -117,6 +114,7 @@
 .decisionFooter .footerActions > .primary { order: 3; }
 .decisionFooter .footerActions > .reject { order: 1; }
 .linkDecisionButtons { display: flex; justify-content: flex-end; gap: 10px; }
+.linkDecisionButtons > button:is(.primary, .reject) { justify-content: flex-start; }
 .linkDecisionButtons > .primary { min-width: 230px; }
 .linkDecisionButtons > .reject { min-width: 132px; }
 .footer button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
@@ -142,6 +140,8 @@
   .summary strong { display: inline-block; max-inline-size: 100%; }
   /* Let the cells' own padding align their text with the panel heading. */
   .tableScroll { width: auto; margin-inline: -10px; }
+  .impactTable thead th { white-space: nowrap; }
+  .impactTable thead th span { display: none; }
   .impactTable tbody th { width: 60%; text-align: start; }
   .impactTable tbody th bdi { display: inline-block; }
   .summary h3 { font-size: var(--font-size-base); }
@@ -165,13 +165,13 @@
   .actionButtons > button { flex: 1 1 100%; }
 }
 
-:global(body[data-auth-theme='dark']) :is(.review, .footer) { --accent-strong: var(--color-gold-light); --good: var(--color-success-text); color: var(--color-text-primary); }
+:global(body[data-auth-theme='dark']) :is(.review, .footer) { --good: var(--color-success-text); color: var(--color-text-primary); }
 :global(body[data-auth-theme='dark']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
 :global(body[data-auth-theme='dark']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.38); }
 :global(body[data-auth-theme='dark']) .footer .primary:not(:disabled) { background: var(--color-gold-solid); color: var(--color-on-gold); }
 
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) :is(.review, .footer) { --accent-strong: var(--color-gold-light); --good: var(--color-success-text); color: var(--color-text-primary); }
+  :global(body[data-auth-theme='system']) :is(.review, .footer) { --good: var(--color-success-text); color: var(--color-text-primary); }
   :global(body[data-auth-theme='system']) :is(.choices button, .results button, .photoPreview, .footer .secondary) { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
   :global(body[data-auth-theme='system']) .footer .reject { background: var(--color-control-bg); color: var(--color-danger-text); border-color: rgba(255, 138, 122, 0.38); }
   :global(body[data-auth-theme='system']) .footer .primary:not(:disabled) { background: var(--color-gold-solid); color: var(--color-on-gold); }

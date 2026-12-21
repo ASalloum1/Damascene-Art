@@ -205,7 +205,6 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
           error={actionError}
           onDecide={(payload) => decide(item, payload)}
           onRetryScene={() => retryScenePublication(item)}
-          galleryReview
           onAddSceneToGallery={() => addSceneToGallery(item)}
           onClose={closeRequest}
         />;

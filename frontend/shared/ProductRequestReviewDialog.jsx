@@ -13,7 +13,7 @@ import RequestCategoryField, { RequestCategoryLine } from './requestCategory/Req
 import { requestCategoryPayload, requestCategoryStart } from './requestCategory/requestCategory.mjs';
 
 // Addition and edit review, ported from prototype commit 24c50983
-// (ProductRequestCardsPrototype and ProductRequestReviewPrototype). With `galleryReview`, the
+// (ProductRequestCardsPrototype and ProductRequestReviewPrototype). The
 // #98 design A (e13c4f18) proposed gallery replaces the separate scene decision: the reviewer
 // edits one gallery with «مضافة» / «مطلوب حذفها» tags, a request scene is added into it with
 // «إضافة إلى المعرض», and only the link path keeps the separate scene checkbox (ADR 0008).
@@ -79,13 +79,13 @@ function ImpactTable({ rows, failed, onRetry, english }) {
       {failed ? <div className={styles.impactState} role="alert">
         <span>{english ? 'Location balances could not be loaded.' : 'تعذّر تحميل أرصدة المواقع.'}</span>
         <button type="button" className={styles.secondaryButton} onClick={onRetry}><RefreshCw size={14} aria-hidden="true" />{english ? 'Retry' : 'إعادة المحاولة'}</button>
-      </div> : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances...' : 'جاري تحميل الأرصدة...'}</p> : <div className={styles.tableScroll}>
+      </div> : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جاري تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
         <table className={styles.impactTable}>
           <thead>
             <tr>
               <th scope="col">{english ? 'Location' : 'المصدر'}</th>
-              <th scope="col">{english ? 'Before Decision' : 'قبل القرار'}</th>
-              <th scope="col">{english ? 'After Decision' : 'بعد القرار'}</th>
+              <th scope="col" aria-label={english ? 'Before Decision' : 'قبل القرار'}>{english ? 'Before' : 'قبل'}<span>{english ? ' Decision' : ' القرار'}</span></th>
+              <th scope="col" aria-label={english ? 'After Decision' : 'بعد القرار'}>{english ? 'After' : 'بعد'}<span>{english ? ' Decision' : ' القرار'}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -151,7 +151,7 @@ function resolutionText(item, english) {
         ? (english ? 'Proposed edit approved' : 'اعتماد التعديل المقترح')
         : (english ? 'Approved as submitted' : 'اعتماد كما ورد');
     case 'edit': return english ? 'Edited & approved' : 'تعديل واعتماد';
-    case 'link': return item.resolved_product ? `${english ? 'Linked to' : 'ربط بـ'} ${productCode(item.resolved_product.id)}` : null;
+    case 'link': return item.resolved_product ? <>{english ? 'Linked to' : 'ربط بـ'} <bdi dir="ltr">{productCode(item.resolved_product.id)}</bdi></> : null;
     case 'reject': return english ? 'Rejected with reason' : 'رفض مع السبب';
     case 'direct_add': return english ? 'Direct addition' : 'إضافة مباشرة';
     default: return null;
@@ -212,7 +212,6 @@ export default function ProductRequestReviewDialog({
   onDecide,
   onRetryScene,
   onClose,
-  galleryReview = false,
   onAddSceneToGallery,
   // Staff category options for the #326 category field ({ id, name, name_en, is_active }).
   categories = [],
@@ -251,8 +250,8 @@ export default function ProductRequestReviewDialog({
   }));
 
   const linking = reviewing && addition && mode === 'link';
-  // Opt-in hosts send `payload.gallery` (JSON string) and `payload.images` (files) as multipart.
-  const gallery = galleryReview && Array.isArray(item.proposal?.gallery?.entries) && item.proposal.gallery.entries.length ? item.proposal.gallery : null;
+  // Hosts send `payload.gallery` (JSON string) and `payload.images` (files) as multipart.
+  const gallery = Array.isArray(item.proposal?.gallery?.entries) && item.proposal.gallery.entries.length ? item.proposal.gallery : null;
   // A new card has nothing saved to compare against, so its uploads carry no «مضافة» tag.
   const showGalleryChanges = Boolean(item.product);
   const handleGalleryChange = useCallback((submission, images) => {
@@ -376,8 +375,8 @@ export default function ProductRequestReviewDialog({
     <div className={`${styles.footer} ${linking ? styles.linkingFooter : styles.decisionFooter} ${addition ? '' : styles.modificationFooter}`} dir={footerDir}>
       {footerContext}
       {linking ? <div className={styles.linkDecisionButtons}>
-        <button type="button" className={styles.reject} disabled={busy} onClick={() => setRejecting(true)}>{english ? 'Reject with Reason' : 'رفض مع السبب'}</button>
-        <button type="button" className={styles.primary} disabled={busy || !candidate} onClick={() => decide('link')}>{english ? 'Confirm Link & Add Stock' : 'تأكيد الربط وإضافة الكمية'}<GitMerge size={16} aria-hidden="true" /></button>
+        {rejectButton}
+        <button type="button" className={styles.primary} disabled={busy || !candidate} onClick={() => decide('link')}><GitMerge size={17} aria-hidden="true" />{english ? 'Confirm Link & Add Stock' : 'تأكيد الربط وإضافة الكمية'}</button>
       </div> : <div className={styles.footerActions}>
         <button type="button" className={styles.primary} disabled={busy} onClick={() => decide('approve')}><Check size={17} aria-hidden="true" />{english ? 'Approve' : 'قبول'}</button>
         {rejectButton}
@@ -527,31 +526,27 @@ export default function ProductRequestReviewDialog({
                 {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هون إذا لزم، ثم اعتمدها بنفس القرار.'}</p> : null}
               </div>
             </div>
-            <div className={styles.fieldsGrid}>
-              <div className={addition && !rejecting ? styles.namePair : undefined}>
+            <fieldset className={styles.fieldsGrid} disabled={rejecting}>
+              <div className={addition ? styles.namePair : undefined}>
                 <ProductNames nameLabel={english ? 'Product Name' : 'اسم البطاقة'} draft={draft} english={english}
-                  withEnglishName={addition && !rejecting} englishInput={englishInput} busy={busy}
+                  withEnglishName={addition} englishInput={englishInput} busy={busy}
                   errors={fieldErrors} change={changeField} />
               </div>
-              {addition && !rejecting && (
+              {addition && (
                 <>
                   <div>{categoryField}</div>
                   <OrderLimitField english={english} inputRef={limitInput} busy={busy} value={orderLimit} error={fieldErrors.max_quantity_per_order}
                     onChange={(value) => { setOrderLimit(value); setFieldErrors((current) => ({ ...current, max_quantity_per_order: undefined })); }} />
                 </>
               )}
-              <label className={addition && !rejecting ? `${productForm.field} ${styles.fieldWide}` : productForm.field}>
+              <label className={addition ? `${productForm.field} ${styles.fieldWide}` : productForm.field}>
                 <span>{english ? 'Price' : 'السعر'}</span>
-                <span className={styles.priceInput} dir="ltr">
-                  <span>$</span>
-                  <input name="price" autoComplete="off" aria-label={english ? 'Price' : 'السعر'} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} />
-                </span>
+                <input name="price" dir="ltr" autoComplete="off" aria-label={english ? 'Price' : 'السعر'} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} />
               </label>
-              {addition && rejecting && <div>{categoryField}</div>}
               <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${productForm.field} ${styles.fieldWide}`}
                 value={draft.details} onChange={(details) => setDraft((current) => ({ ...current, details }))} />
               {!addition && categoryField}
-            </div>
+            </fieldset>
           </section>
           {liveImpact}
         </> : null}
