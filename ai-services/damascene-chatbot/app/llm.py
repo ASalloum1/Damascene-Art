@@ -27,11 +27,15 @@ logger = logging.getLogger(__name__)
 
 HISTORY_TURNS = 30
 
+# Words before the translation, such as «Here is the translation:». An intro names what it gives
+# and ends with a colon or a line break, so a translation that merely starts with "Here is" or
+# "Translation" passes.
 TRANSLATION_INTRO = re.compile(
     r"^[\s*#_>\x60]*(?:"
-    r"here(?:['’]s| is| are| you go)\b|"
+    r"here(?:['’]s| is| are)\b[^:\n]*?\b(?:translat\w*|english|version|text|name|address|description)\b[^:\n]*[:\n]|"
+    r"here you go\b|"
     r"(?:sure|certainly|of course)[!,.:]|"
-    r"(?:this is )?(?:the )?(?:english )?translation\b|"
+    r"(?:this is )?(?:the )?(?:english )?translation[*_]*\s*[:\n]|"
     r"(?:(?:the|english|translated|branch)\s+)*(?:text|name|address|description)\s*[:-]|"
     r"english\s*:)",
     re.IGNORECASE,

@@ -17,13 +17,23 @@ async function expectVisitLinks(directory, phone: string, destination: string) {
 
 test('a guest selects a single branch by pin or list and sees the Damascus status from the directory response', async ({ app, browser, screen }) => {
   await mockMapHost(browser);
-  const response = browser.waitForResponse(api);
+  // The badge must follow the server's answer, not the device clock: flip one branch's status.
+  let branches;
+  let computed;
+  await browser.route(api, async (route) => {
+    const body = await (await route.fetch()).json();
+    computed = body.branches[1].open;
+    body.branches[1].open = !computed;
+    branches = body.branches;
+    await route.fulfill({ status: 200, json: body });
+  });
   await app.open('/branches');
   const directory = screen.getByRole('region', 'الفروع');
   const pin = (name: string) => screen.getByRole('button', name, { exact: true });
   const row = (name: string) => directory.getByRole('button', name, { exact: false });
-  const { branches } = await (await response).json();
+  await expect(directory.getByRole('article')).toHaveCount(3);
   expect(branches.map(branch => branch.name)).toEqual([first, second, third]);
+  await expect(row(second)).toContainText(computed ? 'مغلق الآن' : 'مفتوح الآن');
   await expect(directory.getByRole('article')).toHaveCount(3);
   for (const [index, branch] of branches.entries()) {
     await expect(pin(branch.name)).toBeVisible();
@@ -87,6 +97,23 @@ test('branch details, phone and directions remain usable without the map host', 
   await expectVisitLinks(directory, '0112230002', '33.5116%2C36.3041');
 });
 
+test('a tile that fails after the map loads leaves the map and its pins in place', async ({ app, browser, screen }) => {
+  // Story 20: a phone in the street can drop one tile; MapLibre asks for it again on the next pan.
+  const tiles = { down: false, aborted: 0 };
+  await mockMapHost(browser, { tiles });
+  await app.open('/branches');
+  const pin = screen.getByRole('button', first, { exact: true });
+  await expect(pin).toBeVisible();
+  tiles.down = true;
+  // Zoom out past the source's tile zoom, so the view needs tiles it has not loaded yet.
+  for (let step = 0; step < 3; step++) await screen.getByRole('button', 'تصغير').tap();
+  for (let wait = 0; tiles.aborted === 0 && wait < 50; wait++) await new Promise(resolve => setTimeout(resolve, 100));
+  expect(tiles.aborted).toBeGreaterThan(0);
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  await expect(screen.getByText('تعذّر تحميل الخريطة.')).toHaveCount(0);
+  await expect(pin).toBeVisible();
+});
+
 test('an empty directory is distinct from a failed request and retry loads real branches', async ({ app, browser, screen }) => {
   await mockMapHost(browser);
   await browser.route(api, route => route.fulfill({ json: { branches: [] } }));
@@ -96,7 +123,8 @@ test('an empty directory is distinct from a failed request and retry loads real 
   await browser.unroute(api);
   await browser.route(api, route => route.fulfill({ status: 503, json: {} }));
   await browser.reload();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل الفروع.');
+  // ADR 0034: the failure is a card in place of the content, titled like the page's other cards.
+  await expect(main.getByRole('alert').getByRole('heading', 'تعذّر تحميل الفروع.', { level: 3 })).toBeVisible();
   await browser.unroute(api);
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('region', 'الفروع')).toContainText(first);

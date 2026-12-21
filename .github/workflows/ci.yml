@@ -276,15 +276,16 @@ jobs:
         run: npm run test:reverb-lifecycle
 
       - name: Run e2e tests
-        env:
-          E2E_BROWSER_TIMEZONE: Asia/Damascus
         run: npm run test:e2e -- --exclude-tag live-model --reporter list,junit
 
+      # Run every zone even after a failure, so each one's report is uploaded.
       - name: Check address suggestions in Berlin and UTC
         run: |
+          rc=0
           for zone in Europe/Berlin UTC; do
-            E2E_BROWSER_TIMEZONE="$zone" npm run test:e2e -- tests/country.e2e.ts tests/country-delivery.e2e.ts --exclude-tag live-model --reporter list,junit --output ".e2e/country-${zone##*/}"
+            E2E_BROWSER_TIMEZONE="$zone" npm run test:e2e -- tests/country.e2e.ts tests/country-delivery.e2e.ts --exclude-tag live-model --reporter list,junit --output ".e2e/country-${zone##*/}" || rc=1
           done
+          exit "$rc"
 
       - name: Upload e2e report and traces
         if: ${{ !cancelled() }}

@@ -37,6 +37,7 @@ use App\Support\BusinessDay;
 use App\Support\DomesticDelivery;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -401,17 +402,20 @@ class BackofficeService
         return $this->mapStore($store->fresh(['manager.user', 'products']));
     }
 
+    public static function closesBeforeOpensMessage(Request $request): string
+    {
+        return $request->getPreferredLanguage(['en', 'ar']) === 'ar'
+            ? 'يجب أن يكون الإغلاق بعد الفتح.'
+            : 'Closing time must be after opening time.';
+    }
+
     private function branchVisit(array $visit, ?Store $store = null): array
     {
-        // Check a partial edit against the other time on the locked branch.
+        // The request validator checks the hours first; this re-check on the locked branch guards a concurrent edit.
         $visit = Arr::only($visit, Store::VISIT_FIELDS);
         $hours = $visit + ($store?->openingHours() ?? Store::DEFAULT_HOURS);
         if ($hours['closes'] <= $hours['opens']) {
-            throw ValidationException::withMessages([
-                'visit.closes' => request()->getPreferredLanguage(['en', 'ar']) === 'ar'
-                    ? 'يجب أن يكون الإغلاق بعد الفتح.'
-                    : 'Closing time must be after opening time.',
-            ]);
+            throw ValidationException::withMessages(['visit.closes' => self::closesBeforeOpensMessage(request())]);
         }
 
         return $store ? $visit : $hours;

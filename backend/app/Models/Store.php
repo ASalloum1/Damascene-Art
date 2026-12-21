@@ -17,13 +17,16 @@ class Store extends Model
 
     public const VISIT_FIELDS = ['lat', 'lng', 'opens', 'closes', 'off', 'name_en', 'address_en', 'description_en'];
 
-    private const BRANCH_TEXTS = ['name', 'address', 'description'];
+    public const BRANCH_TEXTS = ['name', 'address', 'description'];
+
+    /** The longest text the chatbot service translates; longer text stays Arabic. */
+    public const TRANSLATABLE_LENGTH = 2000;
 
     protected $hidden = [
         ...self::VISIT_FIELDS,
-        'name_en_auto', 'name_en_auto_source',
-        'address_en_auto', 'address_en_auto_source',
-        'description_en_auto', 'description_en_auto_source',
+        'name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source',
+        'address_en_auto', 'address_en_auto_source', 'address_en_auto_failed_source',
+        'description_en_auto', 'description_en_auto_source', 'description_en_auto_failed_source',
     ];
 
     protected $fillable = [
@@ -46,17 +49,27 @@ class Store extends Model
                 if ($store->isDirty($field)) {
                     $store->setAttribute($field.'_en_auto', null);
                     $store->setAttribute($field.'_en_auto_source', null);
+                    $store->setAttribute($field.'_en_auto_failed_source', null);
                 }
             }
         });
 
-        static::saved(function (Store $store): void {
-            foreach (self::BRANCH_TEXTS as $field) {
-                if ($store->needsTranslation($field)) {
-                    TranslateBranchText::dispatch($store->id, $field)->afterCommit();
-                }
+        // ADR 0038: a save queues only new or changed text; `branches:translate-texts` retries the rest hourly.
+        static::created(fn (Store $store) => $store->queueTranslations(self::BRANCH_TEXTS));
+        static::updated(fn (Store $store) => $store->queueTranslations(array_filter(
+            self::BRANCH_TEXTS,
+            fn (string $field): bool => $store->wasChanged([$field, $field.'_en']),
+        )));
+    }
+
+    /** @param  list<string>  $fields */
+    private function queueTranslations(array $fields): void
+    {
+        foreach ($fields as $field) {
+            if ($this->needsTranslation($field)) {
+                TranslateBranchText::dispatch($this->id, $field)->afterCommit();
             }
-        });
+        }
     }
 
     protected function casts(): array
@@ -73,13 +86,21 @@ class Store extends Model
         ];
     }
 
+    /**
+     * Arabic text with no English of its own, no translation of it yet, and no earlier answer for it
+     * that was unusable: asking again would give the same answer (ADR 0038).
+     */
     public function needsTranslation(string $field): bool
     {
+        $text = (string) $this->getAttribute($field);
+
         return in_array($field, self::BRANCH_TEXTS, true)
             && ($this->kind ?? 'physical') === 'physical'
             && ArabicNameTranslator::enabled()
             && blank($this->englishDisplay($field))
-            && preg_match('/(?=\p{L})\p{Arabic}/u', (string) $this->getAttribute($field)) === 1;
+            && $this->getAttribute($field.'_en_auto_failed_source') !== $text
+            && mb_strlen($text) <= self::TRANSLATABLE_LENGTH
+            && preg_match('/(?=\p{L})\p{Arabic}/u', $text) === 1;
     }
 
     public function englishDisplay(string $field): string

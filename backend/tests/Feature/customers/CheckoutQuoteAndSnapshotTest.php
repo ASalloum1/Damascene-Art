@@ -36,6 +36,27 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         $this->assertSame(25.0, $quotes->fee('standard', 'DE', 'Berlin'));
     }
 
+    public function test_checkout_with_a_saved_address_does_not_validate_the_unused_inline_country(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $address = Address::query()->create(['customer_id' => $customer->id, 'country' => 'Syria']);
+        $this->signInPortal($customerUser);
+
+        foreach ([null, 'Deutschland'] as $country) {
+            $this->postJson('/api/customers/checkout', ['address_id' => $address->id, 'country' => $country])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['first_name'])
+                ->assertJsonMissingValidationErrors(['country']);
+        }
+
+        // Without a saved address the inline country is still required and checked.
+        foreach ([['address_id' => null], ['address_id' => ''], []] as $none) {
+            $this->postJson('/api/customers/checkout', $none)->assertUnprocessable()->assertJsonValidationErrors(['country']);
+            $this->postJson('/api/customers/checkout', $none + ['country' => 'Deutschland'])->assertJsonValidationErrors(['country']);
+            $this->postJson('/api/customers/checkout', $none + ['country' => 'DE'])->assertJsonMissingValidationErrors(['country']);
+        }
+    }
+
     public function test_cart_quote_and_confirmed_order_charge_only_products_and_keep_the_product_snapshot(): void
     {
         [$customerUser, $customer] = $this->createCustomer();

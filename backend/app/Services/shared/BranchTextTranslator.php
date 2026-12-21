@@ -32,21 +32,36 @@ class BranchTextTranslator
         }
 
         $english = $response->json('text');
-        if (! $response->successful() || ! is_string($english) || ! $this->usable($field, $source, trim($english))) {
+        $refused = $response->json('detail.code') === 'translation_unusable';
+        if ($response->successful() && ! (is_string($english) && $this->usable($field, $source, trim($english)))) {
+            $refused = true;
+        }
+        if ($refused || ! $response->successful()) {
             Log::warning('BranchTextTranslator::translate failed.', [
-                'store_id' => $storeId, 'field' => $field, 'status' => $response->status(),
+                'store_id' => $storeId, 'field' => $field, 'status' => $response->status(), 'unusable' => $refused,
             ]);
+            // An unusable answer is kept against its Arabic text; a service failure is asked again later.
+            if ($refused) {
+                $this->write($storeId, $field, $source, [$field.'_en_auto_failed_source' => $source]);
+            }
 
             return;
         }
 
+        $this->write($storeId, $field, $source, [
+            $field.'_en_auto' => trim($english),
+            $field.'_en_auto_source' => $source,
+            $field.'_en_auto_failed_source' => null,
+        ]);
+    }
+
+    /** Writes only while the Arabic text is the one translated and no English was written meanwhile. */
+    private function write(int $storeId, string $field, string $source, array $values): void
+    {
         DB::table('stores')->where('id', $storeId)->where('kind', 'physical')
             ->where($field, $source)
             ->where(fn ($query) => $query->whereNull($field.'_en')->orWhere($field.'_en', ''))
-            ->update([
-                $field.'_en_auto' => trim($english),
-                $field.'_en_auto_source' => $source,
-            ]);
+            ->update($values);
     }
 
     private function usable(string $field, string $source, string $english): bool

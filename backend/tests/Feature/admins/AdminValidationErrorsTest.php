@@ -46,6 +46,30 @@ class AdminValidationErrorsTest extends TestCase
         $this->getJson('/api/admin/stores')->assertOk()->assertJsonCount(1, 'data.stores');
     }
 
+    public function test_one_rejected_branch_save_lists_the_hours_error_with_every_other_error(): void
+    {
+        $admin = $this->createAdmin();
+        [, $manager, $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($admin)->withHeader('Accept-Language', 'ar');
+        $url = '/api/admin/stores/'.$store->id;
+        $this->putJson($url, ['visit' => ['opens' => '10:00', 'closes' => '14:00']])->assertOk();
+
+        // A partial edit is checked against the stored opening time.
+        $this->putJson($url, ['phone' => str_repeat('9', 256), 'visit' => ['lat' => 95, 'lng' => 36, 'closes' => '09:00']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['phone', 'visit.lat', 'visit.closes'])
+            ->assertJsonPath('errors', fn (array $errors) => preg_match('/\p{Arabic}/u', $errors['visit.closes'][0]) === 1);
+
+        $this->postJson('/api/admin/stores', [
+            'name' => 'Invalid', 'manager_id' => $manager->id, 'status' => 'active',
+            'visit' => ['lat' => 95, 'lng' => 36, 'opens' => '12:00', 'closes' => '11:00'],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['visit.lat', 'visit.closes']);
+
+        // A malformed time reports its format only, not a comparison it cannot make.
+        $this->putJson($url, ['visit' => ['closes' => '25:00']])->assertUnprocessable()
+            ->assertJsonPath('errors', ['visit.closes' => ['حدّد وقت إغلاق صالحاً.']]);
+    }
+
     public function test_invalid_branch_visit_fields_reject_the_whole_edit_in_the_staff_language(): void
     {
         $admin = $this->createAdmin();

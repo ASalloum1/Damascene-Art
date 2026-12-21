@@ -17,7 +17,7 @@ class StoreAddressTest extends TestCase
         $this->signInPortal($user);
         $address = ['street' => 'Main Road', 'city' => 'Berlin', 'zip_code' => '10115'];
 
-        foreach (['Syria', 'ZZ', 'de', 'سوريا'] as $country) {
+        foreach (['Syria', 'ZZ', 'de', 'سوريا', 'IL'] as $country) {
             $this->postJson('/api/customers/addresses', ['country' => $country] + $address, ['Accept-Language' => 'ar'])
                 ->assertUnprocessable()->assertJsonPath('errors.country.0', 'اختر بلداً من القائمة.');
         }

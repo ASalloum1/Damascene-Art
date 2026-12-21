@@ -408,10 +408,6 @@
       "ar": "أيرلندا",
       "en": "Ireland"
     },
-    "IL": {
-      "ar": "إسرائيل",
-      "en": "Israel"
-    },
     "IM": {
       "ar": "جزيرة مان",
       "en": "Isle of Man"
@@ -729,8 +725,8 @@
       "en": "Puerto Rico"
     },
     "PS": {
-      "ar": "الأراضي الفلسطينية",
-      "en": "Palestinian Territories"
+      "ar": "فلسطين",
+      "en": "Palestine"
     },
     "PT": {
       "ar": "البرتغال",
@@ -1184,7 +1180,6 @@
     "Asia/Makassar": "ID",
     "Asia/Jayapura": "ID",
     "Europe/Dublin": "IE",
-    "Asia/Jerusalem": "IL",
     "Europe/Isle_of_Man": "IM",
     "Asia/Kolkata": "IN",
     "Indian/Chagos": "IO",
@@ -1452,7 +1447,6 @@
     "GB-Eire": "GB",
     "Hongkong": "HK",
     "Iran": "IR",
-    "Israel": "IL",
     "Jamaica": "JM",
     "Japan": "JP",
     "Kwajalein": "MH",
@@ -1513,7 +1507,6 @@
     "Asia/Chongqing": "CN",
     "Asia/Harbin": "CN",
     "Asia/Kashgar": "CN",
-    "Asia/Tel_Aviv": "IL",
     "Australia/Canberra": "AU",
     "Australia/Currie": "AU",
     "Europe/Belfast": "GB",

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ArrowUpRight, ChevronDown, Clock, MapPin, Phone } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import BranchMap from '../../../shared/BranchMap.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import './contact/surface.css';
 import page from './ContactPage.module.css';
 import button from '../components/Button.module.css';
@@ -97,12 +98,8 @@ export default function Branches() {
         <div className={s.map}>
           <BranchMap key={language + dark} en={en} dark={dark} branches={branches} selected={selected} onSelect={choose}/>
         </div>
-      </BranchDirectory> : data === false ? <div role="alert">
-        <p>{en ? 'Could not load branches.' : 'تعذّر تحميل الفروع.'}</p>
-        <button className={[button.btn, button.md, button.primary].join(' ')} onClick={() => {setData(null); retry(n => n + 1);}}>
-          {en ? 'Try again' : 'إعادة المحاولة'}
-        </button>
-      </div> : <p role="status">{data ? (en ? 'No branches to show.' : 'لا توجد فروع للعرض حالياً.') : (en ? 'Loading…' : 'جارٍ التحميل…')}</p>}
+      </BranchDirectory> : data === false ? <LoadErrorCard title={en ? 'Could not load branches.' : 'تعذّر تحميل الفروع.'}
+        retryLabel={en ? 'Try again' : 'إعادة المحاولة'} onRetry={() => {setData(null); retry(n => n + 1);}}/> : <p role="status">{data ? (en ? 'No branches to show.' : 'لا توجد فروع للعرض حالياً.') : (en ? 'Loading…' : 'جارٍ التحميل…')}</p>}
     </div>
   </div>;
 }
