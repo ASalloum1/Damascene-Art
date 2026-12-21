@@ -56,6 +56,13 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await expect(gallery.getByRole('article')).toHaveCount(2);
   await expect(gallery.getByText('تمت إضافة 2 صور (2/5).')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'rtl');
+  await card(2).getByRole('button', 'حذف الصورة 2').tap();
+  const confirm = card(2).getByRole('group', 'تأكيد حذف الصورة 2');
+  await expect(confirm).toContainText('حذف الصورة 2 من المسودة؟');
+  await expect(confirm.getByRole('button', 'إلغاء')).toBeFocused();
+  await confirm.getByRole('button', 'إلغاء').tap();
+  await expect(confirm).toHaveCount(0);
+  await expect(gallery.getByRole('article')).toHaveCount(2);
 
   const scene = dialog.getByRole('region', 'مشهد تسويقي');
   await scene.getByRole('button', 'توليد المشهد').tap();
@@ -71,11 +78,13 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await expect(card(3).getByText('الصورة الأساسية')).toHaveCount(0);
   await expect(card(1).getByText('الصورة الأساسية')).toBeVisible();
 
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('مزهرية زجاجية مذهّبة');
   await dialog.getByLabel('السعر المقترح').fill('95');
-  await dialog.getByLabel('الكمية الواردة').fill('2');
+  await dialog.getByLabel('الكمية المتاحة').fill('2');
   expect(ARABIC_INDIC_DIGITS.test(await dialog.textContent() ?? '')).toBe(false);
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await settleOn(browser, 'صور المنتج');
   await app.screenshot('branch-add-scene-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });

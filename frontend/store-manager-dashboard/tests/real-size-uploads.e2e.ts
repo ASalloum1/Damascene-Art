@@ -54,7 +54,7 @@ async function openProducts({ app, browser, screen }) {
 }
 
 /** Fills the add window with `photos` and returns it. */
-async function fillAddWindow({ screen, main }, product: string, photos: string[], online = false) {
+async function fillAddWindow({ screen, main }, product: string, photos: string[]) {
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
@@ -62,11 +62,11 @@ async function fillAddWindow({ screen, main }, product: string, photos: string[]
   await expect(gallery.getByRole('article')).toHaveCount(photos.length);
   await expect(gallery.getByText(`${photos.length} / 5`, { exact: true })).toBeVisible();
   await expect(gallery.getByRole('alert')).toHaveCount(0);
-  if (online) await dialog.getByRole('tab', 'المعلومات').tap();
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await dialog.getByLabel('السعر المقترح').fill('180');
-  await dialog.getByLabel(online ? 'الكمية المتاحة' : 'الكمية الواردة').fill('2');
+  await dialog.getByLabel('الكمية المتاحة').fill('2');
   return dialog;
 }
 
@@ -87,7 +87,7 @@ test('a branch sends an add request with five photos at the size limit', { sessi
 test('an online manager adds a card with five photos at the size limit and replaces one in the edit window', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = await openProducts({ app, browser, screen });
   const product = `E2E Real Size Online ${Date.now()}`;
-  const dialog = await fillAddWindow({ screen, main }, product, maxSizePhotos('online-direct-add'), true);
+  const dialog = await fillAddWindow({ screen, main }, product, maxSizePhotos('online-direct-add'));
 
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/online-manager/product-requests/direct-add', { timeout: 60_000 }),

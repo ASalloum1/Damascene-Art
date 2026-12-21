@@ -120,7 +120,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     <ProductIntakeDialog
       Tabs={Tabs}
       ui={labelUi} english={english} selected={product} imageSrc={product && resolveImageUrl(product.image)}
-      draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose} withOrderLimit
+      draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose}
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}

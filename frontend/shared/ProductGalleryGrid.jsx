@@ -5,7 +5,7 @@
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
 import TruncatedValue from './TruncatedValue.jsx';
 import { inlineValue } from './inlineValue.jsx';
-import { GalleryDeleteContext, DirectGalleryContext } from './galleryDeleteContext.js';
+import { GalleryModeContext } from './galleryDeleteContext.js';
 import { memo, useContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
@@ -156,10 +156,9 @@ const VariantACard = memo(function VariantACard({
   const canDelete = isRemoved ? !image.keepOnRemove : activeTotal > 1;
   const EarlierIcon = english ? ChevronLeft : ChevronRight;
   const LaterIcon = english ? ChevronRight : ChevronLeft;
-  // Draft and proposal changes are reversible. Only saved live photos need confirmation.
-  const askDelete = useContext(GalleryDeleteContext);
-  const asksBeforeDelete = image.productImageId != null && !image.keepOnRemove && !isRemoved;
-  const direct = useContext(DirectGalleryContext);
+  const mode = useContext(GalleryModeContext);
+  const savedPhoto = image.productImageId != null && !image.keepOnRemove && !isRemoved;
+  const asksBeforeDelete = mode === 'request' || savedPhoto;
   const [confirming, setConfirming] = useState(false);
   const deleting = useRef(false);
   const deleteButtonRef = useRef(null);
@@ -207,7 +206,7 @@ const VariantACard = memo(function VariantACard({
       style={style}
       className={[
         styles.aCard,
-        direct ? styles.expandedCard : '',
+        mode ? styles.expandedCard : '',
         image.isPrimary ? styles.aCardPrimary : '',
         isRemoved ? styles.aCardRemoved : '',
         isDragging ? styles.draggingCard : '',
@@ -224,7 +223,7 @@ const VariantACard = memo(function VariantACard({
           {image.url ? <img src={image.url} alt={label} className={styles.aThumb} draggable={false} /> : null}
         </button>
 
-        {!readOnly && direct ? (
+        {!readOnly && mode ? (
           <MoveHandle index={index} total={total} english={english} busy={busy} onMove={onMove}
             setActivatorNodeRef={setActivatorNodeRef} listeners={listeners} />
         ) : !readOnly ? (
@@ -280,7 +279,7 @@ const VariantACard = memo(function VariantACard({
       </div>
 
       <div className={styles.aCardBody}>
-        {!direct && <div className={styles.aMetaRow}>
+        {!mode && <div className={styles.aMetaRow}>
           <span className={styles.orderBadge}><bdi dir="ltr">#{index + 1}</bdi></span>
           <span className={styles.fileName} title={label}>{image.name ? <TruncatedValue>{label}</TruncatedValue> : label}</span>
           {!readOnly && !isRemoved && total > 1 ? (
@@ -330,7 +329,11 @@ const VariantACard = memo(function VariantACard({
             }}
           >
             <p className={styles.deleteConfirmText}>
-              {english ? `Permanently delete photo ${index + 1} from the gallery?` : `حذف الصورة ${index + 1} من المعرض نهائياً؟`}
+              {mode !== 'request'
+                ? (english ? `Permanently delete photo ${index + 1} from the gallery?` : `حذف الصورة ${index + 1} من المعرض نهائياً؟`)
+                : image.keepOnRemove
+                  ? (english ? `Request removal of photo ${index + 1} on approval?` : `طلب حذف الصورة ${index + 1} عند اعتماد التعديل؟`)
+                  : (english ? `Remove photo ${index + 1} from this draft?` : `حذف الصورة ${index + 1} من المسودة؟`)}
             </p>
             <div className={styles.deleteConfirmActions}>
               <button
@@ -371,15 +374,8 @@ const VariantACard = memo(function VariantACard({
               ref={deleteButtonRef}
               type="button"
               className={styles.deleteIconBtn}
-              disabled={busy || !canDelete || (asksBeforeDelete && !direct && !askDelete)}
-              onClick={() => {
-                if (!asksBeforeDelete) return onDelete(image.id);
-                if (direct) return setConfirming(true);
-                askDelete({
-                  position: index + 1,
-                  remove: () => onDelete(image.id),
-                });
-              }}
+              disabled={busy || !canDelete || (savedPhoto && !mode)}
+              onClick={() => asksBeforeDelete ? setConfirming(true) : onDelete(image.id)}
               aria-label={deleteLabel}
               title={deleteTitle}
             >

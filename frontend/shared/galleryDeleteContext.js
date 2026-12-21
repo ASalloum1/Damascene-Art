@@ -1,5 +1,4 @@
 import { createContext } from 'react';
 
-// Branch requests retain the existing dialog. Direct edits confirm over the saved card.
-export const GalleryDeleteContext = createContext(null);
-export const DirectGalleryContext = createContext(false);
+// Only product forms use the card menu and overlay. Reviewers edit proposals separately.
+export const GalleryModeContext = createContext(null);

@@ -1,7 +1,7 @@
 // ProductIntakeDialogPrototype (R-IMG e13c4f18) and the R-QR fc183b12 inline toggle.
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { DirectGalleryContext } from './galleryDeleteContext.js';
+import { GalleryModeContext } from './galleryDeleteContext.js';
 import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
 import CategoryPickerField from './CategoryPickerField.jsx';
 import { productCode } from './productCode.mjs';
@@ -40,7 +40,7 @@ export function ProductSummary(props) {
 }
 
 // Both panels stay mounted so drafts, pending uploads and validation survive tab changes.
-export function ProductForm({ id, className, english, Tabs, gallery, children, onSubmit }) {
+export function ProductForm({ id, className, english, Tabs, gallery, branch, children, onSubmit }) {
   const [active, setActive] = useState('product-photos');
   const information = useRef(null);
   const pictures = useRef(null);
@@ -75,9 +75,9 @@ export function ProductForm({ id, className, english, Tabs, gallery, children, o
     <div className={styles.editPanels}>
       <Tabs tabs={tabs} activeTab={active} onChange={setActive} />
       <div role="tabpanel" id="tabpanel-product-photos" aria-label={tabs[0].label} hidden={!photos} ref={pictures}>
-        <DirectGalleryContext.Provider value>
+        <GalleryModeContext.Provider value={branch ? 'request' : 'direct'}>
           <div className={styles.editPanels}>{gallery}</div>
-        </DirectGalleryContext.Provider>
+        </GalleryModeContext.Provider>
       </div>
       <div role="tabpanel" id="tabpanel-product-info" aria-label={tabs[1].label} hidden={photos} ref={information}>
         <form id={id} className={className} onSubmit={submit}
@@ -192,44 +192,34 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
           error={errors.category_id}
         />
       )}
-      {withOrderLimit ? (
-        <>
-          <DescriptionField label={detailsLabel} value={draft.details} required={detailsRequired} maxLength={10000}
-            onChange={(value) => change('details', value)} error={errors.details} />
-          <div className={styles.paired}>
-            {price}
-            {location}
-            {quantity}
+      <DescriptionField label={detailsLabel} value={draft.details} required={detailsRequired} maxLength={10000}
+        onChange={(value) => change('details', value)} error={errors.details} />
+      {location || withOrderLimit ? (
+        <div className={styles.paired}>
+          {price}
+          {location}
+          {withOrderLimit && quantity}
+          {withOrderLimit && (
             <OrderLimitField english={english} value={draft.max_quantity_per_order} error={errors.max_quantity_per_order}
               onChange={(value) => change('max_quantity_per_order', value)} />
-          </div>
-        </>
-      ) : (
-        <>
-          <label className={styles.field}>
-            {detailsLabel}
-            <textarea dir="auto" required={detailsRequired} maxLength={10000} rows={3}
-              value={draft.details} onChange={(event) => change('details', event.target.value)} />
-            <FieldError message={errors.details} />
-          </label>
-          {price}
-        </>
-      )}
+          )}
+        </div>
+      ) : price}
+      {!withOrderLimit && quantity}
     </>
   );
 }
 
 export default function ProductIntakeDialog({
   ui, english, theme, selected, imageSrc, draft, change, errors, onClose, onSubmit, busy,
-  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, withOrderLimit = false, categories, children, Tabs,
+  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, branch = false, categories, children, Tabs,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
   const formId = admin ? 'admin-direct-add' : 'intake-form';
-  const direct = !selected && Boolean(Tabs);
   const quantity = (
     <label className={styles.field}>
-      {direct ? (english ? 'Available quantity' : 'الكمية المتاحة')
+      {!selected ? (english ? 'Available quantity' : 'الكمية المتاحة')
         : admin ? (english ? 'Quantity' : 'الكمية') : (english ? 'Incoming quantity' : 'الكمية الواردة')}
       <input
         type="number"
@@ -278,19 +268,16 @@ export default function ProductIntakeDialog({
         </div>
       )}
     >
-      <ProductForm id={formId} english={english} Tabs={direct ? Tabs : undefined} gallery={children} className={`${styles.form} ${intake.intakeWindow}`} onSubmit={onSubmit}>
+      <ProductForm id={formId} english={english} Tabs={selected ? undefined : Tabs} branch={branch} gallery={children} className={`${styles.form} ${intake.intakeWindow}`} onSubmit={onSubmit}>
         {selected ? (
           <ProductSummary selected={selected} english={english} imageSrc={imageSrc} QrCodePreview={QrCodePreview} />
         ) : (
-          <>
-            {!direct && children}
-            <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName}
-              categories={categories} theme={theme} busy={busy} withOrderLimit={withOrderLimit}
-              quantity={quantity} location={stockLocation}
-              priceLabel={admin ? (english ? 'Approved price' : 'السعر المعتمد') : (english ? 'Suggested price' : 'السعر المقترح')} />
-          </>
+          <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName}
+            categories={categories} theme={theme} busy={busy} withOrderLimit={!branch}
+            quantity={quantity} location={stockLocation}
+            priceLabel={admin ? (english ? 'Approved price' : 'السعر المعتمد') : (english ? 'Suggested price' : 'السعر المقترح')} />
         )}
-        {!direct && <div className={styles.fields}>{quantity}{stockLocation}</div>}
+        {selected && <div className={styles.fields}>{quantity}{stockLocation}</div>}
         {loadError && (
           <div className={styles.retry} role="alert">
             {english ? 'Locations could not be loaded.' : 'تعذّر تحميل المواقع.'}
