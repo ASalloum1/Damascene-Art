@@ -14,27 +14,24 @@ import ConfirmModal from '../components/ConfirmModal.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { useToast } from '../components/toastContext.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
-import { cartCopy } from '../utils/cartCopy.js';
+import { pageLanguage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { cartCopy, cartErrorMessage } from '../utils/cartCopy.js';
+import { formatNumber, useAccountLanguage } from './customerAccount/format.js';
+import { productName } from './customerAccount/orders/orderCopy.js';
+import './customerAccount/accountSurface.css';
 import styles from './CartPage.module.css';
 
-const LINE_GONE = 'هذا المنتج لم يعد في سلتك، حدّث الصفحة.';
-const CART_COPY = {
-  load: { lang: 'ar', fallback: 'تعذّر تحميل السلة.' },
-  quantity: { lang: 'ar', byCode: cartCopy.byCode, byField: { product_cart_id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر تغيير الكمية.' },
-  remove: { lang: 'ar', byField: { id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر إزالة المنتج من السلة.' },
-  applyCoupon: {
-    lang: 'ar',
-    byField: { code: 'أدخل كود خصم صالحاً.' },
-    byStatus: { 404: 'كود الخصم غير صالح أو غير متاح لحسابك.' },
-    fallback: 'تعذّر تطبيق كود الخصم.',
-  },
-  removeCoupon: {
-    lang: 'ar',
-    byStatus: { 404: 'لم نجد سلة مفتوحة لإزالة كود الخصم منها، حدّث الصفحة.' },
-    fallback: 'تعذّر إزالة كود الخصم.',
-  },
-};
+function CartLayout({ children }) {
+  const { lang, dir, theme, english } = useAccountLanguage();
+  return (
+    <div className="account-surface cart-surface" lang={lang} dir={dir} data-auth-theme={theme}>
+      <div className={styles.page}>
+        <SectionHeader title={english ? 'Shopping cart' : 'سلة المشتريات'} />
+        {children}
+      </div>
+    </div>
+  );
+}
 
 // The unit price the server quotes for a line now; the line and the order
 // summary both show it.
@@ -42,7 +39,7 @@ function currentUnitPrice(item) {
   return Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
 }
 
-function ReduceSavedLine({ onReduce }) {
+function ReduceSavedLine({ onReduce, english }) {
   const [pending, setPending] = useState(false);
 
   async function reduce() {
@@ -55,25 +52,24 @@ function ReduceSavedLine({ onReduce }) {
   }
 
   return (
-    <Button variant="outline" size="sm" loading={pending} onClick={reduce}>
-      خفّض الكمية بقطعة
+    <Button className={styles.reduce} variant="outline" size="sm" loading={pending} onClick={reduce}>
+      {english ? 'Reduce quantity by one' : 'خفّض الكمية بقطعة'}
     </Button>
   );
 }
 
 export function CartPage({ onNavigate, onCartChange }) {
+  const { lang, english } = useAccountLanguage();
   const { baseUrl } = useApi();
   const [cartData, setCartData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [quantityError, setQuantityError] = useState('');
+  const [error, setError] = useState(null);
+  const [removed, setRemoved] = useState(false);
   const [quantityRefusal, setQuantityRefusal] = useState(null);
-  const [quantityErrorVariant, setQuantityErrorVariant] = useState('error');
   const [couponCode, setCouponCode] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
   const [isRemovingCoupon, setIsRemovingCoupon] = useState(false);
-  const [couponMessage, setCouponMessage] = useState('');
-  const [couponMessageVariant, setCouponMessageVariant] = useState('success');
+  const [couponNotice, setCouponNotice] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [isDeletingItem, setIsDeletingItem] = useState(false);
   const { showToast } = useToast();
@@ -84,7 +80,7 @@ export function CartPage({ onNavigate, onCartChange }) {
     const controller = new AbortController();
     cartRequestRef.current = controller;
     setIsLoading(true);
-    setError('');
+    setError(null);
 
     try {
       const response = await customerFetch(`${baseUrl}/api/customers/cart-summary`, {
@@ -96,12 +92,12 @@ export function CartPage({ onNavigate, onCartChange }) {
         },
       });
 
-      const data = await readCustomerResponse(response, CART_COPY.load);
+      const data = await readCustomerResponse(response);
       if (controller.signal.aborted) return;
       setCartData(data.data);
     } catch (err) {
       if (controller.signal.aborted) return;
-      setError(customerErrorMessage(err, CART_COPY.load));
+      setError(err);
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);
@@ -116,14 +112,13 @@ export function CartPage({ onNavigate, onCartChange }) {
   }, [fetchCart]);
 
   // Stock refusals stay beside the line. Other operation failures use a toast.
-  const showError = (msg) => {
-    showToast({ message: msg, type: 'error', lang: 'ar' });
-  };
-
-  const showSuccess = (msg, duration = 2000) => {
-    setQuantityErrorVariant('success');
-    setQuantityError(msg);
-    setTimeout(() => setQuantityError(''), duration);
+  const showError = (err, operation) => {
+    const language = pageLanguage();
+    const en = language === 'en';
+    const message = err.body?.code === 'cart_quantity_limit'
+      ? <CartLimitRefusal count={err.body.cart_count} english={en} />
+      : cartErrorMessage(err, operation, language);
+    showToast({ message, type: 'error', lang: language, dismissLabel: en ? 'Close' : 'إغلاق الإشعار' });
   };
 
   const handleQuantityChange = async ({ id: cartItemId, product_id: productId, count: currentQty }, newQty) => {
@@ -131,7 +126,7 @@ export function CartPage({ onNavigate, onCartChange }) {
     const action = newQty > currentQty ? 'plus-one' : 'minus-one';
     setQuantityRefusal(null);
     try {
-      setQuantityError('');
+      setRemoved(false);
       const response = await customerFetch(`${baseUrl}/api/customers/product-carts/${action}`, {
         method: 'POST',
         headers: {
@@ -140,7 +135,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         },
         body: JSON.stringify({ product_cart_id: cartItemId }),
       });
-      const { data } = await readCustomerResponse(response, CART_COPY.quantity);
+      const { data } = await readCustomerResponse(response);
       onCartChange?.();
 
       // The server rechecks combined quantities across every row for a product.
@@ -149,8 +144,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       const code = err.body?.code;
       const stockCode = code === 'sold_out' || code === 'insufficient_stock' ? code : null;
       const limitRefused = code === 'cart_quantity_limit';
-      if (limitRefused) showError(<CartLimitRefusal count={err.body.cart_count} />);
-      else if (!stockCode) showError(customerErrorMessage(err, CART_COPY.quantity));
+      if (!stockCode) showError(err, 'quantity');
       if (Object.hasOwn(cartCopy.byCode, code)) {
         setQuantityRefusal({ id: cartItemId, productId, stockCode, limitRefused });
         await fetchCart();
@@ -160,13 +154,12 @@ export function CartPage({ onNavigate, onCartChange }) {
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
-      setCouponMessageVariant('error');
-      setCouponMessage('برجاء إدخال كود الخصم');
+      setCouponNotice('required');
       return;
     }
 
     setIsApplyingCoupon(true);
-    setCouponMessage('');
+    setCouponNotice(null);
 
     try {
       const response = await customerFetch(`${baseUrl}/api/customers/carts/apply-coupon`, {
@@ -180,23 +173,20 @@ export function CartPage({ onNavigate, onCartChange }) {
         }),
       });
 
-      const data = await readCustomerResponse(response, CART_COPY.applyCoupon);
+      const data = await readCustomerResponse(response);
 
       // Update cartData with new totals
       setCartData(data.data);
       setCouponCode('');
-      setCouponMessageVariant('success');
-      setCouponMessage('✓ تم تطبيق الكود بنجاح');
+      setCouponNotice('applied');
       await fetchCart();
-      setTimeout(() => setCouponMessage(''), 2000);
+      setTimeout(() => setCouponNotice((notice) => notice === 'applied' ? null : notice), 2000);
     } catch (err) {
       // An unknown or refused code is about the field, so it stays under it; any other failure is a Toast.
-      const message = customerErrorMessage(err, CART_COPY.applyCoupon);
       if (err?.status === 404 || refusedField(err, ['code'])) {
-        setCouponMessageVariant('error');
-        setCouponMessage(message);
+        setCouponNotice(err);
       } else {
-        showError(message);
+        showError(err, 'applyCoupon');
       }
     } finally {
       setIsApplyingCoupon(false);
@@ -205,7 +195,7 @@ export function CartPage({ onNavigate, onCartChange }) {
 
   const handleRemoveCoupon = async () => {
     setIsRemovingCoupon(true);
-    setCouponMessage('');
+    setCouponNotice(null);
     try {
       const response = await customerFetch(`${baseUrl}/api/customers/carts/remove-coupon`, {
         method: 'POST',
@@ -214,10 +204,10 @@ export function CartPage({ onNavigate, onCartChange }) {
           'ngrok-skip-browser-warning': 'true',
         },
       });
-      await readCustomerResponse(response, CART_COPY.removeCoupon);
+      await readCustomerResponse(response);
       await fetchCart();
     } catch (err) {
-      showError(customerErrorMessage(err, CART_COPY.removeCoupon));
+      showError(err, 'removeCoupon');
     } finally {
       setIsRemovingCoupon(false);
     }
@@ -237,7 +227,7 @@ export function CartPage({ onNavigate, onCartChange }) {
     const cartItemId = pendingDeleteId;
     setIsDeletingItem(true);
     try {
-      setQuantityError('');
+      setRemoved(false);
 
       const response = await customerFetch(`${baseUrl}/api/customers/product-carts/delete`, {
         method: 'POST',
@@ -250,15 +240,16 @@ export function CartPage({ onNavigate, onCartChange }) {
         }),
       });
 
-      const data = await readCustomerResponse(response, CART_COPY.remove);
+      const data = await readCustomerResponse(response);
       setQuantityRefusal(null);
       onCartChange?.();
 
       setCartData((prev) => ({ ...prev, cart: data.data.cart, product_carts: data.data.cart.product_carts }));
 
-      showSuccess('تم حذف المنتج من السلة بنجاح');
+      setRemoved(true);
+      setTimeout(() => setRemoved(false), 2000);
     } catch (err) {
-      showError(customerErrorMessage(err, CART_COPY.remove));
+      showError(err, 'remove');
     } finally {
       setPendingDeleteId(null);
       setIsDeletingItem(false);
@@ -285,9 +276,8 @@ export function CartPage({ onNavigate, onCartChange }) {
 
   if (isLoading) {
     return (
-      <div className={styles.page}>
-        <SectionHeader title="سلة المشتريات" />
-        <div className={styles.loadingStack} aria-busy="true" aria-label="جاري تحميل السلة">
+      <CartLayout>
+        <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جاري تحميل السلة'}>
           {[0, 1, 2].map((i) => (
             <div key={i} className={styles.skeletonRow}>
               <Skeleton variant="card" width="80px" height="80px" />
@@ -300,16 +290,20 @@ export function CartPage({ onNavigate, onCartChange }) {
             </div>
           ))}
         </div>
-      </div>
+      </CartLayout>
     );
   }
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <SectionHeader title="سلة المشتريات" />
-        <LoadErrorCard title="تعذّر تحميل السلة" description={error} onRetry={fetchCart} />
-      </div>
+      <CartLayout>
+        <LoadErrorCard
+          title={english ? 'Could not load your cart' : 'تعذّر تحميل السلة'}
+          description={cartErrorMessage(error, 'load', lang)}
+          retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
+          onRetry={fetchCart}
+        />
+      </CartLayout>
     );
   }
 
@@ -319,17 +313,20 @@ export function CartPage({ onNavigate, onCartChange }) {
     const unitPrice = currentUnitPrice(item);
     const subtotal = unitPrice * qty;
     return {
-      name: item.product?.name ?? `#${item.product_id}`,
+      name: productName(item, lang) || `#${item.product_id}`,
       unitPrice: formatPrice(unitPrice),
-      qty: qty,
+      qty: formatNumber(qty, lang),
       subtotal: formatPrice(subtotal),
     };
   }) || [];
 
-  return (
-    <div className={styles.page}>
-      <SectionHeader title="سلة المشتريات" />
+  let couponMessage = '';
+  if (couponNotice === 'required') couponMessage = english ? 'Enter a coupon code.' : 'برجاء إدخال كود الخصم';
+  else if (couponNotice === 'applied') couponMessage = english ? '✓ Coupon applied.' : '✓ تم تطبيق الكود بنجاح';
+  else if (couponNotice) couponMessage = cartErrorMessage(couponNotice, 'applyCoupon', lang);
 
+  return (
+    <CartLayout>
       {isEmpty ? (
         <div className={styles.emptyState}>
           <ShoppingCart
@@ -338,27 +335,26 @@ export function CartPage({ onNavigate, onCartChange }) {
             strokeWidth={1.5}
             aria-hidden="true"
           />
-          <p className={styles.emptyTitle}>سلة المشتريات فارغة</p>
-          <p className={styles.emptyDesc}>لم تُضف أي منتج بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.</p>
-          <p className={styles.emptyTotal}>إجمالي السلة: <bdi dir="ltr">{formatPrice(totals.total)}</bdi></p>
+          <p className={styles.emptyTitle}>{english ? 'Your cart is empty' : 'سلة المشتريات فارغة'}</p>
+          <p className={styles.emptyDesc}>{english ? 'Explore our collection to find something for your cart.' : 'لم تُضف أي منتج بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.'}</p>
+          <p className={styles.emptyTotal}>{english ? 'Cart total' : 'إجمالي السلة'}: <bdi dir="ltr">{formatPrice(totals.total)}</bdi></p>
           <Button variant="primary" onClick={() => onNavigate?.('shop')}>
-            تصفّح المتجر
+            {english ? 'Browse the shop' : 'تصفّح المتجر'}
           </Button>
         </div>
       ) : (
         <div className={styles.grid}>
-          {quantityError && (
+          {removed && (
             <div
               className={styles.inlineMessage}
-              data-variant={quantityErrorVariant}
+              data-variant="success"
               role="status"
               aria-live="polite"
             >
-              {quantityError}
+              {english ? 'Product removed from your cart.' : 'تم حذف المنتج من السلة بنجاح'}
             </div>
           )}
 
-          {/* Left: Items */}
           <div>
             {cartData?.product_carts?.map((item) => {
               const quantity = item.count;
@@ -369,7 +365,7 @@ export function CartPage({ onNavigate, onCartChange }) {
               const refusal = quantityRefusal?.id === item.id ? quantityRefusal.stockCode : null;
               const showHint = item.id === firstId && item.in_stock && !productRefusal?.stockCode
                 && (productRefusal?.limitRefused || (item.quantity_available && count >= maximum));
-              const productName = item.product?.name ?? 'منتج غير متوفر';
+              const name = productName(item, lang) || (english ? 'Unavailable product' : 'منتج غير متوفر');
               const imageUrl = resolveImageUrl(item.product?.image);
               return (
                 <div key={item.id} className={styles.cartItem}>
@@ -377,7 +373,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                     {imageUrl ? (
                       <img
                         src={imageUrl}
-                        alt={productName}
+                        alt={name}
                         loading="lazy"
                         decoding="async"
                         className={styles.itemImageImg}
@@ -387,39 +383,40 @@ export function CartPage({ onNavigate, onCartChange }) {
                     )}
                   </div>
                   <div className={styles.itemInfo}>
-                    <p className={styles.itemName}><bdi>{productName}</bdi></p>
+                    <p className={styles.itemName}><bdi>{name}</bdi></p>
                     <p className={styles.itemCat}>
-                      السعر: <bdi dir="ltr">{formatCurrency(currentUnitPrice(item))}</bdi>
+                      {english ? 'Price' : 'السعر'}: <bdi dir="ltr">{formatCurrency(currentUnitPrice(item))}</bdi>
                     </p>
                     {count > item.max_quantity && (
                       <div className={styles.stockNotice} role="alert">
-                        <OrderLimitExceeded limit={item.max_quantity} />
+                        <OrderLimitExceeded english={english} limit={item.max_quantity} />
                       </div>
                     )}
                     {(refusal || item.quantity_available === false) && (
                       <div className={styles.stockNotice} role={refusal ? 'alert' : 'status'}>
-                        <StockRefusal productId={item.product_id} onNavigate={onNavigate} code={refusal ?? 'insufficient_stock'}>
+                        <StockRefusal english={english} productId={item.product_id} onNavigate={onNavigate} code={refusal ?? 'insufficient_stock'}>
                           {!refusal && !item.in_stock
-                            ? <p>هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.</p>
+                            ? <p>{english ? 'This product is unavailable. Remove it from your cart to place your order.' : 'هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.'}</p>
                             : null}
                         </StockRefusal>
                       </div>
                     )}
                     {item.max_quantity === 1 ? (
                       <>
-                        <span>الكمية <bdi dir="ltr">{quantity}</bdi></span>
+                        <span>{english ? 'Quantity' : 'الكمية'} <bdi dir="ltr">{formatNumber(quantity, lang)}</bdi></span>
                         {quantity > 1 && (
-                          <ReduceSavedLine onReduce={() => handleQuantityChange(item, quantity - 1)} />
+                          <ReduceSavedLine english={english} onReduce={() => handleQuantityChange(item, quantity - 1)} />
                         )}
                       </>
                     ) : (
                       <QuantitySelector
+                        english={english}
                         value={quantity}
                         max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
                         onChange={(next) => handleQuantityChange(item, next(quantity))}
                       />
                     )}
-                    {showHint && <OrderLimitHint productId={item.product_id} limit={maximum} onNavigate={onNavigate} />}
+                    {showHint && <OrderLimitHint english={english} productId={item.product_id} limit={maximum} onNavigate={onNavigate} />}
                   </div>
                   <span className={styles.itemPrice}>
                     <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>
@@ -427,7 +424,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                   <button
                     type="button"
                     className={styles.deleteBtn}
-                    aria-label="حذف المنتج"
+                    aria-label={english ? 'Remove product' : 'حذف المنتج'}
                     onClick={() => requestDeleteItem(item.id)}
                   >
                     <Trash2 size={18} />
@@ -437,15 +434,15 @@ export function CartPage({ onNavigate, onCartChange }) {
             })}
           </div>
 
-          {/* Right: Order Summary */}
           <OrderSummary
+            lang={lang}
             showCoupon
             items={summaryItems}
-            totalItems={totalItemsCount}
+            totalItems={formatNumber(totalItemsCount, lang)}
             subtotal={formatPrice(totals.subtotal)}
             discount={totals.discount > 0 ? formatPrice(-totals.discount) : undefined}
             total={formatPrice(totals.total)}
-            actionLabel="متابعة الشراء"
+            actionLabel={english ? 'Proceed to checkout' : 'متابعة الشراء'}
             actionIcon={ArrowRight}
             onAction={() => onNavigate?.('checkout')}
             couponCode={couponCode}
@@ -453,7 +450,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             onApplyCoupon={handleApplyCoupon}
             isApplyingCoupon={isApplyingCoupon}
             couponMessage={couponMessage}
-            couponMessageVariant={couponMessageVariant}
+            couponMessageVariant={couponNotice === 'applied' ? 'success' : 'error'}
             appliedCoupon={cartData?.cart?.coupon_name || ''}
             onRemoveCoupon={handleRemoveCoupon}
             isRemovingCoupon={isRemovingCoupon}
@@ -465,14 +462,15 @@ export function CartPage({ onNavigate, onCartChange }) {
         isOpen={pendingDeleteId !== null}
         onClose={cancelDeleteItem}
         onConfirm={confirmDeleteItem}
-        title="إزالة من السلة"
+        title={english ? 'Remove from cart' : 'إزالة من السلة'}
         icon={Trash2}
-        message="إزالة هذا المنتج من السلة؟"
-        confirmLabel="إزالة"
-        cancelLabel="إلغاء"
+        message={english ? 'Remove this product from your cart?' : 'إزالة هذا المنتج من السلة؟'}
+        confirmLabel={english ? 'Remove' : 'إزالة'}
+        cancelLabel={english ? 'Cancel' : 'إلغاء'}
+        closeLabel={english ? 'Close' : 'إغلاق'}
         loading={isDeletingItem}
       />
-    </div>
+    </CartLayout>
   );
 }
 

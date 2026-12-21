@@ -1,8 +1,64 @@
 .page {
+  --summary-divider: color-mix(in srgb, var(--color-stone-mid) 80%, var(--color-white));
+  --quantity-border: var(--summary-divider);
+  --primary-border: var(--color-gold-dark);
   max-width: 1000px;
   margin-inline: auto;
   padding-inline: var(--space-6);
   padding-block: var(--space-8);
+}
+
+.page :is(button, input, a):focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.page .itemInfo button:focus-visible {
+  outline-offset: -3px;
+}
+
+.page button:disabled {
+  opacity: 1;
+}
+
+.page .itemInfo button:disabled {
+  color: var(--color-stone-mid);
+}
+
+.page input {
+  border-color: var(--summary-divider);
+}
+
+.page input:focus {
+  border-color: var(--color-gold-dark);
+}
+
+.page input::placeholder {
+  color: var(--color-stone-mid);
+  opacity: 1;
+}
+
+.page [role='alert'] button,
+.page .reduce {
+  border-color: var(--color-gold-dark);
+  color: var(--color-gold-dark);
+  white-space: normal;
+}
+
+/* The removal dialog renders in a portal outside the cart surface. */
+body:has(.page) [data-customer-private-modal] button:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+body:has(.page) [data-customer-private-modal] button[aria-label]:focus-visible {
+  outline-color: var(--color-gold-light);
+}
+
+body:has(.page) [data-customer-private-modal] button:disabled {
+  opacity: 1;
 }
 
 .grid {
@@ -39,7 +95,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: var(--color-stone-light);
+  color: var(--color-stone-mid);
   overflow: hidden;
 }
 
@@ -51,10 +107,15 @@
 }
 
 .itemInfo {
-  /* Match the text-safe gold on the product and checkout surfaces. */
-  --color-gold-dark: color-mix(in srgb, var(--color-wood-dark), var(--color-navy) 30%);
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Preserve the Arabic link's hit area with the shorter English label. */
+.itemInfo:dir(ltr) a {
+  display: inline-block;
+  min-inline-size: 63px;
 }
 
 .itemName {
@@ -108,11 +169,6 @@
   color: var(--color-error);
 }
 
-.deleteBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-error);
-}
-
 /* ── Inline message (replaces inline-style banner) ───── */
 .inlineMessage {
   padding: var(--space-3);
@@ -121,12 +177,6 @@
   font-size: var(--font-size-sm);
   border: 1px solid;
   grid-column: 1 / -1;
-}
-
-.inlineMessage[data-variant="error"] {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-  border-color: var(--color-error);
 }
 
 .inlineMessage[data-variant="success"] {
@@ -171,7 +221,7 @@
 }
 
 .emptyIcon {
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   width: 72px;
   height: 72px;
   margin-block-end: var(--space-2);

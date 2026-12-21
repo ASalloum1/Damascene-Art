@@ -95,6 +95,15 @@ test('a drop from five to two refuses four without revealing stock or changing t
     await expect(plus).toBeEnabled();
     await expectNoLimitHint(main);
 
+    const header = screen.getByRole('banner');
+    await header.getByRole('button', /قائمة الحساب/).tap();
+    await header.getByRole('radio', 'English').tap();
+    const englishNotice = main.getByRole('alert').filter({ hasText: 'The requested quantity is unavailable. Reduce it or' });
+    await expect(englishNotice.getByRole('link', 'contact us')).toHaveAttribute('href', `/contact?product=${bowl.id}`);
+    expect(await englishNotice.textContent()).not.toMatch(/\p{Number}/u);
+    await header.getByRole('radio', 'العربية').tap();
+    await browser.keyboard.press('Escape');
+
     // A saved line can still be reduced after the last unit becomes the new maximum.
     stock.run(1, balance.id);
     await browser.reload();
@@ -146,16 +155,16 @@ test('a product limit of one also removes the cart stepper when stock is plentif
     await addProductToCart(browser, 'Wall Hanging');
     limit.run(1);
     await app.open('/cart');
-    await expectLimitHint(main, 'تحتاج أكثر من قطعة؟ تواصل معنا');
+    await expectLimitHint(main, 'Need more than one piece? Contact us');
     await expect(main.getByRole('button', /زيادة الكمية|تقليل الكمية|Increase quantity|Decrease quantity/)).toHaveCount(0);
     limit.run(3);
     await browser.reload();
-    const plus = main.getByRole('button', 'زيادة الكمية');
+    const plus = main.getByRole('button', 'Increase quantity');
     await plus.tap();
     await expect(main).toContainText('×2');
     await plus.tap();
     await expect(plus).toBeDisabled();
-    await expectLimitHint(main, 'تحتاج أكثر من 3 قطع؟ تواصل معنا');
+    await expectLimitHint(main, 'Need more than 3? Contact us');
   } finally {
     limit.run(3);
     db.close();
@@ -218,9 +227,10 @@ test('one pending cart request adds the selected maximum once and resets immedia
   expect(summary.body.data.product_carts).toHaveLength(1);
   expect(summary.body.data.product_carts[0]).toMatchObject({ product_id: id, count });
   await app.open('/cart');
-  await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1500 });
-  await expectLimitHint(main, `تحتاج أكثر من ${count} قطع؟ تواصل معنا`);
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await expect.soft(increase).toBeDisabled({ timeout: 1500 });
+  await expectLimitHint(main, `Need more than ${count}? Contact us`);
+  await main.getByRole('button', 'Proceed to checkout').tap();
+  await expect(main.getByRole('heading', 'Checkout')).toBeVisible();
   await expectLimitHint(main, `Need more than ${count}? Contact us`);
   await emptyCart(browser);
 });
@@ -250,7 +260,9 @@ test('order hints stay readable on product, cart and checkout in both themes', {
               .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
-          return [hint, ...hint.querySelectorAll('a'), ...(badge ? [badge] : [])].map((element) => {
+          const cart = document.querySelector('main .cart-surface');
+          const fields = cart ? [...cart.querySelectorAll('h2, aside h3, input, button, aside bdi')] : [];
+          return [hint, ...hint.querySelectorAll('a'), ...(badge ? [badge] : []), ...fields].map((element) => {
             let surface = element;
             while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement!;
             const foreground = rgb(getComputedStyle(element).color);
@@ -260,12 +272,69 @@ test('order hints stay readable on product, cart and checkout in both themes', {
           });
         });
         console.log(theme, path, samples.map(({ ratio }) => ratio.toFixed(2)).join(', '));
-        expect.soft(samples.length).toBe(path.startsWith('/products/') ? 3 : 2);
-        const darkSurface = theme === 'dark' && path !== '/cart';
+        if (path === '/cart') expect.soft(samples.length).toBeGreaterThan(8);
+        else expect.soft(samples.length).toBe(path.startsWith('/products/') ? 3 : 2);
+        const darkSurface = theme === 'dark';
         expect.soft(samples[1].foreground).toEqual(darkSurface ? [232, 213, 163] : [120, 93, 51]);
         for (const sample of samples) expect.soft(sample.ratio).toBeGreaterThanOrEqual(4.5);
       }
     }
+  } finally {
+    await emptyCart(browser);
+  }
+});
+
+test('the cart follows the header in English and dark mode', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await browser.emulateMedia({ colorScheme: 'light' });
+  await app.open('/');
+  await emptyCart(browser);
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+  try {
+    await addProductToCart(browser, PRODUCT.name);
+    await app.open('/cart');
+    await main.getByRole('button', 'تطبيق').tap();
+    await expect(main).toContainText('برجاء إدخال كود الخصم');
+    await header.getByRole('button', /قائمة الحساب/).tap();
+    await header.getByRole('radio', 'English').tap();
+    await header.getByRole('radio', 'Dark').tap();
+    await browser.keyboard.press('Escape');
+    await expect(main.getByRole('heading', 'Shopping cart')).toBeVisible();
+    await expect(main.getByRole('heading', 'Order summary')).toBeVisible();
+    await expect(main.getByRole('button', 'Proceed to checkout')).toBeVisible();
+    await expect(main).toContainText('Enter a coupon code.');
+    await expect(main).toContainText('Total products: 1');
+    await expect(main).toContainText('$42.00 ×1 = $42.00');
+    await main.getByLabel('Coupon code').fill('NOPE243');
+    await main.getByRole('button', 'Apply').tap();
+    await expect(main).toContainText('This coupon is invalid or unavailable for your account.');
+    const cart = await browser.evaluate(() => {
+      const root = document.querySelector('main')!;
+      const labels = [...root.querySelectorAll('[title],[aria-label],[alt],[placeholder]')]
+        .flatMap(el => ['title', 'aria-label', 'alt', 'placeholder'].map(attr => el.getAttribute(attr)));
+      const card = root.querySelector('aside')!;
+      const field = card.querySelector('input')!;
+      return {
+        dir: getComputedStyle(root.querySelector('h2')!).direction,
+        copy: [root.textContent, ...labels].join(' '),
+        money: [...root.querySelectorAll('bdi')].map(el => el.textContent!).filter(text => text.includes('$')),
+        background: getComputedStyle(card).backgroundColor,
+        fieldText: getComputedStyle(field).color,
+      };
+    });
+    expect(cart.dir).toBe('ltr');
+    expect(cart.copy).not.toMatch(/\p{Script=Arabic}|(?![0-9])\p{Decimal_Number}/u);
+    expect(cart.money.length).toBeGreaterThanOrEqual(5);
+    for (const amount of cart.money) expect(amount).toMatch(/^\$[0-9]+(?:\.[0-9]{2})?(?: ×1 = \$42\.00)?$/);
+    expect(cart.background).toBe('rgb(37, 43, 74)');
+    expect(cart.fieldText).toBe('rgb(245, 237, 224)');
+    await main.getByRole('button', 'Remove product').tap();
+    const dialog = screen.getByRole('dialog', 'Remove from cart');
+    await expect(dialog.getByRole('button', 'Close')).toBeVisible();
+    await dialog.getByRole('button', 'Remove').tap();
+    await expect(main).toContainText('Your cart is empty');
+    await expect(main).toContainText('Cart total: $0.00');
   } finally {
     await emptyCart(browser);
   }
@@ -580,7 +649,9 @@ test('cart increments distinguish product refusals from a missing line', { sessi
 });
 
 test('a cart line shows the current unit price, as the order summary does', { session: 'customer' }, async ({ app, browser, screen }) => {
-  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cartSummary([cartLine()]) }));
+  const line = cartLine();
+  const product = { ...(line.product as object), name: 'صندوق خشبي', english_name: PRODUCT.name };
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cartSummary([{ ...line, product }]) }));
   const main = screen.getByRole('main');
 
   await app.open('/cart');
@@ -589,6 +660,13 @@ test('a cart line shows the current unit price, as the order summary does', { se
   await expect(main.getByText('$60.00 ×1 = $60.00')).toBeVisible();
   await expect(main.getByText('السعر: $60')).toBeVisible();
   await expect(main.getByText('السعر: $80')).toHaveCount(0);
+  await expect(main.getByText('صندوق خشبي', { exact: true })).toHaveCount(2);
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText(PRODUCT.name, { exact: true })).toHaveCount(2);
+  await expect(main.getByRole('img', PRODUCT.name)).toBeVisible();
+  await expect(main).not.toContainText('صندوق خشبي');
 });
 
 test('a cart line whose product is gone still renders', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -669,6 +747,17 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     await expect.soft(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
     await expect.soft(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
     await expect.soft(main).not.toContainText('Unable to retrieve');
+    const header = screen.getByRole('banner');
+    await header.getByRole('button', /قائمة الحساب/).tap();
+    await header.getByRole('radio', 'English').tap();
+    await browser.keyboard.press('Escape');
+    const englishCard = main.getByRole('alert').filter({ hasText: 'Could not load your cart' });
+    await expect(englishCard).toContainText('Something went wrong on the server. Try again shortly.');
+    await browser.unroute(CART_SUMMARY);
+    await englishCard.getByRole('button', 'Try again').tap();
+    await main.getByRole('button', 'Increase quantity').tap();
+    const goneToast = toast(screen, 'This product is no longer in your cart. Refresh the page.');
+    await expect(goneToast.getByRole('button', 'Close')).toBeVisible();
   } finally {
     await browser.unrouteAll();
     await emptyCart(browser);
