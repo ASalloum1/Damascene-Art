@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\admins;
 
+use App\Jobs\TranslateBranchText;
 use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -182,6 +183,34 @@ class BranchEnglishTextTest extends TestCase
             'address_en_auto' => null, 'address_en_auto_source' => null,
             'description_en_auto' => null, 'description_en_auto_source' => null,
         ]);
+    }
+
+    public function test_an_unusable_answer_is_not_asked_again_until_its_arabic_text_changes(): void
+    {
+        Http::fake([self::ROUTE => fn (Request $request) => match ($request['field']) {
+            'name' => Http::response(['detail' => ['code' => 'translation_unusable']], 502),
+            'address' => Http::response(['text' => "Damascus\nدمشق"]),
+            'description' => Http::response(['detail' => ['code' => 'provider_unavailable']], 503),
+        }]);
+        $branch = Store::create(['name' => 'السوق', 'address' => 'دمشق', 'description' => 'حرف']);
+        $this->runTranslations();
+        Http::assertSentCount(3);
+
+        // A refusal or a malformed answer is remembered; an unavailable service is asked again.
+        $branch->refresh();
+        $this->assertFalse($branch->needsTranslation('name'));
+        $this->assertFalse($branch->needsTranslation('address'));
+        $this->assertTrue($branch->needsTranslation('description'));
+        foreach (['name', 'address', 'description'] as $field) {
+            TranslateBranchText::dispatch($branch->id, $field);
+        }
+        $this->runTranslations();
+        Http::assertSentCount(4);
+        $this->assertSame('description', Http::recorded()->last()[0]['field']);
+
+        $branch->update(['name' => 'الساحل']);
+        $this->assertTrue($branch->refresh()->needsTranslation('name'));
+        $this->assertFalse($branch->needsTranslation('address'));
     }
 
     public function test_even_with_a_synchronous_default_the_save_leaves_the_model_call_to_a_worker(): void

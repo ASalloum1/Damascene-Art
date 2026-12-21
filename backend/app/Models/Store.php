@@ -21,9 +21,9 @@ class Store extends Model
 
     protected $hidden = [
         ...self::VISIT_FIELDS,
-        'name_en_auto', 'name_en_auto_source',
-        'address_en_auto', 'address_en_auto_source',
-        'description_en_auto', 'description_en_auto_source',
+        'name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source',
+        'address_en_auto', 'address_en_auto_source', 'address_en_auto_failed_source',
+        'description_en_auto', 'description_en_auto_source', 'description_en_auto_failed_source',
     ];
 
     protected $fillable = [
@@ -46,6 +46,7 @@ class Store extends Model
                 if ($store->isDirty($field)) {
                     $store->setAttribute($field.'_en_auto', null);
                     $store->setAttribute($field.'_en_auto_source', null);
+                    $store->setAttribute($field.'_en_auto_failed_source', null);
                 }
             }
         });
@@ -73,13 +74,20 @@ class Store extends Model
         ];
     }
 
+    /**
+     * Arabic text with no English of its own, no translation of it yet, and no earlier answer for it
+     * that was unusable: asking again would give the same answer (ADR 0038).
+     */
     public function needsTranslation(string $field): bool
     {
+        $text = (string) $this->getAttribute($field);
+
         return in_array($field, self::BRANCH_TEXTS, true)
             && ($this->kind ?? 'physical') === 'physical'
             && ArabicNameTranslator::enabled()
             && blank($this->englishDisplay($field))
-            && preg_match('/(?=\p{L})\p{Arabic}/u', (string) $this->getAttribute($field)) === 1;
+            && $this->getAttribute($field.'_en_auto_failed_source') !== $text
+            && preg_match('/(?=\p{L})\p{Arabic}/u', $text) === 1;
     }
 
     public function englishDisplay(string $field): string
