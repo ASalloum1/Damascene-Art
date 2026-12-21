@@ -90,6 +90,7 @@ test('an online manager adds a new card with an ordered gallery and an independe
 
   await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('الاسم بالإنجليزية (اختياري)').fill('Pierced Brass Lantern');
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');
   await dialog.getByLabel('الكمية المتاحة').fill('3');
@@ -108,6 +109,11 @@ test('an online manager adds a new card with an ordered gallery and an independe
   expect(response.status).toBe(201);
   const created = (await response.json()).data.request;
   expect(created.resolved_product.id).toBeGreaterThan(0);
+  const englishName = await browser.evaluate(async (id: number) => {
+    const reply = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
+    return (await reply.json()).data.products.find((row) => row.id === id)?.name_en;
+  }, created.resolved_product.id);
+  expect(englishName).toBe('Pierced Brass Lantern');
 
   const persisted = await savedGallery(browser, created.resolved_product.id);
   expect(persisted.map((image) => image.sort_order)).toEqual([0, 1]);

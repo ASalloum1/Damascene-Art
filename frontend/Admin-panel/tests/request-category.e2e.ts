@@ -65,6 +65,7 @@ test('an admin changes a branch request category during review and the new card 
   await expect(restore()).toHaveCount(0);
 
   await choose(CHOSEN);
+  await reviewDialog().getByLabel('الاسم بالإنجليزية (اختياري)').fill('Polished Brass Tray');
   const limit = reviewDialog().getByLabel('أقصى كمية بالطلب');
   await expect(limit).toHaveValue('');
   await limit.fill('0');
@@ -93,5 +94,6 @@ test('an admin changes a branch request category during review and the new card 
     return (await reply.json()).data.product;
   }, productId);
   expect(saved.category?.name).toBe(CHOSEN);
+  expect(saved.name_en).toBe('Polished Brass Tray');
   expect(saved.max_quantity_per_order).toBe(2);
 });

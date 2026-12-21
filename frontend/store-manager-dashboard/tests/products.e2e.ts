@@ -55,6 +55,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق، حواف محفورة يدويًا');
   await intake.getByLabel('السعر المقترح').fill('240');
   await expect(intake.getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
+  await expect(intake.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveCount(0);
   await intake.getByLabel('الكمية المتاحة').fill('4');
   // #131's proposed gallery replaces #130's temporary photo card in the branch add window.
   await intake.getByRole('tab', 'الصور والمشهد').tap();
@@ -116,6 +117,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(totalCells().nth(1)).toHaveText('4');
   await reviewDialog().getByRole('button', /ربط بمنتج موجود/).tap();
   await expect(reviewDialog().getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
+  await expect(reviewDialog().getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveCount(0);
   await expect(reviewDialog().getByRole('button', 'تأكيد الربط وإضافة الكمية')).toBeDisabled();
   // The warehouse row is what the warehouse offers now: the bowl's one granted unit is sold, so 0.
   const allowanceCells = () => impact().getByRole('row').filter({ hasText: 'منحة المستودع' }).getByRole('cell');
@@ -139,6 +141,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await browser.setViewport({ width: 1280, height: 720 });
   await reviewDialog().getByRole('button', /إضافة منتج جديد/).tap();
   await reviewDialog().getByLabel('السعر', { exact: true }).fill('260');
+  await reviewDialog().getByLabel('الاسم بالإنجليزية (اختياري)').fill('Handmade Copper Tray');
   const limit = reviewDialog().getByLabel('أقصى كمية بالطلب');
   await expect(limit).toHaveValue('');
   await limit.fill('0');
@@ -150,11 +153,12 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await reviewDialog().getByRole('button', 'قبول', { exact: true }).tap();
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(reviewCard().getByText('تم الاعتماد')).toBeVisible({ timeout: 10_000 });
-  const savedLimit = await browser.evaluate(async (name: string) => {
+  const savedProduct = await browser.evaluate(async (name: string) => {
     const reply = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
-    return (await reply.json()).data.products.find((row) => row.name === name)?.max_quantity_per_order;
+    return (await reply.json()).data.products.find((row) => row.name === name);
   }, product);
-  expect(savedLimit).toBe(2);
+  expect(savedProduct.max_quantity_per_order).toBe(2);
+  expect(savedProduct.name_en).toBe('Handmade Copper Tray');
   await reviewCard().getByRole('button', /مراجعة الطلب/).tap();
   await expect(reviewDialog()).toContainText('حسمه');
   await expect(reviewDialog().getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
@@ -679,6 +683,10 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
 
   // The reviewer requests a saved photo's removal and keeps it again, then adds a photo and makes it primary.
   await reviewCardAt(2).getByRole('button', 'حذف الصورة 2').tap();
+  const confirmRemoval = reviewCardAt(2).getByRole('group', 'تأكيد حذف الصورة 2');
+  await expect(confirmRemoval.getByRole('button', 'إلغاء')).toBeFocused();
+  await expect(confirmRemoval).toContainText('طلب حذف الصورة 2 عند اعتماد التعديل؟');
+  await confirmRemoval.getByRole('button', 'حذف', { exact: true }).tap();
   await expect(reviewCardAt(2).getByText('مطلوب حذفها')).toBeVisible();
   await reviewCardAt(2).getByRole('button', 'إبقاء الصورة').tap();
   await expect(reviewCardAt(2).getByText('مطلوب حذفها')).toHaveCount(0);
@@ -687,7 +695,8 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await expect(reviewCardAt(saved + 2).getByText('مضافة')).toBeVisible();
   await reviewCardAt(saved + 2).getByRole('button', 'تعيين كرئيسية').tap();
   await expect(reviewCardAt(saved + 2).getByText('الصورة الأساسية')).toBeVisible();
-  await expect(reviewCardAt(saved + 2)).toContainText(`#${saved + 2}`);
+  await expect(reviewCardAt(saved + 2).getByRole('button', `نقل الصورة ${saved + 2} من ${saved + 2}`)).toBeVisible();
+  await expect(reviewCardAt(saved + 2)).not.toContainText(`#${saved + 2}`);
   await app.screenshot('review-proposed-gallery-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
   const reviewViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
