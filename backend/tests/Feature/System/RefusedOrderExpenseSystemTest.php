@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\StoreExpense;
 use App\Models\TreasuryMovement;
 use App\Services\online\RefusedParcelService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -215,6 +216,22 @@ class RefusedOrderExpenseSystemTest extends TestCase
         $this->travelBack();
         $this->signInPortal($manager)->getJson('/api/store-manager/daily-log')->assertOk()
             ->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.courier_paid', '7.40');
+    }
+
+    public function test_database_rejects_a_second_active_courier_expense_after_a_void(): void
+    {
+        [$order] = $this->receivedParcel('10.05');
+        $url = '/api/admin/refused-parcels/'.$order->refusal->id.'/courier-payment';
+        $this->patchJson($url, ['courier_paid' => '0', 'reason' => 'Wrong receipt'])->assertOk();
+        $this->patchJson($url, ['courier_paid' => '7.40', 'reason' => 'Found receipt'])->assertOk();
+
+        $this->assertSame(1, StoreExpense::where('cart_id', $order->id)->whereNotNull('voided_at')->count());
+        $replacement = StoreExpense::active()->where('cart_id', $order->id)->sole();
+        $duplicate = $replacement->replicate();
+        $duplicate->request_key = (string) Str::uuid();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $duplicate->save();
     }
 
     public function test_a_pending_or_unanswered_parcel_cannot_create_a_payment(): void
