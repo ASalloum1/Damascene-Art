@@ -472,6 +472,7 @@ class PortalController extends Controller
                 'decision' => ['required', 'in:approve,edit,link,reject'],
                 'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
                 'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
+                'max_quantity_per_order' => ['exclude_if:decision,reject', ...BackofficeService::orderLimitRules()],
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],

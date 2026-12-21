@@ -36,6 +36,8 @@ test('an admin can review additions and modifications in English', { session: 'a
   const addition = () => screen.getByRole('dialog', /Review Request/);
   await expect(addition().getByLabel('Product Name', { exact: true })).toBeVisible();
   await expect(addition().getByLabel('Price', { exact: true })).toBeVisible();
+  await expect(addition().getByLabel('Max quantity per order')).toHaveValue('');
+  await expect(addition()).toContainText('Leave blank to use the global limit.');
   await expect(addition().getByLabel('Specifications', { exact: true })).toBeVisible();
   const additionImpact = addition().getByRole('region', 'Stock Impact by Location');
   await expect(additionImpact.getByRole('table')).toContainText('Before Decision');
@@ -59,6 +61,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   const modification = () => screen.getByRole('dialog', /Review Request/);
   await expect(modification().getByLabel('Product Name', { exact: true })).toBeVisible();
   await expect(modification().getByLabel('Price', { exact: true })).toBeVisible();
+  await expect(modification().getByLabel('Max quantity per order')).toHaveCount(0);
   await expect(modification().getByLabel('Specifications', { exact: true })).toBeVisible();
   // Editing the shared card moves no stock.
   const unchanged = modification().getByRole('region', 'Stock Impact by Location').getByRole('row').filter({ hasText: 'Total' }).getByRole('cell');

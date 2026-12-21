@@ -17,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -356,6 +357,12 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertOk()->json('data.images');
         $productImageBeforeLink = $product->fresh()->image;
 
+        $this->postJson('/api/online-manager/product-requests/'.$request['id'].'/review', [
+            'decision' => 'link',
+            'linked_product_id' => $product->id,
+            'max_quantity_per_order' => 1,
+        ])->assertUnprocessable()->assertJsonValidationErrors('max_quantity_per_order');
+
         $this->signInPortal($admin);
         $this->getJson('/api/admin/product-requests')
             ->assertOk()
@@ -450,6 +457,50 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertJsonPath('data.products.0.qr_code', $product->qr_code);
     }
 
+    public static function additionReviews(): array
+    {
+        return [
+            ['admin', 'approve', '2', 2],
+            ['online-manager', 'edit', '3', 3],
+            ['admin', 'edit', '', null],
+            ['online-manager', 'approve', '', null],
+        ];
+    }
+
+    #[DataProvider('additionReviews')]
+    public function test_only_the_reviewer_sets_the_order_limit_for_a_new_card(string $role, string $decision, string $limit, ?int $expected): void
+    {
+        config(['cart.max_quantity_per_order' => 3]);
+        Storage::fake('public');
+        Storage::fake('local');
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $id = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Brass lantern',
+            'details' => 'Hand-cut Damascus pattern',
+            'price' => 200,
+            'quantity' => 4,
+            'max_quantity_per_order' => 1,
+            'images' => [UploadedFile::fake()->createWithContent('lantern.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonMissingPath('data.request.proposal.max_quantity_per_order')
+            ->json('data.request.id');
+        $this->assertArrayNotHasKey('max_quantity_per_order', ProductRequest::findOrFail($id)->proposal);
+
+        $this->signInPortal($role === 'admin' ? $this->createAdmin() : $this->createOnlineManager());
+        $url = "/api/$role/product-requests/$id/review";
+        $this->postJson($url, ['decision' => $decision, 'max_quantity_per_order' => 4])
+            ->assertUnprocessable()->assertJsonValidationErrors('max_quantity_per_order')
+            ->assertJsonPath('global_order_limit', 3);
+
+        $this->post($url, [
+            'decision' => $decision,
+            'max_quantity_per_order' => $limit,
+        ], ['Accept' => 'application/json'])->assertOk();
+        $this->assertSame($expected, Product::sole()->max_quantity_per_order);
+    }
+
     public function test_admin_approval_preserves_a_new_product_qr_opt_out(): void
     {
         Storage::fake('public');
@@ -521,6 +572,11 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertSame(120.0, (float) $product->fresh()->new_price);
 
         $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
+            'decision' => 'approve',
+            'max_quantity_per_order' => 1,
+        ])->assertUnprocessable()->assertJsonValidationErrors('max_quantity_per_order');
+
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve'])
             ->assertOk()
             ->assertJsonPath('data.request.status', 'approved');
@@ -692,6 +748,7 @@ class ProductRequestWorkflowTest extends TestCase
         $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
             'decision' => 'reject',
+            'max_quantity_per_order' => -1,
             'rejection_reason' => 'The material and supplier are not verified.',
         ])
             ->assertOk()
@@ -701,6 +758,7 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('store_stock_balances', 0);
         $this->assertArrayNotHasKey('gallery', ProductRequest::query()->findOrFail($request['id'])->proposal);
+        $this->assertArrayNotHasKey('max_quantity_per_order', ProductRequest::query()->findOrFail($request['id'])->proposal);
         $this->assertCount(0, Storage::disk('local')->allFiles('product-request-drafts/'.$request['id']));
     }
 

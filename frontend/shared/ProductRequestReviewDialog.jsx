@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
+import { FieldError } from './ProductIntakeDialog.jsx';
+import productForm from './ProductForm.module.css';
 import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
 import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productRequestLabels.js';
@@ -232,6 +234,10 @@ export default function ProductRequestReviewDialog({
   const [sceneAdding, setSceneAdding] = useState(false);
   const [sceneError, setSceneError] = useState('');
   const [categoryId, setCategoryId] = useState(() => requestCategoryStart(item));
+  const limitId = useId();
+  const limitInput = useRef(null);
+  const [orderLimit, setOrderLimit] = useState('');
+  const [limitError, setLimitError] = useState('');
   const [draft, setDraft] = useState(() => ({
     name: item.proposal?.name || item.product?.name || '',
     details: item.proposal?.details || item.product?.details || '',
@@ -290,7 +296,7 @@ export default function ProductRequestReviewDialog({
     setCandidateId(null);
   }
 
-  function decide(decision) {
+  async function decide(decision) {
     const approvingGallery = gallery && decision === 'approve' && showFields;
     const payload = { decision, approve_scene: approvingGallery ? sceneInGallery || publicationPending : approveScene || publicationPending };
     if (approvingGallery && galleryDraft) {
@@ -303,9 +309,14 @@ export default function ProductRequestReviewDialog({
       payload.name = draft.name.trim();
       payload.details = draft.details.trim();
       payload.price = Number(draft.price);
+      if (addition) payload.max_quantity_per_order = orderLimit.trim() || null;
       Object.assign(payload, requestCategoryPayload(item, categoryId));
     }
-    onDecide(payload);
+    const invalid = await onDecide(payload);
+    if (invalid?.max_quantity_per_order) {
+      setLimitError(invalid.max_quantity_per_order);
+      limitInput.current?.focus();
+    }
   }
 
   async function addSceneToGallery() {
@@ -515,6 +526,20 @@ export default function ProductRequestReviewDialog({
                   <span>$</span>
                 </span>
               </label>
+              {addition && !rejecting && (
+                <div className={`${productForm.field} ${styles.fieldWide}`}>
+                  <label htmlFor={limitId}>{english ? 'Max quantity per order' : 'أقصى كمية بالطلب'}</label>
+                  <input ref={limitInput} id={limitId} name="max_quantity_per_order" dir="ltr" inputMode="numeric"
+                    autoComplete="off" readOnly={busy} value={orderLimit}
+                    aria-invalid={Boolean(limitError)} aria-describedby={`${limitId}-hint`}
+                    onChange={(event) => { setOrderLimit(event.target.value); setLimitError(''); }} />
+                  <div id={`${limitId}-hint`} className={productForm.hint}>
+                    {limitError
+                      ? <FieldError message={limitError} />
+                      : (english ? 'Leave blank to use the global limit.' : 'اتركه فارغاً لاستخدام الحد العام.')}
+                  </div>
+                </div>
+              )}
               <label className={`${styles.field} ${styles.fieldWide}`}>
                 <span>{english ? 'Specifications' : 'المواصفات'}</span>
                 <textarea dir="auto" aria-label={english ? 'Specifications' : 'المواصفات'} rows="2" value={draft.details} onChange={(event) => setDraft((current) => ({ ...current, details: event.target.value }))} />

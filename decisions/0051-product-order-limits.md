@@ -10,6 +10,8 @@ Staff need a lower order limit for some handmade products. A quantity selector f
 
 Store a nullable integer `products.max_quantity_per_order` on the shared card. Only admins and online managers can set it on creation and direct edit, from 1 through the [global FR-002 limit](../backend/config/cart.php). Both limits apply only to online orders, and in-store (POS) sales have no per-order limit. Clearing it restores the global limit. A lower global setting takes effect immediately even for previously saved overrides.
 
+Branch proposals omit the limit, and reviewers may set it only when their approval creates a new shared card.
+
 Use the lower of the global and product limits. When [available online stock](0006-location-stock-and-online-manager.md) is exactly 1, use 1 regardless of the override. Keep the balance private at every other quantity. The API returns the effective maximum without its source. Sold-out products remain unavailable.
 
 At a maximum of 1, omit the stepper and add one unit. At the effective limit or after a limit refusal, adapt the hint to that limit and link only to the contact page. Recheck the total across all lines for that product on add, increment and checkout. Preserve over-limit carts for explicit reduction or removal. Stock checks, allocation at confirmation and the wholesale minimum remain unchanged.

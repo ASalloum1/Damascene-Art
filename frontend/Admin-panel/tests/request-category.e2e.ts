@@ -65,6 +65,19 @@ test('an admin changes a branch request category during review and the new card 
   await expect(restore()).toHaveCount(0);
 
   await choose(CHOSEN);
+  const limit = reviewDialog().getByLabel('أقصى كمية بالطلب');
+  await expect(limit).toHaveValue('');
+  await limit.fill('0');
+  const [invalid] = await Promise.all([
+    browser.waitForResponse('**/api/admin/product-requests/*/review'),
+    reviewDialog().getByRole('button', 'قبول', { exact: true }).tap(),
+  ]);
+  expect(invalid.status).toBe(422);
+  const maximum = (await invalid.json()).global_order_limit;
+  await expect(limit).toHaveAttribute('aria-invalid', 'true');
+  await expect(reviewDialog().getByRole('alert')).toContainText(`الحد العام (${maximum})`);
+  await limit.fill('2');
+  await expect(limit).toHaveAttribute('aria-invalid', 'false');
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/admin/product-requests/*/review'),
     reviewDialog().getByRole('button', 'قبول', { exact: true }).tap(),
@@ -77,7 +90,8 @@ test('an admin changes a branch request category during review and the new card 
   // The server saved the reviewer's category on the new card, not the suggestion.
   const saved = await browser.evaluate(async (id: number) => {
     const reply = await fetch(`/api/admin/products/${id}`, { headers: { Accept: 'application/json' } });
-    return (await reply.json()).data.product.category?.name ?? null;
+    return (await reply.json()).data.product;
   }, productId);
-  expect(saved).toBe(CHOSEN);
+  expect(saved.category?.name).toBe(CHOSEN);
+  expect(saved.max_quantity_per_order).toBe(2);
 });
