@@ -218,7 +218,7 @@
 .search {
   gap: var(--space-2);
   width: min(100%, 360px);
-  min-height: 40px;
+  min-height: 42px;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-cream-mid);
   border-radius: var(--radius-md);
@@ -234,13 +234,10 @@
 .search input {
   width: 100%;
   min-width: 0;
-  height: 40px;
-  margin-block: -1px;
   border: 0;
   outline: 0;
   color: var(--color-ink);
   font: inherit;
-  font-size: 14px;
   background: transparent;
 }
 
@@ -747,6 +744,11 @@
 
   .metricCard {
     padding: var(--space-3);
+  }
+
+  .sectionTabs {
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
   }
 
   .sectionTabs button {

@@ -394,7 +394,7 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
       isOpen={Boolean(dialog)}
       onClose={onClose}
       title={title}
-      size={kind === 'expense' ? 'lg' : 'md'}
+      size="md"
       backdropClassName={kind === 'expense' ? styles.correction : undefined}
       closeOnBackdrop={!isSaving}
       footer={dialog ? (
@@ -415,7 +415,7 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
           <SelectField name="category" label="التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} required disabled={Boolean(dialog.record.order_number)} />
           <InputField name="amount" autoComplete="off" label="المبلغ المصحح" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
         </> : null}
-        <TextArea name="reason" label="سبب التصحيح" autoGrow={kind === 'expense'} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
+        <TextArea name="reason" label="سبب التصحيح" rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
         <p className={styles.formHint}>سيبقى تاريخ الإدخال أو الدفع الأصلي كما هو، وسيتضمن سجل التدقيق اسم الفاعل والسبب.</p>
         {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
       </form> : null}
