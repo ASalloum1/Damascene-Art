@@ -17,13 +17,23 @@ async function expectVisitLinks(directory, phone: string, destination: string) {
 
 test('a guest selects a single branch by pin or list and sees the Damascus status from the directory response', async ({ app, browser, screen }) => {
   await mockMapHost(browser);
-  const response = browser.waitForResponse(api);
+  // The badge must follow the server's answer, not the device clock: flip one branch's status.
+  let branches;
+  let computed;
+  await browser.route(api, async (route) => {
+    const body = await (await route.fetch()).json();
+    computed = body.branches[1].open;
+    body.branches[1].open = !computed;
+    branches = body.branches;
+    await route.fulfill({ status: 200, json: body });
+  });
   await app.open('/branches');
   const directory = screen.getByRole('region', 'الفروع');
   const pin = (name: string) => screen.getByRole('button', name, { exact: true });
   const row = (name: string) => directory.getByRole('button', name, { exact: false });
-  const { branches } = await (await response).json();
+  await expect(directory.getByRole('article')).toHaveCount(3);
   expect(branches.map(branch => branch.name)).toEqual([first, second, third]);
+  await expect(row(second)).toContainText(computed ? 'مغلق الآن' : 'مفتوح الآن');
   await expect(directory.getByRole('article')).toHaveCount(3);
   for (const [index, branch] of branches.entries()) {
     await expect(pin(branch.name)).toBeVisible();
