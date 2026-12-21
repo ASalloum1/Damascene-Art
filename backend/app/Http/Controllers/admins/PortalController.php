@@ -203,6 +203,7 @@ class PortalController extends Controller
                 ...$this->visitRules($request, Store::DEFAULT_HOURS),
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:255'],
+                'landline' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
                 'status' => ['required', 'string', 'in:active,disabled'],
             ], $this->visitMessages($request));
@@ -230,6 +231,7 @@ class PortalController extends Controller
                 ...$this->visitRules($request, $this->storedHours($store)),
                 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'landline' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
                 'status' => ['sometimes', 'string', 'in:active,disabled'],
             ], $this->visitMessages($request));

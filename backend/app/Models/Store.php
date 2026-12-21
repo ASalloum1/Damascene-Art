@@ -37,6 +37,7 @@ class Store extends Model
         'description',
         'email',
         'phone',
+        'landline',
         'address',
         ...self::VISIT_FIELDS,
         'status',

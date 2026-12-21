@@ -342,6 +342,7 @@ class BackofficeService
                 'description' => $data['description'] ?? null,
                 'email' => $data['email'] ?? null,
                 'phone' => $data['phone'] ?? null,
+                'landline' => $data['landline'] ?? null,
                 'address' => $data['address'] ?? null,
                 'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
             ]);
@@ -388,7 +389,7 @@ class BackofficeService
             $manager = empty($data['manager_id']) ? null : $this->findBranchManager($data['manager_id']);
             $store = $this->findBranch($storeId, forUpdate: true);
             $store->fill([
-                ...Arr::only($data, ['name', 'description', 'email', 'phone', 'address']),
+                ...Arr::only($data, ['name', 'description', 'email', 'phone', 'landline', 'address']),
                 ...$this->branchVisit($data['visit'] ?? [], $store),
                 'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
             ])->save();
@@ -1547,6 +1548,7 @@ class BackofficeService
             'description' => $store->description,
             'email' => $store->email,
             'phone' => $store->phone,
+            'landline' => $store->landline,
             'address' => $store->address,
             'has_location' => $store->lat !== null && $store->lng !== null,
             'visit' => [...$store->only(Store::VISIT_FIELDS), ...$store->openingHours()],

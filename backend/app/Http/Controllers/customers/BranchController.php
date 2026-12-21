@@ -26,7 +26,7 @@ class BranchController extends Controller
                     $hours = $store->openingHours();
 
                     return [
-                        ...$store->only(['id', 'name', 'address', 'description', 'phone', 'lat', 'lng']),
+                        ...$store->only(['id', 'name', 'address', 'description', 'phone', 'landline', 'lat', 'lng']),
                         'english_name' => $store->englishDisplay('name'),
                         'english_address' => $store->englishDisplay('address'),
                         'english_description' => $store->englishDisplay('description'),
