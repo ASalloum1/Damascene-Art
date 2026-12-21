@@ -22,6 +22,15 @@ async function parcels(browser, portal: string): Promise<Parcel[]> {
 }
 const byProduct = (list: Parcel[], name: string) => list.find((parcel) => parcel.units[0].product_name === name)!;
 
+async function expectCourierFieldSize(browser) {
+  const sizes = await browser.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>('input[name="courier_paid"]')!;
+    const style = getComputedStyle(input);
+    return [style.height, style.fontSize, getComputedStyle(input.labels![0]).fontSize];
+  });
+  expect(sizes).toEqual(['40px', '14px', '12px']);
+}
+
 test('the online manager receives a parcel sent to the online store and marks each piece', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   const main = screen.getByRole('main');
@@ -75,6 +84,7 @@ test('the online manager receives a parcel sent to the online store and marks ea
   await expect(card.getByRole('status').filter({ hasText: '3 / 3' })).toBeVisible();
   const payment = card.getByLabel('المبلغ المدفوع للمندوب (USD)');
   await expect(payment).toHaveValue('');
+  await expectCourierFieldSize(browser);
   await expect(card).toContainText('سعر التوصيل المتفق عليه: $12.50');
   await card.getByRole('button', 'تأكيد استلام الطرد').tap();
   await expect(payment).toBeFocused();
@@ -159,6 +169,7 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await card.getByRole('radiogroup', 'Branch Parcel Bowl 2').getByRole('radio', 'تالفة').tap();
   const payment = card.getByLabel('المبلغ المدفوع للمندوب (USD)');
   await expect(payment).toHaveValue('');
+  await expectCourierFieldSize(browser);
   await expect(card).toContainText('سعر التوصيل المتفق عليه: $12.50');
   await app.screenshot('branch-parcel-courier-empty');
   await payment.fill('\u0661\u0662\u0665\u0660\u066b\u0660\u0660');

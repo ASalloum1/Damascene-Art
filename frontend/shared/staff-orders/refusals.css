@@ -475,6 +475,15 @@
   font-size: var(--od-fs-sub);
   font-weight: 700;
 }
+.parcel-summary .od-field {
+  font-size: var(--od-fs-meta);
+}
+.parcel-summary .od-field input {
+  height: 40px;
+  min-height: 0;
+  padding: 0 12px;
+  font-size: var(--od-fs-sub);
+}
 .parcel-progress-tally {
   font-size: var(--od-fs-body);
   color: var(--accent);
