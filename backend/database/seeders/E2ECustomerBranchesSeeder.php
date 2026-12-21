@@ -15,7 +15,7 @@ class E2ECustomerBranchesSeeder extends Seeder
 
         $branches = [
             [
-                'name' => 'فرع الصالحية', 'phone' => '0112230001',
+                'name' => 'فرع الصالحية', 'phone' => '0112230001', 'landline' => '0112245001',
                 'address' => 'دمشق، شارع الصالحية، قرب ساحة عرنوس',
                 'description' => 'المدخل من جهة السوق، بجانب ممر المشاة.',
                 'lat' => 33.5217, 'lng' => 36.2929, 'name_en' => 'Salihiyah Branch',

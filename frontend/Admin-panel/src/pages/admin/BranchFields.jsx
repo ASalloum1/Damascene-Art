@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { MapPinOff } from 'lucide-react';
+import { MapPinOff, MapPinX } from 'lucide-react';
 import InputField from '../../components/ui/InputField.jsx';
-import TextArea from '../../components/ui/TextArea.jsx';
+import wb from '../../../../shared/DailyWorkbench.module.css';
 import { parsePoint } from './branchVisit.js';
 import s from './StoresManagement.module.css';
 
@@ -22,8 +22,9 @@ export default function BranchFields({ en, dark, section, form, errors, updateFi
       <div className={s.coordinates}>
         <InputField label={en ? 'Latitude, longitude' : 'خط العرض، خط الطول'} dir="ltr" autoComplete="off"
           placeholder="33.513, 36.301" {...field('coordinates')}/>
-        <button type="button" disabled={!form.coordinates} onClick={() => updateField('coordinates', '')}>
-          {en ? 'Clear' : 'مسح الموقع'}
+        {/* Owner 2026-12-21: the staff secondary button (#165), not a plain chip. */}
+        <button type="button" className={wb.secondaryBtn} disabled={!form.coordinates} onClick={() => updateField('coordinates', '')}>
+          <MapPinX size={16} aria-hidden="true"/>{en ? 'Clear' : 'مسح الموقع'}
         </button>
       </div>
       {!form.coordinates.trim() && <p className={s.warning} role="status"><MapPinOff size={16} aria-hidden="true"/>
@@ -42,13 +43,6 @@ export default function BranchFields({ en, dark, section, form, errors, updateFi
         })}
       </fieldset>
       {errors.off && <p className={s.error} role="alert">{errors.off}</p>}
-    </div>}
-    {section === 'english' && <div className={s.visit}>
-      <h3>{en ? 'English text (optional)' : 'النص الإنجليزي (اختياري)'}</h3>
-      <p>{en ? 'Empty fields use the automatic translation when available, otherwise Arabic.' : 'إذا تركت الحقل فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.'}</p>
-      <InputField label={en ? 'Branch name' : 'اسم الفرع بالإنجليزية'} {...field('name_en')}/>
-      <InputField label={en ? 'Address' : 'العنوان بالإنجليزية'} {...field('address_en')}/>
-      <TextArea autoGrow label={en ? 'Description' : 'الوصف بالإنجليزية'} {...field('description_en')}/>
     </div>}
   </>;
 }

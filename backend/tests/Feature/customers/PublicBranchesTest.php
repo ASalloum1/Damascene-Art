@@ -62,7 +62,7 @@ class PublicBranchesTest extends TestCase
         $first->update([
             'status' => 'open', 'name' => 'السوق', 'address' => 'دمشق', 'description' => 'نحاس',
             'lat' => 33.512, 'lng' => 36.301, 'opens' => '09:30', 'closes' => '18:00', 'off' => [5, 6, 1],
-            'name_en' => 'Souq', 'description_en' => 'Brass',
+            'name_en' => 'Souq', 'description_en' => 'Brass', 'landline' => '0112245001',
         ]);
         $second = Store::create([
             'name' => 'الساحل', 'status' => 'active', 'lat' => 0, 'lng' => 0,
@@ -79,13 +79,13 @@ class PublicBranchesTest extends TestCase
             [
                 'id' => $first->id, 'name' => 'السوق', 'address' => 'دمشق', 'description' => 'نحاس',
                 'english_name' => 'Souq', 'english_address' => '', 'english_description' => 'Brass',
-                'phone' => '0111111111', 'lat' => 33.512, 'lng' => 36.301,
+                'phone' => '0111111111', 'landline' => '0112245001', 'lat' => 33.512, 'lng' => 36.301,
                 'opens' => '09:30', 'closes' => '18:00', 'off' => [6, 1, 5], 'open' => false,
             ],
             [
                 'id' => $second->id, 'name' => 'الساحل', 'address' => null, 'description' => null,
                 'english_name' => '', 'english_address' => '', 'english_description' => '',
-                'phone' => null, 'lat' => 0, 'lng' => 0,
+                'phone' => null, 'landline' => null, 'lat' => 0, 'lng' => 0,
                 'opens' => '10:00', 'closes' => '22:00', 'off' => [], 'open' => false,
             ],
         ]]);

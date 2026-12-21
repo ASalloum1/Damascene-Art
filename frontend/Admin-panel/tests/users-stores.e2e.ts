@@ -2394,6 +2394,18 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(section('بيانات المتجر')).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByLabel('اسم المتجر').fill(name);
   await dialog.getByLabel('مدير المتجر').selectOption({ value: String(manager.store_manager_id) });
+  // Owner 2026-12-21: each English field sits beside its Arabic one in the store section; no English section.
+  await expect(section('الإنجليزية')).toHaveCount(0);
+  const english = [
+    ['اسم الفرع بالإنجليزية', 'Midan'],
+    ['العنوان بالإنجليزية', 'Damascus'],
+    ['الوصف بالإنجليزية', 'First line\nSecond line'],
+  ];
+  for (const [label, value] of english) {
+    await expect(dialog.getByLabel(label)).toHaveAttribute('dir', 'auto');
+    await dialog.getByLabel(label).fill(value);
+  }
+  await dialog.getByLabel('رقم الهاتف الأرضي').fill('0112245777');
   await section('الموقع والدوام').tap();
   await expect(dialog.getByText('تعذّر تحميل الخريطة.')).toBeVisible();
   await expect(coords).toHaveAttribute('dir', 'ltr');
@@ -2410,18 +2422,9 @@ test('branch visit data survives section changes and reloads even when the map i
   await section('الأحد').tap();
   await dialog.getByLabel('الفتح').fill('09:30');
   await dialog.getByLabel('الإغلاق').fill('18:45');
-  await section('الإنجليزية').tap();
-  const english = [
-    ['اسم الفرع بالإنجليزية', 'Midan'],
-    ['العنوان بالإنجليزية', 'Damascus'],
-    ['الوصف بالإنجليزية', 'First line\nSecond line'],
-  ];
-  for (const [label, value] of english) {
-    await expect(dialog.getByLabel(label)).toHaveAttribute('dir', 'auto');
-    await dialog.getByLabel(label).fill(value);
-  }
   await section('بيانات المتجر').tap();
   await expect(dialog.getByLabel('اسم المتجر')).toHaveValue(name);
+  await expect(dialog.getByLabel('اسم الفرع بالإنجليزية')).toHaveValue('Midan');
   await section('إنشاء المتجر').tap();
   await expect(dialog).toHaveCount(0);
   await expect(card).toContainText(new RegExp(name + '\\s*بلا موقع\\s*المدير'));
@@ -2434,7 +2437,9 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(section('الجمعة')).toHaveAttribute('aria-pressed', 'false');
   await coords.fill('33.501، 36.292');
   await expect(dialog.getByText(noLocationWarning)).toHaveCount(0);
-  await section('الإنجليزية').tap();
+  await section('بيانات المتجر').tap();
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveValue('0112245777');
+  await dialog.getByLabel('رقم الهاتف الأرضي').fill('');
   for (const [label, value] of english) {
     await expect(dialog.getByLabel(label)).toHaveValue(value);
     await dialog.getByLabel(label).fill('');
@@ -2445,8 +2450,8 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(card.getByText('بلا موقع')).toHaveCount(0);
   await expect(card).not.toContainText(/33\.501|09:30|18:45/);
   await open();
-  await section('الإنجليزية').tap();
   for (const [label] of english) await expect(dialog.getByLabel(label)).toHaveValue('');
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveValue('');
   await section('الموقع والدوام').tap();
   await expect(coords).toHaveValue('33.501, 36.292');
   await section('مسح الموقع').tap();
@@ -2483,14 +2488,18 @@ test('store visit mistakes are caught before saving, in form order, and keep the
   const { dialog, button, coords, opens, closes, englishName } = await openSeedStoreDialog(browser, app, screen);
   const save = () => button('حفظ التغييرات').tap();
 
-  await button('الإنجليزية').tap();
   await englishName.fill('A'.repeat(256));
   await button('الموقع والدوام').tap();
   await coords.fill('33, 181');
   await opens.fill('10:00');
   await closes.fill('09:00');
   for (const day of ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']) await button(day).tap();
-  await button('بيانات المتجر').tap();
+  // The English name sits in the store section, so it comes first in form order.
+  await save();
+  await expect(englishName).toBeFocused();
+  await expect(englishName).toHaveValue('A'.repeat(256));
+  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
+  await englishName.fill('Coast');
   await save();
   await expect(coords).toBeFocused();
   await expect(coords).toHaveValue('33, 181');
@@ -2501,13 +2510,6 @@ test('store visit mistakes are caught before saving, in form order, and keep the
   await coords.fill('33, 36');
   await expect(coords).toHaveAttribute('aria-invalid', 'false');
   await button('الأحد').tap();
-  await closes.fill('21:00');
-  await save();
-  await expect(englishName).toBeFocused();
-  await expect(englishName).toHaveValue('A'.repeat(256));
-  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
-  await englishName.fill('Coast');
-  await button('الموقع والدوام').tap();
   await closes.fill('10:00');
   await save();
   await expect(closes).toBeFocused();
@@ -2534,16 +2536,21 @@ test('a refused store save shows each server error beside its field and opens th
       'visit.off': ['Choose distinct weekdays and keep at least one working day.'],
       'visit.name_en': ['Enter a name of up to 255 characters.'],
       phone: ['The phone field must not be greater than 255 characters.'],
+      landline: ['The landline field must not be greater than 255 characters.'],
     } } });
   });
   const { dialog, button, coords, closes, englishName, phone } = await openSeedStoreDialog(browser, app, screen);
   await button('الموقع والدوام').tap();
   await coords.fill('33.5, 36.3');
-  await button('الإنجليزية').tap();
+  await button('بيانات المتجر').tap();
   await englishName.fill('Coast');
   await button('حفظ التغييرات').tap();
-  await expect(phone).toBeFocused();
+  // The English name comes before the phones in the store section.
+  await expect(englishName).toBeFocused();
+  await expect(englishName).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
   await expect(phone).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveAttribute('aria-invalid', 'true');
   expect(puts).toHaveLength(1);
   expect(puts[0].visit).toMatchObject({ lat: 33.5, lng: 36.3, name_en: 'Coast' });
   await button('الموقع والدوام').tap();
@@ -2553,9 +2560,8 @@ test('a refused store save shows each server error beside its field and opens th
   await expect(closes).toHaveAttribute('aria-invalid', 'true');
   await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
   await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
-  await button('الإنجليزية').tap();
+  await button('بيانات المتجر').tap();
   await expect(englishName).toHaveValue('Coast');
-  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
   await button('إلغاء').tap();
 });
 
@@ -2669,7 +2675,7 @@ test('English location editing on a dark phone keeps small coordinates editable 
     await expect(coords).toBeFocused();
     await expect(dialog.getByText('Enter latitude, longitude')).toBeVisible();
     await coords.fill('91, 36');
-    await dialog.getByRole('button', 'English').tap();
+    await dialog.getByRole('button', 'Store').tap();
     await dialog.getByRole('button', 'Save changes').tap();
     await expect(coords).toHaveAttribute('aria-invalid', 'true');
     await expect(dialog.getByText('Enter latitude, longitude')).toBeVisible();
@@ -2694,7 +2700,7 @@ test('the store dialog groups the location warning with the empty coordinates ab
   await expect(dialog.getByRole('region', 'خريطة الفروع')).toBeVisible({ timeout: 15_000 });
   await expect(dialog.getByText(noLocationWarning)).toBeVisible();
   await agent.assert(
-    'In the Arabic store dialog the location and hours section is visually selected among three section buttons. The empty coordinates field and its clear button sit together below the map. A readable warning about the branch being absent from the branches page sits directly under that row, clearly separate from the opening hours and weekday controls below. Nothing overlaps or clips the warning.',
+    'In the Arabic store dialog the location and hours section is visually selected among two section buttons. The empty coordinates field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon, the same height as the dialog's footer buttons. A readable warning about the branch being absent from the branches page sits directly under that row, clearly separate from the opening hours and weekday controls below. Nothing overlaps or clips the warning.',
     { vision: true, timeout: 120_000 },
   );
 });

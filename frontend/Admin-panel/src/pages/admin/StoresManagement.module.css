@@ -219,15 +219,14 @@
 .minimap:has([hidden]) { height:auto; padding:12px; }
 .coordinates, .hours { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:start; }
 .hours { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.coordinates button { margin-top:24px; }
+.coordinates button { margin-top:24px; white-space:nowrap; }
 .days, .sections { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; border:0; }
 .days legend { margin-bottom:8px; }
-.days button, .sections button, .coordinates button {
+.days button, .sections button {
   border:1px solid var(--wb-border-strong); color:var(--wb-ink-body); background:var(--wb-surface);
   min-height:32px; border-radius:10px; padding:0 8px; font-size:12px; cursor:pointer;
 }
 .sections button { flex:1; }
-.coordinates button:disabled { opacity:.6; cursor:default; }
 .days button[aria-pressed=true], .sections button[aria-pressed=true] {
   background:var(--wb-gold-bg); color:var(--wb-gold-text); border-color:currentColor; font-weight:700;
 }
@@ -249,6 +248,12 @@
 .formFull {
   grid-column: 1 / -1;
 }
+
+/* #368: the store section's fields take the #165 input size the location section uses, so the
+   English fields keep their size beside the Arabic ones (owner: nothing shrinks). */
+.formGrid input:not([type="time"]) { height:40px; padding:0 12px; }
+.formGrid :is(input, textarea) { font-size:14px; border-radius:10px; }
+.formGrid select { height:40px; font-size:13px; border-radius:10px; }
 
 .modalFooter {
   display: flex;

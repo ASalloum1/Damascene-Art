@@ -1064,6 +1064,7 @@ No session required. Returns `{"branches":[]}` when there is nothing to show. Th
       "english_address": "Damascus",
       "english_description": "",
       "phone": "0111111111",
+      "landline": "0112245001",
       "lat": 33.5128,
       "lng": 36.298,
       "opens": "10:00",
@@ -1075,7 +1076,7 @@ No session required. Returns `{"branches":[]}` when there is nothing to show. Th
 }
 ```
 
-Each `english_*` field independently returns the manager’s English text, then a translation of the current Arabic text if available, otherwise `""`. For an empty value, display the corresponding original field. Text without Arabic letters stays as written. Address, description and phone can be null.
+Each `english_*` field independently returns the manager’s English text, then a translation of the current Arabic text if available, otherwise `""`. For an empty value, display the corresponding original field. Text without Arabic letters stays as written. Address, description, phone and landline can be null; show the landline only when it has a value.
 
 After a branch is created, or after a save changes a branch text or its English counterpart, the queue requests missing translations through the [chatbot service](../ai-services/damascene-chatbot/INTEGRATION.md#post-translatebranch-text), as for product names ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The hourly `php artisan branches:translate-texts` queues every Arabic text still without English, which covers existing branches after a deploy and a service that was unreachable or failing. An answer that is not a usable translation is not requested again until that Arabic text changes. Generated text and its source stay out of the admin edit fields.
 
@@ -3075,6 +3076,7 @@ Create body for `POST /admin/stores`:
   "description": "Main Damascus branch",
   "manager_id": 1,
   "phone": "0111111111",
+  "landline": "0112245001",
   "address": "Damascus",
   "visit": {
     "lat": 33.5128,
@@ -3092,7 +3094,7 @@ Create body for `POST /admin/stores`:
 
 `manager_id` is the manager record's `store_manager_id` (from the user list), not its user `id`. It must belong to an account whose role is `store-manager`; a disabled one is allowed. The online manager, an account whose role changed, or a missing id returns `422` with `errors.manager_id`. The role is checked inside the store write, with the manager's account locked, so a role change saved after the request was sent but before the write still gets this `422`. A branch has one manager and a manager runs one branch, so choosing a manager who runs another branch releases that branch.
 
-Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
+Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, `landline`, and `address` sent as `null` or `""` are cleared. `landline` is optional and validated like `phone` (a string of up to 255 characters); responses return it beside `phone`, and the public branch directory shows it too. The status toggle changes only `status`.
 
 The list (`data.stores[]`) and single-store responses (`data.store` on create, show, update and status change) include the editable `visit` object and `has_location` boolean. The branch form omits the legacy email field.
 

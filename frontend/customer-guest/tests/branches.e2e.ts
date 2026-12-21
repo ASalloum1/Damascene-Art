@@ -7,9 +7,16 @@ const first = 'فرع الصالحية';
 const second = 'فرع الحميدية';
 const third = 'فرع باب شرقي';
 
-async function expectVisitLinks(directory, phone: string, destination: string) {
-  await expect(directory.getByRole('link')).toHaveCount(2);
+// #368: a branch's landline, when it has one, is its own call link directly under the phone.
+async function expectVisitLinks(directory, phone: string, destination: string, landline?: string) {
+  await expect(directory.getByRole('link')).toHaveCount(landline ? 3 : 2);
   await expect(directory.getByRole('link', phone)).toHaveAttribute('href', 'tel:' + phone);
+  if (landline) {
+    const landlineLink = directory.getByRole('link', landline);
+    await expect(landlineLink).toHaveAttribute('href', 'tel:' + landline);
+    const phoneBox = await directory.getByRole('link', phone).boundingBox();
+    expect((await landlineLink.boundingBox()).y).toBeGreaterThanOrEqual(phoneBox.y + phoneBox.height);
+  }
   const directions = directory.getByRole('link', 'الاتجاهات');
   await expect(directions).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=' + destination);
   await expect(directions).toHaveAttribute('target', '_blank');
@@ -52,7 +59,7 @@ test('a guest selects a single branch by pin or list and sees the Damascus statu
   await expect(directory).toContainText('المدخل من جهة السوق، بجانب ممر المشاة.');
   await expect(directory).toContainText('10:00 – 22:00');
   await expect(directory).toContainText('العطلة الأسبوعية، الجمعة');
-  await expectVisitLinks(directory, '0112230001', '33.5217%2C36.2929');
+  await expectVisitLinks(directory, '0112230001', '33.5217%2C36.2929', '0112245001');
   await pin(second).press('Enter');
   await selected(second);
   await expect(directory).toContainText('10:00 – 18:00');
@@ -91,7 +98,7 @@ test('branch details, phone and directions remain usable without the map host', 
   await app.open('/branches');
   await expect(screen.getByRole('main').getByRole('status')).toHaveText('تعذّر تحميل الخريطة.');
   const directory = screen.getByRole('region', 'الفروع');
-  await expectVisitLinks(directory, '0112230001', '33.5217%2C36.2929');
+  await expectVisitLinks(directory, '0112230001', '33.5217%2C36.2929', '0112245001');
   await directory.getByRole('button', /^2 فرع الحميدية /).tap();
   await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
   await expectVisitLinks(directory, '0112230002', '33.5116%2C36.3041');
