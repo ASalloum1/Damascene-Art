@@ -9,7 +9,7 @@ export async function expectLimitHint(scope: Locator, text: string) {
   await expect(hint.getByRole('link')).toHaveCount(1);
   const contact = hint.getByRole('link', /^(تواصل معنا|Contact us)$/);
   await expect(contact).toBeVisible();
-  await expect(contact).toHaveAttribute('href', '/contact');
+  await expect(contact).toHaveAttribute('href', /^\/contact\?product=[1-9]\d*$/);
   await expect(scope.getByRole('link', /طلب جملة|wholesale/i)).toHaveCount(0);
   return contact;
 }

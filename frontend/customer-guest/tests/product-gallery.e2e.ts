@@ -224,6 +224,14 @@ test('a customer sees the gallery primary first in both languages and themes', {
   await dialog.getByRole('button', 'إغلاق').tap();
   await expect(arabicGallery.getByRole('img', 'Copper Tray، صورة 2')).toBeVisible();
   await expect(counter).toHaveText('2 / 2');
+
+  // Contact always carries the primary image, even while the second one is selected.
+  for (let count = 1; count < arabicProduct.max_quantity; count++) await main.getByRole('button', 'زيادة الكمية').tap();
+  await main.getByRole('link', 'تواصل معنا').tap();
+  const form = main.getByRole('form', 'رسالة جديدة إلى فريق الدعم');
+  await expect(form.getByText(new URL(arabicProduct.images[0]).pathname.split('/').pop()!)).toBeVisible();
+  await form.getByRole('button', 'إزالة الصورة').tap();
+  await expect(form.getByRole('button', 'إرفاق صورة')).toBeVisible();
 });
 
 test('one image can be enlarged, invalid galleries use the legacy image then a placeholder', async ({ app, browser, screen }) => {

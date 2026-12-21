@@ -68,7 +68,7 @@ async function checkNames({ app, browser, screen }) {
   // English: the staff's English name; the product without one keeps its saved name.
   await openForm({ app, browser }, 'en');
   await main.getByRole('button', /^A product to your specifications/).tap({ timeout: 10_000 });
-  const line = main.getByRole('listitem').filter({ hasText: 'Line 1' });
+  const line = main.getByRole('listitem').filter({ hasText: 'Product 1' });
   await line.getByRole('button', /^Product/).tap();
   let picker = screen.getByRole('dialog', 'Choose a product');
   await picker.getByLabel('Search products').fill(String(stamp));
@@ -84,7 +84,7 @@ async function checkNames({ app, browser, screen }) {
   // Arabic: the saved name of both.
   await openForm({ app, browser }, 'ar');
   await main.getByRole('button', /^منتج بمواصفاتك/).tap({ timeout: 10_000 });
-  await main.getByRole('listitem').filter({ hasText: 'السطر 1' }).getByRole('button', /^المنتج/).tap();
+  await main.getByRole('listitem').filter({ hasText: 'المنتج 1' }).getByRole('button', /^المنتج/).tap();
   picker = screen.getByRole('dialog', 'اختر منتجاً');
   await picker.getByLabel('ابحث في المنتجات').fill(String(stamp));
   await expect(picker.getByRole('button', new RegExp(`^${arabicWithEnglish}`))).toBeVisible({ timeout: 10_000 });

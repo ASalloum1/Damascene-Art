@@ -17,7 +17,7 @@ export async function chooseCustomOrder(main) {
 
 /** Line `n` (1-based) of the product step. */
 export function requestLine(main, n: number) {
-  return main.getByRole('listitem').filter({ hasText: `السطر ${n}` });
+  return main.getByRole('listitem').filter({ hasText: `المنتج ${n}` });
 }
 
 /** Picks a catalog product (by its name) or «أخرى» on line `n` through the product list. */
@@ -52,9 +52,9 @@ export async function chooseWholesaleRequest(main) {
   await expect(stepHeading(main, 'ماذا تحتاج؟')).toBeVisible();
 }
 
-/** A wholesale line's text, labelled «ملاحظة على هذا السطر». */
+/** A wholesale product's note. */
 export async function noteLine(main, n: number, text: string) {
-  await requestLine(main, n).getByLabel('ملاحظة على هذا السطر').fill(text);
+  await requestLine(main, n).getByLabel('ملاحظة على هذا المنتج').fill(text);
 }
 
 /** Types a quantity into line `n` (the stepper's minus stops at the minimum). */

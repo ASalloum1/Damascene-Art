@@ -17,7 +17,7 @@ import { Button } from '../components/Button.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { useToast } from '../components/toastContext.js';
-import { resolveImageUrl } from '../utils/imageUrl.js';
+import { fetchImageFile, resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { customizationLabel, organizationTypeLabel } from '../../../shared/specialRequests/wholesaleFields.js';
 import { requestCopyFor } from './customOrder/requestCopy.js';
@@ -60,16 +60,6 @@ function takeSceneHandoff() {
   clearSceneKeys();
   return handoff;
 }
-
-const deriveSceneFilename = (url) => {
-  try {
-    const path = new URL(url, 'http://x').pathname;
-    const base = path.split('/').pop() || 'scene-reference';
-    return base.includes('.') ? base : `${base}.jpg`;
-  } catch {
-    return 'scene-reference.jpg';
-  }
-};
 
 // Step 1 is the type, step 4 the review: only steps 2 and 3 have fields to check.
 const STEP_CHECKS = {
@@ -240,15 +230,8 @@ export function CustomOrderPage({ onNavigate, params }) {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(resolveImageUrl(handoff.url), {
-          signal: controller.signal,
-          headers: { 'ngrok-skip-browser-warning': 'true' },
-        });
-        const ct = res.headers.get('content-type') || '';
-        if (!res.ok || !ct.startsWith('image/')) return;
-        const blob = await res.blob();
-        if (controller.signal.aborted) return;
-        const file = new File([blob], deriveSceneFilename(handoff.url), { type: blob.type || 'image/jpeg' });
+        const file = await fetchImageFile(resolveImageUrl(handoff.url), controller.signal, 'scene-reference');
+        if (!file || controller.signal.aborted) return;
         setField('photo', (current) => current ?? file);
         setFromScene(true);
       } catch { /* Customers can still attach a reference photo themselves. */ }

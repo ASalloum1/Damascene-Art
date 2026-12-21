@@ -40,7 +40,7 @@ export default function ProductDetails({
           </div>
         )}
         {available && (limitRefused || (!quantityError && quantity === product.maxQuantity)) && (
-          <OrderLimitHint onNavigate={onNavigate} limit={product.maxQuantity} english={english} />
+          <OrderLimitHint productId={product.id} onNavigate={onNavigate} limit={product.maxQuantity} english={english} />
         )}
         {quantityError && <p id="quantity-error" role="alert" className={styles.statusError}>{quantityError}</p>}
         {available && (

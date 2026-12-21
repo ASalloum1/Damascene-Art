@@ -18,14 +18,15 @@ import { useCustomerSupport } from './contact/useCustomerSupport.js';
 import './contact/surface.css';
 import styles from './ContactPage.module.css';
 
-function VisitorB({ english, onNavigate, onOpenChatbot }) {
+function VisitorB({ english, onNavigate, onOpenChatbot, productId }) {
+  const signIn = () => onNavigate?.('login', null, productId ? { returnTo: { pageId: 'contact', params: { productId } } } : null);
   return (
     <div className={styles.visitor}>
       <section className={styles.visitorMain} aria-labelledby="contact-visitor-title">
         <h2 id="contact-visitor-title" className={styles.visitorTitle}>{t(CONTACT_COPY.visitorTitle, english)}</h2>
         <p className={styles.visitorBody}>{t(CONTACT_COPY.visitorBody, english)}</p>
         <div className={styles.actions}>
-          <Button variant="primary" icon={LogIn} onClick={() => onNavigate?.('login')}>{t(CONTACT_COPY.signIn, english)}</Button>
+          <Button variant="primary" icon={LogIn} onClick={signIn}>{t(CONTACT_COPY.signIn, english)}</Button>
           <Button variant="outline" icon={UserPlus} className="support-outline" onClick={() => onNavigate?.('register')}>{t(CONTACT_COPY.register, english)}</Button>
         </div>
       </section>
@@ -77,7 +78,7 @@ function NewMessageB({ support, english, onBack }) {
         value={draft.description}
         onChange={(event) => updateDraft('description', event.target.value)}
       />
-      <div className={styles.photoField}>
+      <div className={styles.photoField} aria-live="polite" aria-busy={support.loadingPhoto}>
         <span className={styles.fieldLabel}>{t(CONTACT_COPY.photo, english)}</span>
         {newImageFile ? (
           <PhotoChip file={newImageFile} removeLabel={t(CONTACT_COPY.removePhoto, english)} onRemove={() => pickNewImage(null)} />
@@ -101,7 +102,7 @@ function NewMessageB({ support, english, onBack }) {
       </div>
       {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       <div className={styles.formFooter}>
-        <Button variant="primary" type="submit" loading={isSubmitting}>
+        <Button variant="primary" type="submit" loading={isSubmitting} disabled={support.loadingPhoto}>
           {t(isSubmitting ? CONTACT_COPY.sending : CONTACT_COPY.submit, english)}
         </Button>
       </div>
@@ -165,14 +166,15 @@ function ThreadB({ support, english, onBack }) {
 export function ContactPage(props) {
   const { session } = useApi();
   const user = session?.user;
-  return <SupportDesk key={user?.id ?? 'guest'} customer={user} {...props} />;
+  const productId = props.params?.productId;
+  return <SupportDesk key={`${user?.id ?? 'guest'}:${productId ?? ''}`} customer={user} productId={productId} {...props} />;
 }
 
-function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
+function SupportDesk({ customer, onNavigate, onOpenChatbot, productId }) {
   const { preferences: { language: lang, theme } } = useAuthPreferences();
   const english = lang === 'en';
   const dir = english ? 'ltr' : 'rtl';
-  const support = useCustomerSupport(customer, english);
+  const support = useCustomerSupport(customer, english, productId);
   const {
     isLoggedIn, echoReady, conversations, selectedId, viewMode, activeConversation, loadingList, listError,
     totalUnread,
@@ -204,7 +206,7 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
         </header>
 
         {!isLoggedIn ? (
-          <VisitorB english={english} onNavigate={onNavigate} onOpenChatbot={onOpenChatbot} />
+          <VisitorB english={english} onNavigate={onNavigate} onOpenChatbot={onOpenChatbot} productId={productId} />
         ) : (
           <div className={styles.desk} data-mobile-view={mobileView}>
             <aside className={styles.side} aria-labelledby="contact-list-title">

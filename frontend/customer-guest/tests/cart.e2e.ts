@@ -70,7 +70,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     expect.soft(await refusal.json()).toEqual({ code: 'insufficient_stock', message: 'The requested quantity exceeds available stock.' });
     const stockNotice = main.getByRole('alert').filter({ hasText: 'الكمية المطلوبة غير متوفرة حالياً. خفّض الكمية أو' });
     await expect(stockNotice).toBeVisible();
-    await expect(stockNotice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact');
+    await expect(stockNotice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', `/contact?product=${bowl.id}`);
     await expect(screen.getByRole('button', 'إغلاق الإشعار')).toHaveCount(0);
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
     await expect.soft(plus).toBeEnabled({ timeout: 1000 });
@@ -89,7 +89,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     const [increment] = await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), plus.tap()]);
     expect(increment.status).toBe(409);
     await expect(stockNotice).toBeVisible();
-    await expect(stockNotice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact');
+    await expect(stockNotice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', `/contact?product=${bowl.id}`);
     await expect(screen.getByRole('button', 'إغلاق الإشعار')).toHaveCount(0);
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
     await expect(plus).toBeEnabled();
@@ -237,24 +237,32 @@ test('order hints stay readable on product, cart and checkout in both themes', {
         await app.open(path);
         await expectLimitHint(screen.getByRole('main'), 'تحتاج أكثر من قطعة؟ تواصل معنا');
         const samples = await browser.evaluate(() => {
-          const hint = document.querySelector('main [role="status"] a[href="/contact"]')!.parentElement!;
+          const hint = document.querySelector('main [role="status"] a[href^="/contact?product="]')!.parentElement!;
           const badge = document.querySelector('main [data-available="true"] > span');
-          const luminance = (rgb: string) => {
-            const [r, g, b] = rgb.match(/\d+/g)!.map(Number).map((value) => value / 255)
+          const canvas = document.createElement('canvas').getContext('2d')!;
+          const rgb = (color: string) => {
+            canvas.fillStyle = color;
+            canvas.fillRect(0, 0, 1, 1);
+            return Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3);
+          };
+          const luminance = (color: number[]) => {
+            const [r, g, b] = color.map((value) => value / 255)
               .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
           return [hint, ...hint.querySelectorAll('a'), ...(badge ? [badge] : [])].map((element) => {
             let surface = element;
             while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement!;
-            const foreground = getComputedStyle(element).color;
-            const background = getComputedStyle(surface).backgroundColor;
+            const foreground = rgb(getComputedStyle(element).color);
+            const background = rgb(getComputedStyle(surface).backgroundColor);
             const [low, high] = [foreground, background].map(luminance).sort((a, b) => a - b);
             return { foreground, background, ratio: (high + 0.05) / (low + 0.05) };
           });
         });
         console.log(theme, path, samples.map(({ ratio }) => ratio.toFixed(2)).join(', '));
         expect.soft(samples.length).toBe(path.startsWith('/products/') ? 3 : 2);
+        const darkSurface = theme === 'dark' && path !== '/cart';
+        expect.soft(samples[1].foreground).toEqual(darkSurface ? [232, 213, 163] : [120, 93, 51]);
         for (const sample of samples) expect.soft(sample.ratio).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -270,14 +278,14 @@ test('the policy hint opens only the contact page without a reload', async ({ ap
     browser.waitForResponse('**/api/customers/products/details'),
     main.getByRole('button', PRODUCT.name).tap(),
   ]);
-  const limit = (await details.json()).data.product.max_quantity;
+  const { max_quantity: limit, id } = (await details.json()).data.product;
   await expectNoLimitHint(main);
   await expect(main.getByRole('link', 'تواصل معنا')).toHaveCount(0);
   for (let i = 1; i < limit; i++) await main.getByRole('button', 'زيادة الكمية').tap();
   const link = await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
   const documentStart = await browser.evaluate(() => performance.timeOrigin);
   await link.tap();
-  await expect(browser).toHaveURL('/contact');
+  await expect(browser).toHaveURL(`/contact?product=${id}`);
   await expect(main.getByRole('heading', 'تواصل معنا')).toBeVisible();
   expect(await browser.evaluate(() => performance.timeOrigin)).toBe(documentStart);
 });
@@ -335,7 +343,7 @@ for (const language of ['ar', 'en']) {
       } else if (status === 409) {
         const notice = main.getByRole('alert');
         await expect(notice).toContainText(message);
-        await expect(notice.getByRole('link', english ? (code === 'sold_out' ? 'Contact us' : 'contact us') : 'تواصل معنا')).toHaveAttribute('href', '/contact');
+        await expect(notice.getByRole('link', english ? (code === 'sold_out' ? 'Contact us' : 'contact us') : 'تواصل معنا')).toHaveAttribute('href', /^\/contact\?product=[1-9]\d*$/);
         expect.soft(await notice.textContent()).not.toMatch(/\p{Number}/u);
         await expect(screen.getByRole('button', english ? 'Close' : 'إغلاق الإشعار')).toHaveCount(0);
       } else {
@@ -551,7 +559,7 @@ test('cart increments distinguish product refusals from a missing line', { sessi
     await plus.first().tap();
     const notice = status === 409 ? main.getByRole('alert').filter({ hasText: message }) : toast(screen, message);
     await expect(notice).toBeVisible();
-    if (status === 409) await expect(notice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact');
+    if (status === 409) await expect(notice.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact?product=1');
     expect(await notice.textContent()).not.toMatch(/\p{Number}/u);
     await expect.soft(toast(screen, 'هذا المنتج لم يعد في سلتك')).toHaveCount(0);
     await browser.unroute(path);
