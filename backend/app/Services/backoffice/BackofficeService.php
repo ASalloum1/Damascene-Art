@@ -475,7 +475,7 @@ class BackofficeService
 
     public static function orderLimitRules(): array
     {
-        return ['nullable', 'integer', 'min:1', 'max:'.config('cart.max_quantity_per_order')];
+        return ['nullable', 'numeric', 'integer', 'min:1', 'max:'.config('cart.max_quantity_per_order')];
     }
 
     /**
