@@ -1,3 +1,4 @@
+import { checkProposedCard } from '../../tests/support/productReview.ts';
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -507,7 +508,8 @@ test('an Online Manager submits a restock request in English dark mode and canno
   // The approved add window (#86) adds and approves straight into the Online store.
   await main.getByRole('button', 'Add Product', { exact: true }).tap();
   const directDialog = screen.getByRole('dialog', 'Add New Product');
-  await expect(directDialog.getByLabel('Incoming quantity')).toBeVisible();
+  await directDialog.getByRole('tab', 'Information').tap();
+  await expect(directDialog.getByLabel('Available quantity')).toBeVisible();
   await expect(directDialog.getByRole('button', 'Add & Approve Now')).toBeVisible();
   await expect(directDialog).toContainText('Direct addition to the Online store');
   await expect(directDialog).not.toContainText('الكمية');
@@ -537,9 +539,11 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(additionImpact.getByRole('row').filter({ hasText: 'Warehouse allowance' })).toBeVisible();
   await expect(additionDialog.getByRole('button', 'Approve', { exact: true })).toBeVisible();
   await expect(additionDialog.getByRole('button', 'Reject with Reason')).toBeVisible();
+  await checkProposedCard({ browser, expect });
   await app.screenshot('online-review-addition-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await checkProposedCard({ browser, expect });
   await app.screenshot('online-review-addition-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   await additionDialog.getByRole('button', 'Close').tap();

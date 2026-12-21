@@ -173,10 +173,12 @@ test('an online manager fills the fifth photo with a generated scene in the add 
   await expect(scene.getByRole('button', 'إعادة التوليد')).toBeDisabled();
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 5')).toContainText('مشهد تسويقي');
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 1').getByText('الصورة الأساسية')).toBeVisible();
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق صدف دمشقي');
   await dialog.getByLabel('السعر المقترح').fill('130');
-  await dialog.getByLabel('الكمية الواردة').fill('1');
+  await dialog.getByLabel('الكمية المتاحة').fill('1');
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await settleOnCard(browser, 'صورة المنتج رقم 5');
   await app.screenshot('online-add-scene-ar-light-1280');
 
