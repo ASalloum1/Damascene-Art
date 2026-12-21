@@ -2288,8 +2288,10 @@ test('the store description refits unchanged text when the form narrows and wide
   await description.fill(text);
   const height = async () => (await description.boundingBox()).height;
   const wide = await height();
+  // #368 put the description beside its English twin: a half column (248px) on a wide screen, while a
+  // 390px phone gives it the whole column (310px). The same text then takes fewer lines on the phone.
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(height).toBeGreaterThan(wide);
+  await expect.poll(height).toBeLessThan(wide);
   await browser.setViewport({ width: 1440, height: 900 });
   await expect.poll(height).toBe(wide);
   await expect(description).toHaveValue(text);
