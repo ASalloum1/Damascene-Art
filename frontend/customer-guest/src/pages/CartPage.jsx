@@ -398,7 +398,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                     )}
                     {(refusal || item.quantity_available === false) && (
                       <div className={styles.stockNotice} role={refusal ? 'alert' : 'status'}>
-                        <StockRefusal onNavigate={onNavigate} code={refusal ?? 'insufficient_stock'}>
+                        <StockRefusal productId={item.product_id} onNavigate={onNavigate} code={refusal ?? 'insufficient_stock'}>
                           {!refusal && !item.in_stock
                             ? <p>هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.</p>
                             : null}
@@ -419,7 +419,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                         onChange={(next) => handleQuantityChange(item, next(quantity))}
                       />
                     )}
-                    {showHint && <OrderLimitHint limit={maximum} onNavigate={onNavigate} />}
+                    {showHint && <OrderLimitHint productId={item.product_id} limit={maximum} onNavigate={onNavigate} />}
                   </div>
                   <span className={styles.itemPrice}>
                     <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>

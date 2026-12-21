@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test:unit": "node --test tests/digit-formatting.test.mjs ../tests/western-digits.test.mjs tests/chatbot-digits.test.mjs tests/category-names.test.mjs tests/address-api.test.mjs tests/account-orders.test.mjs tests/account-wishlist.test.mjs tests/past-row-date.test.mjs",
+    "test:unit": "node --test tests/digit-formatting.test.mjs ../tests/western-digits.test.mjs tests/chatbot-digits.test.mjs tests/category-names.test.mjs tests/address-api.test.mjs tests/account-orders.test.mjs tests/account-wishlist.test.mjs tests/past-row-date.test.mjs tests/storefront-routes.test.mjs tests/contact-photo.test.mjs",
     "preview": "vite preview",
     "test:e2e": "e2e run",
     "test:e2e:final": "node ../e2e-final.mjs",

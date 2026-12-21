@@ -19,6 +19,14 @@ test('the wholesale link survives a sign-in redirect without changing the genera
   assert.equal(buildStorefrontUrl('custom'), '/custom-order');
 });
 
+test('only a product contact link carries a product through navigation and sign-in', () => {
+  const { pageId, params } = parseStorefrontLocation('/contact', '?product=42');
+  assert.deepEqual(params, { productId: '42' });
+  assert.equal(buildStorefrontUrl(pageId, params), '/contact?product=42');
+  assert.equal(buildStorefrontUrl('contact'), '/contact');
+  assert.equal(parseStorefrontLocation('/contact', '?product=https://example.com/image.jpg').params, null);
+});
+
 test('parses clean static storefront paths and dynamic detail paths', () => {
   assert.deepEqual(parseStorefrontLocation('/', ''), { pageId: 'home', params: null, query: {} });
   assert.deepEqual(parseStorefrontLocation('/shop', ''), { pageId: 'shop', params: null, query: {} });
