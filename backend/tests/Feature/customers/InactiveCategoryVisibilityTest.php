@@ -9,11 +9,13 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\StoreStockBalance;
 use App\Services\customers\ProductShapeRanking;
+use App\Services\online\OnlineInventoryService;
 use Database\Seeders\CatalogSeeder;
 use Database\Seeders\E2ECustomerInactiveCategorySeeder;
 use Database\Seeders\UserRoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -45,6 +47,45 @@ class InactiveCategoryVisibilityTest extends TestCase
             'services.visual_search.api_key' => 'test-visual-search-key',
         ]);
         Http::preventStrayRequests();
+    }
+
+    public function test_customer_product_responses_never_expose_stock_counts(): void
+    {
+        Queue::fake();
+        [$customer] = $this->createCustomer();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $tray = $this->createLegacyProduct($store, 'Copper Tray');
+        $other = $this->createLegacyProduct($store, 'Silver Tray');
+        $this->fakeVisualSearch([[$this->image($tray), 0.99]]);
+        $this->signInPortal($customer);
+        $item = ['product_id' => $tray->id];
+        $responses = [
+            'details' => $this->postJson('/api/customers/products/details', $item)->assertOk()->assertJsonPath('data.product.id', $tray->id),
+            'catalog' => $this->getJson('/api/customers/products')->assertOk()->assertJsonCount(2, 'data.products'),
+            'search' => $this->getJson('/api/customers/search?q=Tray')->assertOk()->assertJsonCount(2, 'data.products'),
+            'category' => $this->getJson("/api/customers/categories/{$tray->category_id}/products")->assertOk()->assertJsonCount(2, 'data.products'),
+            'by category' => $this->postJson('/api/customers/products/by-category', ['category_id' => $tray->category_id])->assertOk()->assertJsonCount(2, 'data.products'),
+            'similar' => $this->getJson("/api/customers/products/{$other->id}/similar")->assertOk()->assertJsonPath('data.products.0.id', $tray->id),
+            'visual search' => $this->post('/api/visual-search', ['file' => $this->searchPhoto()], ['Accept' => 'application/json'])
+                ->assertOk()->assertJsonPath('results.0.product.id', $tray->id),
+            'save' => $this->postJson('/api/customers/wish-lists', $item)->assertCreated(),
+            'wishlist' => $this->getJson('/api/customers/wish-lists')->assertOk()->assertJsonCount(1, 'data.wish_lists'),
+            'add' => $this->postJson('/api/customers/product-carts', $item + ['count' => 3])->assertCreated(),
+            'summary' => $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonCount(1, 'data.product_carts'),
+        ];
+        $tray->update(['amount' => 2]);
+        $responses['checkout'] = $this->postJson('/api/customers/checkout', [
+            'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555',
+            'country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011',
+            'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
+            'price_review_token' => $responses['summary']->json('data.price_review_token'),
+        ])->assertConflict()->assertJsonPath('data.unavailable_items.0.product_id', $tray->id);
+
+        foreach ($responses as $endpoint => $response) {
+            foreach (array_keys(Arr::dot($response->json())) as $key) {
+                $this->assertDoesNotMatchRegularExpression('/(^|\.)(amount|available_quantity|quantity|stock|.*stock_(count|quantity|amount)|available_stock|reserved_quantity)$/i', $key, $endpoint);
+            }
+        }
     }
 
     public function test_visual_search_leaves_out_an_inactive_category_s_products_until_it_is_reactivated(): void
@@ -140,6 +181,7 @@ class InactiveCategoryVisibilityTest extends TestCase
         $saved = $choices();
         $details = fn () => $this->postJson('/api/customers/products/details', ['product_id' => $scarf->id]);
         $details()->assertOk()->assertJsonMissingPath('data.product.amount')->assertJsonPath('data.product.in_stock', true);
+        $this->assertSame(3, app(OnlineInventoryService::class)->customerAvailability([$scarf->fresh()])[$scarf->id]);
 
         $this->putJson("/api/admin/categories/{$scarf->category_id}", ['name' => 'Textiles', 'is_active' => false])->assertOk();
         $details()->assertNotFound();
@@ -148,6 +190,7 @@ class InactiveCategoryVisibilityTest extends TestCase
 
         $this->putJson("/api/admin/categories/{$scarf->category_id}", ['name' => 'Textiles', 'is_active' => true])->assertOk();
         $details()->assertOk()->assertJsonMissingPath('data.product.amount')->assertJsonPath('data.product.in_stock', true);
+        $this->assertSame(3, app(OnlineInventoryService::class)->customerAvailability([$scarf->fresh()])[$scarf->id]);
         $this->assertSame($saved, $choices());
     }
 
@@ -169,6 +212,7 @@ class InactiveCategoryVisibilityTest extends TestCase
         $this->getJson('/api/customers/search?q=Brocade')->assertOk()->assertJsonPath('data.products.0.id', $product->id);
         $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
         $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', true);
+        $this->assertSame(5, app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id]);
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\customers\ProductService;
+use App\Services\online\OnlineInventoryService;
 use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -393,6 +394,7 @@ class AdminCategoryTest extends TestCase
         $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])->assertNotFound();
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk()
             ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', false);
+        $this->assertSame(0, app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id]);
         $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555',
             'country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011',
@@ -408,6 +410,7 @@ class AdminCategoryTest extends TestCase
         $this->getJson('/api/customers/account')->assertOk()->assertJsonPath('data.stats.wish_list_count', 1);
         $this->getJson('/api/customers/cart-summary')->assertOk()
             ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', true);
+        $this->assertSame(5, app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id]);
     }
 
     public function test_both_manager_pickers_include_inactive_categories_in_saved_order(): void

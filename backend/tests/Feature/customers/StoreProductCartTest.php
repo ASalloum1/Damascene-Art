@@ -134,7 +134,7 @@ class StoreProductCartTest extends TestCase
         $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.cart', null);
     }
 
-    public function test_a_sold_out_product_rejects_direct_adds_in_both_languages(): void
+    public function test_sold_out_additions_return_the_same_english_api_error_for_both_language_headers(): void
     {
         [$user] = $this->createCustomer();
         $product = $this->createProduct();
