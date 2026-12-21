@@ -178,6 +178,25 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(payment).toHaveCount(1);
   await expect(main.getByText('المبيعات $12.50')).toBeVisible();
   await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+
+  // A second receipt with no cash payout is still visible alongside the paid return.
+  const path = '/api/store-manager/pos/returns';
+  const first = (await browserApi(browser, '/api/store-manager/pos/return-sales?invoice=' + firstSale.invoice)).payload.data;
+  const draft = await browserApi(browser, path, 'POST', {
+    sale_id: first.id,
+    items: [{ sale_item_id: first.items[0].id, unit_ordinal: 1, outcome: 'sellable', amount: '0.00' }],
+  });
+  expect(draft.status).toBe(201);
+  const { id, revision } = draft.payload.data;
+  expect((await browserApi(browser, path + '/' + id + '/confirm', 'POST', { revision })).status).toBe(200);
+  await browser.reload();
+  const unpaid = table.getByRole('row').filter({ hasText: 'POS-RET-' + id });
+  await expect(unpaid).toContainText('مرتجع حضوري');
+  await expect(unpaid.getByRole('cell').nth(3)).toHaveText('$0');
+  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await unpaid.getByRole('button', 'POS-RET-' + id).tap();
+  await expect(details).toContainText('الفاتورة ' + firstSale.invoice);
+  await expect(details).toContainText('Mosaic Mirror 1');
 });
 
 test('a stale refund shows the pieces and amount confirmed on another screen', { session: 'store-manager' }, async ({ app, browser, screen }) => {
