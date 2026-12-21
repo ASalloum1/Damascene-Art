@@ -50,6 +50,22 @@ class ProductService
         return $product;
     }
 
+    public function assertWithinOrderLimit(int $quantity): void
+    {
+        $maximum = config('cart.max_quantity_per_order');
+        if ($quantity <= $maximum) {
+            return;
+        }
+
+        $message = 'This exceeds the per-order limit for this product.';
+        abort(response()->json([
+            'code' => 'cart_quantity_limit',
+            'message' => $message,
+            'max_quantity' => $maximum,
+            'errors' => ['count' => [$message]],
+        ], 422));
+    }
+
     /** @param  Collection<int, ProductCart>  $lines */
     public function presentCartLines(Collection $lines): void
     {

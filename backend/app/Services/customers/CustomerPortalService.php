@@ -362,6 +362,9 @@ class CustomerPortalService
             }
 
             $this->cartPricingService->lockCartProducts($cart);
+            foreach ($cart->productCarts->groupBy('product_id') as $rows) {
+                $this->productService->assertWithinOrderLimit($rows->sum('count'));
+            }
             $quote = $this->cartPricingService->quoteCart($cart, $customer);
             $this->cartPricingService->assertCurrentPriceReview(
                 $quote,

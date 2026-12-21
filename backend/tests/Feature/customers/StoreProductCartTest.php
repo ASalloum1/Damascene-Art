@@ -139,8 +139,9 @@ class StoreProductCartTest extends TestCase
         $this->signInPortal($user);
         $item = ['product_id' => $product->id, 'new_price' => 1, 'sum_price' => 1];
 
-        $this->postJson('/api/customers/product-carts', $item + ['count' => 11])
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 6])
             ->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit')
+            ->assertJsonPath('max_quantity', 5)
             ->assertJsonPath('message', 'This exceeds the per-order limit for this product.')
             ->assertJsonValidationErrors('count');
         config(['cart.max_quantity_per_order' => 4]);

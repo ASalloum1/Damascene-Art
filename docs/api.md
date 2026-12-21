@@ -1151,7 +1151,7 @@ Success `200`:
       "category_id": 1,
       "name": "Handmade Table",
       "in_stock": true,
-      "max_quantity": 10,
+      "max_quantity": 5,
       "category": {
         "id": 1,
         "name": "Woodwork"
@@ -2440,6 +2440,9 @@ Each `data.product_carts[]` line carries `in_stock`, `quantity_available` (wheth
 covers the combined quantity of this product), and `max_quantity` (the same policy
 limit as product details). Add and quantity changes return these fields on the
 updated line as well. Subtract the other rows' counts for a line's limit.
+If the limit drops below a saved quantity, keep the line visible with the current
+limit and allow reductions. Stock refusals show an inline contact link in place
+of the wholesale hint.
 `total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
@@ -2484,7 +2487,7 @@ Success `200`:
         "price_changed": true,
         "in_stock": true,
         "quantity_available": true,
-        "max_quantity": 10,
+        "max_quantity": 5,
         "product": { "id": 1, "name": "Handmade Table" }
       }
     ]
@@ -2688,6 +2691,11 @@ customer to acknowledge them before submitting the new token. A token is tied
 to one cart revision and cannot be reused after a line edit or another price
 change, even if prices later return to their earlier values. When no price
 review is required, the token may be omitted.
+
+Checkout checks each product's combined quantity against the current limit in
+`backend/config/cart.php` before allocating stock. An excess returns `422` with
+code `cart_quantity_limit`, top-level `max_quantity` and `errors.count`. The cart
+remains in progress so the customer can lower the quantity.
 
 If the requested quantities are no longer available, checkout returns `409`
 with code `insufficient_stock`. Each entry in `data.unavailable_items` contains only

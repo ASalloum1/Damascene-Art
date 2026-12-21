@@ -178,11 +178,7 @@ class ProductCartService
         }
 
         $inCart = $cart?->productCarts()->where('product_id', $product->id)->sum('count') ?? 0;
-        if ($inCart + $count > $product->max_quantity) {
-            $this->rejectAddition(422, 'cart_quantity_limit',
-                'This exceeds the per-order limit for this product.',
-                $product->max_quantity);
-        }
+        $this->productService->assertWithinOrderLimit($inCart + $count);
 
         if ($inCart + $count > $product->amount) {
             $this->rejectAddition(409, 'insufficient_stock',
@@ -192,17 +188,9 @@ class ProductCartService
         return $product;
     }
 
-    private function rejectAddition(int $status, string $code, string $message, ?int $maximum = null): never
+    private function rejectAddition(int $status, string $code, string $message): never
     {
-        $body = ['code' => $code, 'message' => $message];
-        if ($maximum !== null) {
-            $body['max_quantity'] = $maximum;
-        }
-        if ($status === 422) {
-            $body['errors'] = ['count' => [$message]];
-        }
-
-        abort(response()->json($body, $status));
+        abort(response()->json(['code' => $code, 'message' => $message], $status));
     }
 
     /** @return array{0: Cart, 1: ProductCart}|null */
