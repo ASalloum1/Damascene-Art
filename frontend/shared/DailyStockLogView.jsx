@@ -34,6 +34,7 @@ export default function DailyStockLogView({ loadDailyLog, showStoreFilter, filte
     <DailyLogActivity
       preferences={preferences}
       category={filters.section}
+      photoVariant={filters.photo}
       date={date || current?.data?.date || ''}
       storeId={storeId}
       stores={showStoreFilter ? result?.data?.stores ?? result?.stores ?? [] : null}

@@ -241,33 +241,21 @@ export function RequestItems({ request, english }) {
 /**
  * A requested product's picture, big enough to see, that opens larger (owner, round 5:
  * «صورة لمنتج صغيرة كتير كبرها وحط امكانية الضغط عليها»).
- * Keep the lightbox inside an open native dialog so it can receive focus and clicks.
  */
-export function ItemPicture({ src, name, english }) {
-  const [portalTarget, setPortalTarget] = useState(null);
-  const [failed, setFailed] = useState(null);
-  if (!src || failed === src) {
-    return (
-      <span className={s.itemPicture} data-empty="" role="img" aria-label={pick(english, 'الصورة غير متوفرة', 'Image unavailable')}>
-        <ImageOff size={20} aria-hidden="true" />
-      </span>
-    );
-  }
+function ItemPicture({ src, name, english }) {
+  const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
         className={s.itemPicture}
-        onClick={event => setPortalTarget(event.currentTarget.closest('dialog[open]') ?? document.body)}
+        onClick={() => setOpen(true)}
         aria-label={pick(english, `تكبير صورة ${name}`, `Enlarge the picture of ${name}`)}
       >
-        <img src={src} alt="" loading="lazy" onError={() => setFailed(src)} />
+        <img src={src} alt="" loading="lazy" />
         <span className={s.itemPictureZoom} aria-hidden="true"><ZoomIn size={13} /></span>
       </button>
-      {portalTarget ? (
-        <ImageLightbox src={src} alt={name} title={<bdi>{name}</bdi>} english={english}
-          portalTarget={portalTarget} onClose={() => setPortalTarget(null)} />
-      ) : null}
+      {open ? <ImageLightbox src={src} alt={name} title={<bdi>{name}</bdi>} english={english} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }

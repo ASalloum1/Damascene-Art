@@ -211,14 +211,38 @@
 }
 
 .productLabel {
-  --rq-sunk: var(--wb-surface-subtle);
-  --rq-border: var(--wb-border);
-  --rq-muted: var(--wb-ink-muted);
-  --rq-gold: var(--wb-gold);
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   max-inline-size: 100%;
+}
+
+.productLabel .photoButton,
+.productLabel .photoIcon {
+  min-height: 32px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.productLabel .photoIcon {
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 0;
+}
+
+.photoName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wb-gold-text);
+  font: inherit;
+  text-align: start;
+  text-underline-offset: 4px;
+}
+
+.photoName:is(:hover, :focus-visible) {
+  text-decoration: underline;
 }
 
 .details dt {

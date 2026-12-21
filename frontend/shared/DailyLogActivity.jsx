@@ -1,13 +1,13 @@
 // Daily log A, ordered by time within the selected section.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronDown, ClipboardList, FileChartColumn, Search } from 'lucide-react';
+import { ChevronDown, ClipboardList, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
 import { expenseDescription } from './expenseDescription.mjs';
 import { productSummary } from './productSummary.mjs';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
-import { ItemPicture } from './specialRequests/RequestParts.jsx';
+import ImageLightbox from './ImageLightbox.jsx';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import w from './DailyWorkbench.module.css';
@@ -208,8 +208,40 @@ function ByTime({ search, ...table }) {
   );
 }
 
-function LogDialog({ row, rows, date, site, en, section, dismiss }) {
+function ProductLabel({ item, name, en, variant, onPreview }) {
+  const condition = item.condition && <> · {parcelConditions[item.condition]?.[+en]}</>;
+  const label = <bdi>{name}</bdi>;
+  if (!item.image_urls?.length) return <>{label}{condition}</>;
+
+  function open(event) {
+    event.currentTarget.focus();
+    onPreview(name, item.image_urls);
+  }
+  if (variant === 'name') {
+    return (
+      <>
+        <button type="button" className={s.photoName} aria-haspopup="dialog" onClick={open}>{label}</button>
+        {condition}
+      </>
+    );
+  }
+  const iconOnly = variant === 'icon';
+  const tooltip = iconOnly ? (en ? 'View product photos' : 'عرض صور المنتج') : undefined;
+  return (
+    <span className={s.productLabel}>
+      <span>{label}{condition}</span>
+      <button type="button" className={`${w.secondaryBtn} ${iconOnly ? s.photoIcon : s.photoButton}`}
+        aria-haspopup="dialog" aria-label={tooltip} title={tooltip} onClick={open}>
+        <ImageIcon size={16} aria-hidden="true" />
+        {!iconOnly && (en ? 'View product' : 'عرض المنتج')}
+      </button>
+    </span>
+  );
+}
+
+function LogDialog({ row, rows, date, site, en, section, photoVariant, dismiss }) {
   const ref = useRef(null);
+  const [preview, setPreview] = useState(null);
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
@@ -220,14 +252,11 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
     ref.current.close();
     dismiss();
   }
+  function showPhotos(name, urls) {
+    setPreview({ name, gallery: urls.map(url => ({ url, alt: name })), index: 0, target: ref.current });
+  }
   function productLabel(item, name) {
-    if (item.image_url === undefined) return name;
-    return (
-      <span className={s.productLabel}>
-        <ItemPicture src={item.image_url} name={name} english={en} />
-        <span><bdi>{name}</bdi>{item.condition && <> · {parcelConditions[item.condition]?.[+en]}</>}</span>
-      </span>
-    );
+    return <ProductLabel item={item} name={name} en={en} variant={photoVariant} onPreview={showPhotos} />;
   }
   const details = row ? [
     [en ? 'Time' : 'الوقت', row.time, 'ltr'],
@@ -277,6 +306,11 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
           </>
         )}
       </div>
+      {preview && (
+        <ImageLightbox title={<bdi>{preview.name}</bdi>} english={en} portalTarget={preview.target}
+          gallery={preview.gallery} activeIndex={preview.index}
+          onIndexChange={index => setPreview({ ...preview, index })} onClose={() => setPreview(null)} />
+      )}
     </dialog>
   );
 }
@@ -289,7 +323,7 @@ function availableSections(stores, storeId) {
   });
 }
 
-export default function DailyLogActivity({ preferences, category, date, storeId, stores, data, error, retry, change }) {
+export default function DailyLogActivity({ preferences, category, photoVariant, date, storeId, stores, data, error, retry, change }) {
   const en = preferences.language === 'en';
   const prefersDark = useSyncExternalStore(watchTheme, () => dark.matches);
   const [query, setQuery] = useState('');
@@ -371,7 +405,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
               section={section} label={sections[section][+en]}
               search={<SearchBox en={en} query={query} setQuery={setQuery} />} />}
       {dialog && <LogDialog row={dialog === 'summary' ? null : dialog} rows={summarizedRows(rows)} site={site}
-        date={date} section={section} en={en} dismiss={() => setDialog(null)} />}
+        date={date} section={section} en={en} photoVariant={photoVariant} dismiss={() => setDialog(null)} />}
     </section>
   );
 }
