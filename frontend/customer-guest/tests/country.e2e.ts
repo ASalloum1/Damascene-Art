@@ -4,14 +4,22 @@ import { expect } from 'e2e';
 const zone = process.env.E2E_BROWSER_TIMEZONE ?? 'Asia/Damascus';
 const suggested = zone === 'Europe/Berlin' ? 'DE' : 'SY';
 
+// The dropdown keeps the size of the field it lines up with. Locators check sizes: the model misjudged them both ways.
+const expectSameSize = async (field, other) => {
+  const [a, b] = [await field.boundingBox(), await other.boundingBox()];
+  expect(Math.abs(a.width - b.width)).toBeLessThan(1.5);
+  expect(Math.abs(a.height - b.height)).toBeLessThan(1.5);
+};
+
 test('country names are legible in the account and checkout forms', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/addresses');
   await main.getByRole('button', /^إضافة عنوان/).tap();
   await main.getByRole('combobox', 'البلد').selectOption('ألمانيا');
+  await expectSameSize(main.getByRole('combobox', 'البلد'), main.getByRole('textbox', 'المدينة'));
   await agent.assert(
-    'This screen shows only the account address form; the checkout form is judged in a later step. The new address card displays ألمانيا as the selected country, aligned right below البلد. The country dropdown box spans the full width of the card, as wide as the city field below it and the same height, with no clipping or overlap.',
+    'This screen shows only the account address form; the checkout form is judged in a later step. The new address card displays ألمانيا as the selected country, aligned right below البلد. The name is fully legible, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
   // Show the form without changing the saved session's real cart.
@@ -23,8 +31,9 @@ test('country names are legible in the account and checkout forms', { session: '
   await main.getByLabel('عنوان التوصيل').selectOption('+ إضافة عنوان جديد');
   await main.getByRole('combobox', 'البلد').selectOption('سوريا');
   await browser.evaluate(() => document.querySelector('select[name="country"]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expectSameSize(main.getByRole('combobox', 'البلد'), main.getByRole('textbox', 'الرمز البريدي'));
   await agent.assert(
-    'This screen shows the checkout shipping form; the account form was judged in an earlier step. In the checkout shipping form the country dropdown shows سوريا clearly on the right, with its label البلد and a dropdown indicator. The country dropdown box is as wide and as tall as the postal code field beside it, without clipping or overlap.',
+    'This screen shows the checkout shipping form; the account form was judged in an earlier step. In the checkout shipping form the country dropdown shows سوريا clearly on the right, with its label البلد and a dropdown indicator. It is fully legible, without clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });
