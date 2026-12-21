@@ -144,7 +144,8 @@ class StaffNavigationAccessMatrixTest extends TestCase
             ->assertJsonMissingPath('data.stores')
             ->assertJsonPath('data.entries', [])
             ->assertJsonPath('data.movements', []);
-        $this->getJson('/api/store-manager/daily-log?date=invalid')->assertUnprocessable();
+        $this->get('/api/store-manager/daily-log?date=invalid')->assertUnprocessable()
+            ->assertJsonPath('message', 'Validation failed.')->assertJsonValidationErrors('date');
         $this->getJson('/api/online-manager/daily-log')->assertForbidden();
         $this->getJson('/api/admin/daily-log')->assertForbidden();
         $this->getJson('/api/staff/me')->assertOk();

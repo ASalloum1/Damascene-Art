@@ -32,7 +32,7 @@ class RefusedOrderExpenseSystemTest extends TestCase
         $url = '/api/store-manager/refused-parcels/'.$order->refusal->id.'/receive';
         $body = ['units' => $this->units($order)];
         $this->signInPortal($manager)->withHeader('Accept-Language', 'ar')
-            ->postJson($url, $body)->assertUnprocessable()
+            ->post($url, $body)->assertUnprocessable()->assertJsonPath('message', 'Validation failed.')
             ->assertJsonPath('errors.courier_paid.0', 'أدخل المبلغ المدفوع للمندوب، أو 0 إذا لم تدفع شيئاً.');
         $this->withHeader('Accept-Language', 'en')->postJson($url, $body)->assertUnprocessable()
             ->assertJsonPath('errors.courier_paid.0', 'Enter the amount paid to the courier, or 0 if you paid nothing.');

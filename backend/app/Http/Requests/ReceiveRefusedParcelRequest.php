@@ -3,9 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\OrderRefusalUnit;
-use Illuminate\Foundation\Http\FormRequest;
 
-class ReceiveRefusedParcelRequest extends FormRequest
+class ReceiveRefusedParcelRequest extends ApiFormRequest
 {
     public function rules(): array
     {
