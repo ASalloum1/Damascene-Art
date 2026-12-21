@@ -93,4 +93,31 @@ class RefusedOrderExpenseSystemTest extends TestCase
             ->assertCreated()->assertJsonPath('data.expense.order_number', $number);
         $this->assertNull($order->fresh()->order_number);
     }
+
+    public function test_a_correction_preserves_the_original_parcel_and_transport_category(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $online = $this->createRefusingOnlineManager();
+        $order = $this->refusedOnlineOrder($online, $this->onlineStockProduct($branch, 'Tray'), destination: $branch);
+        $id = $this->signInPortal($manager)->postJson('/api/store-manager/expenses', [
+            'request_key' => (string) Str::uuid(), 'description' => 'Courier',
+            'category' => 'transport', 'amount' => '12.50', 'order_number' => $order->order_number,
+        ])->assertCreated()->json('data.expense.id');
+
+        $this->signInPortal($this->createAdmin());
+        $url = "/api/admin/expenses-vendors/expenses/$id/correction";
+        $correction = ['description' => 'Courier payment', 'category' => 'transport', 'amount' => '10.05', 'reason' => 'Receipt'];
+        $this->patchJson($url, $correction + ['order_number' => 'OTHER'])
+            ->assertUnprocessable()->assertJsonValidationErrors('order_number');
+        $this->patchJson($url, ['category' => 'misc'] + $correction)
+            ->assertUnprocessable()->assertJsonValidationErrors('category');
+        $this->patchJson($url, $correction)->assertOk()
+            ->assertJsonPath('data.expense.order_number', $order->order_number)
+            ->assertJsonCount(1, 'data.expense.corrections');
+        $this->getJson('/api/admin/expenses-vendors')->assertOk()
+            ->assertJsonPath('data.expenses.0.order_number', $order->order_number)
+            ->assertJsonPath('data.totals.expenses_paid', 10.05)
+            ->assertJsonCount(1, 'data.treasury_movements')
+            ->assertJsonPath('data.treasury_movements.0.signed_amount', -10.05);
+    }
 }

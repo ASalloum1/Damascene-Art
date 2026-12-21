@@ -14,6 +14,7 @@ use App\Models\VendorInvoicePayment;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ExpensesVendorsService
@@ -501,6 +502,13 @@ class ExpensesVendorsService
                 ->whereKey($expenseId)
                 ->lockForUpdate()
                 ->firstOrFail();
+            if ($expense->cart_id !== null && $data['category'] !== 'transport') {
+                throw ValidationException::withMessages([
+                    'category' => request()->getPreferredLanguage(['ar', 'en']) === 'en'
+                        ? 'A courier fee linked to a refused order must stay in Transport.'
+                        : 'يجب أن تبقى أجرة المندوب المرتبطة بطلب مرفوض ضمن تصنيف النقل.',
+                ]);
+            }
             $beforeAmount = $this->money($expense->amount);
             $beforeDescription = $expense->description;
             $beforeCategory = $expense->category;
