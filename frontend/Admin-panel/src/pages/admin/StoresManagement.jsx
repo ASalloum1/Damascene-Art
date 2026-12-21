@@ -83,6 +83,9 @@ const FIELD_ORDER = [
 // Owner 2026-12-21: the English fields sit beside their Arabic ones in the store section.
 const sectionOf = key => key in visitDefaults && !key.endsWith('_en') ? 'visit' : 'store';
 
+// Owner 2026-12-21: one hint for every English field, under the last row of the store section.
+const ENGLISH_HINT_ID = 'store-english-hint';
+
 const coordinateError = en => en ? 'Enter latitude, longitude' : 'أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح';
 
 const serverMessages = (en) => ({
@@ -307,8 +310,6 @@ export default function StoresManagementPage() {
   }
 
   const isNew = editingStore === null;
-  const englishHint = en ? 'Empty fields use the automatic translation when available, otherwise Arabic.'
-    : 'إذا تركت الحقل فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.';
   const targetActive = statusTarget?.status === 'active';
   const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
   const enableLabel = en ? 'Enable store' : 'تفعيل المتجر';
@@ -477,7 +478,7 @@ export default function StoresManagementPage() {
           />
           <InputField
             label={en ? 'English name' : 'اسم الفرع بالإنجليزية'}
-            hint={englishHint}
+            aria-describedby={ENGLISH_HINT_ID}
             name="name_en"
             value={form.name_en}
             onChange={(e) => updateField('name_en', e.target.value)}
@@ -494,6 +495,7 @@ export default function StoresManagementPage() {
           />
           <TextArea
             label={en ? 'English description' : 'الوصف بالإنجليزية'}
+            aria-describedby={ENGLISH_HINT_ID}
             name="description_en"
             value={form.description_en}
             onChange={(e) => updateField('description_en', e.target.value)}
@@ -550,11 +552,16 @@ export default function StoresManagementPage() {
           />
           <InputField
             label={en ? 'English address' : 'العنوان بالإنجليزية'}
+            aria-describedby={ENGLISH_HINT_ID}
             name="address_en"
             value={form.address_en}
             onChange={(e) => updateField('address_en', e.target.value)}
             error={formErrors.address_en}
           />
+          <p id={ENGLISH_HINT_ID} className={`${styles.formFull} ${styles.englishHint}`}>
+            {en ? 'Any English field left empty uses the automatic translation when available, otherwise Arabic.'
+              : 'إذا تركت أي حقل بالإنجليزية فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.'}
+          </p>
           </>}
           {formOpen && <BranchFields {...{ en, form, updateField, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>}
         </form>
