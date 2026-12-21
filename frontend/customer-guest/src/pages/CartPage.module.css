@@ -51,6 +51,8 @@
 }
 
 .itemInfo {
+  /* Match the text-safe gold on the product and checkout surfaces. */
+  --color-gold-dark: color-mix(in srgb, var(--color-wood-dark), var(--color-navy) 30%);
   flex: 1;
   min-width: 0;
 }

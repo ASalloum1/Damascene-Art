@@ -239,22 +239,30 @@ test('order hints stay readable on product, cart and checkout in both themes', {
         const samples = await browser.evaluate(() => {
           const hint = document.querySelector('main [role="status"] a[href="/contact"]')!.parentElement!;
           const badge = document.querySelector('main [data-available="true"] > span');
-          const luminance = (rgb: string) => {
-            const [r, g, b] = rgb.match(/\d+/g)!.map(Number).map((value) => value / 255)
+          const canvas = document.createElement('canvas').getContext('2d')!;
+          const rgb = (color: string) => {
+            canvas.fillStyle = color;
+            canvas.fillRect(0, 0, 1, 1);
+            return Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3);
+          };
+          const luminance = (color: number[]) => {
+            const [r, g, b] = color.map((value) => value / 255)
               .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
           return [hint, ...hint.querySelectorAll('a'), ...(badge ? [badge] : [])].map((element) => {
             let surface = element;
             while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement!;
-            const foreground = getComputedStyle(element).color;
-            const background = getComputedStyle(surface).backgroundColor;
+            const foreground = rgb(getComputedStyle(element).color);
+            const background = rgb(getComputedStyle(surface).backgroundColor);
             const [low, high] = [foreground, background].map(luminance).sort((a, b) => a - b);
             return { foreground, background, ratio: (high + 0.05) / (low + 0.05) };
           });
         });
         console.log(theme, path, samples.map(({ ratio }) => ratio.toFixed(2)).join(', '));
         expect.soft(samples.length).toBe(path.startsWith('/products/') ? 3 : 2);
+        const darkSurface = theme === 'dark' && path !== '/cart';
+        expect.soft(samples[1].foreground).toEqual(darkSurface ? [232, 213, 163] : [120, 93, 51]);
         for (const sample of samples) expect.soft(sample.ratio).toBeGreaterThanOrEqual(4.5);
       }
     }

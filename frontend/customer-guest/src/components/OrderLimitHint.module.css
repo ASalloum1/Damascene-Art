@@ -1,3 +1,11 @@
+.contact {
+  composes: link from './PolicyLink.module.css';
+}
+
+a.contact:any-link {
+  color: var(--color-gold-dark);
+}
+
 .hint {
   margin: 0;
   color: var(--color-navy);
