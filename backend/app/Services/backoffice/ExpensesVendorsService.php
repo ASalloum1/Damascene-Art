@@ -18,6 +18,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ExpensesVendorsService
 {
+    public function __construct(private readonly CourierExpenseOrder $courierOrder) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -29,7 +31,7 @@ class ExpensesVendorsService
             ->get();
         $expenses = StoreExpense::query()
             ->where('store_id', $store->id)
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
@@ -71,7 +73,7 @@ class ExpensesVendorsService
             ->get();
         $expenses = StoreExpense::query()
             ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
@@ -100,16 +102,18 @@ class ExpensesVendorsService
     }
 
     /**
-     * @param  array{request_key: string, description: string, category: string, amount: int|float|string}  $data
+     * @param  array{request_key: string, description: string, category: string, amount: int|float|string, order_number?: ?string}  $data
      * @return array{expense: array<string, mixed>, created: bool}
      */
     public function createExpense(Store $store, User $actor, array $data): array
     {
         $description = trim($data['description']);
+        $number = trim($data['order_number'] ?? '');
         $fingerprint = $this->fingerprint([
             'description' => $description,
             'category' => $data['category'],
             'amount' => $this->money($data['amount']),
+            ...($number === '' ? [] : ['order_number' => $number]),
         ]);
         $existing = StoreExpense::query()
             ->where('store_id', $store->id)
@@ -123,11 +127,13 @@ class ExpensesVendorsService
         }
 
         try {
-            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint): int {
+            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint, $number): int {
                 $this->lockStoreForTreasury($store->id);
+                $order = $number === '' ? null : $this->courierOrder->resolve($store, $data['category'], $number);
                 $paidAt = now();
                 $expense = StoreExpense::query()->create([
                     'store_id' => $store->id,
+                    'cart_id' => $order?->id,
                     'recorded_by_user_id' => $actor->id,
                     'request_key' => $data['request_key'],
                     'request_fingerprint' => $fingerprint,
@@ -529,7 +535,7 @@ class ExpensesVendorsService
         }, attempts: 3);
 
         $expense = StoreExpense::query()
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->findOrFail($expenseId);
 
         return $this->mapExpense($expense);
@@ -691,7 +697,15 @@ class ExpensesVendorsService
 
     private function loadExpense(Store $store, int $expenseId): StoreExpense
     {
-        return StoreExpense::query()->where('store_id', $store->id)->with('store:id,name')->findOrFail($expenseId);
+        return StoreExpense::query()->where('store_id', $store->id)->with($this->expenseRelations())->findOrFail($expenseId);
+    }
+
+    private function expenseRelations(): array
+    {
+        return [
+            'store:id,name', 'order:id,order_number,placed_at,created_at',
+            'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id'),
+        ];
     }
 
     /**
@@ -769,6 +783,7 @@ class ExpensesVendorsService
         return [
             'id' => $expense->id,
             'expense_number' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
+            'order_number' => $expense->orderNumber(),
             'store' => ['id' => $expense->store->id, 'name' => $expense->store->name],
             'description' => $expense->description,
             'category' => $expense->category,
