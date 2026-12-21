@@ -249,6 +249,12 @@
   grid-column: 1 / -1;
 }
 
+/* #368: the store section's fields take the #165 input size the location section uses, so the
+   English fields keep their size beside the Arabic ones (owner: nothing shrinks). */
+.formGrid input:not([type="time"]) { height:40px; padding:0 12px; }
+.formGrid :is(input, textarea) { font-size:14px; border-radius:10px; }
+.formGrid select { height:40px; font-size:13px; border-radius:10px; }
+
 .modalFooter {
   display: flex;
   justify-content: flex-end;
