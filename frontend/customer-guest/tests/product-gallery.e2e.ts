@@ -1,3 +1,4 @@
+import { expectLimitHint, expectNoLimitHint } from './support/order-limit-hint.ts';
 import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -48,12 +49,12 @@ priceChangeTest('purchase C uses the discounted unit price, order limit and a fr
       await expect(subtotal).toHaveText('$190.71');
       for (let count = 3; count < max; count++) await increase.tap();
       await expect(increase).toBeDisabled();
-      await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toBeVisible();
+      await expectLimitHint(main, english ? `Need more than ${max}? Contact us` : `تحتاج أكثر من ${max} قطع؟ تواصل معنا`);
       await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
       await expect(main.getByRole('region', english ? 'Customer reviews' : 'تقييمات العملاء')).toBeVisible();
       await main.getByRole('region', english ? 'Similar products' : 'منتجات مشابهة').getByRole('button', 'Damascus Lantern').tap();
       await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
-      await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toHaveCount(0);
+      await expectNoLimitHint(main);
       await expect(decrease).toBeDisabled();
       await expect(subtotal).toHaveText('$79');
     }
@@ -74,7 +75,7 @@ test('one online unit has no stepper and adds exactly one, while a product limit
     const plus = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
     await expect(plus).toHaveCount(0);
     await expect(main.getByRole('button', english ? 'Decrease quantity' : 'تقليل الكمية')).toHaveCount(0);
-    await expect(main).toContainText(english ? 'Need more than one piece?' : 'تحتاج أكثر من قطعة؟');
+    await expectLimitHint(main, english ? 'Need more than one piece? Contact us' : 'تحتاج أكثر من قطعة؟ تواصل معنا');
     await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
     try {
       const [added] = await Promise.all([browser.waitForResponse('**/api/customers/product-carts'), add.tap()]);
@@ -85,10 +86,10 @@ test('one online unit has no stepper and adds exactly one, while a product limit
     }
     await app.open(capped);
     await plus.tap();
-    await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toHaveCount(0);
+    await expectNoLimitHint(main);
     await plus.tap();
     await expect(plus).toBeDisabled();
-    await expect(main).toContainText(english ? 'Need more than 3 pieces?' : 'تحتاج أكثر من 3 قطع؟');
+    await expectLimitHint(main, english ? 'Need more than 3? Contact us' : 'تحتاج أكثر من 3 قطع؟ تواصل معنا');
   }
 });
 
@@ -125,7 +126,7 @@ test('a sold-out product disables purchase and a low balance keeps the same poli
     await expect(main.getByText('$285', { exact: true })).toBeVisible();
     for (let count = 3; count < policyLimit; count++) await increase.tap();
     await expect(increase).toBeDisabled();
-    await expect(main.getByRole('link', 'أرسل طلب جملة')).toBeVisible();
+    await expectLimitHint(main, `تحتاج أكثر من ${policyLimit} قطع؟ تواصل معنا`);
   } finally {
     stock.run(balance.quantity, balance.id);
     db.close();

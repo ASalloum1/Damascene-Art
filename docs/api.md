@@ -2446,8 +2446,9 @@ updated line as well. Subtract the other rows' counts for a line's limit.
 When the product maximum is 1, show the saved quantity without a stepper.
 Offer a reduction for a saved line above 1 and keep removal available on every line.
 If the limit drops below a saved quantity, keep the line visible with the current
-limit and allow reductions. Stock refusals show an inline contact link in place
-of the wholesale hint.
+limit and allow reductions. At the effective limit or after a limit refusal, the
+hint shows that limit and links only to the contact page. Stock refusals replace
+the hint with a number-free explanation and an inline contact link.
 `total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
@@ -3265,6 +3266,10 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `qr_enabled` | optional boolean |
 
 A new card needs `images[]`. With `scene_draft_id` the direct addition is the scene's approval (ADR 0011): the draft is bound to the new card and approved in the card's transaction, then copied to public storage after commit, placed at `scene_index`, and made primary only when `primary_index` names it. If that publication fails, the card keeps its uploaded primary, the response's `request.scene_publication_pending` is `true`, and `POST /staff/scene/marketing/{draft}/save` retries it at the arranged `scene_index`, clamped to the gallery at that time, without making it primary. A used, foreign or expired draft returns `422` on `scene_draft_id`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
+
+#### Online order limit in product reviews
+
+`POST /admin/product-requests/{productRequest}/review` and `POST /online-manager/product-requests/{productRequest}/review` accept optional `max_quantity_per_order` when `approve` or `edit` creates a new product. An integer from 1 through the [global limit](../backend/config/cart.php) sets the product limit. Omission, `null` or a blank value saves `null` and uses the global limit. Out-of-range values return `422` with `errors.max_quantity_per_order` and `global_order_limit`. Linking or reviewing an existing product rejects a nonempty limit with `422`. Branch submissions and rejections ignore the field.
 
 #### Proposed galleries in product requests
 

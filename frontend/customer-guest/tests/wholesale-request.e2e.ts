@@ -1,5 +1,5 @@
 import { afterEach, test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { chooseWholesaleRequest, next, noteLine, pickProduct, requestLine, setQuantity, stepHeading } from './support/customOrderForm.ts';
 
@@ -20,6 +20,24 @@ function dateIn(days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+test('a wholesale form link returns to the product step after sign-in and explains eligibility', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const customer = credentials.user('customer');
+  await app.open('/custom-order?type=wholesale');
+  await expect(browser).toHaveURL('/login');
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(browser).toHaveURL('/custom-order?type=wholesale');
+  await expect(main.getByRole('heading', 'طلب جملة')).toBeVisible();
+  await expect(stepHeading(main, 'ماذا تحتاج؟')).toBeVisible();
+
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Wholesale requests are for businesses and organisations only, excluding individuals.')).toBeVisible();
+});
+
 test('a signed-in customer sends a wholesale request for two products with the organization, delivery and a photo at the size limit', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const delivery = dateIn(40);
@@ -27,6 +45,7 @@ test('a signed-in customer sends a wholesale request for two products with the o
   await app.open('/custom-order');
   await chooseWholesaleRequest(main);
   await expect(main.getByRole('heading', 'طلب جملة')).toBeVisible();
+  await expect(main.getByText('طلبات الجملة مخصّصة للشركات والمؤسسات دون الأفراد.')).toBeVisible();
   await expect(main.getByText(MIN_NOTE)).toBeVisible();
 
   // Line 1 starts at the wholesale minimum of 2.

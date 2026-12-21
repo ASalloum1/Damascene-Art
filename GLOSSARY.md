@@ -39,11 +39,11 @@ A customer's selection of products and quantities for a potential order. Items i
 
 **Max quantity per order** (أقصى كمية بالطلب)
 
-The most units of a **Product** allowed in one online order, counting all its **Cart** lines together. The global limit applies unless staff set a lower limit for that product.
+The most units of a **Product** allowed in one online order, counting all its **Cart** lines together. Only admins and online managers can set a lower product limit than the global one, and in-store (POS) sales have no per-order limit.
 
 **Effective maximum**
 
-The **Max quantity per order** a customer can select for an in-stock product. It falls to 1 when exactly one unit is available online. At the maximum or after a limit refusal, the customer can request wholesale quantities or contact the store.
+The **Max quantity per order** a customer can select for an in-stock product. It falls to 1 when exactly one unit is available online. At the maximum or after a limit refusal, the customer can contact the store for larger quantities.
 
 **Stock refusal**
 
@@ -128,9 +128,9 @@ _Avoid_: Special coupon
 A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo. The interface calls it طلب مخصص.
 _Avoid_: Special order, طلب خاص
 
-**Wholesale request**
+**Wholesale request** (طلب جملة)
 
-A signed-in customer's request for quantities of **Products** for an organization or company, with the organization's and delivery details. The interface calls it طلب جملة.
+A signed-in customer's request for quantities of **Products** on behalf of a business or organisation, with its details and delivery information. Individuals ordering for themselves are excluded.
 _Avoid_: Bulk order
 
 **Follow-up stage**
