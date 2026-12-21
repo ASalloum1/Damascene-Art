@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronDown, ClipboardList, FileChartColumn, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
+import CourierPayment from './CourierPayment.jsx';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
@@ -134,6 +135,9 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
               <td><time dateTime={row.occurred_at}><bdi dir="ltr">{row.time}</bdi></time></td>
               <td>
                 <strong><bdi>{row.detail}</bdi></strong>
+                {row.type === 'refused_parcel' && row.courier_paid != null && (
+                  <small><CourierPayment amount={row.courier_paid} en={en} /></small>
+                )}
                 {!stock && row.quantity > 0 && <small><bdi>{formatNum(row.quantity)}</bdi> {en ? 'units' : 'قطعة'}</small>}
                 {row.otherSite && <small>{row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من')} <bdi>{row.otherSite}</bdi></small>}
               </td>

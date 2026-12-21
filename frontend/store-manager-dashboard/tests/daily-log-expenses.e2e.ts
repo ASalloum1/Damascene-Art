@@ -48,6 +48,12 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
     courier_paid: '2.45',
   });
   expect(receipt.status).toBe(200);
+  await app.open('/store/daily-log');
+  await search.fill(parcel.order_number);
+  await expect(main.getByRole('table', 'البيع والمرتجعات')).toContainText('دفعنا للمندوب: $2.45');
+  await expect(main.getByText('المبيعات $0')).toBeVisible();
+  await expect(main.getByText('المرتجعات $0')).toBeVisible();
+  await app.screenshot('online-log-paid-courier');
   await app.open(`/store/daily-log${query}&store_id=${expense.store.id}`);
   await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(2);
@@ -116,4 +122,21 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await location.selectOption('المستودع المركزي');
   await expect(main.getByRole('button', 'النقل بين المتاجر')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'المصاريف اليومية')).toHaveCount(0);
+
+  const ledger = await browserApi(browser, '/api/admin/expenses-vendors');
+  const fee = ledger.payload.data.expenses.find(item => item.order_number === parcel.order_number);
+  const corrected = await browserApi(browser, `/api/admin/expenses-vendors/expenses/${fee.id}/correction`, 'PATCH', {
+    description: 'Courier fee', category: 'transport', amount: '2.10', reason: 'Corrected receipt',
+  });
+  expect(corrected.status).toBe(200);
+  await app.open(`/admin/daily-log?date=${date}&section=sales`);
+  await search.fill(parcel.order_number);
+  await expect(main.getByRole('table', 'البيع والمرتجعات')).toContainText('دفعنا للمندوب: $2.10');
+  await expect(main.getByText('المبيعات $0')).toBeVisible();
+  await expect(main.getByText('المرتجعات $0')).toBeVisible();
+  await app.screenshot('admin-log-corrected-courier');
+  await app.open(`/admin/daily-log${query}`);
+  await search.fill(parcel.order_number);
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(total('2.10')).toBeVisible();
 });

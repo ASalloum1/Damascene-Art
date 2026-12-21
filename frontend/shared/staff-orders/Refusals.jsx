@@ -5,10 +5,12 @@ import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
 import ProductLine from './ProductLine.jsx';
 import { countWords } from '../countWords.mjs';
+import CourierPayment from '../CourierPayment.jsx';
+import { withDollarSign } from '../staffCurrency.mjs';
 import './refusals.css';
 
 // Ported from the approved #272 prototype (d247742b, frontend/shared/staff-orders/Refusals.jsx).
-// Only the data layer changed: orders carry their outcome (#297) and actions go through `run`.
+// Orders carry their outcome (#297). The receipt also records the courier payment (#351).
 
 export function RefusalCount({ count }) {
   const { t } = useDesk();
@@ -275,8 +277,11 @@ const toChoice = (condition) => (condition === 'intact' ? 'sound' : condition ||
 const toCondition = (choice) => (choice === 'sound' ? 'intact' : choice);
 
 function Inspection({ parcel, close, receive, pending }) {
-  const { t, Button, date } = useDesk();
+  const { t, Button, date, english } = useDesk();
   const received = Boolean(parcel.received_at);
+  const [courierPaid, setCourierPaid] = useState('');
+  const paymentErrorId = useId();
+  const paymentValid = /^[0-9]{1,12}(?:\.[0-9]{1,2})?$/.test(courierPaid);
   const [units, setUnits] = useState(() =>
     parcel.units.map((unit) => ({ condition: toChoice(unit.condition), note: unit.note ?? '' })),
   );
@@ -311,16 +316,19 @@ function Inspection({ parcel, close, receive, pending }) {
         ?.focus();
       return;
     }
-    if (done === units.length)
-      receive(
-        parcel.id,
-        parcel.units.map((item, i) => ({
-          product_cart_id: item.product_cart_id,
-          unit_ordinal: item.unit_ordinal,
-          condition: toCondition(units[i].condition),
-          note: units[i].condition === 'missing' ? units[i].note.trim() : null,
-        })),
-      );
+    if (!paymentValid) {
+      event.currentTarget.elements.namedItem('courier_paid')?.focus();
+      return;
+    }
+    receive(parcel.id, {
+      courier_paid: courierPaid,
+      units: parcel.units.map((item, i) => ({
+        product_cart_id: item.product_cart_id,
+        unit_ordinal: item.unit_ordinal,
+        condition: toCondition(units[i].condition),
+        note: units[i].condition === 'missing' ? units[i].note.trim() : null,
+      })),
+    });
   }
 
   return (
@@ -359,7 +367,8 @@ function Inspection({ parcel, close, receive, pending }) {
 
       <form
         className="parcel-exam"
-        data-edited={!received && units.some((u) => u.condition)}
+        noValidate
+        data-edited={!received && (courierPaid !== '' || units.some((u) => u.condition))}
         onSubmit={submit}
       >
         <div className="parcel-lines">
@@ -447,6 +456,35 @@ function Inspection({ parcel, close, receive, pending }) {
               'Sellable pieces return to stock here, damaged pieces are isolated, and missing pieces require a note.',
             )}
           </p>
+          {!received && (
+            <>
+              {parcel.agreed_shipping_price != null && (
+                <p className="parcel-summary-note">
+                  {t('سعر التوصيل المتفق عليه:', 'Agreed shipping price:')} <bdi dir="ltr">{withDollarSign(parcel.agreed_shipping_price)}</bdi>
+                </p>
+              )}
+              <label className="od-field">
+                {t('المبلغ المدفوع للمندوب', 'Amount paid to the courier')} (USD)
+                <input
+                  name="courier_paid" autoComplete="off" dir="ltr" inputMode="decimal" required
+                  value={courierPaid} disabled={pending}
+                  aria-invalid={validate && !paymentValid}
+                  aria-describedby={validate && !paymentValid ? paymentErrorId : undefined}
+                  onChange={(event) => setCourierPaid(event.target.value)}
+                />
+              </label>
+              {validate && !paymentValid && (
+                <p className="od-error" id={paymentErrorId} role="alert">
+                  {courierPaid === ''
+                    ? t('أدخل المبلغ المدفوع للمندوب، أو 0 إذا لم تدفع شيئاً.', 'Enter the amount paid to the courier, or 0 if you paid nothing.')
+                    : t('أدخل مبلغاً بين 0 و999999999999.99 بمنزلتين عشريتين على الأكثر.', 'Enter an amount from 0 to 999999999999.99 with up to two decimal places.')}
+                </p>
+              )}
+            </>
+          )}
+          {received && parcel.courier_paid != null && (
+            <p className="parcel-summary-note"><CourierPayment amount={parcel.courier_paid} en={english} /></p>
+          )}
           {received ? (
             <div className="parcel-confirmed-badge" role="status">
               <CheckCircle2 size={16} aria-hidden="true" />

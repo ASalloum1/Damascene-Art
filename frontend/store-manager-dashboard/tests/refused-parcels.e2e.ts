@@ -72,6 +72,17 @@ test('the online manager receives a parcel sent to the online store and marks ea
   await expect(card.getByRole('alert').filter({ hasText: 'اكتب ملاحظة عن القطعة الناقصة' })).toBeVisible();
   await card.getByLabel('ملاحظة النقص (مطلوبة)').fill('لم تكن القطعة في الطرد');
   await expect(card.getByRole('status').filter({ hasText: '3 / 3' })).toBeVisible();
+  const payment = card.getByLabel('المبلغ المدفوع للمندوب (USD)');
+  await expect(payment).toHaveValue('');
+  await expect(card).toContainText('سعر التوصيل المتفق عليه: $12.50');
+  await card.getByRole('button', 'تأكيد استلام الطرد').tap();
+  await expect(payment).toBeFocused();
+  await expect(card.getByRole('alert')).toContainText('أدخل المبلغ المدفوع للمندوب');
+  await payment.fill('1.001');
+  await card.getByRole('button', 'تأكيد استلام الطرد').tap();
+  await expect(payment).toHaveAttribute('aria-invalid', 'true');
+  await app.screenshot('online-parcel-courier-error');
+  await payment.fill('0');
   const [receipt] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/online-manager/refused-parcels/${vase.id}/receive$`)),
     card.getByRole('button', 'تأكيد استلام الطرد').tap(),
@@ -79,6 +90,7 @@ test('the online manager receives a parcel sent to the online store and marks ea
   expect(receipt.status).toBe(200);
   await expect(card.getByRole('status').filter({ hasText: 'تم استلام الطرد وتسجيل الفحص' })).toBeVisible({ timeout: 10_000 });
   await expect(card).toContainText('استلمه Online Manager');
+  await expect(card).toContainText('لم ندفع شيئاً للمندوب');
   await expect(card.getByRole('radiogroup', 'Online Parcel Vase 1').getByRole('radio', 'سليمة')).toBeChecked();
   await expect(card.getByRole('radiogroup', 'Online Parcel Vase 1').getByRole('radio', 'سليمة')).toBeDisabled();
   await expect(card.getByLabel('ملاحظة النقص (مطلوبة)')).toHaveValue('لم تكن القطعة في الطرد');
@@ -144,6 +156,11 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await expect(card.getByRole('heading', `فحص الطرد ${bowl.order_number}`)).toBeVisible({ timeout: 15_000 });
   await card.getByRole('radiogroup', 'Branch Parcel Bowl 1').getByRole('radio', 'سليمة').tap();
   await card.getByRole('radiogroup', 'Branch Parcel Bowl 2').getByRole('radio', 'تالفة').tap();
+  const payment = card.getByLabel('المبلغ المدفوع للمندوب (USD)');
+  await expect(payment).toHaveValue('');
+  await expect(card).toContainText('سعر التوصيل المتفق عليه: $12.50');
+  await app.screenshot('branch-parcel-courier-empty');
+  await payment.fill('10.05');
   const receive = new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`);
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   await browser.route(receive, (route) => route.fulfill({ status: 500, json: {} }));
@@ -153,12 +170,15 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await toasts.getByRole('button', 'إغلاق الإشعار').tap();
   await expect(toasts).toHaveCount(0);
   await browser.unroute(receive);
+  await expect(payment).toHaveValue('10.05');
   const [receipt] = await Promise.all([
     browser.waitForResponse(receive),
     card.getByRole('button', 'تأكيد استلام الطرد').tap(),
   ]);
   expect(receipt.status).toBe(200);
   await expect(toasts).toContainText('تم استلام الطرد وتسجيل الفحص');
+  await expect(card).toContainText('دفعنا للمندوب: $10.05');
+  await app.screenshot('branch-parcel-courier-recorded');
   await expect(card.getByRole('status').filter({ hasText: 'تم استلام الطرد وتسجيل الفحص' })).toBeVisible({ timeout: 10_000 });
 
   await card.getByRole('button', 'رجوع').tap();
