@@ -130,10 +130,14 @@ test('the branch add window shows the scene section before any photo and its sen
   expect(await messageDirection(browser, 'تعذّر توليد المشهد التسويقي')).toBe('rtl');
   await browser.unroute('**/api/staff/scene/marketing');
 
+  await expect(dialog.getByRole('tab', 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
+  await dialog.getByRole('button', 'إرسال طلب الإضافة').tap();
+  await expect(dialog.getByRole('tab', 'المعلومات')).toHaveAttribute('aria-selected', 'true');
+  await expect(dialog.getByLabel('اسم الصنف')).toBeFocused();
   await dialog.getByLabel('اسم الصنف').fill(`E2E Window State ${Date.now()}`);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي مطروق');
   await dialog.getByLabel('السعر المقترح').fill('80');
-  await dialog.getByLabel('الكمية الواردة').fill('1');
+  await dialog.getByLabel('الكمية المتاحة').fill('1');
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
     dialog.getByRole('button', 'إرسال طلب الإضافة').tap(),
@@ -213,11 +217,18 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await expect(lightbox).toHaveCount(0);
   const first = gallery.getByRole('article', 'Product photo 1');
   await first.getByRole('button', 'Delete photo 1').tap();
+  const confirm = first.getByRole('group', 'Confirm deleting photo 1');
+  await expect(confirm).toContainText('Request removal of photo 1 on approval?');
+  await expect(confirm.getByRole('button', 'Cancel')).toBeFocused();
   await expect(screen.getByRole('dialog', /Confirm deleting photo/)).toHaveCount(0);
+  await confirm.getByRole('button', 'Delete', { exact: true }).tap();
+  await expect(confirm).toHaveCount(0);
   await expect(first.getByText('To Remove')).toBeVisible();
   await first.getByRole('button', 'Keep Photo').tap();
   await expect(first.getByText('To Remove')).toHaveCount(0);
   await first.getByRole('button', 'Delete photo 1').tap();
+  await confirm.getByRole('button', 'Delete', { exact: true }).tap();
+  await expect(first.getByText('To Remove')).toBeVisible();
   expect(await publishedPhotos(browser, productId)).toEqual(published);
   await browser.setViewport({ width: 1280, height: 800 });
 
