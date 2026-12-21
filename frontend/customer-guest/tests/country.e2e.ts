@@ -47,7 +47,8 @@ test(`new addresses suggest the device country in ${zone} and preserve a manual 
       fits: document.documentElement.scrollWidth <= window.innerWidth,
     };
   });
-  expect(await readOptions()).toEqual({ count: 249, label: suggested === 'DE' ? 'ألمانيا' : 'سوريا', direction: 'rtl', sorted: true, fits: true });
+  // Every ISO 3166 code except IL, left out until the owner decides (ADR 0050).
+  expect(await readOptions()).toEqual({ count: 248, label: suggested === 'DE' ? 'ألمانيا' : 'سوريا', direction: 'rtl', sorted: true, fits: true });
   await country.selectOption('لبنان');
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('banner').getByRole('button', 'فتح القائمة').tap();
@@ -56,7 +57,7 @@ test(`new addresses suggest the device country in ${zone} and preserve a manual 
   await drawer.getByRole('radio', 'Dark').tap();
   await drawer.getByRole('button', 'Close menu').tap();
   await expect(main.getByRole('combobox', 'Country')).toHaveValue('LB');
-  expect(await readOptions()).toEqual({ count: 249, label: 'Lebanon', direction: 'ltr', sorted: true, fits: true });
+  expect(await readOptions()).toEqual({ count: 248, label: 'Lebanon', direction: 'ltr', sorted: true, fits: true });
 });
 
 test('editing recognizes saved codes and legacy names but requires a choice for unknown text', { session: 'customer' }, async ({ app, browser, screen }) => {
