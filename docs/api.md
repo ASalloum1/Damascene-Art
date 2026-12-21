@@ -4141,15 +4141,18 @@ Only the location chosen at refusal receives the parcel (#302). `GET /online-man
     { "order_id": 42, "order_number": "ORD-20261218-0042", "id": 12, "reason": "defect", "note": null,
       "destination": { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" },
       "refused_at": "…", "refused_by": { "id": 5, "name": "Online Manager" },
+      "agreed_shipping_price": "12.50", "courier_paid": null,
       "received_at": null, "received_by": null, "units": [ … ], "can_receive": true }
   ]
 }
 ```
 
-Each item is the order's `refusal` plus `order_id`, `order_number` and `can_receive` (pending and sent to the caller's location). `POST /{online-manager|store-manager}/refused-parcels/{refusal}/receive` takes one entry for every purchased unit:
+Each item adds the order ID and number, `can_receive` (pending and sent to the caller's location), and two USD values to the order's `refusal`. The agreed dispatch price `agreed_shipping_price` is a reference only and may be null for older orders. The receiving location sees the current approved `courier_paid` as a two-decimal string, including `"0.00"` for an explicit zero. This field is null before receipt, on older receipts without a recorded answer, and for another location's parcels.
+
+`POST /{online-manager|store-manager}/refused-parcels/{refusal}/receive` requires the amount the receiving location paid the courier and one entry for each purchased unit.
 
 ```json
-{ "units": [
+{ "courier_paid": "10.05", "units": [
   { "product_cart_id": 91, "unit_ordinal": 1, "condition": "intact" },
   { "product_cart_id": 91, "unit_ordinal": 2, "condition": "damaged" },
   { "product_cart_id": 91, "unit_ordinal": 3, "condition": "missing", "note": "required, up to 1000 characters" }
@@ -4157,10 +4160,13 @@ Each item is the order's `refusal` plus `order_id`, `order_number` and `can_rece
 ```
 
 - `404`: the parcel was sent to another location.
+- `422` on `courier_paid` if missing or invalid. Enter a decimal USD amount from 0 to 999999999999.99 with at most two fractional digits. The receipt form starts empty.
 - `409`: the order is no longer `refused`, or an intact or damaged unit's product card no longer exists.
 - `422`: a unit is missing, repeated or out of range (`units`), a `condition` is not `intact`, `damaged` or `missing`, or a missing unit has no note (`units.<i>.note`).
 
 Under the [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md) lock order (receiving store, then order, then refusal) each unit takes effect once. An intact unit adds 1 to the receiving location's balance. A product that still has no balance row anywhere ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md)) goes back to `products.amount` when the online store receives it; when a branch receives it, its `products.amount` first moves once into an online-store row, so the shop keeps the same stock. A damaged unit enters damaged inventory at that location in the receiver's custody, with `classification_reason` `refused_delivery` and the gross purchase price as its amount. A missing unit moves no stock. The parcel saves `received_by` and `received_at`, the order sends `fulfillment.status.changed`, and each intact unit appears in that location's daily log as a `refusal_restock` row. A second receipt changes nothing and answers the stored result. The response is `{ "data": { "parcel": { … } } }`.
+
+The receipt transaction creates one linked `transport` expense and one treasury debit at the receiving location for a positive payment. Zero creates neither. Replaying a receipt returns its saved result. The daily log's `refused_parcel` entry includes `courier_paid` without a sale or refund `amount`. Only the `expense` entry counts the payment. Both entries reflect later expense corrections on the original business day.
 
 `customer_no_defect_refusals` («مرات الرفض بلا عيب», #303) is how many of the order's customer's orders were refused with reason `no_defect`; a `defect` refusal does not count, and `0` means none. It is on every online order row and on the Admin's `GET /admin/orders` and `GET /admin/orders/{order}` rows (`null` on a branch manager's store-scoped rows and for an order with no customer). The customer never receives it. A list counts every row's customer in one grouped query.
 
@@ -4344,6 +4350,8 @@ Body:
 ```
 
 Returns `data.expense` with the paid date and store. The same transaction records one negative treasury movement for the actual amount paid.
+
+The expense ledger and daily log expose `order_number` for courier expenses created at [parcel receipt](#refused-parcels-receive-and-inspect). Other expenses have a null order number. Manual creation and correction reject an `order_number` input. A linked expense keeps its original order and `transport` category when an admin corrects the amount or description.
 
 ### POST `/store-manager/vendor-invoices`
 

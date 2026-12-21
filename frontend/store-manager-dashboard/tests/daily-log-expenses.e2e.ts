@@ -41,12 +41,30 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await expect(table).not.toContainText('Packaging');
 
   await switchStaff(staff, credentials.user('online'));
-  await create('/api/online-manager/expenses', { description: 'Postage', category: 'transport', amount: '2.45' });
+  const parcels = await browserApi(browser, '/api/online-manager/refused-parcels');
+  const parcel = parcels.payload.data.parcels.find(row => row.units[0].product_name === 'Online Parcel Vase');
+  const receipt = await browserApi(browser, `/api/online-manager/refused-parcels/${parcel.id}/receive`, 'POST', {
+    units: parcel.units.map(({ product_cart_id, unit_ordinal }) => ({ product_cart_id, unit_ordinal, condition: 'intact' })),
+    courier_paid: '2.45',
+  });
+  expect(receipt.status).toBe(200);
+  await app.open('/store/daily-log');
+  await search.fill(parcel.order_number);
+  await expect(main.getByRole('table', 'البيع والمرتجعات')).toContainText('دفعنا للمندوب: $2.45');
+  await expect(main.getByText('المبيعات $0')).toBeVisible();
+  await expect(main.getByText('المرتجعات $0')).toBeVisible();
+  await app.screenshot('online-log-paid-courier');
   await app.open(`/store/daily-log${query}&store_id=${expense.store.id}`);
   await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(2);
-  await expect(table).toContainText('Postage');
+  await expect(table).toContainText('أجرة المندوب');
   await expect(total('2.45')).toBeVisible();
+  await search.fill(parcel.order_number);
+  await expect(total('2.45')).toBeVisible();
+  await table.getByRole('button', /^M-\d+$/).tap();
+  const courierDetail = screen.getByRole('dialog', 'تفاصيل الحركة');
+  await expect(courierDetail.getByText(parcel.order_number, { exact: true })).toHaveAttribute('dir', 'ltr');
+  await browser.keyboard.press('Escape');
 
   await switchStaff(staff, credentials.user('admin'));
   const correction = await browserApi(browser, `/api/admin/expenses-vendors/expenses/${expense.id}/correction`, 'PATCH', {
@@ -57,7 +75,10 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await expect(table.getByRole('row')).toHaveCount(6);
   await expect(total('13.80')).toBeVisible();
   await expect(table).not.toContainText('Packaging');
-  await expect(table.getByRole('row').filter({ hasText: 'Postage' })).toContainText('المتجر الإلكتروني');
+  await expect(table.getByRole('row').filter({ hasText: 'أجرة المندوب' })).toContainText('المتجر الإلكتروني');
+  await search.fill(parcel.order_number);
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(total('2.45')).toBeVisible();
   await search.fill('paper');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText('Damascene Art Downtown');
@@ -101,4 +122,21 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await location.selectOption('المستودع المركزي');
   await expect(main.getByRole('button', 'النقل بين المتاجر')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'المصاريف اليومية')).toHaveCount(0);
+
+  const ledger = await browserApi(browser, '/api/admin/expenses-vendors');
+  const fee = ledger.payload.data.expenses.find(item => item.order_number === parcel.order_number);
+  const corrected = await browserApi(browser, `/api/admin/expenses-vendors/expenses/${fee.id}/correction`, 'PATCH', {
+    description: 'Courier fee', category: 'transport', amount: '2.10', reason: 'Corrected receipt',
+  });
+  expect(corrected.status).toBe(200);
+  await app.open(`/admin/daily-log?date=${date}&section=sales`);
+  await search.fill(parcel.order_number);
+  await expect(main.getByRole('table', 'البيع والمرتجعات')).toContainText('دفعنا للمندوب: $2.10');
+  await expect(main.getByText('المبيعات $0')).toBeVisible();
+  await expect(main.getByText('المرتجعات $0')).toBeVisible();
+  await app.screenshot('admin-log-corrected-courier');
+  await app.open(`/admin/daily-log${query}`);
+  await search.fill(parcel.order_number);
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(total('2.10')).toBeVisible();
 });

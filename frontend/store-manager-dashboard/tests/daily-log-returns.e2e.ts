@@ -183,6 +183,7 @@ test('a refused parcel shows each inspection result without a sale or refund', {
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText('Online Parcel Vase');
   await expect(table).toContainText('طرد مرفوض');
+  await expect(table).toContainText('لم ندفع شيئاً للمندوب');
   await expect(table.getByRole('cell').nth(3)).toHaveText('—');
   await expect(main.getByText('المبيعات $0')).toBeVisible();
   await expect(main.getByText('المرتجعات $0')).toBeVisible();

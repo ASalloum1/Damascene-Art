@@ -5,6 +5,7 @@ namespace App\Http\Controllers\StoreManagers;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
@@ -227,12 +228,12 @@ class PortalController extends Controller
             operation: 'StoreManagers\\PortalController.refusedParcels', context: ['user_id' => $request->user()?->id]);
     }
 
-    public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
+    public function receiveRefusedParcel(ReceiveRefusedParcelRequest $request, RefusedParcelService $parcels, int $refusal): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request, $parcels, $refusal): array {
-            $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
+            $data = $request->validated();
 
-            return ['parcel' => $parcels->receive($store, $request->user(), $refusal, $data['units'])];
+            return ['parcel' => $parcels->receive($store, $request->user(), $refusal, $data['units'], (string) $data['courier_paid'])];
         }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.',
             operation: 'StoreManagers\\PortalController.receiveRefusedParcel', context: ['refusal_id' => $refusal, 'user_id' => $request->user()?->id]);
     }

@@ -12,8 +12,8 @@ final class Expenses
         $rows = [];
         // Corrections update the original expense in place. Its paid_at and recorder stay unchanged.
         $expenses = $scope->atStore(StoreExpense::query(), 'paid_at')
-            ->with('recordedBy:id,first_name,last_name')
-            ->get(['id', 'store_id', 'paid_at', 'recorded_by_user_id', 'description', 'category', 'amount']);
+            ->with(['recordedBy:id,first_name,last_name', 'order:id,order_number,placed_at,created_at'])
+            ->get(['id', 'store_id', 'cart_id', 'paid_at', 'recorded_by_user_id', 'description', 'category', 'amount']);
         foreach ($expenses as $expense) {
             $rows[] = [
                 'id' => 'expense:'.$expense->id, 'type' => 'expense', 'store_id' => $expense->store_id,
@@ -21,6 +21,7 @@ final class Expenses
                 'reference' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
                 'description' => $expense->description, 'category' => $expense->category,
                 'amount' => $expense->amount,
+                'order_number' => $expense->orderNumber(),
                 'actor' => ApiPresenter::fullName($expense->recordedBy?->first_name, $expense->recordedBy?->last_name),
             ];
         }

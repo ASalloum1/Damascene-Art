@@ -164,7 +164,7 @@ class RefusedParcelReceiptSystemTest extends TestCase
             }
             $received = true;
             app(RefusedParcelService::class)->receive(
-                $this->branch, $this->branchManager, $branch->refusal->id, $this->allUnits($branch, 'intact'),
+                $this->branch, $this->branchManager, $branch->refusal->id, $this->allUnits($branch, 'intact'), '0',
             );
         });
 
@@ -326,7 +326,7 @@ class RefusedParcelReceiptSystemTest extends TestCase
     {
         return $this->signInPortal($actor)->postJson(
             '/api/'.$portal.'/refused-parcels/'.$order->refusal()->value('id').'/receive',
-            ['units' => $units],
+            ['units' => $units, 'courier_paid' => 0],
         );
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Models\OrderRefusal;
 use App\Models\Store;
 use App\Models\StoreExpense;
 use App\Models\TreasuryMovement;
@@ -14,6 +15,7 @@ use App\Models\VendorInvoicePayment;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ExpensesVendorsService
@@ -29,7 +31,7 @@ class ExpensesVendorsService
             ->get();
         $expenses = StoreExpense::query()
             ->where('store_id', $store->id)
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
@@ -71,7 +73,7 @@ class ExpensesVendorsService
             ->get();
         $expenses = StoreExpense::query()
             ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
@@ -103,13 +105,14 @@ class ExpensesVendorsService
      * @param  array{request_key: string, description: string, category: string, amount: int|float|string}  $data
      * @return array{expense: array<string, mixed>, created: bool}
      */
-    public function createExpense(Store $store, User $actor, array $data): array
+    public function createExpense(Store $store, User $actor, array $data, ?OrderRefusal $receipt = null): array
     {
         $description = trim($data['description']);
         $fingerprint = $this->fingerprint([
             'description' => $description,
             'category' => $data['category'],
             'amount' => $this->money($data['amount']),
+            ...($receipt ? ['cart_id' => $receipt->cart_id] : []),
         ]);
         $existing = StoreExpense::query()
             ->where('store_id', $store->id)
@@ -123,11 +126,12 @@ class ExpensesVendorsService
         }
 
         try {
-            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint): int {
+            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint, $receipt): int {
                 $this->lockStoreForTreasury($store->id);
-                $paidAt = now();
+                $paidAt = $receipt?->received_at ?? now();
                 $expense = StoreExpense::query()->create([
                     'store_id' => $store->id,
+                    'cart_id' => $receipt?->cart_id,
                     'recorded_by_user_id' => $actor->id,
                     'request_key' => $data['request_key'],
                     'request_fingerprint' => $fingerprint,
@@ -495,6 +499,13 @@ class ExpensesVendorsService
                 ->whereKey($expenseId)
                 ->lockForUpdate()
                 ->firstOrFail();
+            if ($expense->cart_id !== null && $data['category'] !== 'transport') {
+                throw ValidationException::withMessages([
+                    'category' => request()->getPreferredLanguage(['ar', 'en']) === 'en'
+                        ? 'A courier fee linked to a refused order must stay in Transport.'
+                        : 'يجب أن تبقى أجرة المندوب المرتبطة بطلب مرفوض ضمن تصنيف النقل.',
+                ]);
+            }
             $beforeAmount = $this->money($expense->amount);
             $beforeDescription = $expense->description;
             $beforeCategory = $expense->category;
@@ -529,7 +540,7 @@ class ExpensesVendorsService
         }, attempts: 3);
 
         $expense = StoreExpense::query()
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->findOrFail($expenseId);
 
         return $this->mapExpense($expense);
@@ -691,7 +702,15 @@ class ExpensesVendorsService
 
     private function loadExpense(Store $store, int $expenseId): StoreExpense
     {
-        return StoreExpense::query()->where('store_id', $store->id)->with('store:id,name')->findOrFail($expenseId);
+        return StoreExpense::query()->where('store_id', $store->id)->with($this->expenseRelations())->findOrFail($expenseId);
+    }
+
+    private function expenseRelations(): array
+    {
+        return [
+            'store:id,name', 'order:id,order_number,placed_at,created_at',
+            'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id'),
+        ];
     }
 
     /**
@@ -769,6 +788,7 @@ class ExpensesVendorsService
         return [
             'id' => $expense->id,
             'expense_number' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
+            'order_number' => $expense->orderNumber(),
             'store' => ['id' => $expense->store->id, 'name' => $expense->store->name],
             'description' => $expense->description,
             'category' => $expense->category,
