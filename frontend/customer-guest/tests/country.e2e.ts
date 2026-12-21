@@ -11,7 +11,7 @@ test('country names are legible in the account and checkout forms', { session: '
   await main.getByRole('button', /^إضافة عنوان/).tap();
   await main.getByRole('combobox', 'البلد').selectOption('ألمانيا');
   await agent.assert(
-    'The new address card displays ألمانيا as the selected country, aligned right below البلد. Its dropdown and the city field look consistent in size, with no clipping or overlap.',
+    'This screen shows only the account address form; the checkout form is judged in a later step. The new address card displays ألمانيا as the selected country, aligned right below البلد. Its dropdown and the city field look consistent in size, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
   // Show the form without changing the saved session's real cart.
@@ -24,7 +24,7 @@ test('country names are legible in the account and checkout forms', { session: '
   await main.getByRole('combobox', 'البلد').selectOption('سوريا');
   await browser.evaluate(() => document.querySelector('select[name="country"]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await agent.assert(
-    'In the checkout shipping form the country dropdown shows سوريا clearly on the right, with its label البلد and a dropdown indicator. It fits alongside the postal code field without clipping or overlap.',
+    'This screen shows the checkout shipping form; the account form was judged in an earlier step. In the checkout shipping form the country dropdown shows سوريا clearly on the right, with its label البلد and a dropdown indicator. It fits alongside the postal code field without clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });
