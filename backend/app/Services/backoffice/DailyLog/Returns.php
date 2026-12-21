@@ -83,7 +83,7 @@ final class Returns
 
     private function refusedParcels(DailyLogScope $scope): array
     {
-        $parcels = OrderRefusal::with(['cart', 'receivedBy', 'units.productCart.product'])
+        $parcels = OrderRefusal::with(['cart', 'receivedBy', 'units.productCart.product', 'courierExpense:id,cart_id,store_id,amount'])
             ->where('received_at', '>=', $scope->day->startUtc())
             ->where('received_at', '<', $scope->day->endUtc())
             ->when($scope->store, fn ($query, $store) => $query->where('destination_store_id', $store->id))
@@ -95,6 +95,7 @@ final class Returns
                 'id' => 'refused_parcel:'.$parcel->id, 'type' => 'refused_parcel',
                 'store_id' => $parcel->destination_store_id, 'occurred_at' => $parcel->received_at->toIso8601String(),
                 'reference' => ApiPresenter::orderNumber($parcel->cart),
+                'courier_paid' => $parcel->courierPaid(),
                 'actor' => ApiPresenter::fullName($parcel->receivedBy?->first_name, $parcel->receivedBy?->last_name),
                 'lines' => $parcel->units->groupBy(fn ($unit) => $unit->product_cart_id.':'.$unit->condition)
                     ->map(function ($units) {

@@ -11,10 +11,12 @@ use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\backoffice\ExpensesVendorsService;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -28,24 +30,16 @@ class RefusedParcelService
 {
     public const DAMAGE_REASON = 'refused_delivery';
 
-    private const RELATIONS = ['cart.productCarts', 'units', 'destinationStore', 'refusedBy', 'receivedBy'];
+    private const RELATIONS = [
+        'cart.productCarts', 'cart.shipping:id,cart_id,agreed_shipping_price',
+        'units', 'destinationStore', 'refusedBy', 'receivedBy', 'courierExpense:id,cart_id,store_id,amount',
+    ];
 
     public function __construct(
+        private readonly ExpensesVendorsService $expenses,
         private readonly OrderRefusalService $refusals,
         private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
     ) {}
-
-    /** @return array<string, list<string>> */
-    public static function receiveRules(): array
-    {
-        return [
-            'units' => ['required', 'array', 'min:1'],
-            'units.*.product_cart_id' => ['required', 'integer'],
-            'units.*.unit_ordinal' => ['required', 'integer', 'min:1'],
-            'units.*.condition' => ['required', 'string', 'in:'.implode(',', OrderRefusalUnit::CONDITIONS)],
-            'units.*.note' => ['nullable', 'string', 'max:1000'],
-        ];
-    }
 
     /**
      * Pending parcels first, then received ones, newest first in each group. Without a location
@@ -70,7 +64,7 @@ class RefusedParcelService
      * @param  list<array{product_cart_id: int|string, unit_ordinal: int|string, condition: string, note?: string|null}>  $units
      * @return array<string, mixed>
      */
-    public function receive(Store $location, User $actor, int $refusalId, array $units): array
+    public function receive(Store $location, User $actor, int $refusalId, array $units, string $courierPaid): array
     {
         $candidate = OrderRefusal::query()->whereKey($refusalId)->first();
         if (! $candidate || (int) $candidate->destination_store_id !== (int) $location->id) {
@@ -79,7 +73,7 @@ class RefusedParcelService
 
         $applied = false;
         // ADR 0011 lock order: the receiving store row, then the order, then the refusal.
-        DB::transaction(function () use ($location, $actor, $refusalId, $candidate, $units, &$applied): void {
+        DB::transaction(function () use ($location, $actor, $refusalId, $candidate, $units, $courierPaid, &$applied): void {
             if (! Store::query()->whereKey($location->id)->lockForUpdate()->first()) {
                 throw new HttpException(404, 'The receiving location was not found.');
             }
@@ -128,7 +122,17 @@ class RefusedParcelService
                 }
             }
 
-            $refusal->forceFill(['received_by_user_id' => $actor->id, 'received_at' => now()])->save();
+            $refusal->forceFill([
+                'received_by_user_id' => $actor->id, 'received_at' => now(), 'courier_payment_recorded' => true,
+            ])->save();
+            if ($courierPaid > 0) {
+                $this->expenses->createExpense($location, $actor, [
+                    'request_key' => (string) Str::uuid(),
+                    'description' => 'أجرة المندوب للطلب '.ApiPresenter::orderNumber($order),
+                    'category' => 'transport',
+                    'amount' => $courierPaid,
+                ], $refusal);
+            }
             $applied = true;
         }, attempts: 3);
 
@@ -177,11 +181,16 @@ class RefusedParcelService
     /** @return array<string, mixed> */
     private function mapParcel(OrderRefusal $refusal, Store $viewer): array
     {
+        $agreed = $refusal->cart->shipping?->agreed_shipping_price;
+        $own = (int) $refusal->destination_store_id === (int) $viewer->id;
+
         return [
+            'agreed_shipping_price' => $agreed === null ? null : number_format((float) $agreed, 2, '.', ''),
+            'courier_paid' => $own ? $refusal->courierPaid() : null,
             'order_id' => (int) $refusal->cart_id,
             'order_number' => ApiPresenter::orderNumber($refusal->cart),
         ] + $this->refusals->mapRefusal($refusal) + [
-            'can_receive' => ! $refusal->received_at && (int) $refusal->destination_store_id === (int) $viewer->id,
+            'can_receive' => ! $refusal->received_at && $own,
         ];
     }
 

@@ -33,23 +33,21 @@ class DailyLogReturnsSystemTest extends TestCase
         $this->signInPortal($manager)->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);
         $this->travel(1)->second();
         $this->postJson("/api/store-manager/refused-parcels/$refusal->id/receive", [
-            'courier_paid' => '0',
+            'courier_paid' => '12.50',
             'units' => [
                 ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'condition' => 'intact'],
                 ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'condition' => 'missing', 'note' => 'Missing piece'],
             ],
         ])->assertOk();
-        $this->travel(1)->second();
-        $this->postJson('/api/store-manager/expenses', [
-            'request_key' => (string) Str::uuid(), 'description' => 'Courier '.$order->order_number,
-            'category' => 'transport', 'amount' => '12.50',
-        ])->assertCreated();
+
         $this->getJson('/api/store-manager/daily-log?date=2026-12-15')->assertOk()->assertJsonPath('data.entries', []);
         $entries = $this->getJson('/api/store-manager/daily-log')->assertOk()
             ->assertJsonCount(2, 'data.entries')->assertJsonPath('data.entries.0.type', 'expense')
             ->assertJsonPath('data.entries.0.category', 'transport')->assertJsonPath('data.entries.0.amount', '12.50')
-            ->assertJsonPath('data.entries.0.description', 'Courier '.$order->order_number)
-            ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:01+00:00')
+            ->assertJsonPath('data.entries.0.description', 'أجرة المندوب للطلب '.$order->order_number)
+            ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:00+00:00')
+            ->assertJsonPath('data.entries.0.order_number', $order->order_number)
+            ->assertJsonPath('data.entries.1.courier_paid', '12.50')
             ->assertJsonPath('data.entries.1.id', 'refused_parcel:'.$refusal->id)
             ->assertJsonPath('data.entries.1.type', 'refused_parcel')->assertJsonPath('data.entries.1.store_id', $branch->id)
             ->assertJsonPath('data.entries.1.reference', $order->order_number)->assertJsonMissingPath('data.entries.1.amount')

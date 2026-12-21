@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Models\OrderRefusal;
 use App\Models\Store;
 use App\Models\StoreExpense;
 use App\Models\TreasuryMovement;
@@ -19,8 +20,6 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ExpensesVendorsService
 {
-    public function __construct(private readonly CourierExpenseOrder $courierOrder) {}
-
     /**
      * @return array<string, mixed>
      */
@@ -103,18 +102,17 @@ class ExpensesVendorsService
     }
 
     /**
-     * @param  array{request_key: string, description: string, category: string, amount: int|float|string, order_number?: ?string}  $data
+     * @param  array{request_key: string, description: string, category: string, amount: int|float|string}  $data
      * @return array{expense: array<string, mixed>, created: bool}
      */
-    public function createExpense(Store $store, User $actor, array $data): array
+    public function createExpense(Store $store, User $actor, array $data, ?OrderRefusal $receipt = null): array
     {
         $description = trim($data['description']);
-        $number = trim($data['order_number'] ?? '');
         $fingerprint = $this->fingerprint([
             'description' => $description,
             'category' => $data['category'],
             'amount' => $this->money($data['amount']),
-            ...($number === '' ? [] : ['order_number' => $number]),
+            ...($receipt ? ['cart_id' => $receipt->cart_id] : []),
         ]);
         $existing = StoreExpense::query()
             ->where('store_id', $store->id)
@@ -128,13 +126,12 @@ class ExpensesVendorsService
         }
 
         try {
-            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint, $number): int {
+            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint, $receipt): int {
                 $this->lockStoreForTreasury($store->id);
-                $order = $number === '' ? null : $this->courierOrder->resolve($store, $data['category'], $number);
-                $paidAt = now();
+                $paidAt = $receipt?->received_at ?? now();
                 $expense = StoreExpense::query()->create([
                     'store_id' => $store->id,
-                    'cart_id' => $order?->id,
+                    'cart_id' => $receipt?->cart_id,
                     'recorded_by_user_id' => $actor->id,
                     'request_key' => $data['request_key'],
                     'request_fingerprint' => $fingerprint,
