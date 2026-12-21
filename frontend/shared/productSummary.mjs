@@ -9,7 +9,8 @@ const arabicLabels = {
   other: 'منتج آخر',
 };
 
-export function saleProductSummary(names, en) {
+export function productSummary(names, en) {
+  if (names.length < 2) return null;
   const others = new Set(names).size - 1;
   if (others < 1) return null;
   const label = en

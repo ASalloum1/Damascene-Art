@@ -40,7 +40,6 @@ test('daily requests count arrivals and open read-only details only at all locat
   const site = { timeZone: 'Asia/Damascus' };
   await expect(main.getByLabel('التاريخ')).toHaveValue(arrival.toLocaleDateString('en-CA', site));
   const time = arrival.toLocaleTimeString('en-GB', { ...site, hour: '2-digit', minute: '2-digit' });
-  await expect(table.getByRole('row', /Damask set of coasters/)).toContainText(time);
   // Other suites and the base seed also submit requests on the current day.
   const customCount = await table.getByRole('row', /طلب مخصص/).count();
   const wholesaleCount = await table.getByRole('row', /طلب جملة/).count();
@@ -49,7 +48,14 @@ test('daily requests count arrivals and open read-only details only at all locat
   await expect(main.getByText('الطلبات المخصصة 1')).toBeVisible();
   await expect(main.getByText('طلبات الجملة 1')).toBeVisible();
   await expect(table.getByRole('row', /Lobby lamps/)).toContainText('40 قطعة');
-  await expect(table.getByRole('row', /Copper Tray/)).toContainText('5 قطعة');
+  const customRow = table.getByRole('row', /Copper Tray/);
+  await expect(customRow).toContainText(time);
+  await expect(customRow).toContainText('Copper Tray +1 منتج آخر');
+  await expect(customRow).not.toContainText('Damask set of coasters');
+  await expect(customRow).toContainText('5 قطعة');
+  await search.fill('Damask set of coasters');
+  await expect(customRef).toBeVisible();
+  await expect(wholesaleRef).toHaveCount(0);
   await search.fill('طلب جملة');
   await expect(wholesaleRef).toBeVisible();
   await expect(customRef).toHaveCount(0);
