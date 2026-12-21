@@ -1,6 +1,6 @@
 // Daily log A, ordered by time within the selected section.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronDown, ClipboardList, FileChartColumn, Search, ZoomIn } from 'lucide-react';
+import { ChevronDown, ClipboardList, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
 import { expenseDescription } from './expenseDescription.mjs';
@@ -228,7 +228,7 @@ function ProductLabel({ item, name, en, onPreview }) {
       <span>{label}{condition}</span>
       <button type="button" className={`${w.secondaryBtn} ${s.photoIcon}`}
         aria-haspopup="dialog" aria-label={tooltip} title={tooltip} onClick={open}>
-        <ZoomIn size={16} aria-hidden="true" />
+        <ImageIcon size={16} aria-hidden="true" />
       </button>
     </span>
   );
