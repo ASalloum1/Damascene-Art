@@ -111,6 +111,14 @@
   overflow-wrap: normal;
 }
 
+.table td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.courierPayment bdi {
+  white-space: nowrap;
+}
+
 .table :is(th, td):first-child {
   width: 86px;
   white-space: nowrap;
