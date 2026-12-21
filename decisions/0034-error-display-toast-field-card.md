@@ -16,6 +16,7 @@ The three apps showed a failed action in different places: a red line inside the
 - **Load failures** stay where the content would be, as a card with «إعادة المحاولة». The card uses the same white surface as the page's other cards (in dark mode, the dark-theme card surface).
 - **Text:** every error text comes from the request tools' copy in the page's language (`frontend/shared/apiErrorMessages.mjs`), never from the server's `message`.
 - **Exceptions:**
+  - A storefront stock refusal on the product page, in the cart or at checkout stays inline with a contact link. Omit stock counts, the wholesale prompt and the Toast ([ADR 0004](0004-stock-at-order-confirmation.md), owner decision D15 for #341). A policy limit still offers wholesale and contact links.
   - Registration "email already registered" shows both: a Toast for about 8 seconds, and a mark on the email field («مسجّل مسبقاً») that stays after the Toast closes. The page's own «لديك حساب؟ سجّل الدخول» leads to sign-in.
   - The chatbot's failed send shows a Toast each time, and after three failures a "service unavailable" notice replaces it. #255 ports this from the #252 prototype. That prototype's Toast also carries «إعادة المحاولة», which the no-action rule above forbids; the owner settles it before #255 ports it.
 
