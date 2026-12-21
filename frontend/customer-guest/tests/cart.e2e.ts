@@ -1,3 +1,4 @@
+import { expectLimitHint, expectNoLimitHint } from './support/order-limit-hint.ts';
 import { checkPurchaseRow } from './support/purchase-row.ts';
 import { openCartDatabase } from './support/cart-database.ts';
 import { test } from '@e2e-dev/web';
@@ -74,14 +75,12 @@ test('a drop from five to two refuses four without revealing stock or changing t
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
     await expect.soft(plus).toBeEnabled({ timeout: 1000 });
     await expect.soft(main.getByRole('group', 'الكمية')).toContainText('4', { timeout: 1000 });
-    const wholesale = main.getByRole('link', 'أرسل طلب جملة');
-    await expect(wholesale).toHaveCount(0);
+    await expectNoLimitHint(main);
     for (let i = 4; i < limit; i++) await plus.tap();
     await expect(plus).toBeDisabled();
-    await expect(main).toContainText(`تحتاج أكثر من ${limit} قطع؟`);
-    await expect(wholesale).toHaveAttribute('href', '/custom-order?type=wholesale');
+    await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
     await main.getByRole('button', 'أضف للسلة').tap();
-    await expect(wholesale).toHaveCount(0);
+    await expectNoLimitHint(main);
     expect((await customerRequest(browser, '/api/customers/cart-summary')).body.data.count).toBe(0);
     await addProductToCart(browser, 'Limited Quantity Bowl');
     await app.open('/cart');
@@ -94,7 +93,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     await expect(screen.getByRole('button', 'إغلاق الإشعار')).toHaveCount(0);
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
     await expect(plus).toBeEnabled();
-    await expect(wholesale).toHaveCount(0);
+    await expectNoLimitHint(main);
 
     // A saved line can still be reduced after the last unit becomes the new maximum.
     stock.run(1, balance.id);
@@ -115,8 +114,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     } finally {
       held.resolve();
     }
-    await expect(main).toContainText('تحتاج أكثر من قطعة؟');
-    await expect(wholesale).toHaveAttribute('href', '/custom-order?type=wholesale');
+    await expectLimitHint(main, 'تحتاج أكثر من قطعة؟ تواصل معنا');
     await expect(plus).toHaveCount(0);
     await expect(main.getByRole('button', 'خفّض الكمية بقطعة')).toHaveCount(0);
 
@@ -148,9 +146,8 @@ test('a product limit of one also removes the cart stepper when stock is plentif
     await addProductToCart(browser, 'Wall Hanging');
     limit.run(1);
     await app.open('/cart');
-    await expect(main).toContainText('تحتاج أكثر من قطعة؟');
+    await expectLimitHint(main, 'تحتاج أكثر من قطعة؟ تواصل معنا');
     await expect(main.getByRole('button', /زيادة الكمية|تقليل الكمية|Increase quantity|Decrease quantity/)).toHaveCount(0);
-    await expect(main.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact');
     limit.run(3);
     await browser.reload();
     const plus = main.getByRole('button', 'زيادة الكمية');
@@ -158,7 +155,7 @@ test('a product limit of one also removes the cart stepper when stock is plentif
     await expect(main).toContainText('×2');
     await plus.tap();
     await expect(plus).toBeDisabled();
-    await expect(main).toContainText('تحتاج أكثر من 3 قطع؟');
+    await expectLimitHint(main, 'تحتاج أكثر من 3 قطع؟ تواصل معنا');
   } finally {
     limit.run(3);
     db.close();
@@ -184,8 +181,7 @@ test('one pending cart request adds the selected maximum once and resets immedia
   const increase = main.getByRole('button', 'Increase quantity');
   for (let i = 1; i < count; i++) await increase.tap();
   await expect(increase).toBeDisabled();
-  await expect.soft(main).toContainText(`Need more than ${count} pieces?`, { timeout: 1000 });
-  await expect.soft(main.getByRole('link', 'Send a wholesale request')).toHaveAttribute('href', '/custom-order?type=wholesale', { timeout: 1000 });
+  await expectLimitHint(main, `Need more than ${count}? Contact us`);
   const posts: unknown[] = [];
   const held = Promise.withResolvers<void>();
   await browser.route(ADD, async (route) => {
@@ -206,14 +202,14 @@ test('one pending cart request adds the selected maximum once and resets immedia
     held.resolve();
   }
   await expect(main.getByRole('status').filter({ hasText: 'Added to cart.' })).toBeVisible();
-  await expect(main.getByRole('link', 'Send a wholesale request')).toHaveCount(0);
+  await expectNoLimitHint(main);
   expect(posts).toEqual([{ product_id: id, count }]);
   await expect(main.getByRole('button', 'Decrease quantity')).toBeDisabled({ timeout: 500 });
   await expect(screen.getByRole('banner').getByRole('button', `Cart: ${count} products`)).toHaveText(String(count));
   // Existing cart contents also count toward the cap. A refusal clears the previous success.
   await add.tap();
   await expect(main.getByRole('alert')).toContainText(`Already in your cart: ${count}.`);
-  await expect(main.getByRole('link', 'Send a wholesale request')).toBeVisible();
+  await expectLimitHint(main, `Need more than ${count}? Contact us`);
   await expect(main.getByText('Added to cart.', { exact: false })).toHaveCount(0);
   await increase.tap();
   await expect(main.getByRole('alert')).toHaveCount(0);
@@ -223,9 +219,9 @@ test('one pending cart request adds the selected maximum once and resets immedia
   expect(summary.body.data.product_carts[0]).toMatchObject({ product_id: id, count });
   await app.open('/cart');
   await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1500 });
-  await expect.soft(main.getByRole('link', 'أرسل طلب جملة')).toBeVisible({ timeout: 1000 });
+  await expectLimitHint(main, `تحتاج أكثر من ${count} قطع؟ تواصل معنا`);
   await main.getByRole('button', 'متابعة الشراء').tap();
-  await expect.soft(main.getByRole('link', 'contact us')).toHaveAttribute('href', '/contact', { timeout: 1500 });
+  await expectLimitHint(main, `Need more than ${count}? Contact us`);
   await emptyCart(browser);
 });
 
@@ -239,9 +235,9 @@ test('order hints stay readable on product, cart and checkout in both themes', {
       await browser.evaluate((value) => localStorage.setItem('damascene.auth.customer.theme.v1', value), theme);
       for (const path of [`/products/${line.product_id}`, '/cart', '/checkout']) {
         await app.open(path);
-        await expect(screen.getByRole('main').getByRole('link', 'أرسل طلب جملة')).toBeVisible();
+        await expectLimitHint(screen.getByRole('main'), 'تحتاج أكثر من قطعة؟ تواصل معنا');
         const samples = await browser.evaluate(() => {
-          const hint = document.querySelector('main a[href="/custom-order?type=wholesale"]')!.parentElement!;
+          const hint = document.querySelector('main [role="status"] a[href="/contact"]')!.parentElement!;
           const badge = document.querySelector('main [data-available="true"] > span');
           const luminance = (rgb: string) => {
             const [r, g, b] = rgb.match(/\d+/g)!.map(Number).map((value) => value / 255)
@@ -258,7 +254,7 @@ test('order hints stay readable on product, cart and checkout in both themes', {
           });
         });
         console.log(theme, path, samples.map(({ ratio }) => ratio.toFixed(2)).join(', '));
-        expect.soft(samples.length).toBe(path.startsWith('/products/') ? 4 : 3);
+        expect.soft(samples.length).toBe(path.startsWith('/products/') ? 3 : 2);
         for (const sample of samples) expect.soft(sample.ratio).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -267,33 +263,23 @@ test('order hints stay readable on product, cart and checkout in both themes', {
   }
 });
 
-test('the policy hint opens the wholesale form and contact page', async ({ app, browser, screen }) => {
+test('the policy hint opens only the contact page without a reload', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  for (const contact of [false, true]) {
-    await app.open('/shop');
-    const [details] = await Promise.all([
-      browser.waitForResponse('**/api/customers/products/details'),
-      main.getByRole('button', PRODUCT.name).tap(),
-    ]);
-    const limit = (await details.json()).data.product.max_quantity;
-    const link = main.getByRole('link', contact ? 'تواصل معنا' : 'أرسل طلب جملة');
-    await expect(link).toHaveCount(0);
-    for (let i = 1; i < limit; i++) await main.getByRole('button', 'زيادة الكمية').tap();
-    const documentStart = await browser.evaluate(() => performance.timeOrigin);
-    await link.tap();
-    await expect(browser).toHaveURL(contact ? '/contact' : '/login');
-    expect(await browser.evaluate(() => performance.timeOrigin)).toBe(documentStart);
-    if (!contact) {
-      await expect(browser).toHaveURL('/login');
-      const customer = credentials.user('customer');
-      await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-      await main.getByLabel('كلمة المرور').fill(customer.password);
-      await main.getByRole('button', 'تسجيل الدخول').tap();
-    }
-    await expect(browser).toHaveURL(contact ? '/contact' : '/custom-order?type=wholesale');
-    await expect(main.getByRole('heading', contact ? 'تواصل معنا' : 'طلب جملة')).toBeVisible();
-    if (!contact) await expect(main.getByRole('heading', /ماذا تحتاج؟$/)).toBeVisible();
-  }
+  await app.open('/shop');
+  const [details] = await Promise.all([
+    browser.waitForResponse('**/api/customers/products/details'),
+    main.getByRole('button', PRODUCT.name).tap(),
+  ]);
+  const limit = (await details.json()).data.product.max_quantity;
+  await expectNoLimitHint(main);
+  await expect(main.getByRole('link', 'تواصل معنا')).toHaveCount(0);
+  for (let i = 1; i < limit; i++) await main.getByRole('button', 'زيادة الكمية').tap();
+  const link = await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
+  const documentStart = await browser.evaluate(() => performance.timeOrigin);
+  await link.tap();
+  await expect(browser).toHaveURL('/contact');
+  await expect(main.getByRole('heading', 'تواصل معنا')).toBeVisible();
+  expect(await browser.evaluate(() => performance.timeOrigin)).toBe(documentStart);
 });
 
 for (const language of ['ar', 'en']) {
@@ -580,9 +566,9 @@ test('cart increments distinguish product refusals from a missing line', { sessi
   await expect(plus).toHaveCount(2);
   await expect(plus.first()).toBeDisabled();
   await expect(plus.last()).toBeDisabled();
-  await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(1);
+  await expectLimitHint(main, 'تحتاج أكثر من قطعتين؟ تواصل معنا');
   await browser.reload();
-  await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(1);
+  await expectLimitHint(main, 'تحتاج أكثر من قطعتين؟ تواصل معنا');
 });
 
 test('a cart line shows the current unit price, as the order summary does', { session: 'customer' }, async ({ app, browser, screen }) => {

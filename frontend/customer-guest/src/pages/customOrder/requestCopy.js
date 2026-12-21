@@ -18,6 +18,7 @@ const COPY = {
     customSubtitle: 'صمّم منتجك الخاص',
     wholesaleTitle: 'طلب جملة',
     wholesaleSubtitle: 'كميات لجهة أو شركة',
+    wholesaleAudience: 'طلبات الجملة مخصّصة للشركات والمؤسسات دون الأفراد.',
 
     budget: 'الميزانية التقريبية ($)',
     budgetPlaceholder: 'مثلاً: 500',
@@ -150,6 +151,7 @@ const COPY = {
     customSubtitle: 'Design your own product',
     wholesaleTitle: 'Wholesale request',
     wholesaleSubtitle: 'Quantities for an organization or company',
+    wholesaleAudience: 'Wholesale requests are for businesses and organisations only, excluding individuals.',
 
     budget: 'Approximate budget ($)',
     budgetPlaceholder: 'For example: 500',

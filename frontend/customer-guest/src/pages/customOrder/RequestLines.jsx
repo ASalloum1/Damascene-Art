@@ -174,10 +174,13 @@ export function RequestLinesEditor({ t, type, lines, errors, disabled, setLines,
   return (
     <div className={own.block}>
       {type === 'wholesale' ? (
-        <p className={own.note} role="note">
-          <Info size={16} aria-hidden="true" />
-          <span>{t.wholesaleMinNote(minPerProduct('wholesale'))}</span>
-        </p>
+        <>
+          <p className={styles.sectionHint}>{t.wholesaleAudience}</p>
+          <p className={own.note} role="note">
+            <Info size={16} aria-hidden="true" />
+            <span>{t.wholesaleMinNote(minPerProduct('wholesale'))}</span>
+          </p>
+        </>
       ) : null}
       <ol ref={listRef} className={own.lines}>
         {lines.map((line, index) => (

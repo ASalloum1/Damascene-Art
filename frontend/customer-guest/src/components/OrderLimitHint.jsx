@@ -28,6 +28,7 @@ export function StockRefusal({ code = 'insufficient_stock', english, onNavigate,
 
 function PieceCount({ limit, english, question = false }) {
   if (english && limit === 1) return 'one piece';
+  if (english && question) return <bdi dir="ltr">{limit}</bdi>;
   if (!english && limit === 1) return question ? 'قطعة' : 'قطعة واحدة';
   if (!english && limit === 2) return question ? 'قطعتين' : 'قطعتان';
   const unit = english ? 'pieces' : (limit <= 10 ? 'قطع' : 'قطعة');
@@ -47,11 +48,7 @@ export function OrderLimitHint({ limit, english, onNavigate }) {
   return (
     <p className={styles.hint} role="status">
       {english ? 'Need more than ' : 'تحتاج أكثر من '}<PieceCount limit={limit} english={english} question />{english ? '? ' : '؟ '}
-      <PolicyLink page="custom" params={{ type: 'wholesale' }} onNavigate={onNavigate}>
-        {english ? 'Send a wholesale request' : 'أرسل طلب جملة'}
-      </PolicyLink>
-      {english ? ' or ' : ' أو '}
-      <PolicyLink page="contact" onNavigate={onNavigate}>{english ? 'contact us' : 'تواصل معنا'}</PolicyLink>
+      <PolicyLink page="contact" onNavigate={onNavigate}>{english ? 'Contact us' : 'تواصل معنا'}</PolicyLink>
     </p>
   );
 }

@@ -175,9 +175,9 @@ When a user clicks on a product, the system shall display a dedicated page with 
 **Business Rules:**
 - If product not found, show 404 page
 - If product is out of stock, disable "Add to Cart" button
-- Admins and online managers may set **Max quantity per order** (أقصى كمية بالطلب) on creation or edit. Accept whole numbers from 1 through the [global limit](../../backend/config/cart.php), default 5. Empty uses the global limit. A product limit can only lower that ceiling.
+- Only admins and online managers may set **Max quantity per order** (أقصى كمية بالطلب) on creation or edit. Limits apply only to online orders, and in-store (POS) sales have no per-order limit. Accept whole numbers from 1 through the [global limit](../../backend/config/cart.php), default 5. Empty uses the global limit. A product limit can only lower that ceiling.
 - Exactly one available online unit makes the effective maximum 1. At a maximum of 1, omit the product and cart steppers and add one unit. For stock of 2 or more, keep the count private and use the policy limit regardless of stock ([ADR 0051](../../decisions/0051-product-order-limits.md)).
-- At the effective limit, show links to wholesale requests and contact with the correct quantity. On a stock refusal, replace the hint with a number-free explanation and contact link ([ADR 0004](../../decisions/0004-stock-at-order-confirmation.md)).
+- At the effective limit or after a limit refusal, show the effective quantity and link only to the contact page. On a stock refusal, replace the hint with a number-free explanation and contact link ([ADR 0004](../../decisions/0004-stock-at-order-confirmation.md)).
 - Price displayed with currency symbol
 
 **Acceptance Criteria:**
