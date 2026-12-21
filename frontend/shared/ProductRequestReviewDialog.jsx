@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import { DescriptionField, OrderLimitField } from './ProductIntakeDialog.jsx';
+import productForm from './ProductForm.module.css';
 import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
 import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productRequestLabels.js';
@@ -515,11 +516,11 @@ export default function ProductRequestReviewDialog({
               </div>
             </div>
             <div className={styles.fieldsGrid}>
-              <label className={styles.field}>
+              <label className={productForm.field}>
                 <span>{english ? 'Product Name' : 'اسم البطاقة'}</span>
                 <input dir="auto" aria-label={english ? 'Product Name' : 'اسم البطاقة'} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
               </label>
-              <label className={styles.field}>
+              <label className={productForm.field}>
                 <span>{english ? 'Price' : 'السعر'}</span>
                 <span className={styles.priceInput}>
                   <input aria-label={english ? 'Price' : 'السعر'} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} />
@@ -531,7 +532,7 @@ export default function ProductRequestReviewDialog({
                 <OrderLimitField english={english} inputRef={limitInput} busy={busy} value={orderLimit} error={limitError}
                   onChange={(value) => { setOrderLimit(value); setLimitError(''); }} />
               )}
-              <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${styles.field} ${styles.fieldWide}`}
+              <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${productForm.field} ${styles.fieldWide}`}
                 value={draft.details} onChange={(details) => setDraft((current) => ({ ...current, details }))} />
               {!addition && categoryField}
             </div>
