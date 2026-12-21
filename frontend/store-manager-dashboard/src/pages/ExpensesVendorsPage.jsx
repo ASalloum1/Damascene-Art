@@ -1,6 +1,7 @@
 import { createElement, useMemo, useState } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { expenseDescription } from '../../../shared/expenseDescription.mjs';
+import '../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, FilePlus2, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -200,7 +201,7 @@ export default function ExpensesVendorsPage() {
 
   return (
     <div className={styles.page} dir="rtl">
-      <header className={styles.pageHeader}>
+      <header className={styles.pageHeader} data-approved-theme="">
         <div className={styles.titleBlock}>
           <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>
           <div>
@@ -218,7 +219,7 @@ export default function ExpensesVendorsPage() {
         </div>
       </header>
 
-      <div className={styles.scopeNotice}>
+      <div className={styles.scopeNotice} data-approved-theme="">
         <CircleAlert size={17} aria-hidden="true" />
         <span>تعرض هذه الصفحة مصروفات وفواتير الفرع المرتبط بحسابك فقط. تصحيح القيود السابقة متاح لمدير المتاجر.</span>
       </div>
@@ -230,7 +231,7 @@ export default function ExpensesVendorsPage() {
         </div>
       ) : null}
 
-      <section className={styles.metrics} aria-label="ملخص المصروفات والتجار">
+      <section className={styles.metrics} data-approved-theme="" aria-label="ملخص المصروفات والتجار">
         <Metric label="مستحق للتجار" value={data?.totals?.vendor_outstanding} note="الرصيد المتبقي على الفواتير" tone="gold" />
         <Metric label="مدفوع للتجار" value={data?.totals?.vendor_paid} note="إجمالي الدفعات الفعلية" />
         <Metric label="مصروفات الفرع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصندوق" />
@@ -261,7 +262,8 @@ export default function ExpensesVendorsPage() {
         })}
       </nav>
 
-      <section className={styles.workspace} role="tabpanel" aria-label={headline}>
+      <section className={styles.workspace} role="tabpanel" aria-label={headline}
+        data-approved-theme={section === 'expenses' || section === 'treasury' ? '' : undefined}>
         <div className={styles.workspaceHeader}>
           <div>
             <h2>{headline}</h2>
@@ -270,7 +272,7 @@ export default function ExpensesVendorsPage() {
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>بحث في السجلات</span>
-            <input dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? 'ابحث باسم التاجر أو رقم الفاتورة' : 'ابحث في السجلات'} />
+            <input name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? 'ابحث باسم التاجر أو رقم الفاتورة…' : 'ابحث في السجلات…'} />
           </label>
         </div>
 
