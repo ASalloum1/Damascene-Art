@@ -22,11 +22,12 @@ test('legacy country text stays verbatim for display and only matching names can
   assert.equal(editCountry(null), '');
 });
 
-test('the interim owner override drops IL, names Palestine and sends its zones to the Syria fallback (ADR 0050)', () => {
+test('the owner override drops IL, names Palestine and suggests Palestine for its zones (ADR 0050)', () => {
   for (const lang of ['ar', 'en']) assert.ok(!countryOptions(lang).some(option => option.value === 'IL'));
   assert.equal(countryName('PS', 'ar'), 'فلسطين');
   assert.equal(countryName('PS', 'en'), 'Palestine');
   assert.equal(editCountry('فلسطين'), 'PS');
-  for (const zone of ['Asia/Jerusalem', 'Asia/Tel_Aviv']) assert.equal(countryForZone(zone), 'SY');
-  assert.equal(countryForZone('Asia/Gaza'), 'PS');
+  for (const zone of ['Asia/Jerusalem', 'Asia/Tel_Aviv', 'Israel', 'Asia/Gaza', 'Asia/Hebron']) {
+    assert.equal(countryForZone(zone), 'PS');
+  }
 });
