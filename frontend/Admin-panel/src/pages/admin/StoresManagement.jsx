@@ -33,6 +33,8 @@ import {
 } from '../../api/adminApi.js';
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
+import BranchFields from './BranchFields.jsx';
+import { formatCoordinates, parseCoordinates, visitDefaults } from './branchVisit.js';
 
 const statusOptions = (en) => [
   { value: 'active', label: (en ? 'Active' : 'نشط') },
@@ -45,6 +47,7 @@ const STATUS_VARIANT = {
 };
 
 const EMPTY_FORM = {
+  ...visitDefaults,
   name: '',
   description: '',
   managerId: '',
@@ -60,22 +63,44 @@ const SERVER_FIELD = {
   phone: 'phone',
   address: 'address',
   status: 'status',
+  'visit.lat': 'coordinates',
+  'visit.lng': 'coordinates',
+  'visit.opens': 'opens',
+  'visit.closes': 'closes',
+  'visit.off': 'off',
+  'visit.name_en': 'name_en',
+  'visit.address_en': 'address_en',
+  'visit.description_en': 'description_en',
 };
+
+const coordinateError = en => en ? 'Enter latitude, longitude' : 'أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح';
 
 const serverMessages = (en) => ({
   ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
   manager_id: (en ? 'Select an existing manager' : 'اختر مديرًا موجودًا'),
+  'visit.lat': coordinateError(en),
+  'visit.lng': coordinateError(en),
+  'visit.opens': en ? 'Enter opening time' : 'حدّد وقت الفتح',
+  'visit.closes': en ? 'Closing time must be after opening' : 'لازم يكون الإغلاق بعد الفتح',
+  'visit.off': en ? 'Keep at least one working day' : 'اترك يوم عمل واحد على الأقل',
+  'visit.name_en': en ? 'Use up to 255 characters' : 'الحد الأقصى 255 حرف',
 });
 
 function validateStoreForm(form, en) {
   const errors = {};
   if (!form.name.trim()) errors.name = (en ? 'Enter the store name' : 'أدخل اسم المتجر');
   if (!form.managerId) errors.managerId = (en ? 'Select a store manager' : 'اختر مدير المتجر');
+  if (form.coordinates.trim() && !parseCoordinates(form.coordinates)) errors.coordinates = coordinateError(en);
   return errors;
 }
 
 function storeFields(form) {
   return {
+    visit: {
+      ...(parseCoordinates(form.coordinates) ?? { lat: null, lng: null }),
+      opens: form.opens, closes: form.closes, off: form.off,
+      name_en: form.name_en.trim(), address_en: form.address_en.trim(), description_en: form.description_en.trim(),
+    },
     name: form.name.trim(),
     description: form.description.trim() || null,
     // store_managers.id, not users.id (see adminApi.js).
@@ -90,6 +115,7 @@ export default function StoresManagementPage() {
   const { showToast } = useToast();
   const { en, lang, pageProps, dialogProps } = useManagementPrototype(styles.page, 'a');
   const statuses = statusOptions(en);
+  const [section, setSection] = useState('store');
 
   const [stores, setStores]       = useState([]);
   const [managers, setManagers]   = useState([]);
@@ -152,6 +178,7 @@ export default function StoresManagementPage() {
   }
 
   function openAddModal() {
+    setSection('store');
     setEditingStore(null);
     setForm({ ...EMPTY_FORM });
     setFormErrors({});
@@ -159,8 +186,15 @@ export default function StoresManagementPage() {
   }
 
   function openEditModal(store) {
+    setSection('store');
     setEditingStore(store);
     setForm({
+      ...visitDefaults,
+      ...store.visit,
+      coordinates: formatCoordinates(store.visit),
+      name_en: store.visit?.name_en || '',
+      description_en: store.visit?.description_en || '',
+      address_en: store.visit?.address_en || '',
       name: store.name || '',
       description: store.description || '',
       managerId: store.manager?.store_manager_id ? String(store.manager.store_manager_id) : '',
@@ -181,13 +215,23 @@ export default function StoresManagementPage() {
 
   async function handleSaveStore(event) {
     event?.preventDefault();
+    const element = event.currentTarget;
+    // The server lists store fields around the visit ones, so open the earliest section in the form.
+    function focusFirstError(errors) {
+      const sectionOf = key => key.endsWith('_en') ? 'english' : key in visitDefaults ? 'visit' : 'store';
+      const order = ['store', 'visit', 'english'];
+      const [key] = Object.keys(errors).sort((a, b) => order.indexOf(sectionOf(a)) - order.indexOf(sectionOf(b)));
+      if (!key) return;
+      setSection(sectionOf(key));
+      requestAnimationFrame(() => element.elements.namedItem(key)?.focus());
+    }
+
     const isNew = editingStore === null;
     const errors = validateStoreForm(form, en);
     // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
     setFormErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
-      const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
-      field?.focus();
+      focusFirstError(errors);
       return;
     }
 
@@ -210,7 +254,11 @@ export default function StoresManagementPage() {
         error,
       );
       // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
-      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
+      if (error?.status === 422) {
+        const fields = serverFieldErrors(error, SERVER_FIELD, serverMessages(en));
+        setFormErrors(fields);
+        focusFirstError(fields);
+      }
       showToast({
         message: apiErrorMessage(error, { lang }),
         type: 'error',
@@ -300,6 +348,7 @@ export default function StoresManagementPage() {
               </div>
               <div className={styles.storeInfo}>
                 <h2 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h2>
+                {!store.has_location && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
                 <span className={styles.storeManager}>{en ? 'Manager' : 'المدير'}: <bdi>{store.manager?.name || '—'}</bdi></span>
               </div>
               <div className={styles.headerActions}>
@@ -395,6 +444,12 @@ export default function StoresManagementPage() {
         }
       >
         <form id="store-form" className={styles.formGrid} onSubmit={handleSaveStore} noValidate>
+          <div className={styles.sections}>
+            {Object.entries(en ? { store: 'Store', visit: 'Location & hours', english: 'English' }
+              : { store: 'بيانات المتجر', visit: 'الموقع والدوام', english: 'الإنجليزية' }).map(([id, title]) =>
+              <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{title}</button>)}
+          </div>
+          {section === 'store' && <>
           <div className={styles.formFull}>
             <InputField
               label={en ? 'Store name' : 'اسم المتجر'}
@@ -460,6 +515,8 @@ export default function StoresManagementPage() {
               error={formErrors.address}
             />
           </div>
+          </>}
+          {formOpen && <BranchFields {...{ en, form, updateField, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>}
         </form>
       </Modal>
 
