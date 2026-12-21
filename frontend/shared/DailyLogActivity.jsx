@@ -21,6 +21,7 @@ const kinds = {
   online_sale: ['بيع أونلاين', 'Online sale'],
   online_return: ['مرتجع أونلاين', 'Online return'],
   pos_return: ['مرتجع حضوري', 'In-store return'],
+  refused_parcel: ['طرد مرفوض', 'Refused parcel'],
   transfer_out: ['تحويل صادر', 'Transfer out'],
   transfer_in: ['تحويل وارد', 'Transfer in'],
   stock_intake: ['توريد مخزون', 'Stock intake'],
@@ -30,6 +31,11 @@ const kinds = {
   transport: ['نقل', 'Transport'],
   staff: ['موظفين', 'Staff'],
   misc: ['متفرقات', 'Other'],
+};
+const parcelConditions = {
+  intact: ['سليمة', 'Intact'],
+  damaged: ['تالفة', 'Damaged'],
+  missing: ['ناقصة', 'Missing'],
 };
 const pairs = {
   sales: [['المبيعات', 'Sales'], ['المرتجعات', 'Returns']],
@@ -59,7 +65,8 @@ function groupActivities(data, locations, en) {
       : type === 'custom' || type === 'wholesale' ? 'requests'
         : type.startsWith('transfer_') ? 'transfers' : type === 'stock_intake' ? 'intake' : 'sales';
     const names = row.lines?.map(line => line.name).filter(Boolean) || [];
-    const detail = names.join(en ? ', ' : '، ') || row.product_name || row.description || '—';
+    const items = type === 'refused_parcel' ? [...new Set(names)] : names;
+    const detail = items.join(en ? ', ' : '، ') || row.product_name || row.description || '—';
     const quantity = row.quantity_delta ?? row.lines?.reduce((sum, line) => sum + Number(line.quantity), 0);
     const site = data.store ? locationName(data.store, en) : locations.get(String(row.store_id));
     groups[section].push({
@@ -132,7 +139,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
               </td>
               <td><bdi>{row.kind}</bdi></td>
               {admin && !special && <td><bdi>{row.location}</bdi></td>}
-              <td>{special ? <bdi>{statusLabel(row.status, en)}</bdi> : (
+              <td>{special ? <bdi>{statusLabel(row.status, en)}</bdi> : row.type === 'refused_parcel' ? '—' : (
                 <strong className={row.second || section === 'expenses' ? w.amountOut : w.amountIn}>
                   {stock ? <bdi dir="ltr">{formatNum(Math.abs(row.quantity))}</bdi> : <Money cents={toCents(row.amount)} />}
                 </strong>
@@ -148,6 +155,10 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
       </table>
     </div>
   );
+}
+
+function summarizedRows(rows) {
+  return rows.filter(row => row.type !== 'refused_parcel');
 }
 
 function Summary({ rows, en, section }) {
@@ -168,7 +179,7 @@ function ByTime({ search, ...table }) {
       <header className={w.panelHead}>
         <div>
           <h2 className={w.panelTitle}>{table.label}</h2>
-          <Summary {...table} />
+          <Summary {...table} rows={summarizedRows(table.rows)} />
         </div>
         {search}
       </header>
@@ -193,7 +204,10 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
     [en ? 'Time' : 'الوقت', row.time, 'ltr'],
     [en ? 'Type' : 'النوع', row.kind],
     [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && row.detail), 'auto'],
-    ...(row.lines || []).map(line => [line.name || '—', formatNum(line.quantity)]),
+    ...(row.lines || []).map(line => [
+      line.condition ? <><bdi>{line.name || '—'}</bdi> · {parcelConditions[line.condition]?.[+en]}</> : line.name || '—',
+      formatNum(line.quantity),
+    ]),
     [en ? 'Units' : 'الكمية', row.quantity_delta && formatNum(Math.abs(row.quantity_delta))],
     [row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من'), row.otherSite],
     [en ? 'Amount' : 'المبلغ', row.amount != null && <Money cents={toCents(row.amount)} />],
@@ -326,7 +340,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
           : <ByTime key={section} rows={matches} en={en} open={setDialog} admin={Boolean(stores && !storeId)}
               section={section} label={sections[section][+en]}
               search={<SearchBox en={en} query={query} setQuery={setQuery} />} />}
-      {dialog && <LogDialog row={dialog === 'summary' ? null : dialog} rows={rows} site={site}
+      {dialog && <LogDialog row={dialog === 'summary' ? null : dialog} rows={summarizedRows(rows)} site={site}
         date={date} section={section} en={en} dismiss={() => setDialog(null)} />}
     </section>
   );
