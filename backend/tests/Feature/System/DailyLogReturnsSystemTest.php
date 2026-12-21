@@ -22,6 +22,50 @@ class DailyLogReturnsSystemTest extends TestCase
     use CreatesShippedOnlineOrders;
     use RefreshDatabase;
 
+    public function test_refused_parcel_is_an_inspection_at_receipt_and_only_the_courier_expense_has_an_amount(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 20:59:59 UTC'));
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $online = $this->createRefusingOnlineManager();
+        $order = $this->refusedOnlineOrder($online, $this->onlineStockProduct($branch, 'Parcel tray'), destination: $branch);
+        $refusal = $order->refusal;
+        $line = $order->productCarts()->sole();
+        $this->signInPortal($manager)->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);
+        $this->travel(1)->second();
+        $this->postJson("/api/store-manager/refused-parcels/$refusal->id/receive", [
+            'courier_paid' => '0',
+            'units' => [
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'condition' => 'intact'],
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'condition' => 'missing', 'note' => 'Missing piece'],
+            ],
+        ])->assertOk();
+        $this->travel(1)->second();
+        $this->postJson('/api/store-manager/expenses', [
+            'request_key' => (string) Str::uuid(), 'description' => 'Courier '.$order->order_number,
+            'category' => 'transport', 'amount' => '12.50',
+        ])->assertCreated();
+        $this->getJson('/api/store-manager/daily-log?date=2026-12-15')->assertOk()->assertJsonPath('data.entries', []);
+        $entries = $this->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonCount(2, 'data.entries')->assertJsonPath('data.entries.0.type', 'expense')
+            ->assertJsonPath('data.entries.0.category', 'transport')->assertJsonPath('data.entries.0.amount', '12.50')
+            ->assertJsonPath('data.entries.0.description', 'Courier '.$order->order_number)
+            ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:01+00:00')
+            ->assertJsonPath('data.entries.1.id', 'refused_parcel:'.$refusal->id)
+            ->assertJsonPath('data.entries.1.type', 'refused_parcel')->assertJsonPath('data.entries.1.store_id', $branch->id)
+            ->assertJsonPath('data.entries.1.reference', $order->order_number)->assertJsonMissingPath('data.entries.1.amount')
+            ->assertJsonPath('data.entries.1.occurred_at', '2026-12-15T21:00:00+00:00')
+            ->assertJsonPath('data.entries.1.actor', 'Store Manager')
+            ->assertJsonPath('data.entries.1.lines', [
+                ['name' => 'Parcel tray', 'quantity' => 1, 'condition' => 'intact'],
+                ['name' => 'Parcel tray', 'quantity' => 1, 'condition' => 'missing'],
+            ])->assertJsonCount(1, 'data.movements')->assertJsonPath('data.movements.0.type', 'refusal_restock')
+            ->assertJsonPath('data.movements.0.quantity_delta', 1)->json('data.entries');
+        $this->signInPortal($online)->getJson('/api/online-manager/daily-log?store_id='.$branch->id)
+            ->assertOk()->assertJsonPath('data.entries', []);
+        $this->signInPortal($this->createAdmin())->getJson('/api/admin/daily-log')->assertOk()->assertJsonPath('data.entries', $entries);
+        $this->getJson('/api/admin/daily-log?date=2026-12-17')->assertOk()->assertJsonPath('data.entries', []);
+    }
+
     private function deliveredLine(Store $source): ProductCart
     {
         [, $customer] = $this->createCustomer();

@@ -4,12 +4,22 @@ namespace App\Services\backoffice\DailyLog;
 
 use App\Models\CustomerReturnVisit;
 use App\Models\InStoreSaleReturn;
+use App\Models\OrderRefusal;
 use App\Models\TreasuryMovement;
 use App\Support\ApiPresenter;
 
 final class Returns
 {
     public function entries(DailyLogScope $scope): array
+    {
+        return [
+            ...$this->onlineVisits($scope),
+            ...$this->posRefunds($scope),
+            ...$this->refusedParcels($scope),
+        ];
+    }
+
+    private function onlineVisits(DailyLogScope $scope): array
     {
         $rows = [];
         $visits = $scope->atStore(CustomerReturnVisit::query(), 'confirmed_at')->where('status', 'confirmed')
@@ -36,6 +46,12 @@ final class Returns
             ];
         }
 
+        return $rows;
+    }
+
+    private function posRefunds(DailyLogScope $scope): array
+    {
+        $rows = [];
         $refunds = $scope->atStore(TreasuryMovement::query(), 'posted_at')
             ->where('movement_type', 'pos_return_refund')->with('recordedBy')->get();
         $receipts = InStoreSaleReturn::with(['sale:id,store_id', 'items.saleItem'])
@@ -59,6 +75,37 @@ final class Returns
                     ->groupBy('sale_item_id')->map(fn ($units) => [
                         'name' => $units->first()->saleItem->product_name, 'quantity' => $units->count(),
                     ])->values()->all() ?? [],
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function refusedParcels(DailyLogScope $scope): array
+    {
+        $parcels = OrderRefusal::with(['cart', 'receivedBy', 'units.productCart.product'])
+            ->where('received_at', '>=', $scope->day->startUtc())
+            ->where('received_at', '<', $scope->day->endUtc())
+            ->when($scope->store, fn ($query, $store) => $query->where('destination_store_id', $store->id))
+            ->get();
+
+        $rows = [];
+        foreach ($parcels as $parcel) {
+            $rows[] = [
+                'id' => 'refused_parcel:'.$parcel->id, 'type' => 'refused_parcel',
+                'store_id' => $parcel->destination_store_id, 'occurred_at' => $parcel->received_at->toIso8601String(),
+                'reference' => ApiPresenter::orderNumber($parcel->cart),
+                'actor' => ApiPresenter::fullName($parcel->receivedBy?->first_name, $parcel->receivedBy?->last_name),
+                'lines' => $parcel->units->groupBy(fn ($unit) => $unit->product_cart_id.':'.$unit->condition)
+                    ->map(function ($units) {
+                        $unit = $units->first();
+                        $line = $unit->productCart;
+
+                        return [
+                            'name' => $line->product_snapshot['name'] ?? $line->product?->name,
+                            'quantity' => $units->count(), 'condition' => $unit->condition,
+                        ];
+                    })->values()->all(),
             ];
         }
 
