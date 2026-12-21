@@ -317,7 +317,7 @@ class DailyStockLogService
         }
 
         return $rows
-            ->sortBy([['occurred_at', 'desc'], ['id', 'asc']])
+            ->sortBy([['occurred_at', 'desc'], ['id', 'asc']], SORT_NATURAL)
             ->values()
             ->all();
     }

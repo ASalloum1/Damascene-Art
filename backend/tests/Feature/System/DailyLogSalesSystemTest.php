@@ -92,6 +92,29 @@ class DailyLogSalesSystemTest extends TestCase
         $this->assertSame('completed', $order->fresh()->status);
     }
 
+    public function test_simultaneous_sales_and_stock_movements_sort_by_numeric_id(): void
+    {
+        $this->freezeTime();
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        $entries = $movements = [];
+        for ($i = 0; $i < 10; $i++) {
+            $sale = InStoreSale::create([
+                'store_id' => $store->id, 'confirmed_by_user_id' => $manager->id,
+                'confirmation_key' => (string) Str::uuid(), 'request_fingerprint' => str_repeat('a', 64),
+                'subtotal' => 20, 'total' => 20, 'confirmed_at' => now(),
+            ]);
+            $item = $sale->items()->create([
+                'product_id' => $product->id, 'product_name' => $product->name, 'quantity' => 1,
+                'catalog_unit_price' => 20, 'unit_price' => 20, 'line_total' => 20,
+            ]);
+            $entries[] = 'pos_sale:'.$sale->id;
+            $movements[] = 'pos-'.$item->id;
+        }
+        $log = $this->signInPortal($manager)->getJson('/api/store-manager/daily-log')->assertOk()->json('data');
+        $this->assertSame([$entries, $movements], [array_column($log['entries'], 'id'), array_column($log['movements'], 'id')]);
+    }
+
     public function test_placement_or_legacy_creation_decides_the_half_open_day_and_newest_first_order(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 21:00:00 UTC'));

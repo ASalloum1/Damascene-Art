@@ -28,6 +28,6 @@ final readonly class DailyActivity
             ...($store === null ? $this->requests->entries($day) : []),
         ];
 
-        return collect($entries)->sortBy([['occurred_at', 'desc'], ['id', 'asc']])->values()->all();
+        return collect($entries)->sortBy([['occurred_at', 'desc'], ['id', 'asc']], SORT_NATURAL)->values()->all();
     }
 }
