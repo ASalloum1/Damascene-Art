@@ -18,20 +18,11 @@ import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { cartCopy } from '../utils/cartCopy.js';
-import { resolveImageUrl } from '../utils/imageUrl.js';
+import { galleryImages } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
 import ProductDetails from './ProductDetails.jsx';
 import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
-
-function galleryImages(product) {
-  const paths = Array.isArray(product.images) ? product.images : [];
-  const images = paths.filter((path) => typeof path === 'string' && path.trim())
-    .map((path) => resolveImageUrl(path.trim()));
-  if (images.length) return [...new Set(images)];
-  const legacy = typeof product.image === 'string' && product.image.trim();
-  return legacy ? [resolveImageUrl(legacy)] : [];
-}
 
 export function ProductPage({ params, ...props }) {
   const { selectedProductId } = useApi();
@@ -323,7 +314,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           onNavigate={onNavigate}
           limitRefused={cart.code === 'cart_quantity_limit'}
           quantityError={cart.status === 'shortage'
-            ? <StockRefusal code={cart.code} english={english} onNavigate={onNavigate} />
+            ? <StockRefusal productId={productData.id} code={cart.code} english={english} onNavigate={onNavigate} />
             : cart.code === 'cart_quantity_limit'
               ? <CartLimitRefusal count={cart.cartCount} english={english} />
               : cart.message}

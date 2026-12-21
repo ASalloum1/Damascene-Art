@@ -13,15 +13,23 @@ export function CartLimitRefusal({ count, english }) {
   );
 }
 
-export function StockRefusal({ code = 'insufficient_stock', english, onNavigate, children }) {
+function ContactLink({ productId, onNavigate, children }) {
+  return (
+    <PolicyLink page="contact" params={{ productId }} className={styles.contact} onNavigate={onNavigate}>
+      {children}
+    </PolicyLink>
+  );
+}
+
+export function StockRefusal({ code = 'insufficient_stock', productId, english, onNavigate, children }) {
   const reduce = !children && code === 'insufficient_stock';
   return (
     <>
       {children ?? cartCopy.byCode[code][english ? 'en' : 'ar']}{' '}
       {reduce && (english ? 'Reduce it or ' : 'خفّض الكمية أو ')}
-      <PolicyLink page="contact" className={styles.contact} onNavigate={onNavigate}>
+      <ContactLink productId={productId} onNavigate={onNavigate}>
         {english ? (reduce ? 'contact us' : 'Contact us') : 'تواصل معنا'}
-      </PolicyLink>
+      </ContactLink>
     </>
   );
 }
@@ -44,11 +52,11 @@ export function OrderLimitExceeded({ limit, english }) {
   );
 }
 
-export function OrderLimitHint({ limit, english, onNavigate }) {
+export function OrderLimitHint({ limit, productId, english, onNavigate }) {
   return (
     <p className={styles.hint} role="status">
       {english ? 'Need more than ' : 'تحتاج أكثر من '}<PieceCount limit={limit} english={english} question />{english ? '? ' : '؟ '}
-      <PolicyLink page="contact" className={styles.contact} onNavigate={onNavigate}>{english ? 'Contact us' : 'تواصل معنا'}</PolicyLink>
+      <ContactLink productId={productId} onNavigate={onNavigate}>{english ? 'Contact us' : 'تواصل معنا'}</ContactLink>
     </p>
   );
 }

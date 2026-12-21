@@ -181,7 +181,9 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(cartShortage).toBeVisible();
   await expect(cartShortage).toContainText('الكمية المطلوبة غير متوفرة حالياً');
   expect.soft(await cartShortage.textContent()).not.toMatch(digits);
-  await expect.soft(cartShortage.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact', { timeout: 1000 });
+  const contact = cartShortage.getByRole('link', 'تواصل معنا');
+  await expect(contact).toHaveAttribute('href', /^\/contact\?product=[1-9]\d*$/);
+  const contactUrl = (await contact.getAttribute('href'))!;
   await expectNoLimitHint(main);
 
   await main.getByRole('button', 'متابعة الشراء').tap();
@@ -197,13 +199,13 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   expect.soft(await conflict.textContent()).not.toMatch(digits);
   const shortage = toast(screen, 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة.');
   await expect.soft(shortage).toHaveCount(0, { timeout: 500 });
-  await expect.soft(conflict.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact', { timeout: 1000 });
+  await expect.soft(conflict.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', contactUrl, { timeout: 1000 });
   await expectNoLimitHint(main);
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
   await expect(conflict).toContainText('Return to cart and choose a quantity');
   await expect(conflict).toContainText('The requested quantity is unavailable.');
-  await expect.soft(conflict.getByRole('link', 'contact us')).toHaveAttribute('href', '/contact', { timeout: 1000 });
+  await expect.soft(conflict.getByRole('link', 'contact us')).toHaveAttribute('href', contactUrl, { timeout: 1000 });
   expect.soft(await conflict.textContent()).not.toMatch(digits);
   await header.getByRole('radio', 'العربية').tap();
   await browser.keyboard.press('Escape');
@@ -267,7 +269,8 @@ test('checkout reports every product over its limit and offers help once per pro
       const affected = main.getByRole('listitem').filter({ hasText: name }).filter({ hasText: warning });
       // One entry in the refusal, plus each separate cart line in the receipt.
       await expect(affected).toHaveCount(name === 'Wall Hanging' ? 3 : 2);
-      await expectLimitHint(affected, `تحتاج أكثر من ${line.max_quantity} قطع؟ تواصل معنا`);
+      const link = await expectLimitHint(affected, `تحتاج أكثر من ${line.max_quantity} قطع؟ تواصل معنا`);
+      await expect(link).toHaveAttribute('href', `/contact?product=${line.product_id}`);
     }
     await expect(main.getByRole('link', 'تواصل معنا')).toHaveCount(2);
   } finally {

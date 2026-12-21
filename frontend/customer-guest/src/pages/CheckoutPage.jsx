@@ -95,7 +95,7 @@ function CheckoutProducts({ items, lang, refusal, onNavigate }) {
                 {' · '}<span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>
               </p>
               {count > limit && <p className={styles.errorMsg}><OrderLimitExceeded limit={limit} english={lang === 'en'} /></p>}
-              {showHint && <OrderLimitHint limit={limit} english={lang === 'en'} onNavigate={onNavigate} />}
+              {showHint && <OrderLimitHint productId={item.product_id} limit={limit} english={lang === 'en'} onNavigate={onNavigate} />}
             </div>
             <span className={receipt.amount}><bdi dir="ltr" className="tabular">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi></span>
           </li>
@@ -652,7 +652,13 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                         );
                       })}
                     </ul>
-                    {quantityRefusal.items && <StockRefusal english={english} onNavigate={onNavigate} />}
+                    {quantityRefusal.items && (
+                      <StockRefusal
+                        productId={quantityRefusal.items.length === 1 ? quantityRefusal.items[0].product_id : null}
+                        english={english}
+                        onNavigate={onNavigate}
+                      />
+                    )}
                     <div className={styles.stockActions}>
                       <Button variant="outline" onClick={() => onNavigate?.('cart')}>
                         {english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية'}
