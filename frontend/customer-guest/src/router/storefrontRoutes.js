@@ -193,6 +193,9 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
 
   const staticPageId = STATIC_PATH_TO_PAGE[pathname];
   if (staticPageId) {
+    if (staticPageId === 'custom' && query.type === 'wholesale') {
+      return { pageId: 'custom', params: { type: 'wholesale' }, query };
+    }
     if (staticPageId === 'search') {
       const q = (query.q ?? '').trim();
       return { pageId: 'search', params: q ? { query: q } : null, query };
@@ -264,6 +267,7 @@ export function legacyStorefrontRedirect(rawPathname) {
 }
 
 export function buildStorefrontUrl(pageId, params = null) {
+  if (pageId === 'custom' && params?.type === 'wholesale') return '/custom-order?type=wholesale';
   if (pageId === 'product') {
     const productId = normalizePositiveId(params?.productId);
     return productId ? `/products/${productId}` : '/shop';

@@ -24,9 +24,11 @@ class StoreWishListTest extends TestCase
 
         $this->signInPortal($owner);
         $ownerRow = $this->postJson($url, $item)->assertCreated()->json('data.wish_list.id');
-        $this->postJson($url, $item)->assertOk()->assertJsonPath('data.wish_list.id', $ownerRow);
+        $this->postJson($url, $item)->assertOk()->assertJsonPath('data.wish_list.id', $ownerRow)
+            ->assertJsonMissingPath('data.wish_list.product.amount');
         $this->getJson($url)->assertOk()->assertJsonCount(1, 'data.wish_lists')
             ->assertJsonPath('data.wish_lists.0.id', $ownerRow)
+            ->assertJsonMissingPath('data.wish_lists.0.product.amount')
             ->assertJsonPath('data.wish_lists.0.product.id', $item['product_id']);
 
         $this->signInPortal($other);

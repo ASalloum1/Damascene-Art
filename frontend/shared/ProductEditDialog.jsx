@@ -1,5 +1,5 @@
 // R-IMG Hub e13c4f18, edit form. Direct galleries persist independently of the card fields.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { GalleryDeleteContext } from './galleryDeleteContext.js';
 import { Send, Trash2 } from 'lucide-react';
 import { ProductFields, ProductSummary } from './ProductIntakeDialog.jsx';
@@ -11,25 +11,16 @@ export default function ProductEditDialog({
 }) {
   const { Button, Modal, ConfirmModal, QrCodePreview } = ui;
   const [deletion, setDeletion] = useState(null);
-  const photoNumber = useRef(null);
-
-  // Tab stays in the popup. Cancel if something else moves focus outside it.
-  useEffect(() => {
-    if (!deletion || deletion.pending) return;
-    const popup = photoNumber.current?.closest('[role="dialog"]');
-    function cancelOnExit(event) {
-      if (popup && !popup.contains(event.target)) setDeletion(null);
-    }
-    document.addEventListener('focusin', cancelOnExit);
-    return () => document.removeEventListener('focusin', cancelOnExit);
-  }, [deletion]);
+  const deleting = useRef(false);
 
   async function confirmDeletion() {
-    if (busy || deletion.pending) return;
+    if (busy || deleting.current) return;
+    deleting.current = true;
     setDeletion({ ...deletion, pending: true });
     try {
       await deletion.remove();
     } finally {
+      deleting.current = false;
       setDeletion(null);
     }
   }
@@ -39,6 +30,7 @@ export default function ProductEditDialog({
       <Modal
         isOpen
         suspended={Boolean(deletion)}
+        preserveLayout
         variant="approved-restock"
         theme={theme}
         closeLabel={english ? 'Close' : 'إغلاق'}
@@ -79,7 +71,8 @@ export default function ProductEditDialog({
         <ConfirmModal
           isOpen
           focusCancel
-          title={<>{english ? 'Confirm deleting photo' : 'تأكيد حذف الصورة'} <bdi dir="ltr" ref={photoNumber}>{deletion.position}</bdi></>}
+          closeOnFocusExit
+          title={<>{english ? 'Confirm deleting photo' : 'تأكيد حذف الصورة'} <bdi dir="ltr">{deletion.position}</bdi></>}
           icon={Trash2}
           message={english ? 'Delete this photo from the gallery for good?' : 'حذف هذه الصورة من المعرض نهائياً؟'}
           confirmLabel={english ? 'Delete' : 'حذف'}

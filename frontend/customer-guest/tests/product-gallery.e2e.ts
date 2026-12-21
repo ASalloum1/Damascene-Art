@@ -1,3 +1,4 @@
+import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { createStaffJar } from './support/staff-jar.mjs';
@@ -13,7 +14,7 @@ async function productPath(baseUrl: string, name: string) {
   return `/products/${product.id}`;
 }
 
-priceChangeTest('purchase C uses the discounted unit price, online maximum and a fresh quantity on navigation', async ({ app, browser, screen, changeProductPrice }) => {
+priceChangeTest('purchase C uses the discounted unit price, order limit and a fresh quantity on navigation', async ({ app, browser, screen, changeProductPrice }) => {
   const main = screen.getByRole('main');
   const path = await productPath(app.baseUrl, 'Copper Tray');
   await changeProductPrice('Copper Tray', 63.57);
@@ -45,29 +46,42 @@ priceChangeTest('purchase C uses the discounted unit price, online maximum and a
       await expect(subtotal).toHaveText('$190.71');
       for (let count = 3; count < max; count++) await increase.tap();
       await expect(increase).toBeDisabled();
+      await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toBeVisible();
+      await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
       await expect(main.getByRole('region', english ? 'Customer reviews' : 'تقييمات العملاء')).toBeVisible();
       await main.getByRole('region', english ? 'Similar products' : 'منتجات مشابهة').getByRole('button', 'Damascus Lantern').tap();
       await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
+      await expect(main.getByRole('link', english ? 'Send a wholesale request' : 'أرسل طلب جملة')).toHaveCount(0);
       await expect(decrease).toBeDisabled();
       await expect(subtotal).toHaveText('$79');
     }
   }
 });
 
-test('a direct link retains a sold-out product and disables purchase, and a short supply caps the selector', async ({ app, browser, screen }) => {
+test('a sold-out product disables purchase and a low balance keeps the same policy limit', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const increase = main.getByRole('button', 'زيادة الكمية');
-  await app.open(await productPath(app.baseUrl, 'E2E Sold Out Teapot'));
+  const soldOutPath = await productPath(app.baseUrl, 'E2E Sold Out Teapot');
+  const [soldOut] = await Promise.all([browser.waitForResponse(DETAILS), app.open(soldOutPath)]);
+  const policyLimit = (await soldOut.json()).data.product.max_quantity;
   await expect(main.getByRole('heading', 'E2E Sold Out Teapot', { level: 1 })).toBeVisible();
   await expect(main.getByText('غير متوفر', { exact: true })).toBeVisible();
   await expect(main.getByText('لم تُقيَّم بعد').first()).toBeVisible();
   await expect(main.getByRole('button', 'أضف للسلة')).toBeDisabled();
   await expect(increase).toBeDisabled();
-  await app.open(await productPath(app.baseUrl, 'Limited Quantity Bowl'));
+  await expect(main.getByRole('button', 'تقليل الكمية')).toBeDisabled();
+  await expect(main.getByRole('group', 'الكمية')).toContainText('0');
+  await expect(main.getByText('مجموع القطع')).toHaveCount(0);
+  const bowlPath = await productPath(app.baseUrl, 'Limited Quantity Bowl');
+  const [bowl] = await Promise.all([browser.waitForResponse(DETAILS), app.open(bowlPath)]);
+  expect((await bowl.json()).data.product.max_quantity).toBe(policyLimit);
   await increase.tap();
   await increase.tap();
-  await expect(increase).toBeDisabled();
+  await expect(increase).toBeEnabled();
   await expect(main.getByText('$285', { exact: true })).toBeVisible();
+  for (let count = 3; count < policyLimit; count++) await increase.tap();
+  await expect(increase).toBeDisabled();
+  await expect(main.getByRole('link', 'أرسل طلب جملة')).toBeVisible();
 });
 
 test('a customer sees the gallery primary first in both languages and themes', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -386,7 +400,9 @@ test('an in-stock product shows availability without a shipping time in either l
     main.getByRole('button', 'Mosaic Mirror').tap(),
   ]);
   expect(details.status).toBe(200);
-  expect(Number((await details.json()).data.product.amount)).toBeGreaterThan(0);
+  const product = (await details.json()).data.product;
+  expect(product.in_stock).toBe(true);
+  expect(product).not.toHaveProperty('amount');
   for (const language of ['ar', 'en'] as const) {
     if (language === 'en') {
       await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
@@ -398,30 +414,6 @@ test('an in-stock product shows availability without a shipping time in either l
     await expect.soft(main).not.toContainText(/يُ?شحن خلال|أيام عمل|ships? within|business days|[٠-٩]|—/i);
     const wishlist = language === 'ar' ? 'أضف للمفضلة' : 'Add to wishlist';
     await expect(main.getByRole('button', wishlist, { exact: true })).toBeVisible();
-    for (const width of [390, 360, 359, 320]) {
-      await browser.setViewport({ width, height: 844 });
-      const row = await browser.evaluate(async (label) => {
-        await document.fonts.ready;
-        const favorite = document.querySelector<HTMLElement>(`main button[aria-label="${label}"]`)!;
-        const cart = favorite.previousElementSibling!;
-        const box = favorite.getBoundingClientRect();
-        return {
-          rowWidth: favorite.parentElement!.clientWidth,
-          sameLine: box.top === cart.getBoundingClientRect().top,
-          fits: [cart, favorite, favorite.parentElement!].every((e) => e.scrollWidth <= e.clientWidth),
-          heights: [cart.getBoundingClientRect().height, box.height],
-          fonts: [getComputedStyle(cart).fontSize, getComputedStyle(favorite).fontSize],
-          label: favorite.innerText.trim(),
-        };
-      }, wishlist);
-      expect.soft(row).toEqual({
-        rowWidth: width - 48,
-        sameLine: true,
-        fits: true,
-        heights: [46, 46],
-        fonts: ['15px', '15px'],
-        label: width < 360 ? (language === 'ar' ? 'المفضلة' : 'Wishlist') : wishlist,
-      });
-    }
+    await checkPurchaseRow(browser, wishlist, language === 'en');
   }
 });

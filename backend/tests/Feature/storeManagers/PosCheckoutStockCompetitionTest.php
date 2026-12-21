@@ -41,7 +41,7 @@ class PosCheckoutStockCompetitionTest extends TestCase
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
             ->assertStatus(409)
             ->assertJsonPath('data.unavailable_items.0.product_id', $product->id)
-            ->assertJsonPath('data.unavailable_items.0.available_quantity', 0);
+            ->assertJsonMissingPath('data.unavailable_items.0.available_quantity');
 
         $this->assertSame(0, (int) $balance->fresh()->quantity);
         $this->assertDatabaseCount('in_store_sales', 1);

@@ -14,6 +14,32 @@ class ReservedStockCheckoutTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_checkout_rechecks_a_lowered_limit_across_rows_before_allocating_stock(): void
+    {
+        [$customer] = $this->createCustomer();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch, 'Large cart', amount: 12);
+        $this->signInPortal($customer);
+        config(['cart.max_quantity_per_order' => 8]);
+        foreach ([4, 2] as $count) {
+            $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => $count])->assertCreated();
+        }
+        $summary = fn () => $this->getJson('/api/customers/cart-summary')->assertOk();
+        $before = $summary();
+        config(['cart.max_quantity_per_order' => 5]);
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload($before->json('data.price_review_token')))
+            ->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit')
+            ->assertJsonPath('max_quantity', 5)->assertJsonValidationErrors('count');
+        $summary()->assertJsonPath('data.count', 6)->assertJsonPath('data.product_carts.*.max_quantity', [5, 5]);
+        $this->assertSame(12, (int) $product->fresh()->amount);
+        $this->postJson('/api/customers/product-carts/minus-one', [
+            'product_cart_id' => $before->json('data.product_carts.0.id'),
+        ])->assertOk();
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary()->json('data.price_review_token')))
+            ->assertCreated()->assertJsonPath('data.order.items_count', 5);
+        $this->assertSame(7, (int) $product->fresh()->amount);
+    }
+
     public function test_checkout_uses_only_unreserved_source_stock_and_preserves_the_hold(): void
     {
         [$customer] = $this->createCustomer();
@@ -43,6 +69,7 @@ class ReservedStockCheckoutTest extends TestCase
             ->assertCreated()
             ->json('data.order');
 
+        $this->assertArrayNotHasKey('amount', $order['product_carts'][0]['product']);
         $this->assertSame([
             ['store_id' => $branch->id, 'source_name' => $branch->name, 'quantity' => 3, 'stock_type' => 'location'],
         ], $order['product_carts'][0]['allocations']);
@@ -80,8 +107,8 @@ class ReservedStockCheckoutTest extends TestCase
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
             ->assertStatus(409)
             ->assertJsonPath('data.unavailable_items.0.product_id', $product->id)
-            ->assertJsonPath('data.unavailable_items.0.requested_quantity', 4)
-            ->assertJsonPath('data.unavailable_items.0.available_quantity', 3);
+            ->assertJsonMissingPath('data.unavailable_items.0.requested_quantity')
+            ->assertJsonMissingPath('data.unavailable_items.0.available_quantity');
 
         $this->assertSame(5, (int) $balance->fresh()->quantity);
         $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);

@@ -270,6 +270,27 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await app.screenshot('details-ar-light-1280');
 });
 
+test('a concurrent primary change is reflected in the saved photo deletion status', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `E2E Primary Change ${Date.now()}`;
+  await setPreferences(app, browser, 'ar', 'light', 'changed-primary');
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
+  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE, FIXTURE]);
+  const gallery = await openEditWindow({ screen, main }, productName);
+  await gallery.getByRole('button', 'حذف الصورة 1').tap();
+  const [first, , third] = (await readGallery(browser, productId)).images;
+  const path = `/api/admin/products/${productId}/images`;
+  expect(await browser.evaluate(async ([url, token]: string[]) => (await fetch(url, {
+    method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token },
+  })).status, [`${path}/${third.id}/primary`, await staffXsrfToken(browser)])).toBe(200);
+  const popup = screen.getByRole('dialog', 'تأكيد حذف الصورة 1');
+  await popup.getByRole('button', 'حذف').tap();
+  await expect(gallery.getByRole('article')).toHaveCount(2);
+  await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('الصورة الأساسية');
+  await expect(gallery.getByRole('status').filter({ hasText: 'صورة 2' })).toBeVisible();
+  expect((await readGallery(browser, productId)).images.some((image) => image.id === first.id)).toBe(false);
+});
+
 // #230: every message of the gallery routes reaches staff in their language, not as the server's English.
 test('the edit window says in Arabic that the last photo stays when another window deleted the others', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');

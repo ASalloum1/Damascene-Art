@@ -139,7 +139,7 @@ class InactiveCategoryVisibilityTest extends TestCase
             ->orderBy('store_id')->get(['store_id', 'visible'])->toArray();
         $saved = $choices();
         $details = fn () => $this->postJson('/api/customers/products/details', ['product_id' => $scarf->id]);
-        $details()->assertOk()->assertJsonPath('data.product.amount', 3);
+        $details()->assertOk()->assertJsonMissingPath('data.product.amount')->assertJsonPath('data.product.in_stock', true);
 
         $this->putJson("/api/admin/categories/{$scarf->category_id}", ['name' => 'Textiles', 'is_active' => false])->assertOk();
         $details()->assertNotFound();
@@ -147,7 +147,7 @@ class InactiveCategoryVisibilityTest extends TestCase
         $this->assertFalse((bool) $scarf->fresh()->online_hidden);
 
         $this->putJson("/api/admin/categories/{$scarf->category_id}", ['name' => 'Textiles', 'is_active' => true])->assertOk();
-        $details()->assertOk()->assertJsonPath('data.product.amount', 3);
+        $details()->assertOk()->assertJsonMissingPath('data.product.amount')->assertJsonPath('data.product.in_stock', true);
         $this->assertSame($saved, $choices());
     }
 
@@ -168,7 +168,7 @@ class InactiveCategoryVisibilityTest extends TestCase
         $this->getJson('/api/customers/categories')->assertOk()->assertJsonFragment(['id' => $category->id, 'products_count' => 1]);
         $this->getJson('/api/customers/search?q=Brocade')->assertOk()->assertJsonPath('data.products.0.id', $product->id);
         $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
-        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.product_carts.0.available_quantity', 5);
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', true);
     }
 
     /**

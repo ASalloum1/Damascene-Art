@@ -1,5 +1,6 @@
 import { formatCurrency } from '../utils/currency.js';
 import { Badge } from '../components/Badge.jsx';
+import { OrderLimitHint } from '../components/OrderLimitHint.jsx';
 import styles from './ProductPage.module.css';
 
 export default function ProductDetails({
@@ -36,11 +37,16 @@ export default function ProductDetails({
           <span>{english ? 'Quantity' : 'الكمية'}</span>
           {selector}
         </div>
+        {available && !quantityError && quantity === product.maxQuantity && (
+          <OrderLimitHint limit={product.maxQuantity} english={english} />
+        )}
         {quantityError && <p id="quantity-error" role="alert" className={styles.statusError}>{quantityError}</p>}
-        <div className={styles.split} aria-live="polite" aria-atomic="true">
-          <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
-          <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>
-        </div>
+        {available && (
+          <div className={styles.split} aria-live="polite" aria-atomic="true">
+            <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
+            <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>
+          </div>
+        )}
       </div>
       <div className={styles.purchase}>{cart}{favorite}</div>
       {feedback}

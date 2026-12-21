@@ -99,7 +99,7 @@ class CustomerVisualSearchTest extends TestCase
         $this->assertSame([self::API_KEY], $upstreamRequest->header('X-API-Key'));
     }
 
-    public function test_hidden_products_are_left_out_and_out_of_stock_products_stay_with_their_stock(): void
+    public function test_hidden_products_are_left_out_and_sold_out_products_show_only_availability(): void
     {
         [, , $store] = $this->createStoreManagerWithStore();
         $visible = $this->createProduct($store, 'Mosaic Mirror');
@@ -130,7 +130,8 @@ class CustomerVisualSearchTest extends TestCase
             ->assertJsonCount(2, 'results')
             ->assertJsonPath('pagination.total_results', 2)
             ->assertJsonPath('results.0.product.name', 'Sold Out Lantern')
-            ->assertJsonPath('results.0.product.amount', 0)
+            ->assertJsonMissingPath('results.0.product.amount')
+            ->assertJsonMissingPath('results.1.product.amount')
             ->assertJsonPath('results.0.product.in_stock', false)
             ->assertJsonPath('results.1.product.name', 'Mosaic Mirror')
             ->assertJsonPath('results.1.product.in_stock', true);

@@ -1,3 +1,4 @@
+import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
@@ -21,6 +22,39 @@ test('a guest stays on the product with an English wishlist sign-in notice', asy
   await main.getByRole('button', 'Add to wishlist', { exact: true }).first().tap();
   await expect(toast(screen, 'Sign in to save products to your wishlist.').getByRole('button', 'Close')).toBeVisible();
   await expect(browser).toHaveURL(/\/products\/\d+$/);
+});
+
+test('only the product action waits for the initial wishlist read', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const held = Promise.withResolvers<void>();
+  await browser.route(WISHLIST, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  try {
+    await app.open('/shop');
+    const card = main.getByRole('button', 'Copper Tray');
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('button', 'إضافة للمفضلة')).toBeEnabled();
+    await card.tap();
+    await expect(main.getByRole('button', 'أضف للمفضلة')).toBeDisabled();
+  } finally {
+    held.resolve();
+  }
+  await expect(main.getByRole('button', 'في المفضلة')).toBeEnabled();
+});
+
+test('an expired session shows the sign-in notice on the first wishlist change', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/shop');
+  await main.getByRole('button', 'Wooden Box').tap();
+  const button = main.getByRole('button', 'أضف للمفضلة');
+  await expect(button).toBeEnabled();
+  await browser.route(WISHLIST, (route) => route.request.method === 'POST'
+    ? route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } }) : route.fallback());
+  await button.tap();
+  await expect(toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.')).toBeVisible();
+  await expect(toast(screen, 'تعذّرت إضافة المنتج')).toHaveCount(0);
 });
 
 test('a failed product wishlist read offers a retry before changing a saved heart', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -84,27 +118,7 @@ for (const language of ['ar', 'en']) {
         await button.tap();
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute('aria-busy', 'true');
-        for (const width of [390, 360, 359, 320]) {
-          await browser.setViewport({ width, height: 844 });
-          const row = await browser.evaluate(async () => {
-            await document.fonts.ready;
-            const heart = document.querySelector<HTMLButtonElement>('main button[aria-pressed][aria-busy="true"]')!;
-            heart.click();
-            const cart = heart.previousElementSibling!;
-            return {
-              label: heart.innerText.trim(),
-              fits: [heart, cart, heart.parentElement!, document.documentElement].every((el) => el.scrollWidth <= el.clientWidth),
-              headerFits: [...document.querySelectorAll('header[role="banner"] button')].every((button) => {
-                const rect = button.getBoundingClientRect();
-                return rect.left >= 0 && rect.right <= innerWidth;
-              }),
-              heights: [heart.getBoundingClientRect().height, cart.getBoundingClientRect().height],
-              sameRow: heart.getBoundingClientRect().top === cart.getBoundingClientRect().top,
-            };
-          });
-          expect(row).toEqual({ label: width < 360 ? (english ? 'Wishlist' : 'المفضلة') : label,
-            fits: true, headerFits: true, heights: [46, 46], sameRow: true });
-        }
+        await checkPurchaseRow(browser, label, english);
       } finally {
         held.resolve();
       }

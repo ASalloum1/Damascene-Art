@@ -82,7 +82,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->fresh()->load('product'),
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -114,7 +114,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart,
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -159,7 +159,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->setRelation('product', $product),
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -169,39 +169,28 @@ class ProductCartService
         $product = Product::query()->customerVisible()->whereKey($productId)->lockForUpdate()->first();
         if (! $product) {
             $this->rejectAddition(404, 'product_unavailable',
-                'This product is no longer available.', 'لم يعد هذا المنتج متاحاً.');
+                'This product is no longer available.');
         }
 
         $this->productService->withPurchaseLimit($product);
         if ($product->amount <= 0) {
-            $this->rejectAddition(409, 'sold_out', 'This product is sold out.', 'نفدت كمية هذا المنتج.');
+            $this->rejectAddition(409, 'sold_out', 'This product is sold out.');
         }
 
         $inCart = $cart?->productCarts()->where('product_id', $product->id)->sum('count') ?? 0;
-        if ($inCart + $count <= $product->max_quantity) {
-            return $product;
+        $this->productService->assertWithinOrderLimit($inCart + $count);
+
+        if ($inCart + $count > $product->amount) {
+            $this->rejectAddition(409, 'insufficient_stock',
+                'The requested quantity exceeds available stock.');
         }
 
-        if ($product->max_quantity < $product->amount) {
-            $this->rejectAddition(422, 'cart_quantity_limit',
-                'This exceeds the per-order limit for this product.',
-                'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.');
-        }
-
-        $this->rejectAddition(409, 'insufficient_stock',
-            'The quantity in your cart would exceed available stock.',
-            'ستتجاوز الكمية في سلتك المخزون المتاح.');
+        return $product;
     }
 
-    private function rejectAddition(int $status, string $code, string $english, string $arabic): never
+    private function rejectAddition(int $status, string $code, string $message): never
     {
-        $message = request()->getPreferredLanguage(['en', 'ar']) === 'ar' ? $arabic : $english;
-        $body = ['code' => $code, 'message' => $message];
-        if ($status === 422) {
-            $body['errors'] = ['count' => [$message]];
-        }
-
-        abort(response()->json($body, $status));
+        abort(response()->json(['code' => $code, 'message' => $message], $status));
     }
 
     /** @return array{0: Cart, 1: ProductCart}|null */

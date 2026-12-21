@@ -1084,7 +1084,7 @@ List all visible products with their category relation, including sold-out produ
 
 Each product carries `english_name`, the name the English interface shows: the staff's English name, else the queued translation of the current Arabic `name`, else `null` for the saved name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff field and the stored translation are not sent.
 
-For a product with at least one `store_stock_balances` row, `amount` is calculated from the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. When a product has no location balance rows, `amount` falls back to its legacy `products.amount` value.
+Customer products expose `in_stock` as a boolean. The server uses the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. Only products with no location balance rows use the legacy balance. Customer catalog, wishlist, cart, checkout and order responses omit stock counts ([ADR 0004](../decisions/0004-stock-at-order-confirmation.md)).
 
 Auth: none
 
@@ -1104,7 +1104,7 @@ Success `200`:
         "english_name": "Mother-of-Pearl Inlaid Wooden Table",
         "old_price": "120.00",
         "new_price": "95.00",
-        "amount": 10,
+        "in_stock": true,
         "image": "table.jpg",
         "status": "available",
         "average_rate": "4.50",
@@ -1122,10 +1122,9 @@ Success `200`:
 
 Get one visible product by id, even when its available online stock reaches zero.
 
-`data.product.amount` is the available online stock. `data.product.max_quantity` is the
-smaller of that stock and the per-product order limit (`cart.max_quantity_per_order`,
-set with `CART_MAX_QUANTITY_PER_ORDER`, default 10). It is 0 when sold out.
-This public limit does not subtract items already in the customer's cart.
+`data.product.in_stock` controls whether customers can add the product.
+`data.product.max_quantity` always gives the FR-002 per-product order limit from
+`backend/config/cart.php`, independent of stock or items already in the cart.
 
 Auth: none
 
@@ -1151,8 +1150,8 @@ Success `200`:
       "id": 1,
       "category_id": 1,
       "name": "Handmade Table",
-      "amount": 15,
-      "max_quantity": 10,
+      "in_stock": true,
+      "max_quantity": 5,
       "category": {
         "id": 1,
         "name": "Woodwork"
@@ -1726,8 +1725,9 @@ all existing rows for the same product in the active cart against the current
 online stock and per-product order limit. Adding does not reserve stock.
 Order confirmation rechecks availability and allocates stock.
 
-The storefront maps these response codes to copy in the page language. For direct
-API requests, `Accept-Language` selects Arabic or English (default) for their messages.
+The storefront maps these response codes to copy in the page language. The API
+returns an English `message`. Only `cart_quantity_limit` includes the configured
+`max_quantity` at the top level. Stock refusals include no quantity.
 
 | HTTP | `code` | Reason |
 | --- | --- | --- |
@@ -2085,11 +2085,11 @@ Common normalized values used in the portal APIs:
 
 Search products by product name and category name. The supplying branch is never matched, filtered or sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
-Guests and signed-in customers get every matching visible product with `amount > 0`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
+Guests and signed-in customers get every matching visible product with `in_stock: true`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
 
 Search, category results and similar products return the mean of the product's public reviews under [ADR 0031](../decisions/0031-review-moderation-policy.md) as `average_rate`, or `null` when there are none. The shop compares this value to the selected minimum before rounding.
 
-The inventory service computes `amount` from available Online-store stock plus enabled sources where the product is visible. Reserved units are excluded once. The warehouse contributes at most its available stock and remaining allowance. Only products with **no** location balance rows use the legacy `products.amount`. Even a single zero balance prevents that fallback ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)).
+The inventory service computes availability from available Online-store stock plus enabled sources where the product is visible. Reserved units are excluded once. The warehouse contributes at most its available stock and remaining allowance. Only products with **no** location balance rows use the legacy `products.amount`. Even a single zero balance prevents that fallback ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)).
 
 Auth: none
 
@@ -2117,7 +2117,7 @@ Success `200`:
         "price": 120,
         "old_price": "120.00",
         "new_price": "120.00",
-        "amount": 6,
+        "in_stock": true,
         "status": "active",
         "status_label": "نشط",
         "average_rate": 4.7,
@@ -2160,7 +2160,6 @@ Success `200`:
         "name": "Mosaic Mirror",
         "price": 120,
         "currency": "USD",
-        "amount": 4,
         "in_stock": true,
         "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
         "category": { "id": 3, "name": "ديكور يدوي", "english_name": "Handmade Decor" }
@@ -2437,6 +2436,13 @@ Possible errors:
 ### GET `/customers/cart-summary`
 
 Return a current-price cart summary and a signed token for the exact quote.
+Each `data.product_carts[]` line carries `in_stock`, `quantity_available` (whether stock
+covers the combined quantity of this product), and `max_quantity` (the same policy
+limit as product details). Add and quantity changes return these fields on the
+updated line as well. Subtract the other rows' counts for a line's limit.
+If the limit drops below a saved quantity, keep the line visible with the current
+limit and allow reductions. Stock refusals show an inline contact link in place
+of the wholesale hint.
 `total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
@@ -2479,6 +2485,9 @@ Success `200`:
         "current_unit_price": 60,
         "current_sum_price": 120,
         "price_changed": true,
+        "in_stock": true,
+        "quantity_available": true,
+        "max_quantity": 5,
         "product": { "id": 1, "name": "Handmade Table" }
       }
     ]
@@ -2683,8 +2692,14 @@ to one cart revision and cannot be reused after a line edit or another price
 change, even if prices later return to their earlier values. When no price
 review is required, the token may be omitted.
 
+Checkout checks each product's combined quantity against the current limit in
+`backend/config/cart.php` before allocating stock. An excess returns `422` with
+code `cart_quantity_limit`, top-level `max_quantity` and `errors.count`. The cart
+remains in progress so the customer can lower the quantity.
+
 If the requested quantities are no longer available, checkout returns `409`
-with `data.unavailable_items`. The cart remains in progress and the transaction
+with code `insufficient_stock`. Each entry in `data.unavailable_items` contains only
+`product_id` and `name`. The cart remains in progress and the transaction
 rolls back any stock changes.
 
 Notes:

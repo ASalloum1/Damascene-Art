@@ -15,7 +15,7 @@ class AtomicCheckoutInventoryTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
-    public function test_shortage_reports_requested_and_available_without_partially_confirming_or_debiting_stock(): void
+    public function test_shortage_identifies_the_product_without_disclosing_stock_or_partially_confirming(): void
     {
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
@@ -71,8 +71,8 @@ class AtomicCheckoutInventoryTest extends TestCase
         ])
             ->assertStatus(409)
             ->assertJsonPath('data.unavailable_items.0.product_id', $shortProduct->id)
-            ->assertJsonPath('data.unavailable_items.0.requested_quantity', 5)
-            ->assertJsonPath('data.unavailable_items.0.available_quantity', 2);
+            ->assertJsonMissingPath('data.unavailable_items.0.requested_quantity')
+            ->assertJsonMissingPath('data.unavailable_items.0.available_quantity');
 
         $this->assertDatabaseCount('carts', 1);
         $this->assertDatabaseHas('carts', [

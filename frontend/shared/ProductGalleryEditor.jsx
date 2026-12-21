@@ -18,7 +18,7 @@ function galleryRows(result) {
  * @param productId saved product id
  * @param api the app's `src/api/productImagesApi.js` module: `list(productId, { signal })`,
  *   `upload(productId, files)`, `reorder(productId, ids)`, `setPrimary(productId, imageId)`,
- *   `deleteImage(productId, imageId, replacementImageId)`; each resolves to `{ images }`
+ *   `deleteImage(productId, imageId)`; each resolves to `{ images }`
  * @param onChange optional `(images) => void` with the saved gallery (`imagesFromProductGallery`
  *   shape) after every load or save, for example to feed the «مشهد تسويقي» section
  * @param reloadKey change it to reload, for example after a scene was published to the gallery
@@ -52,6 +52,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
     savedRef.current = next;
     setImages(next);
     onChangeRef.current?.(next);
+    return next;
   }, []);
 
   useEffect(() => {
@@ -85,8 +86,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
     try {
       const result = await request();
       const rows = galleryRows(result) ?? galleryRows(await api.list(productId));
-      applySaved(rows ?? []);
-      return true;
+      return applySaved(rows ?? []);
     } catch (saveError) {
       console.error(`ProductGalleryEditor.${operation}: gallery save failed`, {
         productId,

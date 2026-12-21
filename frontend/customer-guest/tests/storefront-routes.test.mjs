@@ -13,6 +13,12 @@ import {
   serializeShopQuery,
 } from '../src/router/storefrontRoutes.js';
 
+test('the wholesale link survives a sign-in redirect without changing the general request form', () => {
+  const { pageId, params } = parseStorefrontLocation('/custom-order', '?type=wholesale');
+  assert.equal(buildStorefrontUrl(pageId, params), '/custom-order?type=wholesale');
+  assert.equal(buildStorefrontUrl('custom'), '/custom-order');
+});
+
 test('parses clean static storefront paths and dynamic detail paths', () => {
   assert.deepEqual(parseStorefrontLocation('/', ''), { pageId: 'home', params: null, query: {} });
   assert.deepEqual(parseStorefrontLocation('/shop', ''), { pageId: 'shop', params: null, query: {} });

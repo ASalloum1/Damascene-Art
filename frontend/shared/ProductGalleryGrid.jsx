@@ -357,7 +357,7 @@ function VariantAEditorialGrid({
  * as `onChange(nextImages, action)`, where `action` is one of
  * `{ type: 'add', files, added }`, `{ type: 'set-primary', id }`, `{ type: 'remove', id }`,
  * `{ type: 'restore', id }` or `{ type: 'reorder', ids }`. Draft and proposal editors keep
- * `nextImages`; the live editor turns `action` into an API call.
+ * `nextImages`; the live editor returns the server's gallery or false on failure.
  *
  * @param images gallery images (see productGallery.mjs), in staff order
  * @param title header title; defaults to «صور المنتج»
@@ -403,7 +403,11 @@ export default function ProductGalleryGrid({
     setStatus({ text: '', count: 0 });
     const saved = await onChange?.(next, action);
     if (saved === false) return;
-    setStatus({ text, count: activeImagesCount(next) });
+    const savedImages = Array.isArray(saved) ? saved : null;
+    setStatus({
+      text: typeof text === 'function' ? text(savedImages) : text,
+      count: activeImagesCount(savedImages ?? next),
+    });
   }, [onChange]);
   const [zoomIndex, setZoomIndex] = useState(null);
 
@@ -526,15 +530,22 @@ export default function ProductGalleryGrid({
       return;
     }
     setErrors([]);
-    let message = english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.';
-    if (result.promotedImage) {
-      const index = result.nextImages.findIndex((image) => image.id === result.promotedImage.id);
-      const label = imageDisplayLabel(result.promotedImage, index, lang);
-      message = english
-        ? <>Primary photo removed. "<bdi>{label}</bdi>" was automatically promoted to primary.</>
-        : <>تم حذف الصورة الأساسية، وترقية "<bdi>{label}</bdi>" تلقائياً لتصبح الصورة الأساسية.</>;
-    }
-    return change(result.nextImages, { type: 'remove', id }, message);
+    return change(result.nextImages, { type: 'remove', id }, (savedImages) => {
+      const gallery = savedImages ?? result.nextImages;
+      const index = gallery.findIndex((image) => image.isPrimary);
+      if (!result.promotedImage || index < 0) {
+        return english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.';
+      }
+      const label = imageDisplayLabel(gallery[index], index, lang);
+      if (!savedImages) {
+        return english
+          ? <>Primary photo removed. "<bdi>{label}</bdi>" was automatically promoted to primary.</>
+          : <>تم حذف الصورة الأساسية، وترقية "<bdi>{label}</bdi>" تلقائياً لتصبح الصورة الأساسية.</>;
+      }
+      return english
+        ? <>Photo removed. "<bdi>{label}</bdi>" is now the primary photo.</>
+        : <>تم حذف الصورة. الصورة الأساسية الآن هي "<bdi>{label}</bdi>".</>;
+    });
   }, [change, english, images, lang, messageFor]);
 
   const handleMove = useCallback((fromIndex, toIndex) => {

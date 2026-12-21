@@ -1,9 +1,10 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect, useEffectEvent, useCallback } from 'react';
+import { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
 import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
+import { StockRefusal } from '../components/OrderLimitHint.jsx';
 import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
@@ -16,31 +17,12 @@ import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogPro
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { cartCopy } from '../utils/cartCopy.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
 import ProductDetails from './ProductDetails.jsx';
 import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
-
-const unavailable = { ar: 'لم يعد هذا المنتج متاحاً.', en: 'This product is no longer available.' };
-const cartCopy = {
-  byCode: {
-    product_unavailable: unavailable,
-    sold_out: { ar: 'نفدت كمية هذا المنتج.', en: 'This product is sold out.' },
-    insufficient_stock: {
-      ar: 'ستتجاوز الكمية في سلتك المخزون المتاح.',
-      en: 'The quantity in your cart would exceed available stock.',
-    },
-    cart_quantity_limit: {
-      ar: 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.',
-      en: 'This exceeds the per-order limit for this product.',
-    },
-  },
-  byField: {
-    count: { ar: 'اختر كمية صالحة.', en: 'Choose a valid quantity.' },
-    product_id: unavailable,
-  },
-};
 
 function galleryImages(product) {
   const paths = Array.isArray(product.images) ? product.images : [];
@@ -68,6 +50,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   const [detailsKey, setDetailsKey] = useState(0);
   const { showToast } = useToast();
   const [cart, setCart] = useState({ status: 'idle' });
+  const adding = useRef(false);
   const isAddingToCart = cart.status === 'pending';
   const canAdd = productData?.inStock && quantity <= productData.maxQuantity && !isAddingToCart;
   const wishlist = useWishlistToggle(activeProductId);
@@ -138,10 +121,9 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         category: card.cat,
         categoryEnglish: card.catEnglish,
         categoryId: card.categoryId,
-        inStock: product.amount > 0,
+        inStock: card.inStock,
         maxQuantity: product.max_quantity ?? 0,
       });
-      onTitleChange?.(product.name);
     } catch (err) {
       if (signal.aborted) return;
       console.error('ProductPage.fetchProductDetails: product request failed', { productId: activeProductId, message: err?.message });
@@ -149,7 +131,12 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [activeProductId, baseUrl, endpoints, onNotFound, onTitleChange]);
+  }, [activeProductId, baseUrl, endpoints, onNotFound]);
+
+  const name = english && productData?.englishName || productData?.name;
+  useEffect(() => {
+    if (name) onTitleChange?.(name);
+  }, [name, onTitleChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -207,12 +194,13 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   const reloadReviews = useCallback(() => setReviewsKey((key) => key + 1), []);
 
   const handleAddToCart = async () => {
-    if (!canAdd) return;
+    if (!canAdd || adding.current) return;
     if (!isLoggedIn) {
       signInForProduct();
       return;
     }
 
+    adding.current = true;
     setCart({ status: 'pending' });
 
     try {
@@ -241,15 +229,24 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       const code = err.body?.code;
       console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, status: err.status });
       const message = customerErrorMessage(err, cartCopy);
+      if (code === 'sold_out' || code === 'product_unavailable') {
+        setProductData((current) => ({ ...current, inStock: false }));
+      } else if (code === 'cart_quantity_limit' && Number.isInteger(err.body.max_quantity)) {
+        setProductData((current) => ({ ...current, maxQuantity: err.body.max_quantity }));
+        setQuantity((current) => Math.min(current, err.body.max_quantity));
+      }
+      if (code === 'sold_out' || code === 'insufficient_stock') {
+        setCart({ status: 'shortage', code });
+        return;
+      }
       if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
         setCart({ status: 'invalid', message });
         return;
       }
-      if (code === 'sold_out' || code === 'product_unavailable') {
-        setProductData((current) => ({ ...current, inStock: false, maxQuantity: 0 }));
-      }
       setCart({ status: 'idle' });
       showToast({ type: 'error', message, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
+    } finally {
+      adding.current = false;
     }
   };
 
@@ -286,7 +283,6 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
     );
   }
 
-  const name = english && productData.englishName || productData.name;
   const favoriteLabel = english
     ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist')
     : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة');
@@ -324,12 +320,13 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           name={name}
           quantity={quantity}
           rating={<ProductRatingSlot reviews={reviews} />}
-          quantityError={cart.status === 'invalid' ? cart.message : null}
+          quantityError={cart.status === 'shortage' ? <StockRefusal code={cart.code} english={english} /> : cart.message}
           selector={
             <QuantitySelector
-              value={quantity}
+              value={productData.inStock ? quantity : 0}
               max={productData.maxQuantity}
-              disabled={isAddingToCart}
+              invalid={cart.status === 'invalid' || cart.status === 'shortage'}
+              disabled={isAddingToCart || !productData.inStock}
               onChange={(next) => {
                 setCart({ status: 'idle' });
                 setQuantity(next);
@@ -345,7 +342,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               disabled={!canAdd}
               aria-busy={isAddingToCart}
             >
-              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جارٍ الإضافة…' : 'أضف للسلة')}
+              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
             </Button>
           }
           favorite={
@@ -355,8 +352,8 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               ariaLabel={favoriteLabel}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
-              disabled={wishlist.busy || wishlist.loadFailed}
-              aria-busy={wishlist.busy}
+              disabled={wishlist.loading || wishlist.busy || wishlist.loadFailed}
+              aria-busy={wishlist.loading || wishlist.busy}
               aria-pressed={wishlist.saved}
             >
               <span className={styles.favoriteLabel}>{favoriteLabel}</span>
