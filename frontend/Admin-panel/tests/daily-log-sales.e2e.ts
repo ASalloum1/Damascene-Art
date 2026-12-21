@@ -117,3 +117,16 @@ test('changing scope hides stale rows, ignores a late response and retries the s
   await expect(main.getByRole('searchbox')).toHaveValue('');
   await expect(main.getByText('المبيعات $130')).toBeVisible();
 });
+
+test('the default day stays implicit when changing the section or location', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/daily-log');
+  const main = screen.getByRole('main');
+  const location = main.getByLabel('الموقع');
+  await expect(location.getByRole('option', 'المستودع المركزي')).toHaveCount(1);
+  await main.getByRole('button', 'المصاريف اليومية').tap();
+  await expect(browser).toHaveURL(/section=expenses/);
+  expect(new URL(await browser.url()).searchParams.has('date')).toBe(false);
+  await location.selectOption('المستودع المركزي');
+  await expect(browser).toHaveURL(/store_id=/);
+  expect(new URL(await browser.url()).searchParams.has('date')).toBe(false);
+});

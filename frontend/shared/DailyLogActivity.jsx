@@ -293,7 +293,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
   function select(filters) {
     const allowed = availableSections(stores, filters.store_id ?? storeId);
     const next = filters.section ?? section;
-    change({ date, ...filters, section: allowed.includes(next) ? next : allowed[0] });
+    change({ ...filters, section: allowed.includes(next) ? next : allowed[0] });
   }
   return (
     <section className={`daily-log-page ${w.workbench} ${s.page}`} lang={en ? 'en' : 'ar'} dir={en ? 'ltr' : 'rtl'}
