@@ -132,7 +132,8 @@
   font-weight: 700;
 }
 
-.table time {
+.table time,
+.courierPayment {
   color: var(--wb-ink-muted);
 }
 

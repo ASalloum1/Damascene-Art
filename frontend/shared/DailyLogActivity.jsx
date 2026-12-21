@@ -138,19 +138,24 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
               <td><time dateTime={row.occurred_at}><bdi dir="ltr">{row.time}</bdi></time></td>
               <td>
                 <strong><bdi>{row.detail}</bdi></strong>
-                {row.type === 'refused_parcel' && row.courier_paid != null && (
-                  <small><CourierPayment amount={row.courier_paid} t={t} /></small>
-                )}
                 {!stock && row.quantity > 0 && <small><bdi>{formatNum(row.quantity)}</bdi> {en ? 'units' : 'قطعة'}</small>}
                 {row.otherSite && <small>{row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من')} <bdi>{row.otherSite}</bdi></small>}
               </td>
               <td><bdi>{row.kind}</bdi></td>
               {admin && !special && <td><bdi>{row.location}</bdi></td>}
-              <td>{special ? <bdi>{statusLabel(row.status, en)}</bdi> : row.type === 'refused_parcel' ? '—' : (
-                <strong className={row.second || section === 'expenses' ? w.amountOut : w.amountIn}>
-                  {stock ? <bdi dir="ltr">{formatNum(Math.abs(row.quantity))}</bdi> : <Money cents={toCents(row.amount)} />}
-                </strong>
-              )}</td>
+              <td>
+                {special ? (
+                  <bdi>{statusLabel(row.status, en)}</bdi>
+                ) : row.type === 'refused_parcel' ? (
+                  row.courier_paid == null ? '—' : (
+                    <span className={s.courierPayment}><CourierPayment amount={row.courier_paid} t={t} /></span>
+                  )
+                ) : (
+                  <strong className={row.second || section === 'expenses' ? w.amountOut : w.amountIn}>
+                    {stock ? <bdi dir="ltr">{formatNum(Math.abs(row.quantity))}</bdi> : <Money cents={toCents(row.amount)} />}
+                  </strong>
+                )}
+              </td>
               <td>
                 <button type="button" className={s.ref} onClick={() => open(row)} aria-haspopup="dialog">
                   <bdi dir="ltr">{row.reference}</bdi>

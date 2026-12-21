@@ -40,7 +40,7 @@ test('a courier payment is clearly distinguished from a refund in the branch dai
   await expect(table.getByRole('button', bowl.order_number)).toBeVisible();
   await expect(table.getByRole('button', 'RET-' + visit.id)).toBeVisible();
   await agent.assert(
-    'In البيع والمرتجعات, the طرد مرفوض row for Branch Parcel Bowl shows دفعنا للمندوب: $12.50 with its description and a dash in the amount column. The separate مرتجع أونلاين row for Mosaic Mirror shows $10 in the amount column. The courier payment is visually distinct from the refund.',
+    'In البيع والمرتجعات, the طرد مرفوض row for Branch Parcel Bowl shows دفعنا للمندوب: $12.50 only in the amount column, in muted, regular-weight text. The separate مرتجع أونلاين row for Mosaic Mirror shows $10 in the amount column. The courier payment is visually distinct from the refund.',
     { vision: 'only', timeout: 120_000 },
   );
 });
