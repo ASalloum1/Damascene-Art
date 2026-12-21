@@ -115,6 +115,15 @@ class DailyLogSalesSystemTest extends TestCase
         $this->assertSame([$entries, $movements], [array_column($log['entries'], 'id'), array_column($log['movements'], 'id')]);
     }
 
+    public function test_a_legacy_sale_without_a_saved_total_contributes_zero(): void
+    {
+        [, $customer] = $this->createCustomer();
+        Cart::create(['customer_id' => $customer->id, 'status' => 'completed', 'total_price_after_coupon' => null]);
+        $this->signInPortal($this->createAdmin())->getJson('/api/admin/daily-log')->assertOk()
+            ->assertJsonPath('data.entries.0.amount', '0.00');
+        $this->getJson('/api/admin/reports/financial')->assertOk()->assertJsonPath('data.sales_by_channel.online.sales_amount', '0.00');
+    }
+
     public function test_placement_or_legacy_creation_decides_the_half_open_day_and_newest_first_order(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 21:00:00 UTC'));

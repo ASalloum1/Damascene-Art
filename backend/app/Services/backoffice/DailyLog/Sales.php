@@ -38,7 +38,7 @@ final class Sales
                     'id' => 'online_sale:'.$order->id, 'type' => 'online_sale', 'store_id' => $online->id,
                     'occurred_at' => ($order->placed_at ?? $order->created_at)->toIso8601String(),
                     'reference' => ApiPresenter::orderNumber($order),
-                    'amount' => $order->total_price_after_coupon,
+                    'amount' => $order->total_price_after_coupon ?? '0.00',
                     'lines' => $order->productCarts->map(fn ($line) => [
                         'name' => $line->product_snapshot['name'] ?? $line->product?->name, 'quantity' => $line->count,
                     ])->all(),
