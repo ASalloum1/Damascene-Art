@@ -160,7 +160,8 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await expect(payment).toHaveValue('');
   await expect(card).toContainText('سعر التوصيل المتفق عليه: $12.50');
   await app.screenshot('branch-parcel-courier-empty');
-  await payment.fill('10.05');
+  await payment.fill('\u0661\u0660\u066b\u0660\u0665');
+  await expect(payment).toHaveValue('10.05');
   const receive = new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`);
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   await browser.route(receive, (route) => route.fulfill({ status: 500, json: {} }));

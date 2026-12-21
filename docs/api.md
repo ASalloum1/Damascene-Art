@@ -4160,7 +4160,7 @@ Each item adds the order ID and number, `can_receive` (pending and sent to the c
 ```
 
 - `404`: the parcel was sent to another location.
-- `422` on `courier_paid` if missing or invalid. Enter a decimal USD amount from 0 to 999999999999.99 with at most two fractional digits. The receipt form starts empty.
+- `422` on `courier_paid` if missing or invalid. Enter a decimal USD amount from 0 through the parcel’s `courier_paid_max` (a decimal USD string) with at most two fractional digits. The receipt form starts empty.
 - `409`: the order is no longer `refused`, or an intact or damaged unit's product card no longer exists.
 - `422`: a unit is missing, repeated or out of range (`units`), a `condition` is not `intact`, `damaged` or `missing`, or a missing unit has no note (`units.<i>.note`).
 

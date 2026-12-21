@@ -186,6 +186,7 @@ class RefusedParcelService
 
         return [
             'agreed_shipping_price' => $agreed === null ? null : number_format((float) $agreed, 2, '.', ''),
+            'courier_paid_max' => OrderRefusal::COURIER_PAID_MAX,
             'courier_paid' => $own ? $refusal->courierPaid() : null,
             'order_id' => (int) $refusal->cart_id,
             'order_number' => ApiPresenter::orderNumber($refusal->cart),

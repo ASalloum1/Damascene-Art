@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\OrderRefusal;
 use App\Models\OrderRefusalUnit;
 
 class ReceiveRefusedParcelRequest extends ApiFormRequest
@@ -9,7 +10,7 @@ class ReceiveRefusedParcelRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'courier_paid' => ['bail', 'required', 'numeric', 'regex:/^[0-9]{1,12}(?:\.[0-9]{1,2})?$/D'],
+            'courier_paid' => ['bail', 'required', 'numeric', 'max:'.OrderRefusal::COURIER_PAID_MAX, 'regex:/^[0-9]+(?:\.[0-9]{1,2})?$/D'],
             'units' => ['required', 'array', 'min:1'],
             'units.*.product_cart_id' => ['required', 'integer'],
             'units.*.unit_ordinal' => ['required', 'integer', 'min:1'],
@@ -22,8 +23,8 @@ class ReceiveRefusedParcelRequest extends ApiFormRequest
     {
         $english = $this->getPreferredLanguage(['ar', 'en']) === 'en';
         $invalid = $english
-            ? 'Enter a USD amount from 0 to 999999999999.99 with up to two decimal places.'
-            : 'أدخل مبلغاً بالدولار بين 0 و999999999999.99 بمنزلتين عشريتين على الأكثر.';
+            ? 'Enter a USD amount from 0 to '.OrderRefusal::COURIER_PAID_MAX.' with up to two decimal places.'
+            : 'أدخل مبلغاً بالدولار بين 0 و'.OrderRefusal::COURIER_PAID_MAX.' بمنزلتين عشريتين على الأكثر.';
 
         return [
             'courier_paid.required' => $english

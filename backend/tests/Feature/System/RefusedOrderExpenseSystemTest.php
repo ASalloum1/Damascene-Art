@@ -38,7 +38,9 @@ class RefusedOrderExpenseSystemTest extends TestCase
             ->assertJsonPath('errors.courier_paid.0', 'أدخل المبلغ المدفوع للمندوب، أو 0 إذا لم تدفع شيئاً.');
         $this->withHeader('Accept-Language', 'en')->postJson($url, $body)->assertUnprocessable()
             ->assertJsonPath('errors.courier_paid.0', 'Enter the amount paid to the courier, or 0 if you paid nothing.');
-        foreach ([null, '', -1, '1.001', '1e3', '1000000000000', true] as $amount) {
+        $maximum = $this->getJson('/api/store-manager/refused-parcels')->assertOk()
+            ->assertJsonStructure(['data' => ['parcels' => [['courier_paid_max']]]])->json('data.parcels.0.courier_paid_max');
+        foreach ([null, '', -1, '1.001', '1e3', (string) ((int) $maximum + 1), true] as $amount) {
             $this->postJson($url, $body + ['courier_paid' => $amount])
                 ->assertUnprocessable()->assertJsonValidationErrors('courier_paid');
         }
@@ -51,6 +53,17 @@ class RefusedOrderExpenseSystemTest extends TestCase
             ->assertJsonPath('data.parcel.courier_paid', '0.00');
         $this->getJson('/api/store-manager/expenses-vendors')->assertOk()
             ->assertJsonPath('data.expenses', [])->assertJsonPath('data.treasury_movements', []);
+    }
+
+    public function test_the_advertised_courier_payment_limit_can_be_recorded_in_full(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $order = $this->refusedOnlineOrder($this->createRefusingOnlineManager(), $this->onlineStockProduct($branch, 'Tray'), destination: $branch);
+        $maximum = $this->signInPortal($manager)->getJson('/api/store-manager/refused-parcels')
+            ->assertOk()->assertJsonStructure(['data' => ['parcels' => [['courier_paid_max']]]])->json('data.parcels.0.courier_paid_max');
+        $this->postJson('/api/store-manager/refused-parcels/'.$order->refusal->id.'/receive', [
+            'units' => $this->units($order), 'courier_paid' => $maximum,
+        ])->assertOk()->assertJsonPath('data.parcel.courier_paid', $maximum);
     }
 
     public function test_a_paid_receipt_debits_the_receiving_store_once_and_tracks_the_corrected_amount(): void

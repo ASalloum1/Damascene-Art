@@ -6,6 +6,7 @@ import { Dialog, State } from './Desk.jsx';
 import ProductLine from './ProductLine.jsx';
 import { countWords } from '../countWords.mjs';
 import CourierPayment from '../CourierPayment.jsx';
+import { toLatinDecimal } from '../toLatinDigits.mjs';
 import { withDollarSign } from '../staffCurrency.mjs';
 import './refusals.css';
 
@@ -281,7 +282,8 @@ function Inspection({ parcel, close, receive, pending }) {
   const received = Boolean(parcel.received_at);
   const [courierPaid, setCourierPaid] = useState('');
   const paymentErrorId = useId();
-  const paymentValid = /^[0-9]{1,12}(?:\.[0-9]{1,2})?$/.test(courierPaid);
+  const maximum = parcel.courier_paid_max;
+  const paymentValid = /^[0-9]+(?:\.[0-9]{1,2})?$/.test(courierPaid) && Number(courierPaid) <= Number(maximum);
   const [units, setUnits] = useState(() =>
     parcel.units.map((unit) => ({ condition: toChoice(unit.condition), note: unit.note ?? '' })),
   );
@@ -470,14 +472,14 @@ function Inspection({ parcel, close, receive, pending }) {
                   value={courierPaid} disabled={pending}
                   aria-invalid={validate && !paymentValid}
                   aria-describedby={validate && !paymentValid ? paymentErrorId : undefined}
-                  onChange={(event) => setCourierPaid(event.target.value)}
+                  onChange={(event) => setCourierPaid(toLatinDecimal(event.target.value))}
                 />
               </label>
               {validate && !paymentValid && (
                 <p className="od-error" id={paymentErrorId} role="alert">
                   {courierPaid === ''
                     ? t('أدخل المبلغ المدفوع للمندوب، أو 0 إذا لم تدفع شيئاً.', 'Enter the amount paid to the courier, or 0 if you paid nothing.')
-                    : t('أدخل مبلغاً بين 0 و999999999999.99 بمنزلتين عشريتين على الأكثر.', 'Enter an amount from 0 to 999999999999.99 with up to two decimal places.')}
+                    : t(`أدخل مبلغاً بين 0 و${maximum} بمنزلتين عشريتين على الأكثر.`, `Enter an amount from 0 to ${maximum} with up to two decimal places.`)}
                 </p>
               )}
             </>
