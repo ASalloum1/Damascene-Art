@@ -20,7 +20,7 @@ import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';
 import ProductGalleryDraftEditor from '../../../shared/ProductGalleryDraftEditor.jsx';
 import LiveCardGallery from '../../../shared/LiveCardGallery.jsx';
 import DraftMarketingScene from '../../../shared/DraftMarketingScene.jsx';
-import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages } from '../../../shared/productGallery.mjs';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages, requiredPhotoMessage } from '../../../shared/productGallery.mjs';
 import * as productImagesApi from '../api/productImagesApi.js';
 import * as sceneMarketingApi from '../api/sceneMarketingApi.js';
 import { directAddResultToast } from '../../../shared/sceneSource.mjs';
@@ -349,7 +349,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ? kind === 'new' && requestType === 'addition' && draftGallerySubmission(draftImages).files.length === 0
       : kind === 'new' && requestType === 'addition' && !galleryDraft?.manifest.entries.some((entry) => !entry.removed);
     if (missingPhoto) {
-      setActionError(english ? 'Add at least one active product image.' : 'أضف صورة نشطة واحدة على الأقل للصنف.');
+      setActionError(requiredPhotoMessage(english));
       setSubmitting(false);
       return { photos: true };
     }
@@ -508,7 +508,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         theme={preferences.theme}
         imageFor={resolveImageUrl}
         onClose={() => setRequestDetailId(null)}
-        galleryReview
       /> : null}
 
       <Modal

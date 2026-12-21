@@ -608,7 +608,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   // Removing the saved primary marks it «To Remove» and promotes the first remaining active photo.
   await browser.setViewport({ width: 390, height: 844 });
   await branchCard(1).getByRole('button', 'Delete photo 1').tap();
-  await branchCard(1).getByRole('group', 'Confirm deleting photo 1').getByRole('button', 'Delete', { exact: true }).tap();
+  await branchCard(1).getByRole('group', 'Confirm deleting photo 1').getByRole('button', 'Request removal', { exact: true }).tap();
   await expect(branchCard(1).getByText('To Remove')).toBeVisible();
   await expect(branchCard(1).getByText('Primary Photo')).toHaveCount(0);
   await expect(branchGallery.getByText(`${saved} / 5`, { exact: true })).toBeVisible();

@@ -139,7 +139,6 @@ export default function ProductRequestsPage() {
           error={actionError}
           onDecide={(payload) => decide(item, payload)}
           onRetryScene={() => retryScenePublication(item)}
-          galleryReview
           onAddSceneToGallery={() => addSceneToGallery(item)}
           onClose={() => setSelectedRequestId(null)}
         />;

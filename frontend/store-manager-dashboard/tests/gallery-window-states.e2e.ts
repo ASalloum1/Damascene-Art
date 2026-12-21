@@ -221,13 +221,13 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await expect(confirm).toContainText('Request removal of photo 1 on approval?');
   await expect(confirm.getByRole('button', 'Cancel')).toBeFocused();
   await expect(screen.getByRole('dialog', /Confirm deleting photo/)).toHaveCount(0);
-  await confirm.getByRole('button', 'Delete', { exact: true }).tap();
+  await confirm.getByRole('button', 'Request removal', { exact: true }).tap();
   await expect(confirm).toHaveCount(0);
   await expect(first.getByText('To Remove')).toBeVisible();
   await first.getByRole('button', 'Keep Photo').tap();
   await expect(first.getByText('To Remove')).toHaveCount(0);
   await first.getByRole('button', 'Delete photo 1').tap();
-  await confirm.getByRole('button', 'Delete', { exact: true }).tap();
+  await confirm.getByRole('button', 'Request removal', { exact: true }).tap();
   await expect(first.getByText('To Remove')).toBeVisible();
   expect(await publishedPhotos(browser, productId)).toEqual(published);
   await browser.setViewport({ width: 1280, height: 800 });

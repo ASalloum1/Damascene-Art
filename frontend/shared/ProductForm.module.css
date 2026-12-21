@@ -1,4 +1,5 @@
 /* R-IMG ProductIntakeCardsPrototype, plus R-QR variant A */
+.form, .editPanels { --font-size-xs: 12px; --font-size-tiny: 12px; }
 .form{display:flex;flex-direction:column;gap:18px;color:var(--color-navy)}
 .field{color:var(--color-text-primary);display:flex;flex-direction:column;gap:8px;font-size:14px}
 .field input,.field textarea,.field select{min-height:48px;padding:12px;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);width:100%}
@@ -72,11 +73,12 @@
 .summaryQr bdi { white-space:nowrap; }
 .summaryQr img { background:var(--color-white); }
 .qrToggleBtn, .inlineQrTitle svg { flex:none; }
-.error { color:var(--color-red); font-size:var(--font-size-sm); }
+.error { color:var(--color-danger-text); font-size:var(--font-size-sm); }
 .retry { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-3); background:var(--color-cream); border-radius:var(--radius-sm); }
 @media(max-width:850px) { .formFooter { align-items:stretch; flex-direction:column; } }
+.paired { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
 @media(max-width:600px) {
-  .fields { grid-template-columns:minmax(0,1fr); }
+  .fields, .paired { grid-template-columns:minmax(0,1fr); }
   .summary { gap:12px; display:grid; grid-template-columns:90px minmax(0,1fr); }
   .summary>.photo { width:90px; height:100px; }
   .summaryQr { display:flex; flex-wrap:wrap; align-items:center; grid-column:1/-1; margin-inline-start:0; }
@@ -92,7 +94,6 @@
 .hint { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); line-height:1.5; }
 
 .editPanels { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
-.paired { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
 .paired .field, .paired .name { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 3; gap:8px; }
 .paired .field :is(input, select) { align-self:start; min-inline-size:0; }
 .paired .name { grid-row:span 4; min-inline-size:0; overflow-wrap:anywhere; }
