@@ -600,13 +600,16 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
     await expect(editDialog.getByLabel('رقم الهاتف')).toHaveValue(values.phone);
     await expect(editDialog.getByLabel('العنوان الجغرافي')).toHaveValue(values.address);
   };
-  const box = await storeCard.boundingBox();
   const areas = [
     ['the name', () => tapCenterOf(screen, storeCard.getByRole('heading', storeName))],
     ['the stats', () => tapCenterOf(screen, storeCard.getByText('الطلبات'))],
     ['the revenue', () => tapCenterOf(screen, storeCard.getByText('إيرادات الشهر:'))],
     // The card's bottom padding, below the revenue row.
-    ['empty space', () => screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height - 8 })],
+    // Measured at tap time: a box read before the loop can be stale once the cards settle.
+    ['empty space', async () => {
+      const box = await storeCard.boundingBox();
+      await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height - 8 });
+    }],
   ];
   for (const [, open] of areas) {
     await open();
