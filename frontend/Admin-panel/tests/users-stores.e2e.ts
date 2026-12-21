@@ -2495,6 +2495,13 @@ test('store visit mistakes are caught before saving, in form order, and keep the
   });
   const { dialog, button, tab, coords, opens, closes, englishName } = await openSeedStoreDialog(browser, app, screen);
   const save = () => button('حفظ التغييرات').tap();
+  // Owner round 2 (#368): one hint at the end of the store section describes all three English fields.
+  const hint = 'إذا تركت أي حقل بالإنجليزية فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.';
+  await expect(dialog.getByText(hint)).toHaveCount(1);
+  const describedBy = (name) => browser.evaluate((field) => (document.querySelector(`[name="${field}"]`)
+    ?.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+    .map(id => document.getElementById(id)?.textContent?.trim() ?? `missing #${id}`), name);
+  for (const name of ['name_en', 'description_en', 'address_en']) expect(await describedBy(name)).toEqual([hint]);
 
   await englishName.fill('A'.repeat(256));
   await tab('الموقع والدوام').tap();
@@ -2507,6 +2514,8 @@ test('store visit mistakes are caught before saving, in form order, and keep the
   await expect(englishName).toBeFocused();
   await expect(englishName).toHaveValue('A'.repeat(256));
   await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
+  // The field's own error comes first, then the shared hint: neither replaces the other.
+  expect(await describedBy('name_en')).toEqual(['الحد الأقصى 255 حرف', hint]);
   await englishName.fill('Coast');
   await save();
   await expect(coords).toBeFocused();
