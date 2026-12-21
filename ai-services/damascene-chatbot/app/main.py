@@ -59,7 +59,8 @@ class CategoryNameRequest(BaseModel):
 
 class BranchTextRequest(BaseModel):
     field: Literal["name", "address", "description"]
-    text: str
+    # Laravel shows longer text in Arabic without asking (Store::TRANSLATABLE_LENGTH).
+    text: str = Field(..., max_length=2000)
 
     @model_validator(mode="after")
     def check_arabic_source(self):

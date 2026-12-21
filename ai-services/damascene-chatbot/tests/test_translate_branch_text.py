@@ -97,3 +97,12 @@ def test_only_arabic_names_that_fit_the_store_field_reach_the_model(make_client,
     client = make_client(llm_client=llm)
     assert client.post(ROUTE, json={"field": "name", "text": text}).status_code == 422
     assert not llm.calls
+
+
+@pytest.mark.parametrize("field", ["address", "description"])
+def test_long_addresses_and_descriptions_never_reach_the_model(make_client, field):
+    llm = FakeLLMClient(reply_parts=["Damascus"])
+    client = make_client(llm_client=llm)
+    assert client.post(ROUTE, json={"field": field, "text": "ن" * 2001}).status_code == 422
+    assert not llm.calls
+    assert client.post(ROUTE, json={"field": field, "text": "ن" * 2000}).status_code != 422

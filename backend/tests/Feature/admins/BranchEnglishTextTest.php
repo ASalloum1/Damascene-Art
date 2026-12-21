@@ -213,6 +213,17 @@ class BranchEnglishTextTest extends TestCase
         $this->assertFalse($branch->needsTranslation('address'));
     }
 
+    public function test_text_longer_than_the_service_accepts_stays_arabic_without_a_model_call(): void
+    {
+        Store::create(['name' => 'السوق', 'address' => str_repeat('ن', 2001), 'description' => str_repeat('ن', 2000)]);
+
+        $this->assertSame(2, Queue::size());
+        $this->assertEqualsCanonicalizing(['name', 'description'], array_map(
+            fn (string $payload): string => unserialize(json_decode($payload, true)['data']['command'])->field,
+            DB::table('jobs')->pluck('payload')->all(),
+        ));
+    }
+
     public function test_even_with_a_synchronous_default_the_save_leaves_the_model_call_to_a_worker(): void
     {
         config(['queue.default' => 'sync']);

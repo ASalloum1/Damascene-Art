@@ -141,10 +141,10 @@ Laravel’s `TranslateBranchText` job sends one field per request using the same
 | Field | English result |
 | --- | --- |
 | `name` | One line, up to 70 characters. The Arabic name can contain up to 255 characters. |
-| `address` | One line with place names in Latin letters. |
-| `description` | Multiple lines allowed, up to three times the source length. |
+| `address` | One line with place names in Latin letters. The Arabic address can contain up to 2000 characters. |
+| `description` | Multiple lines allowed, up to three times the source length. The Arabic description can contain up to 2000 characters. |
 
-Invalid input returns `422`. An unusable answer, including a translation with an introductory label, returns `502` with code `translation_unusable`. Laravel keeps a translation only while the original is unchanged and the manager’s English field is empty.
+Invalid input returns `422`; Laravel sends no longer text, which then stays Arabic. An unusable answer, including a translation with an introductory label, returns `502` with code `translation_unusable`, and Laravel does not send that text again until it changes. Laravel keeps a translation only while the original is unchanged and the manager’s English field is empty.
 
 ---
 

@@ -19,6 +19,9 @@ class Store extends Model
 
     private const BRANCH_TEXTS = ['name', 'address', 'description'];
 
+    /** The longest text the chatbot service translates; longer text stays Arabic. */
+    public const TRANSLATABLE_LENGTH = 2000;
+
     protected $hidden = [
         ...self::VISIT_FIELDS,
         'name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source',
@@ -87,6 +90,7 @@ class Store extends Model
             && ArabicNameTranslator::enabled()
             && blank($this->englishDisplay($field))
             && $this->getAttribute($field.'_en_auto_failed_source') !== $text
+            && mb_strlen($text) <= self::TRANSLATABLE_LENGTH
             && preg_match('/(?=\p{L})\p{Arabic}/u', $text) === 1;
     }
 
