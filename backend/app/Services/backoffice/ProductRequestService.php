@@ -413,9 +413,13 @@ class ProductRequestService
                     return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
-                if (isset($data['max_quantity_per_order'])
-                    && ($decision === 'link' || $request->type !== 'addition' || $request->product_id !== null)) {
-                    throw ValidationException::withMessages(['max_quantity_per_order' => 'Only a new product can receive an order limit during review.']);
+                if ($decision === 'link' || $request->type !== 'addition' || $request->product_id !== null) {
+                    if (isset($data['name_en'])) {
+                        throw ValidationException::withMessages(['name_en' => 'Only a new product can receive an English name during review.']);
+                    }
+                    if (isset($data['max_quantity_per_order'])) {
+                        throw ValidationException::withMessages(['max_quantity_per_order' => 'Only a new product can receive an order limit during review.']);
+                    }
                 }
 
                 if ($decision === 'link') {
@@ -491,6 +495,7 @@ class ProductRequestService
                         : null;
                     $product = $this->createProduct([
                         ...$proposal,
+                        'name_en' => $data['name_en'] ?? null,
                         'max_quantity_per_order' => $data['max_quantity_per_order'] ?? null,
                     ], $reviewer, $pendingInitialGalleryRequestId);
                 } elseif ($decision === 'edit') {
@@ -813,7 +818,6 @@ class ProductRequestService
         $product = Product::query()->create([
             'category_id' => $this->categoryIdValue($proposal['category_id'] ?? null),
             'name' => (string) $proposal['name'],
-            // Only the admin's direct addition proposes one (ADR 0038).
             'name_en' => $proposal['name_en'] ?? null,
             'max_quantity_per_order' => $proposal['max_quantity_per_order'] ?? null,
             'details' => $proposal['details'] ?? null,

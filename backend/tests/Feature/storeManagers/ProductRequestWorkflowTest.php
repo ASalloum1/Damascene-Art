@@ -360,6 +360,11 @@ class ProductRequestWorkflowTest extends TestCase
         $this->postJson('/api/online-manager/product-requests/'.$request['id'].'/review', [
             'decision' => 'link',
             'linked_product_id' => $product->id,
+            'name_en' => 'Unrelated rename',
+        ])->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        $this->postJson('/api/online-manager/product-requests/'.$request['id'].'/review', [
+            'decision' => 'link',
+            'linked_product_id' => $product->id,
             'max_quantity_per_order' => 1,
         ])->assertUnprocessable()->assertJsonValidationErrors('max_quantity_per_order');
 
@@ -457,6 +462,77 @@ class ProductRequestWorkflowTest extends TestCase
             ->assertJsonPath('data.products.0.qr_code', $product->qr_code);
     }
 
+    public function test_online_direct_add_accepts_a_staff_english_name_only_for_new_products(): void
+    {
+        Storage::fake('public');
+        $this->signInPortal($this->createOnlineManager());
+        $url = '/api/online-manager/product-requests/direct-add';
+        $add = fn ($name) => $this->post($url, [
+            'name' => 'صينية نحاس محفورة',
+            'name_en' => $name,
+            'details' => 'Copper',
+            'price' => 80,
+            'quantity' => 3,
+            'images' => [UploadedFile::fake()->createWithContent('tray.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json']);
+
+        $add('صينية')->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        $id = $add('Engraved Copper Tray')->assertCreated()->json('data.request.resolved_product.id');
+        $this->postJson($url, ['product_id' => $id, 'quantity' => 1, 'name_en' => 'Other Tray'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        $this->getJson('/api/online-manager/products')->assertOk()
+            ->assertJsonPath('data.products.0.name_en', 'Engraved Copper Tray')
+            ->assertJsonPath('data.products.0.english_name', 'Engraved Copper Tray');
+    }
+
+    public function test_online_card_edit_validates_preserves_and_clears_the_english_name(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($store, 'صينية نحاس');
+        $this->signInPortal($this->createOnlineManager());
+        $url = '/api/online-manager/products/'.$product->id;
+        $this->putJson($url, ['name_en' => str_repeat('a', 71)])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        $this->putJson($url, ['name_en' => 'Copper Tray'])->assertOk()
+            ->assertJsonPath('data.product.name_en', 'Copper Tray');
+        $this->putJson($url, ['price' => 90])->assertOk()
+            ->assertJsonPath('data.product.name_en', 'Copper Tray');
+        $this->putJson($url, ['name_en' => ''])->assertOk()->assertJsonPath('data.product.name_en', null);
+        $this->getJson('/api/online-manager/products')->assertOk()->assertJsonPath('data.products.0.name_en', null);
+    }
+
+    public static function englishNameReviews(): array
+    {
+        return [['admin', 'approve'], ['admin', 'edit'], ['online-manager', 'approve'], ['online-manager', 'edit']];
+    }
+
+    #[DataProvider('englishNameReviews')]
+    public function test_only_the_reviewer_can_set_an_english_name_for_a_new_card(string $role, string $decision): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $id = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'فانوس نحاس',
+            'name_en' => 'Branch override',
+            'details' => 'Brass',
+            'price' => 80,
+            'quantity' => 2,
+            'images' => [UploadedFile::fake()->createWithContent('lamp.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonMissingPath('data.request.proposal.name_en')->json('data.request.id');
+
+        $this->signInPortal($role === 'admin' ? $this->createAdmin() : $this->createOnlineManager());
+        $review = "/api/$role/product-requests/$id/review";
+        $this->postJson($review, ['decision' => $decision, 'name_en' => 'فانوس'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        $this->postJson($review, ['decision' => $decision, 'name_en' => 'Brass Lantern'])->assertOk();
+        $this->getJson("/api/$role/products")->assertOk()
+            ->assertJsonPath('data.products.0.name_en', 'Brass Lantern');
+    }
+
     public static function additionReviews(): array
     {
         return [
@@ -512,6 +588,7 @@ class ProductRequestWorkflowTest extends TestCase
         $request = $this->post('/api/store-manager/product-requests', [
             'type' => 'addition',
             'name' => 'Unlabelled brass lamp',
+            'name_en' => 'Branch override',
             'details' => 'Hand-cut Damascus pattern',
             'price' => 200,
             'quantity' => 2,
@@ -528,6 +605,7 @@ class ProductRequestWorkflowTest extends TestCase
         ])->assertOk()->assertJsonPath('data.request.status', 'approved');
 
         $product = Product::query()->firstOrFail();
+        $this->assertNull($product->name_en);
         $this->assertFalse((bool) $product->qr_enabled);
         $this->assertNull($product->qr_code);
         $this->assertSame(2, (int) StoreStockBalance::query()
@@ -572,6 +650,10 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertSame(120.0, (float) $product->fresh()->new_price);
 
         $this->signInPortal($admin);
+        $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
+            'decision' => 'approve',
+            'name_en' => 'Unrelated rename',
+        ])->assertUnprocessable()->assertJsonValidationErrors('name_en');
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
             'decision' => 'approve',
             'max_quantity_per_order' => 1,
@@ -748,6 +830,7 @@ class ProductRequestWorkflowTest extends TestCase
         $this->signInPortal($admin);
         $this->postJson('/api/admin/product-requests/'.$request['id'].'/review', [
             'decision' => 'reject',
+            'name_en' => 'تجاهل',
             'max_quantity_per_order' => -1,
             'rejection_reason' => 'The material and supplier are not verified.',
         ])

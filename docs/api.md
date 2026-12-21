@@ -3257,7 +3257,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `name`, `details`, `price` | required without `product_id` |
 | `category_id` | optional catalog-wide category of a new card, chosen from the staff category list; an inactive category is accepted. Empty or missing leaves the card «غير مصنف». Unknown ids return `422`. Cannot be combined with `product_id` |
 | `max_quantity_per_order` | Optional on a new card for either role, from 1 through the global limit. Empty uses the global limit. Cannot be combined with `product_id`. |
-| `name_en` | Admin only: optional English name of a new card, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
+| `name_en` | Optional English name of a new card for either role, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
 | `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
@@ -3270,6 +3270,8 @@ A new card needs `images[]`. With `scene_draft_id` the direct addition is the sc
 #### Online order limit in product reviews
 
 `POST /admin/product-requests/{productRequest}/review` and `POST /online-manager/product-requests/{productRequest}/review` accept optional `max_quantity_per_order` when `approve` or `edit` creates a new product. An integer from 1 through the [global limit](../backend/config/cart.php) sets the product limit. Omission, `null` or a blank value saves `null` and uses the global limit. Out-of-range values return `422` with `errors.max_quantity_per_order` and `global_order_limit`. Linking or reviewing an existing product rejects a nonempty limit with `422`. Branch submissions and rejections ignore the field.
+
+The same review routes accept `name_en` only when approval creates a new card. Linking and existing-card reviews reject a nonempty `name_en` with `422`. Branch proposals and rejections ignore it. Both approvers use the same [English name rules](../decisions/0038-product-names-in-the-interface-language.md) as direct add and edit. Invalid names return `422` with `errors.name_en`.
 
 #### Proposed galleries in product requests
 
@@ -4132,7 +4134,7 @@ The online manager can configure physical branches and warehouse as sales source
 
 `PUT /online-manager/products/{product}/online-visibility` with `{ "visible": false }` hides a product from the online store only (#86 «إخفاء/إظهار المنتج»): it leaves the customer catalog, its online availability reads 0 and checkout refuses it, while branches keep selling it in person. `online_visible` in the product response reports the setting. Only the Online Manager can change it.
 
-`PUT /online-manager/products/{product}` edits a catalog card directly (#59). Optional fields include `name`, `details`, `price`, `max_quantity_per_order` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included. A `null` category leaves the card «غير مصنف» and omitting it keeps the current category. Stock and status are unchanged. Each row of `GET /online-manager/products` returns `category` (the category's name), `category_id` and the nullable `max_quantity_per_order`.
+`PUT /online-manager/products/{product}` edits a catalog card directly (#59). Optional fields include `name`, `name_en`, `details`, `price`, `max_quantity_per_order` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included. A `null` category leaves the card «غير مصنف» and omitting it keeps the current category. Stock and status are unchanged. An omitted `name_en` keeps the manual name, while a blank or null value clears it and allows queued translation. Each row of `GET /online-manager/products` returns `name_en` (manual), `english_name` (display), `category` (the category's name), `category_id` and the nullable `max_quantity_per_order`.
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 
