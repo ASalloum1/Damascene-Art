@@ -473,9 +473,22 @@ class BackofficeService
             ->all();
     }
 
-    public static function orderLimitRules(): array
+    public static function orderLimitRules(?int $productId = null): array
     {
-        return ['nullable', 'numeric', 'integer', 'min:1', 'max:'.config('cart.max_quantity_per_order')];
+        $limit = config('cart.max_quantity_per_order');
+
+        return ['bail', 'nullable', 'numeric', 'integer', 'min:1', static function ($attribute, $value, $fail) use ($productId, $limit) {
+            if ($value <= $limit) {
+                return;
+            }
+
+            // Both editors resubmit the saved override, even after the global limit falls.
+            if ($productId && Product::whereKey($productId)->where($attribute, $value)->exists()) {
+                return;
+            }
+
+            $fail("Enter a whole number from 1 through $limit.");
+        }];
     }
 
     /**

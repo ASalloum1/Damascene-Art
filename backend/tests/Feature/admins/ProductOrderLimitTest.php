@@ -54,6 +54,11 @@ class ProductOrderLimitTest extends TestCase
         $this->assertSame(4, $read()[$key]);
         $this->postJson($add, $location + ['product_id' => $id, 'quantity' => 1, $key => 2])
             ->assertUnprocessable()->assertJsonValidationErrors($key);
+        config(['cart.max_quantity_per_order' => 2]);
+        $this->putJson("$catalog/$id", ['price' => 11, $key => '4'])->assertOk()
+            ->assertJsonPath("data.product.$key", 4);
+        $this->putJson("$catalog/$id", [$key => 3])->assertUnprocessable()
+            ->assertJsonValidationErrors($key)->assertJsonPath('global_order_limit', 2);
         foreach ([0, 5, 1.5, 'abc', true] as $invalid) {
             $this->putJson("$catalog/$id", [$key => $invalid])->assertUnprocessable()->assertJsonValidationErrors($key);
         }
