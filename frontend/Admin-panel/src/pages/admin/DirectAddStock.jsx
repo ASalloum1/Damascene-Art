@@ -5,7 +5,7 @@ import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js
 import '../../../../shared/approvedRestockTheme.css';
 import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
 import DraftMarketingScene from '../../../../shared/DraftMarketingScene.jsx';
-import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission } from '../../../../shared/productGallery.mjs';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, requiredPhotoMessage } from '../../../../shared/productGallery.mjs';
 import { directAddResultToast } from '../../../../shared/sceneSource.mjs';
 import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
 import { describeApiError, directAddProductRequest, fetchAdminCategories, fetchProductRequestLocations } from '../../api/adminApi.js';
@@ -75,7 +75,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     event.preventDefault();
     const gallery = product ? null : draftGallerySubmission(images);
     if (gallery && gallery.files.length === 0) {
-      setActionError(english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.');
+      setActionError(requiredPhotoMessage(english));
       return { photos: true };
     }
     setErrors({});

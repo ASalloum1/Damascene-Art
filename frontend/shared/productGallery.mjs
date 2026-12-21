@@ -7,6 +7,10 @@
 // (spec #131 ordering decision). Images marked `removed` are proposal-only: they never
 // count toward the limit and never become primary.
 
+export function requiredPhotoMessage(english) {
+  return english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.';
+}
+
 export const MAX_GALLERY_IMAGES = 5;
 export const MAX_GALLERY_IMAGE_BYTES = 5 * 1024 * 1024;
 export const GALLERY_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
