@@ -10,7 +10,11 @@ final class Expenses
     public function entries(DailyLogScope $scope): array
     {
         $rows = [];
-        foreach ($scope->atStore(StoreExpense::query(), 'paid_at')->with('recordedBy')->get() as $expense) {
+        // Corrections update the original expense in place. Its paid_at and recorder stay unchanged.
+        $expenses = $scope->atStore(StoreExpense::query(), 'paid_at')
+            ->with('recordedBy:id,first_name,last_name')
+            ->get(['id', 'store_id', 'paid_at', 'recorded_by_user_id', 'description', 'category', 'amount']);
+        foreach ($expenses as $expense) {
             $rows[] = [
                 'id' => 'expense:'.$expense->id, 'type' => 'expense', 'store_id' => $expense->store_id,
                 'occurred_at' => $expense->paid_at->toIso8601String(),
