@@ -36,6 +36,9 @@ test('a wholesale form link returns to the product step after sign-in and explai
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
   await expect(main.getByText('Wholesale requests are for businesses and organisations only, excluding individuals.')).toBeVisible();
+  await expect(main.getByRole('heading', 'Product 1', { exact: true })).toBeVisible();
+  await expect(main.getByRole('button', 'Add another product')).toBeVisible();
+  await expect(main.getByLabel('Note on this product')).toBeVisible();
 });
 
 test('a signed-in customer sends a wholesale request for two products with the organization, delivery and a photo at the size limit', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -53,7 +56,8 @@ test('a signed-in customer sends a wholesale request for two products with the o
   await expect(requestLine(main, 1).getByLabel('الكمية')).toHaveValue('2');
   await setQuantity(main, 1, '40');
   await noteLine(main, 1, 'للممرات والردهة');
-  await main.getByRole('button', 'أضف سطراً').tap();
+  await main.getByRole('button', 'أضف منتجاً آخر').tap();
+  await expect(main.getByRole('button', 'إزالة المنتج 2')).toBeVisible();
   await pickProduct(screen, main, 2, 'Copper Tray');
   await setQuantity(main, 2, '25');
   await expect(main.getByText('مجموع الكميات: 65')).toBeVisible();
