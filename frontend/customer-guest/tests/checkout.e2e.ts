@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { DatabaseSync } from 'node:sqlite';
+import { openCartDatabase } from './support/cart-database.ts';
 import { addProductToCart, customerRequest, emptyCart } from './support/customer-api.ts';
 import { credentials, expect } from 'e2e';
 import { priceChangeTest } from './support/price-change-fixture.ts';
@@ -202,7 +202,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await header.getByRole('radio', 'English').tap();
   await expect(conflict).toContainText('Return to cart and choose a quantity');
   await expect(conflict).toContainText('The requested quantity is unavailable.');
-  await expect.soft(conflict.getByRole('link', 'Contact us')).toHaveAttribute('href', '/contact', { timeout: 1000 });
+  await expect.soft(conflict.getByRole('link', 'contact us')).toHaveAttribute('href', '/contact', { timeout: 1000 });
   expect.soft(await conflict.textContent()).not.toMatch(digits);
   await header.getByRole('radio', 'العربية').tap();
   await browser.keyboard.press('Escape');
@@ -241,6 +241,39 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByText(`$${amount}`, { exact: true })).toHaveCount(2);
 });
 
+test('checkout reports every product over its limit and offers help once per product', { session: 'customer' }, async ({ app, screen, browser }) => {
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await emptyCart(browser);
+  const db = openCartDatabase();
+  try {
+    for (const name of ['Wall Hanging', 'Copper Tray', 'Wall Hanging']) await addProductToCart(browser, name);
+    const lines = (await customerRequest(browser, '/api/customers/cart-summary')).body.data.product_carts;
+    const products = new Map<string, typeof lines[number]>();
+    for (const line of lines) products.set(line.product.name, line);
+    expect(products.size).toBe(2);
+    for (const [name, line] of products) {
+      const count = line.max_quantity + (name === 'Wall Hanging' ? 0 : 1);
+      db.prepare('UPDATE product_carts SET count = ?, sum_price = ? * sum_price WHERE id = ?').run(count, count, line.id);
+    }
+    await app.open('/checkout');
+    const [response] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
+    expect(response.status).toBe(422);
+    const alert = main.getByRole('alert');
+    for (const [name, line] of products) {
+      const warning = `الحد الأقصى لهذا المنتج في الطلب الواحد هو ${line.max_quantity} قطع.`;
+      await expect(alert.getByRole('listitem').filter({ hasText: name })).toContainText(warning);
+      const affected = main.getByRole('listitem').filter({ hasText: name }).filter({ hasText: warning });
+      // One entry in the refusal, plus each separate cart line in the receipt.
+      await expect(affected).toHaveCount(name === 'Wall Hanging' ? 3 : 2);
+    }
+    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(2);
+  } finally {
+    db.close();
+    await emptyCart(browser);
+  }
+});
+
 test('a saved cart above the new order limit survives checkout refusal and can be lowered', { session: 'customer' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
   const header = screen.getByRole('banner');
@@ -250,36 +283,37 @@ test('a saved cart above the new order limit survives checkout refusal and can b
   const summary = async () => (await customerRequest(browser, '/api/customers/cart-summary')).body.data;
   const line = (await summary()).product_carts[0];
   // Simulate a line saved before the global limit was lowered.
-  const db = new DatabaseSync(process.env.E2E_DATABASE_PATH || '../../backend/database/e2e.sqlite');
+  const limit = line.max_quantity;
+  const excess = limit + 1;
+  const db = openCartDatabase();
   try {
-    db.exec('PRAGMA busy_timeout = 5000');
-    db.prepare('UPDATE product_carts SET count = 6, sum_price = 6 * sum_price WHERE id = ?').run(line.id);
+    db.prepare('UPDATE product_carts SET count = ?, sum_price = ? * sum_price WHERE id = ?').run(excess, excess, line.id);
     await app.open('/cart');
     const count = browser.locator('main button[aria-label="تقليل الكمية"] + bdi');
-    await expect(count).toHaveText('6');
-    const warning = main.getByText('الحد الأقصى لهذا المنتج في الطلب الواحد هو 5 قطع.');
+    await expect(count).toHaveText(String(excess));
+    const warning = main.getByText(`الحد الأقصى لهذا المنتج في الطلب الواحد هو ${limit} قطع.`);
     await expect.soft(warning).toBeVisible({ timeout: 1000 });
     await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1000 });
-    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(0);
+    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(1);
     await main.getByRole('button', 'متابعة الشراء').tap();
     const [response] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
     expect(response.status).toBe(422);
-    expect(await response.json()).toMatchObject({ code: 'cart_quantity_limit', max_quantity: 5 });
-    expect((await summary()).count).toBe(6);
+    expect(await response.json()).toMatchObject({ code: 'cart_quantity_limit', max_quantity: limit });
+    expect((await summary()).count).toBe(excess);
     const alert = main.getByRole('alert');
-    await expect(alert).toContainText('الحد الأقصى لهذا المنتج في الطلب الواحد هو 5 قطع.');
-    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(0);
+    await expect(alert).toContainText(`الحد الأقصى لهذا المنتج في الطلب الواحد هو ${limit} قطع.`);
+    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(1);
     await header.getByRole('button', / قائمة الحساب$/).tap();
     await header.getByRole('radio', 'English').tap();
-    await expect(alert).toContainText('The per-order limit for this product is 5 pieces.');
+    await expect(alert).toContainText(`The per-order limit for this product is ${limit} pieces.`);
     await header.getByRole('radio', 'العربية').tap();
     await browser.keyboard.press('Escape');
     await main.getByRole('button', 'العودة للسلة واختيار الكمية').tap();
     await main.getByRole('button', 'تقليل الكمية').tap();
-    await expect(count).toHaveText('5');
+    await expect(count).toHaveText(String(limit));
     await expect(warning).toHaveCount(0);
     await expect(main.getByRole('button', 'زيادة الكمية')).toBeDisabled();
-    await expect(main).toContainText('تحتاج أكثر من 5 قطع؟');
+    await expect(main).toContainText(`تحتاج أكثر من ${limit} قطع؟`);
     await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveAttribute('href', '/custom-order?type=wholesale');
   } finally {
     db.close();

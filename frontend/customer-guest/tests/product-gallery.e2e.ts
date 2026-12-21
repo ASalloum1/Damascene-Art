@@ -73,7 +73,7 @@ test('one online unit has no stepper and adds exactly one, while a product limit
     const plus = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
     await expect(plus).toHaveCount(0);
     await expect(main.getByRole('button', english ? 'Decrease quantity' : 'تقليل الكمية')).toHaveCount(0);
-    await expect(main).toContainText(english ? 'Need more than 1 piece?' : 'تحتاج أكثر من قطعة؟');
+    await expect(main).toContainText(english ? 'Need more than one piece?' : 'تحتاج أكثر من قطعة؟');
     await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
     try {
       const [added] = await Promise.all([browser.waitForResponse('**/api/customers/product-carts'), add.tap()]);

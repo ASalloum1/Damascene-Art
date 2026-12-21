@@ -1,3 +1,4 @@
+import { cartQuantities } from '../utils/cartQuantities.js';
 import { formatPrice } from '../utils/currency.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { SHIPPING_COPY } from '../utils/shippingCopy.js';
@@ -71,14 +72,18 @@ function CheckoutLayout({ children }) {
   );
 }
 
-function CheckoutProducts({ items, lang, showLimitHints }) {
+function CheckoutProducts({ items, lang, refusal, onNavigate }) {
   const copy = ORDERS_COPY[lang];
-  const counts = new Map();
-  for (const item of items) counts.set(item.product_id, (counts.get(item.product_id) ?? 0) + item.count);
+  const counts = cartQuantities(items);
+  const limits = new Map(refusal?.limits?.map((item) => [item.product_id, item.max_quantity]));
   return (
     <ul className={`${receipt.lines} ${styles.products}`}>
       {items.map((item) => {
         const image = resolveImageUrl(item.product?.image);
+        const { count, firstId } = counts.get(item.product_id);
+        const limit = limits.get(item.product_id) ?? item.max_quantity;
+        const showHint = item.id === firstId && !refusal?.items && item.in_stock && count >= limit
+          && (item.quantity_available || limits.has(item.product_id));
         const unit = item.current_unit_price ?? item.product?.price ?? item.sum_price / (item.count || 1);
         return (
           <li key={item.id} className={receipt.line}>
@@ -89,9 +94,8 @@ function CheckoutProducts({ items, lang, showLimitHints }) {
                 {copy.quantity('')}<bdi dir="ltr">{formatNumber(item.count, lang)}</bdi>
                 {' · '}<span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>
               </p>
-              {showLimitHints && item.in_stock && item.quantity_available && counts.get(item.product_id) === item.max_quantity && (
-                  <OrderLimitHint limit={item.max_quantity} english={lang === 'en'} />
-              )}
+              {count > limit && <p className={styles.errorMsg}><OrderLimitExceeded limit={limit} english={lang === 'en'} /></p>}
+              {showHint && <OrderLimitHint limit={limit} english={lang === 'en'} onNavigate={onNavigate} />}
             </div>
             <span className={receipt.amount}><bdi dir="ltr" className="tabular">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi></span>
           </li>
@@ -346,7 +350,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       );
       const data = await res.json().catch(() => ({}));
       if (res.status === 422 && data?.code === 'cart_quantity_limit') {
-        setQuantityRefusal({ limit: data.max_quantity });
+        setQuantityRefusal({ limits: data.data.over_limit_items });
         return;
       }
       if (res.status === 422 && data?.errors) {
@@ -451,7 +455,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       <p className={styles.productCount}>
         {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{formatNumber(cartSummary.items_count, lang)}</bdi></strong>
       </p>
-      <CheckoutProducts items={productCarts} lang={lang} showLimitHints={!quantityRefusal} />
+      <CheckoutProducts items={productCarts} lang={lang} refusal={quantityRefusal} onNavigate={onNavigate} />
     </OrderSummary>
   );
 
@@ -637,18 +641,18 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 {quantityRefusal && (
                   <div className={styles.stockConflict} role="alert">
                     <h4>{english ? 'Review quantities' : 'راجع الكميات'}</h4>
-                    {quantityRefusal.items ? (
-                      <>
-                        <ul>
-                          {quantityRefusal.items.map((item) => (
-                            <li key={item.product_id ?? item.name}><bdi>{item.name}</bdi></li>
-                          ))}
-                        </ul>
-                        <StockRefusal english={english} />
-                      </>
-                    ) : (
-                      <OrderLimitExceeded limit={quantityRefusal.limit} english={english} />
-                    )}
+                    <ul>
+                      {(quantityRefusal.items ?? quantityRefusal.limits).map((item) => {
+                        const line = productCarts.find((row) => row.product_id === item.product_id);
+                        return (
+                          <li key={item.product_id ?? item.name}>
+                            <bdi>{(line && productName(line, lang)) || item.name}</bdi>
+                            {item.max_quantity && <> <OrderLimitExceeded limit={item.max_quantity} english={english} /></>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {quantityRefusal.items && <StockRefusal english={english} onNavigate={onNavigate} />}
                     <div className={styles.stockActions}>
                       <Button variant="outline" onClick={() => onNavigate?.('cart')}>
                         {english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية'}
