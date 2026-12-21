@@ -112,6 +112,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await edit.getByRole('tab', 'المعلومات').tap();
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue('Wood Framed Mosaic Mirror');
   await edit.getByRole('button', 'إغلاق', { exact: true }).tap();
+  await expect(productRow.getByRole('button', 'خيارات')).toBeFocused();
   await openDetails();
   await expect(screen.getByRole('dialog', 'Mosaic Mirror')).toContainText('مرآة فسيفساء بإطار خشبي');
   await closeDetails();
