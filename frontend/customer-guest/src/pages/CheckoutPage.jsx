@@ -204,7 +204,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
+        throw new Error(data.message || `${english ? 'Error' : 'خطأ'}: ${response.status}`);
       }
       const list = data?.data?.addresses ?? [];
       setAddresses(list);
@@ -613,7 +613,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             </h3>
 
             {PAYMENTS_ENABLED && clientSecret ? (
-              <Suspense fallback={<p role="status">جارٍ إعداد الدفع…</p>}>
+              <Suspense fallback={<p role="status">{english ? 'Preparing payment…' : 'جارٍ إعداد الدفع…'}</p>}>
                 <StripeCheckout clientSecret={clientSecret} totalLabel={formatPrice(total)} />
               </Suspense>
             ) : (

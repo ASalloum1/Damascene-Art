@@ -15,6 +15,44 @@
   margin-top: 0;
 }
 
+.productCount {
+  padding-block: var(--space-2);
+  margin-block-end: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-stone);
+  border-block-end: 1px solid var(--summary-divider, var(--color-cream-dark));
+}
+
+.itemDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.calculation {
+  font-size: var(--font-size-xs);
+  color: var(--color-stone);
+}
+
+.itemsTotal {
+  padding-block: var(--space-3);
+  margin-block-end: var(--space-3);
+  border-block: 1px solid var(--summary-divider, var(--color-cream-dark));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-navy);
+}
+
+.itemsTotal > :last-child {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
 .itemsList {
   list-style: none;
   padding: 0;
@@ -27,7 +65,7 @@
   font-size: var(--font-size-sm);
   padding-bottom: var(--space-3);
   margin-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-cream-mid);
+  border-bottom: 1px solid var(--summary-divider, var(--color-cream-mid));
 }
 
 .itemRow:last-child {
@@ -58,6 +96,12 @@
 
 .couponRow > :first-child {
   flex: 1;
+  min-width: 0;
+}
+
+.couponRow button {
+  /* Keep the width of the Arabic action when English is shorter. */
+  min-inline-size: 68.6px;
 }
 
 .appliedCoupon {
@@ -67,7 +111,8 @@
   gap: var(--space-2);
   margin-bottom: var(--space-4);
   padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--color-cream-dark);
+  border: 1px dashed var(--summary-divider, var(--color-cream-dark));
+  overflow-wrap: anywhere;
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   color: var(--color-navy);
@@ -75,6 +120,10 @@
 
 .appliedCoupon bdi {
   font-weight: 600;
+}
+
+.appliedCoupon button {
+  color: var(--color-navy-light);
 }
 
 .lineItems {
@@ -100,7 +149,7 @@
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-black);
   color: var(--color-navy);
-  border-top: 2px solid var(--color-cream-mid);
+  border-top: 2px solid var(--summary-divider, var(--color-cream-mid));
   padding-top: var(--space-4);
   margin-top: var(--space-3);
 }

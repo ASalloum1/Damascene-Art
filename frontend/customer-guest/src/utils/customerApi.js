@@ -55,7 +55,7 @@ export function pageLanguage() {
   return typeof lang === 'string' && lang.toLowerCase().startsWith('en') ? 'en' : 'ar';
 }
 
-function localizeCopy(copy = {}) {
+export function localizeCopy(copy = {}) {
   const lang = copy.lang ?? pageLanguage();
   const pick = (text) => (text && typeof text === 'object' ? text[lang] ?? text.ar : text);
   const pickAll = (texts) => (texts
