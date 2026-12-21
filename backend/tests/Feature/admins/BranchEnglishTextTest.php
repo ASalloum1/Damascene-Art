@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\admins;
 
+use App\Console\Commands\TranslateBranchTexts;
 use App\Jobs\TranslateBranchText;
 use App\Models\Store;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -235,19 +237,75 @@ class BranchEnglishTextTest extends TestCase
         $this->assertSame(1, Queue::connection('database')->size());
     }
 
-    public function test_a_later_save_retries_a_missing_translation_without_repeating_a_successful_one(): void
+    public function test_an_unrelated_save_queues_nothing_and_the_hourly_command_retries_a_failed_service(): void
     {
         Http::fake([self::ROUTE => fn (Request $request) => $request['field'] === 'name'
             ? Http::response(['text' => 'Souq'])
             : Http::response([], 503)]);
-        $branch = Store::create(['name' => 'السوق', 'address' => 'دمشق']);
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $branch->update(['name' => 'السوق', 'address' => 'دمشق']);
         $this->runTranslations();
+        Http::assertSentCount(2);
 
+        // ADR 0038: only a new branch or a changed text, Arabic or English, queues from a save.
         $branch->refresh()->update(['lat' => 33.5, 'lng' => 36.3]);
+        $this->signInPortal($this->createAdmin());
+        $this->postJson('/api/admin/stores/'.$branch->id.'/status', ['status' => 'disabled'])->assertOk();
+        $this->assertSame(0, Queue::size());
+
+        $this->artisan(TranslateBranchTexts::class)->assertSuccessful();
         $this->assertSame(1, Queue::size());
         $this->runTranslations();
         Http::assertSentCount(3);
         $this->assertSame('address', Http::recorded()->last()[0]['field']);
+    }
+
+    public function test_clearing_the_written_english_queues_a_translation_of_the_arabic(): void
+    {
+        $branch = Store::create(['name' => 'السوق', 'name_en' => 'The Souq']);
+        $this->assertSame(0, Queue::size());
+
+        $branch->update(['name_en' => null]);
+
+        $this->assertSame(1, Queue::size());
+    }
+
+    public function test_the_command_queues_every_existing_branch_text_still_without_english(): void
+    {
+        Http::fake([self::ROUTE => Http::response(['text' => 'Souq'])]);
+        $branch = Store::withoutEvents(fn () => Store::create([
+            'name' => 'السوق', 'address' => 'دمشق', 'description' => 'حرف', 'address_en' => 'Damascus',
+        ]));
+        DB::table('stores')->where('id', $branch->id)->update(['description_en_auto_failed_source' => 'حرف']);
+        Store::withoutEvents(fn () => Store::create(['name' => 'Coast Branch', 'address' => 'Latakia']));
+        Store::query()->whereNotNull('system_key')->update(['description' => 'حرف']);
+        $this->assertSame(0, Queue::size());
+
+        $this->artisan(TranslateBranchTexts::class)->expectsOutput('Queued 1 branch text translations.')->assertSuccessful();
+        $this->artisan(TranslateBranchTexts::class)->assertSuccessful();
+
+        // A job already waiting for the same text is not queued twice.
+        $this->assertSame(1, Queue::size());
+        $this->runTranslations();
+        Http::assertSent(fn (Request $request) => $request->data() === ['field' => 'name', 'text' => 'السوق']);
+        Http::assertSentCount(1);
+        $this->assertSame($branch->id, Store::where('name', 'السوق')->value('id'));
+    }
+
+    public function test_the_command_refuses_to_run_without_the_chatbot_service(): void
+    {
+        config(['services.chatbot.api_key' => '']);
+
+        $this->artisan(TranslateBranchTexts::class)->assertFailed();
+    }
+
+    public function test_the_hourly_run_is_scheduled(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event): bool => str_contains((string) $event->command, 'branches:translate-texts'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->expression);
     }
 
     private function runTranslations(): void

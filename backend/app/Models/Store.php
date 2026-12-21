@@ -17,7 +17,7 @@ class Store extends Model
 
     public const VISIT_FIELDS = ['lat', 'lng', 'opens', 'closes', 'off', 'name_en', 'address_en', 'description_en'];
 
-    private const BRANCH_TEXTS = ['name', 'address', 'description'];
+    public const BRANCH_TEXTS = ['name', 'address', 'description'];
 
     /** The longest text the chatbot service translates; longer text stays Arabic. */
     public const TRANSLATABLE_LENGTH = 2000;
@@ -54,13 +54,22 @@ class Store extends Model
             }
         });
 
-        static::saved(function (Store $store): void {
-            foreach (self::BRANCH_TEXTS as $field) {
-                if ($store->needsTranslation($field)) {
-                    TranslateBranchText::dispatch($store->id, $field)->afterCommit();
-                }
+        // ADR 0038: a save queues only new or changed text; `branches:translate-texts` retries the rest hourly.
+        static::created(fn (Store $store) => $store->queueTranslations(self::BRANCH_TEXTS));
+        static::updated(fn (Store $store) => $store->queueTranslations(array_filter(
+            self::BRANCH_TEXTS,
+            fn (string $field): bool => $store->wasChanged([$field, $field.'_en']),
+        )));
+    }
+
+    /** @param  list<string>  $fields */
+    private function queueTranslations(array $fields): void
+    {
+        foreach ($fields as $field) {
+            if ($this->needsTranslation($field)) {
+                TranslateBranchText::dispatch($this->id, $field)->afterCommit();
             }
-        });
+        }
     }
 
     protected function casts(): array
