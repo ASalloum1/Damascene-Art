@@ -1,4 +1,5 @@
 import { test } from '@e2e-dev/web';
+import { expectLimitHint, expectNoLimitHint } from './support/order-limit-hint.ts';
 import { openCartDatabase } from './support/cart-database.ts';
 import { addProductToCart, customerRequest, emptyCart } from './support/customer-api.ts';
 import { credentials, expect } from 'e2e';
@@ -181,7 +182,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(cartShortage).toContainText('الكمية المطلوبة غير متوفرة حالياً');
   expect.soft(await cartShortage.textContent()).not.toMatch(digits);
   await expect.soft(cartShortage.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact', { timeout: 1000 });
-  await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(0);
+  await expectNoLimitHint(main);
 
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
@@ -197,7 +198,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   const shortage = toast(screen, 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة.');
   await expect.soft(shortage).toHaveCount(0, { timeout: 500 });
   await expect.soft(conflict.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', '/contact', { timeout: 1000 });
-  await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(0);
+  await expectNoLimitHint(main);
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
   await expect(conflict).toContainText('Return to cart and choose a quantity');
@@ -266,8 +267,9 @@ test('checkout reports every product over its limit and offers help once per pro
       const affected = main.getByRole('listitem').filter({ hasText: name }).filter({ hasText: warning });
       // One entry in the refusal, plus each separate cart line in the receipt.
       await expect(affected).toHaveCount(name === 'Wall Hanging' ? 3 : 2);
+      await expectLimitHint(affected, `تحتاج أكثر من ${line.max_quantity} قطع؟ تواصل معنا`);
     }
-    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(2);
+    await expect(main.getByRole('link', 'تواصل معنا')).toHaveCount(2);
   } finally {
     db.close();
     await emptyCart(browser);
@@ -294,7 +296,7 @@ test('a saved cart above the new order limit survives checkout refusal and can b
     const warning = main.getByText(`الحد الأقصى لهذا المنتج في الطلب الواحد هو ${limit} قطع.`);
     await expect.soft(warning).toBeVisible({ timeout: 1000 });
     await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1000 });
-    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(1);
+    await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
     await main.getByRole('button', 'متابعة الشراء').tap();
     const [response] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
     expect(response.status).toBe(422);
@@ -302,10 +304,11 @@ test('a saved cart above the new order limit survives checkout refusal and can b
     expect((await summary()).count).toBe(excess);
     const alert = main.getByRole('alert');
     await expect(alert).toContainText(`الحد الأقصى لهذا المنتج في الطلب الواحد هو ${limit} قطع.`);
-    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveCount(1);
+    await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
     await header.getByRole('button', / قائمة الحساب$/).tap();
     await header.getByRole('radio', 'English').tap();
     await expect(alert).toContainText(`The per-order limit for this product is ${limit} pieces.`);
+    await expectLimitHint(main, `Need more than ${limit}? Contact us`);
     await header.getByRole('radio', 'العربية').tap();
     await browser.keyboard.press('Escape');
     await main.getByRole('button', 'العودة للسلة واختيار الكمية').tap();
@@ -313,8 +316,7 @@ test('a saved cart above the new order limit survives checkout refusal and can b
     await expect(count).toHaveText(String(limit));
     await expect(warning).toHaveCount(0);
     await expect(main.getByRole('button', 'زيادة الكمية')).toBeDisabled();
-    await expect(main).toContainText(`تحتاج أكثر من ${limit} قطع؟`);
-    await expect(main.getByRole('link', 'أرسل طلب جملة')).toHaveAttribute('href', '/custom-order?type=wholesale');
+    await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
   } finally {
     db.close();
     await emptyCart(browser);

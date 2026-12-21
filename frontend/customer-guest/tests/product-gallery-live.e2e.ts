@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { expectLimitHint } from './support/order-limit-hint.ts';
 
 test('the limit hint belongs to the quantity controls beside the gallery', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -15,10 +16,10 @@ test('the limit hint belongs to the quantity controls beside the gallery', { tag
   const increase = main.getByRole('button', 'زيادة الكمية');
   for (let count = 1; count < limit; count++) await increase.tap();
   await expect(increase).toBeDisabled();
-  await expect(main.getByRole('link', 'أرسل طلب جملة')).toBeVisible();
+  await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
   await expect(main.getByRole('button', 'أضف للسلة')).toBeEnabled();
   await agent.assert(
-    'The gallery arrows and counter frame the product image. Beside it the wholesale and contact links read as inline guidance for the quantity selector, visually separate from the paired cart and wishlist buttons. The guidance and actions are legible without overlap.',
+    'The gallery arrows and counter frame the product image. Beside it the hint with a single contact link sits directly below the quantity selector, visually separate from the paired cart and wishlist buttons. The guidance and actions are legible without overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });
