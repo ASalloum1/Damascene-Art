@@ -1,7 +1,7 @@
 // R-IMG Hub e13c4f18, edit form. Direct galleries persist independently of the card fields.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { GalleryDeleteContext } from './galleryDeleteContext.js';
+import { GalleryDeleteContext, GalleryPreviewContext } from './galleryDeleteContext.js';
 import { ArrowLeft, ArrowRight, Images, Send, Trash2 } from 'lucide-react';
 import { ProductFields, ProductSummary } from './ProductIntakeDialog.jsx';
 import styles from './ProductForm.module.css';
@@ -54,7 +54,7 @@ function TabbedEditor({ Tabs, english, onSubmit, fields, gallery }) {
 
 export default function ProductEditDialog({
   ui, english, theme, selected, imageSrc, branch = false, includesScene = false,
-  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, categories, children, editVariant, Tabs,
+  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, categories, children, editVariant, deleteMode, Tabs,
 }) {
   const { Button, Modal, ConfirmModal, QrCodePreview } = ui;
   const [deletion, setDeletion] = useState(null);
@@ -63,7 +63,11 @@ export default function ProductEditDialog({
   const back = useRef(null);
   const showFields = () => setPhotoDialog('closed');
   const managePhotos = english ? 'Manage photos & scene' : 'إدارة الصور والمشهد';
-  const gallery = <GalleryDeleteContext.Provider value={setDeletion}>{children}</GalleryDeleteContext.Provider>;
+  const gallery = (
+    <GalleryDeleteContext.Provider value={setDeletion}>
+      {editVariant ? <GalleryPreviewContext.Provider value={deleteMode}>{children}</GalleryPreviewContext.Provider> : children}
+    </GalleryDeleteContext.Provider>
+  );
   const fields = (
     <ProductFields draft={draft} change={change} errors={errors} english={english} detailsRequired={!metadata} withEnglishName={withEnglishName}
       categories={categories} theme={theme} busy={busy} withOrderLimit={!branch} editVariant={editVariant}

@@ -524,6 +524,108 @@
   cursor: not-allowed;
 }
 
+.expandedCard { container-type: inline-size; }
+.expandedCard .aThumbWrap {
+  /* The former 24px meta row and its 8px gap now belong to the photo. */
+  aspect-ratio: auto;
+  block-size: calc(100cqi + 32px);
+}
+.expandedCard .dragChip { touch-action: none; }
+.positionMenu {
+  position: absolute;
+  inset-block-start: 42px;
+  inset-inline: 8px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  background: var(--color-white);
+  color: var(--gallery-ink);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+}
+.positionMenu span { flex-basis: 100%; }
+.positionMenu button {
+  flex: 1;
+  min-inline-size: 24px;
+  min-block-size: 32px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: inherit;
+  background: var(--color-cream);
+}
+.positionMenu button:is(:hover, [aria-checked=true]) {
+  color: var(--gallery-cta-text);
+  background: var(--gallery-cta-bg);
+}
+
+/* #282: keep the action row in flow, even for wrapped labels. */
+.aCard:has(.confirmOverlay) {
+  position: relative;
+}
+
+.confirmOverlay {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--color-white);
+  color: var(--gallery-ink);
+  border: 0;
+  text-align: center;
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 3;
+  border-block-start: 1px solid var(--color-cream-deep);
+}
+
+.deleteConfirmText {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.5;
+  color: var(--gallery-danger-text);
+}
+
+.deleteConfirmActions {
+  display: flex;
+  gap: 6px;
+}
+
+.deleteConfirmBtn,
+.deleteCancelBtn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-cream);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.deleteConfirmBtn {
+  border: 1px solid var(--gallery-danger-text);
+  color: var(--gallery-danger-text);
+}
+
+.deleteCancelBtn {
+  border: 1px solid var(--color-cream-deep);
+  color: var(--gallery-ink);
+}
+
+.deleteConfirmBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* Focus rings */
 .managerRoot :focus-visible {
   outline: 2px solid var(--color-focus-ring);
