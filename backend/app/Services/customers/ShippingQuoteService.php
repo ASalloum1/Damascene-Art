@@ -14,6 +14,7 @@ class ShippingQuoteService
         $rates = (array) config('shipping.destination_rates', []);
         $names = Countries::names()[$country] ?? null;
         $keys = $names ? [$names['en'], $names['ar']] : [$country];
+        $destinationRates = [];
         foreach ([$this->normalize($city), '*'] as $place) {
             foreach ($keys as $name) {
                 $key = $this->normalize($name).'|'.$place;
