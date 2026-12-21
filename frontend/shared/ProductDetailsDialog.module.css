@@ -1,4 +1,8 @@
 /* From the approved prototype's ProductsManagementIntegrationPrototype.module.css (commit 24c50983). */
+.detail, .detailActions {
+  --font-size-xs: 12px;
+  --font-size-tiny: 12px;
+}
 .detail { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; }
 .detail p { margin-block: 12px; }
 .detail dl > div { display: flex; justify-content: space-between; padding-block: 8px; }
@@ -9,10 +13,10 @@
 .detailPhoto { --gallery-extra: calc(14px + 1.6 * var(--font-size-sm)); }
 .detailPhoto .noPhoto { height: calc(260px + var(--gallery-extra)); }
 .storeGrid { display: grid; inline-size: max-content; max-inline-size: 100%; grid-template-columns: repeat(var(--columns, 1), 1fr); gap: 8px; }
-.storeGrid button { justify-content: flex-start; text-align: start; }
-.storeGrid button svg { order: -1; }
-.detailInfo > :first-child { color: var(--color-focus-ring); }
-.detailActions > button:not(:disabled) { color: var(--color-focus-ring); border-color: currentColor; }
+.storeGrid button, .detailActions [role="switch"] { justify-content: flex-start; text-align: start; }
+.storeGrid button svg, .detailActions [role="switch"] svg { order: -1; }
+.detailInfo > :first-child { color: var(--color-pill-text); }
+.detailActions > button:not(:disabled) { color: var(--color-pill-text); border-color: currentColor; }
 .detailInfo { overflow-wrap: anywhere; min-width: 0; }
 .detailDescription { font-size: var(--font-size-md); line-height: 1.9; }
 .detailPrice { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; border-block-end: 1px solid var(--color-cream-deep); }

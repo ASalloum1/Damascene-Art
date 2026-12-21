@@ -1,5 +1,5 @@
 // R-IMG Hub (e13c4f18), shared by inventory and catalog.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Package } from 'lucide-react';
 import { productCode } from './productCode.mjs';
 import { moneyText, qtyText } from './productRequestLabels.js';
@@ -29,13 +29,6 @@ function StoreGrid({ children }) {
   return <div className={styles.storeGrid} ref={grid}>{children}</div>;
 }
 
-function Photo({ src, alt }) {
-  const [failed, setFailed] = useState(false);
-  return src && !failed
-    ? <img src={src} alt={alt} onError={() => setFailed(true)} />
-    : <span className={styles.noPhoto} role="img" aria-label={alt}><Package size={48} aria-hidden="true" /></span>;
-}
-
 /**
  * @param product `{ id, name, details, price, category }`; category is a name or `{ name }`
  * @param rows stock the signed-in role may see, `{ id, name, quantity }`; null while loading
@@ -63,7 +56,7 @@ export default function ProductDetailsDialog(props) {
             approvedScene={approvedScene}
             productName={product.name}
             english={english}
-            placeholder={<Photo src="" alt={product.name} />}
+            placeholder={<span className={styles.noPhoto} role="img" aria-label={product.name}><Package size={48} aria-hidden="true" /></span>}
           />
         </div>
         <div className={styles.detailInfo}>
