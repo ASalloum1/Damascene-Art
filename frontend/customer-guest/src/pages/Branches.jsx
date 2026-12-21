@@ -15,7 +15,7 @@ function subscribe(listener) {
 }
 
 function Details({ branch, en }) {
-  const { address, phone, description, lat, lng, opens, closes, off } = branch;
+  const { address, phone, landline, description, lat, lng, opens, closes, off } = branch;
   const days = en ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
     : ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   return <div className={s.details}>
@@ -26,6 +26,7 @@ function Details({ branch, en }) {
       <small>{off.length ? (en ? 'Closed on ' : 'العطلة الأسبوعية، ') + off.map(day => days[day]).join(en ? ', ' : '، ') : (en ? 'Every day' : 'كل يوم')}</small>
     </span></div>
     {phone && <div><Phone size={17} aria-hidden="true"/><a href={'tel:' + phone}><bdi dir="ltr">{phone}</bdi></a></div>}
+    {landline && <div><Phone size={17} aria-hidden="true"/><a href={'tel:' + landline}><bdi dir="ltr">{landline}</bdi></a></div>}
     <a className={[button.btn, button.primary, button.md].join(' ')}
       href={'https://www.google.com/maps/dir/?api=1&destination=' + lat + '%2C' + lng}
       target="_blank" rel="noreferrer">{en ? 'Get directions' : 'الاتجاهات'} <ArrowUpRight size={18} aria-hidden="true"/></a>
