@@ -13,6 +13,7 @@ use App\Services\returns\CustomerReturnRequestService;
 use App\Support\Countries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
@@ -234,7 +235,7 @@ class PortalController extends Controller
                 'first_name' => ['required', 'string', 'max:255'],
                 'last_name' => ['required', 'string', 'max:255'],
                 // A saved address supplies its own country, so the inline one is neither used nor checked.
-                'country' => ['exclude_with:address_id', ...Countries::rules()],
+                'country' => [Rule::excludeIf($request->filled('address_id')), ...Countries::rules()],
                 'street' => ['nullable', 'string', 'max:255'],
                 'city' => ['nullable', 'string', 'max:255'],
                 'zip_code' => ['nullable', 'string', 'max:255'],

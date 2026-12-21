@@ -48,6 +48,13 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
                 ->assertJsonValidationErrors(['first_name'])
                 ->assertJsonMissingValidationErrors(['country']);
         }
+
+        // Without a saved address the inline country is still required and checked.
+        foreach ([['address_id' => null], ['address_id' => ''], []] as $none) {
+            $this->postJson('/api/customers/checkout', $none)->assertUnprocessable()->assertJsonValidationErrors(['country']);
+            $this->postJson('/api/customers/checkout', $none + ['country' => 'Deutschland'])->assertJsonValidationErrors(['country']);
+            $this->postJson('/api/customers/checkout', $none + ['country' => 'DE'])->assertJsonMissingValidationErrors(['country']);
+        }
     }
 
     public function test_cart_quote_and_confirmed_order_charge_only_products_and_keep_the_product_snapshot(): void
