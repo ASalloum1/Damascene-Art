@@ -98,7 +98,7 @@ export default function ExpensesVendorsManagement() {
     setDialog({ kind, record });
     if (kind === 'payment') setForm({ amount: record.amount, note: record.note || '', reason: '' });
     else if (kind === 'note') setForm({ body: record.body, reason: '' });
-    else setForm({ description: record.description, category: record.category, amount: record.amount, reason: '' });
+    else setForm({ description: expenseDescription(record, false), category: record.category, amount: record.amount, reason: '' });
   }
 
   function closeDialog() {
@@ -132,8 +132,10 @@ export default function ExpensesVendorsManagement() {
           reason: form.reason.trim(),
         });
       } else {
+        const description = form.description.trim();
         await correctStoreExpense(dialog.record.id, {
-          description: form.description.trim(),
+          // An amount-only correction must not save the localized label as free text.
+          description: description === expenseDescription(dialog.record, false) ? dialog.record.description : description,
           category: form.category,
           amount: Number(form.amount),
           reason: form.reason.trim(),
