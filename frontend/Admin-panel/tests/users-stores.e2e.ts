@@ -2289,7 +2289,8 @@ test('the store description refits unchanged text when the form narrows and wide
   const text = 'Handmade mosaic boxes, brass lamps and carved wooden trays. '.repeat(3);
   await browser.evaluate(async () => { await document.fonts.ready; });
   await description.fill(text);
-  const height = async () => (await description.boundingBox()).height;
+  // Whole pixels: the box can read 151.9999 for the same 152px field; a refit moves it by a whole line.
+  const height = async () => Math.round((await description.boundingBox()).height);
   const wide = await height();
   // #368 put the description beside its English twin: a half column (248px) on a wide screen, while a
   // 390px phone gives it the whole column (310px). The same text then takes fewer lines on the phone.
