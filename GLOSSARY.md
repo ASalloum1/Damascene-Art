@@ -128,9 +128,9 @@ _Avoid_: Special coupon
 A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo. The interface calls it طلب مخصص.
 _Avoid_: Special order, طلب خاص
 
-**Wholesale request**
+**Wholesale request** (طلب جملة)
 
-A signed-in customer's request for quantities of **Products** for an organization or company, with the organization's and delivery details. The interface calls it طلب جملة.
+A signed-in customer's request for quantities of **Products** on behalf of a business or organisation, with its details and delivery information. Individuals ordering for themselves are excluded.
 _Avoid_: Bulk order
 
 **Follow-up stage**
