@@ -18,6 +18,10 @@ On an Arabic special request, Lina Saad appeared on the right while her email an
 
 See [Apple’s guidance on text alignment](https://developer.apple.com/design/human-interface-guidelines/right-to-left) and the W3C guidance on [structural direction and forms](https://www.w3.org/International/questions/qa-html-dir) and [inline bidirectional text](https://www.w3.org/International/articles/inline-bidi-markup/).
 
+### Daily log activity tables (owner amendment, 2026-12-21)
+
+In the staff daily log’s section activity tables only, center every header and cell, including the reference button. Phone cards and dialogs keep their existing alignment. Text direction and `<bdi>` isolation stay unchanged.
+
 ## Consequences
 
 The name, email and phone now follow the same edge in both languages. Short values can be scanned down a column, while paragraphs follow their first strong character. Leading numbers and punctuation do not choose a side. For numbers and symbols alone the surrounding direction is acceptable. Review the rendered result in context, without a dedicated CI guard.

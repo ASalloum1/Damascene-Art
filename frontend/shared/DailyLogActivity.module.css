@@ -116,10 +116,10 @@
   white-space: nowrap;
 }
 
-.table :is(th, td):first-child::before {
-  content: '';
-  display: inline-block;
-  inline-size: 12px;
+@container (width > 660px) {
+  .table:not(.dialog table) :is(th, td) {
+    text-align: center;
+  }
 }
 
 .table small {
@@ -143,7 +143,7 @@
   background: transparent;
   border: 0;
   padding: 0;
-  text-align: start;
+  text-align: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-color: var(--wb-gold-border);
@@ -187,10 +187,6 @@
 .dialog .table :is(th, td):first-child {
   width: auto;
   white-space: normal;
-}
-
-.dialog .table :is(th, td):first-child::before {
-  display: none;
 }
 
 .details {
@@ -277,9 +273,5 @@
 
   .table:not(.dialog table) td:last-child {
     grid-column: 1 / -1;
-  }
-
-  .table td:first-child::before {
-    display: none;
   }
 }
