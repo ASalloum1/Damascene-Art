@@ -67,6 +67,8 @@ test('daily sales count each invoice and order once, with a full-day summary whi
 test('changing scope hides stale rows, ignores a late response and retries the same day', { session: 'admin' }, async ({ app, browser, screen }) => {
   let release: () => void;
   const held = new Promise<void>(resolve => { release = resolve; });
+  let continued: () => void;
+  const settled = new Promise<void>(resolve => { continued = resolve; });
   let fail = true;
   await browser.route('**/api/admin/daily-log**', async route => {
     const day = new URL(route.request.url).searchParams.get('date');
@@ -76,6 +78,7 @@ test('changing scope hides stale rows, ignores a late response and retries the s
       return route.fulfill({ status: 500, json: { message: 'Unavailable' } });
     }
     await route.continue();
+    if (day === '2024-06-10') continued!();
   });
   await app.open('/daily-log?date=2024-06-11');
   const main = screen.getByRole('main');
@@ -83,13 +86,29 @@ test('changing scope hides stale rows, ignores a late response and retries the s
   const summary = main.getByRole('button', 'ملخّص القسم');
   await expect(main.getByText('المبيعات $130')).toBeVisible();
   await main.getByRole('searchbox').fill('Mirror');
+  // Simulate a transport that cannot cancel this one request. Keep the real server response.
+  await browser.evaluate(() => {
+    const fetch = window.fetch;
+    window.fetch = (input, init) => String(input).includes('date=2024-06-10')
+      ? fetch(input, { ...init, signal: undefined })
+      : fetch(input, init);
+  });
   await date.fill('2024-06-10');
   await expect(main.getByRole('status')).toContainText('جارٍ تحميل السجل');
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(summary).toBeDisabled();
+  await date.fill('2024-06-11');
+  await expect(main.getByText('المبيعات $130')).toBeVisible();
+  const late = browser.waitForResponse('**/api/admin/daily-log*2024-06-10*');
+  release!();
+  await settled;
+  expect((await late).status).toBe(200);
+  await browser.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
+  await expect(main.getByText('المبيعات $130')).toBeVisible();
+  await expect(main.getByText('DA-349-EARLY')).toHaveCount(0);
+
   await date.fill('2024-06-09');
   await expect(main.getByRole('alert')).toContainText('تعذّر تحميل السجل اليومي');
-  release!();
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
   await expect(date).toHaveValue('2024-06-09');
