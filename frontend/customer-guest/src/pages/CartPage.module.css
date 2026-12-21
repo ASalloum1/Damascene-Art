@@ -267,6 +267,18 @@ body:has(.page) [data-customer-private-modal] button:disabled {
 }
 
 @media (max-width: 480px) {
+  .page {
+    padding-block: var(--space-4);
+  }
+
+  .page > :first-child {
+    margin-block-end: var(--space-4);
+  }
+
+  .grid {
+    gap: var(--space-4);
+  }
+
   .cartItem {
     gap: var(--space-3);
     padding: var(--space-4);
@@ -284,5 +296,15 @@ body:has(.page) [data-customer-private-modal] button:disabled {
   .purchaseRow,
   .cartItem > p {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 359px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+
+  .purchaseRow {
+    gap: var(--space-2);
   }
 }

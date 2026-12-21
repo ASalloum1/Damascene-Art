@@ -305,6 +305,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
     await expect(main.getByRole('button', 'Proceed to checkout')).toBeVisible();
     await expect(main).toContainText('Enter a coupon code.');
     await expect(main).toContainText('Total products: 1');
+    await expect(main.getByRole('complementary').getByText('Total', { exact: true })).toHaveCount(1);
     await expect(main).toContainText('$42.00 ×1 = $42.00');
     await main.getByLabel('Coupon code').fill('NOPE243');
     await main.getByRole('button', 'Apply').tap();
@@ -315,6 +316,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
         .flatMap(el => ['title', 'aria-label', 'alt', 'placeholder'].map(attr => el.getAttribute(attr)));
       const card = root.querySelector('aside')!;
       const field = card.querySelector('input')!;
+      const apply = card.querySelector('div button')!;
       const selector = root.querySelector('button[aria-label="Decrease quantity"]')!.parentElement!;
       const remove = root.querySelector('button[aria-label="Remove product"]')!;
       const lineTotal = [...root.querySelectorAll('span > bdi')]
@@ -325,6 +327,8 @@ test('the cart follows the header in English and dark mode', { session: 'custome
       });
       return {
         centerSpread: Math.max(...centers) - Math.min(...centers),
+        fieldHeight: field.getBoundingClientRect().height,
+        applyHeight: apply.getBoundingClientRect().height,
         dir: getComputedStyle(root.querySelector('h2')!).direction,
         copy: [root.textContent, ...labels].join(' '),
         money: [...root.querySelectorAll('bdi')].map(el => el.textContent!).filter(text => text.includes('$')),
@@ -333,6 +337,8 @@ test('the cart follows the header in English and dark mode', { session: 'custome
       };
     });
     expect(cart.centerSpread).toBeLessThanOrEqual(1);
+    expect(cart.fieldHeight).toBeGreaterThanOrEqual(38);
+    expect(cart.applyHeight).toBe(cart.fieldHeight);
     expect(cart.dir).toBe('ltr');
     expect(cart.copy).not.toMatch(/\p{Script=Arabic}|(?![0-9])\p{Decimal_Number}/u);
     expect(cart.money.length).toBeGreaterThanOrEqual(5);
@@ -543,6 +549,12 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   expect(phoneCartLayout.direction).toBe('rtl');
   expect(phoneCartLayout.viewportWidth).toBe(390);
   expect(phoneCartLayout.documentWidth).toBeLessThanOrEqual(phoneCartLayout.viewportWidth);
+  const chatClearance = await browser.evaluate(() => {
+    const chat = document.getElementById('chatbot-fab')!.getBoundingClientRect();
+    const controls = document.querySelectorAll('main aside input, main aside button');
+    return [...controls].map(control => chat.top - control.getBoundingClientRect().bottom);
+  });
+  expect(Math.min(...chatClearance)).toBeGreaterThan(0);
 
   await main.getByRole('button', 'حذف المنتج').tap();
   const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
@@ -788,6 +800,9 @@ test('an applied coupon stays shown and can be removed', { session: 'customer' }
     await main.getByRole('button', 'تطبيق').tap();
     await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText('الخصم', { exact: true })).toBeVisible();
+    const summary = main.getByRole('complementary');
+    await expect(summary.getByText('الإجمالي', { exact: true })).toHaveCount(1);
+    await expect(summary).toContainText(/المجموع الفرعي[\s\S]+الخصم[\s\S]+الإجمالي/);
 
     // The success note goes after 2 s; the applied code stays.
     await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeHidden({ timeout: 5_000 });

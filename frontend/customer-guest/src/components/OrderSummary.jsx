@@ -27,7 +27,7 @@ export function OrderSummary({
   const english = lang === 'en';
   const couponLabel = english ? 'Coupon code' : 'كوبون الخصم';
   return (
-    <aside className={styles.card}>
+    <aside className={showCoupon ? `${styles.card} ${styles.cartSummary}` : styles.card}>
       <h3 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h3>
 
       {totalItems !== undefined && (
@@ -38,37 +38,24 @@ export function OrderSummary({
 
       {children}
       {items.length > 0 ? (
-        <>
-          <ul className={styles.itemsList}>
-            {items.map((item, idx) => (
-              <li key={idx} className={styles.itemRow}>
-                <div className={styles.itemDetails}>
-                  <span className={styles.itemName}>
-                    <bdi>{item.name}</bdi>
-                  </span>
-                  <span className={styles.calculation}>
-                    <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {total !== undefined && (
-            <div className={styles.itemsTotal}>
-              <span>
-                {english ? 'Total' : 'الإجمالي'}
-              </span>
-              <span>
-                <bdi dir="ltr">{total}</bdi>
-              </span>
-            </div>
-          )}
-        </>
+        <ul className={styles.itemsList}>
+          {items.map((item, idx) => (
+            <li key={idx} className={styles.itemRow}>
+              <div className={styles.itemDetails}>
+                <span className={styles.itemName}>
+                  <bdi>{item.name}</bdi>
+                </span>
+                <span className={styles.calculation}>
+                  <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {showCoupon ? (
-        <div>
+        <div className={styles.couponSection}>
           {appliedCoupon ? (
             <div className={styles.appliedCoupon}>
               <span>{english ? 'Applied coupon' : 'كود الخصم المطبّق'}: <bdi dir="ltr">{appliedCoupon}</bdi></span>
