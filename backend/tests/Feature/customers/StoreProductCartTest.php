@@ -17,6 +17,52 @@ class StoreProductCartTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_product_limit_applies_across_additions_and_increments_without_disclosing_the_balance(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+        $product = $this->createProduct();
+        $product->update(['amount' => 8, 'max_quantity_per_order' => 3]);
+        $item = ['product_id' => $product->id];
+        $this->postJson('/api/customers/products/details', $item)->assertOk()
+            ->assertJsonMissingPath('data.product.max_quantity_per_order')
+            ->assertJsonPath('data.product.max_quantity', 3);
+        $line = $this->postJson('/api/customers/product-carts', $item)->assertCreated()->json('data.product_cart.id');
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 2])->assertCreated();
+        $this->postJson('/api/customers/product-carts', $item)->assertUnprocessable()
+            ->assertJsonPath('code', 'cart_quantity_limit')->assertJsonPath('max_quantity', 3);
+        $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])
+            ->assertUnprocessable()->assertJsonPath('max_quantity', 3);
+        config(['cart.max_quantity_per_order' => 2]);
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 3)
+            ->assertJsonPath('data.product_carts.*.max_quantity', [2, 2]);
+    }
+
+    public function test_only_a_single_available_unit_changes_the_product_limit(): void
+    {
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+        $product = $this->createProduct();
+        $product->update(['max_quantity_per_order' => 4]);
+        $balance = $product->stockBalances()->create([
+            'store_id' => Store::where('system_key', 'online-store')->sole()->id,
+            'quantity' => 3, 'reserved_quantity' => 1,
+        ]);
+        $item = ['product_id' => $product->id];
+        $details = fn () => $this->postJson('/api/customers/products/details', $item)->assertOk()
+            ->assertJsonMissingPath('data.product.amount')->assertJsonMissingPath('data.product.available_quantity')
+            ->assertJsonMissingPath('data.product.stock_balances');
+        $details()->assertJsonPath('data.product.max_quantity', 4);
+        $balance->update(['reserved_quantity' => 2]);
+        $details()->assertJsonPath('data.product.max_quantity', 1);
+        $this->postJson('/api/customers/product-carts', $item)->assertCreated()
+            ->assertJsonPath('data.product_cart.product.max_quantity', 1);
+        $this->postJson('/api/customers/product-carts', $item)->assertUnprocessable()
+            ->assertJsonPath('code', 'cart_quantity_limit')->assertJsonPath('max_quantity', 1);
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 1)
+            ->assertJsonPath('data.product_carts.0.max_quantity', 1);
+    }
+
     public function test_nested_customer_cart_products_never_disclose_stock_and_shortage_checks_cover_all_rows(): void
     {
         [$user] = $this->createCustomer();
