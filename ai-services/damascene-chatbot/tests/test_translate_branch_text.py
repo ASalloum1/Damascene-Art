@@ -64,6 +64,11 @@ def test_requires_the_shared_key_and_keeps_provider_secrets_private(make_client,
         ("description", "Here's your English description:\nSouq"),
         ("name", "Translation: Souq"),
         ("name", "Here is the translation\nSouq"),
+        ("name", "Here is the translated name: Souq"),
+        ("description", "Here's the English version:\nSouq"),
+        ("address", "Here is the English translation of the address: Damascus"),
+        ("name", "Here is the branch name: Souq"),
+        ("description", "Here are the translations:\nSouq"),
         ("description", "D" * 37),  # 12 Arabic characters, at most 36 translated.
     ],
 )
