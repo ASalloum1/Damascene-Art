@@ -3099,7 +3099,7 @@ The list (`data.stores[]`) and single-store responses (`data.store` on create, s
 - `visit` is optional. On edit, omitted members retain their values. Supply `lat` and `lng` together in the inclusive ranges −90 to 90 and −180 to 180, or set both to null to clear the pin.
 - Use same-day `HH:mm` times with closing strictly after opening. A partial edit uses the other saved time. The `off` list accepts 0 to 6 distinct weekday integers (Sunday 0 through Saturday 6). New branches default to 10:00–22:00 with Friday off (`[5]`).
 - `name_en` (up to 255 characters), `address_en` and `description_en` contain only staff input. Send null or an empty string to clear a field.
-- Invalid input returns 422 without saving. The `errors` object uses dotted keys such as `visit.lat`, `visit.lng`, `visit.closes` and `visit.off`. Map both coordinates to the single location control. Visit messages support Arabic and English via `Accept-Language`.
+- Invalid input returns 422 without saving, with every invalid field in one answer (closing at or before opening included). The `errors` object uses dotted keys such as `visit.lat`, `visit.lng`, `visit.closes` and `visit.off`. Map both coordinates to the single location control. Visit messages support Arabic and English via `Accept-Language`.
 
 Status body for `POST /admin/stores/{store}/status`:
 

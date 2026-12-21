@@ -200,7 +200,7 @@ class PortalController extends Controller
                 'name' => ['required', 'string', 'max:255'],
                 'description' => ['nullable', 'string'],
                 'manager_id' => ['required', 'integer', 'exists:store_managers,id'],
-                ...$this->visitRules($request),
+                ...$this->visitRules($request, Store::DEFAULT_HOURS),
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
@@ -227,7 +227,7 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'description' => ['sometimes', 'nullable', 'string'],
                 'manager_id' => ['sometimes', 'integer', 'exists:store_managers,id'],
-                ...$this->visitRules($request),
+                ...$this->visitRules($request, $this->storedHours($store)),
                 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
@@ -240,10 +240,29 @@ class PortalController extends Controller
         }, 'Store updated successfully.', 'Unable to update store right now.');
     }
 
-    private function visitRules(Request $request): array
+    /** A missing branch keeps the defaults here; the service then answers 404. */
+    private function storedHours(int $storeId): array
     {
+        return Store::query()->where('kind', 'physical')->find($storeId)?->openingHours() ?? Store::DEFAULT_HOURS;
+    }
+
+    /**
+     * @param  array{opens: string, closes: string}  $hours  the times a partial edit leaves as they are
+     */
+    private function visitRules(Request $request, array $hours): array
+    {
+        // Checked with the other fields, so one rejection lists every error (#368). Each time's format is its own rule.
+        $order = function (string $attribute, mixed $visit, \Closure $fail) use ($request, $hours): void {
+            $time = fn (mixed $value): bool => is_string($value) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
+            $opens = is_array($visit) && array_key_exists('opens', $visit) ? $visit['opens'] : $hours['opens'];
+            $closes = is_array($visit) && array_key_exists('closes', $visit) ? $visit['closes'] : $hours['closes'];
+            if ($time($opens) && $time($closes) && $closes <= $opens) {
+                $fail('visit.closes', BackofficeService::closesBeforeOpensMessage($request));
+            }
+        };
+
         return [
-            'visit' => ['array:'.implode(',', Store::VISIT_FIELDS)],
+            'visit' => ['array:'.implode(',', Store::VISIT_FIELDS), $order],
             'visit.lat' => ['bail', 'present_with:visit.lng', 'required_with:visit.lng', 'nullable', 'numeric', 'between:-90,90'],
             'visit.lng' => ['bail', 'present_with:visit.lat', 'required_with:visit.lat', 'nullable', 'numeric', 'between:-180,180'],
             'visit.opens' => ['date_format:H:i'],
@@ -269,7 +288,7 @@ class PortalController extends Controller
         $ar = $request->getPreferredLanguage(['en', 'ar']) === 'ar';
 
         return [
-            'visit' => $ar ? 'تحقق من بيانات زيارة الفرع.' : 'Check the branch visit fields.',
+            'visit.array' => $ar ? 'تحقق من بيانات زيارة الفرع.' : 'Check the branch visit fields.',
             'visit.lat' => $ar ? 'أدخل خط العرض بين -90 و90 مع خط الطول.' : 'Enter latitude from -90 to 90 with longitude.',
             'visit.lng' => $ar ? 'أدخل خط الطول بين -180 و180 مع خط العرض.' : 'Enter longitude from -180 to 180 with latitude.',
             'visit.opens' => $ar ? 'حدّد وقت فتح صالحاً.' : 'Enter a valid opening time.',
