@@ -2,17 +2,16 @@
 import { useRef, useState } from 'react';
 import { GalleryDeleteContext } from './galleryDeleteContext.js';
 import { Send, Trash2 } from 'lucide-react';
-import { ProductFields, ProductSummary } from './ProductIntakeDialog.jsx';
+import { ProductFields, ProductForm, ProductSummary } from './ProductIntakeDialog.jsx';
 import styles from './ProductForm.module.css';
 
 export default function ProductEditDialog({
   ui, english, theme, selected, imageSrc, branch = false, includesScene = false,
-  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, categories, children,
+  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, categories, children, Tabs,
 }) {
   const { Button, Modal, ConfirmModal, QrCodePreview } = ui;
   const [deletion, setDeletion] = useState(null);
   const deleting = useRef(false);
-
   async function confirmDeletion() {
     if (busy || deleting.current) return;
     deleting.current = true;
@@ -54,20 +53,19 @@ export default function ProductEditDialog({
           </div>
         )}
       >
-        <form id="product-image-edit-form" className={`${styles.editForm} ${styles.form}`} onSubmit={onSubmit}>
+        <ProductForm id="product-image-edit-form" className={`${styles.editForm} ${styles.form}`}
+          english={english} Tabs={Tabs} gallery={children} onSubmit={onSubmit}>
           {imageSrc !== undefined && (
             <ProductSummary selected={selected} english={english} imageSrc={imageSrc} QrCodePreview={QrCodePreview} />
           )}
-          <GalleryDeleteContext.Provider value={setDeletion}>
-            {children}
-          </GalleryDeleteContext.Provider>
+          {branch && <GalleryDeleteContext.Provider value={setDeletion}>{children}</GalleryDeleteContext.Provider>}
           <ProductFields draft={draft} change={change} errors={errors} english={english} detailsRequired={!metadata} withEnglishName={withEnglishName}
             categories={categories} theme={theme} busy={busy} withOrderLimit={!branch}
             priceLabel={branch ? (english ? 'Proposed Price' : 'السعر المقترح') : (english ? 'Price' : 'السعر')} />
           {metadata && <div className={styles.fields}>{metadata}</div>}
-        </form>
+        </ProductForm>
       </Modal>
-      {deletion && (
+      {branch && deletion && (
         <ConfirmModal
           isOpen
           focusCancel

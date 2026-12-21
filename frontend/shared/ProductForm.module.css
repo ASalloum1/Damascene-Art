@@ -88,3 +88,10 @@
 
 /* #264: the naming rule's hints under the Admin's name fields. */
 .hint { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); line-height:1.5; }
+
+.editPanels { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
+.paired { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.paired .field, .paired .name { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:subgrid; grid-row:span 3; gap:8px; }
+.paired .field :is(input, select) { align-self:start; min-inline-size:0; }
+.paired .name { grid-row:span 4; min-inline-size:0; overflow-wrap:anywhere; }
+textarea.growingDetails[rows] { field-sizing:content; resize:none; min-inline-size:0; }

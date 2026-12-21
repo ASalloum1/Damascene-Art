@@ -1,4 +1,5 @@
 import { createContext } from 'react';
 
-// Only the live product editor permanently deletes photos. Its form owns the decision.
+// Branch requests retain the existing dialog. Direct edits confirm over the saved card.
 export const GalleryDeleteContext = createContext(null);
+export const DirectGalleryContext = createContext(false);

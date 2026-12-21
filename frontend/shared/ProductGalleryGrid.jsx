@@ -5,7 +5,7 @@
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
 import TruncatedValue from './TruncatedValue.jsx';
 import { inlineValue } from './inlineValue.jsx';
-import { GalleryDeleteContext } from './galleryDeleteContext.js';
+import { GalleryDeleteContext, DirectGalleryContext } from './galleryDeleteContext.js';
 import { memo, useContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
@@ -57,6 +57,79 @@ import {
 import './approvedRestockTheme.css';
 import styles from './ProductGalleryGrid.module.css';
 
+function MoveHandle({ index, total, english, busy, onMove, setActivatorNodeRef, listeners }) {
+  const [open, setOpen] = useState(false);
+  const handle = useRef(null);
+  const restoreAfterMove = useRef(false);
+  const menuId = useId();
+  const label = english ? 'Move to position' : 'انقل إلى المكان';
+
+  // Saving temporarily disables the handle, which can move keyboard focus to the body.
+  useEffect(() => {
+    if (busy || !restoreAfterMove.current) return;
+    restoreAfterMove.current = false;
+    if (document.activeElement === document.body) handle.current?.focus();
+  }, [busy]);
+
+  function close() {
+    setOpen(false);
+    handle.current?.focus({ preventScroll: true });
+  }
+
+  function navigate(event) {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close();
+      return;
+    }
+    const items = event.currentTarget.querySelectorAll('[role="menuitemradio"]');
+    const current = Array.from(items).indexOf(event.target);
+    const step = { ArrowDown: 1, ArrowUp: -1, ArrowLeft: english ? -1 : 1, ArrowRight: english ? 1 : -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    items[(current + step + total) % total].focus();
+  }
+
+  return (
+    <div onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
+      <button
+        ref={(node) => { handle.current = node; setActivatorNodeRef(node); }}
+        type="button"
+        className={styles.dragChip}
+        aria-label={english ? `Move photo ${index + 1} of ${total}` : `نقل الصورة ${index + 1} من ${total}`}
+        title={label}
+        aria-haspopup="menu"
+        aria-controls={open ? menuId : undefined}
+        aria-expanded={open}
+        disabled={busy || total < 2}
+        onPointerDown={listeners?.onPointerDown}
+        onClick={() => setOpen(!open)}
+      >
+        <GripVertical size={15} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className={styles.positionMenu} id={menuId} role="menu" aria-label={label} aria-orientation="horizontal" onKeyDown={navigate}>
+          <span>{label}</span>
+          {Array.from({ length: total }, (_, position) => (
+            <button type="button" key={position} role="menuitemradio" aria-checked={position === index}
+              tabIndex={-1} autoFocus={position === index} disabled={busy}
+              onClick={() => {
+                close();
+                if (position === index) return;
+                restoreAfterMove.current = true;
+                onMove(index, position);
+              }}>
+              {position + 1}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const VariantACard = memo(function VariantACard({
   image,
   index,
@@ -86,6 +159,29 @@ const VariantACard = memo(function VariantACard({
   // Draft and proposal changes are reversible. Only saved live photos need confirmation.
   const askDelete = useContext(GalleryDeleteContext);
   const asksBeforeDelete = image.productImageId != null && !image.keepOnRemove && !isRemoved;
+  const direct = useContext(DirectGalleryContext);
+  const [confirming, setConfirming] = useState(false);
+  const deleting = useRef(false);
+  const deleteButtonRef = useRef(null);
+  const focusOnMount = useCallback((node) => node?.focus({ preventScroll: true }), []);
+
+  function cancelDelete() {
+    setConfirming(false);
+    deleteButtonRef.current?.focus({ preventScroll: true });
+  }
+
+  async function confirmDelete(event) {
+    if (busy || deleting.current) return;
+    deleting.current = true;
+    // Keep Escape inside the confirmation while its buttons are disabled.
+    event.currentTarget.closest('[role="group"]').focus({ preventScroll: true });
+    try {
+      await onDelete(image.id);
+    } finally {
+      deleting.current = false;
+      setConfirming(false);
+    }
+  }
 
   let deleteLabel;
   let deleteTitle;
@@ -111,6 +207,7 @@ const VariantACard = memo(function VariantACard({
       style={style}
       className={[
         styles.aCard,
+        direct ? styles.expandedCard : '',
         image.isPrimary ? styles.aCardPrimary : '',
         isRemoved ? styles.aCardRemoved : '',
         isDragging ? styles.draggingCard : '',
@@ -127,7 +224,10 @@ const VariantACard = memo(function VariantACard({
           {image.url ? <img src={image.url} alt={label} className={styles.aThumb} draggable={false} /> : null}
         </button>
 
-        {!readOnly ? (
+        {!readOnly && direct ? (
+          <MoveHandle index={index} total={total} english={english} busy={busy} onMove={onMove}
+            setActivatorNodeRef={setActivatorNodeRef} listeners={listeners} />
+        ) : !readOnly ? (
           <button
             type="button"
             ref={setActivatorNodeRef}
@@ -180,7 +280,7 @@ const VariantACard = memo(function VariantACard({
       </div>
 
       <div className={styles.aCardBody}>
-        <div className={styles.aMetaRow}>
+        {!direct && <div className={styles.aMetaRow}>
           <span className={styles.orderBadge}><bdi dir="ltr">#{index + 1}</bdi></span>
           <span className={styles.fileName} title={label}>{image.name ? <TruncatedValue>{label}</TruncatedValue> : label}</span>
           {!readOnly && !isRemoved && total > 1 ? (
@@ -207,8 +307,48 @@ const VariantACard = memo(function VariantACard({
               </button>
             </div>
           ) : null}
-        </div>
+        </div>}
 
+        {!readOnly && confirming && (
+          <div
+            className={styles.confirmOverlay}
+            onBlur={(event) => {
+              if (deleting.current || event.currentTarget.contains(event.relatedTarget)) return;
+              if (event.currentTarget.closest('[role="dialog"]').contains(event.relatedTarget)) setConfirming(false);
+              else cancelDelete();
+            }}
+            role="group"
+            tabIndex={-1}
+            dir={english ? 'ltr' : 'rtl'}
+            aria-label={english ? `Confirm deleting photo ${index + 1}` : `تأكيد حذف الصورة ${index + 1}`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                // The confirmation closes, not the window around the gallery.
+                event.stopPropagation();
+                if (!deleting.current) cancelDelete();
+              }
+            }}
+          >
+            <p className={styles.deleteConfirmText}>
+              {english ? `Permanently delete photo ${index + 1} from the gallery?` : `حذف الصورة ${index + 1} من المعرض نهائياً؟`}
+            </p>
+            <div className={styles.deleteConfirmActions}>
+              <button
+                type="button"
+                className={styles.deleteConfirmBtn}
+                disabled={busy}
+                aria-busy={busy}
+                onClick={confirmDelete}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                <span>{english ? 'Delete' : 'حذف'}</span>
+              </button>
+              <button type="button" ref={focusOnMount} disabled={busy} className={styles.deleteCancelBtn} onClick={cancelDelete}>
+                {english ? 'Cancel' : 'إلغاء'}
+              </button>
+            </div>
+          </div>
+        )}
         {!readOnly ? (
           <div className={styles.aActionsRow}>
             {isRemoved ? (
@@ -228,11 +368,13 @@ const VariantACard = memo(function VariantACard({
               </button>
             )}
             <button
+              ref={deleteButtonRef}
               type="button"
               className={styles.deleteIconBtn}
-              disabled={busy || !canDelete || (asksBeforeDelete && !askDelete)}
+              disabled={busy || !canDelete || (asksBeforeDelete && !direct && !askDelete)}
               onClick={() => {
                 if (!asksBeforeDelete) return onDelete(image.id);
+                if (direct) return setConfirming(true);
                 askDelete({
                   position: index + 1,
                   remove: () => onDelete(image.id),

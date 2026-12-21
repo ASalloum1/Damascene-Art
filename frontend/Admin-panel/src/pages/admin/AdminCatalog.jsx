@@ -17,6 +17,7 @@ import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import FilterBar from '../../components/ui/FilterBar.jsx';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   deleteProduct,
@@ -117,6 +118,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
       const invalid = productFieldErrors(saveError, english);
       setErrors(invalid);
       if (!Object.keys(invalid).length) showToast({ type: 'error', message: describeApiError(saveError, english ? 'The card could not be saved.' : 'تعذّر حفظ البطاقة.') });
+      return invalid;
     } finally {
       setBusy(false);
     }
@@ -124,6 +126,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
 
   return (
     <ProductEditDialog
+      Tabs={Tabs}
       ui={labelUi} english={english} theme={theme} selected={product} draft={form}
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
       categories={categories}

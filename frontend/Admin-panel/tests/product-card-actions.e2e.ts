@@ -259,6 +259,7 @@ test('Admin can edit a warehouse card without assigning a store or category', { 
   const details = await openInventoryDetails(screen, name);
   await details.getByRole('button', 'تعديل البطاقة').tap();
   const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('السعر').fill('235');
   const [response] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${id}`),

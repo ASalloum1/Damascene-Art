@@ -8,6 +8,7 @@ import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '../../../shared/RestockLineSummary.jsx';
 import restockStyles from '../../../shared/restockLine.module.css';
+import Tabs from '../components/ui/Tabs.jsx';
 import ProductIntakeDialog, { FieldError } from '../../../shared/ProductIntakeDialog.jsx';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 import Badge from '../components/ui/Badge.jsx';
@@ -348,7 +349,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     if (missingPhoto) {
       setActionError(english ? 'Add at least one active product image.' : 'أضف صورة نشطة واحدة على الأقل للصنف.');
       setSubmitting(false);
-      return;
+      return { photos: true };
     }
 
     try {
@@ -385,9 +386,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         status: error?.status,
       });
       const invalid = productFieldErrors(error, english);
-      if (['name', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
+      if ((onlineManager && invalid.category_id) || ['name', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
         setErrors(invalid);
-        return;
+        return invalid;
       }
       showToast({ type: 'error', message: error?.status === 422
         ? (english ? 'Check the required fields and quantity, then submit again.' : 'راجع الحقول المطلوبة والكمية، ثم أعد الإرسال.')
@@ -541,6 +542,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
       {modalOpen && requestType === 'addition' && (
         <ProductIntakeDialog
+          Tabs={onlineManager ? Tabs : undefined}
           ui={labelUi} english={english} theme={preferences.theme}
           selected={selectedProduct} imageSrc={selectedProduct && resolveImageUrl(selectedProduct.image)}
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
@@ -562,6 +564,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       )}
       {modalOpen && requestType === 'modification' && selectedProduct && (
         <ProductEditDialog
+          Tabs={onlineManager ? Tabs : undefined}
           ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
           selected={selectedProduct} imageSrc={resolveImageUrl(selectedProduct.image) || ''}
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}

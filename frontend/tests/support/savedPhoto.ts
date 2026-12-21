@@ -1,4 +1,14 @@
-// Both staff apps use the same suspended product editor behind the numbered confirmation.
+export async function movePhoto({ gallery, expect }, from: number, to: number, english = false) {
+  const count = await gallery.getByRole('article').count();
+  const handle = gallery.getByRole('button', english ? `Move photo ${from} of ${count}` : `نقل الصورة ${from} من ${count}`);
+  await handle.tap();
+  const menu = gallery.getByRole('menu', english ? 'Move to position' : 'انقل إلى المكان');
+  await expect(menu.getByRole('menuitemradio')).toHaveCount(count);
+  await expect(menu.getByRole('menuitemradio', String(from))).toHaveAttribute('aria-checked', 'true');
+  await menu.getByRole('menuitemradio', String(to)).tap();
+}
+
+// Confirming a saved photo must leave its card and every other card in place.
 async function galleryLayout(browser) {
   return browser.evaluate(() => {
     const box = (node: Element) => {
@@ -15,7 +25,8 @@ async function galleryLayout(browser) {
 export async function checkPhotoConfirmation({ browser, screen, gallery, expect }, position: number, english: boolean) {
   const label = english ? `Delete photo ${position}` : `حذف الصورة ${position}`;
   const trigger = gallery.getByRole('button', label);
-  const popup = screen.getByRole('dialog', english ? `Confirm deleting photo ${position}` : `تأكيد حذف الصورة ${position}`);
+  const card = gallery.getByRole('article', english ? `Product photo ${position}` : `صورة المنتج رقم ${position}`);
+  const popup = card.getByRole('group', english ? `Confirm deleting photo ${position}` : `تأكيد حذف الصورة ${position}`);
   const cancel = popup.getByRole('button', english ? 'Cancel' : 'إلغاء');
   const requests: string[] = [];
   const route = /\/api\/(admin|online-manager)\/products\/\d+\/images\b/;
@@ -43,7 +54,7 @@ export async function checkPhotoConfirmation({ browser, screen, gallery, expect 
       await trigger.tap();
       await expect(cancel).toBeFocused();
       await expect(popup).toHaveAttribute('dir', english ? 'ltr' : 'rtl');
-      await expect(popup).toContainText(english ? 'Delete this photo from the gallery for good?' : 'حذف هذه الصورة من المعرض نهائياً؟');
+      await expect(popup).toContainText(english ? `Permanently delete photo ${position} from the gallery?` : `حذف الصورة ${position} من المعرض نهائياً؟`);
       await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
       expect(await galleryLayout(browser)).toEqual(before);
       if (action === 'cancel') await cancel.tap();
@@ -71,7 +82,7 @@ export async function confirmOnce({ browser, expect, popup }, path: string, engl
   try {
     await expect(confirm).toBeEnabled();
     await browser.evaluate((label: string) => {
-      const button = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+      const button = [...document.querySelectorAll<HTMLButtonElement>('article [role="group"] button')]
         .find((item) => item.textContent?.trim() === label && item.getClientRects().length && getComputedStyle(item).visibility === 'visible')!;
       for (let i = 0; i < 2; i++) button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }, english ? 'Delete' : 'حذف');

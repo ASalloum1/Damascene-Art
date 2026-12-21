@@ -25,11 +25,12 @@ test('an online manager adds a card in a category chosen from the searchable lis
 
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
   await dialog.getByRole('region', 'صور المنتج').getByLabel('اختيار صور المعرض').setInputFiles([PHOTO]);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');
   await dialog.getByLabel('أقصى كمية بالطلب').fill('2');
-  await dialog.getByLabel('الكمية الواردة').fill('2');
+  await dialog.getByLabel('الكمية المتاحة').fill('2');
 
   // Empty by default: «غير مصنف». The list opens outside the window and searches by name.
   const picker = dialog.getByLabel('التصنيف (اختياري)');
@@ -86,6 +87,7 @@ test('an online manager changes a card category in the edit window', { session: 
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
 
   const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   const picker = dialog.getByLabel('التصنيف (اختياري)');
   await expect(picker).toContainText('ديكور يدوي');
   // The seeded card has no details, which the form requires.
@@ -93,8 +95,10 @@ test('an online manager changes a card category in the edit window', { session: 
   const limit = dialog.getByLabel('أقصى كمية بالطلب');
   await expect(limit).toHaveValue('');
   await limit.fill('0');
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await dialog.getByRole('button', 'حفظ التعديلات').tap();
   await expect(dialog.getByRole('alert').filter({ hasText: 'الحد العام' })).toBeVisible();
+  await expect(limit).toBeFocused();
   await limit.fill('1');
   await picker.tap();
   await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);

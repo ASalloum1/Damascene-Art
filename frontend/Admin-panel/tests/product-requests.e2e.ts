@@ -1,3 +1,4 @@
+import { checkProposedCard } from '../../tests/support/productReview.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -44,6 +45,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   await expect(additionImpact.getByRole('table')).toContainText('After Decision');
   await expect(addition().getByRole('button', 'Approve', { exact: true })).toBeVisible();
   await expect(addition().getByRole('button', 'Reject with Reason')).toBeVisible();
+  await checkProposedCard({ browser, expect });
   await app.screenshot('product-request-addition-detail-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const detailViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
@@ -51,6 +53,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   const footerButtonHeights = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] [class*="footerActions"] button')].map((button) => button.offsetHeight));
   expect(footerButtonHeights.length).toBeGreaterThan(0);
   expect(Math.max(...footerButtonHeights)).toBeLessThanOrEqual(46);
+  await checkProposedCard({ browser, expect });
   await app.screenshot('product-request-addition-detail-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   await screen.getByRole('dialog').getByRole('button', 'Close').tap();
@@ -177,6 +180,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The approved add window (#86) is the header's «إضافة منتج»: a new card, added and approved at once.
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  await dialog.getByRole('tab', 'المعلومات').tap();
   // #161 keeps the toggle and sends its value without a sample on a new card.
   const qr = dialog.getByRole('region', 'رمز QR مشترك للصنف (اختياري)');
   await qr.getByRole('button', 'مفعّل').tap();
@@ -191,10 +195,11 @@ test('an admin reviews a branch request and directly adds a product into the war
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي، قطعة اختبار للمستودع');
+  await dialog.getByLabel('الكمية المتاحة').fill('6');
   // The approved #98 draft gallery replaces the single upload card: the first photo becomes the primary.
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await dialog.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
   await expect(dialog.getByRole('article', 'صورة المنتج رقم 1')).toContainText('الصورة الأساسية');
-  await dialog.getByLabel('الكمية').fill('6');
   await dialog.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   expect({ images, placeholders, enabled }).toEqual({ images: 0, placeholders: 0, enabled: '0' });

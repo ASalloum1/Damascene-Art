@@ -262,10 +262,12 @@ test('the online add and edit windows show the scene section and raise toasts in
       expect(await messageDirection(browser, 'The marketing scene could not be generated.')).toBe('ltr');
       await browser.unroute('**/api/staff/scene/marketing');
     }
+    await expect(dialog.getByRole('tab', english ? 'Photos & scene' : 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
+    await dialog.getByRole('tab', english ? 'Information' : 'المعلومات').tap();
     await dialog.getByLabel(english ? 'Product Name' : 'اسم الصنف').fill(`E2E Pending Toast ${Date.now()}`);
     await dialog.getByLabel(english ? 'Material & Specifications' : 'المادة والمواصفات').fill('Damascene brass');
     await dialog.getByLabel(english ? 'Suggested price' : 'السعر المقترح').fill('60');
-    await dialog.getByLabel(english ? 'Incoming quantity' : 'الكمية الواردة').fill('1');
+    await dialog.getByLabel(english ? 'Available quantity' : 'الكمية المتاحة').fill('1');
     await dialog.getByRole('button', english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة').tap();
     await expectToast(screen, browser, {
       english,
@@ -291,6 +293,7 @@ test('the online add and edit windows show the scene section and raise toasts in
   await expect(edit.getByRole('region', 'Manage Product Photos').getByRole('article').first()).toBeVisible({ timeout: 10_000 });
   await expect(editScene.getByText('Source photo ready for scene generation')).toBeVisible();
   await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product Name');
+  await edit.getByRole('tab', 'Information').tap();
   await edit.getByLabel('Material & Specifications').fill('Hand-inlaid mosaic mirror');
   await edit.getByRole('button', 'Save Changes').tap();
   await expectToast(screen, browser, { english: true, text: 'The card was updated.' });

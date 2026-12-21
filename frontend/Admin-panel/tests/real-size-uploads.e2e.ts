@@ -76,7 +76,7 @@ test('an admin adds a card with five photos at the size limit and replaces one i
   const gallery = await openEditWindow({ screen, main }, productName);
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES, { timeout: 10_000 });
   await gallery.getByRole('button', 'حذف الصورة 5').tap();
-  await screen.getByRole('dialog', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
+  await screen.getByRole('group', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES - 1, { timeout: 10_000 });
 
   const replacement = realSizePhoto(SOURCE, 'admin-edit-window.png', MAX_PHOTO_BYTES);
