@@ -45,6 +45,7 @@ class OnlineInventoryService
                 'id' => $product->id,
                 'name' => $product->name,
                 'english_name' => $product->english_name,
+                'max_quantity_per_order' => $product->max_quantity_per_order,
                 'details' => $product->details,
                 'image' => $product->image,
                 'images' => $product->images,
