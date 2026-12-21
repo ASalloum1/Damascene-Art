@@ -4,6 +4,7 @@ import { credentials, expect } from 'e2e';
 import { createStaffJar } from './support/staff-jar.mjs';
 import { priceChangeTest } from './support/price-change-fixture.ts';
 import { emptyCart } from './support/customer-api.ts';
+import { openCartDatabase } from './support/cart-database.ts';
 
 const DETAILS = '**/api/customers/products/details';
 
@@ -106,15 +107,29 @@ test('a sold-out product disables purchase and a low balance keeps the same poli
   await expect(main.getByRole('group', 'الكمية')).toContainText('0');
   await expect(main.getByText('مجموع القطع')).toHaveCount(0);
   const bowlPath = await productPath(app.baseUrl, 'Limited Quantity Bowl');
-  const [bowl] = await Promise.all([browser.waitForResponse(DETAILS), app.open(bowlPath)]);
-  expect((await bowl.json()).data.product.max_quantity).toBe(policyLimit);
-  await increase.tap();
-  await increase.tap();
-  await expect(increase).toBeEnabled();
-  await expect(main.getByText('$285', { exact: true })).toBeVisible();
-  for (let count = 3; count < policyLimit; count++) await increase.tap();
-  await expect(increase).toBeDisabled();
-  await expect(main.getByRole('link', 'أرسل طلب جملة')).toBeVisible();
+  // Checkout can leave one bowl, which deliberately hides the stepper.
+  // Exercise the smallest multi-unit balance and restore the previous stock.
+  const db = openCartDatabase();
+  const balance = db.prepare(`
+    SELECT b.id, b.quantity FROM store_stock_balances b
+    JOIN products p ON p.id = b.product_id WHERE p.name = ? AND b.quantity > 0
+  `).get('Limited Quantity Bowl')!;
+  const stock = db.prepare('UPDATE store_stock_balances SET quantity = ? WHERE id = ?');
+  try {
+    stock.run(2, balance.id);
+    const [bowl] = await Promise.all([browser.waitForResponse(DETAILS), app.open(bowlPath)]);
+    expect((await bowl.json()).data.product.max_quantity).toBe(policyLimit);
+    await increase.tap();
+    await increase.tap();
+    await expect(increase).toBeEnabled();
+    await expect(main.getByText('$285', { exact: true })).toBeVisible();
+    for (let count = 3; count < policyLimit; count++) await increase.tap();
+    await expect(increase).toBeDisabled();
+    await expect(main.getByRole('link', 'أرسل طلب جملة')).toBeVisible();
+  } finally {
+    stock.run(balance.quantity, balance.id);
+    db.close();
+  }
 });
 
 test('a customer sees the gallery primary first in both languages and themes', { session: 'customer' }, async ({ app, browser, screen }) => {
