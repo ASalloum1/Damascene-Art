@@ -24,7 +24,6 @@ export default function ProductDetailsHost({ product, english, onlineManager, vi
     : null;
   return (
     <ProductDetailsDialog
-      showCodeInDetails={onlineManager}
       Modal={Modal}
       Badge={Badge}
       product={{ ...product, category: product.categoryName }}

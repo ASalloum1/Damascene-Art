@@ -34,7 +34,6 @@ export default function AdminProductDetails({ product, location, english, visibi
   return (
     <ProductDetailsDialog
       Modal={Modal}
-      showCodeInDetails
       Badge={Badge}
       product={{ ...product, category: product.categoryName }}
       imageSrc={resolveImageUrl(product.image)}
