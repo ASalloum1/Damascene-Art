@@ -4141,13 +4141,13 @@ Only the location chosen at refusal receives the parcel (#302). `GET /online-man
     { "order_id": 42, "order_number": "ORD-20261218-0042", "id": 12, "reason": "defect", "note": null,
       "destination": { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" },
       "refused_at": "…", "refused_by": { "id": 5, "name": "Online Manager" },
-      "agreed_shipping_price": "12.50", "courier_paid": null,
+      "agreed_shipping_price": "12.50", "courier_paid": null, "courier_paid_max": "999999999999.99",
       "received_at": null, "received_by": null, "units": [ … ], "can_receive": true }
   ]
 }
 ```
 
-Each item adds the order ID and number, `can_receive` (pending and sent to the caller's location), and two USD values to the order's `refusal`. The agreed dispatch price `agreed_shipping_price` is a reference only and may be null for older orders. The receiving location sees the current approved `courier_paid` as a two-decimal string, including `"0.00"` for an explicit zero. This field is null before receipt, on older receipts without a recorded answer, and for another location's parcels.
+Each item adds the order ID and number, `can_receive` (pending and sent to the caller's location), and three USD values to the order's `refusal`. `courier_paid_max` is the maximum payment accepted at receipt. The agreed dispatch price `agreed_shipping_price` is a reference only and may be null for older orders. The receiving location sees the current approved `courier_paid` as a two-decimal string, including `"0.00"` for an explicit zero. This field is null before receipt, on older receipts without a recorded answer, and for another location's parcels.
 
 `POST /{online-manager|store-manager}/refused-parcels/{refusal}/receive` requires the amount the receiving location paid the courier and one entry for each purchased unit.
 
