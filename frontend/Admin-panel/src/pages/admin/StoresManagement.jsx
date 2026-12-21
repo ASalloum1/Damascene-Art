@@ -34,7 +34,7 @@ import {
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
 import BranchFields from './BranchFields.jsx';
-import { formatCoordinates, parseCoordinates, visitDefaults } from './branchVisit.js';
+import { formatCoordinates, parsePoint, visitDefaults } from './branchVisit.js';
 
 const statusOptions = (en) => [
   { value: 'active', label: (en ? 'Active' : 'نشط') },
@@ -90,14 +90,18 @@ function validateStoreForm(form, en) {
   const errors = {};
   if (!form.name.trim()) errors.name = (en ? 'Enter the store name' : 'أدخل اسم المتجر');
   if (!form.managerId) errors.managerId = (en ? 'Select a store manager' : 'اختر مدير المتجر');
-  if (form.coordinates.trim() && !parseCoordinates(form.coordinates)) errors.coordinates = coordinateError(en);
+  if (form.coordinates.trim() && !parsePoint(form.coordinates)) errors.coordinates = coordinateError(en);
+  if (!form.opens) errors.opens = en ? 'Enter opening time' : 'حدّد وقت الفتح';
+  if (!form.closes || form.closes <= form.opens) errors.closes = en ? 'Closing time must be after opening' : 'لازم يكون الإغلاق بعد الفتح';
+  if (form.off.length === 7) errors.off = en ? 'Keep at least one working day' : 'اترك يوم عمل واحد على الأقل';
+  if (form.name_en.length > 255) errors.name_en = en ? 'Use up to 255 characters' : 'الحد الأقصى 255 حرف';
   return errors;
 }
 
 function storeFields(form) {
   return {
     visit: {
-      ...(parseCoordinates(form.coordinates) ?? { lat: null, lng: null }),
+      ...(parsePoint(form.coordinates) ?? { lat: null, lng: null }),
       opens: form.opens, closes: form.closes, off: form.off,
       name_en: form.name_en.trim(), address_en: form.address_en.trim(), description_en: form.description_en.trim(),
     },

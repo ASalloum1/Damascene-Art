@@ -2456,67 +2456,107 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(card.getByText('بلا موقع')).toBeVisible();
 });
 
-test('store visit rejections focus the first invalid section and preserve the draft', { session: 'admin' }, async ({ app, browser, screen }) => {
+async function openSeedStoreDialog(browser, app, screen) {
   await mockMapHost(browser, { fail: true });
   await app.open('/stores');
   const card = screen.getByRole('article', SEED.store);
   await expect(card).toBeVisible({ timeout: 15_000 });
   await card.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
   const dialog = screen.getByRole('dialog');
-  const button = name => dialog.getByRole('button', name);
-  const coords = dialog.getByLabel('خط العرض، خط الطول');
-  const closes = dialog.getByLabel('الإغلاق');
-  const englishName = dialog.getByLabel('اسم الفرع بالإنجليزية');
-  const phone = dialog.getByLabel('رقم الهاتف');
-  const reject = async () => {
-    await button('بيانات المتجر').tap();
-    const [response] = await Promise.all([
-      browser.waitForResponse(/\/api\/admin\/stores\/\d+$/, { timeout: 8000 }),
-      button('حفظ التغييرات').tap(),
-    ]);
-    expect(response.status).toBe(422);
+  return {
+    dialog,
+    button: name => dialog.getByRole('button', name),
+    coords: dialog.getByLabel('خط العرض، خط الطول'),
+    opens: dialog.getByLabel('الفتح'),
+    closes: dialog.getByLabel('الإغلاق'),
+    englishName: dialog.getByLabel('اسم الفرع بالإنجليزية'),
+    phone: dialog.getByLabel('رقم الهاتف'),
   };
+}
 
-  const savedPhone = await phone.inputValue();
-  await phone.fill('9'.repeat(256));
+test('store visit mistakes are caught before saving, in form order, and keep the draft', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const puts = [];
+  await browser.route(/\/api\/admin\/stores\/\d+$/, async (route) => {
+    if (route.request.method === 'PUT') puts.push(route.request.postData);
+    await route.continue();
+  });
+  const { dialog, button, coords, opens, closes, englishName } = await openSeedStoreDialog(browser, app, screen);
+  const save = () => button('حفظ التغييرات').tap();
+
   await button('الإنجليزية').tap();
   await englishName.fill('A'.repeat(256));
   await button('الموقع والدوام').tap();
   await coords.fill('33, 181');
-  await dialog.getByLabel('الفتح').fill('10:00');
+  await opens.fill('10:00');
   await closes.fill('09:00');
   for (const day of ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']) await button(day).tap();
-  // The API lists the phone after the visit fields; the form still opens its earliest section.
-  await reject();
-  await expect(phone).toBeFocused();
-  await expect(phone).toHaveValue('9'.repeat(256));
-  await phone.fill(savedPhone);
-  await reject();
+  await button('بيانات المتجر').tap();
+  await save();
   await expect(coords).toBeFocused();
   await expect(coords).toHaveValue('33, 181');
   await expect(coords).toHaveAttribute('aria-invalid', 'true');
   await expect(dialog.getByText('أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح')).toBeVisible();
+  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
   await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
   await coords.fill('33, 36');
   await expect(coords).toHaveAttribute('aria-invalid', 'false');
-  await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
   await button('الأحد').tap();
-  await reject();
+  await closes.fill('21:00');
+  await save();
   await expect(englishName).toBeFocused();
   await expect(englishName).toHaveValue('A'.repeat(256));
   await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
   await englishName.fill('Coast');
-  await reject();
+  await button('الموقع والدوام').tap();
+  await closes.fill('10:00');
+  await save();
   await expect(closes).toBeFocused();
-  await expect(closes).toHaveValue('09:00');
   await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
-  await expect(coords).toHaveValue('33, 36');
   await expect(button('الأحد')).toHaveAttribute('aria-pressed', 'false');
   await expect(button('السبت')).toHaveAttribute('aria-pressed', 'true');
-  await dialog.getByLabel('الفتح').fill('');
-  await reject();
-  await expect(dialog.getByLabel('الفتح')).toBeFocused();
+  await opens.fill('');
+  await save();
+  await expect(opens).toBeFocused();
   await expect(dialog.getByText('حدّد وقت الفتح')).toBeVisible();
+  expect(puts).toEqual([]);
+  await button('إلغاء').tap();
+});
+
+test('a refused store save shows each server error beside its field and opens the earliest section', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const puts = [];
+  // Errors only the server can find, such as a concurrent change to the hours, arrive as one 422.
+  await browser.route(/\/api\/admin\/stores\/\d+$/, async (route) => {
+    if (route.request.method !== 'PUT') return route.continue();
+    puts.push(JSON.parse(route.request.postData || '{}'));
+    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: {
+      'visit.lat': ['Enter latitude from -90 to 90 with longitude.'],
+      'visit.closes': ['Closing time must be after opening time.'],
+      'visit.off': ['Choose distinct weekdays and keep at least one working day.'],
+      'visit.name_en': ['Enter a name of up to 255 characters.'],
+      phone: ['The phone field must not be greater than 255 characters.'],
+    } } });
+  });
+  const { dialog, button, coords, closes, englishName, phone } = await openSeedStoreDialog(browser, app, screen);
+  await button('الموقع والدوام').tap();
+  await coords.fill('33.5, 36.3');
+  await button('الإنجليزية').tap();
+  await englishName.fill('Coast');
+  await button('حفظ التغييرات').tap();
+  await expect(phone).toBeFocused();
+  await expect(phone).toHaveAttribute('aria-invalid', 'true');
+  expect(puts).toHaveLength(1);
+  expect(puts[0].visit).toMatchObject({ lat: 33.5, lng: 36.3, name_en: 'Coast' });
+  await button('الموقع والدوام').tap();
+  await expect(coords).toHaveValue('33.5, 36.3');
+  await expect(coords).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح')).toBeVisible();
+  await expect(closes).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
+  await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
+  await button('الإنجليزية').tap();
+  await expect(englishName).toHaveValue('Coast');
+  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
+  await button('إلغاء').tap();
 });
 
 test('moving the branch pin updates coordinates, and clearing and replacing it changes the public directory', async ({ app, browser, screen }) => {
