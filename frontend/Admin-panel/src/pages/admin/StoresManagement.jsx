@@ -542,7 +542,7 @@ export default function StoresManagementPage() {
           />
           <InputField
             label={en ? 'Address' : 'العنوان الجغرافي'}
-            placeholder={en ? 'City, street, building number or landmark' : 'المدينة، الشارع، رقم البناء أو علامة مميزة'}
+            placeholder={en ? 'City, street, building or landmark' : 'المدينة، الشارع، رقم البناء أو علامة مميزة'}
             name="address"
             value={form.address}
             onChange={(e) => updateField('address', e.target.value)}
