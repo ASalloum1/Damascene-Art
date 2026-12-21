@@ -500,7 +500,7 @@ export default function StoresManagementPage() {
             required
           />
           <InputField
-            label={en ? 'English name' : 'اسم الفرع بالإنجليزية'}
+            label={en ? 'English name' : 'اسم المتجر بالإنجليزية'}
             aria-describedby={ENGLISH_HINT_ID}
             name="name_en"
             value={form.name_en}

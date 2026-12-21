@@ -2404,7 +2404,7 @@ test('branch visit data survives section changes and reloads even when the map i
   // Owner 2026-12-21: each English field sits beside its Arabic one in the store section; no English section.
   await expect(tab('الإنجليزية')).toHaveCount(0);
   const english = [
-    ['اسم الفرع بالإنجليزية', 'Midan'],
+    ['اسم المتجر بالإنجليزية', 'Midan'],
     ['العنوان بالإنجليزية', 'Damascus'],
     ['الوصف بالإنجليزية', 'First line\nSecond line'],
   ];
@@ -2431,7 +2431,7 @@ test('branch visit data survives section changes and reloads even when the map i
   await dialog.getByLabel('الإغلاق').fill('18:45');
   await tab('بيانات المتجر').tap();
   await expect(dialog.getByLabel('اسم المتجر')).toHaveValue(name);
-  await expect(dialog.getByLabel('اسم الفرع بالإنجليزية')).toHaveValue('Midan');
+  await expect(dialog.getByLabel('اسم المتجر بالإنجليزية')).toHaveValue('Midan');
   await section('إنشاء المتجر').tap();
   await expect(dialog).toHaveCount(0);
   await expect(card).toContainText(new RegExp(name + '\\s*بلا موقع\\s*المدير'));
@@ -2482,7 +2482,7 @@ async function openSeedStoreDialog(browser, app, screen) {
     coords: dialog.getByLabel('خط العرض، خط الطول'),
     opens: dialog.getByLabel('الفتح'),
     closes: dialog.getByLabel('الإغلاق'),
-    englishName: dialog.getByLabel('اسم الفرع بالإنجليزية'),
+    englishName: dialog.getByLabel('اسم المتجر بالإنجليزية'),
     phone: dialog.getByLabel('رقم الهاتف'),
   };
 }
