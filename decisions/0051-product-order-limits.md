@@ -12,7 +12,7 @@ Store a nullable integer `products.max_quantity_per_order` on the shared card. O
 
 Use the lower of the global and product limits. When [available online stock](0006-location-stock-and-online-manager.md) is exactly 1, use 1 regardless of the override. Keep the balance private at every other quantity. The API returns the effective maximum without its source. Sold-out products remain unavailable.
 
-At a maximum of 1, omit the stepper and add one unit. Adapt the wholesale and contact hint to the effective limit. Recheck the total across all lines for that product on add, increment and checkout. Preserve over-limit carts for explicit reduction or removal. Stock checks, allocation at confirmation and the wholesale minimum remain unchanged.
+At a maximum of 1, omit the stepper and add one unit. At the effective limit or after a limit refusal, adapt the hint to that limit and link only to the contact page. Recheck the total across all lines for that product on add, increment and checkout. Preserve over-limit carts for explicit reduction or removal. Stock checks, allocation at confirmation and the wholesale minimum remain unchanged.
 
 ## Alternatives
 

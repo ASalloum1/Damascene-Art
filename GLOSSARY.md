@@ -43,7 +43,7 @@ The most units of a **Product** allowed in one online order, counting all its **
 
 **Effective maximum**
 
-The **Max quantity per order** a customer can select for an in-stock product. It falls to 1 when exactly one unit is available online. At the maximum or after a limit refusal, the customer can request wholesale quantities or contact the store.
+The **Max quantity per order** a customer can select for an in-stock product. It falls to 1 when exactly one unit is available online. At the maximum or after a limit refusal, the customer can contact the store for larger quantities.
 
 **Stock refusal**
 

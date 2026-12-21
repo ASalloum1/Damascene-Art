@@ -2446,8 +2446,9 @@ updated line as well. Subtract the other rows' counts for a line's limit.
 When the product maximum is 1, show the saved quantity without a stepper.
 Offer a reduction for a saved line above 1 and keep removal available on every line.
 If the limit drops below a saved quantity, keep the line visible with the current
-limit and allow reductions. Stock refusals show an inline contact link in place
-of the wholesale hint.
+limit and allow reductions. At the effective limit or after a limit refusal, the
+hint shows that limit and links only to the contact page. Stock refusals replace
+the hint with a number-free explanation and an inline contact link.
 `total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
