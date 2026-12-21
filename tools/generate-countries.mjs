@@ -7,10 +7,11 @@ function rows(file) {
     .split('\n').filter(line => line && !line.startsWith('#')).map(line => line.split(/\s+/));
 }
 
-// Interim owner override (ADR 0050): leave out IL, whose zones then fall back to Syria, and name
-// PS «فلسطين» / "Palestine". The owner decides whether it stays; delete these lines to undo it.
+// Owner decision (ADR 0050): leave out IL, suggest PS for its zones, and name PS «فلسطين» /
+// "Palestine". Empty these three constants to undo it.
 const EXCLUDED = new Set(['IL']);
 const RENAMED = { PS: { ar: 'فلسطين', en: 'Palestine' } };
+const REASSIGNED = { IL: 'PS' };
 
 const ar = new Intl.DisplayNames('ar', { type: 'region', fallback: 'none' });
 const en = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
@@ -23,7 +24,8 @@ for (const [code] of rows('iso3166.tab')) {
 }
 
 const zones = {};
-for (const [code, , zone] of rows('zone.tab')) {
+for (const [tabCode, , zone] of rows('zone.tab')) {
+  const code = REASSIGNED[tabCode] ?? tabCode;
   if (EXCLUDED.has(code)) continue;
   if (!countries[code]) throw new Error('Unknown country for ' + zone);
   zones[zone] = code;
