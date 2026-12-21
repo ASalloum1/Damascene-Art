@@ -181,7 +181,7 @@ test('the chosen map pin and open branch card are visually paired', { tags: ['li
   await screen.getByRole('button', second, { exact: true }).tap();
   await expect(screen.getByRole('link', '0112230002')).toBeVisible();
   await agent.assert(
-    'The map and Arabic directory are side by side. Pin 2 and the number beside فرع الحميدية share the same gold highlight, clearly distinct from 1 and 3. Only this branch is expanded, and its phone and الاتجاهات link are legible without overlapping the other rows.',
+    'The map and Arabic directory are side by side. On the map, the round marker labelled 2 is filled gold, while the markers labelled 1 and 3 are filled dark navy; the number badge beside فرع الحميدية in the list is the same gold as map marker 2. Only this branch is expanded, and its phone and الاتجاهات link are legible without overlapping the other rows.',
     { vision: 'only', timeout: 120_000 },
   );
 });
