@@ -106,7 +106,8 @@ test('an empty directory is distinct from a failed request and retry loads real 
   await browser.unroute(api);
   await browser.route(api, route => route.fulfill({ status: 503, json: {} }));
   await browser.reload();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل الفروع.');
+  // ADR 0034: the failure is a card in place of the content, titled like the page's other cards.
+  await expect(main.getByRole('alert').getByRole('heading', 'تعذّر تحميل الفروع.', { level: 3 })).toBeVisible();
   await browser.unroute(api);
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('region', 'الفروع')).toContainText(first);
