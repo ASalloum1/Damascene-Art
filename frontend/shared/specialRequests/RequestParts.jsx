@@ -239,6 +239,8 @@ export function RequestItems({ request, english }) {
 }
 
 /**
+ * A requested product's picture, big enough to see, that opens larger (owner, round 5:
+ * «صورة لمنتج صغيرة كتير كبرها وحط امكانية الضغط عليها»).
  * Keep the lightbox inside an open native dialog so it can receive focus and clicks.
  */
 export function ItemPicture({ src, name, english }) {
