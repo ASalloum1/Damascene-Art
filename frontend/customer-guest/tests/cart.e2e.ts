@@ -85,7 +85,7 @@ test('a drop from five to two refuses four without revealing stock or changing t
     await addProductToCart(browser, 'Limited Quantity Bowl');
     await app.open('/cart');
     await expect(plus).toBeEnabled();
-    stock.run(1, balance.id);
+    await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), plus.tap()]);
     const [increment] = await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), plus.tap()]);
     expect(increment.status).toBe(409);
     await expect(stockNotice).toBeVisible();
@@ -94,6 +94,30 @@ test('a drop from five to two refuses four without revealing stock or changing t
     expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
     await expect(plus).toBeEnabled();
     await expect(wholesale).toHaveCount(0);
+
+    // A saved line can still be reduced after the last unit becomes the new maximum.
+    stock.run(1, balance.id);
+    await browser.reload();
+    await expect(main.getByRole('alert')).toContainText('الحد الأقصى لهذا المنتج في الطلب الواحد هو قطعة واحدة');
+    await expect(plus).toHaveCount(0);
+    await expect(main.getByRole('button', 'تقليل الكمية')).toHaveCount(0);
+    const reduce = main.getByRole('button', 'خفّض الكمية بقطعة');
+    const held = Promise.withResolvers<void>();
+    await browser.route('**/product-carts/minus-one', async (route) => {
+      await held.promise;
+      await route.fallback();
+    });
+    try {
+      await reduce.tap();
+      // Another decrement at one would delete the saved line.
+      await expect(reduce).toBeDisabled({ timeout: 1000 });
+    } finally {
+      held.resolve();
+    }
+    await expect(main).toContainText('تحتاج أكثر من قطعة؟');
+    await expect(wholesale).toHaveAttribute('href', '/custom-order?type=wholesale');
+    await expect(plus).toHaveCount(0);
+    await expect(main.getByRole('button', 'خفّض الكمية بقطعة')).toHaveCount(0);
 
     // At exactly the available quantity the browser still only knows policy.
     stock.run(5, balance.id);
@@ -108,6 +132,34 @@ test('a drop from five to two refuses four without revealing stock or changing t
     await expect(plus).toBeEnabled();
   } finally {
     stock.run(balance.quantity, balance.id);
+    db.close();
+    await emptyCart(browser);
+  }
+});
+
+test('a product limit of one also removes the cart stepper when stock is plentiful', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const db = new DatabaseSync(process.env.E2E_DATABASE_PATH || '../../backend/database/e2e.sqlite');
+  const limit = db.prepare("UPDATE products SET max_quantity_per_order = ? WHERE name = 'Wall Hanging'");
+  await app.open('/');
+  try {
+    await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+    await addProductToCart(browser, 'Wall Hanging');
+    limit.run(1);
+    await app.open('/cart');
+    await expect(main).toContainText('Need more than 1 piece?');
+    await expect(main.getByRole('button', /زيادة الكمية|تقليل الكمية|Increase quantity|Decrease quantity/)).toHaveCount(0);
+    await expect(main.getByRole('link', 'Contact us')).toHaveAttribute('href', '/contact');
+    limit.run(3);
+    await browser.reload();
+    const plus = main.getByRole('button', 'زيادة الكمية');
+    await plus.tap();
+    await expect(main).toContainText('×2');
+    await plus.tap();
+    await expect(plus).toBeDisabled();
+    await expect(main).toContainText('Need more than 3 pieces?');
+  } finally {
+    limit.run(3);
     db.close();
     await emptyCart(browser);
   }

@@ -45,14 +45,20 @@ class ProductService
     public function withPurchaseLimit(Product $product): Product
     {
         $this->forCustomers(new Collection([$product]));
-        $product->setAttribute('max_quantity', config('cart.max_quantity_per_order'));
+        $product->setAttribute('max_quantity', $this->purchaseLimit($product, $product->amount));
 
         return $product;
     }
 
-    public function assertWithinOrderLimit(int $quantity): void
+    private function purchaseLimit(?Product $product, int $available): int
     {
-        $maximum = config('cart.max_quantity_per_order');
+        $global = config('cart.max_quantity_per_order');
+
+        return $available === 1 ? 1 : min($global, $product?->max_quantity_per_order ?? $global);
+    }
+
+    public function assertWithinOrderLimit(int $quantity, int $maximum): void
+    {
         if ($quantity <= $maximum) {
             return;
         }
@@ -67,18 +73,34 @@ class ProductService
     }
 
     /** @param  Collection<int, ProductCart>  $lines */
-    public function presentCartLines(Collection $lines): void
+    private function cartQuantities(Collection $lines): iterable
     {
         $lines->loadMissing('product.category');
         $availability = $this->onlineInventoryService->customerAvailability($lines->pluck('product')->filter());
         foreach ($lines->groupBy('product_id') as $productId => $rows) {
-            $available = $rows->first()->product?->isCustomerVisible() ? ($availability[$productId] ?? 0) : 0;
+            $product = $rows->first()->product;
+            $available = $product?->isCustomerVisible() ? ($availability[$productId] ?? 0) : 0;
+            yield [$rows, $this->purchaseLimit($product, $available), $available];
+        }
+    }
+
+    public function assertCartLimits(Collection $lines): void
+    {
+        foreach ($this->cartQuantities($lines) as [$rows, $maximum]) {
+            $this->assertWithinOrderLimit($rows->sum('count'), $maximum);
+        }
+    }
+
+    /** @param  Collection<int, ProductCart>  $lines */
+    public function presentCartLines(Collection $lines): void
+    {
+        foreach ($this->cartQuantities($lines) as [$rows, $maximum, $available]) {
             $enough = $rows->sum('count') <= $available;
             foreach ($rows as $line) {
                 $line->makeHidden('product_snapshot');
                 $line->setAttribute('in_stock', $available > 0);
                 $line->setAttribute('quantity_available', $enough);
-                $line->setAttribute('max_quantity', config('cart.max_quantity_per_order'));
+                $line->setAttribute('max_quantity', $maximum);
                 $line->product?->makeHidden('amount')
                     ->setAttribute('in_stock', $line->in_stock)
                     ->setAttribute('max_quantity', $line->max_quantity);

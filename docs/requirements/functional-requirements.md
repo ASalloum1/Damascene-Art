@@ -124,7 +124,7 @@ When a user clicks on a product, the system shall display a dedicated page with 
   - Availability status
   - SKU/Product Code
 - "Add to Cart" button (prominent, but not aggressive)
-- Quantity selector (default: 1)
+- Quantity selector starting at 1 when more than one unit can be ordered
 - Breadcrumb navigation (Home > Products > [Product Name])
 - "Similar Products" section (uses FR-021)
 - Share buttons (optional: Facebook, WhatsApp, Pinterest)
@@ -175,7 +175,9 @@ When a user clicks on a product, the system shall display a dedicated page with 
 **Business Rules:**
 - If product not found, show 404 page
 - If product is out of stock, disable "Add to Cart" button
-- Use the [configured per-product order limit](../../backend/config/cart.php) for every in-stock product. At the limit, show the configured quantity with links to wholesale requests and contact. On a stock refusal, replace the hint with an inline explanation and a contact link. Keep exact stock out of customer responses and messages ([ADR 0004](../../decisions/0004-stock-at-order-confirmation.md)).
+- Admins and online managers may set **Max quantity per order** (أقصى كمية بالطلب) on creation or edit. Accept whole numbers from 1 through the [global limit](../../backend/config/cart.php), default 5. Empty uses the global limit. A product limit can only lower that ceiling.
+- Exactly one available online unit makes the effective maximum 1. At a maximum of 1, omit the product and cart steppers and add one unit. For stock of 2 or more, keep the count private and use the policy limit regardless of stock ([ADR 0051](../../decisions/0051-product-order-limits.md)).
+- At the effective limit, show links to wholesale requests and contact with the correct quantity. On a stock refusal, replace the hint with a number-free explanation and contact link ([ADR 0004](../../decisions/0004-stock-at-order-confirmation.md)).
 - Price displayed with currency symbol
 
 **Acceptance Criteria:**
@@ -184,7 +186,7 @@ When a user clicks on a product, the system shall display a dedicated page with 
 - [ ] Image gallery works smoothly (navigation, zoom)
 - [ ] Product information is complete and formatted correctly
 - [ ] "Add to Cart" successfully adds item to cart
-- [ ] Quantity selector accepts whole units from 1 through the configured order limit.
+- [ ] The selector accepts whole units through the effective limit. A single-unit purchase needs no selector.
 - [ ] Page is fully responsive
 - [ ] Breadcrumb navigation works
 - [ ] Similar products section displays relevant items
@@ -328,7 +330,7 @@ The system shall provide a shopping cart where users can add, remove, and view s
 **Business Rules:**
 - Cannot add out-of-stock products
 - Apply the FR-002 limit across all lines for the same product on add, increment and checkout. Preserve saved lines above a lowered limit, show the current limit on each affected line and allow reductions.
-- Cannot add same product twice (increase quantity instead)
+- Separate additions may create multiple lines for the same product. Their combined quantity shares one limit.
 - Cart persists for 30 days (logged-in users) or until session ends (guests)
 - Prices are locked at time of adding to cart
 

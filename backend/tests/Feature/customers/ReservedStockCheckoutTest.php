@@ -14,6 +14,24 @@ class ReservedStockCheckoutTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_checkout_applies_the_current_product_and_single_unit_limits_across_saved_rows(): void
+    {
+        [$customer] = $this->createCustomer();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch, 'Tray', amount: 8);
+        $this->signInPortal($customer);
+        foreach ([2, 1] as $count) {
+            $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => $count])->assertCreated();
+        }
+        $payload = $this->checkoutPayload($this->getJson('/api/customers/cart-summary')->json('data.price_review_token'));
+        $product->update(['max_quantity_per_order' => 2]);
+        $this->postJson('/api/customers/checkout', $payload)->assertUnprocessable()->assertJsonPath('max_quantity', 2);
+        $product->update(['amount' => 1]);
+        $this->postJson('/api/customers/checkout', $payload)->assertUnprocessable()->assertJsonPath('max_quantity', 1);
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 3)
+            ->assertJsonPath('data.product_carts.*.max_quantity', [1, 1]);
+    }
+
     public function test_checkout_rechecks_a_lowered_limit_across_rows_before_allocating_stock(): void
     {
         [$customer] = $this->createCustomer();

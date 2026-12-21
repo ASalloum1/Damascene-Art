@@ -40,7 +40,7 @@ import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
-const INITIAL_FORM = { name: '', category_id: '', details: '', price: '', quantity: '' };
+const INITIAL_FORM = { name: '', category_id: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 function displayNumber(value) {
   return toLatinNum(value);
@@ -225,6 +225,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       category_id: String(product.category?.id ?? product.category_id ?? ''),
       details: product.details ?? '',
       price: String(product.price ?? ''),
+      max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
       quantity: '',
     });
     setGalleryLoading(!onlineManager);
@@ -330,6 +331,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         if (kind === 'new') {
           // The picker's empty value is «غير مصنف» (#325).
           if (form.category_id) body.append('category_id', form.category_id);
+          body.append('max_quantity_per_order', form.max_quantity_per_order);
           directAddGalleryFields(draftGallerySubmission(draftImages)).forEach(([key, value]) => body.append(key, value));
         }
       } else if (galleryDraft) {
@@ -356,6 +358,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           name: form.name.trim(),
           details: form.details.trim(),
           price: Number(form.price),
+          max_quantity_per_order: form.max_quantity_per_order || null,
           // The picker's empty value is «غير مصنف» (#325).
           category_id: form.category_id ? Number(form.category_id) : null,
         });
@@ -382,7 +385,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         status: error?.status,
       });
       const invalid = productFieldErrors(error, english);
-      if (['name', 'details', 'price', 'quantity'].some((field) => invalid[field])) {
+      if (['name', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
         setErrors(invalid);
         return;
       }
@@ -542,7 +545,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           selected={selectedProduct} imageSrc={selectedProduct && resolveImageUrl(selectedProduct.image)}
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
           footerNote={intakeNote} submitLabel={intakeSubmit} location={onlineManager ? onlineStoreName : storeName}
-          qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
+          qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withOrderLimit={onlineManager}
           categories={categories}
         >
           {onlineManager ? (

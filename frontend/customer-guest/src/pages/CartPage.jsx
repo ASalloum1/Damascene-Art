@@ -43,6 +43,25 @@ function currentUnitPrice(item) {
   return Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
 }
 
+function ReduceSavedLine({ english, onReduce }) {
+  const [pending, setPending] = useState(false);
+
+  async function reduce() {
+    setPending(true);
+    try {
+      await onReduce();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Button variant="outline" size="sm" loading={pending} onClick={reduce}>
+      {english ? 'Reduce by one piece' : 'خفّض الكمية بقطعة'}
+    </Button>
+  );
+}
+
 export function CartPage({ onNavigate, onCartChange }) {
   const { baseUrl } = useApi();
   const { english } = useAccountLanguage();
@@ -387,11 +406,20 @@ export function CartPage({ onNavigate, onCartChange }) {
                         </StockRefusal>
                       </div>
                     )}
-                    <QuantitySelector
-                      value={quantity}
-                      max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
-                      onChange={(next) => handleQuantityChange(item, next(quantity))}
-                    />
+                    {item.max_quantity === 1 ? (
+                      <>
+                        <span>{english ? 'Quantity' : 'الكمية'} <bdi dir="ltr">{quantity}</bdi></span>
+                        {quantity > 1 && (
+                          <ReduceSavedLine english={english} onReduce={() => handleQuantityChange(item, quantity - 1)} />
+                        )}
+                      </>
+                    ) : (
+                      <QuantitySelector
+                        value={quantity}
+                        max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
+                        onChange={(next) => handleQuantityChange(item, next(quantity))}
+                      />
+                    )}
                     {quantityRefusal?.productId !== item.product_id && item.in_stock && item.quantity_available && quantity + otherUnits === maximum && (
                       <OrderLimitHint limit={maximum} english={english} />
                     )}

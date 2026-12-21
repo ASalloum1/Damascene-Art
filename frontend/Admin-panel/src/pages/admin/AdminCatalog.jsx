@@ -79,6 +79,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
     name_en: product.name_en ?? '',
     details: product.details ?? '',
     price: String(product.price ?? ''),
+    max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
     category_id: product.category?.id ? String(product.category.id) : '',
   });
   const [busy, setBusy] = useState(false);
@@ -106,6 +107,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
         name_en: form.name_en.trim(),
         details: form.details.trim(),
         price: Number(form.price),
+        max_quantity_per_order: form.max_quantity_per_order || null,
         category_id: form.category_id ? Number(form.category_id) : null,
       });
       onSaved();

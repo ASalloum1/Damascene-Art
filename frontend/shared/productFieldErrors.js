@@ -7,6 +7,7 @@ export function productFieldErrors(error, english) {
     name_en: english ? 'Write the English name in Latin letters, up to 70 characters.' : 'اكتب الاسم الإنجليزي بحروف لاتينية، بما لا يتجاوز 70 حرفاً.',
     details: english ? 'Check the product specifications.' : 'راجع مواصفات الصنف.',
     price: english ? 'Check the product price.' : 'راجع سعر الصنف.',
+    max_quantity_per_order: english ? 'Enter a whole number from 1 to the global limit.' : 'أدخل عدداً صحيحاً من 1 حتى الحد العام.',
     quantity: english ? 'Enter a positive whole quantity.' : 'أدخل كمية صحيحة موجبة.',
     store_id: english ? 'Choose an available location.' : 'اختر موقعاً متاحاً.',
     category_id: english ? 'Choose a category for this store.' : 'اختر تصنيفاً لهذا المتجر.',

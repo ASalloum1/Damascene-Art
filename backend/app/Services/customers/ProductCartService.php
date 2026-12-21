@@ -178,7 +178,7 @@ class ProductCartService
         }
 
         $inCart = $cart?->productCarts()->where('product_id', $product->id)->sum('count') ?? 0;
-        $this->productService->assertWithinOrderLimit($inCart + $count);
+        $this->productService->assertWithinOrderLimit($inCart + $count, $product->max_quantity);
 
         if ($inCart + $count > $product->amount) {
             $this->rejectAddition(409, 'insufficient_stock',

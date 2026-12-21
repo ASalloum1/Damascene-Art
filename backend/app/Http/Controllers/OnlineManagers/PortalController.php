@@ -281,6 +281,7 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
+                'max_quantity_per_order' => [...BackofficeService::orderLimitRules(), 'prohibits:product_id'],
                 // A new card's catalog-wide category from the staff list; inactive ones too (#325).
                 'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
                 'qr_enabled' => ['nullable', 'boolean'],
@@ -330,6 +331,7 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
+                'max_quantity_per_order' => BackofficeService::orderLimitRules(),
                 // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
                 'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);

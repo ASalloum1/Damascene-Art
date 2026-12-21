@@ -807,6 +807,7 @@ class ProductRequestService
             'name' => (string) $proposal['name'],
             // Only the admin's direct addition proposes one (ADR 0038).
             'name_en' => $proposal['name_en'] ?? null,
+            'max_quantity_per_order' => $proposal['max_quantity_per_order'] ?? null,
             'details' => $proposal['details'] ?? null,
             'old_price' => $price,
             'new_price' => $price,

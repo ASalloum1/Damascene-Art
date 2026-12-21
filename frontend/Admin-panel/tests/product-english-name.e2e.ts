@@ -50,6 +50,7 @@ test('an admin adds a card with an English name at the length limit and changes 
   await english.fill(`${englishName}B`);
   await expect(english).toHaveValue(englishName);
   await intake.getByLabel('السعر المعتمد').fill('65');
+  await intake.getByLabel('أقصى كمية بالطلب').fill('3');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس محفور يدوياً');
   await intake.getByLabel('الكمية').fill('2');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
@@ -65,6 +66,12 @@ test('an admin adds a card with an English name at the length limit and changes 
   await openEditWindow({ screen, main }, name);
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue(englishName);
+  const limit = edit.getByLabel('أقصى كمية بالطلب');
+  await expect(limit).toHaveValue('3');
+  await limit.fill('6');
+  await edit.getByRole('button', 'حفظ التعديلات').tap();
+  await expect(edit.getByRole('alert').filter({ hasText: 'الحد العام' })).toBeVisible();
+  await limit.fill('');
   await edit.getByLabel('الاسم بالإنجليزية (اختياري)').fill(`Engraved Copper Tray, Round, 30 cm ${stamp}`);
   // Categories are catalog-wide (ADR 0043): the window has no store field, and saves without one.
   await expect(edit.getByLabel('المتجر')).toHaveCount(0);
@@ -73,6 +80,7 @@ test('an admin adds a card with an English name at the length limit and changes 
     edit.getByRole('button', 'حفظ التعديلات').tap(),
   ]);
   expect(saved.status).toBe(200);
+  expect((await saved.json()).data.product.max_quantity_per_order).toBeNull();
   await expect(edit).toBeHidden();
   expect(await storedEnglishName(browser, productId)).toBe(`Engraved Copper Tray, Round, 30 cm ${stamp}`);
 });

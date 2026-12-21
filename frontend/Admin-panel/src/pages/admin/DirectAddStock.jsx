@@ -14,7 +14,7 @@ import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntak
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 
-const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '' };
+const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
 export default function DirectAddStock({ product = null, onClose, onAdded }) {
@@ -91,6 +91,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body.append('name_en', form.name_en.trim());
       body.append('details', form.details.trim());
       body.append('price', form.price);
+      body.append('max_quantity_per_order', form.max_quantity_per_order);
       body.append('quantity', form.quantity);
       body.append('qr_enabled', qrEnabled ? '1' : '0');
       directAddGalleryFields(gallery).forEach(([key, value]) => body.append(key, value));
@@ -116,7 +117,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   return (
     <ProductIntakeDialog
       ui={labelUi} english={english} selected={product} imageSrc={product && resolveImageUrl(product.image)}
-      draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose}
+      draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose} withOrderLimit
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
