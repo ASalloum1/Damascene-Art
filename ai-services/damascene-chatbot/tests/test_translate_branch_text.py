@@ -61,6 +61,9 @@ def test_requires_the_shared_key_and_keeps_provider_secrets_private(make_client,
         ("description", "Translated text:\nSouq"),
         ("description", "Here you go:\nSouq"),
         ("address", "This is the translation: Damascus"),
+        ("description", "Here's your English description:\nSouq"),
+        ("name", "Translation: Souq"),
+        ("name", "Here is the translation\nSouq"),
         ("description", "D" * 37),  # 12 Arabic characters, at most 36 translated.
     ],
 )
@@ -69,6 +72,23 @@ def test_refuses_unusable_answers(make_client, field, reply):
     response = client.post(ROUTE, json={"field": field, "text": "ن" * 12})
     assert response.status_code == 502
     assert response.json()["detail"]["code"] == "translation_unusable"
+
+
+@pytest.mark.parametrize(
+    ("field", "reply"),
+    [
+        ("description", "Here is our oldest branch in Damascus."),
+        ("description", "Here are copper, brass and wood crafts."),
+        ("name", "Translation services and crafts"),
+        ("description", "Here is what we offer: copper and brass."),
+        ("description", "Translations of old books: a reading corner."),
+    ],
+)
+def test_accepts_translations_that_start_with_intro_words(make_client, field, reply):
+    client = make_client(llm_client=FakeLLMClient(reply_parts=[reply]))
+    response = client.post(ROUTE, json={"field": field, "text": "ن" * 40})
+    assert response.status_code == 200
+    assert response.json() == {"text": reply}
 
 
 @pytest.mark.parametrize("text", ["", "Damascus 123", "ن" * 256])
