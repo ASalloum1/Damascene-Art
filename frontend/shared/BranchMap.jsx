@@ -3,6 +3,7 @@ import { LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl } from 'mapl
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import styles from './BranchMap.module.css';
+import { localizeStyle } from './branchMapStyle.mjs';
 
 setWorkerUrl(workerUrl);
 const damascus = [36.301, 33.513];
@@ -10,17 +11,7 @@ const damascus = [36.301, 33.513];
 async function loadStyle(en, dark, signal) {
   const response = await fetch('https://tiles.openfreemap.org/styles/' + (dark ? 'dark' : 'liberty'), { signal });
   if (!response.ok) throw new Error('Map style ' + response.status);
-  const style = await response.json();
-  for (const layer of style.layers) {
-    if (!JSON.stringify(layer.layout?.['text-field'])?.includes('name')) continue;
-    layer.layout['text-field'] = en
-      ? ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name_en'], ['get', 'name']]
-      : ['coalesce', ['get', 'name:ar'], ['get', 'name_ar'], ['get', 'name']];
-    if (dark) {
-      layer.paint = { ...layer.paint, 'text-color': '#ede7d9', 'text-halo-color': '#161821', 'text-halo-width': 1.5 };
-    }
-  }
-  return style;
+  return localizeStyle(await response.json(), en, dark);
 }
 
 export default function BranchMap({ en, dark, branches, selected, onSelect, point, onPlace }) {
