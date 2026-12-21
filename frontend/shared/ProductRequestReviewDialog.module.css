@@ -68,12 +68,12 @@
 .sectionHeading h3, .pendingNote h3 { margin: 0; color: var(--ink); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
 .sectionHeading p, .pendingNote p { margin-block-start: 3px; color: var(--ink-muted); font-size: var(--font-size-xs); }
 .fieldsGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(95px, .45fr); gap: var(--space-3); }
-.field { display: flex; min-width: 0; flex-direction: column; gap: 5px; color: var(--ink-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
+.field { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.field, .priceInput > span { color: var(--ink-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 .fieldWide { grid-column: 1 / -1; }
 .field input, .field textarea, .field select { width: 100%; min-height: 38px; padding: 8px 10px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); resize: vertical; }
 .priceInput { display: flex; align-items: center; gap: 7px; }
 .priceInput input { min-width: 0; }
-.priceInput > span { color: var(--ink-muted); }
 
 .impactPanel .sectionHeading { align-items: center; }
 .totalImpact { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 5px 9px; color: var(--ink); background: var(--panel-muted); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
