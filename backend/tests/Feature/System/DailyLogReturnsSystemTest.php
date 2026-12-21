@@ -178,6 +178,36 @@ class DailyLogReturnsSystemTest extends TestCase
         $this->assertDatabaseCount('treasury_movements', 0);
     }
 
+    public function test_confirmed_zero_paid_pos_return_shows_accepted_units_without_a_payout(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 20:59:59 UTC'));
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $sale = app(PointOfSaleService::class)->confirmSale($store, $manager, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $this->createProduct($store)->id, 'quantity' => 3]],
+        ]);
+        $this->signInPortal($manager);
+        $line = $this->getJson('/api/store-manager/pos/return-sales?invoice='.$sale['sale_number'])->assertOk()->json('data.items.0.id');
+        $this->travel(1)->second();
+        $id = $this->postJson('/api/store-manager/pos/returns', [
+            'sale_id' => $sale['id'], 'items' => [
+                ['sale_item_id' => $line, 'unit_ordinal' => 1, 'outcome' => 'sellable', 'amount' => '0.00'],
+                ['sale_item_id' => $line, 'unit_ordinal' => 2, 'outcome' => 'damaged', 'amount' => '0.00'],
+                ['sale_item_id' => $line, 'unit_ordinal' => 3, 'outcome' => 'rejected', 'rejected_condition' => 'damaged'],
+            ],
+        ])->assertCreated()->json('data.id');
+        $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);
+        $this->postJson("/api/store-manager/pos/returns/$id/confirm", ['revision' => 1])->assertOk();
+        $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', [[
+            'id' => 'pos_return_receipt:'.$id, 'type' => 'pos_return', 'store_id' => $store->id,
+            'occurred_at' => '2026-12-15T21:00:00+00:00', 'reference' => 'POS-RET-'.$id,
+            'amount' => '0.00', 'actor' => 'Store Manager', 'invoice_number' => $sale['sale_number'],
+            'lines' => [['name' => 'Mosaic Mirror', 'quantity' => 2]],
+        ]]);
+        $this->getJson('/api/store-manager/reports/financial')->assertOk()->assertJsonPath('data.returns', []);
+        $this->assertDatabaseMissing('treasury_movements', ['movement_type' => 'pos_return_refund']);
+    }
+
     public function test_pos_refund_links_only_the_paying_branch_invoice_and_accepted_pieces_on_the_posting_day(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 20:59:59 UTC'));

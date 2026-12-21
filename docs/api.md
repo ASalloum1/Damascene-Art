@@ -4488,6 +4488,10 @@ The release appends a resolution event without creating a treasury movement. It 
 
 Settlement status is derived as `in_transit`, `shortage`, `received`, or `resolved`. Online manager notification routes are `GET /online-manager/notifications`, `POST /online-manager/notifications/{notification}/read`, and `POST /online-manager/notifications/read-all`; the existing store-manager and administrator notification routes expose their settlement notices.
 
+## Daily log
+
+A `pos_return` entry uses `pos_return:<movement id>` on the payout day. A confirmed receipt with accepted units and no payout movement uses `pos_return_receipt:<return id>` on the confirmation day with amount `"0.00"`. It adds no treasury movement.
+
 ## Financial Reports and Daily Treasury
 
 These endpoints require an authenticated administrator, assigned physical store manager, or assigned online manager. The manager scope comes from the authenticated account; a manager cannot select another `store_id`. Admin report requests may include `store_id` to filter to one site.
