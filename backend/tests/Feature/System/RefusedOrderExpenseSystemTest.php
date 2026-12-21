@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\System;
 
+use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,5 +73,24 @@ class RefusedOrderExpenseSystemTest extends TestCase
             ->assertJsonPath('data.totals.expenses_paid', 12.5)
             ->assertJsonCount(1, 'data.treasury_movements')
             ->assertJsonPath('data.treasury_movements.0.signed_amount', -12.5);
+    }
+
+    public function test_the_online_store_can_use_the_displayed_number_of_a_legacy_refused_order(): void
+    {
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $online = $this->createRefusingOnlineManager();
+        $order = $this->refusedOnlineOrder($online, $this->onlineStockProduct($branch, 'Tray'));
+        $order->update(['order_number' => null]);
+        $number = ApiPresenter::orderNumber($order);
+        $payload = [
+            'request_key' => (string) Str::uuid(), 'description' => 'Courier',
+            'category' => 'transport', 'amount' => '12.50',
+        ];
+        $this->signInPortal($online)->postJson('/api/online-manager/expenses', $payload + [
+            'order_number' => preg_replace('/^ORD-\d{8}/', 'ORD-19990101', $number),
+        ])->assertUnprocessable()->assertJsonValidationErrors('order_number');
+        $this->postJson('/api/online-manager/expenses', $payload + ['order_number' => $number])
+            ->assertCreated()->assertJsonPath('data.expense.order_number', $number);
+        $this->assertNull($order->fresh()->order_number);
     }
 }
