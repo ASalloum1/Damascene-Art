@@ -19,8 +19,11 @@ function getBadgeVariant(badgeText) {
 // TODO(routing): convert article[role="button"] to <a href> once a URL contract
 // for product detail pages exists. Tracks audit 2.4 row 4.
 export function ProductCard({ product, onNavigate, onQuickView }) {
-  const { id, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
+  const { id, cat, category, price, oldPrice, originalPrice, rating, reviews, image } = product;
   const english = useAuthPreferences().preferences.language === 'en';
+  // A sold-out product shows no price and cannot be saved to the wishlist (#375).
+  const soldOut = product.inStock === false;
+  const badge = soldOut ? (english ? 'Out of stock' : 'غير متوفر') : product.badge;
   const name = (english && product.englishName) || product.name; // ADR 0038
   const categoryName = categoryLabel({ name: cat || category, englishName: product.catEnglish }, english); // #327
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -74,24 +77,26 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
 
         {badge ? (
           <div className={styles.badgeOverlay}>
-            <Badge text={badge} variant={getBadgeVariant(badge)} />
+            <Badge text={badge} variant={soldOut ? 'sale' : getBadgeVariant(badge)} />
           </div>
         ) : null}
 
         <div className={styles.quickActions} aria-hidden={false}>
-          <button
-            type="button"
-            className={styles.quickBtn}
-            aria-label={english ? 'Add to wishlist' : 'إضافة للمفضلة'}
-            aria-pressed={wishlist.saved}
-            disabled={wishlist.busy}
-            onClick={(e) => {
-              stop(e);
-              void wishlist.toggle();
-            }}
-          >
-            <Heart size={16} strokeWidth={1.8} fill={wishlist.saved ? 'currentColor' : 'none'} />
-          </button>
+          {soldOut ? null : (
+            <button
+              type="button"
+              className={styles.quickBtn}
+              aria-label={english ? 'Add to wishlist' : 'إضافة للمفضلة'}
+              aria-pressed={wishlist.saved}
+              disabled={wishlist.busy}
+              onClick={(e) => {
+                stop(e);
+                void wishlist.toggle();
+              }}
+            >
+              <Heart size={16} strokeWidth={1.8} fill={wishlist.saved ? 'currentColor' : 'none'} />
+            </button>
+          )}
           <button
             type="button"
             className={styles.quickBtn}
@@ -115,14 +120,16 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
           <StarRating language={english ? 'en' : 'ar'} rating={rating} reviewCount={reviews} size="sm" />
         </div>
 
-        <div className={styles.priceRow}>
-          <div className={styles.priceGroup}>
-            <span className={styles.price}><bdi dir="ltr">{formatCurrency(price)}</bdi></span>
-            {oldPrice || originalPrice ? (
-              <span className={styles.oldPrice}><bdi dir="ltr">{formatCurrency(oldPrice || originalPrice)}</bdi></span>
-            ) : null}
+        {soldOut ? null : (
+          <div className={styles.priceRow}>
+            <div className={styles.priceGroup}>
+              <span className={styles.price}><bdi dir="ltr">{formatCurrency(price)}</bdi></span>
+              {oldPrice || originalPrice ? (
+                <span className={styles.oldPrice}><bdi dir="ltr">{formatCurrency(oldPrice || originalPrice)}</bdi></span>
+              ) : null}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </article>
   );

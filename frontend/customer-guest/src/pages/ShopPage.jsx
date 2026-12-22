@@ -11,6 +11,7 @@ import {
   hasRetiredShopParams,
   parseShopQuery,
   serializeShopQuery,
+  shopSorts,
 } from '../router/storefrontRoutes.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { ShopFilters } from './ShopFilters.jsx';
@@ -47,7 +48,11 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     [routeQuery],
   );
   const [resetKey, setResetKey] = useState(0);
-  const [catalogCategories, setCategories] = useState(null);
+  const { soldOut, categoryId } = filters;
+  // Each assortment lists its own categories; a chosen one keeps its name in the other.
+  const [categoryLists, setCategoryLists] = useState({ available: null, soldOut: null });
+  const assortment = soldOut ? 'soldOut' : 'available';
+  const catalogCategories = categoryLists[assortment];
   const categories = useMemo(() => (catalogCategories ?? []).map((category) => ({
     ...category, name: categoryLabel(category, english),
   })), [catalogCategories, english]);
@@ -55,37 +60,36 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const [loaded, setLoaded] = useState({ key: null, status: 'loading', products: [] });
   const [reloadKey, setReloadKey] = useState(0);
 
-  const { categoryId } = filters;
-  const requestKey = `${categoryId}|${reloadKey}`;
+  const requestKey = `${assortment}|${categoryId}|${reloadKey}`;
   const status = loaded.key === requestKey ? loaded.status : 'loading';
   const products = loaded.key === requestKey ? loaded.products : EMPTY_PRODUCTS;
 
   // Categories for the filter list; the shop still works without them.
   useEffect(() => {
     const controller = new AbortController();
-    fetchCategories(baseUrl, controller.signal)
-      .then(setCategories)
+    fetchCategories(baseUrl, controller.signal, { soldOut })
+      .then((list) => setCategoryLists((lists) => ({ ...lists, [soldOut ? 'soldOut' : 'available']: list })))
       .catch((err) => {
         if (!controller.signal.aborted) console.error('ShopPage: categories request failed', err);
       });
     return () => controller.abort();
-  }, [baseUrl]);
+  }, [baseUrl, soldOut]);
 
-  // Customers browse a single online assortment (ADR 0041).
+  // Customers browse a single online assortment (ADR 0041), or what is sold out of it (#375).
   useEffect(() => {
     const controller = new AbortController();
-    searchProducts(baseUrl, { categoryId }, controller.signal)
+    searchProducts(baseUrl, { categoryId, soldOut }, controller.signal)
       .then((nextProducts) => {
         if (controller.signal.aborted) return;
         setLoaded({ key: requestKey, status: 'ready', products: nextProducts });
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        console.error('ShopPage: products request failed', { categoryId, err });
+        console.error('ShopPage: products request failed', { categoryId, soldOut, err });
         setLoaded({ key: requestKey, status: 'error', products: [] });
       });
     return () => controller.abort();
-  }, [baseUrl, categoryId, requestKey]);
+  }, [baseUrl, categoryId, soldOut, requestKey]);
 
   const commitShopState = useCallback((nextFilters, nextPage) => {
     onReplaceUrl?.(`/shop${serializeShopQuery(nextFilters, nextPage)}`);
@@ -115,7 +119,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     const sort = SORTS.find((option) => option.value === filters.sort) ?? SORTS[0];
     return products
       .filter((product) =>
-        product.inStock
+        product.inStock !== filters.soldOut
         && (min === null || product.price >= min)
         && (max === null || product.price <= max)
         && product.rating >= filters.minRating)
@@ -126,6 +130,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const currentPage = Math.min(page, pageCount);
   const pageItems = shown.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const hasActiveFilters =
+    soldOut ||
     categoryId !== '' ||
     filters.minPrice !== '' ||
     filters.maxPrice !== '' ||
@@ -136,11 +141,13 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     onNavigate?.('product', { productId });
   };
 
-  const selectedCategory = categories.find((category) => String(category.id) === categoryId);
+  const selectedCategory = [...(categoryLists[assortment] ?? []), ...(categoryLists[soldOut ? 'available' : 'soldOut'] ?? [])]
+    .find((category) => String(category.id) === categoryId);
   const unknownCategory = catalogCategories === null
     ? (english ? 'Selected category' : 'التصنيف المحدّد')
     : (english ? 'Unavailable category' : 'تصنيف غير متاح');
-  const categoryName = categoryId ? selectedCategory?.name ?? unknownCategory : null;
+  const categoryName = categoryId ? (categoryLabel(selectedCategory, english) || unknownCategory) : null;
+  const soldOutTitle = english ? 'Products currently unavailable' : 'منتجات غير متوفرة حالياً';
   const controls = { categories, categoryName, filters, updateFilters, english };
   const filterTitle = english ? 'Filters' : 'الفلاتر';
   const clearText = english ? 'Clear filters' : 'مسح الفلاتر';
@@ -232,7 +239,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
       <label className={styles.sortLabel} htmlFor="shop-sort">{english ? 'Sort by' : 'ترتيب حسب'}</label>
       <select id="shop-sort" className={styles.sortSelect} value={filters.sort}
         onChange={(event) => updateFilters({ sort: event.target.value })}>
-        {SORTS.map(({ value, label }) => <option key={value} value={value}>{english ? EN_SORT[value] : label}</option>)}
+        {SORTS.filter(({ value }) => shopSorts(soldOut).has(value)).map(({ value, label }) => <option key={value} value={value}>{english ? EN_SORT[value] : label}</option>)}
       </select>
     </div>
   );
@@ -249,7 +256,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
         <div className={styles.main}>
           <div className={styles.sortRow} ref={resultsTop}>
             {filterButton}
-            <h2 className={styles.sectionTitle}>{categoryName
+            <h2 className={styles.sectionTitle} data-sold-out={soldOut || undefined}>{soldOut ? soldOutTitle : categoryName
               ? <bdi>{categoryName}</bdi> : (english ? 'All products' : 'كل المنتجات')}</h2>
             {sort}
           </div>

@@ -15,6 +15,8 @@ export const GUEST_ONLY_PAGES = new Set(['login', 'register']);
 
 // Customers never choose or see the supplying branch (ADR 0041), so the shop has no branch filter.
 export const DEFAULT_SHOP_FILTERS = Object.freeze({
+  // «منتجات غير متوفرة حالياً» (#375): the sold-out products instead of the available ones.
+  soldOut: false,
   categoryId: '',
   minPrice: '',
   maxPrice: '',
@@ -23,6 +25,8 @@ export const DEFAULT_SHOP_FILTERS = Object.freeze({
 });
 
 const VALID_SHOP_SORTS = new Set(['newest', 'price-asc', 'price-desc', 'rating']);
+// A sold-out product has no price, so its section has no price range and no price order (#375).
+const SOLD_OUT_SORTS = new Set(['newest', 'rating']);
 const VALID_SHOP_RATINGS = new Set([0, 3, 4]);
 
 const STATIC_PATH_TO_PAGE = {
@@ -142,19 +146,24 @@ function normalizeNonNegativePrice(value) {
   return Number.isFinite(num) && num >= 0 ? text : '';
 }
 
+/** The sort orders the shop offers for the available or the sold-out products. */
+export const shopSorts = (soldOut) => (soldOut ? SOLD_OUT_SORTS : VALID_SHOP_SORTS);
+
 export function parseShopQuery(query = {}) {
   const source = typeof query === 'string' ? searchToObject(query) : (query || {});
+  const soldOut = source.sold_out === '1';
   const categoryId = normalizePositiveId(source.category) ?? '';
-  const minPrice = normalizeNonNegativePrice(source.min_price);
-  const maxPrice = normalizeNonNegativePrice(source.max_price);
+  const minPrice = soldOut ? '' : normalizeNonNegativePrice(source.min_price);
+  const maxPrice = soldOut ? '' : normalizeNonNegativePrice(source.max_price);
   const parsedRating = Number(source.min_rating);
   const minRating = VALID_SHOP_RATINGS.has(parsedRating) ? parsedRating : 0;
-  const sort = VALID_SHOP_SORTS.has(source.sort) ? source.sort : 'newest';
+  const sort = shopSorts(soldOut).has(source.sort) ? source.sort : 'newest';
   const parsedPage = Number.parseInt(source.page, 10);
   const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   return {
     filters: {
+      soldOut,
       categoryId,
       minPrice,
       maxPrice,
@@ -167,13 +176,15 @@ export function parseShopQuery(query = {}) {
 
 export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   const params = new URLSearchParams();
+  const soldOut = filters?.soldOut === true;
   const categoryId = normalizePositiveId(filters?.categoryId);
-  const minPrice = normalizeNonNegativePrice(filters?.minPrice);
-  const maxPrice = normalizeNonNegativePrice(filters?.maxPrice);
+  const minPrice = soldOut ? '' : normalizeNonNegativePrice(filters?.minPrice);
+  const maxPrice = soldOut ? '' : normalizeNonNegativePrice(filters?.maxPrice);
   const minRating = Number(filters?.minRating) || 0;
-  const sort = VALID_SHOP_SORTS.has(filters?.sort) ? filters.sort : 'newest';
+  const sort = shopSorts(soldOut).has(filters?.sort) ? filters.sort : 'newest';
   const safePage = Number.isInteger(page) && page > 1 ? page : 1;
 
+  if (soldOut) params.set('sold_out', '1');
   if (categoryId) params.set('category', categoryId);
   if (minPrice !== '') params.set('min_price', minPrice);
   if (maxPrice !== '') params.set('max_price', maxPrice);
@@ -200,8 +211,11 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
       const productId = normalizePositiveId(query.product);
       return { pageId: 'contact', params: productId ? { productId } : null, query };
     }
-    if (staticPageId === 'custom' && query.type === 'wholesale') {
-      return { pageId: 'custom', params: { type: 'wholesale' }, query };
+    if (staticPageId === 'custom') {
+      if (query.type === 'wholesale') return { pageId: 'custom', params: { type: 'wholesale' }, query };
+      // A sold-out product's page asks for one like it (#375).
+      const productId = normalizePositiveId(query.product);
+      return { pageId: 'custom', params: productId ? { productId } : null, query };
     }
     if (staticPageId === 'search') {
       const q = (query.q ?? '').trim();
@@ -278,7 +292,11 @@ export function buildStorefrontUrl(pageId, params = null) {
     const productId = normalizePositiveId(params?.productId);
     return productId ? `/contact?product=${productId}` : '/contact';
   }
-  if (pageId === 'custom' && params?.type === 'wholesale') return '/custom-order?type=wholesale';
+  if (pageId === 'custom') {
+    if (params?.type === 'wholesale') return '/custom-order?type=wholesale';
+    const productId = normalizePositiveId(params?.productId);
+    return productId ? `/custom-order?product=${productId}` : '/custom-order';
+  }
   if (pageId === 'product') {
     const productId = normalizePositiveId(params?.productId);
     return productId ? `/products/${productId}` : '/shop';

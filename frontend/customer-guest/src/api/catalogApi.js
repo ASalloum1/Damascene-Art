@@ -1,7 +1,7 @@
 // Catalog discovery on the public customer routes (backend/routes/Customers.php):
-//   GET /api/customers/categories                      -> data.categories: Category[]
+//   GET /api/customers/categories?sold_out=            -> data.categories: Category[]
 //   GET /api/customers/categories/{category}/products  -> data.category, data.products
-//   GET /api/customers/search?q=&category_id=          -> data.query, data.products
+//   GET /api/customers/search?q=&category_id=&sold_out= -> data.query, data.products
 //   GET /api/customers/products/{product}/similar      -> data.products
 //   GET /api/customers/products/{product}/reviews      -> data.summary, data.reviews
 //   GET /api/customers/store-feedback/highlights       -> data.reviews
@@ -73,10 +73,11 @@ function mapCategory(category) {
 
 /**
  * Categories as { id, name, englishName, productCount }, in the saved order. The backend lists only
- * categories with visible, available products and counts each such product once.
+ * categories with visible, available products (with `soldOut`, visible sold-out ones) and counts
+ * each such product once.
  */
-export async function fetchCategories(baseUrl, signal) {
-  const data = await getJson(`${baseUrl}/api/customers/categories`, signal, 'fetchCategories');
+export async function fetchCategories(baseUrl, signal, { soldOut = false } = {}) {
+  const data = await getJson(`${baseUrl}/api/customers/categories${soldOut ? '?sold_out=1' : ''}`, signal, 'fetchCategories');
   const categories = Array.isArray(data.categories) ? data.categories : [];
   return categories.map((category) => ({
     ...mapCategory(category),
@@ -98,13 +99,15 @@ export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
 }
 
 /**
- * All visible products available online that match the given filters. The backend
- * matches `q` against product and category names and returns the full list for paging.
+ * All visible products available online that match the given filters, or with `soldOut` the
+ * visible ones that are not available now (#375). The backend matches `q` against product and
+ * category names and returns the full list for paging.
  */
-export async function searchProducts(baseUrl, { q, categoryId } = {}, signal) {
+export async function searchProducts(baseUrl, { q, categoryId, soldOut = false } = {}, signal) {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (categoryId) params.set('category_id', String(categoryId));
+  if (soldOut) params.set('sold_out', '1');
   const query = params.toString();
   const data = await getJson(
     `${baseUrl}/api/customers/search${query ? `?${query}` : ''}`,
