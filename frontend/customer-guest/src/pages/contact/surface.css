@@ -57,7 +57,7 @@
   --color-stone-dark: var(--color-ivory-mid);
   --color-stone-mid: var(--color-ivory-dark);
   --color-stone: var(--color-ivory-deep);
-  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
   --color-gold-dark: var(--color-gold-light);
   --color-error: var(--support-error-on-dark);
   --color-success: var(--support-success-on-dark);
@@ -87,7 +87,7 @@
     --color-stone-dark: var(--color-ivory-mid);
     --color-stone-mid: var(--color-ivory-dark);
     --color-stone: var(--color-ivory-deep);
-    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
     --color-gold-dark: var(--color-gold-light);
     --color-error: var(--support-error-on-dark);
     --color-success: var(--support-success-on-dark);

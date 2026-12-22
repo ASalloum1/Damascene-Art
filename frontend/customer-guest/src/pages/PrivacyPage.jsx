@@ -1,6 +1,7 @@
 import { Lock, Shield, Cookie, FileText } from 'lucide-react';
 import { useAccountLanguage } from './customerAccount/format.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
+import { StoreSurface } from '../components/StoreSurface.jsx';
 import { PolicySection } from '../components/PolicySection.jsx';
 import styles from './PrivacyPage.module.css';
 
@@ -40,16 +41,18 @@ const sections = [
 ];
 
 export function PrivacyPage() {
-  const { lang: language, english, dir } = useAccountLanguage();
+  const { lang: language, english } = useAccountLanguage();
   return (
-    <div className={styles.container} dir={dir}>
-      <SectionHeader title={english ? 'Privacy Policy and Terms' : 'سياسة الخصوصية والشروط'} />
-      <div className={styles.card}>
-        {sections.map(({ icon, title, description }) => (
-          <PolicySection key={title.en} icon={icon} title={title[language]} description={description[language]} />
-        ))}
+    <StoreSurface>
+      <div className={styles.container}>
+        <SectionHeader title={english ? 'Privacy Policy and Terms' : 'سياسة الخصوصية والشروط'} />
+        <div className={styles.card}>
+          {sections.map(({ icon, title, description }) => (
+            <PolicySection key={title.en} icon={icon} title={title[language]} description={description[language]} />
+          ))}
+        </div>
       </div>
-    </div>
+    </StoreSurface>
   );
 }
 

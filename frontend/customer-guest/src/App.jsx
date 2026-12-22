@@ -440,6 +440,7 @@ function AppContent() {
 
   return (
     <>
+      <a href="#main-content" className="skip-link">{english ? 'Skip to content' : 'انتقل إلى المحتوى'}</a>
       <div
         className={ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
         data-auth-theme={preferences.theme}

@@ -5,9 +5,46 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
+import { StoreSurface } from '../components/StoreSurface.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { formatCount, searchProducts } from '../api/catalogApi.js';
 import { buildStorefrontUrl } from '../router/storefrontRoutes.js';
 import styles from './SearchPage.module.css';
+
+const COPY = {
+  ar: {
+    title: 'البحث في المتجر',
+    placeholder: 'ابحث باسم المنتج أو التصنيف',
+    label: 'ابحث عن منتج',
+    submit: 'بحث',
+    results: (n) => `${n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${formatCount(n)} ${n <= 10 ? 'نتائج' : 'نتيجة'}`} للبحث عن`,
+    hint: 'اكتب اسم منتج أو تصنيف ثم اضغط بحث',
+    searching: 'جارٍ البحث',
+    errorTitle: 'تعذّر البحث الآن',
+    errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
+    retry: 'إعادة المحاولة',
+    emptyTitle: 'لا توجد نتائج',
+    emptyText: (query) => <>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>,
+    browse: 'تصفّح المتجر',
+    quote: ['«', '»'],
+  },
+  en: {
+    title: 'Search the store',
+    placeholder: 'Search by product or category name',
+    label: 'Search for a product',
+    submit: 'Search',
+    results: (n) => `${formatCount(n)} ${n === 1 ? 'result' : 'results'} for`,
+    hint: 'Type a product or category name, then select Search',
+    searching: 'Searching',
+    errorTitle: 'Search is unavailable right now',
+    errorText: 'We could not reach the store. Please try again in a moment.',
+    retry: 'Try again',
+    emptyTitle: 'No results',
+    emptyText: (query) => <>No products match “<bdi>{query}</bdi>”. Try another word or browse the shop.</>,
+    browse: 'Browse the shop',
+    quote: ['“', '”'],
+  },
+};
 
 /**
  * Searches GET /api/customers/search?q=, which matches product and category
@@ -15,6 +52,7 @@ import styles from './SearchPage.module.css';
  */
 export function SearchPage({ onNavigate, onReplaceUrl, params }) {
   const { baseUrl, setSelectedProductId } = useApi();
+  const t = COPY[useAuthPreferences().preferences.language === 'en' ? 'en' : 'ar'];
   const routeQuery = (params?.query ?? '').trim();
   const [inputValue, setInputValue] = useState(routeQuery);
   const [prevRouteQuery, setPrevRouteQuery] = useState(routeQuery);
@@ -62,64 +100,66 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
   const results = loaded.key === submitted ? loaded.results : [];
 
   return (
-    <div className={styles.container}>
-      {/* Search Hero */}
-      <div className={styles.hero}>
-        <h1 className={styles.heroTitle}>
-          <Search size={24} className={styles.heroIcon} aria-hidden="true" />
-          البحث في المتجر
-        </h1>
-        <form className={styles.searchRow} onSubmit={handleSubmit} role="search">
-          <input
-            type="search"
-            className={styles.searchInput}
-            placeholder="ابحث باسم المنتج أو التصنيف أو المتجر"
-            dir="auto"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            aria-label="ابحث عن منتج"
+    <StoreSurface>
+      <div className={styles.container}>
+        {/* Search Hero */}
+        <div className={styles.hero}>
+          <h1 className={styles.heroTitle}>
+            <Search size={24} className={styles.heroIcon} aria-hidden="true" />
+            {t.title}
+          </h1>
+          <form className={styles.searchRow} onSubmit={handleSubmit} role="search">
+            <input
+              type="search"
+              className={styles.searchInput}
+              placeholder={t.placeholder}
+              dir="auto"
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              aria-label={t.label}
+            />
+            <Button variant="primary" type="submit">{t.submit}</Button>
+          </form>
+        </div>
+
+        {status === 'ready' && results.length > 0 ? (
+          <p className={styles.resultsMeta} aria-live="polite">
+            {t.results(results.length)}{' '}
+            <span className={styles.resultsKeyword}>{t.quote[0]}<bdi>{query}</bdi>{t.quote[1]}</span>
+          </p>
+        ) : null}
+
+        {status === 'idle' ? (
+          <p className={styles.hint}>{t.hint}</p>
+        ) : status === 'loading' ? (
+          <div className={styles.grid} aria-busy="true" aria-label={t.searching}>
+            <Skeleton variant="card" count={6} />
+          </div>
+        ) : status === 'error' ? (
+          <EmptyState
+            icon={AlertCircle}
+            title={t.errorTitle}
+            description={t.errorText}
+            actionLabel={t.retry}
+            onAction={() => setSubmitted((prev) => ({ ...prev, attempt: prev.attempt + 1 }))}
           />
-          <Button variant="primary" type="submit">بحث</Button>
-        </form>
+        ) : results.length === 0 ? (
+          <EmptyState
+            icon={SearchX}
+            title={t.emptyTitle}
+            description={t.emptyText(query)}
+            actionLabel={t.browse}
+            onAction={() => onNavigate?.('shop')}
+          />
+        ) : (
+          <div className={styles.grid}>
+            {results.map((product) => (
+              <ProductCard key={product.id} product={product} onNavigate={() => openProduct(product.id)} />
+            ))}
+          </div>
+        )}
       </div>
-
-      {status === 'ready' && results.length > 0 ? (
-        <p className={styles.resultsMeta} aria-live="polite">
-          {formatCount(results.length)} {results.length === 1 ? 'نتيجة' : 'نتائج'} للبحث عن{' '}
-          <span className={styles.resultsKeyword}>«<bdi>{query}</bdi>»</span>
-        </p>
-      ) : null}
-
-      {status === 'idle' ? (
-        <p className={styles.hint}>اكتب اسم منتج أو تصنيف أو متجر ثم اضغط بحث</p>
-      ) : status === 'loading' ? (
-        <div className={styles.grid} aria-busy="true" aria-label="جاري البحث">
-          <Skeleton variant="card" count={6} />
-        </div>
-      ) : status === 'error' ? (
-        <EmptyState
-          icon={AlertCircle}
-          title="تعذّر البحث الآن"
-          description="حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل"
-          actionLabel="إعادة المحاولة"
-          onAction={() => setSubmitted((prev) => ({ ...prev, attempt: prev.attempt + 1 }))}
-        />
-      ) : results.length === 0 ? (
-        <EmptyState
-          icon={SearchX}
-          title="لا توجد نتائج"
-          description={<>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>}
-          actionLabel="تصفّح المتجر"
-          onAction={() => onNavigate?.('shop')}
-        />
-      ) : (
-        <div className={styles.grid}>
-          {results.map((product) => (
-            <ProductCard key={product.id} product={product} onNavigate={() => openProduct(product.id)} />
-          ))}
-        </div>
-      )}
-    </div>
+    </StoreSurface>
   );
 }
 

@@ -1,9 +1,12 @@
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import styles from './Breadcrumb.module.css';
 
 export function Breadcrumb({ items = [], onNavigate }) {
+  const { english } = useAccountLanguage();
+  const Separator = english ? ChevronRight : ChevronLeft;
   return (
-    <nav aria-label="مسار التنقل" className={styles.container}>
+    <nav aria-label={english ? 'Breadcrumb' : 'مسار التنقل'} className={styles.container}>
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
 
@@ -22,7 +25,7 @@ export function Breadcrumb({ items = [], onNavigate }) {
             )}
 
             {!isLast ? (
-              <ChevronLeft size={12} className={styles.separator} />
+              <Separator size={12} className={styles.separator} aria-hidden="true" />
             ) : null}
           </span>
         );

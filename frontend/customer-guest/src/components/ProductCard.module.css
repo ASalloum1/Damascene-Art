@@ -106,7 +106,8 @@
   background: var(--color-white-alpha-85);
   backdrop-filter: var(--backdrop-blur);
   -webkit-backdrop-filter: var(--backdrop-blur);
-  color: var(--color-gold);
+  /* The glass stays light over the photo in both themes. */
+  color: var(--smart-gold-text);
   cursor: pointer;
   transition: background-color var(--transition-fast),
               color var(--transition-fast),
@@ -116,7 +117,7 @@
 
 .quickBtn:hover {
   background: var(--color-white);
-  color: var(--color-gold-dark, var(--color-gold));
+  color: var(--color-gold-dark);
   transform: scale(1.05);
 }
 
@@ -147,18 +148,10 @@
 
 .category {
   font-size: var(--font-size-xs);
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   font-weight: var(--font-weight-semibold);
   margin-bottom: var(--space-1);
   margin-top: 0;
-}
-
-:global([data-shop]) .category {
-  color: var(--color-gold-dark);
-}
-
-:global([data-shop]) .quickBtn {
-  color: var(--smart-gold-text);
 }
 
 .name {

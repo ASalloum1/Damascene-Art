@@ -186,7 +186,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
         <ul className={styles.productGrid} aria-label={english ? 'Products' : 'المنتجات'}>
           {pageItems.map((product) => (
             <li key={product.id} className={styles.productItem}>
-              <ProductCard english={english} product={english && product.englishName ? { ...product, name: product.englishName } : product} onNavigate={() => openProduct(product.id)} />
+              <ProductCard product={product} onNavigate={() => openProduct(product.id)} />
             </li>
           ))}
         </ul>

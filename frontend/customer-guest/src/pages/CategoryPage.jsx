@@ -7,8 +7,38 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { CategoryCard } from '../components/CategoryCard.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
+import { StoreSurface } from '../components/StoreSurface.jsx';
 import { categoryLabel, fetchCategories, fetchCategoryProducts } from '../api/catalogApi.js';
 import styles from './CategoryPage.module.css';
+
+const COPY = {
+  ar: {
+    category: 'التصنيف',
+    categories: 'التصنيفات',
+    choose: 'اختر تصنيفًا لتتصفّح منتجاته',
+    loading: 'جارٍ تحميل المنتجات',
+    errorTitle: 'تعذّر تحميل التصنيف',
+    errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
+    retry: 'إعادة المحاولة',
+    noCategories: 'لا توجد تصنيفات بعد',
+    emptyTitle: 'لا توجد منتجات في هذا التصنيف',
+    emptyText: 'لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر',
+    shop: 'الذهاب إلى المتجر',
+  },
+  en: {
+    category: 'Category',
+    categories: 'Categories',
+    choose: 'Choose a category to browse its products',
+    loading: 'Loading products',
+    errorTitle: 'Could not load the category',
+    errorText: 'We could not reach the store. Please try again in a moment.',
+    retry: 'Try again',
+    noCategories: 'No categories yet',
+    emptyTitle: 'No products in this category',
+    emptyText: 'Nothing has been added here yet. Browse the rest of the shop.',
+    shop: 'Go to the shop',
+  },
+};
 
 /**
  * One category's products from GET categories/{category}/products.
@@ -18,6 +48,7 @@ import styles from './CategoryPage.module.css';
 export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const english = useAuthPreferences().preferences.language === 'en';
+  const t = COPY[english ? 'en' : 'ar'];
   const categoryId = params?.categoryId ?? null;
   // The last finished request: { key, status, category, products, categories }.
   const [loaded, setLoaded] = useState({ key: null });
@@ -87,10 +118,10 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   }, [loadedTitle, onTitleChange]);
 
   const title = categoryId
-    ? (category ? categoryLabel(category, english) : null) ?? params?.categoryName ?? 'التصنيف'
-    : 'التصنيفات';
+    ? (category ? categoryLabel(category, english) : null) ?? params?.categoryName ?? t.category
+    : t.categories;
   // No supplying branch for customers (ADR 0041).
-  const subtitle = categoryId ? null : 'اختر تصنيفًا لتتصفّح منتجاته';
+  const subtitle = categoryId ? null : t.choose;
 
   // The 404 page replaces this one before it paints; render nothing meanwhile.
   if (status === 'missing') return null;
@@ -98,7 +129,7 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   let body;
   if (status === 'loading') {
     body = (
-      <div className={styles.grid} aria-busy="true" aria-label="جاري تحميل المنتجات">
+      <div className={styles.grid} aria-busy="true" aria-label={t.loading}>
         <Skeleton variant="card" count={categoryId ? 8 : 4} />
       </div>
     );
@@ -106,15 +137,15 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
     body = (
       <EmptyState
         icon={AlertCircle}
-        title="تعذّر تحميل التصنيف"
-        description="حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل"
-        actionLabel="إعادة المحاولة"
+        title={t.errorTitle}
+        description={t.errorText}
+        actionLabel={t.retry}
         onAction={retry}
       />
     );
   } else if (!categoryId) {
     body = categories.length === 0 ? (
-      <EmptyState icon={Layers} title="لا توجد تصنيفات بعد" />
+      <EmptyState icon={Layers} title={t.noCategories} />
     ) : (
       <div className={styles.grid}>
         {categories.map((cat) => (
@@ -131,9 +162,9 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
     body = (
       <EmptyState
         icon={PackageOpen}
-        title="لا توجد منتجات في هذا التصنيف"
-        description="لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر"
-        actionLabel="الذهاب إلى المتجر"
+        title={t.emptyTitle}
+        description={t.emptyText}
+        actionLabel={t.shop}
         onAction={() => onNavigate?.('shop')}
       />
     );
@@ -148,10 +179,10 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   }
 
   return (
-    <div className={styles.page}>
+    <StoreSurface className={styles.page}>
       <PageHero icon={Layers} title={category?.name || params?.categoryName ? <bdi>{title}</bdi> : title} subtitle={subtitle} />
       <div className={styles.container}>{body}</div>
-    </div>
+    </StoreSurface>
   );
 }
 

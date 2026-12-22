@@ -18,9 +18,11 @@ function getBadgeVariant(badgeText) {
 
 // TODO(routing): convert article[role="button"] to <a href> once a URL contract
 // for product detail pages exists. Tracks audit 2.4 row 4.
-export function ProductCard({ product, onNavigate, onQuickView, english = false }) {
-  const { id, name, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
-  const categoryName = categoryLabel({ name: cat || category, englishName: product.catEnglish }, useAuthPreferences().preferences.language === 'en'); // #327
+export function ProductCard({ product, onNavigate, onQuickView }) {
+  const { id, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
+  const english = useAuthPreferences().preferences.language === 'en';
+  const name = (english && product.englishName) || product.name; // ADR 0038
+  const categoryName = categoryLabel({ name: cat || category, englishName: product.catEnglish }, english); // #327
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const wishlist = useWishlistToggle(id);
