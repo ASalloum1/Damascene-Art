@@ -8,7 +8,8 @@ import { fieldCodes, serverFieldCodes, useAccountFields } from '../register/useA
 
 const FIELDS = ['password', 'password_confirmation'];
 
-export function useNewPassword(token, onSaved) {
+/** `onLinkOver` runs when a save finds the link over, not when the page opens with such a link. */
+export function useNewPassword(token, { onSaved, onLinkOver }) {
   const { baseUrl, buildRequestInit } = useApi();
   const { values, setField, fieldErrors, setFieldErrors } = useAccountFields(FIELDS);
   const [formError, setFormError] = useState(null);
@@ -55,9 +56,11 @@ export function useNewPassword(token, onSaved) {
         setFormError({ code: Object.keys(codes).length > 0 ? 'fields' : 'failed' });
         return codes;
       }
-      if (response.ok) onSaved();
-      else if (response.status === 410) setLinkIsOver(true);
-      else {
+      if (response.ok) await onSaved();
+      else if (response.status === 410) {
+        setLinkIsOver(true);
+        onLinkOver();
+      } else {
         console.error(`useNewPassword.submit: saving failed with HTTP ${response.status}`);
         setFormError({ status: response.status });
       }

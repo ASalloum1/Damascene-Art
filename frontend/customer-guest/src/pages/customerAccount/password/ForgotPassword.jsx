@@ -1,6 +1,6 @@
 // «نسيت كلمة المرور؟» (#384), in the frame of the approved sign-in page (#250 B). Every address
 // gets the same answer, so the page says what happens "if you have an account".
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { API_CONFIG } from '../../../config/api.config.js';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY } from '../login/authCopy.js';
@@ -14,12 +14,19 @@ const ENDPOINT = API_CONFIG.ENDPOINTS.passwordResetLink;
 export default function ForgotPassword({ onNavigate }) {
   const { lang } = useAccountLanguage();
   const { forgot, sent } = PASSWORD_COPY[lang];
+  const heading = useRef(null);
   const [sentTo, setSentTo] = useState(null);
+
+  const show = (address) => {
+    // The pressed button disappears. The heading stays, and says what comes next.
+    heading.current.focus();
+    setSentTo(address);
+  };
 
   return (
     <AuthSplitFrame line={AUTH_COPY[lang].loginLine}>
       <header role="status">
-        <h1 className={styles.heading}>{sentTo ? sent.title : forgot.title}</h1>
+        <h1 ref={heading} tabIndex={-1} className={styles.heading}>{sentTo ? sent.title : forgot.title}</h1>
         <p className={styles.lede}>
           {sentTo ? <>{sent.lineTo[0]}<bdi dir="ltr" className={styles.address}>{sentTo}</bdi>{sent.lineTo[1]}</> : forgot.line}
         </p>
@@ -27,7 +34,7 @@ export default function ForgotPassword({ onNavigate }) {
       </header>
       {sentTo
         ? <LinkRequestButton endpoint={ENDPOINT} copy={sent.link} email={sentTo} />
-        : <LinkRequestForm endpoint={ENDPOINT} copy={forgot.link} onSent={setSentTo} />}
+        : <LinkRequestForm endpoint={ENDPOINT} copy={forgot.link} onSent={show} />}
       <p className={styles.links}>
         <span>
           {forgot.remembered}{' '}
@@ -36,7 +43,7 @@ export default function ForgotPassword({ onNavigate }) {
         {sentTo ? (
           <span>
             {sent.wrongAddress}{' '}
-            <button type="button" className={styles.linkButton} onClick={() => setSentTo(null)}>{sent.change}</button>
+            <button type="button" className={styles.linkButton} onClick={() => show(null)}>{sent.change}</button>
           </span>
         ) : null}
       </p>

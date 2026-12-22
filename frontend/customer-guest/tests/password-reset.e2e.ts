@@ -134,11 +134,13 @@ test('an address without an account sees the same page, and can be corrected', a
   await expect(address).toBeFocused();
   await expect(address).toHaveAttribute('aria-invalid', 'true');
   await askForLink(screen, email);
+  // The pressed button is gone, so the keyboard goes on from the heading.
+  await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeFocused();
   await expect(screen.getByRole('alert')).toHaveCount(0);
   expect(capturedEmails().filter((sent) => sent.to.includes(email))).toEqual([]);
 
   await main.getByRole('button', 'اكتب بريداً آخر').tap();
-  await expect(main.getByRole('heading', 'نسيت كلمة المرور؟')).toBeVisible();
+  await expect(main.getByRole('heading', 'نسيت كلمة المرور؟')).toBeFocused();
 });
 
 test('a failure says so and keeps what was typed', async ({ app, browser, screen }) => {
@@ -165,7 +167,17 @@ test('a failure says so and keeps what was typed', async ({ app, browser, screen
   await expect(main.getByText('كلمة المرور 8 أحرف على الأقل')).toBeVisible({ timeout: 10_000 });
   // The link can end while the page is open.
   await main.getByRole('button', 'حفظ كلمة المرور').tap();
-  await expect(main.getByRole('heading', OVER)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', OVER)).toBeFocused({ timeout: 10_000 });
+});
+
+test('a visitor signed in with another account is told to sign out before using the new password', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/customers/password-reset/check', (route) => route.fulfill({ status: 204 }));
+  await browser.route('**/api/customers/password-reset', (route) => route.fulfill({ status: 200, json: { message: 'Password updated successfully.' } }));
+  await app.open('/reset-password#token');
+  await fillNewPassword(screen, NEW);
+
+  await expect(browser).toHaveURL('/account', { timeout: 10_000 });
+  await expect(toast(screen, 'تم تغيير كلمة المرور. أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.')).toBeVisible();
 });
 
 // languages-themes.e2e.ts opens both pages as they are. These states need an answer first.

@@ -28,6 +28,7 @@ export const PASSWORD_COPY = {
       save: 'حفظ كلمة المرور',
       saving: 'جارٍ الحفظ...',
       saved: 'تم تغيير كلمة المرور، سجّل الدخول بها الآن.',
+      savedElsewhere: 'تم تغيير كلمة المرور. أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.',
       errors: {
         fields: 'راجع الحقول المظللة ثم أعد المحاولة.',
         failed: 'تعذّر حفظ كلمة المرور، حاول مرة أخرى.',
@@ -62,6 +63,7 @@ export const PASSWORD_COPY = {
       save: 'Save password',
       saving: 'Saving...',
       saved: 'Your password has changed. Sign in with it now.',
+      savedElsewhere: 'The password has changed. You are signed in to another account, so sign out of it first.',
       errors: {
         fields: 'Check the highlighted fields and try again.',
         failed: 'Could not save the password. Please try again.',

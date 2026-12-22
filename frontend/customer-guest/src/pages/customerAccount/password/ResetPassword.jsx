@@ -1,9 +1,10 @@
 // The page behind the emailed password link, /reset-password#<token> (#384, ADR 0055), with the
 // parts of the approved sign-in and register pages (#250 B). Opening it changes nothing.
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { useToast } from '../../../components/toastContext.js';
-import { checkCustomerSession, notifyCustomerChange } from '../../../api/customerAuth.js';
+import { checkCustomerSession, customerSessionSnapshot, notifyCustomerChange } from '../../../api/customerAuth.js';
 import { useAccountLanguage } from '../format.js';
 import { useAddressToken } from '../useAddressToken.js';
 import { AUTH_COPY } from '../login/authCopy.js';
@@ -23,13 +24,24 @@ function NewPassword({ token, onNavigate }) {
   const { showToast } = useToast();
   const { lang } = useAccountLanguage();
   const { reset, over } = PASSWORD_COPY[lang];
-  const form = useNewPassword(token, () => {
-    showToast({ type: 'success', message: reset.saved, lang, duration: 8000 });
-    // The server ended every session of the account, which can be the one open in this browser.
-    void checkCustomerSession();
-    notifyCustomerChange();
-    onNavigate('login', null, { replace: true });
+  const heading = useRef(null);
+  const [saved, setSaved] = useState(false);
+  const form = useNewPassword(token, {
+    onSaved: async () => {
+      // The server ended every session of this account. A visitor who is still signed in is in another one.
+      await checkCustomerSession();
+      notifyCustomerChange();
+      const { user, status } = customerSessionSnapshot();
+      showToast({ type: 'success', message: user && status === 'ready' ? reset.savedElsewhere : reset.saved, lang, duration: 8000 });
+      setSaved(true);
+    },
+    // The pressed button disappears. The heading stays, and says what happened.
+    onLinkOver: () => heading.current.focus(),
   });
+  // In an effect, for the navigation of the render that knows the checked session.
+  useEffect(() => {
+    if (saved) onNavigate('login', null, { replace: true });
+  }, [saved, onNavigate]);
   const field = (name) => registerFieldProps(form, AUTH_COPY[lang].register, name);
 
   const handleSubmit = async (event) => {
@@ -42,7 +54,7 @@ function NewPassword({ token, onNavigate }) {
   return (
     <AuthSplitFrame line={AUTH_COPY[lang].loginLine}>
       <header role="status">
-        <h1 className={styles.heading}>{title}</h1>
+        <h1 ref={heading} tabIndex={-1} className={styles.heading}>{title}</h1>
         <p className={styles.lede}>{line}</p>
       </header>
       {form.linkIsOver ? (
