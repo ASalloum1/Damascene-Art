@@ -6,6 +6,7 @@ use App\Mail\EmailChangeMail;
 use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\OneTimeLink;
+use App\Models\SystemNotification;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,14 +67,15 @@ class CustomerEmailChangeTest extends TestCase
     public static function usedAddresses(): iterable
     {
         yield 'customer' => [[]];
-        yield 'customer not activated yet' => [['activated_at' => null]];
         yield 'customer stored with other letter case' => [['email' => 'Taken@Example.com']];
         yield 'disabled customer' => [['status' => 'disabled']];
+        yield 'disabled customer not activated yet' => [['status' => 'disabled', 'activated_at' => null]];
         yield 'staff' => [['type' => 'admin']];
     }
 
     /** The work an address costs decides how long the answer takes. */
     #[DataProvider('usedAddresses')]
+    #[DataProvider('addressesNobodyProved')]
     public function test_an_address_of_another_account_costs_the_same_work(array $account): void
     {
         // A second that passes between two saves adds a changed time to the first one only.
@@ -244,6 +246,70 @@ class CustomerEmailChangeTest extends TestCase
         $other->forceFill(['email' => 'moved@example.com'])->save();
         $this->confirm($token)->assertOk();
         $this->assertSame('taken@example.com', $customer->fresh()->email);
+    }
+
+    /** A stranger's sign-up holds an address only until its owner proves it, here or by activation. */
+    #[DataProvider('addressesNobodyProved')]
+    public function test_a_proven_address_wins_over_an_account_that_nobody_activated(array $account): void
+    {
+        $stranger = $this->account('new@example.com', $account);
+        $activation = OneTimeLink::issue($stranger, OneTimeLink::ACTIVATION, $stranger->email);
+        $customer = $this->account('old@example.com');
+        $this->signInPortal($customer);
+        $this->save(['email' => 'new@example.com'])->assertOk()->assertJsonPath('data.profile.pending_email', 'new@example.com');
+        $this->assertNotNull($stranger->fresh());
+
+        $this->confirm($this->linkSentTo('new@example.com'))->assertOk()->assertJsonPath('data.status', 'confirmed');
+
+        $this->assertSame('new@example.com', $customer->fresh()->email);
+        $this->assertSame([$customer->id], User::query()->pluck('id')->all());
+        $this->assertSame([$customer->id], Customer::query()->pluck('user_id')->all());
+        $this->postJson('/api/customers/activation', ['token' => $activation])->assertStatus(410)->assertJsonPath('code', 'link_invalid');
+    }
+
+    /** @return iterable<string, array{0: array<string, mixed>}> */
+    public static function addressesNobodyProved(): iterable
+    {
+        yield 'customer not activated yet' => [['activated_at' => null]];
+        yield 'customer not activated yet, stored with other letter case' => [['activated_at' => null, 'email' => 'New@Example.com']];
+    }
+
+    public function test_an_expired_link_removes_no_account_that_nobody_activated(): void
+    {
+        $this->signInPortal($this->account('old@example.com'));
+        $this->save(['email' => 'new@example.com']);
+        $token = $this->linkSentTo('new@example.com');
+        $stranger = $this->account('new@example.com', ['activated_at' => null]);
+        $this->travel(24)->hours();
+        $this->visitSignedOut();
+
+        $this->confirm($token)->assertStatus(410)->assertJsonPath('code', 'link_expired');
+        $this->assertNotNull($stranger->fresh());
+    }
+
+    /** It never had a session, so nothing should. If something does, nothing is lost. */
+    #[DataProvider('referencesToAnAccount')]
+    public function test_an_account_that_anything_refers_to_keeps_its_address(\Closure $refer): void
+    {
+        $stranger = $this->account('new@example.com', ['activated_at' => null]);
+        $customer = $this->account('old@example.com');
+        $this->signInPortal($customer);
+        $this->save(['email' => 'new@example.com']);
+        $token = $this->linkSentTo('new@example.com');
+        $refer($stranger);
+
+        $this->confirm($token)->assertStatus(409)->assertJsonPath('code', 'email_taken');
+        $this->assertNotNull($stranger->fresh());
+        $this->assertSame('old@example.com', $customer->fresh()->email);
+        $this->save(['email' => 'new@example.com'])->assertOk();
+        $this->assertCount(1, $this->emailsTo('new@example.com'));
+    }
+
+    /** @return iterable<string, array{0: \Closure}> */
+    public static function referencesToAnAccount(): iterable
+    {
+        yield 'to the customer' => [fn (User $user) => $user->customer->addresses()->create(['country' => 'Syria', 'city' => 'Damascus', 'street' => 'Midan', 'zip_code' => '0000'])];
+        yield 'to the user' => [fn (User $user) => SystemNotification::query()->create(['audience' => 'user', 'user_id' => $user->id, 'type' => 'info', 'title' => 'Offer', 'description' => 'Offer'])];
     }
 
     public function test_an_address_taken_at_the_same_moment_is_refused_too(): void

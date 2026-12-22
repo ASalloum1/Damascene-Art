@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\OneTimeLink;
 use App\Models\User;
+use App\Services\Auth\CustomerActivationService;
 use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -33,13 +34,14 @@ class EmailChangeMail extends StoreMail
     }
 
     /**
-     * Drops the email to an address that another account has: its owner hears nothing, and the
-     * customer's page shows the same as for any address. Also drops a token that no link has.
+     * Drops the email to an address that another account has for good: its owner hears nothing, and
+     * the customer's page shows the same as for any address. Also drops a token that no link has.
      */
     protected function stillApplies(): bool
     {
         $link = OneTimeLink::findByToken(OneTimeLink::EMAIL_CHANGE, $this->token);
 
-        return $link !== null && $link->isUsable() && User::whoseEmailIs($link->email)->doesntExist();
+        return $link !== null && $link->isUsable()
+            && User::whoseEmailIs($link->email)->get()->every(CustomerActivationService::givesWay(...));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Mail\EmailChangeMail;
 use App\Models\OneTimeLink;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -39,7 +40,7 @@ class CustomerEmailChangeService
 
     /**
      * Does not look up who has the address: neither the answer nor its time can tell. The email to
-     * an address of another account is dropped when its turn comes (EmailChangeMail).
+     * an address that another account has for good is dropped when its turn comes (EmailChangeMail).
      */
     public function request(User $user, string $address, string $language): void
     {
@@ -84,6 +85,7 @@ class CustomerEmailChangeService
         return DB::transaction(function () use ($token, $visitor): string {
             $link = OneTimeLink::findByToken(OneTimeLink::EMAIL_CHANGE, $token);
             $user = $link?->user()->lockForUpdate()->first();
+            $holders = $link ? User::whoseEmailIs($link->email)->lockForUpdate()->get() : new Collection;
 
             return match (true) {
                 $user === null, ! CustomerActivationService::isActiveCustomer($user) => self::INVALID,
@@ -91,19 +93,22 @@ class CustomerEmailChangeService
                 $user->hasEmail($link->email) => self::ALREADY_CONFIRMED,
                 // The account got yet another address after this one was confirmed.
                 $link->used_at !== null => self::INVALID,
-                User::whoseEmailIs($link->email)->exists() => self::TAKEN,
-                default => $this->replaceEmail($user, $link),
+                ! $holders->every(CustomerActivationService::givesWay(...)) => self::TAKEN,
+                default => $this->replaceEmail($user, $link, $holders),
             };
         });
     }
 
-    private function replaceEmail(User $user, OneTimeLink $link): string
+    /** @param  Collection<int, User>  $holders  accounts that nobody activated, which the proven address replaces */
+    private function replaceEmail(User $user, OneTimeLink $link, Collection $holders): string
     {
         try {
-            return DB::transaction(function () use ($user, $link): string {
+            return DB::transaction(function () use ($user, $link, $holders): string {
                 if (! $link->use()) {
                     return self::EXPIRED;
                 }
+                // Each one's customer row and links go with it.
+                $holders->each->delete();
                 $earlier = $user->email;
                 $user->forceFill(['email' => $link->email])->save();
                 self::addressSaved($user, $earlier);
