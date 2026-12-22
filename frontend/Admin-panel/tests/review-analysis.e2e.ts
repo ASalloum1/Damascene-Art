@@ -233,7 +233,7 @@ test('each emotion keeps its own colour in the queue and in the analysis card', 
     });
   })).toBe(true);
   await agent.assert(
-    'The open review panel has a card titled تحليل المشاعر between the review text and the decision card titled القرار. Inside it, the غضب row (its label, icon and bar) is red and the نفور row (its label, icon and bar) is purple. In the review queue, the غضب pill is red, the نفور pill is purple and the سعادة pill is green.',
+    'The open review panel has a card titled تحليل المشاعر between the review text and the decision card titled القرار. Inside it, the غضب row (its label, icon and bar) is red and the نفور row (its label, icon and bar) is purple. In the review queue, the row for "Elegant design with practical storage." shows a red غضب pill and a purple نفور pill, and the row for "Customers love the engraved details." shows a green سعادة pill.',
     { vision: 'only', timeout: 120_000 },
   );
 });
