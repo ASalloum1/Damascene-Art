@@ -605,7 +605,7 @@ Success `204`, without a body.
 
 Refused `410`: `{ "message": "This link does not work any more.", "code": "link_invalid" }`. One answer covers a link that is older than one hour, was used or replaced, or never existed, and an account that is disabled now or has another email address.
 
-Possible errors: `419` missing or stale CSRF token, `429` more than 30 attempts a minute from one IP, `500` `Unable to check the link right now.`
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP, `500` `Unable to check the link right now.`
 
 ### POST `/customers/password-reset`
 
@@ -621,7 +621,7 @@ Validation failed `422`: the password rules and the shape of `/customers/registe
 
 Refused `410`: as for `/customers/password-reset/check`.
 
-Possible errors: `419` missing or stale CSRF token, `429` more than 30 attempts a minute from one IP, counted together with `/customers/activation` and the check, `500` `Unable to update password right now.`
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP, counted together with `/customers/activation` and the check, `500` `Unable to update password right now.`
 
 ## Chatbot
 

@@ -139,9 +139,10 @@ class CustomerPasswordResetTest extends TestCase
 
     public function test_one_device_can_try_links_only_so_often(): void
     {
-        for ($attempt = 1; $attempt <= 30; $attempt++) {
-            $this->reset('unknown')->assertStatus(410);
-        }
+        config(['auth.account_link_requests_per_minute' => 2]);
+
+        $this->check('unknown')->assertStatus(410);
+        $this->reset('unknown')->assertStatus(410);
         $this->reset('unknown')->assertStatus(429)->assertJsonPath('error_code', 'rate_limited');
     }
 
