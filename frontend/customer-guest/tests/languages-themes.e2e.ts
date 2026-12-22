@@ -44,7 +44,7 @@ for (const language of ['ar', 'en'] as const) {
         }
         await browser.setViewport(DESKTOP);
       }
-      expect(problems).toEqual([]);
+      expect(problems.join('\n')).toBe('');
     });
   }
 }
