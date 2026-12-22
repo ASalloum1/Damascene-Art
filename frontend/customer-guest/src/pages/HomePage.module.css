@@ -1,5 +1,6 @@
 /* ── Hero ────────────────────────────────────────────── */
 .hero {
+  --color-gold-dark: var(--color-gold); /* outline buttons sit on navy here */
   --color-focus: var(--color-gold);
   background: linear-gradient(135deg, var(--color-ink) 0%, var(--color-navy-deep) 100%);
   padding: var(--space-20) var(--space-6);

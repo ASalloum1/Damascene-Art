@@ -12,7 +12,7 @@ export function EmptyState({ icon: Icon, title, description, actionLabel, onActi
       <h3 className={styles.title}>{title}</h3>
       {description ? <p className={styles.description}>{description}</p> : null}
       {actionLabel && onAction ? (
-        <Button variant="outline" className="smart-outline" onClick={onAction}>{actionLabel}</Button>
+        <Button variant="outline" onClick={onAction}>{actionLabel}</Button>
       ) : null}
     </div>
   );

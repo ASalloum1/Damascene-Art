@@ -1,16 +1,11 @@
 /* Appearance for the review surfaces (product reviews, store rating, my reviews).
-   The host pages are light-only today, so each review surface carries its own dark
-   remap on [data-auth-theme], like the chatbot drawer and the visual search page.
+   Each review surface carries its own dark remap on [data-auth-theme], like the chatbot
+   drawer and the visual search page.
    Right-hand sides use the :root aliases (--color-ink*, --color-ivory*): they hold
    their computed light values here, so a remapped token never chains into another. */
 
 .reviews-surface {
   color: var(--color-navy);
-}
-
-/* The shared outline Button draws its label in base gold (2.35:1 on white). */
-.reviews-surface .reviews-outline {
-  color: var(--color-gold-dark);
 }
 
 .reviews-surface ::selection {

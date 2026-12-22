@@ -187,7 +187,7 @@ export function ProductReviewsSlot({ productId, reviews, onReload, isLoggedIn, o
                 <AlertCircle size={28} strokeWidth={1.6} aria-hidden="true" />
                 <p className={styles.emptyTitle}>{pick(english, COPY.listError)}</p>
                 <p>{pick(english, COPY.listErrorBody)}</p>
-                <Button variant="outline" size="sm" className="reviews-outline" onClick={retryList}>
+                <Button variant="outline" size="sm" onClick={retryList}>
                   {pick(english, COPY.retry)}
                 </Button>
               </div>
@@ -227,7 +227,7 @@ function OwnReviewBody({ own, english, onSignIn }) {
     return (
       <div className={styles.prompt}>
         <p>{pick(english, COPY.signedOut)}</p>
-        <Button variant="outline" size="sm" className="reviews-outline" icon={LogIn} onClick={onSignIn}>{pick(english, COPY.signIn)}</Button>
+        <Button variant="outline" size="sm" icon={LogIn} onClick={onSignIn}>{pick(english, COPY.signIn)}</Button>
       </div>
     );
   }
@@ -236,7 +236,7 @@ function OwnReviewBody({ own, english, onSignIn }) {
     return (
       <div className={styles.prompt} role="alert">
         <p>{pick(english, COPY.ownError)}</p>
-        <Button variant="outline" size="sm" className="reviews-outline" icon={RefreshCw} onClick={own.retry}>{pick(english, COPY.retry)}</Button>
+        <Button variant="outline" size="sm" icon={RefreshCw} onClick={own.retry}>{pick(english, COPY.retry)}</Button>
       </div>
     );
   }
@@ -288,7 +288,7 @@ function OwnReviewCard({ mine, sent, rules, english, onEdit }) {
       <StatusNote status={mine.status} reason={mine.hidden_reason} rules={rules} english={english} />
       <StoreReply reply={mine.reply} english={english} />
       <div>
-        <Button variant="outline" size="sm" className="reviews-outline" icon={PenLine} onClick={onEdit}>{pick(english, COPY.edit)}</Button>
+        <Button variant="outline" size="sm" icon={PenLine} onClick={onEdit}>{pick(english, COPY.edit)}</Button>
       </div>
     </div>
   );

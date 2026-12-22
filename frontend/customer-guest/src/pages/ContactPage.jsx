@@ -27,7 +27,7 @@ function VisitorB({ english, onNavigate, onOpenChatbot, productId }) {
         <p className={styles.visitorBody}>{t(CONTACT_COPY.visitorBody, english)}</p>
         <div className={styles.actions}>
           <Button variant="primary" icon={LogIn} onClick={signIn}>{t(CONTACT_COPY.signIn, english)}</Button>
-          <Button variant="outline" icon={UserPlus} className="support-outline" onClick={() => onNavigate?.('register')}>{t(CONTACT_COPY.register, english)}</Button>
+          <Button variant="outline" icon={UserPlus} onClick={() => onNavigate?.('register')}>{t(CONTACT_COPY.register, english)}</Button>
         </div>
       </section>
       <aside className={styles.visitorSide}>
@@ -35,7 +35,7 @@ function VisitorB({ english, onNavigate, onOpenChatbot, productId }) {
           <Bot size={22} aria-hidden="true" className={styles.assistantIcon} />
           <h3 id="contact-assistant-title" className={styles.sideTitle}>{t(CONTACT_COPY.assistantTitle, english)}</h3>
           <p className={styles.muted}>{t(CONTACT_COPY.assistantBody, english)}</p>
-          <Button variant="outline" size="sm" className="support-outline" onClick={onOpenChatbot}>{t(CONTACT_COPY.askAssistant, english)}</Button>
+          <Button variant="outline" size="sm" onClick={onOpenChatbot}>{t(CONTACT_COPY.askAssistant, english)}</Button>
         </section>
         <section aria-labelledby="contact-other-ways">
           <h3 id="contact-other-ways" className={styles.sideTitle}>{t(CONTACT_COPY.otherWays, english)}</h3>

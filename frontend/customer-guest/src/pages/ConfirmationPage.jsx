@@ -24,7 +24,7 @@ export function ConfirmationPage({ onNavigate, params }) {
             <Button variant="primary" onClick={() => onNavigate?.('my-orders')}>
               {english ? 'My orders' : 'طلباتي'}
             </Button>
-            <Button variant="outline" className="smart-outline" onClick={() => onNavigate?.('shop')}>
+            <Button variant="outline" onClick={() => onNavigate?.('shop')}>
               {english ? 'Continue shopping' : 'متابعة التسوق'}
             </Button>
           </div>
@@ -97,10 +97,10 @@ export function ConfirmationPage({ onNavigate, params }) {
           <Button variant="primary" onClick={() => onNavigate?.('my-orders', { orderId: order.id })}>
             {english ? 'View order' : 'عرض الطلب'}
           </Button>
-          <Button variant="outline" className="smart-outline" onClick={() => onNavigate?.('my-orders')}>
+          <Button variant="outline" onClick={() => onNavigate?.('my-orders')}>
             {english ? 'My orders' : 'طلباتي'}
           </Button>
-          <Button variant="outline" className="smart-outline" onClick={() => onNavigate?.('shop')}>
+          <Button variant="outline" onClick={() => onNavigate?.('shop')}>
             {english ? 'Continue shopping' : 'متابعة التسوق'}
           </Button>
         </div>

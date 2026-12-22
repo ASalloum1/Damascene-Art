@@ -15,11 +15,6 @@
   color: var(--color-navy);
 }
 
-/* The shared outline Button draws its label in base gold (2.35:1 on white). */
-.support-surface .support-outline {
-  color: var(--color-gold-dark);
-}
-
 .support-surface ::selection {
   background: var(--color-gold-alpha-35);
 }

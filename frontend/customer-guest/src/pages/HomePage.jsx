@@ -82,7 +82,7 @@ export function HomePage({ onNavigate }) {
     <div className={styles.loadError} role="alert">
       <AlertCircle size={18} aria-hidden="true" />
       <span>{t.loadError}</span>
-      <Button variant="outline" size="sm" className="smart-outline" onClick={retry}>
+      <Button variant="outline" size="sm" onClick={retry}>
         {t.retry}
       </Button>
     </div>
@@ -177,7 +177,7 @@ export function HomePage({ onNavigate }) {
             </div>
           )}
           <div className={styles.featuredCta}>
-            <Button variant="outline" className="smart-outline" onClick={() => onNavigate?.('shop')}>
+            <Button variant="outline" onClick={() => onNavigate?.('shop')}>
               {t.viewAll}
             </Button>
           </div>

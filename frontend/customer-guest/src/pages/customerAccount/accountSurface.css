@@ -8,11 +8,6 @@
   color: var(--color-navy);
 }
 
-/* The shared outline Button draws its label in base gold (2.35:1 on white). */
-.account-surface .account-outline {
-  color: var(--color-gold-dark);
-}
-
 .account-surface ::selection {
   background: var(--color-gold-alpha-35);
 }
