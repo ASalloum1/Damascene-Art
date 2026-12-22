@@ -13,7 +13,7 @@ const run = Date.now();
 const SUBJECT = 'أكّد بريدك الجديد';
 const SAVED_WAITING = 'تم حفظ معلوماتك الشخصية. بريدك الجديد بانتظار التأكيد.';
 const CONFIRMED = 'تم تأكيد بريدك الجديد. استخدمه لتسجيل الدخول من الآن.';
-const RESENT = 'وصلنا طلبك. إن لم يصلك رابط جديد خلال دقائق، فجرّب عنواناً آخر.';
+const RESENT = 'وصلنا طلبك. إن لم يصلك رابط جديد، فجرّب عنواناً آخر.';
 
 async function signIn(app: App, screen: Screen, email: string) {
   const main = screen.getByRole('main');

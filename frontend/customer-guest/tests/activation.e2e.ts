@@ -10,7 +10,7 @@ import { toast } from './support/toast.ts';
 // This file sends 3 real sign-ups and 2 requests for a link.
 const PASSWORD = 'Activation-383';
 const run = Date.now();
-const SENT_AGAIN = 'إن كان حسابك بانتظار التفعيل، فسيصلك رابط جديد خلال دقائق.';
+const SENT_AGAIN = 'إن كان حسابك بانتظار التفعيل، فسيصلك رابط جديد قريباً.';
 
 async function signUp(app: App, screen: Screen, email: string) {
   const main = screen.getByRole('main');
@@ -25,6 +25,8 @@ async function signUp(app: App, screen: Screen, email: string) {
   await main.getByRole('button', 'إنشاء الحساب').tap();
   await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(email)).toBeVisible();
+  // An outage of the mail service can hold the message for hours, so the page gives no time.
+  await expect(main).not.toContainText('دقائق');
 }
 
 async function signIn(screen: Screen, email: string, password = PASSWORD) {

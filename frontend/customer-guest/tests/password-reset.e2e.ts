@@ -42,6 +42,8 @@ async function askForLink(screen: Screen, email: string) {
   await main.getByRole('button', 'إرسال الرابط').tap();
   await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(email)).toBeVisible();
+  // An outage of the mail service can hold the message for hours, so the page gives no time.
+  await expect(main).not.toContainText('دقائق');
 }
 
 async function passwordLink(email: string, count = 1): Promise<string> {
@@ -110,7 +112,7 @@ test('a new password signs out the browser that was signed in, and only the newe
   await askForLink(screen, email);
   const replaced = await passwordLink(email, 2);
   await main.getByRole('button', 'إرسال رابط جديد').tap();
-  await expect(toast(screen, 'إن كان لديك حساب بهذا البريد، فسيصلك رابط جديد خلال دقائق.')).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, 'إن كان لديك حساب بهذا البريد، فسيصلك رابط جديد قريباً.')).toBeVisible({ timeout: 10_000 });
   const newest = await passwordLink(email, 3);
 
   await app.open(replaced);

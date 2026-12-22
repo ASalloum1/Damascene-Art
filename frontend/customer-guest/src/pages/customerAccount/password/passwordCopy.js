@@ -16,11 +16,11 @@ export const PASSWORD_COPY = {
     },
     sent: {
       title: 'افتح بريدك الإلكتروني',
-      lineTo: ['إن كان لديك حساب بالبريد ', '، فسيصلك عليه خلال دقائق رابط تختار منه كلمة مرور جديدة.'],
+      lineTo: ['إن كان لديك حساب بالبريد ', '، فسيصلك عليه قريباً رابط تختار منه كلمة مرور جديدة.'],
       help: 'لم تصلك الرسالة؟ ابحث في مجلد البريد غير المرغوب، أو اطلب رابطاً جديداً. الرابط صالح لمدة ساعة.',
       wrongAddress: 'كتبت بريداً خاطئاً؟',
       change: 'اكتب بريداً آخر',
-      link: { ...arabicLink, sent: 'إن كان لديك حساب بهذا البريد، فسيصلك رابط جديد خلال دقائق.' },
+      link: { ...arabicLink, sent: 'إن كان لديك حساب بهذا البريد، فسيصلك رابط جديد قريباً.' },
     },
     reset: {
       title: 'كلمة مرور جديدة',
@@ -51,11 +51,11 @@ export const PASSWORD_COPY = {
     },
     sent: {
       title: 'Check your email',
-      lineTo: ['If you have an account with ', ', a link to choose a new password will reach it in a few minutes.'],
+      lineTo: ['If you have an account with ', ', a link to choose a new password will reach it soon.'],
       help: 'No message? Look in your spam folder, or ask for a new link. The link is valid for one hour.',
       wrongAddress: 'Wrong email address?',
       change: 'Enter another one',
-      link: { ...englishLink, sent: 'If you have an account with this email, a new link will reach you in a few minutes.' },
+      link: { ...englishLink, sent: 'If you have an account with this email, a new link will reach you soon.' },
     },
     reset: {
       title: 'New password',
