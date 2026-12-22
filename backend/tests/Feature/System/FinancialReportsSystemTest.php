@@ -180,6 +180,32 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame(1, count($onlineReport->json('data.returns')));
     }
 
+    public function test_admin_all_sites_treasury_matches_each_active_site_including_open_branches(): void
+    {
+        $admin = $this->createAdmin();
+        $downtown = Store::create(['name' => 'Damascene Art Downtown', 'status' => 'open']);
+        $coast = Store::create(['name' => 'Damascene Art Coast', 'status' => 'active']);
+        Store::create(['name' => 'Closed branch', 'status' => 'closed']);
+        Store::create(['name' => 'Disabled branch', 'status' => 'disabled']);
+        $expected = [
+            Store::where('system_key', 'central-warehouse')->firstOrFail(),
+            Store::where('system_key', 'online-store')->firstOrFail(),
+            $downtown,
+            $coast,
+        ];
+        foreach ($expected as $store) {
+            $this->recordMovement($store, $admin, 'opening', 'fixture', $store->id, $store->id.'.50', '2026-11-18 10:00:00');
+        }
+
+        $url = '/api/admin/treasury?date=2026-11-18';
+        $sites = $this->signInPortal($admin)->getJson($url)->assertOk()->json('data.sites');
+        $this->assertEqualsCanonicalizing(array_column($expected, 'id'), data_get($sites, '*.store.id'));
+        foreach ($sites as $site) {
+            $this->getJson($url.'&store_id='.$site['store']['id'])->assertOk()
+                ->assertJsonPath('data.calculated_balance', $site['calculated_balance']);
+        }
+    }
+
     public function test_daily_treasury_uses_local_half_open_days_and_exact_signed_cents(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-11-18 12:00:00', 'UTC'));

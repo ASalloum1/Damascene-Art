@@ -75,6 +75,14 @@ test('new report record tabs follow the English preference', { session: 'admin' 
   await choosePreference(screen, 'Language', 'العربية');
 });
 
+test('admin sees all four site treasuries without selecting a branch', { session: 'admin' }, async ({ app, screen }) => {
+  await app.open('/reports?tab=treasury');
+  const main = screen.getByRole('main');
+  for (const name of ['المستودع المركزي', 'المتجر الإلكتروني', 'Damascene Art Downtown', 'Damascene Art Coast']) {
+    await expect(main.getByRole('region', `خزينة ${name}`, { exact: true })).toBeVisible();
+  }
+});
+
 test('admin drills from a daily treasury site into the saved cash-count detail', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/');

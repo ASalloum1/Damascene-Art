@@ -704,6 +704,20 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertCount(0, Storage::disk('local')->allFiles('product-request-drafts/'.$request['id']));
     }
 
+    public function test_admin_direct_add_locations_include_open_branches_and_exclude_closed_ones(): void
+    {
+        Store::create(['name' => 'Damascene Art Downtown', 'status' => 'open']);
+        Store::create(['name' => 'Damascene Art Coast', 'status' => 'open']);
+        Store::create(['name' => 'Closed branch', 'status' => 'closed']);
+
+        $locations = $this->signInPortal($this->createAdmin())->getJson('/api/admin/product-requests/locations')
+            ->assertOk()->json('data.locations');
+        $this->assertEqualsCanonicalizing(
+            [Store::where('system_key', 'central-warehouse')->value('name'), 'Damascene Art Downtown', 'Damascene Art Coast'],
+            array_column($locations, 'name'),
+        );
+    }
+
     public function test_admin_and_online_manager_can_add_existing_stock_directly_to_their_allowed_locations(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore();
