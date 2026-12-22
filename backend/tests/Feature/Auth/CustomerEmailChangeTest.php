@@ -3,7 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use App\Mail\EmailChangeMail;
-use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\OneTimeLink;
 use App\Models\SystemNotification;
@@ -17,6 +16,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mime\Email;
+use Tests\Concerns\CustomerAccountSteps;
 use Tests\TestCase;
 
 /**
@@ -25,6 +25,7 @@ use Tests\TestCase;
  */
 class CustomerEmailChangeTest extends TestCase
 {
+    use CustomerAccountSteps;
     use RefreshDatabase;
 
     public function test_a_new_email_waits_for_confirmation_and_the_other_fields_are_saved_at_once(): void
@@ -617,15 +618,6 @@ class CustomerEmailChangeTest extends TestCase
         );
     }
 
-    private function account(string $email, array $details = []): User
-    {
-        $user = User::factory()->make(['email' => $email, 'type' => 'customers', 'password' => 'password123'])->forceFill($details);
-        $user->save();
-        $user->type === 'admin' ? Admin::query()->create(['user_id' => $user->id]) : Customer::query()->create(['user_id' => $user->id]);
-
-        return $user;
-    }
-
     private function save(array $data, string $language = 'ar'): TestResponse
     {
         return $this->putJson('/api/customers/profile', $data, ['Accept-Language' => $language]);
@@ -639,11 +631,6 @@ class CustomerEmailChangeTest extends TestCase
         auth()->forgetGuards();
         $this->withoutHeader('X-XSRF-TOKEN');
         $this->bootstrapCustomerCsrf();
-    }
-
-    private function signIn(string $email): TestResponse
-    {
-        return $this->postJson('/api/customers/login', ['email' => $email, 'password' => 'password123']);
     }
 
     private function asAdmin(string $path, array $data): void
@@ -661,12 +648,6 @@ class CustomerEmailChangeTest extends TestCase
     private function sentEmails(): Collection
     {
         return Mail::mailer()->getSymfonyTransport()->messages()->map(fn ($sent) => $sent->getOriginalMessage());
-    }
-
-    /** @return Collection<int, Email> */
-    private function emailsTo(string $address): Collection
-    {
-        return $this->sentEmails()->filter(fn (Email $email): bool => $email->getTo()[0]->getAddress() === $address)->values();
     }
 
     /** The one-time token in the latest email to a new address. It is behind the #, which no server sees. */
