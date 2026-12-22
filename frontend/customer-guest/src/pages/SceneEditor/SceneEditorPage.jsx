@@ -93,7 +93,7 @@ export default function SceneEditorPage(props) {
 
         <div className={`${a.workArea} ${styles.workArea}`}>
           <section className={a.controlsColumn} aria-label={t.controls}>
-            <div className={a.sourcePicker} role="group" aria-label={t.sourceGroup}>
+            <div className={`${a.sourcePicker} ${styles.photoPicker}`} role="group" aria-label={t.sourceGroup}>
               {view.source ? (
                 <div className={`${a.thumbCard} ${styles.photo} ${dragging ? styles.dragging : ''}`} {...dropProps}>
                   <button
