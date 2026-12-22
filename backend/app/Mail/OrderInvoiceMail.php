@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use App\Models\Cart;
 use App\Models\ProductCart;
 use App\Services\customers\OrderTotals;
 use App\Support\ApiPresenter;
@@ -10,6 +9,7 @@ use App\Support\BusinessDay;
 use App\Support\Countries;
 use App\Support\DomesticDelivery;
 use App\Support\EmailPicture;
+use App\Support\EmailText;
 use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -27,7 +27,7 @@ class OrderInvoiceMail extends OrderMail
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('emails.invoice.subject', ['number' => ApiPresenter::orderNumber($this->order)]));
+        return new Envelope(subject: __('emails.invoice.subject', ['number' => EmailText::plain(ApiPresenter::orderNumber($this->order))]));
     }
 
     public function content(): Content
@@ -38,8 +38,14 @@ class OrderInvoiceMail extends OrderMail
         $user = $order->customer->user;
         $date = ($order->placed_at ?? $order->created_at)->setTimezone(BusinessDay::timezone());
 
-        // PROTOTYPE: the only place that picks the design.
-        return new Content(view: 'emails.order-invoice.'.config('mail.invoice_design'), with: [
+        $total = $this->money($totals['total_price']);
+        $method = ApiPresenter::paymentMethod($order->payment_method);
+        // Abroad the store still has to agree on shipping and payment with the customer. An older
+        // order can have been paid in another way, or have its shipping inside the total.
+        $abroad = $method['payment_method'] === 'cash_on_delivery' && $totals['shipping_cost'] == 0 && ! DomesticDelivery::includes($order);
+
+        return new Content(view: 'emails.order-invoice', with: [
+            'preview' => __('emails.invoice.'.($abroad ? 'preview_abroad' : 'preview'), ['total' => EmailText::plain($total)]),
             'number' => ApiPresenter::orderNumber($order),
             'date' => $date->locale(app()->getLocale())->isoFormat('D MMMM YYYY'),
             'recipient' => $shipping?->recipient_name ?: ApiPresenter::fullName($user->first_name, $user->last_name),
@@ -47,9 +53,9 @@ class OrderInvoiceMail extends OrderMail
             'address' => array_values(array_filter([$shipping?->street, $shipping?->city, $shipping?->zip_code, $this->country($shipping?->country)])),
             'products' => $order->productCarts->map($this->product(...))->all(),
             'totalRows' => $this->totalRows($totals, $order->coupon_name),
-            'total' => $this->money($totals['total_price']),
+            'total' => $total,
             'shippingInTotal' => $totals['shipping_cost'] > 0,
-            'payment' => $this->payment($order, $totals['shipping_cost'] > 0),
+            'payment' => $abroad ? __('emails.invoice.contact_abroad') : $method[app()->getLocale() === 'en' ? 'payment_method_label_en' : 'payment_method_label'],
             'orderUrl' => Storefront::url("orders/{$order->id}"),
         ]);
     }
@@ -98,25 +104,6 @@ class OrderInvoiceMail extends OrderMail
             ['label' => __('emails.invoice.subtotal'), 'coupon' => null, 'amount' => $this->money($totals['subtotal']), 'saving' => false],
             ...$rows,
         ];
-    }
-
-    /**
-     * An older order can have been paid in another way, or have its shipping fee inside the total;
-     * the two sentences of today would be wrong for it.
-     *
-     * @return array{title: string, text: string}
-     */
-    private function payment(Cart $order, bool $shippingInTotal): array
-    {
-        $method = ApiPresenter::paymentMethod($order->payment_method);
-        if ($shippingInTotal || $method['payment_method'] !== 'cash_on_delivery') {
-            return [
-                'title' => app()->getLocale() === 'en' ? $method['payment_method_label_en'] : $method['payment_method_label'],
-                'text' => $shippingInTotal ? __('emails.invoice.with_shipping') : '',
-            ];
-        }
-
-        return __('emails.invoice.'.(DomesticDelivery::includes($order) ? 'inside_syria' : 'outside_syria'));
     }
 
     /** Older addresses hold the country as the customer typed it (ADR 0050). */

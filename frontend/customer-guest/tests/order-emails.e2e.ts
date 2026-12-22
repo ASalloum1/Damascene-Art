@@ -12,7 +12,7 @@ import { toast } from './support/toast.ts';
 // today, through the services the apps call. So each order has already sent its invoice and its
 // rating request, and the older one is not the order the site asks about by itself.
 const CUSTOMER = credentials.user('returnWindow').username;
-const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك ';
+const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك رقم ';
 // The stack runs with the store's own limit.
 const RESENDS_PER_DAY = Number(readFileSync(new URL('../../../backend/config/mail.php', import.meta.url), 'utf8')
   .match(/'invoice_resends_per_day' => (\d+),/)![1]);

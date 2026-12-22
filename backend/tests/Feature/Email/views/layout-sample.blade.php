@@ -1,5 +1,5 @@
-<x-email.layout>
-    <p>sample content</p>
+<x-email.layout :message="$message" title="Sample title" preview="Sample preview">
+    <x-email.text>sample content</x-email.text>
     @if ($picture)
         <img src="{{ $message->embed($picture) }}" alt="">
     @endif

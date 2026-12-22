@@ -4,13 +4,12 @@ namespace App\Support;
 
 /**
  * The colours of the store's emails: the light values of frontend/shared/palette.css (ADR 0053).
- * Email programs do not read CSS variables, so this is the one copy.
+ * Email programs do not read CSS variables, so this is the one copy; palette.test.mjs beside the
+ * palette compares the two.
  */
 final class EmailColors
 {
     public const NAVY = '#1A1F3A';
-
-    public const NAVY_MID = '#2D3460';
 
     public const GOLD = '#C8A45A';
 
@@ -23,11 +22,7 @@ final class EmailColors
 
     public const CREAM_DARK = '#F5EDE0';
 
-    public const BAND = '#F8F2E7';
-
     public const LINE = '#E5D9C4';
-
-    public const LINE_STRONG = '#D3C1A3';
 
     public const WHITE = '#FFFFFF';
 

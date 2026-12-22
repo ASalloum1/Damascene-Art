@@ -44,8 +44,8 @@ class StoreRatingEmailTest extends TestCase
 
         $email = $this->ratingRequests()->sole();
         $this->assertSame('customer@example.com', $email->getTo()[0]->getAddress());
-        $this->assertSame("كيف كان تعاملك معنا في طلبك {$order->order_number}؟", $email->getSubject());
-        foreach (['dir="rtl"', $order->order_number, 'التواصل والتغليف والتوصيل', 'href="https://shop.test/orders/'.$order->id.'?rate=store"', 'قيّم تعاملك مع المتجر'] as $fact) {
+        $this->assertSame("كيف كان تعاملك معنا في طلبك رقم \u{2066}{$order->order_number}\u{2069}؟", $email->getSubject());
+        foreach (['dir="rtl"', 'تقييم المتجر</span></h1>', "سُلِّم طلبك رقم \u{2066}{$order->order_number}\u{2069}.", 'التواصل والتغليف والتوصيل', 'href="https://shop.test/orders/'.$order->id.'?rate=store"', 'قيّم تعاملك مع المتجر'] as $fact) {
             $this->assertStringContainsString($fact, $email->getHtmlBody());
         }
     }
@@ -59,7 +59,7 @@ class StoreRatingEmailTest extends TestCase
         $this->postJson("/api/admin/orders/{$order->id}/status", ['status' => 'completed'])->assertConflict();
 
         $email = $this->ratingRequests()->sole();
-        $this->assertSame("How was our service on order {$order->order_number}?", $email->getSubject());
+        $this->assertSame("How was our service on order \u{2066}{$order->order_number}\u{2069}?", $email->getSubject());
         $this->assertStringContainsString('Rate the store', $email->getHtmlBody());
     }
 

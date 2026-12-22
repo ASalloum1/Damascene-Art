@@ -30,18 +30,18 @@ class StoreMailTest extends TestCase
         config(['app.storefront_url' => 'https://shop.test/']);
     }
 
-    /** @return array<string, array{?string, string, string, string, string}> */
+    /** @return array<string, array{?string, string, string, string}> given, language, direction, subject */
     public static function languages(): array
     {
         return [
-            'Arabic' => ['ar', 'ar', 'rtl', 'طلبك', 'الفن الدمشقي'],
-            'English' => ['en', 'en', 'ltr', 'Your order', 'Damascene Art'],
-            'none given' => [null, 'ar', 'rtl', 'طلبك', 'الفن الدمشقي'],
+            'Arabic' => ['ar', 'ar', 'rtl', 'طلبك'],
+            'English' => ['en', 'en', 'ltr', 'Your order'],
+            'none given' => [null, 'ar', 'rtl', 'طلبك'],
         ];
     }
 
     #[DataProvider('languages')]
-    public function test_the_layout_follows_the_language_the_caller_sets(?string $given, string $lang, string $direction, string $subject, string $store): void
+    public function test_the_layout_follows_the_language_the_caller_sets(?string $given, string $lang, string $direction, string $subject): void
     {
         Mail::to('customer@example.com')->locale($given)->send(new SampleMail);
 
@@ -50,10 +50,24 @@ class StoreMailTest extends TestCase
         $html = $email->getHtmlBody();
         $this->assertStringContainsString("<html lang=\"{$lang}\" dir=\"{$direction}\">", $html);
         $this->assertStringContainsString('sample content', $html);
-        // The header names the store and links to it; the footer names it again.
-        $this->assertSame(['https://shop.test', 'https://shop.test/orders/12?from=email'], $this->links($html));
-        $this->assertSame(2, substr_count(strip_tags($html), $store));
+        $this->assertSame(['https://shop.test', 'https://shop.test/orders/12?from=email', 'https://shop.test/contact'], $this->links($html));
+        // "Damascene Art" at the left edge and the small Arabic name under it at the right edge, in both
+        // languages (ADR 0054). As text, so the store is named with pictures off too.
+        $this->assertMatchesRegularExpression('~<div dir="ltr" lang="en" style="text-align:left;[^"]*">\s*<a [^>]*>Damascene Art</a>\s*</div>\s*<div dir="rtl" lang="ar" style="text-align:right;[^"]*">\s*الفن الدمشقي\s*</div>~u', $html);
+        $this->assertMatchesRegularExpression('~<h1 [^>]*><span dir="ltr">Sample title</span></h1>~', $html);
+        $this->assertStringContainsString('content="light only"', $html);
         $this->assertSame('Damascene Art', $email->getFrom()[0]->getName());
+    }
+
+    /** Gmail removes <bdi>, and nothing says that it keeps dir="auto": EmailText writes the direction out. */
+    public function test_no_email_view_relies_on_what_gmail_drops_or_writes_a_colour_of_its_own(): void
+    {
+        $views = [...glob(resource_path('views/emails/*.blade.php')), ...glob(resource_path('views/components/email/*.blade.php'))];
+        $this->assertGreaterThan(8, count($views));
+
+        foreach ($views as $view) {
+            $this->assertDoesNotMatchRegularExpression('/<bdi|dir="auto"|[:"]\s*#[0-9a-f]{3,8}\b/i', file_get_contents($view), basename($view));
+        }
     }
 
     public function test_a_review_reply_uses_the_layout_and_links_to_the_configured_storefront(): void
@@ -85,9 +99,10 @@ class StoreMailTest extends TestCase
         $this->assertSame('شكراً لملاحظتك', $email->getSubject());
         $html = $email->getHtmlBody();
         $this->assertStringContainsString('<html lang="ar" dir="rtl">', $html);
-        $this->assertStringContainsString('Rana &lt;b&gt;', $html);
+        $this->assertMatchesRegularExpression('~<h1 [^>]*><span dir="rtl">شكراً لملاحظتك</span></h1>~u', $html);
+        $this->assertStringContainsString('مرحباً <span dir="ltr">Rana &lt;b&gt; One</span>،', $html);
         $this->assertStringContainsString("السطر الأول.<br />\nالسطر الثاني &lt;script&gt;.", $html);
-        $this->assertSame(['https://shop.test'], $this->links($html));
+        $this->assertSame(['https://shop.test', 'https://shop.test/contact'], $this->links($html));
         $this->assertStringNotContainsString('attacker.test', $email->toString());
     }
 

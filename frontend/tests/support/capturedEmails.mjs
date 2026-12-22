@@ -8,14 +8,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { databaseNames, databasePathFor, emailFolderFor } from '../../e2e-database.mjs';
 
-// Every email of this run, oldest first: { to, from_name, subject, html, links }.
+// Every email of this run, oldest first: { to, from_name, subject, html, links }. The subject is as
+// a reader sees it, without the invisible marks that keep an order number in its place.
 export function capturedEmails() {
   // The runner's working folder is the app's, as for the stack's scripts/e2e-stack.js.
   const folder = emailFolderFor(databasePathFor(databaseNames[path.basename(process.cwd())]));
   if (!existsSync(folder)) return [];
   return readdirSync(folder).filter((name) => name.endsWith('.json')).sort().map((name) => {
     const email = JSON.parse(readFileSync(path.join(folder, name), 'utf8'));
-    return { ...email, links: [...email.html.matchAll(/href="([^"]*)"/g)].map(([, link]) => link.replaceAll('&amp;', '&')) };
+    return { ...email, subject: email.subject.replace(/[\u2066-\u2069]/g, ''), links: [...email.html.matchAll(/href="([^"]*)"/g)].map(([, link]) => link.replaceAll('&amp;', '&')) };
   });
 }
 
