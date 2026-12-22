@@ -2,10 +2,12 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
 
-// The last open dialog's buttons band and gold line (ADR 0049). browser.evaluate sends this
-// function as source text, so it must stay self-contained.
-function dialogLook() {
-  const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1)!;
+// The buttons band and gold line of the open dialog named `name` (ADR 0049). browser.evaluate
+// sends this function as source text, so it must stay self-contained.
+function dialogLook(name: string) {
+  const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"]')].find((element) =>
+    element.checkVisibility()
+    && document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === name)!;
   const footer = dialog.querySelector(':scope > footer, :scope > [data-staff-dialog-footer]');
   const header = dialog.querySelector(':scope > [data-staff-dialog-header]')!;
   const box = getComputedStyle(dialog);
@@ -15,6 +17,7 @@ function dialogLook() {
     line: {
       top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
       sides: [box.borderLeftWidth, box.borderRightWidth, box.borderBottomWidth],
+      corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
       // Chrome reports a cascaded border on a pseudo-element without a box, so count only a drawn one.
       headerTrim: (({ content, borderTopWidth }) => (content === 'none' || borderTopWidth === '0px' ? 'none' : borderTopWidth))(
         getComputedStyle(header, '::before'),
@@ -73,11 +76,11 @@ async function compareWithCorrection({ app, browser, screen }) {
       const details = screen.getByRole('dialog', 'تفاصيل الحركة');
       const action = details.getByRole('button', 'تصحيح مبلغ المندوب');
       await expect(action).toBeVisible();
-      const mine = await browser.evaluate(dialogLook);
+      const mine = await browser.evaluate(dialogLook, 'تفاصيل الحركة');
       await action.tap();
       const correction = screen.getByRole('dialog', 'تصحيح مبلغ المندوب');
       await expect(correction.getByLabel('المبلغ المصحح')).toBeVisible();
-      const reference = await browser.evaluate(dialogLook);
+      const reference = await browser.evaluate(dialogLook, 'تصحيح مبلغ المندوب');
       await correction.getByRole('button', 'إلغاء').tap();
       await expect(correction).toHaveCount(0);
       looks.push({ theme, mine, reference });
@@ -104,6 +107,7 @@ test('the details dialog has one gold line that follows its corners, like the co
     expect.soft(mine.line.top, theme).toBe(reference.line.top);
     expect.soft(mine.line.sides, theme).toEqual(reference.line.sides);
     expect.soft(mine.line.headerTrim, theme).toBe('none');
+    expect.soft(mine.line.corners, theme).toEqual({ rounded: true, clips: true });
   }
 });
 

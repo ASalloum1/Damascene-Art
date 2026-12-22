@@ -39,6 +39,8 @@ test('staff popups draw one gold line along their rounded top', { session: 'onli
         expect.soft(line.top, `${name} ${theme}`).toBe(line.expected);
         expect.soft(line.frame, `${name} ${theme}`).toEqual(['0px', '0px', '0px']);
         expect.soft(line.headerTrim, `${name} ${theme}`).toBe('none');
+        expect.soft(line.corners, `${name} ${theme}`).toEqual({ rounded: true, clips: true });
+        expect.soft(line.barGap, `${name} ${theme}: navy bar under the line`).toBe(0);
       }
     }
   } catch (error) {
