@@ -21,15 +21,15 @@ test('no machine setting or app setting lets a stack reach Gmail, and its links 
     'test.sqlite.emails/0-old.json': '{}',
   });
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const gmail = { MAIL_MAILER: 'gmail', GMAIL_ADDRESS: 'store@shop.internal', GMAIL_APP_PASSWORD: 'secret', STOREFRONT_URL: 'https://real.shop.internal' };
+  const gmail = { MAIL_MAILER: 'gmail', GMAIL_ADDRESS: 'store@shop.internal', GMAIL_APP_PASSWORD: 'secret', STOREFRONT_URL: 'https://real.shop.internal', APP_CONFIG_CACHE: '/machine/config.php' };
 
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
     import { existsSync } from 'node:fs';
     import { createE2EStack } from './frontend/e2e-stack.mjs';
     const stack = await createE2EStack({ databaseName: 'unused.sqlite' });
     await stack.startBackend({ env: { MAIL_MAILER: 'gmail', GMAIL_APP_PASSWORD: 'secret' }, afterSeed(env) {
-      const { MAIL_MAILER, GMAIL_ADDRESS, GMAIL_APP_PASSWORD, MAIL_CAPTURE_PATH, STOREFRONT_URL } = env;
-      console.log(JSON.stringify({ MAIL_MAILER, GMAIL_ADDRESS, GMAIL_APP_PASSWORD, MAIL_CAPTURE_PATH, STOREFRONT_URL, stale: existsSync(MAIL_CAPTURE_PATH) }));
+      const { MAIL_MAILER, GMAIL_ADDRESS, GMAIL_APP_PASSWORD, MAIL_CAPTURE_PATH, STOREFRONT_URL, APP_CONFIG_CACHE } = env;
+      console.log(JSON.stringify({ MAIL_MAILER, GMAIL_ADDRESS, GMAIL_APP_PASSWORD, MAIL_CAPTURE_PATH, STOREFRONT_URL, APP_CONFIG_CACHE, stale: existsSync(MAIL_CAPTURE_PATH) }));
       process.exit(0);
     } });`], {
     cwd: dir,
@@ -45,6 +45,7 @@ test('no machine setting or app setting lets a stack reach Gmail, and its links 
     GMAIL_APP_PASSWORD: '',
     MAIL_CAPTURE_PATH: path.join(dir, 'test.sqlite.emails'),
     STOREFRONT_URL: 'http://127.0.0.1:5999',
+    APP_CONFIG_CACHE: '/dev/null/config.php', // No file can exist there.
     stale: false,
   });
 });

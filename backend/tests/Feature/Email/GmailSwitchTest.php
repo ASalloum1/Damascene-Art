@@ -97,14 +97,25 @@ class GmailSwitchTest extends TestCase
         if (getenv('EMAIL_ISOLATION_PROBE')) {
             $this->assertSame('array', config('mail.default'));
             $this->assertSame('', (string) config('mail.mailers.gmail.username').config('mail.mailers.gmail.password'));
+            $this->assertSame(':memory:', config('database.connections.sqlite.database'));
 
             return;
         }
 
-        $probe = $this->runPhp(
-            ['vendor/bin/phpunit', '--filter', __FUNCTION__, 'tests/Feature/Email/GmailSwitchTest.php'],
-            self::HOSTILE + ['EMAIL_ISOLATION_PROBE' => '1'],
-        );
+        // Laravel reads a cached configuration instead of every environment variable.
+        $cached = sys_get_temp_dir().'/damascene-config-'.bin2hex(random_bytes(6)).'.php';
+        $hostile = ['APP_CONFIG_CACHE' => $cached] + self::HOSTILE;
+        try {
+            $this->assertSame(0, $this->runPhp(['artisan', 'config:cache'], $hostile)->getExitCode());
+            $this->assertStringContainsString('sentinel-password', file_get_contents($cached));
+
+            $probe = $this->runPhp(
+                ['vendor/bin/phpunit', '--filter', __FUNCTION__, 'tests/Feature/Email/GmailSwitchTest.php'],
+                $hostile + ['EMAIL_ISOLATION_PROBE' => '1'],
+            );
+        } finally {
+            @unlink($cached);
+        }
 
         $this->assertSame(0, $probe->getExitCode(), $probe->getOutput());
         $this->assertStringContainsString('OK (1 test', $probe->getOutput());

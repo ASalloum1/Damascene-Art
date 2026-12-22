@@ -170,6 +170,8 @@ export async function createE2EStack({ databaseName }) {
       REVERB_SERVER_HOST: '127.0.0.1',
       REVERB_SERVER_PORT: String(reverbPort),
       ...appEnv,
+      // A configuration cached on this machine would win over everything here. No file can exist at this path.
+      APP_CONFIG_CACHE: '/dev/null/config.php',
       TYPESAFE_API_KEY: '', // Never spend a paid Jev request in an E2E stack.
       // Never send an email either: each becomes a file that tests read (tests/support/capturedEmails.mjs).
       // Emails alone run inside the request that queued them, after its commit. A worker would
