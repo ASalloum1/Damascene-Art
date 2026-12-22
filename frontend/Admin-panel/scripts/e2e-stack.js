@@ -48,6 +48,8 @@ await stack.startBackend({
     'E2EDailyLogSalesSeeder',
     // A three-line invoice on its own day: two products with gallery photos and one without.
     'E2EDailyLogPhotoLinesSeeder',
+    // A received refused parcel on its own day: an intact and a damaged product, both with gallery photos.
+    'E2EDailyLogPhotoParcelSeeder',
     // Partial receipts across midnight test both transfer directions and the saved item name.
     'E2EDailyLogTransfersSeeder',
     // Owner comparison previews only: users and branches in every state /users and /stores show. E2E runs leave it out.
