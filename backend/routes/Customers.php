@@ -51,6 +51,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('orders', [PortalController::class, 'orders']);
     Route::get('orders/latest', [CartController::class, 'indexLatestOrders']);
     Route::get('orders/{cart}', [PortalController::class, 'showOrder']);
+    Route::post('orders/{cart}/invoice', [PortalController::class, 'resendInvoice']);
     Route::post('orders/{cart}/return-requests', [PortalController::class, 'createReturnRequest']);
     Route::get('orders/{cart}/tracking', [PortalController::class, 'trackOrder']);
     Route::post('checkout', [PortalController::class, 'checkout']);

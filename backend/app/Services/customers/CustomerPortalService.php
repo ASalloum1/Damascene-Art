@@ -17,6 +17,7 @@ use App\Services\returns\OrderReturnWindow;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
+use App\Support\BusinessDay;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -451,6 +452,42 @@ class CustomerPortalService
         }
 
         return $customer->addresses()->latest('id')->first();
+    }
+
+    /**
+     * Sends the invoice of the customer's own order again (#382).
+     *
+     * @return string the address it goes to: the account's address of now
+     */
+    public function resendInvoice(Customer $customer, int $cartId): string
+    {
+        $order = $this->findOrderForCustomer($customer, $cartId);
+        if (ApiPresenter::normalizeOrderStatus($order->status) === 'cancelled') {
+            abort(response()->json(['code' => 'order_cancelled', 'message' => 'This order was cancelled, so it has no invoice to send.'], 409));
+        }
+
+        if (! $this->countInvoiceResend($order->id)) {
+            abort(response()->json(['code' => 'invoice_resend_limit', 'message' => 'The invoice of this order was sent again as often as one day allows. Try again tomorrow.'], 429));
+        }
+
+        Mail::send((new OrderInvoiceMail($order))->afterCommit());
+
+        return $order->customer->user->email;
+    }
+
+    /**
+     * Takes one of the order's resends of today, a calendar day in site time. The database decides
+     * in the update itself, so two clicks at once cannot pass the limit. Written without the model:
+     * `updated_at` dates the delivery of older orders (OrderReturnWindow).
+     */
+    private function countInvoiceResend(int $orderId): bool
+    {
+        $today = BusinessDay::today()->date();
+        $order = DB::table('carts')->where('id', $orderId);
+        (clone $order)->where(fn ($query) => $query->whereNull('invoice_resent_on')->orWhere('invoice_resent_on', '!=', $today))
+            ->update(['invoice_resent_on' => $today, 'invoice_resends' => 0]);
+
+        return (clone $order)->where('invoice_resends', '<', config('mail.invoice_resends_per_day'))->increment('invoice_resends') === 1;
     }
 
     private function findOrderForCustomer(Customer $customer, int $cartId): Cart

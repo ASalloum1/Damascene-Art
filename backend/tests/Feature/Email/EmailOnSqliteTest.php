@@ -17,8 +17,11 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\Process\Process;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
 
 /**
@@ -27,6 +30,9 @@ use Tests\TestCase;
  */
 class EmailOnSqliteTest extends TestCase
 {
+    use CreatesPortalFixtures;
+    use PlacesOnlineOrders;
+
     private string $folder;
 
     protected function setUp(): void
@@ -105,6 +111,26 @@ class EmailOnSqliteTest extends TestCase
 
         $this->assertDatabaseCount('jobs', 1);
         $this->assertSame(0, $writer->wait(), $writer->getErrorOutput());
+    }
+
+    public function test_an_invoice_asked_for_again_is_queued_after_the_request_has_committed(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $order = $this->placeOrder();
+        DB::table('jobs')->delete();
+        $openTransactions = null;
+        Event::listen(function (JobQueueing $event) use (&$openTransactions): void {
+            $openTransactions = DB::transactionLevel();
+        });
+
+        $this->postJson("/api/customers/orders/{$order->id}/invoice")->assertStatus(202);
+
+        $this->assertSame(0, $openTransactions);
+        $this->assertDatabaseCount('jobs', 1);
+        Artisan::call('queue:work', ['--once' => true, '--sleep' => 0]);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertStringContainsString($order->order_number, Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getSubject());
     }
 
     public function test_an_email_is_not_sent_again_when_its_finished_job_could_not_be_deleted(): void

@@ -196,6 +196,14 @@ class PortalController extends Controller
         }, 'Unable to retrieve order right now.', 'Customer order retrieval failed.', translateHttpExceptions: true);
     }
 
+    public function resendInvoice(Request $request, int $cart): JsonResponse
+    {
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'The invoice is on its way.',
+            'data' => ['email' => $this->customerPortalService->resendInvoice($request->user()->customer, $cart)],
+        ], 202), 'Unable to send the invoice right now.', 'PortalController::resendInvoice: the invoice was not queued.', translateHttpExceptions: true, context: ['order_id' => $cart]);
+    }
+
     public function createReturnRequest(Request $request, int $cart): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
