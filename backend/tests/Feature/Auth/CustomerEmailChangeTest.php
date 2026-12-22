@@ -592,6 +592,15 @@ class CustomerEmailChangeTest extends TestCase
         $this->save(['first_name' => 'Huda', 'email' => 'two@example.com'])->assertOk();
     }
 
+    public function test_one_device_can_try_links_only_so_often(): void
+    {
+        config(['auth.account_link_requests_per_minute' => 1]);
+        $this->visitSignedOut();
+
+        $this->confirm('unknown')->assertStatus(410);
+        $this->confirm('unknown')->assertStatus(429)->assertJsonPath('error_code', 'rate_limited');
+    }
+
     public function test_the_email_follows_the_language_of_the_site_and_shows_nothing_about_the_account(): void
     {
         $this->signInPortal($this->account('old@example.com', ['first_name' => 'Huda']));

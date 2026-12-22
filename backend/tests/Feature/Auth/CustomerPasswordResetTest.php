@@ -146,6 +146,30 @@ class CustomerPasswordResetTest extends TestCase
         $this->reset('unknown')->assertStatus(429)->assertJsonPath('error_code', 'rate_limited');
     }
 
+    /** Otherwise another site could send these from a visitor's browser. */
+    #[DataProvider('requestsOfThePages')]
+    public function test_a_request_without_the_csrf_token_is_refused(string $path): void
+    {
+        $user = $this->account('huda@example.com');
+        $token = (new PasswordResetLink($user->id, Password::createToken($user)))->sealed();
+        $data = ['email' => 'huda@example.com', 'token' => $token, 'password' => 'new-password', 'password_confirmation' => 'new-password'];
+        $csrf = $this->defaultHeaders['X-XSRF-TOKEN'];
+
+        $this->withoutHeader('X-XSRF-TOKEN')->postJson($path, $data)->assertStatus(419)->assertJsonPath('code', 'csrf_mismatch');
+
+        $this->assertCount(0, $this->emailsTo('huda@example.com'));
+        $this->assertTrue(Hash::check('password123', $user->fresh()->password));
+        $this->withHeader('X-XSRF-TOKEN', $csrf)->postJson($path, $data)->assertSuccessful();
+    }
+
+    /** @return iterable<string, array{0: string}> */
+    public static function requestsOfThePages(): iterable
+    {
+        yield 'ask for a link' => ['/api/customers/password-reset-link'];
+        yield 'check a link' => ['/api/customers/password-reset/check'];
+        yield 'save the new password' => ['/api/customers/password-reset'];
+    }
+
     public function test_a_malformed_address_is_refused(): void
     {
         foreach (['not-an-email', '', "a\0b@example.com"] as $address) {
