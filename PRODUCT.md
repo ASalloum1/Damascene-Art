@@ -50,13 +50,12 @@ Success means:
   - Store-manager & online-manager dashboard: role-scoped navigation for in-store POS sales, store stock and product requests, stock transfers, return visits/inspections/promises, vendor invoices/payments/discounts, store expenses, treasury cash counts, daily financial reports, online sales sources, online order fulfillment, branch settlements, and marketing scene generation.
   - Admin panel: central warehouse and warehouse allowances, store and user management, shared product card governance and product request review, order/review/coupon management, branch settlements, treasury and financial reporting, analytics, and marketing scene approval.
 - **Canonical terminology:** All UI copy, specs, and code follow `GLOSSARY.md` (for example: *Vendor* rather than Supplier/Merchant; *Vendor invoice* rather than Purchase order/Bill; *Shared product card*, *Product request*, *Stock transfer*, *Return visit*, *Return promise*, *Warehouse allowance*, *Treasury movement*).
-- **Localization:** Arabic-first with a confirmed English version of the website (RTL for Arabic, LTR for English).
+- **Localization:** Arabic-first with a confirmed English version of the storefront, the Admin panel and the manager dashboards (RTL for Arabic, LTR for English), each in light and dark.
 - **Copy constraints:** Arabic-first UI with English support; customer-facing UI, marketing copy, and emails use commas, colons, or parentheses instead of em dashes, and render formatted Markdown rather than raw syntax.
 - **Explicitly undecided product facts:**
   - Production payment gateways and online checkout payment methods beyond local/demo flows.
   - Domestic and international shipping carriers, packaging tiers, and shipping fee schedules.
   - Commercial launch pricing schedule and formal warranty/aftercare policies.
-  - Whether the English version covers the customer storefront only or also the admin and store-manager dashboards, and its rollout timing.
 
 ## Brand Commitments
 
