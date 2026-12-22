@@ -62,7 +62,9 @@ export async function readPageLook() {
     const text = node.textContent.trim();
     const element = node.parentElement;
     if (!text || element.closest('script, style') || !seen(element)) continue;
-    if (/[\u0600-\u06FF]/.test(text) && !element.closest('bdi, [dir="auto"], [lang="ar"]')) arabic.push(text);
+    // The two system locations have English names (storeDisplayName), so theirs count anywhere.
+    const systemStore = ['المتجر الإلكتروني', 'المستودع المركزي'].includes(text);
+    if (systemStore || (/[\u0600-\u06FF]/.test(text) && !element.closest('bdi, [dir="auto"], [lang="ar"]'))) arabic.push(text);
     if (element.closest(':disabled, [aria-disabled="true"], select, .skip-link')) continue;
     const background = behind(element);
     if (!background) continue;
