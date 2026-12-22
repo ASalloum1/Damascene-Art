@@ -67,8 +67,9 @@ a {
   text-decoration: none;
 }
 
-a:hover {
-  color: var(--color-gold-light);
+/* :where keeps this under any class, so a button link keeps its own label colour. */
+a:where(:hover) {
+  color: var(--color-text-primary);
 }
 
 /* ─── Buttons & Inputs ───────────────────────────────────────────── */

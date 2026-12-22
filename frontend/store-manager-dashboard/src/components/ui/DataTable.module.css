@@ -90,7 +90,7 @@
 }
 
 .tr:hover {
-  background-color: var(--color-gold-bg);
+  background-color: var(--color-row-hover);
   border-inline-start-color: var(--color-gold);
 }
 
@@ -103,11 +103,11 @@
 }
 
 .altRow:hover {
-  background-color: var(--color-gold-bg);
+  background-color: var(--color-row-hover);
 }
 
 .selectedRow {
-  background-color: var(--color-gold-bg) !important;
+  background-color: var(--color-row-hover) !important;
   border-inline-start: 3px solid var(--color-gold);
 }
 

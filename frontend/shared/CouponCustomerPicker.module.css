@@ -105,8 +105,8 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-full);
-  background: var(--color-navy);
-  color: var(--color-gold-light);
+  background: var(--dark-bar);
+  color: var(--dark-gold-text);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
 }

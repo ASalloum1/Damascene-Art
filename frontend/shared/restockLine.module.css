@@ -62,7 +62,7 @@ button.restockBtnDanger { color:var(--color-red); }
 .compareTable th { font-size:var(--font-size-xs); color:var(--color-text-secondary); }
 .compareTable tbody th { font-size:inherit; color:inherit; font-weight:inherit; }
 .compareTable td:nth-child(2),.compareTable td:nth-child(3) { font-variant-numeric:tabular-nums; white-space:nowrap; }
-.compareBest { background:var(--color-gold-bg); }
+.compareBest { background:var(--color-row-hover); }
 .compareTag { margin-inline-start:6px; }
 .noSurplusText { color:var(--color-text-secondary); font-size:var(--font-size-xs); }
 .inlinePanelForm { padding:12px; border-radius:var(--radius-sm); background:var(--color-cream); border:1px solid var(--color-cream-deep); display:grid; gap:10px; min-width:0; max-width:100%; }
@@ -95,7 +95,7 @@ button.restockBtnDanger { color:var(--color-red); }
   .compareTable thead { display:none; }
   .compareTable tbody { display:grid; gap:8px; width:100%; }
   .compareTable tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:10px; border:1px solid var(--color-cream-mid); border-radius:var(--radius-sm); background:var(--color-cream); }
-  .compareTable tr.compareBest { background:var(--color-gold-bg); border-color:var(--color-gold); }
+  .compareTable tr.compareBest { background:var(--color-row-hover); border-color:var(--color-gold); }
   .compareTable td { padding:0; border:0; min-width:0; }
   .compareTable tbody th { padding:0; border:0; min-width:0; grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .compareTable tbody th .compareTag { margin-inline-start:0; }
@@ -122,9 +122,9 @@ button.restockBtnDanger { color:var(--color-red); }
 :global(body[data-auth-theme="dark"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="dark"]) button.restockBtnDanger { color: var(--color-danger-text); border-color: color-mix(in srgb, var(--dark-danger) 35%, transparent); }
 :global(body[data-auth-theme="dark"]) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
 :global(body[data-auth-theme="dark"]) .statusPill { background: color-mix(in srgb, var(--dark-gold) 20%, transparent); color: var(--color-pill-text); }
-:global(body[data-auth-theme="dark"]) .statusSuccess { background: color-mix(in srgb, var(--dark-success) 22%, transparent); color: var(--color-success-text); }
-:global(body[data-auth-theme="dark"]) .statusWarning { background: color-mix(in srgb, var(--dark-warning) 22%, transparent); color: var(--color-warning-text); }
-:global(body[data-auth-theme="dark"]) .statusPurple { background: color-mix(in srgb, var(--dark-purple) 26%, transparent); color: var(--color-purple-text); }
+:global(body[data-auth-theme="dark"]) .statusSuccess { background: color-mix(in srgb, var(--dark-success) 16%, transparent); color: var(--color-success-text); }
+:global(body[data-auth-theme="dark"]) .statusWarning { background: color-mix(in srgb, var(--dark-warning) 16%, transparent); color: var(--color-warning-text); }
+:global(body[data-auth-theme="dark"]) .statusPurple { background: color-mix(in srgb, var(--dark-purple) 16%, transparent); color: var(--color-purple-text); }
 :global(body[data-auth-theme="dark"]) .statusNeutral { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
 :global(body[data-auth-theme="dark"]) .inlinePanelForm input { background: var(--color-input-bg); color: var(--color-text-primary); border-color: var(--color-field-border); }
 :global(body[data-auth-theme="dark"]) .feedbackBanner { color: var(--color-success-text); }
@@ -139,9 +139,9 @@ button.restockBtnDanger { color:var(--color-red); }
   :global(body[data-auth-theme="system"]) .restockActions .restockBtnDanger, :global(body[data-auth-theme="system"]) button.restockBtnDanger { color: var(--color-danger-text); border-color: color-mix(in srgb, var(--dark-danger) 35%, transparent); }
   :global(body[data-auth-theme="system"]) .footer .primary { background: var(--color-gold-solid); color: var(--color-on-gold); }
   :global(body[data-auth-theme="system"]) .statusPill { background: color-mix(in srgb, var(--dark-gold) 20%, transparent); color: var(--color-pill-text); }
-  :global(body[data-auth-theme="system"]) .statusSuccess { background: color-mix(in srgb, var(--dark-success) 22%, transparent); color: var(--color-success-text); }
-  :global(body[data-auth-theme="system"]) .statusWarning { background: color-mix(in srgb, var(--dark-warning) 22%, transparent); color: var(--color-warning-text); }
-  :global(body[data-auth-theme="system"]) .statusPurple { background: color-mix(in srgb, var(--dark-purple) 26%, transparent); color: var(--color-purple-text); }
+  :global(body[data-auth-theme="system"]) .statusSuccess { background: color-mix(in srgb, var(--dark-success) 16%, transparent); color: var(--color-success-text); }
+  :global(body[data-auth-theme="system"]) .statusWarning { background: color-mix(in srgb, var(--dark-warning) 16%, transparent); color: var(--color-warning-text); }
+  :global(body[data-auth-theme="system"]) .statusPurple { background: color-mix(in srgb, var(--dark-purple) 16%, transparent); color: var(--color-purple-text); }
   :global(body[data-auth-theme="system"]) .statusNeutral { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
   :global(body[data-auth-theme="system"]) .inlinePanelForm input { background: var(--color-input-bg); color: var(--color-text-primary); border-color: var(--color-field-border); }
   :global(body[data-auth-theme="system"]) .feedbackBanner { color: var(--color-success-text); }

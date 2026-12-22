@@ -70,6 +70,7 @@
   --color-cream-deep: #DDD0BE;
   --color-bg-primary: var(--color-cream);
   --color-row-alt: #F5EDE0; /* every second table row */
+  --color-row-hover: var(--color-gold-bg); /* badges on it stay readable */
   --color-white: #FFFFFF;
   --color-white-alpha-03: rgb(255 255 255 / 3%);
   --color-white-alpha-07: rgb(255 255 255 / 7%);
@@ -184,6 +185,7 @@
     --color-text-on-gold: var(--dark-on-gold);
 
     --color-row-alt: color-mix(in srgb, var(--dark-raised) 55%, var(--dark-surface));
+    --color-row-hover: color-mix(in srgb, var(--dark-gold) 7%, transparent);
     --color-field-border: var(--dark-line-strong);
     --color-focus: var(--dark-gold-text);
 

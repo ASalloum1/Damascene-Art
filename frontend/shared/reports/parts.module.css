@@ -330,8 +330,10 @@
 .primaryAction:disabled, .secondaryAction:disabled { opacity: 0.55; cursor: not-allowed; }
 
 :global([data-staff-theme="dark"]) .primaryAction { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-navy); }
+:global([data-staff-theme="dark"]) .primaryAction:hover:not(:disabled) { background: var(--color-gold-hover); }
 @media (prefers-color-scheme: dark) {
   :global([data-staff-theme="system"]) .primaryAction { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-navy); }
+  :global([data-staff-theme="system"]) .primaryAction:hover:not(:disabled) { background: var(--color-gold-hover); }
 }
 
 .formError { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--r-negative); font-size: var(--font-size-sm); }

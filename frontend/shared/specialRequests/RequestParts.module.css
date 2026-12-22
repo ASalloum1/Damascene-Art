@@ -14,7 +14,7 @@
   --rq-muted: #6B635D;
   --rq-accent-text: var(--color-gold-dark);
   --rq-gold: var(--color-gold, #C8A45A);
-  --rq-gold-hover: var(--color-gold-dark);
+  --rq-gold-hover: var(--color-gold-hover);
   --rq-on-gold: var(--color-navy, #1A1F3A);
   --rq-gold-soft: rgba(200, 164, 90, 0.16);
   --rq-selected: rgba(200, 164, 90, 0.14);

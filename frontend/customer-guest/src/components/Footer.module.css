@@ -120,6 +120,10 @@
   opacity: 0.8;
 }
 
+a.contactItem:hover {
+  color: var(--color-gold-light);
+}
+
 .contactIcon {
   color: var(--color-gold-light);
   flex-shrink: 0;
