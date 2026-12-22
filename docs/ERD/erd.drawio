@@ -1153,7 +1153,7 @@
             <mxRectangle height="26" width="150" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c477" parent="r475" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="int" vertex="1">
+        <mxCell id="c477" parent="r475" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="smallint" vertex="1">
           <mxGeometry height="26" width="110" x="150" as="geometry">
             <mxRectangle height="26" width="110" as="alternateBounds" />
           </mxGeometry>
@@ -1270,7 +1270,7 @@
             <mxRectangle height="26" width="150" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c504" parent="r502" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="varchar(255)" vertex="1">
+        <mxCell id="c504" parent="r502" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="varchar(16)" vertex="1">
           <mxGeometry height="26" width="110" x="150" as="geometry">
             <mxRectangle height="26" width="110" as="alternateBounds" />
           </mxGeometry>
@@ -1912,7 +1912,7 @@
             <mxRectangle height="26" width="150" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c417" parent="r415" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="int" vertex="1">
+        <mxCell id="c417" parent="r415" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="smallint" vertex="1">
           <mxGeometry height="26" width="110" x="150" as="geometry">
             <mxRectangle height="26" width="110" as="alternateBounds" />
           </mxGeometry>
@@ -2029,7 +2029,7 @@
             <mxRectangle height="26" width="150" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c444" parent="r442" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="varchar(255)" vertex="1">
+        <mxCell id="c444" parent="r442" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=1;overflow=hidden;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=right;spacingRight=6;rounded=0;strokeWidth=4;swimlaneLine=1;shadow=0;editable=1;movable=1;resizable=1;rotatable=1;deletable=1;locked=0;fontStyle=1;snapToPoint=0;linecap=square;perimeterSpacing=5;fontSize=13;" value="varchar(16)" vertex="1">
           <mxGeometry height="26" width="110" x="150" as="geometry">
             <mxRectangle height="26" width="110" as="alternateBounds" />
           </mxGeometry>
