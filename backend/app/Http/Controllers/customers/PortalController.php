@@ -5,6 +5,7 @@ namespace App\Http\Controllers\customers;
 use App\Exceptions\StockUnavailableException;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
@@ -107,9 +108,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['sometimes', 'string', 'max:255'],
                 'last_name' => ['sometimes', 'string', 'max:255'],
-                // No uniqueness rule: the answer must not tell who has an account (ADR 0055).
-                // Laravel's email rule lets a NUL byte through.
-                'email' => ['sometimes', 'not_regex:/\x00/', 'email', 'max:255'],
+                'email' => ['sometimes', ...CustomerAccountRequest::EMAIL],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
             ]);
