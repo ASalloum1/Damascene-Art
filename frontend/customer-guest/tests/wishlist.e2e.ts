@@ -507,6 +507,17 @@ test('the next customer to sign in sees only their own saved products', async ({
   await tapLantern('false');
 });
 
+test('a failed removal on the English wishlist page names its close button in English', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+  });
+  await browser.route(WISHLIST_ROW, (route) => route.request.method === 'DELETE'
+    ? route.fulfill({ status: 500, json: { message: 'internal failure' } }) : route.fallback());
+  await app.open('/wishlist');
+  await screen.getByRole('main').getByRole('button', /^Remove .+ from your wishlist$/).first().tap();
+  await expect(toast(screen, 'The product could not be removed').getByRole('button', 'Close')).toBeVisible();
+});
+
 // #243: a wishlist that fails to load says so in Arabic, never with the server's English.
 test('a wishlist that fails to load shows Arabic copy, never the server text', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
