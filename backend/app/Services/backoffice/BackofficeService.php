@@ -4,6 +4,7 @@ namespace App\Services\backoffice;
 
 use App\Mail\OrderCancelledMail;
 use App\Mail\ReviewReplyMail;
+use App\Mail\StoreRatingMail;
 use App\Models\Admin;
 use App\Models\Cart;
 use App\Models\Category;
@@ -794,6 +795,10 @@ class BackofficeService
             ])->save();
             if ($newStatus === 'cancelled' && ! in_array($currentStatus, ['cancelled', 'returned', 'refused'], true)) {
                 Mail::send(new OrderCancelledMail($lockedCart));
+            }
+            // The date of the first delivery is kept, so an order delivered again after a correction is not asked about twice.
+            if ($newStatus === 'completed' && $lockedCart->wasChanged('completed_at')) {
+                Mail::send(new StoreRatingMail($lockedCart));
             }
         });
 

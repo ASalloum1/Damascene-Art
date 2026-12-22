@@ -3,6 +3,7 @@
 namespace App\Services\online;
 
 use App\Mail\OrderCancelledMail;
+use App\Mail\StoreRatingMail;
 use App\Models\Cart;
 use App\Models\OnlineWarehouseAllowance;
 use App\Models\OrderFulfillmentMessage;
@@ -363,11 +364,15 @@ class OnlineOrderFulfillmentService
             throw new HttpException(409, 'يُسجَّل التسليم لطلب مشحون فقط.');
         }
 
+        $firstDelivery = $lockedCart->completed_at === null;
         $lockedCart->forceFill([
             'status' => 'completed',
             'completed_at' => now(),
             'delivered_by_user_id' => $actor?->id,
         ])->save();
+        if ($firstDelivery) {
+            Mail::send(new StoreRatingMail($lockedCart));
+        }
     }
 
     private function announceStatus(int $orderId): void

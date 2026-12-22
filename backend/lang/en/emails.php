@@ -46,6 +46,13 @@ return [
         'button' => 'View order',
     ],
 
+    'store_rating' => [
+        'subject' => 'How was our service on order :number?',
+        'intro' => 'Your order :number was delivered. Thank you for choosing us.',
+        'ask' => 'How was our service: contact, packing and delivery? Your rating takes a moment.',
+        'button' => 'Rate the store',
+    ],
+
     'activation' => [
         'subject' => 'Activate your Damascene Art account',
         'intro' => 'One step left: press the button to activate your account, then sign in.',

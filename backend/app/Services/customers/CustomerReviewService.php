@@ -146,6 +146,12 @@ class CustomerReviewService
         ];
     }
 
+    /** Whether the customer can still rate the store for this order; the email that asks for it checks this too (#382). */
+    public function canRateStore(Customer $customer, int $orderId): bool
+    {
+        return $this->rateableOrder($customer, $orderId) !== null;
+    }
+
     /**
      * @param  array{order_id: int|string, rating: int|string, text?: string|null}  $data
      * @return array<string, mixed>
@@ -153,12 +159,9 @@ class CustomerReviewService
     public function submitStoreFeedback(Customer $customer, array $data): array
     {
         return DB::transaction(function () use ($customer, $data): array {
-            $order = $this->receivedOrders($customer)
-                ->whereKey((int) $data['order_id'])
-                ->lockForUpdate()
-                ->first();
+            $order = $this->rateableOrder($customer, (int) $data['order_id'], lock: true);
 
-            if (! $order || $order->storeReview()->exists()) {
+            if (! $order) {
                 throw ValidationException::withMessages([
                     'order_id' => 'This order cannot be rated: it is not a received order of yours, or it is already rated.',
                 ]);
@@ -241,6 +244,17 @@ class CustomerReviewService
                 ->values()
                 ->all(),
         ];
+    }
+
+    /** A received order of this customer that has no store rating yet, however long ago it was delivered. */
+    private function rateableOrder(Customer $customer, int $orderId, bool $lock = false): ?Cart
+    {
+        $order = $this->receivedOrders($customer)
+            ->whereKey($orderId)
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->first();
+
+        return $order?->storeReview()->exists() ? null : $order;
     }
 
     /**
