@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
@@ -12,6 +13,9 @@ import { toast } from './support/toast.ts';
 const CUSTOMER = credentials.user('returnWindow').username;
 const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك ';
 const LOOKS = [['ar', 'light'], ['ar', 'dark'], ['en', 'light'], ['en', 'dark']] as const;
+// The stack runs with the store's own limit.
+const RESENDS_PER_DAY = Number(readFileSync(new URL('../../../backend/config/mail.php', import.meta.url), 'utf8')
+  .match(/'invoice_resends_per_day' => (\d+),/)![1]);
 const RATING_WINDOW = { ar: 'تقييم المتجر لهذا الطلب', en: 'Store rating for this order' };
 
 /** Both delivered orders, the older first: the number in each rating request and its button's link. */
@@ -143,7 +147,7 @@ test('a rating link of another customer opens nothing of the order', async ({ ap
   await expect(screen.getByRole('complementary', RATING_WINDOW.ar)).toHaveCount(0);
 });
 
-test('a customer asks for the invoice of an order again, three times a day', { timeout: 120_000 }, async ({ app, browser, screen }) => {
+test('a customer asks for the invoice of an order again, as often as a day allows', { timeout: 120_000 }, async ({ app, browser, screen }) => {
   const RESEND = '**/api/customers/orders/*/invoice';
   const main = screen.getByRole('main');
   const again = main.getByRole('button', 'إعادة إرسال الفاتورة');
@@ -156,7 +160,7 @@ test('a customer asks for the invoice of an order again, three times a day', { t
   await expect(main.getByRole('heading', `الطلب ${number}`)).toBeVisible({ timeout: 10_000 });
   expect(invoicesOf(number)).toBe(1); // checkout sent it
 
-  for (const sent of [2, 3, 4]) {
+  for (let sent = 2; sent <= 1 + RESENDS_PER_DAY; sent += 1) {
     const [response] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
     expect(response.status).toBe(202);
     await expect(onItsWay.last()).toBeVisible();
@@ -170,7 +174,7 @@ test('a customer asks for the invoice of an order again, three times a day', { t
   await expect(limit).toBeVisible();
   // Toasts only inform: the X is their only button.
   await expect(limit.getByRole('button')).toHaveCount(1);
-  expect(invoicesOf(number)).toBe(4);
+  expect(invoicesOf(number)).toBe(1 + RESENDS_PER_DAY);
 
   // English says the same, and an order cancelled while the page was open loses the button.
   await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));

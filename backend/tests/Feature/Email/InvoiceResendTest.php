@@ -77,15 +77,18 @@ class InvoiceResendTest extends TestCase
         $this->resend($order)->assertConflict()->assertJsonPath('code', 'order_cancelled');
         Mail::assertNothingOutgoing();
 
-        foreach (['completed', 'refused', 'returned'] as $status) {
+        $statuses = ['completed', 'refused', 'returned'];
+        config(['mail.invoice_resends_per_day' => count($statuses)]);
+        foreach ($statuses as $status) {
             $order->update(['status' => $status]);
             $this->resend($order)->assertStatus(202);
         }
         Mail::assertOutgoingCount(3);
     }
 
-    public function test_three_requests_a_day_for_each_order_by_the_damascus_calendar(): void
+    public function test_the_daily_limit_counts_each_order_by_the_damascus_calendar(): void
     {
+        config(['mail.invoice_resends_per_day' => 2]);
         $this->travelTo('2026-12-22 20:30:00'); // 23:30 in Damascus
         $order = $this->placeOrder();
         $user = $order->customer->user;
@@ -93,11 +96,10 @@ class InvoiceResendTest extends TestCase
         Mail::fake();
         $this->travel(5)->minutes();
 
-        foreach (range(1, 3) as $_) {
-            $this->resend($order)->assertStatus(202);
-        }
+        $this->resend($order)->assertStatus(202);
+        $this->resend($order)->assertStatus(202);
         $this->resend($order)->assertTooManyRequests()->assertJsonPath('code', 'invoice_resend_limit');
-        Mail::assertOutgoingCount(3);
+        Mail::assertOutgoingCount(2);
 
         $another = $order->replicate(['order_number'])->fill(['order_number' => 'DA-ANOTHER']);
         $another->save();
@@ -106,17 +108,17 @@ class InvoiceResendTest extends TestCase
         $this->travelTo('2026-12-22 21:05:00'); // 00:05 the next day in Damascus
         $this->signInPortal($user);
         $this->resend($order)->assertStatus(202);
-        Mail::assertOutgoingCount(5);
+        Mail::assertOutgoingCount(4);
         // The time of the order's last change dates older deliveries, for the return window.
         $this->assertEquals($changed, $order->fresh()->updated_at);
     }
 
     public function test_two_clicks_at_once_cannot_pass_the_limit(): void
     {
+        config(['mail.invoice_resends_per_day' => 2]);
         $order = $this->placeOrder();
         $customer = $order->customer;
         Mail::fake();
-        $this->resend($order)->assertStatus(202);
         $this->resend($order)->assertStatus(202);
         // The other click takes the last one just after this one has read the order.
         $clicked = false;
@@ -130,22 +132,20 @@ class InvoiceResendTest extends TestCase
         $this->resend($order)->assertTooManyRequests();
 
         $this->assertTrue($clicked);
-        Mail::assertOutgoingCount(3);
+        Mail::assertOutgoingCount(2);
     }
 
     public function test_a_refused_request_takes_nothing_from_the_limit(): void
     {
+        config(['mail.invoice_resends_per_day' => 1]);
         $order = $this->placeOrder();
         Mail::fake();
         $order->update(['status' => 'cancelled']);
-        foreach (range(1, 4) as $_) {
-            $this->resend($order)->assertConflict();
-        }
+        $this->resend($order)->assertConflict();
+        $this->resend($order)->assertConflict();
         $order->update(['status' => 'new']);
 
-        foreach (range(1, 3) as $_) {
-            $this->resend($order)->assertStatus(202);
-        }
+        $this->resend($order)->assertStatus(202);
     }
 
     private function resend(Cart $order, array $headers = []): TestResponse
