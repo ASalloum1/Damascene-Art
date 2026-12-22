@@ -128,7 +128,6 @@ function CurrentOrder({ order, lang, onNavigate }) {
           <Button
             variant="outline"
             size="sm"
-            className="account-outline"
             aria-label={[copy.viewOrder, order.order_number].join(' ')}
             onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
           >
@@ -158,7 +157,7 @@ function PastOrder({ order, lang, onNavigate }) {
       <Button
         variant="outline"
         size="sm"
-        className={`account-outline ${styles.pastAction}`}
+        className={styles.pastAction}
         aria-label={`${copy.viewOrder} ${order.order_number}`}
         onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
       >

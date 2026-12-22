@@ -72,7 +72,7 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   const expectBackdrop = (theme: 'light' | 'dark') => expect.poll(() => browser.evaluate(() => {
     const backdrop = document.querySelector('[role="dialog"]')?.parentElement;
     return backdrop ? getComputedStyle(backdrop).backgroundColor : '';
-  })).toBe(theme === 'dark' ? 'rgba(8, 11, 27, 0.78)' : 'rgba(26, 31, 58, 0.45)');
+  })).toBe(theme === 'dark' ? 'rgba(8, 11, 27, 0.78)' : 'rgba(17, 21, 40, 0.5)');
   await expectBackdrop('light');
   const code = `DESIGN${Date.now()}`;
   await dialog.getByLabel('اسم الكوبون').fill('Design pattern coupon');

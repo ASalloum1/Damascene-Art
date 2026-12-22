@@ -2,10 +2,12 @@
 // then a strip of labelled facts (#96, approved prototype variant B).
 import { CalendarDays, Globe, ShieldCheck, Store } from 'lucide-react';
 import { profileDisplayName } from '../../../shared/staffProfile.mjs';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import styles from './ProfileHeader.module.css';
 
-export default function ProfileHeader({ profile, role, copy, initials, joined }) {
-  const StoreIcon = role === 'online-manager' ? Globe : Store;
+export default function ProfileHeader({ profile, role, english, copy, initials, joined }) {
+  const online = role === 'online-manager';
+  const StoreIcon = online ? Globe : Store;
   return (
     <section className={styles.strip} aria-labelledby="profile-name">
       <div className={styles.stripIdentity}>
@@ -23,7 +25,7 @@ export default function ProfileHeader({ profile, role, copy, initials, joined })
         {profile?.store?.name ? (
           <div className={styles.stripFact}>
             <dt><StoreIcon size={15} aria-hidden="true" />{copy.store}</dt>
-            <dd><bdi>{profile.store.name}</bdi></dd>
+            <dd><bdi>{storeDisplayName({ name: profile.store.name, kind: online ? 'online' : 'branch' }, english)}</bdi></dd>
           </div>
         ) : null}
         {joined ? (

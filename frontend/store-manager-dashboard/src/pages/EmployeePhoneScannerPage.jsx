@@ -2,6 +2,7 @@ import TruncatedValue from '../../../shared/TruncatedValue.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BatteryCharging, Camera, CameraOff, CheckCircle2, Pause, Play, QrCode, ShieldCheck, Store, Unlink, Volume2, VolumeX, WifiOff, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { formatDocumentTitle } from '../../../shared/staffRouter.mjs';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { isOnlineManager, isStoreManager } from '../utils/storeApi.js';
 import { toLatinNum } from '../utils/formatters.js';
@@ -140,6 +141,9 @@ export default function EmployeePhoneScannerPage() {
   const { preferences } = useAuthPreferences();
   usePairingTheme(preferences.theme);
   const english = preferences.language === 'en';
+  useEffect(() => {
+    document.title = formatDocumentTitle(english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف', english ? 'Branch Dashboard' : 'لوحة الفرع', preferences.language);
+  }, [english, preferences.language]);
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
   const [device, setDevice] = useState(null);
   const [paused, setPaused] = useState(false);

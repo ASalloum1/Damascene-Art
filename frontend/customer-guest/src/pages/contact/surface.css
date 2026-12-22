@@ -5,36 +5,14 @@
   --support-live-border: rgb(16 185 129 / 35%);
   --support-connection-border-dark: rgb(61 71 117);
   --support-connection-muted-dark: var(--color-cream-deep);
-  /* Text-safe tints of the semantic colours on the dark surface. */
-  --support-error-on-dark: color-mix(in srgb, var(--color-error), var(--color-white) 45%);
-  --support-success-on-dark: color-mix(in srgb, var(--color-success), var(--color-white) 35%);
-  --support-warning-on-dark: color-mix(in srgb, var(--color-warning), var(--color-white) 25%);
-  /* Text-safe tints on the light surfaces: the base gold, stone and status
-     colours fall below WCAG AA (4.5:1) as small text on white and cream. */
-  --support-gold-text: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 30%);
-  --support-success-text: color-mix(in srgb, var(--color-success), var(--color-navy) 45%);
-  --support-warning-text: color-mix(in srgb, var(--color-warning), var(--color-navy) 45%);
-  --support-error-text: color-mix(in srgb, var(--color-error), var(--color-navy) 20%);
 }
 
-/* Light (and the light-only host slots): text-coloured tokens take their safe tints.
-   The dark rules below set these tokens again, so they win there. */
 .support-surface {
   --support-live: var(--support-live-light);
   --support-connection-surface: var(--color-cream-mid);
   --support-connection-muted: var(--color-stone-mid);
   --support-connection-border: var(--color-cream-deep);
-  --color-gold-dark: var(--support-gold-text);
-  --color-stone: var(--color-stone-mid);
-  --color-success: var(--support-success-text);
-  --color-warning: var(--support-warning-text);
-  --color-error: var(--support-error-text);
   color: var(--color-navy);
-}
-
-/* The shared outline Button draws its label in base gold (2.35:1 on white). */
-.support-surface .support-outline {
-  color: var(--color-gold-dark);
 }
 
 .support-surface ::selection {
@@ -57,11 +35,11 @@
   --color-stone-dark: var(--color-ivory-mid);
   --color-stone-mid: var(--color-ivory-dark);
   --color-stone: var(--color-ivory-deep);
-  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
   --color-gold-dark: var(--color-gold-light);
-  --color-error: var(--support-error-on-dark);
-  --color-success: var(--support-success-on-dark);
-  --color-warning: var(--support-warning-on-dark);
+  --color-error: var(--dark-danger);
+  --color-success: var(--dark-success);
+  --color-warning: var(--dark-warning);
   --color-text-on-gold: var(--color-navy-deep);
   --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -87,11 +65,11 @@
     --color-stone-dark: var(--color-ivory-mid);
     --color-stone-mid: var(--color-ivory-dark);
     --color-stone: var(--color-ivory-deep);
-    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
     --color-gold-dark: var(--color-gold-light);
-    --color-error: var(--support-error-on-dark);
-    --color-success: var(--support-success-on-dark);
-    --color-warning: var(--support-warning-on-dark);
+    --color-error: var(--dark-danger);
+    --color-success: var(--dark-success);
+    --color-warning: var(--dark-warning);
     --color-text-on-gold: var(--color-navy-deep);
     --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
     --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -108,7 +86,7 @@
 }
 
 .support-surface :focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

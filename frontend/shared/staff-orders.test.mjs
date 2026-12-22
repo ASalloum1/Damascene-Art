@@ -10,7 +10,7 @@ test('staff labels translate custody and named locations without replacing branc
   assert.equal(label(en, 'refused'), 'Refused at delivery');
   assert.equal(label(ar, 'refused'), 'مرفوض عند الاستلام');
   assert.equal(label(en, 'unknown'), '—');
-  assert.equal(locationLabel(en, 'المستودع المركزي'), 'Central warehouse');
+  assert.equal(locationLabel(en, 'المستودع المركزي'), 'Central Warehouse');
   assert.equal(locationLabel(ar, 'دمشق'), 'دمشق');
 });
 

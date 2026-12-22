@@ -91,7 +91,7 @@ class FinancialReportService
         }
 
         $posQuery = InStoreSale::query()
-            ->with('store:id,name')
+            ->with('store:id,name,kind')
             ->where('confirmed_at', '>=', $start->format('Y-m-d H:i:s'))
             ->where('confirmed_at', '<', $endExclusive->format('Y-m-d H:i:s'));
         if ($includePosSales && $selectedStore?->kind === 'physical') {
@@ -102,7 +102,7 @@ class FinancialReportService
         $posSales = $posQuery->orderBy('confirmed_at')->get();
 
         $refundQuery = TreasuryMovement::query()
-            ->with(['store:id,name', 'recordedBy:id,first_name,last_name'])
+            ->with(['store:id,name,kind', 'recordedBy:id,first_name,last_name'])
             ->whereIn('movement_type', $includePosSales ? ['customer_return_refund', 'pos_return_refund'] : ['customer_return_refund'])
             ->where('posted_at', '>=', $start->format('Y-m-d H:i:s'))
             ->where('posted_at', '<', $endExclusive->format('Y-m-d H:i:s'));
@@ -127,7 +127,7 @@ class FinancialReportService
             'amount' => $this->money(abs($this->cents($movement->signed_amount))),
             'business_date' => BusinessDay::containing($movement->posted_at)->date(),
             'refunded_at' => $movement->posted_at?->toIso8601String(),
-            'store' => ['id' => $movement->store_id, 'name' => $movement->store?->name],
+            'store' => ApiPresenter::storeRef($movement->store),
             'recorded_by' => ApiPresenter::fullName($movement->recordedBy?->first_name, $movement->recordedBy?->last_name),
         ])->all();
 
@@ -140,7 +140,7 @@ class FinancialReportService
                 'amount' => $this->money($this->cents($cart->total_price_after_coupon)),
                 'business_date' => BusinessDay::containing($cart->placed_at ?? $cart->created_at)->date(),
                 'sold_at' => ($cart->placed_at ?? $cart->created_at)?->toIso8601String(),
-                'store' => $onlineStore ? ['id' => $onlineStore->id, 'name' => $onlineStore->name] : null,
+                'store' => ApiPresenter::storeRef($onlineStore),
             ]);
         }
         foreach ($posSales as $sale) {
@@ -151,7 +151,7 @@ class FinancialReportService
                 'amount' => $this->money($this->cents($sale->total)),
                 'business_date' => BusinessDay::containing($sale->confirmed_at)->date(),
                 'sold_at' => $sale->confirmed_at?->toIso8601String(),
-                'store' => ['id' => $sale->store_id, 'name' => $sale->store?->name],
+                'store' => ApiPresenter::storeRef($sale->store),
             ]);
         }
 
@@ -273,7 +273,7 @@ class FinancialReportService
             return $count;
         }, attempts: 3);
 
-        return ['count' => $this->mapCount($count->load(['store:id,name', 'countedBy:id,first_name,last_name'])), 'notification_created' => $actualCents !== $this->cents($count->calculated_amount)];
+        return ['count' => $this->mapCount($count->load(['store:id,name,kind', 'countedBy:id,first_name,last_name'])), 'notification_created' => $actualCents !== $this->cents($count->calculated_amount)];
     }
 
     /** @param array<string, mixed> $data
@@ -293,7 +293,7 @@ class FinancialReportService
             'counted_by_user_id' => $actor->id,
         ], JSON_THROW_ON_ERROR));
 
-        $replay = $this->replayer('count', 'a different treasury cash count', $fingerprint, fn (TreasuryCashCount $count): array => $this->mapCount($count->loadMissing(['store:id,name', 'countedBy:id,first_name,last_name'])));
+        $replay = $this->replayer('count', 'a different treasury cash count', $fingerprint, fn (TreasuryCashCount $count): array => $this->mapCount($count->loadMissing(['store:id,name,kind', 'countedBy:id,first_name,last_name'])));
         if ($replayed = $this->replayExisting(TreasuryCashCount::class, $idempotencyKey, $replay)) {
             return $replayed;
         }
@@ -346,7 +346,7 @@ class FinancialReportService
             }
 
             return [
-                'count' => $this->mapCount($count->load(['store:id,name', 'countedBy:id,first_name,last_name'])),
+                'count' => $this->mapCount($count->load(['store:id,name,kind', 'countedBy:id,first_name,last_name'])),
                 'replayed' => false,
             ];
         });
@@ -372,7 +372,7 @@ class FinancialReportService
             'adjusted_by_user_id' => $actor->id,
         ], JSON_THROW_ON_ERROR));
 
-        $replay = $this->replayer('adjustment', 'a different treasury variance adjustment', $fingerprint, fn (TreasuryVarianceAdjustment $adjustment): array => $this->mapVarianceAdjustment($adjustment->loadMissing(['cashCount.store:id,name', 'adjustedBy:id,first_name,last_name'])));
+        $replay = $this->replayer('adjustment', 'a different treasury variance adjustment', $fingerprint, fn (TreasuryVarianceAdjustment $adjustment): array => $this->mapVarianceAdjustment($adjustment->loadMissing(['cashCount.store:id,name,kind', 'adjustedBy:id,first_name,last_name'])));
         if ($replayed = $this->replayExisting(TreasuryVarianceAdjustment::class, $idempotencyKey, $replay)) {
             return $replayed;
         }
@@ -473,7 +473,7 @@ class FinancialReportService
             ]);
 
             return [
-                'adjustment' => $this->mapVarianceAdjustment($adjustment->load(['cashCount.store:id,name', 'adjustedBy:id,first_name,last_name'])),
+                'adjustment' => $this->mapVarianceAdjustment($adjustment->load(['cashCount.store:id,name,kind', 'adjustedBy:id,first_name,last_name'])),
                 'replayed' => false,
             ];
         });
@@ -1032,7 +1032,7 @@ class FinancialReportService
             'withdrawn_by_user_id' => $actor->id,
         ], JSON_THROW_ON_ERROR));
 
-        $replay = $this->replayer('withdrawal', 'a different treasury withdrawal', $fingerprint, fn (TreasuryWithdrawal $withdrawal): array => $this->mapWithdrawal($withdrawal->loadMissing(['sourceStore:id,name,kind,system_key', 'withdrawnBy:id,first_name,last_name', 'cashCount.store:id,name', 'cashCount.countedBy:id,first_name,last_name'])));
+        $replay = $this->replayer('withdrawal', 'a different treasury withdrawal', $fingerprint, fn (TreasuryWithdrawal $withdrawal): array => $this->mapWithdrawal($withdrawal->loadMissing(['sourceStore:id,name,kind,system_key', 'withdrawnBy:id,first_name,last_name', 'cashCount.store:id,name,kind', 'cashCount.countedBy:id,first_name,last_name'])));
         if ($replayed = $this->replayExisting(TreasuryWithdrawal::class, $idempotencyKey, $replay)) {
             return $replayed;
         }
@@ -1149,7 +1149,7 @@ class FinancialReportService
             $this->notifySiteWithdrawal($lockedStore, $actor, $withdrawal, $amountCents, $sourceAfter);
 
             return [
-                'withdrawal' => $this->mapWithdrawal($withdrawal->load(['sourceStore:id,name,kind,system_key', 'withdrawnBy:id,first_name,last_name', 'cashCount.store:id,name', 'cashCount.countedBy:id,first_name,last_name'])),
+                'withdrawal' => $this->mapWithdrawal($withdrawal->load(['sourceStore:id,name,kind,system_key', 'withdrawnBy:id,first_name,last_name', 'cashCount.store:id,name,kind', 'cashCount.countedBy:id,first_name,last_name'])),
                 'replayed' => false,
             ];
         });
@@ -1720,7 +1720,7 @@ class FinancialReportService
     public function adminCounts(?string $from, ?string $to, ?int $storeId): array
     {
         $this->assertDateRange($from, $to);
-        $query = TreasuryCashCount::query()->with(['store:id,name', 'countedBy:id,first_name,last_name']);
+        $query = TreasuryCashCount::query()->with(['store:id,name,kind', 'countedBy:id,first_name,last_name']);
         if ($from !== null) {
             $query->where('counted_at', '>=', BusinessDay::fromDate($from)->startUtc());
         }
@@ -1737,7 +1737,7 @@ class FinancialReportService
     /** @return array<string, mixed> */
     public function adminCount(int $countId): array
     {
-        $count = TreasuryCashCount::query()->with(['store:id,name', 'countedBy:id,first_name,last_name'])->findOrFail($countId);
+        $count = TreasuryCashCount::query()->with(['store:id,name,kind', 'countedBy:id,first_name,last_name'])->findOrFail($countId);
 
         return ['count' => $this->mapCount($count)];
     }
@@ -1765,7 +1765,7 @@ class FinancialReportService
         $latestCountModel = $this->latestCountThrough($store, $asOfSql);
 
         return [
-            'store' => ['id' => $store->id, 'name' => $store->name],
+            'store' => ApiPresenter::storeRef($store),
             'date' => $day->date(),
             'timezone' => BusinessDay::timezone(),
             'as_of' => $asOf->setTimezone(BusinessDay::timezone())->toIso8601String(),
@@ -1828,7 +1828,7 @@ class FinancialReportService
             ->values()
             ->all();
         $settlementMap = $settlementIds !== []
-            ? BranchSettlement::query()->with('branchStore:id,name')->whereIn('id', $settlementIds)->get()->keyBy('id')
+            ? BranchSettlement::query()->with('branchStore:id,name,kind')->whereIn('id', $settlementIds)->get()->keyBy('id')
             : collect();
 
         $managementMovements = array_map(fn (array $movement): array => $movement + [
@@ -1970,7 +1970,7 @@ class FinancialReportService
     private function latestCountThrough(Store $store, string $asOfSql): ?TreasuryCashCount
     {
         return $this->latestCountQuery($store->id, $asOfSql)
-            ->with(['store:id,name', 'countedBy:id,first_name,last_name'])
+            ->with(['store:id,name,kind', 'countedBy:id,first_name,last_name'])
             ->first();
     }
 
@@ -2104,10 +2104,10 @@ class FinancialReportService
             default => null,
         };
         $settlementQuery = BranchSettlement::query()->with([
-            'branchStore:id,name', 'onlineStore:id,name',
+            'branchStore:id,name,kind', 'onlineStore:id,name,kind',
             'events.recordedBy:id,first_name,last_name',
             'events.actualRecipient:id,first_name,last_name',
-            'events.receivedAtStore:id,name',
+            'events.receivedAtStore:id,name,kind',
         ])->where('sent_at', '<=', $asOfSql);
         if ($actor->type === 'online-manager') {
             $settlementQuery->where('online_store_id', $selectedStore?->id);
@@ -2153,7 +2153,7 @@ class FinancialReportService
             }
             $branch = Store::query()->find($branchId);
             $receivableRows[] = [
-                'store' => ['id' => $branch->id, 'name' => $branch->name],
+                'store' => ApiPresenter::storeRef($branch),
                 'accrued_amount' => $this->money($accrued),
                 'received_amount' => $this->money($received),
                 'receivable_amount' => $this->money(max(0, $accrued - $received)),
@@ -2169,12 +2169,12 @@ class FinancialReportService
     /** @return array<string, mixed> */
     private function expenses(?Store $selectedStore, CarbonImmutable $start, CarbonImmutable $endExclusive): array
     {
-        $expenses = StoreExpense::query()->active()->with(['store:id,name', 'order:id,order_number,placed_at,created_at'])
+        $expenses = StoreExpense::query()->active()->with(['store:id,name,kind', 'order:id,order_number,placed_at,created_at'])
             ->when($selectedStore, fn (Builder $query) => $query->where('store_id', $selectedStore->id))
             ->where('paid_at', '>=', $start->format('Y-m-d H:i:s'))
             ->where('paid_at', '<', $endExclusive->format('Y-m-d H:i:s'))
             ->orderBy('paid_at')->get();
-        $payments = VendorInvoicePayment::query()->with(['invoice.store:id,name', 'invoice.vendor:id,name'])
+        $payments = VendorInvoicePayment::query()->with(['invoice.store:id,name,kind', 'invoice.vendor:id,name'])
             ->when($selectedStore, fn (Builder $query) => $query->whereHas('invoice',
                 fn (Builder $invoice) => $invoice->where('store_id', $selectedStore->id)))
             ->where('paid_at', '>=', $start->format('Y-m-d H:i:s'))
@@ -2188,11 +2188,11 @@ class FinancialReportService
                 'kind' => 'expense', 'id' => $expense->id, 'description' => $expense->description,
                 'order_number' => $expense->orderNumber(),
                 'amount' => $this->money($this->cents($expense->amount)), 'paid_at' => $expense->paid_at?->toIso8601String(),
-                'store' => ['id' => $expense->store_id, 'name' => $expense->store?->name],
+                'store' => ApiPresenter::storeRef($expense->store),
             ])->concat($payments->map(fn (VendorInvoicePayment $payment): array => [
                 'kind' => 'vendor_payment', 'id' => $payment->id, 'description' => $payment->invoice?->vendor?->name ?? 'Vendor payment',
                 'amount' => $this->money($this->cents($payment->amount)), 'paid_at' => $payment->paid_at?->toIso8601String(),
-                'store' => ['id' => $payment->invoice?->store_id, 'name' => $payment->invoice?->store?->name],
+                'store' => ApiPresenter::storeRef($payment->invoice?->store),
             ]))->sortBy('paid_at')->values()->all(),
         ];
     }
@@ -2241,7 +2241,7 @@ class FinancialReportService
     {
         return [
             'id' => $count->id,
-            'store' => ['id' => $count->store_id, 'name' => $count->store?->name],
+            'store' => ApiPresenter::storeRef($count->store),
             'actual_amount' => $this->money($this->cents($count->actual_amount)),
             'calculated_amount' => $this->money($this->cents($count->calculated_amount)),
             'variance_amount' => $this->money($this->cents($count->variance_amount)),
@@ -2262,8 +2262,8 @@ class FinancialReportService
         return [
             'id' => $settlement->id,
             'reference' => $settlement->reference(),
-            'branch' => ['id' => $settlement->branch_store_id, 'name' => $settlement->branchStore?->name],
-            'online_store' => ['id' => $settlement->online_store_id, 'name' => $settlement->onlineStore?->name],
+            'branch' => ApiPresenter::storeRef($settlement->branchStore),
+            'online_store' => ApiPresenter::storeRef($settlement->onlineStore),
             'sent_amount' => $this->money($this->cents($settlement->sent_amount)),
             'received_amount' => $this->money($received),
             'released_amount' => $this->money($released),
@@ -2276,7 +2276,7 @@ class FinancialReportService
                 'amount' => $this->money($this->cents($event->amount)),
                 'recorded_by' => ApiPresenter::fullName($event->recordedBy?->first_name, $event->recordedBy?->last_name),
                 'actual_recipient' => ApiPresenter::fullName($event->actualRecipient?->first_name, $event->actualRecipient?->last_name),
-                'received_at_store' => $event->receivedAtStore ? ['id' => $event->receivedAtStore->id, 'name' => $event->receivedAtStore->name] : null,
+                'received_at_store' => ApiPresenter::storeRef($event->receivedAtStore),
                 'reason' => $event->reason,
                 'at' => $event->created_at?->toIso8601String(),
             ])->all(),

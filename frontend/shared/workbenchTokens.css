@@ -1,0 +1,95 @@
+/* The staff workbench colours: the home pages, users, stores, categories, treasury popups and
+   the marketing scene (ADR 0053). They are set on :root, so a page can give its own
+   --color-* names these values without a circular reference. */
+:root {
+  --wb-bg: var(--color-cream);
+  --wb-surface: var(--color-white);
+  --wb-surface-subtle: var(--color-band);
+  --wb-surface-hover: var(--color-band-hover);
+  --wb-border: var(--color-line);
+  --wb-border-strong: var(--color-line-strong);
+
+  --wb-ink: var(--color-navy);
+  --wb-ink-body: var(--color-text-primary);
+  --wb-ink-muted: var(--color-text-secondary);
+  --wb-gold: var(--color-gold);
+  --wb-gold-text: var(--color-gold-dark);
+  --wb-gold-bg: color-mix(in srgb, var(--color-gold) 14%, transparent);
+  --wb-gold-border: color-mix(in srgb, var(--color-gold) 38%, transparent);
+  --wb-gradient-gold: linear-gradient(135deg, var(--color-gold) 0%, var(--color-gold-light) 40%, var(--color-gold) 60%, var(--color-gold-dark) 100%);
+  --wb-glow-gold: 0 0 0 1px color-mix(in srgb, var(--color-gold) 25%, transparent), 0 4px 16px color-mix(in srgb, var(--color-gold) 18%, transparent);
+  --wb-header-bg: var(--color-navy);
+  --wb-header-border: var(--color-navy);
+  --wb-header-icon-bg: var(--color-navy-light);
+  --wb-header-shadow: 0 4px 18px rgba(17, 21, 40, 0.16);
+  --wb-header-shadow-hover: 0 10px 30px rgba(17, 21, 40, 0.24), 0 2px 10px color-mix(in srgb, var(--color-gold) 18%, transparent);
+  --wb-on-gold: var(--dark-on-gold);
+
+  --wb-danger: var(--color-red);
+  --wb-danger-bg: color-mix(in srgb, var(--color-red) 9%, transparent);
+  --wb-danger-border: color-mix(in srgb, var(--color-red) 28%, transparent);
+
+  --wb-warning: var(--color-orange);
+  --wb-warning-bg: color-mix(in srgb, var(--color-orange) 12%, transparent);
+  --wb-warning-border: color-mix(in srgb, var(--color-orange) 34%, transparent);
+
+  --wb-success: var(--color-green);
+  --wb-success-bg: color-mix(in srgb, var(--color-green) 11%, transparent);
+  --wb-success-border: color-mix(in srgb, var(--color-green) 30%, transparent);
+
+  --wb-info: var(--color-blue);
+  --wb-info-bg: color-mix(in srgb, var(--color-blue) 11%, transparent);
+  --wb-info-border: color-mix(in srgb, var(--color-blue) 28%, transparent);
+
+  --wb-focus-ring: var(--color-gold-dark);
+  --wb-shadow-sm: 0 2px 10px rgba(26, 31, 58, 0.06);
+  --wb-shadow-overlay: 0 12px 36px rgba(17, 21, 40, 0.18);
+}
+
+/* On paper every page stays light. */
+@media screen {
+  :root[data-color-mode='dark'] {
+    --wb-bg: var(--dark-page);
+    --wb-surface: var(--dark-surface);
+    --wb-surface-subtle: var(--dark-raised);
+    --wb-surface-hover: var(--dark-hover);
+    --wb-border: var(--dark-line);
+    --wb-border-strong: var(--dark-line-strong);
+
+    --wb-ink: var(--dark-text);
+    --wb-ink-body: var(--dark-text-2);
+    --wb-ink-muted: var(--dark-muted);
+    --wb-gold: var(--dark-gold);
+    --wb-gold-text: var(--dark-gold-text);
+    --wb-gold-bg: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+    --wb-gold-border: color-mix(in srgb, var(--dark-gold) 38%, transparent);
+    --wb-gradient-gold: linear-gradient(135deg, var(--dark-gold) 0%, var(--dark-gold-text) 40%, var(--dark-gold) 60%, var(--dark-gold) 100%);
+    --wb-glow-gold: 0 0 0 1px color-mix(in srgb, var(--dark-gold) 35%, transparent), 0 4px 18px color-mix(in srgb, var(--dark-gold) 24%, transparent);
+    --wb-header-bg: var(--dark-surface);
+    --wb-header-border: var(--dark-line);
+    --wb-header-icon-bg: var(--dark-raised);
+    --wb-header-shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
+    --wb-header-shadow-hover: 0 12px 34px rgba(0, 0, 0, 0.48), 0 2px 12px color-mix(in srgb, var(--dark-gold) 20%, transparent);
+    --wb-on-gold: var(--dark-on-gold);
+
+    --wb-danger: var(--dark-danger);
+    --wb-danger-bg: color-mix(in srgb, var(--dark-danger) 14%, transparent);
+    --wb-danger-border: color-mix(in srgb, var(--dark-danger) 35%, transparent);
+
+    --wb-warning: var(--dark-gold-hi);
+    --wb-warning-bg: color-mix(in srgb, var(--dark-gold-hi) 15%, transparent);
+    --wb-warning-border: color-mix(in srgb, var(--dark-gold-hi) 35%, transparent);
+
+    --wb-success: var(--dark-success);
+    --wb-success-bg: color-mix(in srgb, var(--dark-success) 14%, transparent);
+    --wb-success-border: color-mix(in srgb, var(--dark-success) 34%, transparent);
+
+    --wb-info: var(--dark-info);
+    --wb-info-bg: color-mix(in srgb, var(--dark-info) 14%, transparent);
+    --wb-info-border: color-mix(in srgb, var(--dark-info) 34%, transparent);
+
+    --wb-focus-ring: var(--dark-gold-text);
+    --wb-shadow-sm: 0 2px 14px rgba(0, 0, 0, 0.32);
+    --wb-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.56);
+  }
+}

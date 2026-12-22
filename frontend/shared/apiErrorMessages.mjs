@@ -37,7 +37,7 @@ const COPY = {
   },
 };
 
-function pageLanguage() {
+export function pageLanguage() {
   const lang = globalThis.document?.documentElement?.lang;
   return typeof lang === 'string' && lang.toLowerCase().startsWith('en') ? 'en' : 'ar';
 }

@@ -7,46 +7,46 @@
 }
 
 :global(#main-content):has(.page[data-auth-theme='dark']) {
-  background-color: var(--color-ink);
+  background-color: var(--dark-page);
 }
 
 .page[data-auth-theme='dark'] {
   color-scheme: dark;
-  --color-white: #252b4a;
-  --color-cream: var(--color-ink);
-  --color-cream-dark: #2d3460;
-  --color-cream-mid: #252b4a;
-  --color-cream-deep: #515878;
-  --color-navy: #fff8f0;
-  --color-navy-light: #e8d5a3;
-  --color-navy-mid: #2d3460;
-  --color-stone-light: #d8d4cf;
-  --color-stone-mid: #d8d4cf;
-  --color-stone-dark: #fff8f0;
-  --color-text-primary: #fff8f0;
-  --color-text-secondary: #d8d4cf;
+  --color-white: var(--dark-surface);
+  --color-cream: var(--dark-page);
+  --color-cream-dark: var(--dark-line);
+  --color-cream-mid: var(--dark-line);
+  --color-cream-deep: var(--dark-line-strong);
+  --color-navy: var(--dark-text);
+  --color-navy-light: var(--dark-gold-text);
+  --color-navy-mid: var(--dark-hover);
+  --color-stone-light: var(--dark-line-strong);
+  --color-stone-mid: var(--dark-muted);
+  --color-stone-dark: var(--dark-text);
+  --color-text-primary: var(--dark-text);
+  --color-text-secondary: var(--dark-muted);
 }
 
 @media (prefers-color-scheme: dark) {
   :global(#main-content):has(.page[data-auth-theme='system']) {
-    background-color: var(--color-ink);
+    background-color: var(--dark-page);
   }
 
   .page[data-auth-theme='system'] {
     color-scheme: dark;
-    --color-white: #252b4a;
-    --color-cream: var(--color-ink);
-    --color-cream-dark: #2d3460;
-    --color-cream-mid: #252b4a;
-    --color-cream-deep: #515878;
-    --color-navy: #fff8f0;
-    --color-navy-light: #e8d5a3;
-    --color-navy-mid: #2d3460;
-    --color-stone-light: #d8d4cf;
-    --color-stone-mid: #d8d4cf;
-    --color-stone-dark: #fff8f0;
-    --color-text-primary: #fff8f0;
-    --color-text-secondary: #d8d4cf;
+    --color-white: var(--dark-surface);
+    --color-cream: var(--dark-page);
+    --color-cream-dark: var(--dark-line);
+    --color-cream-mid: var(--dark-line);
+    --color-cream-deep: var(--dark-line-strong);
+    --color-navy: var(--dark-text);
+    --color-navy-light: var(--dark-gold-text);
+    --color-navy-mid: var(--dark-hover);
+    --color-stone-light: var(--dark-line-strong);
+    --color-stone-mid: var(--dark-muted);
+    --color-stone-dark: var(--dark-text);
+    --color-text-primary: var(--dark-text);
+    --color-text-secondary: var(--dark-muted);
   }
 }
 
@@ -135,7 +135,7 @@
   gap: var(--space-2);
   min-height: 46px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-stone-light);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-stone-mid);
@@ -236,7 +236,7 @@
 
 /* R-PH (QrPosLabelsPrototype.module.css .lineHighlighted): the line a phone scan just changed. */
 .lineHighlighted {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   background: var(--color-gold-bg);
   transition: background-color 250ms ease;
 }
@@ -284,7 +284,7 @@
 }
 
 .removeButton {
-  color: var(--color-danger, var(--color-stone-dark));
+  color: var(--color-stone-dark);
 }
 
 .emptyCart {
@@ -430,7 +430,7 @@
 .errorMessage {
   margin: 0;
   padding: var(--space-3);
-  border: 1px solid var(--color-red-light, var(--color-cream-deep));
+  border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-md);
   background: var(--color-cream);
   color: var(--color-navy);
@@ -632,36 +632,80 @@
   }
 }
 
+/* The receipt as an 80 mm till roll prints it. useReceiptPaper sets data-paper while printing. */
+.printReceipt[data-paper] {
+  box-sizing: border-box;
+  width: 80mm;
+  margin: 0;
+  padding: 4mm;
+  border: 0;
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.printReceipt[data-paper] .receiptHeader {
+  flex-direction: column;
+  align-items: center;
+  gap: 2mm;
+  padding-block-end: 2mm;
+  text-align: center;
+}
+
+.printReceipt[data-paper] .receiptHeader h2 {
+  font-size: 18px;
+}
+
+.printReceipt[data-paper] .receiptMeta {
+  align-items: center;
+  gap: 0;
+  font-size: 12px;
+}
+
+.printReceipt[data-paper] .receiptLines {
+  padding-block: 0;
+}
+
+.printReceipt[data-paper] :is(.receiptLine, .receiptSubtotal, .receiptTotal) {
+  gap: 3mm;
+  padding-block: 2mm;
+}
+
+.printReceipt[data-paper] .receiptTotal {
+  font-size: 16px;
+}
+
+.printReceipt[data-paper] .receiptThanks {
+  margin-block-start: 2mm;
+}
+
 @media print {
-  @page {
-    margin: 12mm;
+  /* Only the receipt: the rest of the app takes no room, so it adds no blank page. */
+  :global(body):has(.printReceipt) :not(:has(.printReceipt), .printReceipt, .printReceipt *) {
+    display: none !important;
   }
 
-  :global(body),
-  :global(body *) {
-    visibility: hidden !important;
+  :global(html):has(.printReceipt),
+  :global(body):has(.printReceipt),
+  :global(body) :has(.printReceipt) {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    background: white !important;
   }
 
+  /* Black on white paper, also when the screen is dark (#201). */
   .printReceipt,
   .printReceipt * {
-    visibility: visible !important;
-  }
-
-  .printReceipt {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    max-width: none;
-    min-height: 100vh;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .confirmationBanner,
-  .receiptActions {
-    display: none !important;
+    background: white !important;
+    border-color: black !important;
+    color: black !important;
   }
 }
 
@@ -761,7 +805,7 @@
   min-width: 0;
   min-height: 40px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-stone-light);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-navy);
@@ -873,8 +917,8 @@
 :global(body[data-theme="dark"] .employeePhoneBody) .couponPanel {
   --color-navy: var(--color-cream);
   --color-white: var(--color-navy-mid);
-  --color-text-secondary: var(--color-stone-light);
+  --color-text-secondary: var(--dark-muted);
   --color-cream-dark: var(--color-navy-mid);
-  --color-stone-dark: var(--color-stone-light);
+  --color-stone-dark: var(--dark-muted);
   background: transparent;
 }

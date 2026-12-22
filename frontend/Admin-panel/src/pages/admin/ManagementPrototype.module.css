@@ -43,7 +43,7 @@
 }
 
 .surface :is(input, select, textarea):not([aria-invalid="true"], :focus) {
-  border-color: var(--wb-border-strong);
+  border-color: var(--color-field-border);
 }
 
 .surface :is(input, textarea)[dir="auto"]:placeholder-shown {
@@ -124,7 +124,6 @@
 
 .overlay [data-staff-dialog-footer] {
   --color-cream: var(--staff-popup-footer);
-  --color-red: var(--staff-popup-danger);
 }
 
 .overlay [data-staff-dialog-footer] button[data-danger] {
@@ -194,7 +193,7 @@
 }
 
 .redesign [class*="badge"] {
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 9px;
   line-height: 1.4;
 }
@@ -261,12 +260,9 @@
   background: var(--wb-surface-subtle);
 }
 
-.redesign table tbody tr:hover {
-  background: var(--wb-surface-hover);
-}
-
-.redesign table tr:has([aria-current="true"]) {
-  background: var(--wb-gold-bg);
+/* Every role and status badge stays readable on this tint. */
+.redesign table tbody tr:is(:hover, :has([aria-current="true"])) {
+  background: var(--color-row-hover);
 }
 
 .redesign table tr:has([aria-current="true"]) strong {

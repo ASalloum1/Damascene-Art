@@ -55,7 +55,7 @@
 }
 
 .dropHint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--im-text-muted);
 }
 
@@ -103,7 +103,7 @@
 
 .fileSize {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--im-text-muted);
   font-variant-numeric: tabular-nums;
 }

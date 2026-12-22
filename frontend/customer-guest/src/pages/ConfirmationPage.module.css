@@ -27,7 +27,7 @@
 
 .orderNum span {
   font-weight: var(--font-weight-bold);
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
 }
 
 /* ── Details card ────────────────────────────────────── */

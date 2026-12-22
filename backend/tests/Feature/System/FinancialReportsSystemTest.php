@@ -150,6 +150,9 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame(2, count($report->json('data.sales')));
         $this->assertSame(1, count($report->json('data.returns')));
         $this->assertSame($branch->id, $report->json('data.returns.0.store.id'));
+        // English pages name the online store and the warehouse by their kind.
+        $this->assertSame('physical', $report->json('data.returns.0.store.kind'));
+        $this->assertEqualsCanonicalizing(['online', 'physical'], $report->json('data.sales.*.store.kind'));
         $this->assertSame('ORD-REPORT-OLD', $report->json('data.returns.0.order_number'));
         $report->assertJsonPath('data.top_products.0.id', $mirror->id)
             ->assertJsonPath('data.top_products.0.sold_count', 4)
@@ -200,6 +203,7 @@ class FinancialReportsSystemTest extends TestCase
         $url = '/api/admin/treasury?date=2026-11-18';
         $sites = $this->signInPortal($admin)->getJson($url)->assertOk()->json('data.sites');
         $this->assertEqualsCanonicalizing(array_column($expected, 'id'), data_get($sites, '*.store.id'));
+        $this->assertEqualsCanonicalizing(['warehouse', 'online', 'physical', 'physical'], data_get($sites, '*.store.kind'));
         foreach ($sites as $site) {
             // Each site holds only its own fixture movement: its id plus 50 cents.
             $this->assertSame($site['store']['id'].'.50', $site['calculated_balance']);
@@ -274,6 +278,7 @@ class FinancialReportsSystemTest extends TestCase
         $admin = $this->createAdmin('treasury-count-admin@example.com');
         $this->signInPortal($admin)->getJson('/api/admin/treasury/counts/'.$countId)->assertOk()
             ->assertJsonPath('data.count.store.id', $branch->id)
+            ->assertJsonPath('data.count.store.kind', 'physical')
             ->assertJsonPath('data.count.counted_by', 'Store Manager');
         $this->signInPortal($admin)->getJson('/api/admin/treasury/counts?store_id='.$branch->id)->assertOk()
             ->assertJsonCount(2, 'data.counts');
@@ -397,6 +402,9 @@ class FinancialReportsSystemTest extends TestCase
             ->assertJsonPath('data.expenses.vendor_payment_total', '5.10');
         $this->signInPortal($admin)->getJson('/api/admin/reports/financial'.$period)->assertOk()
             ->assertJsonPath('data.expenses.expense_total', '11.15')
+            ->assertJsonPath('data.expenses.items', fn (array $items): bool => collect($items)->countBy('store.kind')->all() == ['physical' => 2, 'online' => 2])
+            ->assertJsonPath('data.settlements.0.online_store.kind', 'online')
+            ->assertJsonPath('data.receivables.0.store.kind', 'physical')
             ->assertJsonPath('data.expenses.vendor_payment_total', '17.44');
         $this->getJson('/api/admin/reports/financial'.$period.'&store_id='.$onlineStore->id)->assertOk()
             ->assertJsonPath('data.expenses.expense_total', '3.50')

@@ -101,7 +101,7 @@ for (const session of [undefined, 'customer'] as const) {
         color: style.color,
         background: style.backgroundColor,
       };
-    })).toEqual({ fullWidth: true, icon: true, color: 'rgb(255, 255, 255)', background: 'rgb(192, 57, 43)' });
+    })).toEqual({ fullWidth: true, icon: true, color: 'rgb(255, 255, 255)', background: 'rgb(179, 38, 30)' });
     await expect(rating).toHaveAttribute('aria-expanded', 'true');
     await expect(panel.getByRole('radio', '4 فأكثر')).toBeChecked();
     const history = await browser.evaluate(() => window.history.length);

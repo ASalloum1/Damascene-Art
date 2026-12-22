@@ -478,6 +478,43 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(main.getByText('$150', { exact: true })).toBeVisible();
   await expect(main.getByText('فاتورة بيع حضوري', { exact: true })).toBeVisible();
   await app.screenshot('pos-mobile-receipt');
+  // Paper is white: with a dark screen the printed receipt is still black on white (#201).
+  await browser.emulateMedia({ colorScheme: 'dark' });
+  expect(await browser.evaluate(() => {
+    const printRules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule && rule.media.mediaText === 'print');
+    printRules.forEach((rule) => { rule.media.mediaText = 'all'; });
+    const receipt = document.querySelector('[aria-label="فاتورة البيع المؤكد"]')!;
+    const inks = [receipt, ...receipt.querySelectorAll('*')].map((element) => {
+      const { color, backgroundColor } = getComputedStyle(element);
+      return `${color} on ${backgroundColor}`;
+    });
+    const lines = [...receipt.querySelectorAll('*')].map((element) => getComputedStyle(element))
+      .filter((style) => Number.parseFloat(style.borderBlockEndWidth) > 0).map((style) => style.borderBlockEndColor);
+    const paper = getComputedStyle(document.body).backgroundColor;
+    printRules.forEach((rule) => { rule.media.mediaText = 'print'; });
+    return { printRules: printRules.length > 0, inks: [...new Set(inks)], lines: [...new Set(lines)], paper };
+  })).toEqual({
+    printRules: true, inks: ['rgb(0, 0, 0) on rgb(255, 255, 255)'], lines: ['rgb(0, 0, 0)'], paper: 'rgb(255, 255, 255)',
+  });
+  // A till prints on an 80 mm roll: the page is as wide as the roll and as long as the receipt.
+  const paper = await browser.evaluate(() => {
+    const pageSizes = () => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule) => rule instanceof CSSPageRule).map((rule) => rule.style.getPropertyValue('size'));
+    const mm = (pixels: number) => pixels * 25.4 / 96;
+    window.dispatchEvent(new Event('beforeprint'));
+    const receipt = document.querySelector('[aria-label="فاتورة البيع المؤكد"]')!;
+    const { width, height } = receipt.getBoundingClientRect();
+    const [pageWidth, pageHeight] = (pageSizes()[0] ?? '').split(' ').map(Number.parseFloat);
+    const printed = {
+      pageWidth, receiptWidth: Math.round(mm(width)), spare: Math.floor(pageHeight - mm(height)),
+      tooWide: receipt.scrollWidth > receipt.clientWidth,
+    };
+    window.dispatchEvent(new Event('afterprint'));
+    return { ...printed, leftover: pageSizes().length };
+  });
+  expect(paper).toEqual({ pageWidth: 80, receiptWidth: 80, spare: 0, tooWide: false, leftover: 0 });
+  await browser.emulateMedia({ colorScheme: 'light' });
   await main.getByRole('button', 'طباعة الفاتورة').tap();
   await main.getByRole('button', 'بيع جديد').tap();
   await main.getByRole('region', 'إضافة سريعة من الكتالوج').getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');

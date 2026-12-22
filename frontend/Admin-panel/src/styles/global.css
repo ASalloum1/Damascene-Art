@@ -50,9 +50,14 @@ body {
   min-height: 100svh;
 }
 
+/* No text under 12px on a staff screen (ADR 0053). */
+small {
+  font-size: max(12px, 0.8333em);
+}
+
 /* ── Links ── */
 a {
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   text-decoration: none;
 }
 
@@ -62,7 +67,7 @@ a:hover {
 
 /* ── Focus ring ── */
 :focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

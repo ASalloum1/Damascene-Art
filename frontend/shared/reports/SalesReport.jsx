@@ -3,6 +3,7 @@ import { ReceiptText } from 'lucide-react';
 import { deriveSales } from './salesModel.js';
 import { tr, formatDay, formatTime, formatMoney, formatMoneyCents, formatShortDay } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PeriodControl, SiteFilter } from './ReportParts.jsx';
+import { storeDisplayName } from '../storeDisplayName.mjs';
 import { useReportLoad } from './useReportLoad.js';
 import { useSalesScope } from './useSalesScope.js';
 import parts from './parts.module.css';
@@ -104,7 +105,7 @@ function Details({ model, role, english, section, onFilterChange }) {
             { key: 'at', label: t('الوقت', 'Time'), render: (row) => formatTime(row.at, english, model.timeZone) },
             { key: 'reference', label: t('المرجع', 'Reference'), render: (row) => <bdi dir="ltr">{row.reference ?? '—'}</bdi> },
             { key: 'channel', label: t('القناة', 'Channel'), render: (row) => (row.channel === 'online' ? t('أونلاين', 'Online') : t('حضوري', 'In store')) },
-            ...(role === 'branch' ? [] : [{ key: 'store', label: t('المتجر', 'Store'), render: (row) => <bdi>{row.store?.name ?? '—'}</bdi> }]),
+            ...(role === 'branch' ? [] : [{ key: 'store', label: t('المتجر', 'Store'), render: (row) => <bdi>{storeDisplayName(row.store, english) || '—'}</bdi> }]),
             { key: 'amount', label: t('قيمة البيع', 'Sale value'), num: true, render: (row) => money(row.cents) },
           ]} />
         ) : null}
@@ -113,7 +114,7 @@ function Details({ model, role, english, section, onFilterChange }) {
             { key: 'at', label: t('تاريخ الردّ', 'Refunded'), render: (row) => formatTime(row.at, english, model.timeZone) },
             { key: 'reference', label: t('المرجع', 'Reference'), render: (row) => <bdi dir="ltr">{row.reference ?? '—'}</bdi> },
             { key: 'channel', label: t('القناة', 'Channel'), render: (row) => row.channel === 'in_store' ? t('حضوري', 'In store') : t('أونلاين', 'Online') },
-            { key: 'store', label: t('متجر ردّ المبلغ', 'Paid at'), render: (row) => <bdi>{row.store?.name ?? '—'}</bdi> },
+            { key: 'store', label: t('متجر ردّ المبلغ', 'Paid at'), render: (row) => <bdi>{storeDisplayName(row.store, english) || '—'}</bdi> },
             { key: 'by', label: t('سجّله', 'Recorded by'), render: (row) => <bdi>{row.recorded_by ?? '—'}</bdi> },
             { key: 'amount', label: t('المبلغ', 'Amount'), num: true, render: (row) => money(row.cents) },
           ]} />
@@ -170,7 +171,7 @@ function Analytics({ model, english }) {
           <ol className={styles.ranking}>
             {model.sites.map((site) => (
               <li key={site.id}>
-                <span><bdi>{site.name ?? t('المتجر الإلكتروني', 'Online store')}</bdi></span>
+                <span><bdi>{storeDisplayName(site, english) || t('المتجر الإلكتروني', 'Online Store')}</bdi></span>
                 <span className={styles.rankBar}><span style={{ inlineSize: `${(site.sales / maxSite) * 100}%` }} /></span>
                 <strong>{money(site.sales)}</strong>
               </li>

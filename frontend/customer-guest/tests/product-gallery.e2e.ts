@@ -470,7 +470,8 @@ test('an in-stock product shows availability without a shipping time in either l
     await expect.soft(main.getByText(stock, { exact: true })).toBeVisible();
     await expect.soft(main).not.toContainText(/يُ?شحن خلال|أيام عمل|ships? within|business days|[٠-٩]|—/i);
     const wishlist = language === 'ar' ? 'أضف للمفضلة' : 'Add to wishlist';
-    await expect(main.getByRole('button', wishlist, { exact: true })).toBeVisible();
+    // The product's own button comes first; the suggested products' cards have one each too.
+    await expect(main.getByRole('button', wishlist, { exact: true }).first()).toBeVisible();
     await checkPurchaseRow(browser, wishlist, language === 'en');
   }
 });

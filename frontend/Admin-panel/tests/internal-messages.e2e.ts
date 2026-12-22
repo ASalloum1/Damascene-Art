@@ -29,7 +29,7 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(managerPicker).toBeVisible({ timeout: 10_000 });
   await expect(managerPicker.getByLabel('تصفية المدراء')).toHaveValue('');
-  await screen.getByRole('button', /مدير فرع/).first().tap();
+  await managerPicker.getByRole('button', /مدير فرع/).first().tap();
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
 
   const messageText = 'Admin stock audit note 2026';
@@ -220,7 +220,7 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await expect(screen.getByRole('button', 'محادثة جديدة')).toBeVisible({ timeout: 15_000 });
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('button', /مدير فرع/).first().tap();
+  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير فرع/).first().tap();
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
   await screen.getByRole('button', 'إرسال').tap();

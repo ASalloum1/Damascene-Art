@@ -164,7 +164,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     await screen.getByRole('button', 'محادثة جديدة').tap();
     await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
     const directStartPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
-    await screen.getByRole('button', /مدير فرع/).first().tap();
+    await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير فرع/).first().tap();
     const directStartJson = await (await directStartPromise).json();
     const directConvId = Number(directStartJson.data.conversation.id);
     expect(directConvId).toBeGreaterThan(0);

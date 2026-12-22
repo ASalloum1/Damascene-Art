@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, Inbox, Package, Store } from 'lucide-react';
 import { countWords } from './countWords.mjs';
 import { groupProductRequests } from './productRequestGroups.js';
+import { storeDisplayName } from './storeDisplayName.mjs';
 import {
   isLineOpen, isRequestOpen, lineStatusLabel, moneyText, qtyText,
   requestDateText, requestImage, requestStatusLabel, requestTitle, typeLabel,
@@ -50,7 +51,7 @@ export default function ProductRequestQueue({
   const groups = sortBy === 'name' ? groupProductRequests(items, lang) : [];
   const ForwardArrow = english ? ArrowRight : ArrowLeft;
   const triggerLabel = readOnly ? (english ? 'View Details' : 'عرض التفاصيل') : (english ? 'Review Request' : 'مراجعة الطلب');
-  const storeName = (item) => item.store?.name || item.requester?.store?.name || fallbackStoreName;
+  const storeName = (item) => storeDisplayName(item.store ?? item.requester?.store, english) || fallbackStoreName;
 
   function summary(item) {
     if (item.type === 'restock') {
@@ -148,7 +149,7 @@ export default function ProductRequestQueue({
                 {group.requests.map((row) => (
                   <div key={row.key} className={styles.alphaRow}>
                     <div className={styles.alphaRowMeta}>
-                      <strong><bdi>{row.storeName || fallbackStoreName}</bdi></strong>
+                      <strong><bdi>{storeName(row.request)}</bdi></strong>
                       <span className={styles.alphaRowId}><bdi dir="ltr">{row.requestNumber}</bdi></span>
                       <span className={lineStyles.statusPill}>{typeLabel(row.type, english)}</span>
                       {row.line ? (

@@ -127,7 +127,7 @@
 
 .productButton:focus-visible {
   outline: none;
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
 }
 

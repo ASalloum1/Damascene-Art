@@ -166,7 +166,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
       ) : null}
       {!hasOpenRequest && returnWindow?.open === true ? (
         <Button
-          className={`account-outline ${styles.trigger}`}
+          className={styles.trigger}
           variant="outline"
           size="lg"
           icon={<RotateCcw size={20} aria-hidden="true" />}

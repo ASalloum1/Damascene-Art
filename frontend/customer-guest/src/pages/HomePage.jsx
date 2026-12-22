@@ -10,7 +10,9 @@ import { TestimonialCard } from '../components/TestimonialCard.jsx';
 import '../components/reviews/reviewsTheme.css';
 import { Ornament } from '../components/Ornament.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { categoryLabel, fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
+import { StoreSurface } from '../components/StoreSurface.jsx';
+import { categoryLabel, fetchCategories, fetchStoreHighlights, searchProducts } from '../api/catalogApi.js';
+import { homeCopy } from './homeCopy.js';
 import styles from './HomePage.module.css';
 
 const FEATURED_COUNT = 4;
@@ -20,7 +22,7 @@ export function HomePage({ onNavigate }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const testimonialsTitle = english ? 'What our customers say' : 'آراء زبائننا';
+  const t = homeCopy[english ? 'en' : 'ar'];
   // The last finished catalog request: { key, status: 'ready' | 'error', categories, products }.
   const [loaded, setLoaded] = useState({ key: null, status: 'loading', categories: [], products: [] });
   const [reloadKey, setReloadKey] = useState(0);
@@ -79,15 +81,15 @@ export function HomePage({ onNavigate }) {
   const loadError = (
     <div className={styles.loadError} role="alert">
       <AlertCircle size={18} aria-hidden="true" />
-      <span>تعذّر تحميل المجموعة الآن</span>
+      <span>{t.loadError}</span>
       <Button variant="outline" size="sm" onClick={retry}>
-        إعادة المحاولة
+        {t.retry}
       </Button>
     </div>
   );
 
   return (
-    <div>
+    <StoreSurface>
       {/* ── 1. Hero ── */}
       <section className={styles.hero}>
         <Ornament />
@@ -97,19 +99,19 @@ export function HomePage({ onNavigate }) {
             <Diamond size={10} />
             <Diamond size={10} />
           </div>
-          <p className={styles.heroTagline}>✦ أناقة التاريخ تتجلى في منزلك ✦</p>
+          <p className={styles.heroTagline}>{t.tagline}</p>
           <h1 className={styles.heroTitle}>
-            روائع دمشقية تروي حكايا الإبداع بأنامل كبار الحرفيين
+            {t.title}
           </h1>
           <p className={styles.heroSubtitle}>
-            انغمس في سحر الموزاييك والبروكار والزجاج المنفوخ والخشب المطعّم بعرق اللؤلؤ
+            {t.subtitle}
           </p>
           <div className={styles.heroBtns}>
             <Button variant="primary" onClick={() => onNavigate?.('shop')}>
-              استكشف المجموعة
+              {t.explore}
             </Button>
             <Button variant="outline" onClick={() => onNavigate?.('about')}>
-              رحلتنا مع الأصالة
+              {t.journey}
             </Button>
           </div>
         </div>
@@ -119,8 +121,8 @@ export function HomePage({ onNavigate }) {
       <section className={styles.categories}>
         <div className={styles.container}>
           <SectionHeader
-            title="روافد الإبداع الشامي"
-            subtitle="تجوّل بين روائع الفنون التي تأسر الحواس"
+            title={t.categoriesTitle}
+            subtitle={t.categoriesSubtitle}
           />
           {status === 'error' ? loadError : (
             <div
@@ -130,13 +132,13 @@ export function HomePage({ onNavigate }) {
               {status === 'loading' ? (
                 <Skeleton variant="card" count={3} />
               ) : categories.length === 0 ? (
-                <p className={styles.emptyNote}>لا توجد تصنيفات بعد</p>
+                <p className={styles.emptyNote}>{t.noCategories}</p>
               ) : (
                 categories.map((cat) => (
                   <CategoryCard
                     key={cat.id}
                     name={categoryLabel(cat, english)}
-                    count={formatCount(cat.productCount)}
+                    count={cat.productCount}
                     icon={Layers}
                     onClick={() =>
                       onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })
@@ -153,8 +155,8 @@ export function HomePage({ onNavigate }) {
       <section className={styles.featured}>
         <div className={styles.container}>
           <SectionHeader
-            title="مقتنيات مختارة"
-            subtitle="جواهر فنية نُسجت بعناية لتليق بذوقكم الرفيع"
+            title={t.featuredTitle}
+            subtitle={t.featuredSubtitle}
           />
           {status === 'error' ? loadError : (
             <div
@@ -176,7 +178,7 @@ export function HomePage({ onNavigate }) {
           )}
           <div className={styles.featuredCta}>
             <Button variant="outline" onClick={() => onNavigate?.('shop')}>
-              مشاهدة المجموعة الكاملة ←
+              {t.viewAll}
             </Button>
           </div>
         </div>
@@ -187,15 +189,15 @@ export function HomePage({ onNavigate }) {
         <Ornament />
         <div className={styles.storyContent}>
           <SectionHeader
-            title="سيمفونية الإبداع الدمشقي"
-            subtitle="حكايات خُلّدت عبر آلاف السنين من الفن والأصالة"
+            title={t.storyTitle}
+            subtitle={t.storySubtitle}
             light
           />
           <p className={styles.storyText}>
-            منذ فجر التاريخ، أبدعت أيدي الحرفيين في دمشق أجمل الفنون التي حاكت الشمس ببريقها. من الموزاييك الذي يزيّن قصور الشرق إلى البروكار الذي كان خياراً للملوك، نحمل هذا الإرث العريق ليكون جزءاً من تفاصيل يومكم.
+            {t.story}
           </p>
           <Button variant="primary" onClick={() => onNavigate?.('about')}>
-            اكتشف المزيد عن إرثنا
+            {t.heritage}
           </Button>
         </div>
       </section>
@@ -205,17 +207,15 @@ export function HomePage({ onNavigate }) {
         <section
           className={`reviews-surface ${styles.testimonials}`}
           data-auth-theme={preferences.theme}
-          lang={english ? 'en' : 'ar'}
-          dir={english ? 'ltr' : 'rtl'}
-          aria-label={testimonialsTitle}
+          aria-label={t.testimonials}
         >
           <div className={styles.container}>
-            <SectionHeader title={testimonialsTitle} />
+            <SectionHeader title={t.testimonials} />
             <div className={styles.testimonialGrid}>
               {testimonials.map((testimonial, index) => (
                 <TestimonialCard
                   key={`${testimonial.submitted_at}-${index}`}
-                  name={testimonial.author ?? (english ? 'Customer' : 'زبون')}
+                  name={testimonial.author ?? t.customer}
                   text={testimonial.text}
                   rating={testimonial.rating}
                 />
@@ -224,7 +224,7 @@ export function HomePage({ onNavigate }) {
           </div>
         </section>
       ) : null}
-    </div>
+    </StoreSurface>
   );
 }
 

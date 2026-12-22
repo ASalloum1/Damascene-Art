@@ -1,0 +1,59 @@
+/* A staff page built from the light brand tokens, in dark mode (#201). Inside
+   .staff-surface the tokens a page paints with (white cards, cream bands, navy text)
+   take their dark values; structures that stay navy use the --staff-dark-* names.
+   Their values are the dark roles of shared/palette.css. */
+:root {
+  --staff-dark-page: var(--dark-page);
+  --staff-dark-bar: var(--dark-bar);
+  --staff-dark-surface: var(--dark-surface);
+  --staff-dark-line: var(--dark-line);
+  --staff-dark-text: var(--dark-text);
+  --staff-dark-muted: var(--dark-muted);
+  --staff-dark-gold: var(--dark-gold-text);
+  --staff-dark-error: var(--dark-danger);
+  --staff-dark-success: var(--dark-success);
+  --staff-dark-warning: var(--dark-warning);
+  --staff-dark-info: var(--dark-info);
+}
+
+[data-staff-theme='dark'] .staff-surface {
+  color-scheme: dark;
+  --color-white: var(--staff-dark-surface);
+  --color-cream: var(--staff-dark-bar);
+  --color-cream-dark: var(--staff-dark-line);
+  --color-cream-mid: var(--staff-dark-line);
+  --color-cream-deep: var(--staff-dark-line);
+  --color-navy: var(--staff-dark-text);
+  --color-ink: var(--staff-dark-text);
+  --color-ink-soft: var(--staff-dark-text);
+  --color-text-primary: var(--staff-dark-text);
+  --color-text-secondary: var(--staff-dark-muted);
+  --color-gold-dark: var(--staff-dark-gold);
+  --color-red: var(--staff-dark-error);
+  --color-green: var(--staff-dark-success);
+  --color-orange: var(--staff-dark-warning);
+  --color-blue: var(--staff-dark-info);
+  color: var(--color-text-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-staff-theme='system'] .staff-surface {
+    color-scheme: dark;
+    --color-white: var(--staff-dark-surface);
+    --color-cream: var(--staff-dark-bar);
+    --color-cream-dark: var(--staff-dark-line);
+    --color-cream-mid: var(--staff-dark-line);
+    --color-cream-deep: var(--staff-dark-line);
+    --color-navy: var(--staff-dark-text);
+    --color-ink: var(--staff-dark-text);
+    --color-ink-soft: var(--staff-dark-text);
+    --color-text-primary: var(--staff-dark-text);
+    --color-text-secondary: var(--staff-dark-muted);
+    --color-gold-dark: var(--staff-dark-gold);
+    --color-red: var(--staff-dark-error);
+    --color-green: var(--staff-dark-success);
+    --color-orange: var(--staff-dark-warning);
+    --color-blue: var(--staff-dark-info);
+    color: var(--color-text-primary);
+  }
+}

@@ -26,8 +26,8 @@ export function contact(order) {
 }
 
 export function locationLabel(t, name) {
-  if (name === 'المتجر الإلكتروني') return t(name, 'Online store');
-  if (name === 'المستودع المركزي') return t(name, 'Central warehouse');
+  if (name === 'المتجر الإلكتروني') return t(name, 'Online Store');
+  if (name === 'المستودع المركزي') return t(name, 'Central Warehouse');
   if (name === 'متعدد') return t(name, 'Multiple stores');
   return name;
 }

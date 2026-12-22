@@ -48,7 +48,7 @@
   color: var(--color-navy);
 }
 .primary:hover:not(:disabled) {
-  background: var(--color-gold-dark);
+  background: var(--color-gold-hover);
   /* Premium gold glow effect */
   box-shadow: var(--glow-gold);
 }
@@ -62,7 +62,7 @@
 }
 .success:hover:not(:disabled) {
   background: var(--color-success);
-  color: var(--color-ivory);
+  color: var(--color-on-status);
 }
 
 .error {
@@ -70,8 +70,8 @@
   color: var(--color-error);
 }
 .error:hover:not(:disabled) {
-  background: var(--color-error);
-  color: var(--color-ivory);
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
 }
 
 .info {
@@ -80,7 +80,7 @@
 }
 .info:hover:not(:disabled) {
   background: var(--color-info);
-  color: var(--color-ivory);
+  color: var(--color-on-status);
 }
 
 .ghost {

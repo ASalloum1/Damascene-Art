@@ -44,10 +44,10 @@
   --r-accent: var(--color-gold);
   --r-accent-fill: var(--color-gold);
   --r-accent-bg: var(--color-gold-alpha-15);
-  --r-positive: rgb(111 211 154);
-  --r-negative: rgb(240 140 128);
-  --r-warning: rgb(242 176 107);
-  --r-info: rgb(140 196 234);
+  --r-positive: var(--dark-success);
+  --r-negative: var(--dark-danger);
+  --r-warning: var(--dark-warning);
+  --r-info: var(--dark-info);
   --r-focus: var(--color-gold-light);
 }
 
@@ -65,10 +65,10 @@
     --r-accent: var(--color-gold);
     --r-accent-fill: var(--color-gold);
     --r-accent-bg: var(--color-gold-alpha-15);
-    --r-positive: rgb(111 211 154);
-    --r-negative: rgb(240 140 128);
-    --r-warning: rgb(242 176 107);
-    --r-info: rgb(140 196 234);
+    --r-positive: var(--dark-success);
+    --r-negative: var(--dark-danger);
+    --r-warning: var(--dark-warning);
+    --r-info: var(--dark-info);
     --r-focus: var(--color-gold-light);
   }
 }
@@ -155,7 +155,7 @@
 .dates input, .siteFilter select, .amountInput input, .amountForm textarea {
   min-block-size: 2.5rem;
   padding: 0 var(--space-3);
-  border: 1px solid var(--r-line);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   background: var(--r-card);
   color: var(--r-text);
@@ -330,8 +330,10 @@
 .primaryAction:disabled, .secondaryAction:disabled { opacity: 0.55; cursor: not-allowed; }
 
 :global([data-staff-theme="dark"]) .primaryAction { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-navy); }
+:global([data-staff-theme="dark"]) .primaryAction:hover:not(:disabled) { background: var(--color-gold-hover); }
 @media (prefers-color-scheme: dark) {
   :global([data-staff-theme="system"]) .primaryAction { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-navy); }
+  :global([data-staff-theme="system"]) .primaryAction:hover:not(:disabled) { background: var(--color-gold-hover); }
 }
 
 .formError { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--r-negative); font-size: var(--font-size-sm); }

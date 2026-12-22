@@ -122,7 +122,7 @@ export function PieceRoute({ piece }) {
                           ? locationLabel(t, piece.source?.name ?? piece.source_name)
                           : n === 1
                             ? t('النقل', 'Transport')
-                            : t('الأونلاين', 'Online store')}
+                            : t('الأونلاين', 'Online Store')}
                       </bdi>
                     </strong>
                     <span>{label(t, s)}</span>
@@ -191,12 +191,12 @@ export function PieceActions({ piece, order, run, pending }) {
       )}
       {piece.replacement && (
         <p className="piece-note-text">
-          {t('المصدر البديل', 'Replacement')} · <bdi>{piece.replacement.source_name}</bdi>
+          {t('المصدر البديل', 'Replacement')} · <bdi>{locationLabel(t, piece.replacement.source_name)}</bdi>
         </p>
       )}
       {piece.replacement_for && (
         <p className="piece-note-text">
-          {t('بدلاً من', 'Replaces')} <bdi>{piece.replacement_for.source_name}</bdi>
+          {t('بدلاً من', 'Replaces')} <bdi>{locationLabel(t, piece.replacement_for.source_name)}</bdi>
         </p>
       )}
       {online && status === 'shortage' && order.can_cancel && !piece.alternatives.length && (

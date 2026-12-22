@@ -8,7 +8,7 @@
   color: var(--color-navy-light);
 }
 
-.note[data-tone='error'] strong { color: var(--color-error, #A52F24); }
+.note[data-tone='error'] strong { color: var(--color-error, var(--color-red)); }
 
 a.contactLink {
   color: var(--sr-accent-text);

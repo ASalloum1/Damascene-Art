@@ -17,6 +17,7 @@
 /* The panel keeps the brand navy in both appearances: --color-ink and --color-ivory
    hold the light values (see accountSurface.css). */
 .panel {
+  --color-focus: var(--color-gold);
   position: relative;
   isolation: isolate;
   display: flex;

@@ -122,6 +122,7 @@
 }
 
 .toast {
+  --color-focus: var(--color-gold);
   position: fixed;
   inset-block-end: var(--space-6);
   inset-inline-start: 50%;

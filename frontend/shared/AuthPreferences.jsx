@@ -1,10 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { readAuthPreferences, writeAuthPreference } from './authPreferences.mjs';
+import { showPreferences } from './pagePreferences.mjs';
 import { AuthPreferencesContext, useAuthPreferences } from './authPreferencesContext.js';
 import './AuthPreferences.css';
 
 export function AuthPreferencesProvider({ scope, children }) {
   const [preferences, setPreferences] = useState(() => readAuthPreferences(scope));
+  // Before the paint, so a page never shows in the other theme or direction first.
+  useLayoutEffect(() => showPreferences(scope, preferences), [scope, preferences]);
   const setPreference = useCallback((preference, value) => {
     const savedValue = writeAuthPreference(scope, preference, value);
     setPreferences((current) => ({ ...current, [preference]: savedValue }));

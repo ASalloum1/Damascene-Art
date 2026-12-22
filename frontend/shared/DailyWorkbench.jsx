@@ -1447,18 +1447,24 @@ function CenteredPopupModal({
         {role === 'admin' && (sites.length > 1 || onWithdrawSite) ? (
           <div className={styles.auditToolbar}>
             {sites.length > 1 ? (
-              <div className={styles.filterChips} data-testid="audit-site-switcher">
-                {sites.map((s) => (
-                  <button
-                    key={s.store_id}
-                    type="button"
-                    className={`${styles.chip} ${s.store_id === site.store_id ? styles.chipActive : ''}`}
-                    aria-pressed={s.store_id === site.store_id}
-                    onClick={() => onSwitchSite(s.store_id)}
+              <div className={`${styles.field} ${styles.auditSite}`}>
+                <label htmlFor="audit-site-select">{isEn ? 'Store' : 'المتجر'}</label>
+                <div className={styles.selectWrap}>
+                  <select
+                    id="audit-site-select"
+                    name="audit_store_id"
+                    autoComplete="off"
+                    className={styles.selectInput}
+                    data-testid="audit-site-switcher"
+                    value={String(site.store_id)}
+                    onChange={(event) => onSwitchSite(sites.find((s) => String(s.store_id) === event.target.value).store_id)}
                   >
-                    <bdi>{storeDisplayName(s, isEn)}</bdi>
-                  </button>
-                ))}
+                    {sites.map((s) => (
+                      <option key={s.store_id} value={String(s.store_id)}>{storeDisplayName(s, isEn)}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} className={styles.selectChevron} aria-hidden="true" />
+                </div>
               </div>
             ) : <span />}
             {onWithdrawSite ? (

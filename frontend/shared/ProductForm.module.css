@@ -2,7 +2,7 @@
 .form, .editPanels { --font-size-xs: 12px; --font-size-tiny: 12px; }
 .form{display:flex;flex-direction:column;gap:18px;color:var(--color-navy)}
 .field{color:var(--color-text-primary);display:flex;flex-direction:column;gap:8px;font-size:14px}
-.field input,.field textarea,.field select{min-height:48px;padding:12px;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);width:100%}
+.field input,.field textarea,.field select{min-height:48px;padding:12px;border:1px solid var(--color-field-border);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);width:100%}
 .field input[readonly]{background:var(--color-cream)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .summary{display:flex;align-items:center;gap:20px;padding-block-end:20px;border-block-end:1px solid var(--color-cream-mid)}
@@ -88,7 +88,7 @@
 
 .form.editForm { grid-template-columns:minmax(0,1fr); display:grid; gap:20px; }
 .editForm .field { display:grid; gap:8px; }
-.editForm .field input,.editForm .field textarea { border:1px solid var(--color-cream-deep); border-radius:8px; padding:12px; background:var(--color-white); color:var(--color-text-primary); font:inherit; width:100%; }
+.editForm .field input,.editForm .field textarea { border:1px solid var(--color-field-border); border-radius:8px; padding:12px; background:var(--color-white); color:var(--color-text-primary); font:inherit; width:100%; }
 
 /* #264: the naming rule's hints under the Admin's name fields. */
 .hint { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); line-height:1.5; }

@@ -132,7 +132,7 @@
 }
 
 .radioCard:focus-within {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
   outline: none;
 }
@@ -222,7 +222,7 @@
 }
 
 .priceReview label:focus-within {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

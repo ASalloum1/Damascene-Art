@@ -50,6 +50,8 @@ test('a caller names its own copy, and describeApiError keeps the panel text', a
   answer(403, { message: 'This action is unauthorized.' });
   const forbidden = await fetchCoupons().catch((error) => error);
   assert.equal(describeApiError(forbidden), 'هذا الحساب لا يملك صلاحية لوحة الإدارة');
+  assert.equal(describeApiError(forbidden, undefined, 'en'), 'This account has no access to the admin panel.');
+  assert.equal(describeApiError(new Error('boom'), undefined, 'en'), 'Something went wrong. Try again.');
 });
 
 test('a 409 from the correction routes is still told apart by the server text', async () => {

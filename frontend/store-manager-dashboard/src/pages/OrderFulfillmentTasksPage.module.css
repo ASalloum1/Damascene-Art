@@ -184,7 +184,7 @@
 .messageForm input {
   min-width: 0;
   padding: var(--space-3);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-text-primary);

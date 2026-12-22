@@ -44,7 +44,7 @@ export function deriveSales(report) {
   const sites = new Map();
   const site = (store, channel) => {
     const id = store?.id ?? channel;
-    if (!sites.has(id)) sites.set(id, { id, name: store?.name ?? null, sales: 0 });
+    if (!sites.has(id)) sites.set(id, { id, name: store?.name ?? null, kind: store?.kind ?? null, sales: 0 });
     return sites.get(id);
   };
   for (const row of sales) {

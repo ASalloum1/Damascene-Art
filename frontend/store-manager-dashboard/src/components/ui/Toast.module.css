@@ -32,18 +32,18 @@
 
 /* The toast portal sits outside the page and modal theme scopes. */
 :global(body[data-auth-theme='dark']) .container {
-  --toast-surface: var(--color-navy-light);
-  --toast-text: var(--color-cream);
-  --toast-muted: var(--color-stone-light);
-  --toast-hover: var(--color-navy-mid);
+  --toast-surface: var(--dark-surface);
+  --toast-text: var(--dark-text);
+  --toast-muted: var(--dark-muted);
+  --toast-hover: var(--dark-hover);
 }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .container {
-    --toast-surface: var(--color-navy-light);
-    --toast-text: var(--color-cream);
-    --toast-muted: var(--color-stone-light);
-    --toast-hover: var(--color-navy-mid);
+    --toast-surface: var(--dark-surface);
+    --toast-text: var(--dark-text);
+    --toast-muted: var(--dark-muted);
+    --toast-hover: var(--dark-hover);
   }
 }
 

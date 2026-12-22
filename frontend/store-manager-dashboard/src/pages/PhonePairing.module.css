@@ -15,8 +15,8 @@
 .manageModalBody :global([class*="variant-outline"]),
 .modalFooterSpread :global([class*="variant-outline"]),
 .phoneViewport :global([class*="variant-outline"]) {
-  color: #1A1F3A;
-  border-color: #9A742B;
+  color: var(--color-navy);
+  border-color: var(--color-gold-dark);
 }
 
 .pairingModalBody :global([class*="variant-outline"]:hover:not(:disabled)),
@@ -24,7 +24,7 @@
 .modalFooterSpread :global([class*="variant-outline"]:hover:not(:disabled)),
 .phoneViewport :global([class*="variant-outline"]:hover:not(:disabled)) {
   background: var(--color-gold-bg);
-  color: #1A1F3A;
+  color: var(--color-navy);
 }
 
 :global(body[data-theme="dark"]) .pairingModalBody :global([class*="variant-outline"]),
@@ -32,8 +32,8 @@
 :global(body[data-theme="dark"]) .modalFooterSpread :global([class*="variant-outline"]),
 :global(body[data-theme="dark"]) .phoneViewport :global([class*="variant-outline"]) {
   background: transparent;
-  color: #F3EDE2;
-  border-color: #4A5582;
+  color: var(--dark-text);
+  border-color: var(--dark-line-strong);
 }
 
 /* ─── Laptop POS Header Controls (Beside Branch Badge) ────────────────────── */
@@ -75,7 +75,7 @@
 
 .pairTriggerBtn:hover {
   background: var(--color-gold);
-  color: #121628;
+  color: var(--color-text-on-gold);
 }
 
 .pairTriggerBtn:focus-visible {
@@ -91,9 +91,9 @@
   padding-block: 6px;
   padding-inline: 13px;
   border-radius: var(--radius-md);
-  border: 1px solid #15803D;
-  background: #DCFCE7;
-  color: #14532D;
+  border: 1px solid var(--color-green);
+  background: var(--color-green-bg);
+  color: var(--color-green);
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
@@ -104,7 +104,7 @@
 }
 
 .connectedBadgeBtn:hover {
-  background: #BBF7D0;
+  background: color-mix(in srgb, var(--color-green) 20%, transparent);
 }
 
 .connectedBadgeBtn:focus-visible {
@@ -116,7 +116,7 @@
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
-  background: #16A34A;
+  background: var(--color-green);
   flex-shrink: 0;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
 }
@@ -129,17 +129,17 @@
   flex-wrap: wrap;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid #15803D;
-  background: #DCFCE7;
-  color: #14532D;
+  border: 1px solid var(--color-green);
+  background: var(--color-green-bg);
+  color: var(--color-green);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
 
 .phoneScanToastWarn {
-  border-color: #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border-color: var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
 }
 
 .phoneScanToastMain {
@@ -199,7 +199,7 @@
 
 .previewModeBtn[aria-pressed="true"] {
   background: var(--color-navy);
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
 }
 
 .previewModeBtn:focus-visible {
@@ -237,9 +237,9 @@
 }
 
 .simToggleChipActive {
-  border-color: #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border-color: var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
 }
 
 .loggedOutBanner {
@@ -251,9 +251,9 @@
   padding: 14px 16px;
   margin-block-end: 16px;
   border-radius: var(--radius-md);
-  border: 1px solid #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border: 1px solid var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
   font-size: var(--font-size-sm);
 }
 
@@ -267,14 +267,14 @@
 
 .loggedOutBannerMain strong {
   display: block;
-  color: #78350F;
+  color: var(--color-orange);
   margin-block-end: 2px;
 }
 
 .loggedOutBannerMain p {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 /* Split live layout (Laptop POS + 390x844 Employee Phone side-by-side) */
@@ -385,7 +385,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #991B1B;
+  color: var(--color-red);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
 }
@@ -424,9 +424,9 @@
   padding: 3px 8px;
   border-radius: var(--radius-full);
   background: var(--color-gold-bg);
-  color: #7A5616;
+  color: var(--color-gold-dark);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-bold);
 }
 
@@ -458,7 +458,7 @@
 }
 
 .countdownUrgent {
-  color: #B91C1C;
+  color: var(--color-red);
 }
 
 .progressTrack {
@@ -476,7 +476,7 @@
 }
 
 .progressUrgent {
-  background: #DC2626;
+  background: var(--color-red);
 }
 
 .qrStageActions {
@@ -529,7 +529,7 @@
   border-radius: var(--radius-full);
   background: var(--color-white);
   border: 1px solid var(--color-cream-deep);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
@@ -562,7 +562,7 @@
   padding-block: 6px;
   padding-inline: 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-field-border);
   background: var(--color-white);
   color: var(--color-text-primary);
   font: inherit;
@@ -581,9 +581,9 @@
   gap: 12px;
   padding: 16px;
   border-radius: var(--radius-md);
-  border: 1px solid #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border: 1px solid var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
 }
 
 .limitReachedBox svg {
@@ -594,13 +594,13 @@
 .limitReachedBox strong {
   display: block;
   margin-block-end: 4px;
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 .limitReachedBox p {
   margin: 0 0 12px;
   font-size: var(--font-size-sm);
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 .pairedSuccessBox {
@@ -608,9 +608,9 @@
   gap: 14px;
   padding: 16px;
   border-radius: var(--radius-md);
-  border: 1px solid #15803D;
-  background: #DCFCE7;
-  color: #14532D;
+  border: 1px solid var(--color-green);
+  background: var(--color-green-bg);
+  color: var(--color-green);
 }
 
 .pairedSuccessHeader {
@@ -622,20 +622,20 @@
 .pairedSuccessHeader svg {
   flex-shrink: 0;
   margin-block-start: 2px;
-  color: #15803D;
+  color: var(--color-green);
 }
 
 .pairedSuccessHeader strong {
   display: block;
   margin-block-end: 4px;
   font-size: var(--font-size-md);
-  color: #14532D;
+  color: var(--color-green);
 }
 
 .pairedSuccessHeader p {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: #14532D;
+  color: var(--color-green);
   line-height: 1.5;
 }
 
@@ -680,7 +680,7 @@
   padding: 4px 10px;
   border-radius: var(--radius-full);
   background: var(--color-navy);
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
@@ -768,11 +768,11 @@
 }
 
 .dotLive {
-  background: #16A34A;
+  background: var(--color-green);
 }
 
 .dotPaused {
-  background: #D97706;
+  background: var(--color-orange);
 }
 
 .dotOffline {
@@ -808,7 +808,7 @@
   background: var(--color-cream);
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
@@ -830,7 +830,7 @@
   padding-block: 4px;
   padding-inline: 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-gold-dark);
+  border: 1px solid var(--color-field-border);
   background: var(--color-white);
   color: var(--color-text-primary);
   font: inherit;
@@ -858,7 +858,7 @@
 .iconActionBtnPrimary {
   border: 1px solid var(--color-gold-dark);
   background: var(--color-gold);
-  color: #121628;
+  color: var(--color-text-on-gold);
 }
 
 .phoneAutoMeta,
@@ -889,12 +889,12 @@
 }
 
 .disconnectBtn {
-  border-color: #DC2626 !important;
-  color: #B91C1C !important;
+  border-color: var(--color-red) !important;
+  color: var(--color-red) !important;
 }
 
 .disconnectBtn:hover {
-  background: #FEF2F2 !important;
+  background: var(--color-red-bg) !important;
 }
 
 /* ─── Employee Personal Phone Scanner Screen (390x844 Mobile Experience) ──── */
@@ -987,7 +987,7 @@
   background: rgba(34, 197, 94, 0.18);
   border: 1px solid rgba(134, 239, 172, 0.45);
   color: #BBF7D0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
@@ -1064,7 +1064,7 @@
   background: var(--color-white);
   color: var(--color-text-primary);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   cursor: pointer;
@@ -1073,7 +1073,7 @@
 .phoneSwitcherChip[aria-pressed="true"] {
   background: var(--color-gold);
   border-color: var(--color-gold-dark);
-  color: #121628;
+  color: var(--color-text-on-gold);
 }
 
 .phoneBody {
@@ -1186,7 +1186,7 @@
   border-radius: var(--radius-full);
   background: rgba(255, 255, 255, 0.1);
   color: #FFFFFF;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-semibold);
 }
 
@@ -1214,7 +1214,7 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -1270,7 +1270,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: #D8D4CF;
   text-align: center;
 }
@@ -1325,43 +1325,43 @@
 }
 
 .feedbackSuccess {
-  background: #DCFCE7;
-  border-color: #15803D;
-  color: #14532D;
+  background: var(--color-green-bg);
+  border-color: var(--color-green);
+  color: var(--color-green);
 }
 
 .feedbackSuccess strong {
-  color: #14532D;
+  color: var(--color-green);
 }
 
 .feedbackDebounce {
-  background: #FEF9C3;
-  border-color: #A16207;
-  color: #713F12;
+  background: var(--color-gold-bg);
+  border-color: var(--color-gold-dark);
+  color: var(--color-gold-dark);
 }
 
 .feedbackDebounce strong {
-  color: #713F12;
+  color: var(--color-gold-dark);
 }
 
 .feedbackWarning {
-  background: #FEF3C7;
-  border-color: #B45309;
-  color: #78350F;
+  background: var(--color-orange-bg);
+  border-color: var(--color-orange);
+  color: var(--color-orange);
 }
 
 .feedbackWarning strong {
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 .feedbackError {
-  background: #FEE2E2;
-  border-color: #B91C1C;
-  color: #7F1D1D;
+  background: var(--color-red-bg);
+  border-color: var(--color-red);
+  color: var(--color-red);
 }
 
 .feedbackError strong {
-  color: #7F1D1D;
+  color: var(--color-red);
 }
 
 /* Scan Target Pad (NO PRICES) */
@@ -1386,7 +1386,7 @@
 }
 
 .scanPadHeading span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
 }
 
@@ -1441,17 +1441,17 @@
 
 .scanItemCode {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-bold);
-  color: #7A5616;
+  color: var(--color-gold-dark);
 }
 
 .scanItemQtyBadge {
   padding: 1px 6px;
   border-radius: var(--radius-full);
-  background: #DCFCE7;
-  color: #14532D;
-  font-size: 10px;
+  background: var(--color-green-bg);
+  color: var(--color-green);
+  font-size: 12px;
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
@@ -1467,7 +1467,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -1490,7 +1490,7 @@
   background: var(--color-white);
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
@@ -1519,7 +1519,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
 }
 
@@ -1543,7 +1543,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   padding-block-start: 6px;
   border-block-start: 1px solid var(--color-cream-dark);
 }
@@ -1570,17 +1570,17 @@
 }
 
 .iconOk {
-  color: #15803D;
+  color: var(--color-green);
   flex-shrink: 0;
 }
 
 .iconWarn {
-  color: #B45309;
+  color: var(--color-orange);
   flex-shrink: 0;
 }
 
 .iconErr {
-  color: #B91C1C;
+  color: var(--color-red);
   flex-shrink: 0;
 }
 
@@ -1589,7 +1589,7 @@
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-secondary);
   line-height: 1.45;
 }
@@ -1663,36 +1663,36 @@
 
 /* ─── Dark Theme WCAG AA Overrides ────────────────────────────────────────── */
 :global(body[data-theme="dark"]) .pairTriggerBtn {
-  background: rgba(212, 176, 98, 0.16);
-  border-color: #D4B062;
-  color: #F3D999;
+  background: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+  border-color: var(--dark-gold);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .pairTriggerBtn:hover {
-  background: #D4B062;
-  color: #121628;
+  background: var(--dark-gold);
+  color: var(--dark-on-gold);
 }
 
 :global(body[data-theme="dark"]) .connectedBadgeBtn {
-  background: rgba(34, 197, 94, 0.18);
-  border-color: #4ADE80;
-  color: #86EFAC;
+  background: color-mix(in srgb, var(--dark-success) 18%, transparent);
+  border-color: var(--dark-success);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .connectedBadgeBtn:hover {
-  background: rgba(34, 197, 94, 0.28);
+  background: color-mix(in srgb, var(--dark-success) 28%, transparent);
 }
 
 :global(body[data-theme="dark"]) .phoneScanToast {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: #4ADE80;
-  color: #BBF7D0;
+  background: color-mix(in srgb, var(--dark-success) 16%, transparent);
+  border-color: var(--dark-success);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .phoneScanToastWarn {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: #FBBF24;
-  color: #FDE68A;
+  background: color-mix(in srgb, var(--dark-gold) 18%, transparent);
+  border-color: var(--dark-gold-hi);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .prototypePreviewBar,
@@ -1702,46 +1702,46 @@
 :global(body[data-theme="dark"]) .recentScansBox,
 :global(body[data-theme="dark"]) .phoneFooter,
 :global(body[data-theme="dark"]) .unpairedPoints {
-  background: #181E34;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .previewModeGroup {
-  background: #121628;
-  border-color: #30395C;
+  background: var(--dark-page);
+  border-color: var(--dark-hover);
 }
 
 :global(body[data-theme="dark"]) .previewModeBtn {
-  color: #C2BCB0;
+  color: var(--dark-muted);
 }
 
 :global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] {
-  background: #D4B062 !important;
-  color: #121628 !important;
+  background: var(--dark-gold) !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] svg,
 :global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] span {
-  color: #121628 !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) .simToggleChip {
-  background: #1A2038;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .simToggleChipActive,
 :global(body[data-theme="dark"]) .loggedOutBanner {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: #FBBF24;
-  color: #FDE68A;
+  background: color-mix(in srgb, var(--dark-gold) 18%, transparent);
+  border-color: var(--dark-gold-hi);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .loggedOutBannerMain strong,
 :global(body[data-theme="dark"]) .loggedOutBannerMain p {
-  color: #FDE68A;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .qrStageCard,
@@ -1750,21 +1750,21 @@
 :global(body[data-theme="dark"]) .phoneIconWrap,
 :global(body[data-theme="dark"]) .renameTriggerBtn,
 :global(body[data-theme="dark"]) .unpairedIconCircle {
-  background: #14192D;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-page);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .tokenCode,
 :global(body[data-theme="dark"]) .capacityTag {
-  background: #181E34;
-  border-color: #3C4770;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-line);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .scopePill,
 :global(body[data-theme="dark"]) .scanItemCode {
-  color: #F3D999;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .countdownClock,
@@ -1774,122 +1774,122 @@
 :global(body[data-theme="dark"]) .scanItemName,
 :global(body[data-theme="dark"]) .recentScansHeader h2,
 :global(body[data-theme="dark"]) .unpairedPhoneState h2 {
-  color: #F3EDE2;
+  color: var(--dark-text);
 }
 
 /* R-PH dark copy (`--color-text-secondary` on the prototype's dark body). */
 :global(body[data-theme="dark"]) .unpairedPhoneState p {
-  color: #B8B2A6;
+  color: var(--dark-muted);
 }
 
 :global(body[data-theme="dark"]) .countdownUrgent {
-  color: #FF8A7A;
+  color: var(--dark-danger);
 }
 
 :global(body[data-theme="dark"]) .capacityBadge {
-  background: #D4B062;
-  color: #121628;
+  background: var(--dark-gold);
+  color: var(--dark-on-gold);
 }
 
 :global(body[data-theme="dark"]) .pairedSuccessBox,
 :global(body[data-theme="dark"]) .feedbackSuccess {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: #4ADE80;
-  color: #BBF7D0;
+  background: color-mix(in srgb, var(--dark-success) 16%, transparent);
+  border-color: var(--dark-success);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .pairedSuccessHeader strong,
 :global(body[data-theme="dark"]) .pairedSuccessHeader p,
 :global(body[data-theme="dark"]) .pairedSuccessHeader svg,
 :global(body[data-theme="dark"]) .feedbackSuccess strong {
-  color: #BBF7D0;
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .scanItemQtyBadge {
-  background: rgba(34, 197, 94, 0.22);
-  color: #86EFAC;
+  background: color-mix(in srgb, var(--dark-success) 22%, transparent);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .limitReachedBox,
 :global(body[data-theme="dark"]) .feedbackWarning {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: #FBBF24;
-  color: #FDE68A;
+  background: color-mix(in srgb, var(--dark-gold) 18%, transparent);
+  border-color: var(--dark-gold-hi);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .limitReachedBox strong,
 :global(body[data-theme="dark"]) .limitReachedBox p,
 :global(body[data-theme="dark"]) .feedbackWarning strong {
-  color: #FDE68A;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackDebounce {
-  background: rgba(212, 176, 98, 0.2);
-  border-color: #D4B062;
-  color: #F3D999;
+  background: color-mix(in srgb, var(--dark-gold) 20%, transparent);
+  border-color: var(--dark-gold);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackDebounce strong {
-  color: #F3D999;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackError {
-  background: rgba(192, 57, 43, 0.22);
-  border-color: #FF8A7A;
-  color: #FFD2CC;
+  background: color-mix(in srgb, var(--dark-danger-fill) 22%, transparent);
+  border-color: var(--dark-danger);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackError strong {
-  color: #FF8A7A;
+  color: var(--dark-danger);
 }
 
 :global(body[data-theme="dark"]) .disconnectBtn {
-  border-color: #FF8A7A !important;
-  color: #FF8A7A !important;
+  border-color: var(--dark-danger) !important;
+  color: var(--dark-danger) !important;
 }
 
 :global(body[data-theme="dark"]) .disconnectBtn:hover {
-  background: rgba(255, 138, 122, 0.14) !important;
+  background: color-mix(in srgb, var(--dark-danger) 14%, transparent) !important;
 }
 
 :global(body[data-theme="dark"]) .phoneViewport {
-  border-color: #3C4770;
-  background: #121628;
+  border-color: var(--dark-line);
+  background: var(--dark-page);
 }
 
 :global(body[data-theme="dark"]) .phoneSwitcherStrip {
-  background: #1A2038;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .phoneSwitcherChip {
-  background: #14192D;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-page);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] {
-  background: #D4B062 !important;
-  border-color: #D4B062 !important;
-  color: #121628 !important;
+  background: var(--dark-gold) !important;
+  border-color: var(--dark-gold) !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] svg,
 :global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] span {
-  color: #121628 !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) .iconOk {
-  color: #86EFAC;
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .iconWarn {
-  color: #FCD34D;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .iconErr {
-  color: #FF8A7A;
+  color: var(--dark-danger);
 }
 
 @media (prefers-reduced-motion: reduce) {

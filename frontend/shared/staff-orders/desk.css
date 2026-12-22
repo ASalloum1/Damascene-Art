@@ -7,7 +7,7 @@
   --od-fs-sub: 14px;
   --od-fs-body: 13px;
   --od-fs-meta: 12px;
-  --od-fs-micro: 11px;
+  --od-fs-micro: 12px;
   --od-fs-stat: 20px;
   --od-btn-h: 38px;
   --od-btn-h-sm: var(--od-btn-h);
@@ -22,7 +22,7 @@
   --line: color-mix(in srgb, var(--color-navy) 13%, var(--color-cream-deep));
   --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
   --ink: var(--color-navy);
-  --muted: color-mix(in srgb, var(--color-navy) 62%, var(--color-cream));
+  --muted: color-mix(in srgb, var(--color-navy) 68%, var(--color-cream));
   /* gold-dark alone is 4.0:1 on white; a touch of navy keeps gold text at AA (≥4.5:1 on paper, wash and tint). */
   --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
   --danger: var(--color-red);
@@ -115,7 +115,7 @@
   min-width: 0;
   max-width: 100%;
   padding: 9px 14px;
-  border: 1px solid var(--field-line);
+  border: 1px solid var(--color-field-border);
   border-radius: 10px;
   min-height: var(--od-input-h);
   caret-color: var(--accent);

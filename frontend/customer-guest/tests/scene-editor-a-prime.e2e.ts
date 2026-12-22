@@ -125,6 +125,19 @@ test('A′: the preview keeps one size in every state and the controls card matc
   expect(empty.panel?.width).toBe(660);
   expect(Math.abs((empty.panel?.height ?? 0) - 505)).toBeLessThanOrEqual(2);
   expect(empty.controls?.height).toBe(empty.panel?.height);
+  // The photo box takes the height the card has left, so the card ends right under its last field.
+  const card = await browser.evaluate(() => {
+    const controls = document.querySelector('section[aria-label="إعدادات التوليد"]')!;
+    const catalog = [...controls.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'اختيار من الكتالوج')!;
+    return {
+      emptyEnd: Math.round(controls.getBoundingClientRect().bottom - controls.lastElementChild!.getBoundingClientRect().bottom),
+      photoBox: Math.round(controls.querySelector('button')!.getBoundingClientRect().height),
+      catalog: Math.round(catalog.getBoundingClientRect().height),
+    };
+  });
+  expect(card.emptyEnd).toBeLessThanOrEqual(24);
+  expect(card.photoBox).toBeGreaterThan(240);
+  expect(card.catalog).toBeLessThanOrEqual(60);
 
   await startSlowGeneration(screen);
   // The preview's own status, not the page's lazy-load fallback.

@@ -65,7 +65,7 @@
 .storeFilter select {
   min-height: 40px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-text-primary);
@@ -154,6 +154,10 @@
   background: var(--color-gold-alpha-05);
 }
 
+:global(:root[data-color-mode='dark']) .metricAccent {
+  background: color-mix(in srgb, var(--dark-gold) 8%, var(--dark-surface));
+}
+
 .sectionTabs {
   display: flex;
   gap: var(--space-2);
@@ -190,6 +194,13 @@
   border-color: var(--color-navy);
   background: var(--color-navy);
   color: var(--color-white);
+}
+
+/* The chosen section on a dark page, like the tabs of the products page. */
+:global(:root[data-color-mode='dark']) .sectionTabs .activeTab {
+  border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent);
+  background: var(--dark-raised);
+  color: var(--dark-text);
 }
 
 .sectionTabs button small {
@@ -230,7 +241,7 @@
   width: min(100%, 390px);
   min-height: 40px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   color: var(--color-text-secondary);
 }
@@ -293,7 +304,7 @@
 .invoiceList > button:focus-visible,
 .invoiceList .selectedInvoice {
   outline: none;
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   background: var(--color-gold-alpha-05);
 }
 

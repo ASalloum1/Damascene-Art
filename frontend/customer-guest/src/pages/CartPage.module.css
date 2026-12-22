@@ -27,7 +27,7 @@
 }
 
 .page input {
-  border-color: var(--summary-divider);
+  border-color: var(--color-field-border);
 }
 
 .page input:focus {

@@ -2,88 +2,14 @@
    Design Tokens — Damascene Art Admin Panel
    =================================================== */
 
+@import '../../../shared/palette.css';
+@import '../../../shared/workbenchTokens.css';
+
 :root {
-  /* ── Gold Palette (Primary Brand) ── */
-  --color-gold:        #C8A45A;
-  --color-gold-light:  #E8D5A3;
-  --color-gold-dark:   #A07830;
-
-  /* ── Navy Palette (Structure) ── */
-  --color-navy:        #1A1F3A;
-  --color-navy-light:  #252B4A;
-  --color-navy-mid:    #2D3460;
-
-  /* ── Page Backgrounds ── */
-  --color-cream:       #FFF8F0;
-  --color-cream-dark:  #F5EDE0;
-  --color-cream-mid:   #EDE3D4;
-  --color-cream-deep:  #DDD0BE;
-  --color-white:       #FFFFFF;
-
-  /* ── Semantic Colors ── */
-  --color-red:         #C0392B;
-  --color-red-bg:      #C0392B22;
-  --color-green:       #27AE60;
-  --color-green-bg:    #27AE6022;
-  --color-blue:        #2980B9;
-  --color-blue-bg:     #2980B922;
-  --color-orange:      #E67E22;
-  --color-orange-bg:   #E67E2222;
-  --color-purple:      #8E44AD;
-  --color-purple-bg:   #8E44AD22;
-
-  /* Gold badge bg (15% opacity) */
-  --color-gold-bg:     #C8A45A26;
-
-  /* ── Text Colors ── */
-  --color-text-primary:   #2C2C2C;
-  /* At least 4.5:1 on white and on the cream page and card backgrounds (owner, #96). */
-  --color-text-secondary: #6A625C;
-  --color-text-on-navy:   #FFFFFF;
-  --color-on-media:       var(--color-text-on-navy);
-  --color-text-on-gold:   #1A1F3A;
-
-  /* ── Alpha colors (Transparency) ── */
-  --color-gold-alpha-04: rgba(200, 164, 90, 0.04);
-  --color-gold-alpha-05: rgba(200, 164, 90, 0.05);
-  --color-gold-alpha-06: rgba(200, 164, 90, 0.06);
-  --color-gold-alpha-08: rgba(200, 164, 90, 0.08);
-  --color-gold-alpha-10: rgba(200, 164, 90, 0.10);
-  --color-gold-alpha-12: rgba(200, 164, 90, 0.12);
-  --color-gold-alpha-15: rgba(200, 164, 90, 0.15);
-  --color-gold-alpha-18: rgba(200, 164, 90, 0.18);
-  --color-gold-alpha-20: rgba(200, 164, 90, 0.20);
-  --color-gold-alpha-25: rgba(200, 164, 90, 0.25);
-  --color-gold-alpha-30: rgba(200, 164, 90, 0.30);
-  --color-gold-alpha-32: rgba(200, 164, 90, 0.32);
-  --color-gold-alpha-35: rgba(200, 164, 90, 0.35);
-  --color-gold-alpha-40: rgba(200, 164, 90, 0.40);
-  --color-gold-alpha-45: rgba(200, 164, 90, 0.45);
-  --color-gold-alpha-70: rgba(200, 164, 90, 0.70);
-  --color-white-alpha-03: rgba(255, 255, 255, 0.03);
-  --color-white-alpha-07: rgba(255, 255, 255, 0.07);
-  --color-white-alpha-15: rgba(255, 255, 255, 0.15);
-  --color-white-alpha-25: rgba(255, 255, 255, 0.25);
-  --color-white-alpha-30: rgba(255, 255, 255, 0.30);
-  --color-white-alpha-35: rgba(255, 255, 255, 0.35);
-  --color-white-alpha-65: rgba(255, 255, 255, 0.65);
-  --color-white-alpha-70: rgba(255, 255, 255, 0.70);
-  --color-white-alpha-85: rgba(255, 255, 255, 0.85);
-  --color-navy-alpha-12: rgba(26, 31, 58, 0.12);
-  --color-navy-alpha-60: rgba(26, 31, 58, 0.60);
-  --color-black-alpha-15: rgba(0, 0, 0, 0.15);
-  --color-black-alpha-40: rgba(0, 0, 0, 0.40);
-
-  /* ── Semantic Alpha Colors ── */
-  --color-success-alpha-25: rgba(39, 174, 96, 0.25);
-  --color-error-alpha-20:  rgba(192, 57, 43, 0.20);
-  --color-error-alpha-25:  rgba(192, 57, 43, 0.25);
-  --color-error-alpha-40:  rgba(192, 57, 43, 0.40);
-
   /* ── Typography ── */
   --font-arabic: 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
 
-  --font-size-tiny: 11px;
+  --font-size-tiny: 12px; /* the smallest text on a staff screen (owner, 2026-12-22) */
   --font-size-xs:   12px;
   --font-size-sm:   13px;
   --font-size-base: 14px;
@@ -137,23 +63,6 @@
   --delay-4: 400ms;
   --delay-5: 500ms;
 
-  /* ── Gradients ── */
-  --gradient-sidebar:      linear-gradient(180deg, #1A1F3A 0%, #111528 100%);
-  --gradient-gold:         linear-gradient(135deg, #C8A45A 0%, #E8D5A3 40%, #C8A45A 60%, #A07830 100%);
-  --gradient-gold-subtle:  linear-gradient(135deg, rgba(200, 164, 90, 0.04) 0%, rgba(232, 213, 163, 0.08) 50%, rgba(200, 164, 90, 0.04) 100%);
-
-  /* ── Glass ── */
-  --glass-bg:     rgba(255, 255, 255, 0.85);
-  --glass-border: rgba(200, 164, 90, 0.15);
-
   /* ── Glow / Elevated Shadows ── */
-  --glow-gold:          0 0 0 1px rgba(200, 164, 90, 0.25), 0 4px 16px rgba(200, 164, 90, 0.15);
-  --glow-error:         0 0 0 2px rgba(192, 57, 43, 0.2), 0 0 8px rgba(192, 57, 43, 0.4);
   --shadow-elevated:    0 12px 40px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.10);
-
-  /* ── Backdrop ── */
-  --backdrop-blur: blur(12px);
-
-  /* ── Overlay ── */
-  --overlay-bg: rgba(26, 31, 58, 0.45);
 }

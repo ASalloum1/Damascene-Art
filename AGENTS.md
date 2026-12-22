@@ -60,6 +60,7 @@ The E2E stacks share an isolated file cache between PHP and Reverb under `<E2E_D
 
 - Browser API code uses relative paths through the same-origin gateway or Vite proxy; follow [ADR 0014](decisions/0014-scoped-browser-sessions.md) for separate customer/staff cookie and CSRF sessions. Keep session credentials out of `localStorage` and `sessionStorage`; nonsecret preferences and broadcast keys may use browser storage. Device-scanner personal access tokens remain separate credentials.
 - Show digits 0-9 only, in both languages and even where an approved prototype shows ٠-٩ ([ADR 0037](decisions/0037-western-digits.md)). Format through the app's formatter (`toLatinNum`, `formatNumber`, `formatCurrency`) or its Arabic locale constant ending in `-u-nu-latn`; `frontend/tests/western-digits.test.mjs` guards the source.
+- Take every colour from `frontend/shared/palette.css`, in light and dark ([ADR 0053](decisions/0053-one-palette-light-and-dark.md)); never write a raw colour or a second dark palette in a page. A solid red button uses `--color-danger-fill`, not `--color-red`. Staff screens have no text under 12px.
 - Align short values, lists and columns with the interface. Isolate values in `<bdi>` (`dir="ltr"` for fixed LTR values). Use `dir="auto"` for paragraphs and free-text fields, and `dir="ltr"` for fixed LTR fields ([ADR 0039](decisions/0039-user-text-direction.md)).
 
 ## Approved UI designs
