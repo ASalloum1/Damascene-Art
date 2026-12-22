@@ -9,9 +9,38 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from 'node:test';
+import { makeFixture } from './fixture.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const stackModule = pathToFileURL(path.join(root, 'frontend/e2e-stack.mjs')).href;
+
+test('the backend starts with Jev disabled even if the caller supplies a key', (t) => {
+  const { root: dir } = makeFixture({
+    ...Object.fromEntries(['frontend/e2e-stack.mjs', 'tools/dev/layout.mjs', 'tools/dev/php-server.mjs', 'tools/dev/scene-themes.mjs']
+      .map((file) => [file, readFileSync(path.join(root, file))])),
+    'backend/vendor/autoload.php': '',
+    'backend/artisan': '<?php exit(getenv("TYPESAFE_API_KEY") === "" ? 0 : 1);',
+  });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  const result = spawnSync(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `import { createE2EStack } from './frontend/e2e-stack.mjs';
+     const stack = await createE2EStack({ databaseName: 'unused.sqlite' });
+     await stack.startBackend({
+       env: { TYPESAFE_API_KEY: 'test-override' },
+       afterSeed: (env) => process.exit(env.TYPESAFE_API_KEY === '' ? 0 : 1),
+     });`,
+  ], {
+    cwd: dir,
+    env: { ...process.env, PORT: '5999', E2E_DATABASE_PATH: path.join(dir, 'test.sqlite'), TYPESAFE_API_KEY: 'test-inherited' },
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+});
 
 test('a stack refuses to replace an explicit test database before it starts anything', (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'e2e-stack-refusal-'));

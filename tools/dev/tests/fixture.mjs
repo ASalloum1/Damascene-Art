@@ -13,7 +13,8 @@ export function makeFixture(files = {}) {
     writeFileSync(path.join(root, file), content);
   }
   const secretsFile = path.join(root, 'home/.config/damascene-art/ai-secrets.env');
-  return { root, layout: createLayout({ root, secretsFile }), secretsFile };
+  const jevSecretsFile = path.join(root, 'home/.config/damascene-art/jev.env');
+  return { root, layout: createLayout({ root, secretsFile, jevSecretsFile }), secretsFile, jevSecretsFile };
 }
 
 // A throwaway Laravel storage folder (LARAVEL_STORAGE_PATH), so tests that run the real
@@ -39,6 +40,7 @@ export const SENTINELS = {
   gemini: 'sentinel-gemini-55c1de',
   llm: 'sentinel-llm-08e7f2',
   stale: 'sentinel-stale-c0ffee',
+  jev: 'sentinel-jev-a17b3e',
 };
 
 export function collector() {

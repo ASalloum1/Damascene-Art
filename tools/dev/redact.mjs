@@ -3,7 +3,7 @@
 import { readEnvFile } from './env-file.mjs';
 
 // Values to hide in the output: every key, secret, token and password in the .env files and
-// every value in the secrets file.
+// every value in the secrets files.
 export function secretValues(layout) {
   const values = [];
   const files = [layout.backend.envFile, ...Object.values(layout.services).map((service) => service.envFile)];
@@ -12,7 +12,9 @@ export function secretValues(layout) {
       if (/(KEY|SECRET|TOKEN|PASSWORD)$/i.test(key) && value) values.push(value);
     }
   }
-  for (const value of readEnvFile(layout.secretsFile).values.values()) if (value) values.push(value);
+  for (const file of [layout.secretsFile, layout.jevSecretsFile]) {
+    for (const value of readEnvFile(file).values.values()) if (value) values.push(value);
+  }
   return values;
 }
 

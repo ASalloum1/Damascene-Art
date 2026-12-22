@@ -292,6 +292,21 @@ class ReviewModerationTest extends TestCase
         $this->assertSame(now()->toIso8601String(), $reviews["product:{$review->id}"]['edited_at']);
     }
 
+    public function test_reviews_name_no_branch_since_every_review_comes_from_an_online_order(): void
+    {
+        [$product, $customer] = $this->productAndCustomer();
+        $this->productReview($product, $customer, 'published', now()->subDay());
+        RateFeedback::query()->create(['customer_id' => $customer->id, 'rate' => 4, 'feedback' => 'Kind staff.', 'status' => 'pending', 'submitted_at' => now()]);
+
+        $this->signInPortal($this->createOnlineManager());
+        $rows = $this->getJson('/api/online-manager/reviews')->assertOk()->json('data.reviews');
+
+        $this->assertCount(2, $rows);
+        foreach ($rows as $row) {
+            $this->assertArrayNotHasKey('store', $row);
+        }
+    }
+
     public function test_a_review_without_a_customer_account_sends_no_name_so_each_screen_names_it_in_its_language(): void
     {
         [$product, $customer] = $this->productAndCustomer();

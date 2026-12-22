@@ -43,10 +43,14 @@
 }
 
 .pageWrapper {
-  animation: fadeInUp var(--transition-slow) ease-out both;
   min-height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+.pageWrapper:not(:has(> :global(.page-enter))) {
+  animation: fadeInUp var(--transition-slow);
+  animation-timing-function: ease-out;
 }
 
 .pageLoading {
