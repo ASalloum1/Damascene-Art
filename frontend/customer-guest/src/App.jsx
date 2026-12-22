@@ -166,7 +166,12 @@ function AppContent() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
   const cartCountRequestRef = useRef(null);
-  const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
+  // Where sign-in returns to. It is also kept on the /login history entry, so a reload there (a
+  // phone that dropped the tab) still opens the order an email's button asked for (#381). It is a
+  // page of this app with its ID, never an address, so no link can point it at another site.
+  const [loginRedirectInfo, setLoginRedirectInfo] = useState(
+    () => (route.pageId === 'login' ? window.history.state?.returnTo ?? null : null),
+  );
 
   // A page whose record is gone (a deleted or inactive category, a hidden product) reports it,
   // and this route then shows the 404 page at its own address; any navigation clears it.
@@ -179,6 +184,10 @@ function AppContent() {
   const activePage = route.pageId;
   const pageParams = route.params;
   const routeQuery = route.query;
+
+  useEffect(() => {
+    if (activePage === 'login') window.history.replaceState({ returnTo: loginRedirectInfo }, '');
+  }, [activePage, loginRedirectInfo]);
 
   // Keep ApiProvider's selectedProductId synchronized with /products/:productId routes.
   useEffect(() => {
