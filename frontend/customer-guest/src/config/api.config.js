@@ -19,6 +19,8 @@ export const API_CONFIG = {
     // Account activation (#383, ADR 0055)
     activation: '/api/customers/activation',
     activationLink: '/api/customers/activation-link',
+    // The link sent to a new email (#385, ADR 0055)
+    emailConfirmation: '/api/customers/email-confirmation',
     visualSearch: '/api/visual-search',
     visualSearchClick: '/api/visual-search/click',
     chat: '/api/chat',

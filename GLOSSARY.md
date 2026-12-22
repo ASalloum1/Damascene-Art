@@ -455,6 +455,11 @@ _Avoid_: working hours, business hours (the **Business day** is a different idea
 The step that opens a new customer account: the customer opens the link sent to their email, which proves the address is theirs. Until then the account cannot sign in. Staff accounts and customers an Admin creates need none. The Arabic interface calls it تفعيل الحساب.
 _Avoid_: Email verification, confirmation, توثيق الحساب
 
+**Waiting email**
+
+The new email a customer saved for their account and has not confirmed yet. The account keeps its current email, for sign-in and for every message, until the customer opens the link sent to the waiting one. The Arabic interface says البريد الجديد, بانتظار التأكيد.
+_Avoid_: Unverified email, temporary email
+
 ## Staff roles
 
 **Store manager**

@@ -9,6 +9,7 @@ use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -58,19 +59,20 @@ class AppServiceProvider extends ServiceProvider
         });
         // Pages that ask for an account email (a new activation link, #383): per IP. The limit per
         // address is AccountEmailLimit, which must not show in the answer.
-        RateLimiter::for('account-email', function (Request $request): array {
-            $tooMany = fn (Request $request, array $headers) => response()->json([
-                'error_code' => 'rate_limited',
-                'message' => 'Too many requests for an email. Try again later.',
-            ], 429, $headers);
+        RateLimiter::for('account-email', $this->accountEmailLimits(...));
+        // PUT /api/customers/profile (#385): only a save with another email asks for one.
+        RateLimiter::for('email-change', function (Request $request): Limit|array {
+            $email = $request->input('email');
+            $customer = $request->user();
+            if (! is_string($email) || $customer->hasEmail($email)) {
+                return Limit::none();
+            }
 
             return [
-                Limit::perMinute((int) config('auth.account_email_requests_per_minute'))
-                    ->by('account-email:minute:'.$request->ip())
-                    ->response($tooMany),
-                Limit::perHour((int) config('auth.account_email_requests_per_hour'))
-                    ->by('account-email:hour:'.$request->ip())
-                    ->response($tooMany),
+                Limit::perHour((int) config('auth.email_changes_per_account'))
+                    ->by('email-change:'.$customer->id)
+                    ->response($this->tooManyAccountEmails(...)),
+                ...$this->accountEmailLimits($request),
             ];
         });
         // Pages that open an emailed one-time link. The token cannot be guessed; this only bounds the work.
@@ -137,6 +139,27 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         require base_path('routes/channels.php');
+    }
+
+    /** @return array<int, Limit> */
+    private function accountEmailLimits(Request $request): array
+    {
+        return [
+            Limit::perMinute((int) config('auth.account_email_requests_per_minute'))
+                ->by('account-email:minute:'.$request->ip())
+                ->response($this->tooManyAccountEmails(...)),
+            Limit::perHour((int) config('auth.account_email_requests_per_hour'))
+                ->by('account-email:hour:'.$request->ip())
+                ->response($this->tooManyAccountEmails(...)),
+        ];
+    }
+
+    private function tooManyAccountEmails(Request $request, array $headers): JsonResponse
+    {
+        return response()->json([
+            'error_code' => 'rate_limited',
+            'message' => 'Too many requests for an email. Try again later.',
+        ], 429, $headers);
     }
 
     /**

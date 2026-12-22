@@ -42,7 +42,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('store-feedback', [ReviewController::class, 'submitStoreFeedback'])->middleware('throttle:20,1');
     Route::get('account', [PortalController::class, 'account']);
     Route::get('profile', [PortalController::class, 'showProfile']);
-    Route::put('profile', [PortalController::class, 'updateProfile']);
+    Route::put('profile', [PortalController::class, 'updateProfile'])->middleware('throttle:email-change');
+    Route::delete('profile/pending-email', [PortalController::class, 'cancelEmailChange']);
     Route::put('profile/password', [PortalController::class, 'updatePassword']);
     Route::post('profile/photo', [ProfilePhotoController::class, 'store'])->middleware('throttle:20,1');
     Route::delete('profile/photo', [ProfilePhotoController::class, 'destroy'])->middleware('throttle:20,1');

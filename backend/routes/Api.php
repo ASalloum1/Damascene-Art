@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\CustomerActivationController;
+use App\Http\Controllers\Auth\CustomerEmailChangeController;
 use App\Http\Controllers\Auth\CustomerRegisterController;
 use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Controllers\ChatbotController;
@@ -25,6 +26,8 @@ Route::post('customers/register', [CustomerRegisterController::class, 'store'])
 Route::post('customers/activation-link', [CustomerActivationController::class, 'requestLink'])
     ->middleware([CustomerRegistrationGate::class, 'throttle:account-email']);
 Route::post('customers/activation', [CustomerActivationController::class, 'activate'])
+    ->middleware([CustomerRegistrationGate::class, 'throttle:account-link']);
+Route::post('customers/email-confirmation', [CustomerEmailChangeController::class, 'confirm'])
     ->middleware([CustomerRegistrationGate::class, 'throttle:account-link']);
 
 foreach (['customers' => 'customer', 'staff' => 'staff'] as $path => $scope) {

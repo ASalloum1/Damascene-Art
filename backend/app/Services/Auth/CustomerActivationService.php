@@ -8,6 +8,7 @@ use App\Models\OneTimeLink;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /** Proves that a new customer's email is theirs, through a link sent to it (ADR 0055). */
@@ -24,6 +25,32 @@ class CustomerActivationService
     public static function isWaiting(User $user): bool
     {
         return $user->activated_at === null && self::isActiveCustomer($user);
+    }
+
+    /**
+     * An account that nobody activated holds its address only until somebody proves it. Such an
+     * account never had a session, so it should own nothing; one that owns something stays.
+     */
+    public static function givesWay(User $holder): bool
+    {
+        return self::isWaiting($holder) && ! self::isReferredTo($holder);
+    }
+
+    /** Asks every table, so that one added later counts too. Deleting the account would empty some of them. */
+    private static function isReferredTo(User $user): bool
+    {
+        $ids = ['users' => $user->id, 'customers' => $user->customer?->id];
+        $ownTables = ['customers', 'one_time_links'];
+        foreach (array_diff(Schema::getTableListing(schemaQualified: false), $ownTables) as $table) {
+            foreach (Schema::getForeignKeys($table) as $key) {
+                $id = $ids[$key['foreign_table']] ?? null;
+                if ($id !== null && DB::table($table)->where($key['columns'][0], $id)->exists()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -69,7 +96,7 @@ class CustomerActivationService
         });
     }
 
-    private static function isActiveCustomer(User $user): bool
+    public static function isActiveCustomer(User $user): bool
     {
         return $user->type === 'customers' && PortalActorAccess::isActive($user);
     }

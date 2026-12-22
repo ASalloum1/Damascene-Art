@@ -119,6 +119,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/register` | Customer registration page. Leads to `/check-email`: the account opens from the emailed link, then signs in through `/customers/login`. |
 | `POST` | `/customers/activation-link` | «إرسال رابط جديد» on the sign-in, `/check-email` and `/activate` pages. |
 | `POST` | `/customers/activation` | The `/activate` page sends the token of the emailed link. |
+| `POST` | `/customers/email-confirmation` | The `/confirm-email` page sends the token of the link to a customer's new email. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
@@ -239,7 +240,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | --- | --- | --- |
 | `GET` | `/customers/account` | Customer account dashboard summary page with stats and recent orders. |
 | `GET` | `/customers/profile` | Customer profile/settings page load. |
-| `PUT` | `/customers/profile` | Customer profile/settings form save. |
+| `PUT` | `/customers/profile` | Customer profile/settings form save, and «إرسال رابط جديد» for a new email that waits. |
+| `DELETE` | `/customers/profile/pending-email` | «إلغاء التغيير» for a new email that waits. |
 | `PUT` | `/customers/profile/password` | Customer password change form submit. |
 | `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
 | `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
@@ -576,6 +578,27 @@ Success `200`: `{ "data": { "status": "activated" } }`, or `already_active` for 
 Refused `410`: `{ "message": "This link has expired.", "code": "link_expired" }` after 24 hours, or `link_invalid` for a link that a newer one replaced or that never existed.
 
 Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to activate the account right now.`
+
+### POST `/customers/email-confirmation`
+
+Give an account the new email that its link was sent to. The link opens `/confirm-email#<token>` on the storefront, and that page sends the token. It opens no session, and an open one stays.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`. A customer who is signed in can open only the links of their own account.
+
+Body: `{ "token": "..." }`
+
+Success `200`: `{ "data": { "status": "confirmed" } }`, or `already_confirmed` for the used link of the email that the account has.
+
+Refused, and nothing changes: `{ "message": "...", "code": "..." }`
+
+| Status | `code` | When |
+| --- | --- | --- |
+| `410` | `link_expired` | 24 hours passed. |
+| `410` | `link_invalid` | A newer link replaced it, the change was cancelled, the account is disabled, or it never existed. |
+| `409` | `other_account` | Another customer is signed in. |
+| `409` | `email_taken` | Another account got the email meanwhile. An account that nobody activated does not count: it is removed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). |
+
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to confirm the email right now.`
 
 ## Chatbot
 
@@ -2351,6 +2374,7 @@ Success `200`:
       "last_name": "Ali",
       "full_name": "Rama Ali",
       "email": "customer@example.com",
+      "pending_email": null,
       "phone": "0999555555",
       "address": "Damascus",
       "type": "customers",
@@ -2366,6 +2390,8 @@ Success `200`:
 }
 ```
 
+`pending_email` is the new email that waits for its confirmation, or `null`: also
+when its link has expired.
 `profile_photo_url` is `null` when the customer has no photo.
 `profile_photo_limits` is the upload rule of `POST /customers/profile/photo`
 (`ProfilePhotoService` in the backend), so the form checks the same limit.
@@ -2384,13 +2410,20 @@ Body:
 {
   "first_name": "Rama",
   "last_name": "Ali",
-  "email": "customer@example.com",
+  "email": "new@example.com",
   "phone": "0999555555",
   "address": "Bab Touma, Damascus"
 }
 ```
 
-All fields are optional.
+All fields are optional. Everything except `email` is saved at once. A new `email` waits in `pending_email`, and the
+account keeps the current one until the customer opens the link sent to the new one, within 24 hours
+([ADR 0055](../decisions/0055-account-activation-by-email.md)). `Accept-Language` sets the language of that email.
+
+- The same new `email` again: a new link. Another one: a new link, and the earlier address no longer waits. Either way the
+  earlier link stops working.
+- The current `email`, in any letter case: neither starts nor ends a change.
+- An `email` of another account: the same answer. No email goes out, unless nobody activated that account.
 
 Success `200`:
 
@@ -2401,15 +2434,28 @@ Success `200`:
     "profile": {
       "id": 1,
       "full_name": "Rama Ali",
-      "email": "customer@example.com"
+      "email": "customer@example.com",
+      "pending_email": "new@example.com"
     }
   }
 }
 ```
 
+Rate limits (`backend/config/auth.php`), for requests with a new `email` only: per account, `EMAIL_CHANGES_PER_ACCOUNT` an hour, and per IP as
+for `POST /customers/activation-link`, answered with `429` and `"error_code": "rate_limited"`, and nothing is saved; per
+address, `ACCOUNT_EMAILS_PER_ADDRESS` an hour, which the answer never shows.
+
+### DELETE `/customers/profile/pending-email`
+
+Cancel a new email that waits. Its link stops working. Without one, nothing happens.
+
+Auth: customer cookie session
+
+Success `200`: `{ "message": "Email change cancelled.", "data": { "profile": { ... } } }`, as `PUT /customers/profile`.
+
 ### PUT `/customers/profile/password`
 
-Change the logged-in customer password.
+Change the logged-in customer password. It ends every session of the account and a new email that waits (`pending_email`).
 
 Integration note: use on the account password-change form.
 
@@ -3091,7 +3137,7 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
-Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store. A branch that already has a manager takes the new one, and the old manager keeps the account without a store. `store_id` must name a physical branch: the Online store, the central warehouse or a missing id returns `422` with `errors.store_id`. Other roles ignore `store_id`. A store manager whose role changes to `admin` or `customers` releases its branch, and a role change to `store-manager` keeps the `store_id` sent in the same request.
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. An `email` that another account has, in any letter case, returns `422` with `errors.email`, on create too. A new `email` counts at once, without the customer's confirmation, and ends a change that the customer asked for and has not confirmed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store. A branch that already has a manager takes the new one, and the old manager keeps the account without a store. `store_id` must name a physical branch: the Online store, the central warehouse or a missing id returns `422` with `errors.store_id`. Other roles ignore `store_id`. A store manager whose role changes to `admin` or `customers` releases its branch, and a role change to `store-manager` keeps the `store_id` sent in the same request.
 
 Each user in `GET /admin/users`, `GET /admin/users/{user}` and the other user responses carries `no_defect_refusals`: for a customer, how many of their orders were refused at delivery with reason `no_defect` (#303; `0` when none); `null` for staff. The «عرض بيانات المستخدم» window reads it from the list row. To stop a repeat refuser, the Admin disables the account with `POST /admin/users/{user}/status` (#194); there is no automatic block.
 
@@ -3111,6 +3157,8 @@ Reset password body for `POST /admin/users/{user}/reset-password`:
   "password_confirmation": "new-password123"
 }
 ```
+
+A new password, `disabled` and another `role` each end every session of the account, and a customer's new email that waits (`pending_email`).
 
 Success shape:
 

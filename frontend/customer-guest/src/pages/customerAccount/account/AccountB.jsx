@@ -1,7 +1,7 @@
 // «حسابي», variant B (#250 prototype): profile with a side column. The identity and
 // the account shortcuts sit in a start-side column; the main column holds the recent
 // orders, the personal details (read first, edited in place) and the password.
-import { useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star,
 } from 'lucide-react';
@@ -35,15 +35,41 @@ function StatusLine({ status, t }) {
   );
 }
 
+/** Under the email field: what a change does, or the email that already waits (#385). */
+function EmailHint({ waiting, copy }) {
+  return waiting ? <>{copy.hintWaiting} <bdi dir="ltr" className={styles.hintEmail}>{waiting}</bdi></> : copy.hint;
+}
+
+/** The new email until its link is opened (#385, ADR 0055), as one more personal detail. */
+function WaitingEmail({ email, copy, busy, onResend, onCancel }) {
+  return (
+    <div className={`${styles.detail} ${styles.fullRow}`}>
+      <dt>{copy.label}</dt>
+      <dd className={styles.waitingEmail}>
+        <bdi dir="ltr">{email}</bdi>
+        <Badge text={copy.waiting} variant="warning" />
+      </dd>
+      <dd className={styles.muted}>{copy.help}</dd>
+      <dd className={styles.waitingActions}>
+        <Button variant="outline" size="sm" className={styles.outlineButton} loading={busy === 'resend'} disabled={Boolean(busy)} onClick={onResend}>
+          {copy.resend}
+        </Button>
+        <Button variant="ghost" size="sm" loading={busy === 'cancel'} disabled={Boolean(busy)} onClick={onCancel}>{copy.cancel}</Button>
+      </dd>
+    </div>
+  );
+}
+
 export default function AccountB({ onNavigate, onLogout }) {
   const { lang, english, theme, dir } = useAccountLanguage();
   const t = ACCOUNT_COPY[lang];
   const { counts, settled } = useAccountCounts();
   const orders = useLatestOrders();
-  const profile = useProfile();
+  const profile = useProfile(t.emailChange);
   const password = usePasswordChange();
   const [editing, setEditing] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const editButton = useRef(null);
   const photo = useProfilePhoto({ limits: profile.photoLimits, copy: t.photo, onChange: profile.setPhotoUrl });
 
   const countsLoading = !settled;
@@ -64,6 +90,10 @@ export default function AccountB({ onNavigate, onLogout }) {
   const saveProfile = async (event) => {
     event.preventDefault();
     if (await profile.submit()) setEditing(false);
+  };
+  const cancelEmailChange = async () => {
+    // The button that had the focus is gone with the waiting email.
+    if (await profile.cancelEmailChange()) editButton.current?.focus();
   };
   const togglePassword = () => {
     password.reset();
@@ -210,7 +240,7 @@ export default function AccountB({ onNavigate, onLogout }) {
               <div className={styles.sectionHead}>
                 <h2 id="account-b-profile" className={styles.sectionTitle}>{t.profile}</h2>
                 {!editing && profileLoad === 'ready' ? (
-                  <Button variant="outline" size="sm" className={styles.outlineButton} icon={<Pencil size={14} />} onClick={startEdit}>
+                  <Button variant="outline" size="sm" className={styles.outlineButton} icon={<Pencil size={14} />} onClick={startEdit} ref={editButton}>
                     {t.edit}
                   </Button>
                 ) : null}
@@ -239,6 +269,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                           value={profile.form[field]}
                           onChange={(event) => profile.setField(field, event.target.value)}
                           error={profile.errors[field] ? t.fieldErrors[profile.errors[field]] : undefined}
+                          hint={field === 'email' ? <EmailHint waiting={person?.pending_email} copy={t.emailChange} /> : undefined}
                           disabled={profile.saving}
                           required={['first_name', 'last_name', 'email'].includes(field)}
                         />
@@ -255,14 +286,26 @@ export default function AccountB({ onNavigate, onLogout }) {
                 <>
                   <dl className={styles.details}>
                     {PROFILE_FIELDS.map((field) => (
-                      <div key={field} className={styles.detail}>
-                        <dt>{t.fields[field]}</dt>
-                        <dd>
-                          {person?.[field] ? (
-                            LTR_FIELDS.has(field) ? <bdi dir="ltr">{person[field]}</bdi> : <bdi>{person[field]}</bdi>
-                          ) : <span className={styles.muted}>{t.notSet}</span>}
-                        </dd>
-                      </div>
+                      <Fragment key={field}>
+                        <div className={styles.detail}>
+                          <dt>{t.fields[field]}</dt>
+                          <dd>
+                            {person?.[field] ? (
+                              LTR_FIELDS.has(field) ? <bdi dir="ltr">{person[field]}</bdi> : <bdi>{person[field]}</bdi>
+                            ) : <span className={styles.muted}>{t.notSet}</span>}
+                          </dd>
+                        </div>
+                        {/* After the phone, which shares a row with the email. */}
+                        {field === 'phone' && person?.pending_email ? (
+                          <WaitingEmail
+                            email={person.pending_email}
+                            copy={t.emailChange}
+                            busy={profile.emailBusy}
+                            onResend={profile.resendEmailLink}
+                            onCancel={cancelEmailChange}
+                          />
+                        ) : null}
+                      </Fragment>
                     ))}
                   </dl>
                   <StatusLine status={profile.status} t={t} />
