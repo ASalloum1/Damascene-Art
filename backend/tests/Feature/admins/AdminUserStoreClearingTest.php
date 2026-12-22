@@ -20,6 +20,35 @@ class AdminUserStoreClearingTest extends TestCase
     use ReadsManagerAssignments;
     use RefreshDatabase;
 
+    public function test_branch_visit_edits_keep_omitted_fields_and_allow_explicit_clears(): void
+    {
+        $admin = $this->createAdmin();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($admin);
+        $url = '/api/admin/stores/'.$store->id;
+        $visit = [
+            'lat' => 0, 'lng' => -180, 'opens' => '09:00', 'closes' => '19:30', 'off' => [],
+            'name_en' => 'Market', 'address_en' => 'Old City', 'description_en' => 'Woodwork',
+        ];
+        $this->putJson($url, ['visit' => $visit])->assertOk()
+            ->assertJsonPath('data.store.has_location', true)
+            ->assertJsonPath('data.store.visit', $visit);
+
+        $this->putJson($url, ['visit' => ['closes' => '15:30', 'name_en' => '']])->assertOk();
+        $this->postJson($url.'/status', ['status' => 'disabled'])->assertOk();
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('data.store.visit', [...$visit, 'closes' => '15:30', 'name_en' => null]);
+
+        $this->putJson($url, ['visit' => [
+            'lat' => null, 'lng' => null, 'address_en' => null, 'description_en' => '',
+        ]])->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.store.visit', [
+            'lat' => null, 'lng' => null, 'opens' => '09:00', 'closes' => '15:30', 'off' => [],
+            'name_en' => null, 'address_en' => null, 'description_en' => null,
+        ]);
+        $this->getJson('/api/admin/stores')->assertOk()->assertJsonPath('data.stores.0.has_location', false);
+    }
+
     public function test_admin_clears_a_users_phone_and_store_and_omitted_fields_keep_their_values(): void
     {
         $admin = $this->createAdmin();

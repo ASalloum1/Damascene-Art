@@ -73,7 +73,7 @@ class OwnerPreviewAdminUsersStoresSeeder extends Seeder
         // A branch with a manager, filled the way the store form saves it.
         $salihiyeh = $this->branch(
             $this->staff('ليلى', 'الحلبي', 'leila.halabi@example.com', '0944100201', 3),
-            ['name' => 'فرع الصالحية', 'description' => 'فرع قريب من سوق الصالحية.', 'phone' => '0112230001', 'address' => 'دمشق، شارع الصالحية'],
+            ['name' => 'فرع الصالحية', 'description' => 'فرع قريب من سوق الصالحية.', 'phone' => '+963 900000001', 'address' => 'دمشق، شارع الصالحية'],
         );
         $this->branch(
             $this->staff('Karim', 'Haddad', 'karim.haddad@example.com', '0944100202', 60 * 6),
@@ -81,18 +81,18 @@ class OwnerPreviewAdminUsersStoresSeeder extends Seeder
                 'name' => 'Hamidiyah Souk Branch',
                 'description' => 'Handmade inlay and brocade near the Umayyad Mosque.',
                 'email' => 'hamidiyah.branch@example.com',
-                'phone' => '0112230002',
+                'phone' => '+963 900000002',
                 'address' => 'Al-Hamidiyah Souk, Old Damascus',
             ],
         );
         // A long branch name, for the card's truncated title.
         $this->branch(
             $this->staff('سامر', 'الخطيب', 'samer.khatib@example.com', '0944100203', 60 * 24 * 2),
-            ['name' => 'معرض دمشق للفنون اليدوية والموزاييك الشرقي في باب شرقي', 'phone' => '0112230003', 'address' => 'دمشق، باب شرقي'],
+            ['name' => 'معرض دمشق للفنون اليدوية والموزاييك الشرقي في باب شرقي', 'phone' => '+963 900000003', 'address' => 'دمشق، باب شرقي'],
         );
         // A branch left without a manager: its manager was set to «بدون متجر» from the user form (#243).
         $sami = $this->staff('سامي', 'نصّار', 'sami.nassar@example.com', '0944100204', 60 * 24 * 10);
-        $this->branch($sami, ['name' => 'فرع باب توما', 'phone' => '0112230004', 'address' => 'دمشق، باب توما']);
+        $this->branch($sami, ['name' => 'فرع باب توما', 'phone' => '+963 900000004', 'address' => 'دمشق، باب توما']);
         $this->backoffice->updateUser($sami['id'], ['store_id' => null]);
         // A disabled branch that keeps its manager.
         $workshop = $this->branch(
@@ -111,6 +111,7 @@ class OwnerPreviewAdminUsersStoresSeeder extends Seeder
         $this->completedOrder($store, $buyer, 'Copper Tray', 2, now(), $shippingQuotes);
         $lastMonth = BusinessDay::today()->start->startOfMonth()->subDay()->setTime(12, 0)->utc();
         $this->completedOrder($store, $buyer, 'Damascus Lantern', 1, $lastMonth, $shippingQuotes);
+        $this->call(E2EProductOrderLimitSeeder::class);
     }
 
     /** @return array<string, mixed> */

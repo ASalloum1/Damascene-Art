@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * On SQLite a direct `ProductRequestService::directAdd()` call waits for another writer instead of failing
  * with «database is locked». This covers the service only: over HTTP the staff session middleware's outer
- * transaction reads first, so the request still fails behind another writer (review B1, logged separately).
+ * transaction reads first, so the request still fails behind another writer.
  */
 class DirectAddSqliteConcurrencyTest extends TestCase
 {
@@ -58,7 +58,7 @@ class DirectAddSqliteConcurrencyTest extends TestCase
 
         foreach ($payloads as $case => [$data, $images]) {
             // Another connection holds the write lock and commits after 120 ms, inside the 250 ms busy timeout.
-            [$process, $pipes, $locked] = $this->holdWriter(120000);
+            [$process, $pipes] = $this->holdWriter(120000);
             $started = hrtime(true);
             try {
                 $request = $service->directAdd($admin, $branch, $data, $images);
@@ -67,11 +67,11 @@ class DirectAddSqliteConcurrencyTest extends TestCase
                 $committing = $this->finishWriter($process, $pipes);
             }
             $this->assertSame($branch->id, $request['store']['id'], $case);
-            // hrtime is the system-wide monotonic clock, so both processes' readings compare. The add began
-            // while the writer held the lock and returned only after the writer began to commit: it waited.
-            $this->assertGreaterThan($locked, $started, $case.' started before the writer took the lock');
-            $this->assertLessThan($committing, $started, $case.' started after the writer committed');
-            $this->assertGreaterThan($committing, $returned, $case.' returned before the writer committed');
+            // hrtime is the system-wide monotonic clock, so both processes' readings compare. holdWriter()
+            // returns only once the writer holds the lock, so the add began while it was held, and returned
+            // only after the writer began to commit: it waited.
+            $this->assertLessThan($committing, $started, $case.' started after the writer began to commit');
+            $this->assertGreaterThan($committing, $returned, $case.' returned before the writer began to commit');
         }
 
         $created = Product::query()->where('name', 'Waiting card')->firstOrFail();
@@ -84,7 +84,7 @@ class DirectAddSqliteConcurrencyTest extends TestCase
         $script = <<<'PHP'
 $db = new PDO('sqlite:'.$argv[1]);
 $db->exec('BEGIN IMMEDIATE');
-fwrite(STDOUT, 'locked '.hrtime(true)."\n");
+fwrite(STDOUT, "locked\n");
 usleep((int) $argv[2]);
 fwrite(STDOUT, 'committing '.hrtime(true)."\n");
 $db->exec('COMMIT');
@@ -93,9 +93,9 @@ PHP;
             0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
         ], $pipes);
         $this->assertIsResource($process);
-        $this->assertSame(1, preg_match('/^locked (\d+)$/', (string) fgets($pipes[1]), $match));
+        $this->assertSame("locked\n", fgets($pipes[1]));
 
-        return [$process, $pipes, (int) $match[1]];
+        return [$process, $pipes];
     }
 
     /** Returns the holder's hrtime reading taken just before its COMMIT. */

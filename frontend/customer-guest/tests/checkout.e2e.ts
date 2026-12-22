@@ -1,4 +1,7 @@
 import { test } from '@e2e-dev/web';
+import { expectLimitHint, expectNoLimitHint } from './support/order-limit-hint.ts';
+import { openCartDatabase } from './support/cart-database.ts';
+import { addProductToCart, customerRequest, emptyCart } from './support/customer-api.ts';
 import { credentials, expect } from 'e2e';
 import { priceChangeTest } from './support/price-change-fixture.ts';
 import { toast } from './support/toast.ts';
@@ -6,7 +9,7 @@ import { toast } from './support/toast.ts';
 // Seeded by backend/database/seeders/CatalogSeeder.php (new_price 42) and
 // CustomerActivitySeeder.php (the demo customer's only address).
 const PRODUCT = { name: 'Wooden Box' };
-const SEEDED_ADDRESS = 'Bab Touma Street, Damascus, Syria';
+const SEEDED_ADDRESS = /^Bab Touma Street, Damascus, (Syria|سوريا)$/;
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const SHIPPING_NOTICE = 'تدفع تكلفة الشحن للمندوب عند الاستلام، منفصلة عن ثمن المنتجات.';
 const PRICE_REVIEW_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
@@ -25,7 +28,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await main.getByRole('button', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('$60', { exact: true })).toBeVisible();
+  await expect(main.getByRole('group', 'سعر القطعة').getByText('$60', { exact: true })).toBeVisible();
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 55);
@@ -33,7 +36,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // The current cart quote must show the product's live price.
   await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('السعر: $55')).toBeVisible();
+  await expect(main.getByText('السعر: $55.00')).toBeVisible();
   const desktopCartLayout = await browser.evaluate(() => ({
     direction: getComputedStyle(document.documentElement).direction,
     viewportWidth: window.innerWidth,
@@ -50,7 +53,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByText(PRODUCT.name, { exact: true })).toBeVisible({ timeout: 10_000 });
   // The recipient is pre-filled from GET /api/customers/profile; the seeded address is selected.
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama', { timeout: 10_000 });
-  await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
+  await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(SEEDED_ADDRESS, { timeout: 10_000 });
   await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect.soft(main).toContainText('الدفع عند الاستلام: تدفع ثمن طلبك نقداً');
   await expect.soft(main.getByLabel('ملاحظات على الطلب (اختياري)')).toHaveAttribute('placeholder', /^مثلاً: اتصل/);
@@ -173,28 +176,50 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
   const productLine = main.getByRole('listitem').filter({ hasText: 'Limited Quantity Bowl' });
   await expect(productLine).toContainText('Limited Quantity Bowl');
-  await expect(main.getByText(/طلبت 5، والمتاح حالياً 3/)).toBeVisible();
-  await expect(main.getByRole('button', 'التواصل مع دعم المتجر الإلكتروني')).toBeVisible();
+  const cartShortage = main.getByRole('status').filter({ hasText: 'الكمية المطلوبة غير متوفرة حالياً' });
+  const digits = /\p{Number}/u;
+  await expect(cartShortage).toBeVisible();
+  await expect(cartShortage).toContainText('الكمية المطلوبة غير متوفرة حالياً');
+  expect.soft(await cartShortage.textContent()).not.toMatch(digits);
+  const contact = cartShortage.getByRole('link', 'تواصل معنا');
+  await expect(contact).toHaveAttribute('href', /^\/contact\?product=[1-9]\d*$/);
+  const contactUrl = (await contact.getAttribute('href'))!;
+  await expectNoLimitHint(main);
 
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
   await expect(main.getByText(SHIPPING_NOTICE)).toBeVisible();
   await expect(main.getByRole('complementary').getByText('$475.00').first()).toBeVisible();
-  await main.getByRole('button', 'تأكيد الطلب').tap();
-  await expect(main.getByText(/طلبت 5، والمتاح الآن 3/)).toBeVisible({ timeout: 10_000 });
+  const [refusal] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
+  expect(refusal.status).toBe(409);
+  expect.soft(JSON.stringify(await refusal.json())).not.toMatch(/"(available_quantity|requested_quantity|amount)":/);
+  const conflict = main.getByRole('alert').filter({ hasText: 'Limited Quantity Bowl' });
+  await expect(conflict).toBeVisible({ timeout: 10_000 });
+  await expect(conflict).toContainText('الكمية المطلوبة غير متوفرة حالياً');
+  expect.soft(await conflict.textContent()).not.toMatch(digits);
   const shortage = toast(screen, 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة.');
-  await expect(shortage.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
-  await expect(shortage.getByRole('button')).toHaveCount(1);
-  await expect(main.getByRole('button', 'التواصل مع دعم المتجر الإلكتروني')).toBeVisible();
+  await expect.soft(shortage).toHaveCount(0, { timeout: 500 });
+  await expect.soft(conflict.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', contactUrl, { timeout: 1000 });
+  await expectNoLimitHint(main);
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(conflict).toContainText('Return to cart and choose a quantity');
+  await expect(conflict).toContainText('The requested quantity is unavailable.');
+  await expect.soft(conflict.getByRole('link', 'contact us')).toHaveAttribute('href', contactUrl, { timeout: 1000 });
+  expect.soft(await conflict.textContent()).not.toMatch(digits);
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
 
   await main.getByRole('button', 'العودة للسلة واختيار الكمية').tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
 
   const decreaseQuantity = main.getByRole('button', 'تقليل الكمية');
   await decreaseQuantity.tap();
-  await expect(main.getByText(/طلبت 4، والمتاح حالياً 3/)).toBeVisible();
+  await expect(browser.locator('main button[aria-label="تقليل الكمية"] + bdi')).toHaveText('4');
+  await expect(cartShortage).toBeVisible();
+  expect.soft(await cartShortage.textContent()).not.toMatch(digits);
   await decreaseQuantity.tap();
-  await expect(main.getByText(/والمتاح حالياً/)).toHaveCount(0);
+  await expect(cartShortage).toHaveCount(0);
   await decreaseQuantity.tap();
 
   await main.getByRole('button', 'متابعة الشراء').tap();
@@ -219,6 +244,88 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByText(`$${amount}`, { exact: true })).toHaveCount(2);
 });
 
+test('checkout reports every product over its limit and offers help once per product', { session: 'customer' }, async ({ app, screen, browser }) => {
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await emptyCart(browser);
+  const db = openCartDatabase();
+  try {
+    for (const name of ['Wall Hanging', 'Copper Tray', 'Wall Hanging']) await addProductToCart(browser, name);
+    const lines = (await customerRequest(browser, '/api/customers/cart-summary')).body.data.product_carts;
+    const products = new Map<string, typeof lines[number]>();
+    for (const line of lines) products.set(line.product.name, line);
+    expect(products.size).toBe(2);
+    for (const [name, line] of products) {
+      const count = line.max_quantity + (name === 'Wall Hanging' ? 0 : 1);
+      db.prepare('UPDATE product_carts SET count = ?, sum_price = ? * sum_price WHERE id = ?').run(count, count, line.id);
+    }
+    await app.open('/checkout');
+    const [response] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
+    expect(response.status).toBe(422);
+    const alert = main.getByRole('alert');
+    for (const [name, line] of products) {
+      const warning = `الحد الأقصى لهذا المنتج في الطلب الواحد هو ${line.max_quantity} قطع.`;
+      await expect(alert.getByRole('listitem').filter({ hasText: name })).toContainText(warning);
+      const affected = main.getByRole('listitem').filter({ hasText: name }).filter({ hasText: warning });
+      // One entry in the refusal, plus each separate cart line in the receipt.
+      await expect(affected).toHaveCount(name === 'Wall Hanging' ? 3 : 2);
+      const link = await expectLimitHint(affected, `تحتاج أكثر من ${line.max_quantity} قطع؟ تواصل معنا`);
+      await expect(link).toHaveAttribute('href', `/contact?product=${line.product_id}`);
+    }
+    await expect(main.getByRole('link', 'تواصل معنا')).toHaveCount(2);
+  } finally {
+    db.close();
+    await emptyCart(browser);
+  }
+});
+
+test('a saved cart above the new order limit survives checkout refusal and can be lowered', { session: 'customer' }, async ({ app, screen, browser }) => {
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+  await app.open('/');
+  await emptyCart(browser);
+  await addProductToCart(browser, PRODUCT.name);
+  const summary = async () => (await customerRequest(browser, '/api/customers/cart-summary')).body.data;
+  const line = (await summary()).product_carts[0];
+  // Simulate a line saved before the global limit was lowered.
+  const limit = line.max_quantity;
+  const excess = limit + 1;
+  const db = openCartDatabase();
+  try {
+    db.prepare('UPDATE product_carts SET count = ?, sum_price = ? * sum_price WHERE id = ?').run(excess, excess, line.id);
+    await app.open('/cart');
+    const count = browser.locator('main button[aria-label="تقليل الكمية"] + bdi');
+    await expect(count).toHaveText(String(excess));
+    const warning = main.getByText(`الحد الأقصى لهذا المنتج في الطلب الواحد هو ${limit} قطع.`);
+    await expect.soft(warning).toBeVisible({ timeout: 1000 });
+    await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1000 });
+    await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
+    await main.getByRole('button', 'متابعة الشراء').tap();
+    const [response] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: 'cart_quantity_limit', max_quantity: limit });
+    expect((await summary()).count).toBe(excess);
+    const alert = main.getByRole('alert');
+    await expect(alert).toContainText(`الحد الأقصى لهذا المنتج في الطلب الواحد هو ${limit} قطع.`);
+    await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
+    await header.getByRole('button', / قائمة الحساب$/).tap();
+    await header.getByRole('radio', 'English').tap();
+    await expect(alert).toContainText(`The per-order limit for this product is ${limit} pieces.`);
+    await expectLimitHint(main, `Need more than ${limit}? Contact us`);
+    await header.getByRole('radio', 'العربية').tap();
+    await browser.keyboard.press('Escape');
+    await main.getByRole('button', 'العودة للسلة واختيار الكمية').tap();
+    await main.getByRole('button', 'تقليل الكمية').tap();
+    await expect(count).toHaveText(String(limit));
+    await expect(warning).toHaveCount(0);
+    await expect(main.getByRole('button', 'زيادة الكمية')).toBeDisabled();
+    await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
+  } finally {
+    db.close();
+    await emptyCart(browser);
+  }
+});
+
 // #243: the add-address form inside the checkout shows Arabic copy for the server's 422.
 test('the checkout address form shows Arabic copy when the server refuses the address', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -226,17 +333,17 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: {
     cart: { id: 9200, coupon_name: null, total_price_before_coupon: 42, total_price_after_coupon: 42 },
     items_count: 1, products_count: 1, subtotal: 42, discount: 0, price_review_required: false, shipping_cost: 0, wrapping_cost: 0, total: 42,
-    product_carts: [{ id: 9201, product_id: 1, count: 1, sum_price: 42, current_unit_price: 42, current_sum_price: 42, available_quantity: 5,
+    product_carts: [{ id: 9201, product_id: 1, count: 1, sum_price: 42, current_unit_price: 42, current_sum_price: 42, in_stock: true, quantity_available: true,
       product: { id: 1, name: PRODUCT.name, image: '/storage/wooden-box.jpg', new_price: 42 } }],
   } } }));
 
   await app.open('/checkout');
-  await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
+  await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(SEEDED_ADDRESS, { timeout: 10_000 });
   await main.getByLabel('عنوان التوصيل').selectOption('+ إضافة عنوان جديد');
   await main.getByLabel('الشارع').fill('Straight Street');
   await main.getByLabel('المدينة').fill('Damascus');
   await main.getByLabel('الرمز البريدي').fill('1'.repeat(256));
-  await main.getByLabel('البلد').fill('Syria');
+  await main.getByRole('combobox', 'البلد').selectOption('سوريا');
   await main.getByRole('button', 'حفظ العنوان').tap();
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
@@ -247,6 +354,7 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
   await expect(main.getByText('Shorten the postal code and try again.')).toBeVisible();
+  await expect(main.getByRole('combobox', 'Country')).toHaveValue('SY');
   await expect(main.getByLabel('Postal code')).toHaveAttribute('aria-invalid', 'true');
   await header.getByRole('radio', 'العربية').tap();
   await browser.keyboard.press('Escape');

@@ -100,6 +100,7 @@ class OwnerPreviewStaffSeeder extends Seeder
 
         $readyOrder = $this->placeOrder($customers[0], [['Copper Tray', 1]]);
         $this->prepareForShipment($readyOrder);
+        $this->call(E2EProductOrderLimitSeeder::class);
 
         $this->command?->info("Owner preview: delivered order ready for the in-store return receipt: {$receiptOrder->order_number}");
         $this->command?->info("Owner preview: order ready to ship: {$readyOrder->order_number}");

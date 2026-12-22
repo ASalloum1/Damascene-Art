@@ -83,10 +83,12 @@ class ProductByCategoryTest extends TestCase
                 'data' => [
                     'category' => ['id', 'name', 'created_at', 'updated_at'],
                     'products' => [
-                        ['id', 'category_id', 'name', 'old_price', 'new_price', 'amount', 'image', 'status', 'average_rate', 'created_at', 'updated_at'],
+                        ['id', 'category_id', 'name', 'old_price', 'new_price', 'in_stock', 'image', 'status', 'average_rate', 'created_at', 'updated_at'],
                     ],
                 ],
-            ]);
+            ])
+            // Customers never receive the stock count (D14).
+            ->assertJsonMissingPath('data.products.0.amount');
     }
 
     public function test_products_by_category_returns_validation_error_for_invalid_category(): void

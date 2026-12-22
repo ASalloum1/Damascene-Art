@@ -10,6 +10,26 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { customerFetch } from '../api/customerAuth.js';
 import { useApi } from '../context/apiContext.js';
 import { useToast } from '../components/toastContext.js';
+import { pageLanguage, readCustomerResponse } from '../utils/customerApi.js';
+
+const notices = {
+  ar: {
+    login: 'سجّل الدخول لتحفظ المنتجات في المفضلة.',
+    added: 'أُضيف المنتج إلى المفضلة.',
+    removed: 'أُزيل المنتج من المفضلة.',
+    addFailed: 'تعذّرت إضافة المنتج إلى المفضلة، حاول مرة أخرى.',
+    removeFailed: 'تعذّرت إزالة المنتج من المفضلة، حاول مرة أخرى.',
+    close: 'إغلاق الإشعار',
+  },
+  en: {
+    login: 'Sign in to save products to your wishlist.',
+    added: 'Added to wishlist.',
+    removed: 'Removed from wishlist.',
+    addFailed: 'Could not add the product to your wishlist. Try again.',
+    removeFailed: 'Could not remove the product from your wishlist. Try again.',
+    close: 'Close',
+  },
+};
 
 const EMPTY = { owner: null, status: 'idle', rows: {}, busy: {} };
 const JSON_HEADERS = { Accept: 'application/json' };
@@ -137,8 +157,7 @@ export async function setWishlisted(baseUrl, productId, saved) {
         headers: { ...JSON_HEADERS, 'Content-Type': 'application/json' },
         body: JSON.stringify({ product_id: productId }),
       });
-      if (!response.ok) throw new Error(`status ${response.status}`);
-      const rowId = (await response.json())?.data?.wish_list?.id;
+      const rowId = (await readCustomerResponse(response))?.data?.wish_list?.id;
       if (rowId == null) throw new Error('response without data.wish_list.id');
       changeRow(owner, productId, rowId);
       return;
@@ -150,7 +169,7 @@ export async function setWishlisted(baseUrl, productId, saved) {
       headers: JSON_HEADERS,
     });
     // 404: the row is already gone (removed in another tab), so it is gone here too.
-    if (!response.ok && response.status !== 404) throw new Error(`status ${response.status}`);
+    if (!response.ok && response.status !== 404) await readCustomerResponse(response);
     changeRow(owner, productId, null);
   } finally {
     setBusy(owner, productId, false);
@@ -174,26 +193,33 @@ export function useWishlistToggle(productId) {
 
   const mine = customerId != null && state.owner === customerId;
   const saved = mine && state.rows[productId] != null;
-  // Until the list answers, the heart cannot tell a save from a removal.
-  const busy = mine && (state.status === 'loading' || Boolean(state.busy[productId]));
+  const loading = customerId != null && (!mine || state.status === 'loading');
+  const busy = mine && Boolean(state.busy[productId]);
+  const loadFailed = mine && state.status === 'error';
 
   const toggle = async () => {
+    const notify = (key, type) => {
+      const lang = pageLanguage();
+      const copy = notices[lang];
+      showToast({ message: copy[key], type, lang, dismissLabel: copy.close });
+    };
     if (customerId == null) {
-      showToast({ message: 'سجّل الدخول لتحفظ المنتجات في المفضلة.', type: 'info' });
+      notify('login', 'info');
       return;
     }
     if (!mine || busy || productId == null) return;
     try {
       await setWishlisted(baseUrl, productId, !saved);
-      showToast({ message: saved ? 'أُزيل المنتج من المفضلة.' : 'أُضيف المنتج إلى المفضلة.', type: 'success' });
+      if (snapshot.owner === customerId) notify(saved ? 'removed' : 'added', 'success');
     } catch (err) {
-      console.error('useWishlistToggle: wishlist change failed', { productId, saving: !saved, message: err?.message });
-      showToast({
-        message: saved ? 'تعذّرت إزالة المنتج من المفضلة، حاول مرة أخرى.' : 'تعذّرت إضافة المنتج إلى المفضلة، حاول مرة أخرى.',
-        type: 'error',
-      });
+      if (err.status === 401) {
+        notify('login', 'info');
+        return;
+      }
+      console.error('useWishlistToggle: wishlist change failed', { productId, saving: !saved, status: err.status });
+      notify(saved ? 'removeFailed' : 'addFailed', 'error');
     }
   };
 
-  return { saved, busy, toggle };
+  return { saved, busy, loading, toggle, loadFailed, retry: () => syncWishlistCustomer(customerId, baseUrl) };
 }

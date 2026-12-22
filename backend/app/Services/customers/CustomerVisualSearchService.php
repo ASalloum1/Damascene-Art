@@ -145,9 +145,7 @@ class CustomerVisualSearchService
                     'name' => $product->name,
                     'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                     'currency' => 'USD',
-                    // Customer availability (location stock or legacy amount).
-                    'amount' => (int) $product->amount,
-                    'in_stock' => (int) $product->amount > 0,
+                    'in_stock' => $product->in_stock,
                     'thumbnail_url' => $imagesForProduct[0] ?? ProductImagePath::url((string) $product->image),
                     'category' => $product->category ? [
                         'id' => (int) $product->category->id,

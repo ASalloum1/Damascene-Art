@@ -2,10 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../src/utils/customerApi.js';
 import { createApiError } from '../../shared/apiErrorMessages.mjs';
+import { cartErrorMessage } from '../src/utils/cartCopy.js';
 
 // #243: a failed customer request shows the page's copy, never the server's English.
 
 const GONE = { ar: 'هذا المنتج لم يعد في سلتك، حدّث الصفحة.', en: 'This product is no longer in your cart. Refresh the page.' };
+
+test('cart failures follow language changes and distinguish missing lines from invalid coupons', () => {
+  const missing = createApiError(404, { message: 'Internal error' }, { lang: 'ar' });
+  assert.equal(cartErrorMessage(missing, 'quantity', 'en'), GONE.en);
+  assert.equal(cartErrorMessage(missing, 'remove', 'ar'), GONE.ar);
+  assert.equal(cartErrorMessage(missing, 'applyCoupon', 'en'), 'This coupon is invalid or unavailable for your account.');
+  assert.equal(cartErrorMessage(missing, 'applyCoupon', 'ar'), 'كود الخصم غير صالح أو غير متاح لحسابك.');
+  assert.equal(cartErrorMessage(new TypeError(), 'load', 'en'), 'Could not reach the server. Check the connection and try again.');
+});
 
 test('a failed response throws the page copy and keeps the server text for logs only', async () => {
   const response = Response.json({ message: 'Product cart row not found for your in progress cart.' }, { status: 404 });

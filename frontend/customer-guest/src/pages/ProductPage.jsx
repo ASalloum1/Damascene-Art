@@ -1,11 +1,10 @@
-import { formatCurrency } from '../utils/currency.js';
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { ImageIcon, Heart, ShoppingCart, Check, AlertCircle } from 'lucide-react';
+import { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
+import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
-import { Badge } from '../components/Badge.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
+import { CartLimitRefusal, StockRefusal } from '../components/OrderLimitHint.jsx';
 import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
@@ -13,26 +12,38 @@ import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/Pro
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
-import { resolveImageUrl } from '../utils/imageUrl.js';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { cartCopy } from '../utils/cartCopy.js';
+import { galleryImages } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
+import ProductDetails from './ProductDetails.jsx';
+import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
 
-export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChange, params }) {
-  const { lang, theme, english, dir } = useAccountLanguage();
-  const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
-  const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
+export function ProductPage({ params, ...props }) {
+  const { selectedProductId } = useApi();
+  const id = params?.productId ? Number(params.productId) : selectedProductId;
+  return <ProductView key={id} activeProductId={id} {...props} />;
+}
+
+function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, activeProductId }) {
+  const { theme, english, dir } = useAccountLanguage();
+  const { baseUrl, buildRequestInit, endpoints, session } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  // The page shows one Arabic message for every failure; the details go to the console.
   const [loadFailed, setLoadFailed] = useState(false);
   // «إعادة المحاولة» asks for the product again by changing this key.
   const [detailsKey, setDetailsKey] = useState(0);
-  const [isAddingToCart, setIsAddingToCart] = useState(false);
-  const [addToCartMessage, setAddToCartMessage] = useState('');
+  const { showToast } = useToast();
+  const [cart, setCart] = useState({ status: 'idle' });
+  const adding = useRef(false);
+  const isAddingToCart = cart.status === 'pending';
+  const canAdd = productData?.inStock && quantity <= productData.maxQuantity && !isAddingToCart;
   const wishlist = useWishlistToggle(activeProductId);
   // Keyed by product so a list for the previous product never shows on the next one.
   const [similar, setSimilar] = useState({ productId: null, products: [] });
@@ -44,7 +55,6 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   const reviewsCurrent = reviewsLoad.productId === activeProductId && reviewsLoad.key === reviewsKey;
   // The header rating and the reviews section read this one load (ADR 0031).
   const reviews = reviewsCurrent ? reviewsLoad : { status: 'loading', summary: null, reviews: [] };
-  const thumbnailsRef = useRef(null);
 
   const isLoggedIn = Boolean(session.user);
   const customerKey = session.user?.id ?? 'guest';
@@ -73,8 +83,9 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
         signal,
       });
 
-      // A hidden product (its category inactive, for one) is not found: the app's 404 page (#324).
-      if (response.status === 404) {
+      if (signal.aborted) return;
+      // Hidden products return 404. A missing ID fails the details endpoint's exists rule.
+      if (response.status === 404 || response.status === 422) {
         onNotFound?.();
         return;
       }
@@ -93,21 +104,17 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
       setProductData({
         id: product.id,
         name: product.name,
+        englishName: card.englishName,
         price: card.price,
         oldPrice: card.oldPrice,
-        images: (Array.isArray(product.images) && product.images.length
-          ? product.images
-          : [product.image]
-        ).map(resolveImageUrl).filter(Boolean),
+        images: galleryImages(product),
         rating: card.rating,
         category: card.cat,
         categoryEnglish: card.catEnglish,
         categoryId: card.categoryId,
-        inStock: product.amount > 0,
-        amount: product.amount,
+        inStock: card.inStock,
+        maxQuantity: product.max_quantity ?? 0,
       });
-      onTitleChange?.(product.name);
-      setActiveImageIdx(0);
     } catch (err) {
       if (signal.aborted) return;
       console.error('ProductPage.fetchProductDetails: product request failed', { productId: activeProductId, message: err?.message });
@@ -115,7 +122,12 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [activeProductId, baseUrl, endpoints, onNotFound, onTitleChange]);
+  }, [activeProductId, baseUrl, endpoints, onNotFound]);
+
+  const name = english && productData?.englishName || productData?.name;
+  useEffect(() => {
+    if (name) onTitleChange?.(name);
+  }, [name, onTitleChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,6 +140,18 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   const signInForProduct = () => onNavigate?.('login', null, {
     returnTo: { pageId: 'product', params: { productId: String(activeProductId) } },
   });
+
+  // After a 401 the old navigation callback still sees a signed-in customer.
+  const redirectExpiredSession = useEffectEvent(signInForProduct);
+  useEffect(() => {
+    if (cart.status === 'expired' && !isLoggedIn) redirectExpiredSession();
+  }, [cart.status, isLoggedIn]);
+
+  useEffect(() => {
+    if (cart.status !== 'success') return;
+    const timer = setTimeout(() => setCart({ status: 'idle' }), 2000);
+    return () => clearTimeout(timer);
+  }, [cart.status]);
 
   useEffect(() => {
     if (!activeProductId) return undefined;
@@ -161,14 +185,14 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   const reloadReviews = useCallback(() => setReviewsKey((key) => key + 1), []);
 
   const handleAddToCart = async () => {
-    if (!activeProductId) return;
+    if (!canAdd || adding.current) return;
     if (!isLoggedIn) {
       signInForProduct();
       return;
     }
 
-    setIsAddingToCart(true);
-    setAddToCartMessage('');
+    adding.current = true;
+    setCart({ status: 'pending' });
 
     try {
       const cartUrl = `${baseUrl}/api/customers/product-carts`;
@@ -176,7 +200,6 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
         cartUrl,
         buildRequestInit({
           method: 'POST',
-
           body: JSON.stringify({
             product_id: activeProductId,
             count: quantity,
@@ -185,59 +208,44 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
       );
 
       if (response.status === 401) {
-        signInForProduct();
+        setCart({ status: 'expired' });
         return;
       }
-      if (!response.ok) throw new Error(`status ${response.status}`);
-
-      await response.json();
+      const body = await readCustomerResponse(response, cartCopy);
+      if (!body?.data?.product_cart?.id) throw new Error('Missing product cart row');
       onCartChange?.();
-      setAddToCartMessage('✓ تم إضافة المنتج للسلة بنجاح');
-
-      // Reset quantity after successful add
-      setTimeout(() => {
-        setQuantity(1);
-        setAddToCartMessage('');
-      }, 2000);
+      setQuantity(1);
+      setCart({ status: 'success' });
     } catch (err) {
-      console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, message: err?.message });
-      setAddToCartMessage('خطأ: تعذّرت إضافة المنتج إلى السلة، حاول مرة أخرى.');
+      const code = err.body?.code;
+      console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, status: err.status });
+      const message = customerErrorMessage(err, cartCopy);
+      if (code === 'sold_out' || code === 'product_unavailable') {
+        setProductData((current) => ({ ...current, inStock: false }));
+      } else if (code === 'cart_quantity_limit' && Number.isInteger(err.body.max_quantity)) {
+        setProductData((current) => ({ ...current, maxQuantity: err.body.max_quantity }));
+        setQuantity((current) => Math.min(current, err.body.max_quantity));
+      }
+      if (code === 'sold_out' || code === 'insufficient_stock') {
+        setCart({ status: 'shortage', code });
+        return;
+      }
+      if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
+        setCart({ status: 'invalid', message, code, cartCount: err.body?.cart_count });
+        return;
+      }
+      setCart({ status: 'idle' });
+      showToast({ type: 'error', message, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
     } finally {
-      setIsAddingToCart(false);
+      adding.current = false;
     }
   };
 
-  // Thumbnail keyboard navigation: ArrowLeft / ArrowRight (RTL-aware), Home, End
-  const handleThumbnailsKeyDown = (e) => {
-    if (!productData?.images?.length) return;
-    const isRTL = document.documentElement.dir === 'rtl' ||
-      getComputedStyle(thumbnailsRef.current || document.body).direction === 'rtl';
-    const last = productData.images.length - 1;
-
-    let next = activeImageIdx;
-    if (e.key === 'ArrowRight') {
-      next = isRTL ? activeImageIdx - 1 : activeImageIdx + 1;
-    } else if (e.key === 'ArrowLeft') {
-      next = isRTL ? activeImageIdx + 1 : activeImageIdx - 1;
-    } else if (e.key === 'Home') {
-      next = 0;
-    } else if (e.key === 'End') {
-      next = last;
-    } else {
-      return;
-    }
-    e.preventDefault();
-    next = Math.max(0, Math.min(last, next));
-    setActiveImageIdx(next);
-    // Move focus to the new active thumb
-    const buttons = thumbnailsRef.current?.querySelectorAll('button');
-    buttons?.[next]?.focus();
-  };
-
-  if (isLoading) {
+  // A route change renders before its effect starts the next request.
+  if (isLoading || (!loadFailed && productData && productData.id !== activeProductId)) {
     return (
       <div className={styles.page}>
-        <div className={styles.productGrid} aria-busy="true" aria-label="جاري تحميل المنتج">
+        <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جاري تحميل المنتج'}>
           <div>
             <Skeleton variant="image" height="400px" />
           </div>
@@ -257,153 +265,110 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
       <div className={styles.page}>
         <EmptyState
           icon={AlertCircle}
-          title="تعذّر تحميل المنتج"
-          description="حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل"
-          actionLabel="إعادة المحاولة"
+          title={english ? 'Unable to load product' : 'تعذّر تحميل المنتج'}
+          description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
+          actionLabel={english ? 'Retry' : 'إعادة المحاولة'}
           onAction={reloadDetails}
         />
       </div>
     );
   }
 
+  const favoriteLabel = english
+    ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist')
+    : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة');
   const categoryName = categoryLabel({ name: productData.category, englishName: productData.categoryEnglish }, english);
-  const inStockLabel = english ? 'In stock' : 'متوفر';
-  const unavailableLabel = english ? 'Currently unavailable' : 'غير متوفر حالياً';
   const breadcrumbItems = [
-    { label: 'الرئيسية', pageId: 'home' },
-    { label: 'المتجر', pageId: 'shop' },
+    { label: english ? 'Home' : 'الرئيسية', pageId: 'home' },
+    { label: english ? 'Shop' : 'المتجر', pageId: 'shop' },
     {
       label: categoryName,
       isolate: true,
       pageId: 'category',
       params: productData.categoryId ? { categoryId: productData.categoryId, categoryName } : undefined,
     },
-    { label: productData.name, pageId: null, isolate: true },
+    { label: name, pageId: null, isolate: true },
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
       <Breadcrumb items={breadcrumbItems} onNavigate={onNavigate} />
 
       <div className={styles.productGrid}>
         {/* ── Gallery ── */}
-        <div
-          className={styles.gallerySurface}
-          role="region"
-          aria-label={english ? 'Product images' : 'صور المنتج'}
-          lang={lang}
-          dir={dir}
-          data-auth-theme={theme}
-        >
-          <div className={styles.mainImage}>
-            {productData.images.length > 0 ? (
-              <img
-                data-testid="product-gallery-primary"
-                src={productData.images[activeImageIdx]}
-                alt={productData.name}
-                loading="eager"
-                decoding="async"
-                className={styles.mainImageImg}
-              />
-            ) : (
-              <ImageIcon size={80} />
-            )}
+        {productData.images.length ? (
+          <ProductGallery key={productData.id} images={productData.images} name={name}
+            english={english} theme={theme} />
+        ) : (
+          <div className={styles.mainImage} role="img" aria-label={english ? 'No product image' : 'لا توجد صورة للمنتج'}>
+            <ImageIcon size={80} />
           </div>
-          {productData.images.length > 1 && (
-            <div
-              className={styles.thumbnails}
-              ref={thumbnailsRef}
-              onKeyDown={handleThumbnailsKeyDown}
-              role="tablist"
-              aria-label={english ? 'Product images' : 'صور المنتج'}
-            >
-              {productData.images.map((src, i) => (
-                <button
-                  key={`${src}-${i}`}
-                  type="button"
-                  onClick={() => setActiveImageIdx(i)}
-                  aria-label={english ? `Image ${i + 1}` : `صورة ${i + 1}`}
-                  aria-selected={i === activeImageIdx}
-                  role="tab"
-                  tabIndex={i === activeImageIdx ? 0 : -1}
-                  className={i === activeImageIdx ? styles.thumbActive : styles.thumb}
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className={styles.thumbImg}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
 
-        {/* ── Details ── */}
-        <div>
-          <div className={styles.badgeWrap} dir={dir}>
-            {productData.inStock ? (
-              <Badge text={inStockLabel} variant="primary" />
-            ) : (
-              <Badge text={english ? 'Out of stock' : 'غير متوفر'} variant="sale" />
-            )}
-          </div>
-
-          <h1 className={styles.productTitle}><bdi>{productData.name}</bdi></h1>
-
-          <div className={styles.ratingWrap}>
-            <ProductRatingSlot reviews={reviews} />
-          </div>
-
-          <div className={styles.priceBlock}>
-            <span className={styles.price}><bdi dir="ltr">{formatCurrency(productData.price)}</bdi></span>
-            {productData.oldPrice != null ? (
-              <span className={styles.oldPrice}><bdi dir="ltr">{formatCurrency(productData.oldPrice)}</bdi></span>
-            ) : null}
-          </div>
-
-          <div className={styles.actions}>
-            <QuantitySelector value={quantity} onChange={setQuantity} />
+        <ProductDetails
+          english={english}
+          product={productData}
+          name={name}
+          quantity={quantity}
+          rating={<ProductRatingSlot reviews={reviews} />}
+          onNavigate={onNavigate}
+          limitRefused={cart.code === 'cart_quantity_limit'}
+          quantityError={cart.status === 'shortage'
+            ? <StockRefusal productId={productData.id} code={cart.code} english={english} onNavigate={onNavigate} />
+            : cart.code === 'cart_quantity_limit'
+              ? <CartLimitRefusal count={cart.cartCount} english={english} />
+              : cart.message}
+          selector={
+            <QuantitySelector
+              value={productData.inStock ? quantity : 0}
+              max={productData.maxQuantity}
+              invalid={cart.status === 'invalid' || cart.status === 'shortage'}
+              disabled={isAddingToCart || !productData.inStock}
+              onChange={(next) => {
+                setCart({ status: 'idle' });
+                setQuantity(next);
+              }}
+              english={english}
+            />
+          }
+          cart={
             <Button
               variant="primary"
               icon={<ShoppingCart size={16} />}
               onClick={handleAddToCart}
-              disabled={isAddingToCart}
+              disabled={!canAdd}
+              aria-busy={isAddingToCart}
             >
-              {isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة'}
+              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
             </Button>
+          }
+          favorite={
             <Button
               variant="outline"
+              className={`smart-outline ${styles.favorite}`}
+              ariaLabel={favoriteLabel}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
-              disabled={wishlist.busy}
+              disabled={wishlist.loading || wishlist.busy || wishlist.loadFailed}
+              aria-busy={wishlist.loading || wishlist.busy}
               aria-pressed={wishlist.saved}
             >
-              {wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة'}
+              <span className={styles.favoriteLabel}>{favoriteLabel}</span>
+              <span className={styles.shortLabel}>{english ? 'Wishlist' : 'المفضلة'}</span>
             </Button>
-          </div>
-
-          {addToCartMessage && (
-            <p
-              className={
-                addToCartMessage.includes('خطأ')
-                  ? styles.statusError
-                  : styles.statusSuccess
-              }
-              role="status"
-              aria-live="polite"
-            >
-              {addToCartMessage}
-            </p>
-          )}
-
-          <p className={styles.availability} dir={dir}>
-            <Check size={16} />
-            {productData.inStock ? inStockLabel : unavailableLabel}
-          </p>
-        </div>
+          }
+          feedback={<>
+            {cart.status === 'success' && (
+              <p className={styles.statusSuccess} role="status" aria-live="polite">
+                {english ? '✓ Added to cart.' : '✓ تم إضافة المنتج للسلة بنجاح'}
+              </p>
+            )}
+            {wishlist.loadFailed && (
+              <LoadErrorCard compact title={english ? 'Unable to load wishlist' : 'تعذّر تحميل المفضلة'}
+                retryLabel={english ? 'Retry' : 'إعادة المحاولة'} onRetry={wishlist.retry} />
+            )}
+          </>}
+        />
       </div>
 
       {/* ── Reviews (#96, approved variant B) ── */}
@@ -420,8 +385,8 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
 
       {/* ── Related Products ── */}
       {similarProducts.length > 0 ? (
-        <section className={styles.related} aria-label="منتجات مشابهة">
-          <SectionHeader title="منتجات مشابهة" />
+        <section className={styles.related} aria-label={english ? 'Similar products' : 'منتجات مشابهة'}>
+          <SectionHeader title={english ? 'Similar products' : 'منتجات مشابهة'} />
           <div className={styles.relatedGrid}>
             {similarProducts.map((product) => (
               <ProductCard

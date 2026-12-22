@@ -68,11 +68,12 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   // Create: the approved add window (#86) adds a new card straight into a location.
   await main.getByRole('button', 'إضافة منتج').tap();
   const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  await intake.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
+  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم الصنف').fill(product);
   await intake.getByLabel('السعر المعتمد').fill('150');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
-  await intake.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
-  await intake.getByLabel('الكمية').fill('4');
+  await intake.getByLabel('الكمية المتاحة').fill('4');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   // The approved searchable category picker (#278) opens its list outside the window.
   await intake.getByLabel('التصنيف (اختياري)').tap();
@@ -92,6 +93,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
+  await edit.getByRole('tab', 'المعلومات').tap();
   await expect(edit.getByLabel('السعر')).toHaveValue('150');
   await edit.getByLabel('السعر').fill('175');
   await expect(edit.getByLabel('المتجر')).toHaveCount(0);

@@ -52,7 +52,7 @@
   min-block-size: 32px;
 }
 
-.lineHead strong {
+.lineHead h4 {
   font-size: var(--font-size-sm);
   color: var(--color-navy);
 }

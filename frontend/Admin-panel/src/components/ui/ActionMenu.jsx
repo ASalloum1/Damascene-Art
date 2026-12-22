@@ -114,6 +114,8 @@ export default function ActionMenu({ actions = [], label = 'خيارات' }) {
                   .join(' ')}
                 onClick={() => {
                   if (!action.disabled) {
+                    // The item unmounts. Let dialogs capture the persistent row trigger.
+                    triggerRef.current?.focus({ preventScroll: true });
                     action.onClick?.();
                     setIsOpen(false);
                   }

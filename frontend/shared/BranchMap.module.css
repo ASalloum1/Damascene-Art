@@ -1,0 +1,31 @@
+.map { width: 100%; height: 100%; color: var(--color-navy-deep, var(--color-navy)); }
+.map :global(.maplibregl-ctrl-attrib) { max-width: 100%; font-size: 11px; }
+.map :global(.maplibregl-ctrl-attrib a) { color: inherit; }
+.map button.pin {
+  cursor: pointer;
+  width: 38px;
+  height: 38px;
+  margin-block-start: -4px;
+  border-radius: 50%;
+  font: bold 16px/1 var(--font-arabic);
+  background: var(--color-navy-deep);
+  color: var(--color-ivory);
+  border: 2px solid var(--color-ivory);
+  box-shadow: 0 3px 7px rgb(0 0 0 / 32%);
+}
+.pin::after {
+  content: '';
+  position: absolute;
+  top: 96%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 9px solid var(--color-navy-deep);
+}
+.map button.pin:is(:hover, [aria-pressed=true]) {
+  background: var(--color-gold);
+  color: var(--color-navy-deep);
+  border-color: var(--color-navy-deep);
+  z-index: 1;
+}
+.pin:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }

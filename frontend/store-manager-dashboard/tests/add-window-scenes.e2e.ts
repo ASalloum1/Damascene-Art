@@ -52,10 +52,16 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
   const card = (position: number) => gallery.getByRole('article', `صورة المنتج رقم ${position}`);
-  await gallery.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO, PHOTO]);
-  await expect(gallery.getByRole('article')).toHaveCount(2);
-  await expect(gallery.getByText('تمت إضافة 2 صور (2/5).')).toBeVisible();
+  await gallery.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO, PHOTO, PHOTO]);
+  await expect(gallery.getByRole('article')).toHaveCount(3);
+  await expect(gallery.getByText('تمت إضافة 3 صور (3/5).')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'rtl');
+  // A new product's photos are unsaved drafts: removing one needs no confirm, as in the Admin and online add forms.
+  await card(3).getByRole('button', 'حذف الصورة 3').tap();
+  await expect(gallery.getByRole('group', /تأكيد حذف الصورة/)).toHaveCount(0);
+  await expect(gallery.getByRole('article')).toHaveCount(2);
+  await expect(gallery.getByText('تمت إزالة الصورة من المعرض.')).toBeVisible();
+  await expect(card(2).getByRole('button', 'حذف الصورة 2')).toBeFocused();
 
   const scene = dialog.getByRole('region', 'مشهد تسويقي');
   await scene.getByRole('button', 'توليد المشهد').tap();
@@ -65,17 +71,19 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toBeDisabled();
   await expect(gallery.getByRole('article')).toHaveCount(3);
   await expect(gallery.getByText('3 / 5', { exact: true })).toBeVisible();
-  // The earlier upload notice («2/5») no longer describes the gallery once the scene joined it.
-  await expect(gallery.getByText('تمت إضافة 2 صور (2/5).')).toHaveCount(0);
+  // The earlier removal notice no longer describes the gallery once the scene joined it.
+  await expect(gallery.getByText('تمت إزالة الصورة من المعرض.')).toHaveCount(0);
   await expect(card(3)).toContainText('مشهد تسويقي');
   await expect(card(3).getByText('الصورة الأساسية')).toHaveCount(0);
   await expect(card(1).getByText('الصورة الأساسية')).toBeVisible();
 
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('مزهرية زجاجية مذهّبة');
   await dialog.getByLabel('السعر المقترح').fill('95');
-  await dialog.getByLabel('الكمية الواردة').fill('2');
+  await dialog.getByLabel('الكمية المتاحة').fill('2');
   expect(ARABIC_INDIC_DIGITS.test(await dialog.textContent() ?? '')).toBe(false);
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await settleOn(browser, 'صور المنتج');
   await app.screenshot('branch-add-scene-ar-light-1280');
   await browser.setViewport({ width: 390, height: 844 });
@@ -173,10 +181,12 @@ test('an online manager fills the fifth photo with a generated scene in the add 
   await expect(scene.getByRole('button', 'إعادة التوليد')).toBeDisabled();
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 5')).toContainText('مشهد تسويقي');
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 1').getByText('الصورة الأساسية')).toBeVisible();
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق صدف دمشقي');
   await dialog.getByLabel('السعر المقترح').fill('130');
-  await dialog.getByLabel('الكمية الواردة').fill('1');
+  await dialog.getByLabel('الكمية المتاحة').fill('1');
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await settleOnCard(browser, 'صورة المنتج رقم 5');
   await app.screenshot('online-add-scene-ar-light-1280');
 

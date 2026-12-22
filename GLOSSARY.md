@@ -23,7 +23,7 @@ One sellable design with its own name and specifications, such as a 28 cm round 
 
 **English name**
 
-The name a **Product** shows in the English interface: the one staff wrote, or else a translation of its Arabic name. Without either, the English interface shows the Arabic name. The Arabic interface calls it الاسم بالإنجليزية.
+The name a **Product** shows in the English interface: the one staff wrote, or else a translation of its Arabic name. Without either, the English interface shows the Arabic name. Admin or the online manager can enter it when creating or editing a card, including when approving a new branch product. The Arabic interface calls it الاسم بالإنجليزية.
 _Avoid_: Translated name
 
 **Similar products**
@@ -36,6 +36,18 @@ _Avoid_: Related products, recommendations
 **Cart**
 
 A customer's selection of products and quantities for a potential order. Items in a cart remain available to other customers.
+
+**Max quantity per order** (أقصى كمية بالطلب)
+
+The most units of a **Product** allowed in one online order, counting all its **Cart** lines together. Only admins and online managers can set a lower product limit than the global one, and in-store (POS) sales have no per-order limit.
+
+**Effective maximum**
+
+The **Max quantity per order** a customer can select for an in-stock product. It falls to 1 when exactly one unit is available online. At the maximum or after a limit refusal, the customer can contact the store for larger quantities.
+
+**Stock refusal**
+
+The requested quantity exceeds **Available online stock**. The customer can reduce the quantity or contact the store. A refusal reveals no stock count and offers no wholesale request.
 
 **Order confirmation**
 
@@ -120,9 +132,9 @@ A **Custom order** or **Wholesale request** a branch manager submits on behalf o
 A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo. The interface calls it طلب مخصص.
 _Avoid_: Special order, طلب خاص
 
-**Wholesale request**
+**Wholesale request** (طلب جملة)
 
-A signed-in customer's request for quantities of **Products** for an organization or company, with the organization's and delivery details. The interface calls it طلب جملة.
+A signed-in customer's request for quantities of **Products** on behalf of a business or organisation, with its details and delivery information. Individuals ordering for themselves are excluded.
 _Avoid_: Bulk order
 
 **Follow-up stage**
@@ -272,7 +284,7 @@ The quantity of a warehouse product the admin currently offers for online sale. 
 
 **Available online stock**
 
-The online store's own stock plus the stock of enabled, product-visible sources. Warehouse stock contributes only up to the allowance remaining for online sale.
+The online store's own stock plus the stock of enabled, product-visible sources. Warehouse stock contributes only up to the allowance remaining for online sale. Customers learn whether a product and their requested quantity are available. The balance stays private except for the single-unit **Effective maximum**.
 
 **Damaged inventory**
 
@@ -396,6 +408,18 @@ An employee phone authorized to scan product labels and enter or remove a coupon
 **Connected phone**
 
 A **Paired phone** that has recently reported its presence. The POS badge counts connected phones even while the laptop is temporarily unable to accept scans.
+
+## Branches
+
+**Branch**
+
+A physical store that customers can visit and buy from in person. The **Online store** and the **Central warehouse** are stores but not branches. The Arabic interface calls it الفرع.
+_Avoid_: shop, outlet, showroom
+
+**Opening hours**
+
+The time a **Branch** opens and the time it closes, the same on every day it works, plus its weekly days off, on the Damascus clock. A branch is open now when today is not a day off and the current Damascus time falls between the two. The Arabic interface calls them ساعات الدوام.
+_Avoid_: working hours, business hours (the **Business day** is a different idea)
 
 ## Staff roles
 

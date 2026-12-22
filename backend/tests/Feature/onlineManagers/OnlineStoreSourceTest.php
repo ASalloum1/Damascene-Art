@@ -9,6 +9,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\online\OnlineInventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -73,7 +74,8 @@ class OnlineStoreSourceTest extends TestCase
         $this->getJson('/api/customers/products')
             ->assertOk()
             ->assertJsonPath('data.products.0.id', $product->id)
-            ->assertJsonPath('data.products.0.amount', 8);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
+        $this->assertSame(8, app(OnlineInventoryService::class)->customerAvailability([$product])[$product->id]);
 
         $this->putJson('/api/online-manager/sources/'.$branchB->id.'/status', [
             'enabled' => false,
@@ -186,7 +188,8 @@ class OnlineStoreSourceTest extends TestCase
         $this->getJson('/api/customers/products')
             ->assertOk()
             ->assertJsonPath('data.products.0.id', $product->id)
-            ->assertJsonPath('data.products.0.amount', 12);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
+        $this->assertSame(12, app(OnlineInventoryService::class)->customerAvailability([$product])[$product->id]);
     }
 
     public function test_adding_a_location_managed_product_to_a_cart_does_not_reserve_stock(): void
@@ -205,9 +208,18 @@ class OnlineStoreSourceTest extends TestCase
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 2,
-        ])->assertCreated();
+        ])->assertConflict()->assertJsonPath('code', 'sold_out');
+        OnlineSourcePreference::query()->create(['store_id' => $branch->id, 'enabled' => true]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $branch->id, 'visible' => true]);
+
+        $this->postJson('/api/customers/product-carts', [
+            'product_id' => $product->id,
+            'count' => 2,
+        ])->assertCreated()->assertJsonMissingPath('data.product_cart.product.amount')->assertJsonPath('data.product_cart.product.in_stock', true);
+        $this->assertSame(3, app(OnlineInventoryService::class)->customerAvailability([$product])[$product->id]);
 
         $this->assertSame(3, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, $balance->fresh()->reserved_quantity);
     }
 
     public function test_online_store_stock_is_included_once_without_being_a_selectable_source(): void
@@ -233,7 +245,8 @@ class OnlineStoreSourceTest extends TestCase
 
         $this->getJson('/api/customers/products')
             ->assertOk()
-            ->assertJsonPath('data.products.0.amount', 4);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
+        $this->assertSame(4, app(OnlineInventoryService::class)->customerAvailability([$product])[$product->id]);
     }
 
     public function test_customer_and_online_manager_availability_excludes_transfer_reservations(): void
@@ -270,7 +283,8 @@ class OnlineStoreSourceTest extends TestCase
 
         $this->getJson('/api/customers/products')
             ->assertOk()
-            ->assertJsonPath('data.products.0.amount', 3);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
+        $this->assertSame(3, app(OnlineInventoryService::class)->customerAvailability([$product])[$product->id]);
     }
 
     public function test_the_warehouse_source_reports_what_is_offered_now(): void

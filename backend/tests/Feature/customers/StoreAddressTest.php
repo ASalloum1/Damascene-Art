@@ -11,6 +11,22 @@ class StoreAddressTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_new_addresses_require_a_listed_country_code_in_both_languages(): void
+    {
+        [$user] = $this->createCustomer('customer@example.com');
+        $this->signInPortal($user);
+        $address = ['street' => 'Main Road', 'city' => 'Berlin', 'zip_code' => '10115'];
+
+        foreach (['Syria', 'ZZ', 'de', 'سوريا', 'IL'] as $country) {
+            $this->postJson('/api/customers/addresses', ['country' => $country] + $address, ['Accept-Language' => 'ar'])
+                ->assertUnprocessable()->assertJsonPath('errors.country.0', 'اختر بلداً من القائمة.');
+        }
+        $this->postJson('/api/customers/addresses', ['country' => 'XX'] + $address, ['Accept-Language' => 'en'])
+            ->assertUnprocessable()->assertJsonPath('errors.country.0', 'Choose a country from the list.');
+        $this->postJson('/api/customers/addresses', ['country' => 'DE'] + $address)
+            ->assertCreated()->assertJsonPath('data.address.country', 'DE');
+    }
+
     public function test_customer_can_create_new_address_from_a_session(): void
     {
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
@@ -21,7 +37,7 @@ class StoreAddressTest extends TestCase
 
         $response = $this->postJson('/api/customers/addresses', [
             'customer_id' => $otherCustomer->id,
-            'country' => 'Syria',
+            'country' => 'SY',
             'street' => 'Al Hamra Street',
             'city' => 'Damascus',
             'zip_code' => '12345',
@@ -34,7 +50,7 @@ class StoreAddressTest extends TestCase
             ])
             ->assertJsonFragment([
                 'customer_id' => $customer->id,
-                'country' => 'Syria',
+                'country' => 'SY',
                 'street' => 'Al Hamra Street',
                 'city' => 'Damascus',
                 'zip_code' => '12345',
@@ -42,7 +58,7 @@ class StoreAddressTest extends TestCase
 
         $this->assertDatabaseHas('addresses', [
             'customer_id' => $customer->id,
-            'country' => 'Syria',
+            'country' => 'SY',
             'street' => 'Al Hamra Street',
             'city' => 'Damascus',
             'zip_code' => '12345',
@@ -61,7 +77,7 @@ class StoreAddressTest extends TestCase
         $this->signInPortal($customerUser);
 
         $response = $this->postJson('/api/customers/addresses', [
-            'country' => 'Syria',
+            'country' => 'SY',
             'street' => 'Abu Rummaneh',
             'city' => 'Damascus',
             'zipCode' => '54321',
@@ -78,7 +94,7 @@ class StoreAddressTest extends TestCase
     public function test_store_address_route_requires_authentication(): void
     {
         $response = $this->postJson('/api/customers/addresses', [
-            'country' => 'Syria',
+            'country' => 'SY',
             'street' => 'Al Hamra Street',
             'city' => 'Damascus',
             'zip_code' => '12345',

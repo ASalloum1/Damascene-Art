@@ -90,6 +90,7 @@ test('recorded dates stay on their own stage in both the current card and legacy
   const main = screen.getByRole('main');
   const order = {
     id: 71, order_number: 'ORD-SHIPPED', status: 'shipped', items_count: 1, total_price: 40,
+    shipping: { city: 'Berlin', country: 'DE' },
     placed_at: '2026-11-18T12:00:00Z',
     product_carts: [{ id: 12, product: { name: 'Copper Tray' }, count: 1, sum_price: 40 }],
     tracking_steps: [
@@ -117,6 +118,7 @@ test('recorded dates stay on their own stage in both the current card and legacy
   await app.open('/tracking/71');
   await expect(browser).toHaveURL('/orders/71');
   await expect(main.getByRole('heading', 'الطلب ORD-SHIPPED')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('region', 'التوصيل والدفع')).toContainText('Berlin، ألمانيا');
   await expect(stages.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step');
   await expect(stages.getByText('21 نوفمبر 2026')).toBeVisible();
   await expect(main.getByRole('button', RETURNS)).toHaveCount(0);
@@ -133,7 +135,7 @@ test('a shipped order shows the courier price as a note and ends its receipt on 
     id: 72, order_number: 'ORD-COURIER', status: 'shipped', items_count: 2, products_count: 1,
     subtotal: 190, discount: 0, shipping_cost: 0, wrapping_cost: 0, total_price: 190,
     payment_method: 'cash_on_delivery', placed_at: '2026-12-12T12:00:00Z', shipped_at: '2026-12-14T12:00:00Z',
-    shipping: { pay_courier_separately: true, agreed_shipping_price: 12.5, country: 'Syria', city: 'Damascus', address: 'Al-Hamidiyah Street 12' },
+    shipping: { pay_courier_separately: true, agreed_shipping_price: 12.5, country: 'SY', city: 'Damascus', address: 'Al-Hamidiyah Street 12' },
     product_carts: [{ id: 21, product: { name: 'Damascus Lantern' }, count: 2, sum_price: 190 }],
     tracking_steps: [
       { key: 'new', date: '2026-12-12T12:00:00Z' },
@@ -156,6 +158,7 @@ test('a shipped order shows the courier price as a note and ends its receipt on 
 
   await app.open('/orders/72');
   await expect(main.getByRole('heading', 'الطلب ORD-COURIER')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('region', 'التوصيل والدفع')).toContainText('سوريا');
   await expect(main.getByText('المبلغ الكلي')).toBeVisible();
   await agent.assert(
     'The order summary lists «إجمالي الطلب» $190.00, then «الشحن (للمندوب)» $12.50, then «المبلغ الكلي» $202.50 as its last row, and «المبلغ الكلي» is emphasized as the final amount, at least as prominent as «إجمالي الطلب» and more than the courier shipping row.',

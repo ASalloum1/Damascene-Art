@@ -13,6 +13,7 @@ class ProductCartService
     public function __construct(
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
+        private readonly ProductService $productService,
     ) {}
 
     /**
@@ -81,7 +82,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->fresh()->load('product'),
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -99,11 +100,7 @@ class ProductCartService
             }
 
             [$cart, $productCart] = $locked;
-            $product = Product::query()
-                ->customerVisible()
-                ->whereKey($productCart->product_id)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $product = $this->lockProductForAddition($cart, $productCart->product_id, 1);
             $productCart->setRelation('product', $product);
             $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
 
@@ -117,7 +114,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->load('product'),
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -128,19 +125,17 @@ class ProductCartService
     public function store(Customer $customer, int $productId, int $count = 1): array
     {
         return DB::transaction(function () use ($customer, $productId, $count): array {
-            $product = Product::query()
-                ->customerVisible()
-                ->whereKey($productId)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
-            $count = max(1, $count);
-            $rowTotal = $unitPrice * $count;
-
+            // Serialize first additions too, when there is no cart row yet to lock.
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
             $cart = $this->cartLifecycleService
                 ->activeCartQuery($customer)
+                ->latest('id')
                 ->lockForUpdate()
                 ->first();
+
+            $count = max(1, $count);
+            $product = $this->lockProductForAddition($cart, $productId, $count);
+            $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
 
             if (! $cart) {
                 $cart = Cart::query()->create([
@@ -155,7 +150,7 @@ class ProductCartService
             $productCart = ProductCart::query()->create([
                 'cart_id' => $cart->id,
                 'count' => $count,
-                'sum_price' => $rowTotal,
+                'sum_price' => $unitPrice * $count,
                 'product_id' => $product->id,
             ]);
             $this->cartLifecycleService->markItemsChanged($cart);
@@ -164,9 +159,40 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->load('product'),
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
+    }
+
+    private function lockProductForAddition(?Cart $cart, ?int $productId, int $count): Product
+    {
+        $product = Product::query()->customerVisible()->whereKey($productId)->lockForUpdate()->first();
+        if (! $product) {
+            $this->rejectAddition(404, 'product_unavailable',
+                'This product is no longer available.');
+        }
+
+        $this->productService->withPurchaseLimit($product);
+        if ($product->amount <= 0) {
+            $this->rejectAddition(409, 'sold_out', 'This product is sold out.');
+        }
+
+        $inCart = $cart?->productCarts()->where('product_id', $product->id)->sum('count') ?? 0;
+        if ($inCart + $count > $product->max_quantity) {
+            $this->productService->rejectOrderLimit($product->max_quantity, ['cart_count' => (int) $inCart]);
+        }
+
+        if ($inCart + $count > $product->amount) {
+            $this->rejectAddition(409, 'insufficient_stock',
+                'The requested quantity exceeds available stock.');
+        }
+
+        return $product;
+    }
+
+    private function rejectAddition(int $status, string $code, string $message): never
+    {
+        abort(response()->json(['code' => $code, 'message' => $message], $status));
     }
 
     /** @return array{0: Cart, 1: ProductCart}|null */

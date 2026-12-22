@@ -12,6 +12,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CartPricingService
 {
+    public function __construct(private readonly ProductService $productService) {}
+
     /**
      * @return array{
      *     subtotal: float,
@@ -29,6 +31,7 @@ class CartPricingService
     public function presentCartQuote(Cart $cart, Customer $customer): Cart
     {
         $quote = $this->buildQuote($cart, $customer);
+        $this->productService->presentCartLines($cart->productCarts);
         $cart->forceFill([
             'total_price_before_coupon' => $quote['subtotal'],
             'total_price_after_coupon' => $quote['discounted_total'],

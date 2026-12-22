@@ -98,7 +98,7 @@ class ProductIndexTest extends TestCase
                             'name',
                             'old_price',
                             'new_price',
-                            'amount',
+                            'in_stock',
                             'image',
                             'status',
                             'average_rate',

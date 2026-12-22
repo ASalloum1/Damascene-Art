@@ -200,11 +200,13 @@ class PortalController extends Controller
                 'name' => ['required', 'string', 'max:255'],
                 'description' => ['nullable', 'string'],
                 'manager_id' => ['required', 'integer', 'exists:store_managers,id'],
+                ...$this->visitRules($request, Store::DEFAULT_HOURS),
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:255'],
+                'landline' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
                 'status' => ['required', 'string', 'in:active,disabled'],
-            ]);
+            ], $this->visitMessages($request));
 
             return [
                 'store' => $this->backofficeService->createStore($data),
@@ -226,16 +228,78 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'description' => ['sometimes', 'nullable', 'string'],
                 'manager_id' => ['sometimes', 'integer', 'exists:store_managers,id'],
+                ...$this->visitRules($request, $this->storedHours($store)),
                 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'landline' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
                 'status' => ['sometimes', 'string', 'in:active,disabled'],
-            ]);
+            ], $this->visitMessages($request));
 
             return [
                 'store' => $this->backofficeService->updateStore($store, $data),
             ];
         }, 'Store updated successfully.', 'Unable to update store right now.');
+    }
+
+    /** A missing branch keeps the defaults here; the service then answers 404. */
+    private function storedHours(int $storeId): array
+    {
+        return Store::query()->where('kind', 'physical')->find($storeId)?->openingHours() ?? Store::DEFAULT_HOURS;
+    }
+
+    /**
+     * @param  array{opens: string, closes: string}  $hours  the times a partial edit leaves as they are
+     */
+    private function visitRules(Request $request, array $hours): array
+    {
+        // Checked with the other fields, so one rejection lists every error (#368). Each time's format is its own rule.
+        $order = function (string $attribute, mixed $visit, \Closure $fail) use ($request, $hours): void {
+            $time = fn (mixed $value): bool => is_string($value) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
+            $opens = is_array($visit) && array_key_exists('opens', $visit) ? $visit['opens'] : $hours['opens'];
+            $closes = is_array($visit) && array_key_exists('closes', $visit) ? $visit['closes'] : $hours['closes'];
+            if ($time($opens) && $time($closes) && $closes <= $opens) {
+                $fail('visit.closes', BackofficeService::closesBeforeOpensMessage($request));
+            }
+        };
+
+        return [
+            'visit' => ['array:'.implode(',', Store::VISIT_FIELDS), $order],
+            'visit.lat' => ['bail', 'present_with:visit.lng', 'required_with:visit.lng', 'nullable', 'numeric', 'between:-90,90'],
+            'visit.lng' => ['bail', 'present_with:visit.lat', 'required_with:visit.lat', 'nullable', 'numeric', 'between:-180,180'],
+            'visit.opens' => ['date_format:H:i'],
+            'visit.closes' => ['date_format:H:i'],
+            'visit.off' => ['bail', 'list', 'max:6', function ($attribute, $days, $fail) use ($request) {
+                $remaining = range(0, 6);
+                foreach ($days as $day) {
+                    if (! is_int($day) || ! isset($remaining[$day])) {
+                        $fail($this->visitMessages($request)['visit.off']);
+                        break;
+                    }
+                    unset($remaining[$day]);
+                }
+            }],
+            'visit.name_en' => ['nullable', 'string', 'max:255'],
+            'visit.address_en' => ['nullable', 'string'],
+            'visit.description_en' => ['nullable', 'string'],
+        ];
+    }
+
+    private function visitMessages(Request $request): array
+    {
+        $ar = $request->getPreferredLanguage(['en', 'ar']) === 'ar';
+
+        return [
+            'visit.array' => $ar ? 'تحقق من بيانات زيارة الفرع.' : 'Check the branch visit fields.',
+            'visit.lat' => $ar ? 'أدخل خط العرض بين -90 و90 مع خط الطول.' : 'Enter latitude from -90 to 90 with longitude.',
+            'visit.lng' => $ar ? 'أدخل خط الطول بين -180 و180 مع خط العرض.' : 'Enter longitude from -180 to 180 with latitude.',
+            'visit.opens' => $ar ? 'حدّد وقت فتح صالحاً.' : 'Enter a valid opening time.',
+            'visit.closes' => $ar ? 'حدّد وقت إغلاق صالحاً.' : 'Enter a valid closing time.',
+            'visit.off' => $ar ? 'اختر أيام عطلة مختلفة واترك يوم عمل واحداً على الأقل.' : 'Choose distinct weekdays and keep at least one working day.',
+            'visit.name_en' => $ar ? 'أدخل اسماً لا يتجاوز 255 حرفاً.' : 'Enter a name of up to 255 characters.',
+            'visit.address_en' => $ar ? 'أدخل العنوان كنص.' : 'Enter the address as text.',
+            'visit.description_en' => $ar ? 'أدخل الوصف كنص.' : 'Enter the description as text.',
+        ];
     }
 
     public function updateStoreStatus(Request $request, int $store): JsonResponse
@@ -300,6 +364,7 @@ class PortalController extends Controller
                 'name' => ['required', 'string', 'max:255'],
                 // Optional; without it the queue translates the Arabic name (ADR 0038).
                 'name_en' => ProductNameTranslator::englishNameRules(),
+                'max_quantity_per_order' => BackofficeService::orderLimitRules(),
                 // Optional: the stock's location (ADR 0043). Without it the quantity stays legacy stock.
                 'store_id' => ['nullable', 'integer', 'exists:stores,id'],
                 'category_id' => ['nullable', 'integer', 'exists:categories,id'],
@@ -342,6 +407,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'name' => ['sometimes', 'string', 'max:255'],
                 'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
+                'max_quantity_per_order' => BackofficeService::orderLimitRules($product),
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 // Stock moves through intake and transfers, never a card edit (ADR 0043).
                 'store_id' => ['prohibited'],
@@ -470,6 +536,8 @@ class PortalController extends Controller
                 'decision' => ['required', 'in:approve,edit,link,reject'],
                 'linked_product_id' => ['nullable', 'required_if:decision,link', 'integer', 'exists:products,id'],
                 'rejection_reason' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
+                'name_en' => ['exclude_if:decision,reject', ...ProductNameTranslator::englishNameRules()],
+                'max_quantity_per_order' => ['exclude_if:decision,reject', ...BackofficeService::orderLimitRules()],
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
@@ -559,6 +627,7 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 // A new card's optional English name (ADR 0038); without it the queue translates.
                 'name_en' => [...ProductNameTranslator::englishNameRules(), 'prohibits:product_id'],
+                'max_quantity_per_order' => [...BackofficeService::orderLimitRules(), 'prohibits:product_id'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                 'qr_enabled' => ['nullable', 'boolean'],
