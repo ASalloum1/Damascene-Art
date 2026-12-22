@@ -74,6 +74,8 @@ await stack.startBackend({
     'E2ERefusedParcelsSeeder',
     // An invoice and split online orders straddling Damascus midnight for the daily log.
     'E2EDailyLogSalesSeeder',
+    // A three-line invoice on its own day: two products with gallery photos and one without.
+    'E2EDailyLogPhotoLinesSeeder',
     // Owner comparison previews only: orders, returns, payouts and damage in every state. E2E runs leave it out.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder'] : []),
   ],

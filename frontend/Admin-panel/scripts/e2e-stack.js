@@ -46,6 +46,8 @@ await stack.startBackend({
     'E2ERefusedParcelsSeeder',
     // An invoice and split online orders straddling Damascus midnight for the daily log.
     'E2EDailyLogSalesSeeder',
+    // A three-line invoice on its own day: two products with gallery photos and one without.
+    'E2EDailyLogPhotoLinesSeeder',
     // Partial receipts across midnight test both transfer directions and the saved item name.
     'E2EDailyLogTransfersSeeder',
     // Owner comparison previews only: users and branches in every state /users and /stores show. E2E runs leave it out.
