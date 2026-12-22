@@ -8,6 +8,9 @@ use Illuminate\Mail\Mailables\Envelope;
 /** A staff member's private answer to a customer's review. */
 class ReviewReplyMail extends StoreMail
 {
+    /** The reply saves nothing else, so its first write must be able to wait for another request's. */
+    public $afterCommit = true;
+
     /** @param string $reviewKind 'store' or 'product'; the two kinds number their reviews separately */
     public function __construct(
         public readonly string $reviewKind,

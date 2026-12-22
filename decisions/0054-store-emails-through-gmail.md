@@ -5,7 +5,8 @@ On 2026-12-22 the owner chose the store's own Gmail account with an app password
 ## Decision
 
 - **One base class.** Every email extends `App\Mail\StoreMail`, and callers use Laravel's own `Mail::to(...)->locale(...)->send(...)`. The base class owns the queue, the attempts, the default language (Arabic), the check that the email still applies when its turn comes, and what a failure may show. The email itself says only its content and which record it is about.
-- **After the commit.** The email is queued once the surrounding transaction commits, and is dropped if it rolls back. A failed send never fails the action behind it.
+- **Saved together with the change.** The email's job is inserted inside the surrounding transaction. The change and its email are both saved or neither is, so a person who gets an error can simply try again. This works only while the queue uses the store's own database: leave `DB_QUEUE_CONNECTION` unset. A failed send never fails the action behind it.
+- **An email that is the whole action,** such as the staff's reply, sets `$afterCommit = true` and is inserted after the commit. SQLite refuses the first write of a transaction that has already read as soon as another request is writing, but outside a transaction it waits for a short lock. If the insert still fails, nothing was saved, and the person sees an error and can try again.
 - **Eleven attempts over 24 hours,** set on the email because the worker runs with `--tries=1`; Laravel lets the job's own number win. After the last one the job is in `failed_jobs`. SMTP waits at most 15 seconds for a connection or an answer: `queue:listen` applies no job timeout, so that limit alone keeps a silent server from holding the only worker.
 - **Nothing readable in the queue, the failed jobs or the log.** The job is encrypted, because it holds the address and later one-time links whose tokens are stored only as hashes. An SMTP answer can quote the address, so a failed attempt is replaced by `EmailNotSent`, which keeps the cause's class, code and place but not its message. The log names the email type and the record.
 - **`MAIL_MAILER` alone decides.** `log`, the default, writes emails to the local log. `gmail` sends them. Having the credentials changes nothing. With `gmail` and a credential missing, Laravel refuses to boot, every `php artisan` command included, and `npm run dev` starts nothing; both name the missing setting. The setting is read again at each attempt, so turning Gmail off also stops the emails still waiting: they go to the log.
@@ -24,6 +25,7 @@ A worker was the alternative. It writes to the same SQLite file twice per email,
 
 ## Rejected
 
+- **Queueing every email after the commit,** the first version of #380. When storing the job failed there, the customer got an error for an order that existed, and its email was lost.
 - **A paid sending service or our own domain:** out of scope for the project (#379).
 - **A local mailbox such as Mailpit:** the owner dropped it in #379.
 - **A separate queue for emails:** the default queue has one worker either way, and an environment that forgot the new name would strand its emails.

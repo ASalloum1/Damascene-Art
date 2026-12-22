@@ -5,7 +5,7 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\Factory as Queue;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
-use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
@@ -16,10 +16,11 @@ use Throwable;
  *
  *     Mail::to($user->email)->locale('en')->send(new ReviewReplyMail(...));
  *
- * The email is queued after the surrounding transaction commits, encrypted, and tried again
- * over 24 hours while sending fails. No failure shows the address or the content anywhere.
+ * The email is saved in the same transaction as the change it belongs to. One that is the whole
+ * action sets $afterCommit = true. It is encrypted, and tried again over 24 hours while sending
+ * fails. No failure shows the address or the content anywhere.
  */
-abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQueueAfterCommit
+abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable, SerializesModels;
 
@@ -53,6 +54,10 @@ abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQu
     public function queue(Queue $queue)
     {
         $this->connection ??= config('mail.queue_connection');
+        $driver = config('queue.connections.'.($this->connection ?? config('queue.default')).'.driver');
+        // The database queue saves the email in the caller's transaction: both are kept or neither
+        // is. Any other queue could send it before the commit, so it gets the email afterwards.
+        $this->afterCommit ??= $driver !== 'database';
 
         return parent::queue($queue);
     }
