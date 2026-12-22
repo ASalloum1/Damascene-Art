@@ -55,12 +55,16 @@ class DirectAddSqliteConcurrencyTest extends TestCase
         foreach ($payloads as $case => [$data, $images]) {
             // Another connection holds the write lock and commits after 120 ms, inside the 250 ms busy timeout.
             [$process, $pipes] = $this->holdWriter(120000);
+            $started = hrtime(true);
             try {
                 $request = $service->directAdd($admin, $branch, $data, $images);
             } finally {
+                $waited = (hrtime(true) - $started) / 1e6;
                 $this->finishWriter($process, $pipes);
             }
             $this->assertSame($branch->id, $request['store']['id'], $case);
+            // It overlapped the writer and waited for its commit rather than slipping in before it.
+            $this->assertGreaterThan(100, $waited, $case.' waited '.round($waited).' ms');
         }
 
         $created = Product::query()->where('name', 'Waiting card')->firstOrFail();
