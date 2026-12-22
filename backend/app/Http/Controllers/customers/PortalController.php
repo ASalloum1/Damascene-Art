@@ -107,18 +107,28 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['sometimes', 'string', 'max:255'],
                 'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
+                // No uniqueness rule: the answer must not tell who has an account (ADR 0055).
+                'email' => ['sometimes', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
             ]);
 
+            $profile = $this->customerPortalService->updateProfile($request->user()->customer, $data, $request->getPreferredLanguage(['ar', 'en']));
+
             return response()->json([
                 'message' => 'Profile updated successfully.',
-                'data' => [
-                    'profile' => ProfilePhotoService::withPhoto($this->customerPortalService->updateProfile($request->user()->customer, $data), $request->user()),
-                ],
+                'data' => ['profile' => ProfilePhotoService::withPhoto($profile, $request->user())],
             ]);
         }, 'Unable to update profile right now.', 'Customer profile update failed.');
+    }
+
+    /** The link sent to the new email stops working. */
+    public function cancelEmailChange(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Email change cancelled.',
+            'data' => ['profile' => ProfilePhotoService::withPhoto($this->customerPortalService->cancelEmailChange($request->user()->customer), $request->user())],
+        ]), 'Unable to cancel the email change right now.', 'Customers.PortalController.cancelEmailChange');
     }
 
     public function updatePassword(Request $request): JsonResponse

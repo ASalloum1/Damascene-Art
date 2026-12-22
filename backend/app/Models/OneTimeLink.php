@@ -20,6 +20,9 @@ class OneTimeLink extends Model
 {
     public const ACTIVATION = 'activation';
 
+    /** Sent to a new address, which waits in `email` until the customer confirms it. */
+    public const EMAIL_CHANGE = 'email-change';
+
     private const HOURS = 24;
 
     /** The new token, which only the email may hold. Any earlier link for this purpose stops working. */
@@ -39,6 +42,12 @@ class OneTimeLink extends Model
     public static function revoke(User $user, string $purpose): void
     {
         self::query()->where('user_id', $user->id)->where('purpose', $purpose)->delete();
+    }
+
+    /** Every link of the account that nobody opened yet. A used one stays, so that its page can say so. */
+    public static function revokeUnused(User $user): void
+    {
+        self::query()->where('user_id', $user->id)->whereNull('used_at')->delete();
     }
 
     /** Also finds a used or expired link, so that the page can say which it is. */

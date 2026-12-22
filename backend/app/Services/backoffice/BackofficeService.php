@@ -22,6 +22,7 @@ use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\Auth\CustomerEmailChangeService;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\customers\OrderTotals;
@@ -231,6 +232,7 @@ class BackofficeService
             $user = User::query()->with(['admin', 'customer', 'storeManager.store'])->lockForUpdate()->findOrFail($user->id);
             $previousType = $user->type;
             $previousStatus = ApiPresenter::normalizeUserStatus((string) $user->status);
+            $previousEmail = $user->email;
             $type = $this->normalizeRole((string) ($data['role'] ?? $user->type));
             $status = ApiPresenter::normalizeUserStatus((string) ($data['status'] ?? $user->status));
 
@@ -244,6 +246,7 @@ class BackofficeService
                 'type' => $type,
                 'status' => $status,
             ])->save();
+            CustomerEmailChangeService::addressSaved($user, $previousEmail);
 
             if ($previousType !== $type || ($previousStatus !== 'disabled' && $status === 'disabled')) {
                 app(RevokeUserCredentials::class)->revoke($user);
