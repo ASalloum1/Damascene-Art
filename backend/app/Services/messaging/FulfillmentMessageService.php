@@ -210,6 +210,7 @@ class FulfillmentMessageService
             'quantity' => (int) $allocation->quantity,
             'source_store_id' => (int) $allocation->store_id,
             'source_store_name' => $allocation->store?->name,
+            'source_store_kind' => $allocation->store?->kind,
             'fulfillment_status' => $allocation->fulfillment_status,
             'scope' => $scope,
             'task_link' => $taskLink,

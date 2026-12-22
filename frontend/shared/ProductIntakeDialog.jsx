@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
 import CategoryPickerField from './CategoryPickerField.jsx';
 import { productCode } from './productCode.mjs';
 import { moneyText } from './productRequestLabels.js';
+import { storeDisplayName } from './storeDisplayName.mjs';
 import intake from './productIntake.module.css';
 import styles from './ProductForm.module.css';
 
@@ -238,7 +239,7 @@ export default function ProductIntakeDialog({
         <select name="store_id" required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
           <option value="">{english ? 'Choose a store or the warehouse' : 'اختر متجرًا أو مستودعًا'}</option>
           {locations.map((site) => (
-            <option key={site.id} value={site.id}>{site.name}{site.kind === 'warehouse' ? (english ? ' · Warehouse' : ' · مستودع') : ''}</option>
+            <option key={site.id} value={site.id}>{storeDisplayName(site, english)}{site.kind === 'warehouse' && !english ? ' · مستودع' : ''}</option>
           ))}
         </select>
       ) : (

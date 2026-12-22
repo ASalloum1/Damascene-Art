@@ -11,6 +11,7 @@ import ProductRequestReviewDialog from '../../../../shared/ProductRequestReviewD
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
   addProductRequestSceneToGallery,
   describeApiError,
@@ -188,7 +189,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
                   <button type="button" aria-label={english ? 'Dismiss confirmation' : 'إغلاق الإشعار'} className={restockStyles.feedbackDismissBtn} onClick={() => setRestockFeedback(null)}><X size={15} aria-hidden="true" /></button>
                 </div>
               </div> : null}
-              <div className={restockStyles.restockLines}>{item.lines?.map((line) => <RestockReviewLine key={line.id} line={line} requestNumber={item.number} requesterName={item.store?.name || ''} english={english} onReload={reload} onFeedback={setRestockFeedback} />)}</div>
+              <div className={restockStyles.restockLines}>{item.lines?.map((line) => <RestockReviewLine key={line.id} line={line} requestNumber={item.number} requesterName={storeDisplayName(item.store, english)} english={english} onReload={reload} onFeedback={setRestockFeedback} />)}</div>
             </div>
           </Modal>;
         }
