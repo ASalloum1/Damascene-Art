@@ -17,6 +17,19 @@ On 2026-12-22 the owner chose the store's own Gmail account with an app password
 - **Links** start with `STOREFRONT_URL`, or `APP_URL` when it is empty, never with the host of the request. `APP_URL` could not serve both: the E2E stacks need it for the backend's own image addresses.
 - **Tests never reach Gmail.** `phpunit.xml` forces the in-memory mailer, the E2E stacks force a mailer that writes each email to a folder beside the run's database, and a live round forces `log`. All three also ignore a configuration cached with `php artisan config:cache`, which would win over those settings.
 
+## One look for every email
+
+Added by [#381](https://github.com/ASalloum1/Damascene-Art/issues/381). On 2026-12-23 the owner picked design D of six and asked for two changes to it: the delivery as labelled fields (name and phone in one row, the whole address in the next), and "Damascene Art" as the large name with «الفن الدمشقي» small under it, in both languages. This order of the names covers the emails; the site's own header is a separate change.
+
+- **One frame.** `resources/views/components/email/layout.blade.php` holds the document, the header with the store's name and the contact link, and every email gives it a title. The name is text, so it stays when pictures are off, and the real logo will replace it in that one place.
+- **Colours** come from `App\Support\EmailColors`, a copy of the light palette ([ADR 0053](0053-one-palette-light-and-dark.md)), because an email cannot read CSS variables. A test beside the palette compares the two. `light only` keeps Gmail's phone apps from turning them over for Google accounts ([Google](https://developers.google.com/workspace/gmail/design/css)); in other accounts the turned colours stay readable.
+- **Direction** is written out by `App\Support\EmailText`, as `dir="ltr"` or `dir="rtl"` from the first letter. The `<bdi>` of [ADR 0039](0039-user-text-direction.md) does not work here: [Gmail removes it](https://www.caniemail.com/features/html-bdi/), and an Arabic invoice then showed `+963 944 123 456` as `456 123 944 963+`. Subjects and the line an inbox shows use Unicode isolates.
+- **The inlay pattern** is a PNG inside the email, because Gmail removes inline SVG. `resources/email/draw.mjs` draws it from the storefront's own component.
+- **Fonts** are those of the device: Gmail drops web fonts. Android has one Arabic face for every name, Noto Naskh Arabic.
+- **Few words.** The invoice says how the order is paid in one line between the total and the button: «الدفع عند الاستلام» in Syria. Abroad it says that we will contact the customer about shipping and payment, and nothing in that email promises a payment method.
+
+Rejected: designs A, B and C of the first round, which did not look like the store, and E and F of the second, which led with the total or with large photos.
+
 ## The order invoice repeats what was accepted
 
 Added by [#381](https://github.com/ASalloum1/Damascene-Art/issues/381). An invoice can be sent long after its order, by a retry or because the customer asks for it again, so it reads only what checkout saved: the product facts of [ADR 0009](0009-persist-accepted-order-facts.md), now with the English name, and the site language in `carts.language` (empty on older orders, which means Arabic).

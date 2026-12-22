@@ -95,6 +95,12 @@ Queued emails are encrypted with `APP_KEY`, so changing the key makes the waitin
 
 **Pictures in invoices** are small JPEG copies that PHP's GD makes when the email is sent; `composer install` refuses a PHP without GD or EXIF. GD also needs WebP support (`php -r 'var_dump(gd_info()["WebP Support"]);'`), or WebP photos are left out. The copies stay in `storage/app/private/email-pictures`: move and back up that folder with the database, because an invoice sent again takes its pictures from there.
 
+**See an email in a browser** without sending it, pictures included (here the invoice of order 12):
+
+```bash
+php artisan tinker --execute='file_put_contents("/tmp/email.html", (new App\Mail\OrderInvoiceMail(App\Models\Cart::find(12)))->render());'
+```
+
 **Links in emails** open `STOREFRONT_URL`, or `APP_URL` when it is empty.
 
 ## Tests
