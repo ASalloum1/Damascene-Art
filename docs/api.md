@@ -2552,7 +2552,9 @@ Success `200`:
 `price_review_required` becomes true when a current line total differs from its
 recorded `sum_price`. Refresh this endpoint when the customer needs to see the
 current quote. The token is bound to the cart, customer, item quantities and
-current effective prices, coupon totals, and cart pricing revision.
+current effective prices, coupon totals, and cart pricing revision. A sold-out line
+shows no price, so its price change asks for no review, and a token given while a line
+was sold out approves no order.
 
 ### POST `/customers/checkout/quote`
 

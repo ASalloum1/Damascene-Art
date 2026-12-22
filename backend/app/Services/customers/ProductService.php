@@ -80,6 +80,24 @@ class ProductService
         }
     }
 
+    /**
+     * The cart lines whose product the customer cannot buy at all now, by line id.
+     *
+     * @param  Collection<int, ProductCart>  $lines
+     * @return list<int>
+     */
+    public function soldOutLineIds(Collection $lines): array
+    {
+        $ids = [];
+        foreach ($this->cartQuantities($lines) as [$rows, , $available]) {
+            if ($available <= 0) {
+                array_push($ids, ...$rows->modelKeys());
+            }
+        }
+
+        return $ids;
+    }
+
     public function assertCartLimits(Collection $lines): void
     {
         $excess = [];

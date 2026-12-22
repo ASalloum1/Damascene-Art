@@ -17,10 +17,12 @@ class CartPricingService
     /**
      * @return array{
      *     subtotal: float,
+     *     shown_subtotal: float,
      *     discounted_total: float,
      *     discount: float,
      *     price_review_required: bool,
      *     price_review_token: string,
+     *     order_token: string,
      *     coupon: Coupon|SpecialCoupon|null
      * }
      */
@@ -31,16 +33,15 @@ class CartPricingService
 
     /**
      * The cart as the customer sees it. A sold-out line shows no price, so the totals leave it out (ADR 0056).
-     * The review token still covers every line, and checkout refuses the cart while a line is sold out.
+     * Checkout refuses the cart while a line is sold out, and a review token given then approves no order.
      */
     public function presentCartQuote(Cart $cart, Customer $customer): Cart
     {
         $quote = $this->buildQuote($cart, $customer);
         $this->productService->presentCartLines($cart->productCarts);
-        $subtotal = round((float) $cart->productCarts->where('in_stock', true)->sum('current_sum_price'), 2);
         $cart->forceFill([
-            'total_price_before_coupon' => $subtotal,
-            'total_price_after_coupon' => $this->calculateDiscountedTotalFromCoupon($subtotal, $quote['coupon']),
+            'total_price_before_coupon' => $quote['shown_subtotal'],
+            'total_price_after_coupon' => $this->calculateDiscountedTotalFromCoupon($quote['shown_subtotal'], $quote['coupon']),
         ]);
         $cart->setAttribute('price_review_required', $quote['price_review_required']);
         $cart->setAttribute('price_review_token', $quote['price_review_token']);
@@ -95,7 +96,8 @@ class CartPricingService
             return;
         }
 
-        if (! hash_equals($quote['price_review_token'], $reviewToken)) {
+        // An order charges every line, so only a review that showed every price can approve it.
+        if (! hash_equals($quote['order_token'], $reviewToken)) {
             throw new HttpException(409, 'Cart prices changed. Review the current prices before confirming.');
         }
     }
@@ -179,10 +181,12 @@ class CartPricingService
     /**
      * @return array{
      *     subtotal: float,
+     *     shown_subtotal: float,
      *     discounted_total: float,
      *     discount: float,
      *     price_review_required: bool,
      *     price_review_token: string,
+     *     order_token: string,
      *     coupon: Coupon|SpecialCoupon|null
      * }
      */
@@ -191,7 +195,9 @@ class CartPricingService
         $cart->loadMissing('productCarts.product');
 
         $subtotal = 0.0;
+        $shownSubtotal = 0.0;
         $priceReviewRequired = false;
+        $soldOutLineIds = $this->productService->soldOutLineIds($cart->productCarts);
         $tokenItems = [];
 
         foreach ($cart->productCarts->sortBy('id') as $productCart) {
@@ -204,8 +210,12 @@ class CartPricingService
             $unitPrice = round($unitPrice, 2);
             $currentLineTotal = round($unitPrice * $count, 2);
             $linePriceChanged = ! $product || $currentLineTotal !== $storedLineTotal;
-            $priceReviewRequired = $priceReviewRequired || $linePriceChanged;
+            $soldOut = in_array($productCart->id, $soldOutLineIds, true);
             $subtotal += $currentLineTotal;
+            if (! $soldOut) {
+                $shownSubtotal += $currentLineTotal;
+                $priceReviewRequired = $priceReviewRequired || $linePriceChanged;
+            }
 
             $productCart->setAttribute('current_unit_price', $unitPrice);
             $productCart->setAttribute('current_sum_price', $currentLineTotal);
@@ -225,22 +235,27 @@ class CartPricingService
         $coupon = $this->findStoredCouponForCustomer($customer, $cart->coupon_name);
         $discountedTotal = $this->calculateDiscountedTotalFromCoupon($subtotal, $coupon);
         $discount = round(max(0, $subtotal - $discountedTotal), 2);
-        $token = $this->reviewToken($cart, $customer, $tokenItems, $subtotal, $discount, $discountedTotal);
+        $token = fn (array $hiddenLineIds): string => $this->reviewToken(
+            $cart, $customer, $tokenItems, $subtotal, $discount, $discountedTotal, $hiddenLineIds,
+        );
 
         return [
             'subtotal' => $subtotal,
+            'shown_subtotal' => round($shownSubtotal, 2),
             'discounted_total' => $discountedTotal,
             'discount' => $discount,
             'price_review_required' => $priceReviewRequired,
-            'price_review_token' => $token,
+            'price_review_token' => $token($soldOutLineIds),
+            'order_token' => $token([]),
             'coupon' => $coupon,
         ];
     }
 
     /**
      * @param  list<array{id: int, product_id: int|null, name: string|null, count: int, unit_price: string, line_total: string}>  $items
+     * @param  list<int>  $hiddenLineIds  the sold-out lines, whose prices the customer was not shown
      */
-    private function reviewToken(Cart $cart, Customer $customer, array $items, float $subtotal, float $discount, float $discountedTotal): string
+    private function reviewToken(Cart $cart, Customer $customer, array $items, float $subtotal, float $discount, float $discountedTotal, array $hiddenLineIds): string
     {
         $payload = json_encode([
             'cart_id' => (int) $cart->id,
@@ -248,6 +263,7 @@ class CartPricingService
             'pricing_revision' => (int) ($cart->pricing_revision ?? 0),
             'coupon_name' => $cart->coupon_name,
             'items' => $items,
+            'hidden_line_ids' => $hiddenLineIds,
             'subtotal' => $this->money($subtotal),
             'discount' => $this->money($discount),
             'discounted_total' => $this->money($discountedTotal),

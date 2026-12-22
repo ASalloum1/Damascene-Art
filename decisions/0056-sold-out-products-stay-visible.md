@@ -30,5 +30,5 @@ One implementation choice is not the owner's: the storefront hides the price, an
 ## Consequences
 
 - `GET /customers/search` and `GET /customers/categories` take `sold_out=1` ([API](../docs/api.md#get-customerssearch)); without it both answer as before.
-- The cart totals the API returns leave sold-out lines out. The price review token still covers every line, and the storefront does not send an order whose summary shows a sold-out line: if its stock came back in between, the customer would be charged a price the page never showed.
+- The cart totals the API returns leave sold-out lines out. If the stock came back before the order, the customer would be charged a price the page never showed. So a price review token given while a line was sold out approves no order, and the storefront does not send an order whose summary shows such a line. Checkout without a token still relies on that storefront check.
 - The home page, similar products and the chatbot's recommendations keep to available products.

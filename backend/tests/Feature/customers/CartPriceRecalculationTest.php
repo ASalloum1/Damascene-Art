@@ -314,6 +314,32 @@ class CartPriceRecalculationTest extends TestCase
         ]);
     }
 
+    /** No visible price changed, so there is none to accept, and no approval covers the hidden one (#375). */
+    public function test_a_sold_out_line_asks_for_no_price_review_and_its_return_voids_the_token(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $soldOut = $this->createProduct();
+        $available = Product::query()->create([
+            'category_id' => $soldOut->category_id, 'name' => 'Copper Tray', 'old_price' => 50, 'amount' => 5, 'status' => 'available',
+        ]);
+        $this->signInPortal($customerUser);
+        foreach ([$soldOut, $available] as $product) {
+            $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
+        }
+        $soldOut->forceFill(['amount' => 0, 'new_price' => 60])->save();
+
+        $shown = $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.price_review_required', false);
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))
+            ->assertStatus(409)->assertJsonPath('data.unavailable_items.0.product_id', $soldOut->id);
+
+        $soldOut->forceFill(['amount' => 5])->save();
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload($shown->json('data.price_review_token')))
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Cart prices changed. Review the current prices before confirming.');
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.price_review_required', true);
+    }
+
     private function assertCartTotals(float $before, float $after, TestResponse $response): void
     {
         $this->assertSame([$before, $after], [
