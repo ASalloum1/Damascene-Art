@@ -8,13 +8,13 @@ const second = 'فرع الحميدية';
 const third = 'فرع باب شرقي';
 
 // Owner 2026-12-22: the mobile and the landline each show the icon the owner supplied, known here by its
-// viewBox, and are named for screen readers only.
+// viewBox, and are named for screen readers only. The visible number keeps its space; the tel: link has none.
 const mobileIcon = '0 0 70.34 122.88';
 const landlineIcon = '0 0 96.527 122.88';
 async function expectCallLink(browser, directory, label: string, number: string, viewBox: string) {
   const link = directory.getByRole('link', label + ' ' + number);
   await expect(link).toHaveText(number);
-  await expect(link).toHaveAttribute('href', 'tel:' + number);
+  await expect(link).toHaveAttribute('href', 'tel:' + number.replaceAll(' ', ''));
   const icon = await browser.evaluate((name: string) => {
     const svg = document.querySelector(`a[aria-label="${name}"]`)?.previousElementSibling;
     return { viewBox: svg?.getAttribute('viewBox') ?? '', hidden: svg?.getAttribute('aria-hidden') ?? '' };

@@ -18,7 +18,7 @@ function subscribe(listener) {
 // Owner 2026-12-22: each number has its own icon and no visible label; screen readers hear which one it is.
 function ContactLine({ icon, label, number }) {
   return <div>{icon}
-    <a href={'tel:' + number} aria-label={label + ' ' + number}><bdi dir="ltr">{number}</bdi></a></div>;
+    <a href={'tel:' + number.replace(/\s/g, '')} aria-label={label + ' ' + number}><bdi dir="ltr">{number}</bdi></a></div>;
 }
 
 function Details({ branch, en }) {
