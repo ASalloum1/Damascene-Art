@@ -195,7 +195,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
       <article className={styles.printReceipt} aria-label={english ? 'Confirmed sale receipt' : 'فاتورة البيع المؤكد'}>
         <header className={styles.receiptHeader}>
           <div>
-            <h2 id="confirmed-sale-title">الفن الدمشقي</h2>
+            <h2 id="confirmed-sale-title">{english ? 'Damascene Art' : 'الفن الدمشقي'}</h2>
             <p><bdi>{sale.store.name}</bdi></p>
           </div>
           <div className={styles.receiptMeta}>
