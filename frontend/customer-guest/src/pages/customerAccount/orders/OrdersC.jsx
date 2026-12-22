@@ -1,4 +1,5 @@
 // #250 C, round 1 (f1d4ba25) with the owner's round 3 changes.
+import { useCallback } from 'react';
 import { RequestNotes } from '../../myOrders/SentRequests.jsx';
 import { useSentRequests } from '../../myOrders/useSentRequests.js';
 import { requestStatus, sentRequestsCopyFor } from '../../myOrders/sentRequestsModel.js';
@@ -8,6 +9,8 @@ import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
+import { useStoreRatingLink } from '../../../components/reviews/useStoreRatingLink.js';
+import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
 import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
   CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, productCount, productName, receiptRows,
@@ -292,10 +295,12 @@ function OrderReceipt({ order, lang }) {
   return <SplitReceipt products={products} summary={summary} summaryLabel={copy.summary} />;
 }
 
-function OrderPage({ orderId, onNavigate, lang }) {
+function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
   const copy = ORDERS_COPY[lang];
   const live = useOrder(orderId);
   const { status, order } = live;
+  const leaveRatingLink = useCallback(() => onReplaceUrl(buildStorefrontUrl('my-orders', { orderId })), [onReplaceUrl, orderId]);
+  useStoreRatingLink({ asked: rateStore, order, onClosed: leaveRatingLink });
   const dates = stepDates(order);
   const Back = lang === 'en' ? ArrowLeft : ArrowRight;
 
@@ -378,7 +383,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
   );
 }
 
-export default function OrdersC({ onNavigate, params }) {
+export default function OrdersC({ onNavigate, onReplaceUrl, params }) {
   const { lang, dir, theme } = useAccountLanguage();
   const orderId = params?.orderId ? Number(params.orderId) : null;
 
@@ -386,7 +391,7 @@ export default function OrdersC({ onNavigate, params }) {
     <div className="account-surface" lang={lang} dir={dir} data-auth-theme={theme}>
       <div className={styles.page}>
         {orderId
-          ? <OrderPage key={orderId} orderId={orderId} onNavigate={onNavigate} lang={lang} />
+          ? <OrderPage key={orderId} orderId={orderId} rateStore={Boolean(params.rateStore)} onNavigate={onNavigate} onReplaceUrl={onReplaceUrl} lang={lang} />
           : <OrdersGroups onNavigate={onNavigate} lang={lang} />}
       </div>
     </div>

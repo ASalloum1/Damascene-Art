@@ -252,7 +252,8 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
   if (orderMatch) {
     const orderId = normalizePositiveId(orderMatch[1]);
     if (orderId) {
-      return { pageId: 'my-orders', params: { orderId }, query };
+      // `?rate=store` is the button of the email that asks for a store rating (#382).
+      return { pageId: 'my-orders', params: query.rate === 'store' ? { orderId, rateStore: true } : { orderId }, query };
     }
     return { pageId: 'not-found', params: null, query };
   }
@@ -300,7 +301,8 @@ export function buildStorefrontUrl(pageId, params = null) {
   }
   if (pageId === 'my-orders') {
     const orderId = normalizePositiveId(params?.orderId);
-    return orderId ? `/orders/${orderId}` : '/orders';
+    if (!orderId) return '/orders';
+    return params.rateStore ? `/orders/${orderId}?rate=store` : `/orders/${orderId}`;
   }
   if (pageId === 'search') {
     const q = (params?.query ?? '').trim();

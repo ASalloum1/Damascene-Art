@@ -27,6 +27,15 @@ test('only a product contact link carries a product through navigation and sign-
   assert.equal(parseStorefrontLocation('/contact', '?product=https://example.com/image.jpg').params, null);
 });
 
+test('an email link to rate the store for an order survives navigation and sign-in', () => {
+  const { pageId, params } = parseStorefrontLocation('/orders/12', '?rate=store');
+  assert.deepEqual(params, { orderId: '12', rateStore: true });
+  assert.equal(buildStorefrontUrl(pageId, params), '/orders/12?rate=store');
+  assert.equal(buildStorefrontUrl('my-orders', { orderId: '12' }), '/orders/12');
+  assert.deepEqual(parseStorefrontLocation('/orders/12', '?rate=products').params, { orderId: '12' });
+  assert.equal(parseStorefrontLocation('/orders', '?rate=store').params, null);
+});
+
 test('the public branches directory has its own URL, navigation entry and bilingual title', () => {
   assert.deepEqual(parseStorefrontLocation('/branches'), { pageId: 'branches', params: null, query: {} });
   assert.equal(buildStorefrontUrl('branches'), '/branches');
