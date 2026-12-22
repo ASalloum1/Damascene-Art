@@ -216,10 +216,22 @@ test('in English, dark, on a phone: the analysis reads in English with 0-9, and 
 });
 
 test('each emotion keeps its own colour in the queue and in the analysis card', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
-  await browser.setViewport({ width: 1440, height: 900 });
+  await browser.setViewport({ width: 1440, height: 1200 });
   const { queue, panel } = await openReviews(app, screen);
   await row(queue, SEED.angry).tap();
   await expect(panel.getByRole('region', 'تحليل المشاعر')).toContainText('91%');
+  // Both rows the claim names must be inside the queue's visible part before the model looks.
+  await expect.poll(() => browser.evaluate(() => {
+    const rows = [...document.querySelectorAll('main section button')];
+    const [angry, joyful] = ['Elegant design with practical storage.', 'Customers love the engraved details.']
+      .map((text) => rows.find((button) => button.textContent.includes(text)));
+    joyful.scrollIntoView({ block: 'center', behavior: 'instant' });
+    return [angry, joyful].every((button) => {
+      const box = button.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      return [box.top + 4, box.bottom - 4].every((y) => button.contains(document.elementFromPoint(x, y)));
+    });
+  })).toBe(true);
   await agent.assert(
     'The open review panel has a card titled تحليل المشاعر between the review text and the decision card titled القرار. Inside it, the غضب row (its label, icon and bar) is red and the نفور row (its label, icon and bar) is purple. In the review queue, the غضب pill is red, the نفور pill is purple and the سعادة pill is green.',
     { vision: 'only', timeout: 120_000 },

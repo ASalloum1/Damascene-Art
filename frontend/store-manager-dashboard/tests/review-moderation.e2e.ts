@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { choosePreference } from './support/staffShell.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: Omar Khaled's and the
 // third customer's store ratings are pending. Both customers have accounts.
@@ -115,10 +116,8 @@ test('an online manager sees each review\'s emotion analysis while no Jev key is
   await app.screenshot('review-analysis-online-ar-light-desktop');
 
   // English, dark, phone: the same analysis, with no page overflow.
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-  await screen.getByRole('button', 'Account menu').tap();
+  await choosePreference(screen, 'اللغة', 'English');
+  await choosePreference(screen, 'Appearance', 'Dark');
   // Reopen at phone width so no sheet is left open from the desktop steps.
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/store/reviews');
@@ -147,9 +146,8 @@ test('an online manager sees each review\'s emotion analysis while no Jev key is
   }), { message: 'the review panel should open over the whole phone screen' }).toBe('fills the screen');
 
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('button', 'Account menu').tap();
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByLabel('المظهر').selectOption({ value: 'light' });
+  await choosePreference(screen, 'Language', 'العربية');
+  await choosePreference(screen, 'المظهر', 'فاتح');
 });
 
 test('a branch manager has no review screen and fetches no review analysis', { session: 'store-manager' }, async ({ app, browser, screen }) => {
