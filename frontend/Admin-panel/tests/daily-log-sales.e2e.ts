@@ -157,9 +157,12 @@ test('a warehouse deep link waits for its location before offering sections', { 
 async function expectPhotoColumn(browser, names: string[], state: { language: string, width: number }) {
   const lines = await browser.evaluate(async (products: string[]) => {
     // Measure with the web font in place and after the dialog's open animation, which scales every box.
+    // An endless animation never finishes, so wait only for the dialog's own finite ones.
     await document.fonts.ready;
-    await Promise.all(document.getAnimations().map(animation => animation.finished));
-    const terms = [...document.querySelectorAll('dialog[open] dt')];
+    const dialog = document.querySelector('dialog[open]')!;
+    await Promise.all(dialog.getAnimations({ subtree: true })
+      .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity).map(animation => animation.finished));
+    const terms = [...dialog.querySelectorAll('dt')];
     return products.map(product => {
       const term = terms.find(dt => dt.textContent?.includes(product))!;
       // The innermost bdi holds only the name; the button has no text of its own.
@@ -167,7 +170,7 @@ async function expectPhotoColumn(browser, names: string[], state: { language: st
       const rtl = getComputedStyle(term).direction === 'rtl';
       const box = name.getBoundingClientRect();
       const button = term.querySelector('button');
-      return { product, nameStart: rtl ? box.right : box.left, button: button ? { x: button.getBoundingClientRect().x, width: button.offsetWidth, height: button.offsetHeight } : null };
+      return { product, nameStart: rtl ? box.right : box.left, nameRows: name.getClientRects().length, button: button ? { describedBy: document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent ?? null, x: button.getBoundingClientRect().x, width: button.offsetWidth, height: button.offsetHeight } : null };
     });
   }, names);
   const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
@@ -176,6 +179,9 @@ async function expectPhotoColumn(browser, names: string[], state: { language: st
   expect.soft(spread(buttons.map(button => button.x)), `button x: ${context}`).toBeLessThanOrEqual(0.5);
   expect.soft(spread(lines.map(line => line.nameStart)), `name start: ${context}`).toBeLessThanOrEqual(0.5);
   expect.soft(buttons.map(button => [button.width, button.height]), `button size: ${context}`).toEqual(buttons.map(() => [32, 32]));
+  // Every button has the same label, so its description names the product.
+  for (const line of lines) if (line.button) expect.soft(line.button.describedBy, `button description: ${context}`).toBe(line.product);
+  return lines;
 }
 
 test('product photo buttons share one column and the names share one start edge', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -198,6 +204,7 @@ test('product photo buttons share one column and the names share one start edge'
 
 test('refused-parcel photo buttons share one column beside names with a condition', { session: 'admin' }, async ({ app, browser, screen }) => {
   // An intact and a damaged product, both with gallery photos, from E2EDailyLogPhotoParcelSeeder.
+  const long = 'صينية نحاس دمشقية منقوشة يدوياً بزخارف نباتية وكتابات كوفية';
   // Their Arabic condition decided the line's direction, so each button once followed its own name.
   for (const width of [1440, 390]) {
     await browser.setViewport({ width, height: 900 });
@@ -205,10 +212,22 @@ test('refused-parcel photo buttons share one column beside names with a conditio
     await screen.getByRole('table', 'البيع والمرتجعات').getByRole('button', 'DA-348-PARCEL').tap();
     const details = screen.getByRole('dialog', 'تفاصيل الحركة');
     await expect(details).toContainText('E2E Scene Gallery Product · سليمة');
-    await expect(details).toContainText('صينية نحاس · تالفة');
+    await expect(details).toContainText(`${long} · تالفة`);
     await expect(details.getByRole('button', 'عرض صور المنتج')).toHaveCount(2);
-    await expectPhotoColumn(browser, ['E2E Scene Gallery Product', 'صينية نحاس'], { language: 'ar', width });
+    const lines = await expectPhotoColumn(browser, ['E2E Scene Gallery Product', long], { language: 'ar', width });
+    if (width === 390) expect(lines[1].nameRows).toBeGreaterThan(1);
     await browser.keyboard.press('Escape');
     await expect(details).toHaveCount(0);
   }
+});
+
+test('a dialog without photos keeps its product names at the label edge', { session: 'admin' }, async ({ app, screen }) => {
+  await app.open('/daily-log?date=2024-06-11');
+  await screen.getByRole('table', 'البيع والمرتجعات').getByRole('button', 'DA-349-SPLIT').tap();
+  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const name = details.getByText('Wooden Box', { exact: true });
+  await expect(name).toBeVisible();
+  await expect(details.getByRole('button', 'عرض صور المنتج')).toHaveCount(0);
+  const [label, product] = [await details.getByText('الوقت', { exact: true }).boundingBox(), await name.boundingBox()];
+  expect(Math.abs(label!.x + label!.width - product!.x - product!.width)).toBeLessThanOrEqual(0.5);
 });

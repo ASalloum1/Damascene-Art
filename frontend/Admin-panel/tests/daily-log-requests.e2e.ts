@@ -2,10 +2,16 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInCustomer } from './support/customerApi.ts';
 
+// One customer sign-in for the whole file: the login limiter counts every sign-in.
+let customerSession: ReturnType<typeof signInCustomer> | undefined;
+function customerApi(baseUrl: string) {
+  customerSession ??= signInCustomer(baseUrl, credentials.user('customer').username, process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123');
+  return customerSession;
+}
+
 test('daily requests count arrivals and open read-only details only at all locations', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
-  const customer = credentials.user('customer');
-  const api = await signInCustomer(app.baseUrl, customer.username, process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123');
+  const api = await customerApi(app.baseUrl);
   const products = (await (await api('/api/customers/products')).json()).data.products;
   const tray = products.find((item: { name: string }) => item.name === 'Copper Tray');
   const send = async (request: object) => {
@@ -112,4 +118,50 @@ test('daily requests count arrivals and open read-only details only at all locat
   await expect(browser).toHaveURL(/section=sales/);
   await expect(sections.getByRole('button', requests)).toHaveCount(0);
   await expect(main.getByText(/Damask set|Lobby lamps/)).toHaveCount(0);
+});
+
+test('a wrapped description starts at the side of its own language', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const api = await customerApi(app.baseUrl);
+  const products: { id: number, name: string }[] = (await (await api('/api/customers/products')).json()).data.products;
+  const arabic = products.find(item => /^\p{Script=Arabic}/u.test(item.name))!;
+  const latin = products.find(item => item.name === 'Copper Tray')!;
+  await browser.setViewport({ width: 390, height: 900 });
+  for (const [product, description, direction] of [
+    [arabic, 'نريد نقش أسماء العائلة على الحافة مع زخارف نباتية دقيقة وتغليف مناسب للسفر الطويل', 'rtl'],
+    [latin, 'Engrave the family names along the rim with fine jasmine vines and pack it for a long trip', 'ltr'],
+  ] as const) {
+    const response = await api('/api/customers/special-orders', { method: 'POST', body: JSON.stringify({
+      type: 'custom', budget: 120, lines: [{ product_id: product.id, quantity: 1, description }],
+    }) });
+    expect(response.status).toBe(201);
+    const { id } = (await response.json()).data.special_order;
+    await app.open('/daily-log?section=requests');
+    await screen.getByRole('main').getByRole('table').getByRole('button', { name: `#${id}`, exact: true }).tap();
+    const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+    await expect(details).toContainText(description);
+    // One entry per wrapped line: how far its text starts from the start edge of its own language.
+    const gaps = await browser.evaluate(async ([text, side]: string[]) => {
+      await document.fonts.ready;
+      const dialog = document.querySelector('dialog[open]')!;
+      await Promise.all(dialog.getAnimations({ subtree: true })
+        .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity).map(animation => animation.finished));
+      const value = [...dialog.querySelectorAll('dd')].find(dd => dd.textContent?.includes(text))!;
+      const range = document.createRange();
+      range.selectNodeContents(value);
+      const rows = new Map<number, DOMRect[]>();
+      for (const rect of range.getClientRects()) {
+        const top = [...rows.keys()].find(key => Math.abs(key - rect.top) < 8) ?? rect.top;
+        rows.set(top, [...(rows.get(top) ?? []), rect]);
+      }
+      const box = value.getBoundingClientRect();
+      return [...rows.values()].map(rects => side === 'rtl'
+        ? box.right - Math.max(...rects.map(rect => rect.right))
+        : Math.min(...rects.map(rect => rect.left)) - box.left);
+    }, [description, direction]);
+    expect(gaps.length).toBeGreaterThan(1);
+    expect.soft(Math.max(...gaps), JSON.stringify({ direction, gaps })).toBeLessThanOrEqual(1);
+    await browser.keyboard.press('Escape');
+    await expect(details).toHaveCount(0);
+  }
 });
