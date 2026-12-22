@@ -1,0 +1,26 @@
+/**
+ * The gold line of the last open staff popup (ADR 0049): one 2px line in --staff-popup-trim on the
+ * popup itself, so it follows the rounded corners, no frame on the sides or below, and no second
+ * line painted by the title bar. browser.evaluate sends this function as source text, so it must
+ * stay self-contained.
+ */
+export function popupLine() {
+  const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"]')]
+    .filter((element) => element.getClientRects().length).at(-1);
+  const header = dialog.querySelector('[data-staff-dialog-header]');
+  const probe = document.createElement('i');
+  probe.style.color = 'var(--staff-popup-trim)';
+  document.body.append(probe);
+  const gold = getComputedStyle(probe).color;
+  probe.remove();
+  const box = getComputedStyle(dialog);
+  const trim = header && getComputedStyle(header, '::before');
+  return {
+    top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
+    expected: `2px solid ${gold}`,
+    frame: [box.borderLeftWidth, box.borderRightWidth, box.borderBottomWidth],
+    // Chrome reports a cascaded border on a pseudo-element without a box, so count only a drawn one.
+    headerTrim: trim && trim.content !== 'none' && trim.borderTopWidth !== '0px'
+      ? `${trim.borderTopWidth} ${trim.borderTopColor}` : 'none',
+  };
+}

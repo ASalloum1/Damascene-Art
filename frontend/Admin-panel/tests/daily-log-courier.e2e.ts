@@ -15,8 +15,10 @@ function dialogLook() {
     line: {
       top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
       sides: [box.borderLeftWidth, box.borderRightWidth, box.borderBottomWidth],
-      // Chrome still reports a cascaded border on a pseudo-element that has no box, so read content.
-      headerTrim: getComputedStyle(header, '::before').content,
+      // Chrome reports a cascaded border on a pseudo-element without a box, so count only a drawn one.
+      headerTrim: (({ content, borderTopWidth }) => (content === 'none' || borderTopWidth === '0px' ? 'none' : borderTopWidth))(
+        getComputedStyle(header, '::before'),
+      ),
     },
   };
 }
@@ -59,6 +61,11 @@ async function openInspectedParcel({ app, browser, screen }) {
 async function compareWithCorrection({ app, browser, screen }) {
   const { parcel } = await openInspectedParcel({ app, browser, screen });
   const looks = [];
+  // A reload closes any open popup, so the header menu can switch the theme back.
+  const restoreLight = async () => {
+    await browser.reload();
+    await choosePreference(screen, 'المظهر', 'فاتح');
+  };
   try {
     for (const theme of ['فاتح', 'داكن']) {
       await choosePreference(screen, 'المظهر', theme);
@@ -75,9 +82,12 @@ async function compareWithCorrection({ app, browser, screen }) {
       await expect(correction).toHaveCount(0);
       looks.push({ theme, mine, reference });
     }
-  } finally {
-    await choosePreference(screen, 'المظهر', 'فاتح');
+  } catch (error) {
+    // Restore what later tests expect without replacing the real failure.
+    await restoreLight().catch(() => undefined);
+    throw error;
   }
+  await restoreLight();
   return looks;
 }
 
