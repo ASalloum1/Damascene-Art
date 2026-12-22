@@ -86,13 +86,13 @@ class ReviewRoleAccessTest extends TestCase
             'subject' => 'شكراً لملاحظتك',
             'message' => 'شكراً لك.',
         ])->assertUnprocessable()->assertJsonValidationErrors('message');
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $this->postJson('/api/online-manager/reviews/customer/'.$review->id.'/reply', [
             'subject' => 'شكراً لملاحظتك',
             'message' => 'نقدّر مشاركتك ونعمل على تحسين تجربتك.',
         ])->assertOk()->assertJsonPath('data.sent', true);
 
-        Mail::assertSent(ReviewReplyMail::class, fn ($mail) => $mail->hasTo('reviewed-customer@example.com')
+        Mail::assertQueued(ReviewReplyMail::class, fn ($mail) => $mail->hasTo('reviewed-customer@example.com')
             && $mail->envelope()->subject === 'شكراً لملاحظتك'
         );
 
@@ -103,7 +103,7 @@ class ReviewRoleAccessTest extends TestCase
             'subject' => 'شكراً على تقييم المنتج',
             'message' => 'سعدنا بأن القطعة نالت إعجابك.',
         ])->assertOk()->assertJsonPath('data.sent', true);
-        Mail::assertSent(ReviewReplyMail::class, 2);
+        Mail::assertQueued(ReviewReplyMail::class, 2);
         $this->postJson('/api/online-manager/reviews/unknown/'.$productReview->id.'/status', [
             'status' => 'rejected',
             'reason' => 'abuse',

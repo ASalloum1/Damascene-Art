@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Mail;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\Factory as Queue;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Mail\Mailable;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Every email the store sends (ADR 0054). A caller only says what happened:
+ *
+ *     Mail::to($user->email)->locale('en')->send(new ReviewReplyMail(...));
+ *
+ * The email is queued after the surrounding transaction commits, encrypted, and tried again
+ * over 24 hours while sending fails. No failure shows the address or the content anywhere.
+ */
+abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQueueAfterCommit
+{
+    use Queueable, SerializesModels;
+
+    /** Seconds before each new attempt: 1, 4, 15 and 40 minutes, then hours; 24 hours in all. */
+    private const RETRY_AFTER = [60, 240, 900, 2400, 10800, 14400, 14400, 14400, 14400, 14400];
+
+    /** These two win over the options the queue worker was started with. */
+    public int $tries = 11;
+
+    /** Below the queue's retry_after, so a running attempt is never handed out twice. */
+    public int $timeout = 60;
+
+    /** The record the email is about, for the logs: a type and an ID such as "order 12", never personal data. */
+    abstract public function record(): string;
+
+    /**
+     * Asked again at each attempt, hours after the event if sending was down. A false answer
+     * drops the email, for instance because its order was cancelled meanwhile.
+     */
+    protected function stillApplies(): bool
+    {
+        return true;
+    }
+
+    /** @return list<int> */
+    public function backoff(): array
+    {
+        return self::RETRY_AFTER;
+    }
+
+    public function queue(Queue $queue)
+    {
+        $this->connection ??= config('mail.queue_connection');
+
+        return parent::queue($queue);
+    }
+
+    public function send($mailer)
+    {
+        $this->locale ??= 'ar';
+
+        try {
+            return $this->stillApplies() ? parent::send($mailer) : null;
+        } catch (Throwable $exception) {
+            // An SMTP answer can quote the address, and the queue stores and logs what is thrown here.
+            throw new EmailNotSent($this, $exception);
+        }
+    }
+
+    /** Called by the queue after the last attempt; the job is then in failed_jobs. */
+    public function failed(Throwable $exception): void
+    {
+        Log::error('StoreMail::failed: the email was given up after its last attempt.', [
+            'email' => class_basename($this),
+            'record' => $this->record(),
+        ]);
+    }
+}

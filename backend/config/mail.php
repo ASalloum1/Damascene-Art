@@ -14,7 +14,11 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => env('MAIL_MAILER') ?: 'log',
+
+    // The queue connection for emails alone; empty means the default one. The E2E stacks set `sync`
+    // and run no worker: a worker's writes would make SQLite refuse requests that are under way.
+    'queue_connection' => env('MAIL_QUEUE_CONNECTION') ?: null,
 
     /*
     |--------------------------------------------------------------------------
@@ -37,64 +41,35 @@ return [
 
     'mailers' => [
 
-        'smtp' => [
-            'transport' => 'smtp',
-            'scheme' => env('MAIL_SCHEME'),
-            'url' => env('MAIL_URL'),
-            'host' => env('MAIL_HOST', '127.0.0.1'),
-            'port' => env('MAIL_PORT', 2525),
-            'username' => env('MAIL_USERNAME'),
-            'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
-            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
-        ],
-
-        'ses' => [
-            'transport' => 'ses',
-        ],
-
-        'postmark' => [
-            'transport' => 'postmark',
-            // 'message_stream_id' => env('POSTMARK_MESSAGE_STREAM_ID'),
-            // 'client' => [
-            //     'timeout' => 5,
-            // ],
-        ],
-
-        'resend' => [
-            'transport' => 'resend',
-        ],
-
-        'sendmail' => [
-            'transport' => 'sendmail',
-            'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
-        ],
-
+        // Writes the whole email to the local log and sends nothing.
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
         ],
 
+        // Real sending, from the store's Gmail account with an app password. Only
+        // MAIL_MAILER=gmail turns it on. Port 465 is TLS from the first byte.
+        'gmail' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtps',
+            'host' => 'smtp.gmail.com',
+            'port' => 465,
+            'username' => env('GMAIL_ADDRESS'),
+            'password' => env('GMAIL_APP_PASSWORD'),
+            // Seconds for the connection and for each answer. The dev worker (queue:listen) has
+            // no job timeout, so this alone keeps a silent server from holding the queue.
+            'timeout' => 15,
+            'from' => ['address' => env('GMAIL_ADDRESS'), 'name' => 'Damascene Art'],
+        ],
+
+        // One JSON file per email in a folder, for the E2E stacks.
+        'capture' => [
+            'transport' => 'capture',
+            'path' => env('MAIL_CAPTURE_PATH'),
+        ],
+
         'array' => [
             'transport' => 'array',
-        ],
-
-        'failover' => [
-            'transport' => 'failover',
-            'mailers' => [
-                'smtp',
-                'log',
-            ],
-            'retry_after' => 60,
-        ],
-
-        'roundrobin' => [
-            'transport' => 'roundrobin',
-            'mailers' => [
-                'ses',
-                'postmark',
-            ],
-            'retry_after' => 60,
         ],
 
     ],
@@ -111,8 +86,8 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        'address' => 'no-reply@example.com',
+        'name' => 'Damascene Art',
     ],
 
 ];

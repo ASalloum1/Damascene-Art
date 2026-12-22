@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests\Feature\Email;
+
+use App\Models\Admin;
+use App\Models\Customer;
+use App\Models\RateFeedback;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\View;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mime\Email;
+use Tests\TestCase;
+
+/** What every store email shares (#380): when it leaves, its language, its layout and its links. */
+class StoreMailTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        View::addNamespace('email-tests', __DIR__.'/views');
+        config(['app.storefront_url' => 'https://shop.test/']);
+    }
+
+    /** @return array<string, array{?string, string, string, string, string}> */
+    public static function languages(): array
+    {
+        return [
+            'Arabic' => ['ar', 'ar', 'rtl', 'طلبك', 'الفن الدمشقي'],
+            'English' => ['en', 'en', 'ltr', 'Your order', 'Damascene Art'],
+            'none given' => [null, 'ar', 'rtl', 'طلبك', 'الفن الدمشقي'],
+        ];
+    }
+
+    #[DataProvider('languages')]
+    public function test_the_layout_follows_the_language_the_caller_sets(?string $given, string $lang, string $direction, string $subject, string $store): void
+    {
+        Mail::to('customer@example.com')->locale($given)->send(new SampleMail);
+
+        $email = $this->sentEmail();
+        $this->assertSame($subject, $email->getSubject());
+        $html = $email->getHtmlBody();
+        $this->assertStringContainsString("<html lang=\"{$lang}\" dir=\"{$direction}\">", $html);
+        $this->assertStringContainsString('sample content', $html);
+        // The header names the store and links to it; the footer names it again.
+        $this->assertSame(['https://shop.test', 'https://shop.test/orders/12?from=email'], $this->links($html));
+        $this->assertSame(2, substr_count(strip_tags($html), $store));
+        $this->assertSame('Damascene Art', $email->getFrom()[0]->getName());
+    }
+
+    public function test_a_review_reply_uses_the_layout_and_links_to_the_configured_storefront(): void
+    {
+        $admin = User::query()->create([
+            'first_name' => 'Store', 'last_name' => 'Admin', 'email' => 'admin@example.com',
+            'password' => Hash::make('password123'), 'type' => 'admin', 'status' => 'active',
+        ]);
+        Admin::query()->create(['user_id' => $admin->id]);
+        $buyer = User::query()->create([
+            'first_name' => 'Rana <b>', 'last_name' => 'One', 'email' => 'buyer@example.com',
+            'password' => Hash::make('password123'), 'type' => 'customers', 'status' => 'active',
+        ]);
+        $review = RateFeedback::query()->create([
+            'customer_id' => Customer::query()->create(['user_id' => $buyer->id])->id,
+            'feedback' => 'Helpful team.', 'rate' => 5, 'status' => 'pending',
+        ]);
+        $this->signInPortal($admin);
+
+        // A link built from the request would lead to the host the request names.
+        $this->withHeader('X-Forwarded-Host', 'attacker.test')
+            ->postJson('http://attacker.test/api/admin/reviews/customer/'.$review->id.'/reply', [
+                'subject' => 'شكراً لملاحظتك',
+                'message' => "السطر الأول.\nالسطر الثاني <script>.",
+            ])->assertOk();
+
+        $email = $this->sentEmail();
+        $this->assertSame('buyer@example.com', $email->getTo()[0]->getAddress());
+        $this->assertSame('شكراً لملاحظتك', $email->getSubject());
+        $html = $email->getHtmlBody();
+        $this->assertStringContainsString('<html lang="ar" dir="rtl">', $html);
+        $this->assertStringContainsString('Rana &lt;b&gt;', $html);
+        $this->assertStringContainsString("السطر الأول.<br />\nالسطر الثاني &lt;script&gt;.", $html);
+        $this->assertSame(['https://shop.test'], $this->links($html));
+        $this->assertStringNotContainsString('attacker.test', $email->toString());
+    }
+
+    public function test_an_email_leaves_only_after_its_transaction_commits(): void
+    {
+        DB::transaction(function (): void {
+            Mail::to('customer@example.com')->send(new SampleMail);
+            $this->assertCount(0, $this->sentEmails());
+        });
+        $this->assertCount(1, $this->sentEmails());
+
+        try {
+            DB::transaction(function (): void {
+                Mail::to('customer@example.com')->send(new SampleMail);
+                throw new \RuntimeException('the order was not saved');
+            });
+        } catch (\RuntimeException) {
+            // Rolled back on purpose.
+        }
+        $this->assertCount(1, $this->sentEmails());
+    }
+
+    public function test_an_email_that_no_longer_applies_when_its_turn_comes_is_dropped(): void
+    {
+        config(['queue.default' => 'database']);
+        Mail::to('customer@example.com')->send(new SampleMail);
+        Mail::to('customer@example.com')->send(new SampleMail);
+
+        $this->artisan('queue:work', ['--once' => true]);
+        $this->assertCount(1, $this->sentEmails());
+
+        Cache::put('order 12 cancelled', true);
+        $this->artisan('queue:work', ['--once' => true]);
+
+        $this->assertCount(1, $this->sentEmails());
+        $this->assertSame(0, DB::table('jobs')->count() + DB::table('failed_jobs')->count());
+    }
+
+    private function sentEmail(): Email
+    {
+        $this->assertCount(1, $this->sentEmails());
+
+        return $this->sentEmails()[0]->getOriginalMessage();
+    }
+
+    private function sentEmails(): array
+    {
+        return Mail::mailer()->getSymfonyTransport()->messages()->all();
+    }
+
+    /** @return list<string> */
+    private function links(string $html): array
+    {
+        preg_match_all('/href="([^"]*)"/', $html, $matches);
+
+        return $matches[1];
+    }
+}

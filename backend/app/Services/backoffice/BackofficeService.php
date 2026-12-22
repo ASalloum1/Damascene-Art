@@ -1121,8 +1121,10 @@ class BackofficeService
         }
 
         Mail::to($recipient->email)->send(new ReviewReplyMail(
+            reviewKind: $review instanceof RateFeedbackProduct ? 'product' : 'store',
+            reviewId: $review->getKey(),
             emailSubject: $data['subject'],
-            message: $data['message'],
+            reply: $data['message'],
             customerName: ApiPresenter::fullName($recipient->first_name, $recipient->last_name),
         ));
 
