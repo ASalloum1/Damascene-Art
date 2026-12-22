@@ -225,6 +225,46 @@ test('the form sends the email only when it changed, and too many changes say so
   expect(sentEmails).toEqual([undefined, 'another@example.com']);
 });
 
+test('the keyboard goes on from the pressed button of a waiting email, or from Edit once none waits', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const waitingFor = (email: string | null) => ({ status: 200, email });
+  // The server's answers, in the order of the presses below.
+  const answers = [waitingFor('new@example.com'), { status: 500 }, { status: 500 }, waitingFor(null)];
+  let page: { data: { profile: object } };
+  const answerWith = (email: string | null) => ({ data: { ...page.data, profile: { ...page.data.profile, pending_email: email } } });
+  await browser.route('**/api/customers/profile', async (route) => {
+    if (route.request.method === 'GET') {
+      page = await (await route.fetch()).json() as typeof page;
+      return route.fulfill({ status: 200, json: answerWith('new@example.com') });
+    }
+    const answer = answers.shift()!;
+    return route.fulfill({ status: answer.status, json: 'email' in answer ? answerWith(answer.email) : { message: 'Unable to update profile right now.' } });
+  });
+  await browser.route('**/api/customers/profile/pending-email', (route) => route.fulfill({ status: answers.shift()!.status, json: { message: 'Unable to update profile right now.' } }));
+  await app.open('/account');
+  const profile = details(screen);
+  const resend = profile.getByRole('button', 'إرسال رابط جديد');
+  const cancel = profile.getByRole('button', 'إلغاء التغيير');
+  const press = async (button: typeof resend) => {
+    await button.focus();
+    await browser.keyboard.press('Enter');
+  };
+
+  await expect(resend).toBeVisible({ timeout: 10_000 });
+  await press(resend);
+  await expect(toast(screen, RESENT)).toBeVisible({ timeout: 10_000 });
+  await expect(resend).toBeFocused();
+  await press(resend);
+  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(resend).toBeFocused();
+  await press(cancel);
+  await expect.poll(() => answers.length).toBe(1);
+  await expect(cancel).toBeFocused();
+  // The email was confirmed in another tab meanwhile.
+  await press(resend);
+  await expect(resend).toHaveCount(0, { timeout: 10_000 });
+  await expect(profile.getByRole('button', 'تعديل')).toBeFocused();
+});
+
 // languages-themes.e2e.ts opens /account and /confirm-email as they are. These states need an answer first.
 const LOOKS = [['ar', 'light'], ['ar', 'dark'], ['en', 'light'], ['en', 'dark']] as const;
 const TEXT = {
