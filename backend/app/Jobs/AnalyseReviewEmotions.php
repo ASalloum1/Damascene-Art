@@ -17,7 +17,8 @@ use Throwable;
 /**
  * Sends one saved review's text to the analyser and stores the active emotions (ADR 0033).
  * It never fails: a review the analyser cannot answer for stays pending analysis, and
- * `reviews:analyse-pending` queues it again.
+ * `reviews:analyse-pending` queues it again. A service outage also pauses the jobs behind
+ * this one (ADR 0052), so a long queue does not wait out a timeout per review.
  */
 class AnalyseReviewEmotions implements ShouldQueue
 {
@@ -36,15 +37,16 @@ class AnalyseReviewEmotions implements ShouldQueue
         $review = $this->review;
         $text = trim((string) $review->feedback);
 
-        if ($review->analysis_status !== ReviewAnalysis::PENDING || $text === '' || ! $analyser->available()) {
+        if ($review->analysis_status !== ReviewAnalysis::PENDING || $text === '' || ! ReviewAnalysis::serviceAvailable()) {
             return;
         }
 
         try {
             $result = $analyser->analyse($text);
-        } catch (ReviewAnalysisUnavailable) {
-            return;
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            if ($exception instanceof ReviewAnalysisUnavailable) {
+                ReviewAnalysis::pause();
+            }
             Log::warning('AnalyseReviewEmotions: the analyser failed; the review stays pending analysis.', [
                 'review_type' => $review instanceof RateFeedbackProduct ? 'product' : 'store',
                 'review_id' => $review->getKey(),

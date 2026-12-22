@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\shared\ArabicNameTranslator;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -25,6 +26,12 @@ Schedule::command('products:translate-names')
 Schedule::command('categories:translate-names')
     ->hourly()
     ->when(fn (): bool => ArabicNameTranslator::enabled());
+
+// Analyses the reviews Jev could not answer for (ADR 0052). `npm run dev` runs no
+// scheduler: run the command by hand there after an outage.
+Schedule::command('reviews:analyse-pending')
+    ->hourly()
+    ->when(fn (): bool => app(ReviewEmotionAnalyser::class)->available());
 
 // Deletes product-less pending marketing scene drafts (from the staff page or the add window) that
 // no product request or direct addition took within a day

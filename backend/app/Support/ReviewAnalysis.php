@@ -6,6 +6,7 @@ use App\Jobs\AnalyseReviewEmotions;
 use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Services\reviews\ReviewEmotionAnalyser;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Review emotion analysis as staff see it (ADR 0033): the emotion catalogue with
@@ -20,6 +21,8 @@ final class ReviewAnalysis
 
     public const NO_TEXT = 'no_text';
 
+    private const PAUSED = 'review-analysis:paused';
+
     /**
      * @return array{service: string, emotions: list<array{key: string, follow_up: bool}>}
      */
@@ -28,7 +31,7 @@ final class ReviewAnalysis
         $followUp = (array) config('review_analysis.follow_up', []);
 
         return [
-            'service' => app(ReviewEmotionAnalyser::class)->available() ? 'available' : 'unavailable',
+            'service' => self::serviceAvailable() ? 'available' : 'unavailable',
             'emotions' => array_map(
                 fn (string $key): array => ['key' => $key, 'follow_up' => in_array($key, $followUp, true)],
                 array_values((array) config('review_analysis.emotions', [])),
@@ -66,6 +69,23 @@ final class ReviewAnalysis
     public static function hasText(RateFeedback|RateFeedbackProduct $review): bool
     {
         return trim((string) $review->feedback) !== '';
+    }
+
+    /** Whether a model is configured and its last call did not end in an outage. */
+    public static function serviceAvailable(): bool
+    {
+        return app(ReviewEmotionAnalyser::class)->available() && ! Cache::has(self::PAUSED);
+    }
+
+    /** After an outage, call nothing more until `reviews:analyse-pending` runs again or an hour passes. */
+    public static function pause(): void
+    {
+        Cache::put(self::PAUSED, true, now()->addHour());
+    }
+
+    public static function resume(): void
+    {
+        Cache::forget(self::PAUSED);
     }
 
     /** Queue a review that waits for analysis; the job runs once the save is committed. */

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\reviews;
 
+use App\Services\reviews\ReviewAnalysisUnavailable;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
 use Illuminate\Support\Facades\Http;
@@ -84,7 +85,7 @@ class JevReviewEmotionAnalyserTest extends TestCase
     public static function invalidResponses(): iterable
     {
         $valid = self::response();
-        foreach ([302, 401, 429, 503] as $status) {
+        foreach ([302, 400] as $status) {
             yield "HTTP {$status}" => [$valid, $status];
         }
         yield 'invalid JSON' => ['{'];
@@ -103,6 +104,28 @@ class JevReviewEmotionAnalyserTest extends TestCase
             $body = $valid;
             $body['answers']['surprise'] = $answer;
             yield $case => [$body];
+        }
+    }
+
+    public static function outages(): iterable
+    {
+        foreach ([401, 402, 403, 408, 429, 500, 503] as $status) {
+            yield "HTTP {$status}" => [$status];
+        }
+        yield 'no connection' => [null];
+    }
+
+    #[DataProvider('outages')]
+    public function test_an_answer_the_next_review_would_get_too_means_the_service_is_unavailable(?int $status): void
+    {
+        config(['services.typesafe.api_key' => 'synthetic']);
+        Http::fake([self::ENDPOINT => $status === null ? Http::failedConnection() : Http::response('Private response', $status)]);
+
+        $this->expectException(ReviewAnalysisUnavailable::class);
+        try {
+            app(ReviewEmotionAnalyser::class)->analyse('A review');
+        } finally {
+            Http::assertSentCount(1);
         }
     }
 

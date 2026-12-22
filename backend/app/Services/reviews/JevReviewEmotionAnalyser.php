@@ -2,6 +2,7 @@
 
 namespace App\Services\reviews;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use UnexpectedValueException;
 
@@ -32,13 +33,23 @@ final readonly class JevReviewEmotionAnalyser implements ReviewEmotionAnalyser
 
     public function analyse(string $text): EmotionAnalysis
     {
-        $response = Http::withToken($this->key)->timeout(10)->withoutRedirecting()
-            ->post('https://api.typesafe.ai/v1/systemone', [
-                'model' => self::MODEL,
-                'state' => ['review' => $this->preprocess($text)],
-                'questions' => $this->questions(),
-            ]);
+        $request = [
+            'model' => self::MODEL,
+            'state' => ['review' => $this->preprocess($text)],
+            'questions' => $this->questions(),
+        ];
 
+        try {
+            $response = Http::withToken($this->key)->timeout(10)->withoutRedirecting()
+                ->post('https://api.typesafe.ai/v1/systemone', $request);
+        } catch (ConnectionException) {
+            throw new ReviewAnalysisUnavailable('Jev did not answer.');
+        }
+
+        // These answers concern the service or the key, so the next review would get the same one.
+        if ($response->serverError() || in_array($response->status(), [401, 402, 403, 408, 429], true)) {
+            throw new ReviewAnalysisUnavailable('Jev cannot answer now.');
+        }
         if (! $response->successful()) {
             throw new UnexpectedValueException('Jev request failed.');
         }

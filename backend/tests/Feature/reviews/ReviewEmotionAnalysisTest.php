@@ -12,7 +12,9 @@ use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Services\reviews\ReviewAnalysisUnavailable;
 use App\Services\reviews\ReviewEmotionAnalyser;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -180,6 +182,57 @@ class ReviewEmotionAnalysisTest extends TestCase
             'AnalyseReviewEmotions: the analyser failed; the review stays pending analysis.',
             ['review_type' => 'store', 'review_id' => $rating->id],
         );
+    }
+
+    public function test_an_outage_pauses_the_queue_shows_the_notice_and_ends_with_the_next_retry(): void
+    {
+        [, , $customer] = $this->receivedProduct();
+        foreach (['First.', 'Second.', 'Third.'] as $text) {
+            RateFeedback::query()->forceCreate(['customer_id' => $customer->id, 'rate' => 3, 'feedback' => $text, 'status' => 'pending']);
+        }
+        $down = new FakeReviewEmotionAnalyser(fn () => throw new ReviewAnalysisUnavailable('down'));
+        $this->app->instance(ReviewEmotionAnalyser::class, $down);
+        $this->signInPortal($this->createAdmin('central@example.com'));
+        $this->getJson('/api/admin/reviews')->assertOk()->assertJsonPath('data.analysis.service', 'available');
+
+        $this->artisan('reviews:analyse-pending')->assertExitCode(0);
+
+        $this->assertSame(['First.'], $down->texts, 'One refused call is enough: the reviews behind it wait.');
+        $this->getJson('/api/admin/reviews')->assertOk()->assertJsonPath('data.analysis.service', 'unavailable');
+
+        $back = new FakeReviewEmotionAnalyser(['joy' => 0.9]);
+        $this->app->instance(ReviewEmotionAnalyser::class, $back);
+        $this->artisan('reviews:analyse-pending')->assertExitCode(0);
+
+        $this->assertSame(['First.', 'Second.', 'Third.'], $back->texts);
+        $this->getJson('/api/admin/reviews')->assertOk()->assertJsonPath('data.analysis.service', 'available');
+    }
+
+    public function test_one_review_the_model_cannot_answer_does_not_hold_back_the_others(): void
+    {
+        [, , $customer] = $this->receivedProduct();
+        foreach (['Odd.', 'Fine.'] as $text) {
+            RateFeedback::query()->forceCreate(['customer_id' => $customer->id, 'rate' => 3, 'feedback' => $text, 'status' => 'pending']);
+        }
+        $this->app->instance(ReviewEmotionAnalyser::class, new FakeReviewEmotionAnalyser(
+            fn (string $text) => $text === 'Odd.' ? throw new RuntimeException('bad answer') : ['joy' => 0.9],
+        ));
+
+        $this->artisan('reviews:analyse-pending')->assertExitCode(0);
+
+        $this->assertSame(['Odd.' => 'pending', 'Fine.' => 'analysed'], RateFeedback::query()->orderBy('id')->pluck('analysis_status', 'feedback')->all());
+    }
+
+    public function test_the_scheduler_retries_pending_reviews_hourly_only_when_a_model_is_configured(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event): bool => str_contains((string) $event->command, 'reviews:analyse-pending'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->expression);
+        $this->assertFalse($event->filtersPass($this->app));
+        config(['services.typesafe.api_key' => 'synthetic']);
+        $this->assertTrue($event->filtersPass($this->app));
     }
 
     public function test_a_failing_analyser_never_fails_the_save_and_the_review_stays_pending(): void

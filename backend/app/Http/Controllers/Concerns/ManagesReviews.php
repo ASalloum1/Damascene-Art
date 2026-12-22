@@ -26,7 +26,7 @@ trait ManagesReviews
         return $this->respond(fn (): array => [
             'reviews' => $this->backofficeService->reviews($request->query()),
             'rules' => ReviewRules::forStaff(),
-            // The emotion catalogue and whether the analyser answers now (ADR 0033).
+            // The emotion catalogue and whether the analysis service is up (ADRs 0033 and 0052).
             'analysis' => ReviewAnalysis::catalogue(),
         ], 'Reviews retrieved successfully.', 'Unable to retrieve reviews right now.');
     }

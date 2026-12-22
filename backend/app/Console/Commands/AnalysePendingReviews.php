@@ -9,8 +9,9 @@ use App\Support\ReviewAnalysis;
 use Illuminate\Console\Command;
 
 /**
- * Queues every text review still pending analysis (ADR 0033). Run it once a model
- * is wired (#235), or after the analyser was down, to analyse what waited meanwhile.
+ * Queues every text review still pending analysis (ADRs 0033 and 0052): the ones saved
+ * before the key was set or while the analyser was down. It runs hourly and lifts the
+ * pause an outage left, so the first job asks the service again.
  */
 class AnalysePendingReviews extends Command
 {
@@ -24,14 +25,13 @@ class AnalysePendingReviews extends Command
             $this->warn('No review emotion model answers yet, so the queued reviews stay pending analysis.');
         }
 
+        ReviewAnalysis::resume();
+
         $queued = 0;
         foreach ([RateFeedbackProduct::class, RateFeedback::class] as $model) {
             $model::query()
                 ->where('analysis_status', ReviewAnalysis::PENDING)
-                ->whereNotNull('feedback')
-                ->whereRaw("TRIM(feedback) != ''")
-                ->orderBy('id')
-                ->each(function (RateFeedback|RateFeedbackProduct $review) use (&$queued): void {
+                ->eachById(function (RateFeedback|RateFeedbackProduct $review) use (&$queued): void {
                     ReviewAnalysis::queue($review);
                     $queued++;
                 });
