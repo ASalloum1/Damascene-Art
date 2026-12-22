@@ -10,10 +10,11 @@
 // start; your own backend/database/database.sqlite is never touched.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { databaseNames } from '../../e2e-database.mjs';
 import { createE2EStack, listenVite, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const stack = await createE2EStack({ databaseName: 'e2e-admin.sqlite' });
+const stack = await createE2EStack({ databaseName: databaseNames['Admin-panel'] });
 const storefront = await prepareStaffStorefront(stack, { standalone: true });
 
 // The card edit window's «مشهد تسويقي» runs against the scene-generation stand-in.

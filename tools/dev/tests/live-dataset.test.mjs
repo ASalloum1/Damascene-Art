@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { restoreImages } from '../live/dataset.mjs';
+import { datasetEnv, restoreImages } from '../live/dataset.mjs';
 
 function folder(name) {
   return mkdtempSync(path.join(tmpdir(), `live-dataset-${name}-`));
@@ -13,6 +13,10 @@ function put(root, relative, text) {
   mkdirSync(path.dirname(path.join(root, relative)), { recursive: true });
   writeFileSync(path.join(root, relative), text);
 }
+
+test('a live round never sends email, whatever the machine selects', () => {
+  assert.equal(datasetEnv({ database: '/x.sqlite', index: '/index' }, { MAIL_MAILER: 'gmail' }).MAIL_MAILER, 'log');
+});
 
 test('a round copies only the dataset photos missing from storage and never replaces or deletes a file', () => {
   const master = folder('master');

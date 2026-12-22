@@ -1,13 +1,13 @@
 // `npm run secrets:sync`: copies the keys shared between Laravel and the AI services from
 // the secrets file outside the repository into both .env files of each pair, copies the Jev
-// key (ADR 0052) from its own file into backend/.env, then gives each frontend the Reverb key
+// key (ADR 0052) and the Gmail credentials (ADR 0054) from their own files into backend/.env, then gives each frontend the Reverb key
 // of backend/.env. Only those keys are written; every other line
 // stays as it is. Values are never printed.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { viteReverbKey } from './checks/keys.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
-import { displayPath, KEY_PAIRS } from './layout.mjs';
+import { displayPath, GMAIL_KEYS, KEY_PAIRS } from './layout.mjs';
 
 const JEV_KEY = 'TYPESAFE_API_KEY';
 
@@ -57,10 +57,15 @@ export function syncSecrets(layout, out = console.log) {
     pairs.add(layout.backend.envFile, pair.laravelKey, value, layout.backend.exampleFile);
     pairs.add(service.envFile, pair.serviceKey, value, service.exampleFile);
   }
-  // Optional: without it the backend leaves reviews pending analysis, so it never fails the sync.
-  const jevKey = readEnvFile(layout.jevSecretsFile).values.get(JEV_KEY);
-  if (jevKey) pairs.add(layout.backend.envFile, JEV_KEY, jevKey, layout.backend.exampleFile);
-  else out(`- ${JEV_KEY} is missing or empty in ${layout.jevSecretsFile}; ${displayPath(layout, layout.backend.envFile)} was left unchanged for it.`);
+  // Optional, so a missing one never fails the sync: without the Jev key reviews stay pending
+  // analysis, and the Gmail credentials only matter once MAIL_MAILER=gmail, which is set by hand.
+  for (const [file, keys] of [[layout.jevSecretsFile, [JEV_KEY]], [layout.gmailSecretsFile, GMAIL_KEYS]]) {
+    const { values } = readEnvFile(file);
+    for (const key of keys) {
+      if (values.get(key)) pairs.add(layout.backend.envFile, key, values.get(key), layout.backend.exampleFile);
+      else out(`- ${key} is missing or empty in ${file}; ${displayPath(layout, layout.backend.envFile)} was left unchanged for it.`);
+    }
+  }
   write(layout, pairs.updates, out);
 
   // The Reverb pair: backend/.env holds the key (it is not in the secrets file), and each
