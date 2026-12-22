@@ -16,7 +16,7 @@ import { requestCategoryPayload, requestCategoryStart } from './requestCategory/
 // (ProductRequestCardsPrototype and ProductRequestReviewPrototype). The
 // #98 design A (e13c4f18) proposed gallery replaces the separate scene decision: the reviewer
 // edits one gallery with «مضافة» / «مطلوب حذفها» tags, a request scene is added into it with
-// «إضافة إلى المعرض», and only the link path keeps the separate scene checkbox (ADR 0008).
+// «إضافة إلى المعرض», and only the link path keeps the separate scene checkbox.
 
 const isActiveScene = (image) => image.source === 'marketing_scene' && image.draftImageId != null && image.reviewChange !== 'removed';
 
@@ -505,8 +505,8 @@ export default function ProductRequestReviewDialog({
               <div>
                 <h3>{english ? 'Attached Marketing Scene' : 'المشهد التسويقي المرفق'}</h3>
                 <p>{english
-                  ? 'Linking keeps the existing card photos and primary (ADR 0008). The scene is appended only if you choose it.'
-                  : 'الربط يُبقي صور البطاقة الموجودة وصورتها الأساسية كما هي (ADR 0008). لا يُضاف المشهد إلا إذا اخترته.'}</p>
+                  ? 'Linking keeps the existing card photos and primary. The scene is appended only if you choose it.'
+                  : 'الربط يُبقي صور البطاقة الموجودة وصورتها الأساسية كما هي. لا يُضاف المشهد إلا إذا اخترته.'}</p>
                 <label className={styles.sceneApproval}>
                   <input type="checkbox" aria-label={`${english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'} ${item.number}`} checked={approveScene} onChange={(event) => setApproveScene(event.target.checked)} />
                   {english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'}
