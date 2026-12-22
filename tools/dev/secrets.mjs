@@ -1,6 +1,6 @@
 // `npm run secrets:sync`: copies the keys shared between Laravel and the AI services from
 // the secrets file outside the repository into both .env files of each pair, copies the Jev
-// key (ADR 0041) from its own file into backend/.env, then gives each frontend the Reverb key
+// key (ADR 0052) from its own file into backend/.env, then gives each frontend the Reverb key
 // of backend/.env. Only those keys are written; every other line
 // stays as it is. Values are never printed.
 import { existsSync, mkdirSync } from 'node:fs';

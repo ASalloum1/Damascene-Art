@@ -3,7 +3,7 @@
 namespace App\Services\reviews;
 
 /**
- * The review emotion model used by the queue and the staff catalogue (ADRs 0033 and 0041).
+ * The review emotion model used by the queue and the staff catalogue (ADRs 0033 and 0052).
  */
 interface ReviewEmotionAnalyser
 {
