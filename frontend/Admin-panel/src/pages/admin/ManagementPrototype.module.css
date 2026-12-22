@@ -260,12 +260,9 @@
   background: var(--wb-surface-subtle);
 }
 
-.redesign table tbody tr:hover {
-  background: var(--wb-surface-hover);
-}
-
-.redesign table tr:has([aria-current="true"]) {
-  background: var(--wb-gold-bg);
+/* Every role and status badge stays readable on this tint. */
+.redesign table tbody tr:is(:hover, :has([aria-current="true"])) {
+  background: var(--color-row-hover);
 }
 
 .redesign table tr:has([aria-current="true"]) strong {

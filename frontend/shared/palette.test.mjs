@@ -54,15 +54,28 @@ test('dark: every text colour is readable from the page up to a raised card', ()
   ['--dark-page', '--dark-field', '--dark-bar', '--dark-surface', '--dark-raised'], 4.5);
 });
 
-test('a status text stays readable on its own tint', () => {
+/** A see-through colour of the palette, such as a badge's tint, painted over a solid one. */
+function wash(tokens, name, back) {
+  const value = tokens[name];
+  const alias = value.match(/^var\((--[a-z0-9-]+)\)$/);
+  if (alias) return wash(tokens, alias[1], back);
+  const [, colour, share] = value.match(/^color-mix\(in srgb, var\((--[a-z0-9-]+)\) (\d+)%, transparent\)$/);
+  return tint(hex(tokens, colour), back, Number(share) / 100);
+}
+
+test('a badge stays readable on its own tint, also in a hovered or chosen row', () => {
+  const badges = [['--color-gold-dark', '--color-gold-bg'],
+    ...['red', 'green', 'orange', 'blue', 'purple'].map((name) => [`--color-${name}`, `--color-${name}-bg`])];
+  const low = [];
   for (const [tokens, backgrounds] of [[light, ['--color-white']], [dark, ['--dark-surface', '--dark-raised']]]) {
-    for (const name of ['--color-red', '--color-green', '--color-orange', '--color-blue', '--color-purple']) for (const background of backgrounds) {
-      const colour = hex(tokens, name);
-      const share = Number(tokens[`${name}-bg`].match(/ (\d+)%, transparent\)$/)[1]) / 100;
-      const ratio = contrast(colour, tint(colour, hex(tokens, background), share));
-      assert.ok(ratio >= 4.5, `${name} on its tint over ${background}: ${ratio.toFixed(2)}`);
+    const card = hex(tokens, backgrounds[0]);
+    const rows = [...backgrounds.map((name) => [name, hex(tokens, name)]), ['a hovered row', wash(tokens, '--color-row-hover', card)]];
+    for (const [label, badge] of badges) for (const [where, back] of rows) {
+      const ratio = contrast(hex(tokens, label), wash(tokens, badge, back));
+      if (ratio < 4.5) low.push(`${tokens === dark ? 'dark' : 'light'} ${label} over ${where}: ${ratio.toFixed(2)}`);
     }
   }
+  assert.deepEqual(low, []);
 });
 
 test('the main text reaches 7:1 in both modes', () => {

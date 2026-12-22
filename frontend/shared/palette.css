@@ -168,7 +168,7 @@
     --color-gold-light: var(--dark-gold-text);
     --color-gold-dark: var(--dark-gold);
     --color-gold-hover: var(--dark-gold-hi);
-    --color-gold-bg: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+    --color-gold-bg: color-mix(in srgb, var(--dark-gold) 13%, transparent); /* 13%: a gold label stays readable on it over a raised or hovered row */
     --gradient-gold: linear-gradient(135deg, var(--dark-gold) 0%, var(--dark-gold-hi) 40%, var(--dark-gold) 60%, var(--dark-gold) 100%);
 
     /* Navy stays the structure colour and cream the colour written on it. A page built
