@@ -4,6 +4,7 @@ namespace Tests\Feature\System;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -27,7 +28,10 @@ class WholeSystemFlowTest extends TestCase
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'address' => 'Bab Touma, Damascus',
-        ])->assertCreated();
+        ])->assertStatus(202);
+        $email = Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getHtmlBody();
+        $this->assertSame(1, preg_match('~/activate#(\w+)"~', $email, $link));
+        $this->postJson('/api/customers/activation', ['token' => $link[1]])->assertOk();
         unset($this->unencryptedCookies['damascene_customer_session']);
 
         $this->getJson('/api/customers/categories')

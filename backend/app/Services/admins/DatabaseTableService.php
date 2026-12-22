@@ -21,6 +21,7 @@ class DatabaseTableService
         'job_batches',
         'jobs',
         'migrations',
+        'one_time_links',
         'password_reset_tokens',
         'personal_access_tokens',
         'users',

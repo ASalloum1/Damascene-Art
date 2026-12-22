@@ -97,7 +97,7 @@ class CustomerValidationErrorsTest extends TestCase
             ->assertJsonValidationErrors(['lines.0.description']);
     }
 
-    public function test_register_with_taken_email_and_short_password_returns_422(): void
+    public function test_register_with_a_short_password_does_not_mention_that_the_email_has_an_account(): void
     {
         $this->createCustomer('taken@example.com');
 
@@ -114,7 +114,8 @@ class CustomerValidationErrorsTest extends TestCase
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonValidationErrors(['email', 'password']);
+            ->assertJsonValidationErrors(['password'])
+            ->assertJsonMissingValidationErrors(['email']);
     }
 
     /**

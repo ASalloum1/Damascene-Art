@@ -39,7 +39,8 @@ class CustomerRegisterRequest extends FormRequest
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            // No uniqueness rule: the answer must not tell who has an account (ADR 0055).
+            'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'address' => ['required', 'string'],
         ];
@@ -72,7 +73,6 @@ class CustomerRegisterRequest extends FormRequest
         'Email' => 'invalid',
         'String' => 'invalid',
         'Confirmed' => 'mismatch',
-        'Unique' => 'taken',
     ];
 
     protected function failedValidation(Validator $validator): void

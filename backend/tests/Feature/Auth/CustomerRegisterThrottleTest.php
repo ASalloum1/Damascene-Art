@@ -7,9 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-// #243 (Q52): registration answers «taken» for an existing email, so a client could
-// test addresses one after another (account enumeration, OWASP Authentication Cheat
-// Sheet). The `customer-register` limiter caps attempts per IP, failed ones included.
+// #243 (Q52): the `customer-register` limiter caps attempts per IP, failed ones included. Each
+// costs a password hash and can send an email, whoever the address belongs to (#383).
 class CustomerRegisterThrottleTest extends TestCase
 {
     use RefreshDatabase;
@@ -18,8 +17,8 @@ class CustomerRegisterThrottleTest extends TestCase
     {
         parent::setUp();
         User::query()->create([
-            'first_name' => 'Taken', 'last_name' => 'Customer', 'phone' => '0999000001',
-            'email' => 'taken@example.com', 'password' => 'password123',
+            'first_name' => 'Known', 'last_name' => 'Customer', 'phone' => '0999000001',
+            'email' => 'known@example.com', 'password' => 'password123',
             'address' => 'Damascus', 'type' => 'customers', 'status' => 'active',
         ]);
         $this->bootstrapCustomerCsrf();
@@ -31,13 +30,13 @@ class CustomerRegisterThrottleTest extends TestCase
         $this->assertSame(60, config('auth.customer_register_per_hour'));
     }
 
-    public function test_taken_email_attempts_past_the_minute_limit_answer_429(): void
+    public function test_attempts_past_the_minute_limit_answer_429(): void
     {
         config(['auth.customer_register_per_minute' => 2]);
 
-        $this->registerTaken()->assertStatus(422)->assertJsonPath('error_codes.email', 'taken');
-        $this->registerTaken()->assertStatus(422);
-        $this->registerTaken()
+        $this->registerKnown()->assertStatus(202);
+        $this->registerKnown()->assertStatus(202);
+        $this->registerKnown()
             ->assertStatus(429)
             ->assertHeader('Retry-After')
             ->assertExactJson(['error_code' => 'rate_limited', 'message' => 'Too many registration attempts. Try again later.']);
@@ -47,25 +46,25 @@ class CustomerRegisterThrottleTest extends TestCase
     {
         config(['auth.customer_register_per_minute' => 100, 'auth.customer_register_per_hour' => 2]);
 
-        $this->registerTaken()->assertStatus(422);
-        $this->registerTaken()->assertStatus(422);
-        $this->registerTaken()->assertStatus(429)->assertJsonPath('error_code', 'rate_limited');
+        $this->registerKnown()->assertStatus(202);
+        $this->registerKnown()->assertStatus(202);
+        $this->registerKnown()->assertStatus(429)->assertJsonPath('error_code', 'rate_limited');
     }
 
     public function test_the_limit_counts_each_ip_on_its_own(): void
     {
         config(['auth.customer_register_per_minute' => 1]);
 
-        $this->registerTaken()->assertStatus(422);
-        $this->registerTaken()->assertStatus(429);
+        $this->registerKnown()->assertStatus(202);
+        $this->registerKnown()->assertStatus(429);
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
-        $this->registerTaken()->assertStatus(422);
+        $this->registerKnown()->assertStatus(202);
     }
 
-    private function registerTaken(): TestResponse
+    private function registerKnown(): TestResponse
     {
         return $this->postJson('/api/customers/register', [
-            'name' => 'Huda Haddad', 'phone' => '0999000243', 'email' => 'taken@example.com',
+            'name' => 'Huda Haddad', 'phone' => '0999000243', 'email' => 'known@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Damascus',
         ]);
     }

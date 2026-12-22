@@ -9,6 +9,9 @@ use Illuminate\Http\JsonResponse;
 
 class CustomerRegisterController extends Controller
 {
+    /** The same for every address: who already has an account is told by email only (ADR 0055). */
+    public const CHECK_EMAIL = 'Check your email to continue.';
+
     public function __construct(
         private readonly CustomerRegisterService $customerRegisterService,
     ) {}
@@ -16,14 +19,9 @@ class CustomerRegisterController extends Controller
     public function store(CustomerRegisterRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $customer = $this->customerRegisterService->register($request->validated());
+            $this->customerRegisterService->register($request->validated(), $request->getPreferredLanguage(['ar', 'en']));
 
-            return response()->json([
-                'message' => 'Customer registered successfully.',
-                'data' => [
-                    'customer' => $customer,
-                ],
-            ], 201);
+            return response()->json(['message' => self::CHECK_EMAIL], 202);
         }, 'Unable to register customer right now.', 'Customer registration failed.');
     }
 }

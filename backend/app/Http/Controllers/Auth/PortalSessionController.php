@@ -22,7 +22,7 @@ class PortalSessionController extends Controller
             $scope = $request->attributes->get('portal.scope');
             $guard = Auth::guard($scope);
             if ($current = $guard->user()) {
-                if (is_string($request->input('email')) && mb_strtolower(trim($request->input('email'))) === mb_strtolower($current->email)) {
+                if (is_string($request->input('email')) && User::normalizeEmail($request->input('email')) === User::normalizeEmail($current->email)) {
                     return $this->identity($request, $current, $scope);
                 }
 
@@ -38,7 +38,7 @@ class PortalSessionController extends Controller
                 return response()->json(['message' => 'Validation failed.', 'errors' => $validation->errors()], 422);
             }
             $data = $validation->validated();
-            $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($data['email']))])->lockForUpdate()->first();
+            $user = User::whoseEmailIs($data['email'])->lockForUpdate()->first();
             $hash = $user?->password ?? Hash::make('invalid-password-placeholder');
             if (! Hash::check($data['password'], $hash) || ! $user) {
                 return response()->json(['message' => 'Invalid credentials.'], 401);
@@ -49,6 +49,9 @@ class PortalSessionController extends Controller
             $isCustomer = $user->type === 'customers';
             if (($scope === 'customer') !== $isCustomer) {
                 return response()->json(['message' => 'Use the correct login portal.', 'code' => 'wrong_portal', 'login_url' => $isCustomer ? '/login' : '/staff/login'], 403);
+            }
+            if ($isCustomer && $user->activated_at === null) {
+                return response()->json(['message' => 'This account is not activated yet.', 'code' => 'not_activated'], 403);
             }
             $relation = match ($user->type) {
                 'customers' => 'customer', 'admin' => 'admin', 'store-manager', 'online-manager' => 'storeManager', default => null,

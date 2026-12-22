@@ -58,7 +58,6 @@ class EmailOnSqliteTest extends TestCase
 
     public function test_when_the_email_cannot_be_stored_the_change_is_not_saved_either(): void
     {
-        Customer::created(fn (Customer $customer) => Mail::to($customer->user->email)->send(new SampleMail));
         $this->bootstrapCustomerCsrf();
         DB::statement("CREATE TRIGGER refuse_jobs BEFORE INSERT ON jobs BEGIN SELECT RAISE(ABORT, 'no job today'); END");
 
@@ -67,7 +66,7 @@ class EmailOnSqliteTest extends TestCase
 
         // So the person can simply try again.
         DB::statement('DROP TRIGGER refuse_jobs');
-        $this->register()->assertCreated();
+        $this->register()->assertStatus(202);
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('jobs', 1);
     }
