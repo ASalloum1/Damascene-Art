@@ -60,7 +60,8 @@ function renderLabelPages({ items, format = 'a4', lang = 'ar' }) {
 export function createQrLabelsDocument(props) {
   const { Document, Image, Page, StyleSheet, Text, View } = props;
   const styles = StyleSheet.create({
-    // Non-wrapping pages skip react-pdf's pagination pass. Absolute labels
+    // Non-wrapping pages skip react-pdf's pagination pass (`paginate` in
+    // @react-pdf/layout 4.6.1 returns a `wrap={false}` page as it is). Absolute labels
     // contribute no flow height, so give Yoga a minimum for each paper size.
     a4Page: {
       width: A4_PAGE.width,
