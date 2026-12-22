@@ -1,14 +1,13 @@
 // Product gallery manager, ported from the approved #98 prototype design A
 // (`prototype/product-multi-images` @ e13c4f18, ProductMultiImagesPrototype.jsx) without the
 // sandbox tools. One card grid for add, edit and review: upload card last, lightbox, desktop
-// drag (pointer + keyboard), position menu, primary badge/pill, «تعيين كرئيسية» in
+// pointer drag, position menu (the keyboard way to reorder), primary badge/pill, «تعيين كرئيسية» in
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
 import { inlineValue } from './inlineValue.jsx';
 import { GalleryModeContext } from './galleryModeContext.js';
 import { memo, useContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
-  KeyboardSensor,
   PointerSensor,
   closestCenter,
   useSensor,
@@ -18,7 +17,6 @@ import {
   SortableContext,
   arrayMove,
   rectSortingStrategy,
-  sortableKeyboardCoordinates,
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -507,7 +505,6 @@ export default function ProductGalleryGrid({
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const activeCount = activeImagesCount(images);
