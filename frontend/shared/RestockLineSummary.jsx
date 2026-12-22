@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CircleCheck, Package } from 'lucide-react';
 import { productCode } from './productCode.mjs';
+import { storeDisplayName } from './storeDisplayName.mjs';
 import { isLineOpen, lineStatusLabel, qtyText, requestDateText, requestStatusLabel } from './productRequestLabels.js';
 import styles from './restockLine.module.css';
 
@@ -62,7 +63,7 @@ export function RestockRequestHead({ request, english }) {
   return (
     <div className={styles.restockModalHead}>
       <p className={styles.restockModalMeta}>
-        {english ? 'Requested by' : 'جهة الطلب'}: <strong><bdi>{request.store?.name}</bdi></strong> · {requestDateText(request, english)}
+        {english ? 'Requested by' : 'جهة الطلب'}: <strong><bdi>{storeDisplayName(request.store, english)}</bdi></strong> · {requestDateText(request, english)}
       </p>
       <span className={styles.statusPill}>{requestStatusLabel(request, english)}</span>
     </div>

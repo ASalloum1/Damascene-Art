@@ -31,6 +31,7 @@ import {
   replaceRoute,
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
+import { storeDisplayName } from '../../shared/storeDisplayName.mjs';
 import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
 import styles from './App.module.css';
 
@@ -351,7 +352,11 @@ function Dashboard() {
         items={navigationItems}
         MenuIcon={Icon}
         badges={{ messages: messagesUnreadCount }}
-        identity={{ role, name: user?.fullName, store: user?.storeName }}
+        identity={{
+          role,
+          name: user?.fullName,
+          store: storeDisplayName({ name: user?.storeName, kind: role === 'online-manager' ? 'online' : 'branch' }, english),
+        }}
         logout={() => leave(logout)}
         formatNumber={formatNumber}
         showToast={showToast}

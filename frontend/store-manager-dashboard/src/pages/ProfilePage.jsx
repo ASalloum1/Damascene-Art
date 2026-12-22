@@ -188,7 +188,7 @@ export default function ProfilePage() {
 
   return (
     <div className={`${styles.page} staff-surface`}>
-      <ProfileHeader profile={profile} role={role} copy={copy} initials={initials} joined={joined} />
+      <ProfileHeader profile={profile} role={role} english={english} copy={copy} initials={initials} joined={joined} />
 
       {/* Section 1: Personal Info */}
       <div className={styles.card}>
