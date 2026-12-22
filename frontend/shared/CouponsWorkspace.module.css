@@ -525,16 +525,6 @@
   color: var(--color-red);
 }
 
-/* Text on the bare page background follows the dark theme. */
-:global([data-staff-theme="dark"]) .pageTitle {
-  color: var(--color-cream);
-}
-
-:global([data-staff-theme="dark"]) .pageSubtitle,
-:global([data-staff-theme="dark"]) .loadError {
-  color: var(--color-white-alpha-70);
-}
-
 /* The navy stub would melt into the navy page; lift it one step. */
 :global([data-staff-theme="dark"]) .ticket:not(.ticketOff) .stub {
   background: var(--color-navy-mid);
@@ -564,15 +554,6 @@
   :global([data-staff-theme="system"]) .filterOn .filterCount {
     background: var(--color-gold-alpha-25);
     color: var(--color-gold-light);
-  }
-
-  :global([data-staff-theme="system"]) .pageTitle {
-    color: var(--color-cream);
-  }
-
-  :global([data-staff-theme="system"]) .pageSubtitle,
-  :global([data-staff-theme="system"]) .loadError {
-    color: var(--color-white-alpha-70);
   }
 }
 

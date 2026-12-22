@@ -8,6 +8,7 @@ import { Crown, Globe, Lock, Pencil, Plus, RefreshCw, TicketPercent, Trash2 } fr
 import { formatCouponValue, normalizeCouponCode } from './coupons.mjs';
 import useCouponsWorkspace from './useCouponsWorkspace.js';
 import CouponCustomerPicker from './CouponCustomerPicker.jsx';
+import './staffSurface.css';
 import styles from './CouponsWorkspace.module.css';
 
 const FILTERS = ['all', 'public', 'vip'];
@@ -146,7 +147,7 @@ export default function CouponsWorkspace({ api, ui, english, notify }) {
   const shown = filter === 'all' ? coupons : coupons.filter((coupon) => coupon.audience === filter);
 
   return (
-    <div className={`${styles.page} page-enter`} dir={dir}>
+    <div className={`${styles.page} staff-surface page-enter`} dir={dir}>
       <header className={styles.pageHeader}>
         <div className={styles.headerTitle}>
           <h1 ref={titleRef} tabIndex={-1} className={styles.pageTitle}>{copy.title}</h1>
