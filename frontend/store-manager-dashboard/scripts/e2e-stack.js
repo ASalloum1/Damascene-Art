@@ -57,6 +57,7 @@ await stack.startBackend({
   seeders: [
     'E2EOnlineInventorySeeder',
     'E2EOnlineManagerSeeder',
+    'E2EReviewAnalysisSeeder',
     'E2EBranchSettlementSeeder',
     'E2EStockTransferSeeder',
     { seeder: 'E2EOrderFulfillmentSeeder', env: { E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' } },
@@ -72,8 +73,8 @@ await stack.startBackend({
     'E2ERefusedOrderSeeder',
     // Refused parcels awaiting the online store and Downtown, plus one inspected (#302).
     'E2ERefusedParcelsSeeder',
-    // Owner comparison previews only: orders, returns, payouts and damage in every state. E2E runs leave it out.
-    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder'] : []),
+    // Owner comparison previews only: orders, returns, payouts, damage and analysed reviews in every state. E2E runs leave it out.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder', 'OwnerPreviewReviewAnalysisSeeder'] : []),
   ],
 });
 

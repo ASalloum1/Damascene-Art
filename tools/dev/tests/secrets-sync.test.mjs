@@ -114,3 +114,33 @@ test('secrets:sync gives every frontend the Reverb key of backend/.env, so docto
   assertNoSentinel(assert, out.text());
   assert.ok(!out.text().includes(reverbKey));
 });
+
+test('secrets:sync gives backend/.env the Jev key from its own secrets file without printing it', () => {
+  const fx = fixture();
+  write(fx.root, path.relative(fx.root, fx.jevSecretsFile), `TYPESAFE_API_KEY=${SENTINELS.jev}\n`);
+  const out = collector();
+
+  assert.equal(syncSecrets(fx.layout, out), 0);
+
+  assert.equal(value(fx.layout, 'backend/.env', 'TYPESAFE_API_KEY'), SENTINELS.jev);
+  // Only Laravel calls Jev, so no service .env receives it.
+  for (const file of ['ai-services/damascene-chatbot/.env', 'ai-services/scene-generation/.env', 'ai-services/visual-search/.env']) {
+    assert.ok(!readFileSync(path.join(fx.root, file), 'utf8').includes(SENTINELS.jev), file);
+  }
+  assert.match(out.text(), /backend\/\.env: TYPESAFE_API_KEY updated/);
+  assertNoSentinel(assert, out.text());
+});
+
+for (const [name, content] of [['a missing', undefined], ['an empty', 'TYPESAFE_API_KEY=\n']]) {
+  test(`secrets:sync notes ${name} Jev key by name and still succeeds`, () => {
+    const fx = fixture();
+    if (content !== undefined) write(fx.root, path.relative(fx.root, fx.jevSecretsFile), content);
+    const out = collector();
+
+    assert.equal(syncSecrets(fx.layout, out), 0);
+
+    assert.match(out.text(), /TYPESAFE_API_KEY/);
+    assert.ok(out.text().includes(fx.jevSecretsFile));
+    assert.equal(value(fx.layout, 'backend/.env', 'TYPESAFE_API_KEY'), undefined);
+  });
+}

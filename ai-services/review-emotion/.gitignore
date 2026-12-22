@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# Corpora and benchmark items live outside the repo (REVIEW_EMOTION_DATA_DIR); never commit them.
+data/
+runs/

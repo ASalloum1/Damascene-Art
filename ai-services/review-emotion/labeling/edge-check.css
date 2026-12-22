@@ -1,0 +1,13 @@
+/* Additions for edge-check.html only; the shared look comes from app.css. */
+
+.stars {
+  margin: 1rem 0 0;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--line);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stars strong { color: var(--ink); }
+
+.case .prompt span { display: block; color: var(--muted); font-size: 0.92rem; }
+.case .choices label { min-width: 7.5rem; }

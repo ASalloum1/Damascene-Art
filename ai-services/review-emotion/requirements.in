@@ -1,0 +1,13 @@
+# Experiment environment for spec #134 (review emotion analysis). Python 3.12.
+# Compile: uv pip compile requirements.in --python-version 3.12 --python-platform x86_64-manylinux_2_28 -o requirements.txt
+torch==2.15.0          # same CUDA 13.2 build that works on the RTX 3060 laptop (chatbot venv); plain PyPI
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1
+pandas==3.1.2
+pyarrow==26.0.1
+sentencepiece==0.2.3   # bilingual BPE tokenizer trained from scratch (#94 §4)
+huggingface_hub==2.6.0
+krippendorff==0.9.0
+nltk==3.10.4           # AnnotationTask + masi_distance for alpha-MASI
+pytest==8.4.2

@@ -120,12 +120,16 @@ a:hover {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
+/* No forwards fill: while a transform animation stays applied, the page is a containing
+   block for `position: fixed`, which left the review panel's phone sheet off-screen after
+   scrolling (#122; Chrome did so even with the last keyframe at `transform: none`). The end
+   keyframe matches the page's own style, so nothing jumps when the animation lets go. */
 .page-enter {
-  animation: pageEnter var(--transition-base) forwards;
+  animation: pageEnter var(--transition-base) backwards;
 }
 
 /* ── Skeleton Pulse Animation ── */

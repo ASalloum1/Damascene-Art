@@ -1,0 +1,1389 @@
+{
+  "n": 47,
+  "thresholds": {
+    "joy": 0.2,
+    "sadness": 0.15,
+    "anger": 0.75,
+    "fear": 0.5,
+    "disgust": 0.15,
+    "surprise": 0.75
+  },
+  "overall": {
+    "n": 47,
+    "labels": [
+      "joy",
+      "sadness",
+      "anger",
+      "fear",
+      "disgust",
+      "surprise"
+    ],
+    "thresholds": {
+      "joy": 0.2,
+      "sadness": 0.15,
+      "anger": 0.75,
+      "fear": 0.5,
+      "disgust": 0.15,
+      "surprise": 0.75
+    },
+    "macro_f1": 0.8388108248763987,
+    "macro_f1_over": [
+      "joy",
+      "sadness",
+      "anger",
+      "fear",
+      "disgust",
+      "surprise"
+    ],
+    "micro_f1": 0.8571428571428571,
+    "subset_accuracy": 0.46808510638297873,
+    "hamming_loss": 0.10638297872340426,
+    "per_label": {
+      "joy": {
+        "precision": 1.0,
+        "recall": 0.8421052631578947,
+        "f1": 0.9142857142857143,
+        "support": 19,
+        "predicted": 16
+      },
+      "sadness": {
+        "precision": 0.7941176470588235,
+        "recall": 1.0,
+        "f1": 0.8852459016393442,
+        "support": 27,
+        "predicted": 34
+      },
+      "anger": {
+        "precision": 0.9375,
+        "recall": 0.75,
+        "f1": 0.8333333333333334,
+        "support": 20,
+        "predicted": 16
+      },
+      "fear": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 9,
+        "predicted": 9
+      },
+      "disgust": {
+        "precision": 0.8181818181818182,
+        "recall": 1.0,
+        "f1": 0.9,
+        "support": 18,
+        "predicted": 22
+      },
+      "surprise": {
+        "precision": 0.625,
+        "recall": 0.4166666666666667,
+        "f1": 0.5,
+        "support": 12,
+        "predicted": 8
+      }
+    },
+    "neutral": {
+      "gold": 2,
+      "predicted": 1,
+      "accuracy_on_gold_neutral": 0.5,
+      "precision": 1.0
+    },
+    "brier": {
+      "per_label": {
+        "joy": 0.09514042553191486,
+        "sadness": 0.15092978723404257,
+        "anger": 0.11666382978723404,
+        "fear": 0.006544680851063829,
+        "disgust": 0.07178085106382978,
+        "surprise": 0.2375
+      },
+      "mean": 0.1130932624113475
+    },
+    "ece": {
+      "per_label": {
+        "joy": 0.09191489361702124,
+        "sadness": 0.2087234042553191,
+        "anger": 0.13021276595744677,
+        "fear": 0.060000000000000005,
+        "disgust": 0.08702127659574471,
+        "surprise": 0.23085106382978723
+      },
+      "mean": 0.1347872340425532,
+      "bins": 10
+    }
+  },
+  "per_language": {
+    "en": {
+      "n": 16,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.7927072927072926,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.7894736842105263,
+      "subset_accuracy": 0.25,
+      "hamming_loss": 0.16666666666666666,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 0.625,
+          "f1": 0.7692307692307693,
+          "support": 8,
+          "predicted": 5
+        },
+        "sadness": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571,
+          "support": 9,
+          "predicted": 12
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 0.5714285714285714,
+          "f1": 0.7272727272727273,
+          "support": 7,
+          "predicted": 4
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "predicted": 3
+        },
+        "disgust": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571,
+          "support": 6,
+          "predicted": 8
+        },
+        "surprise": {
+          "precision": 0.75,
+          "recall": 0.42857142857142855,
+          "f1": 0.5454545454545454,
+          "support": 7,
+          "predicted": 4
+        }
+      },
+      "neutral": {
+        "gold": 1,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": 0.0,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.21233124999999997,
+          "sadness": 0.2367125,
+          "anger": 0.15538125000000003,
+          "fear": 0.01255,
+          "disgust": 0.09624375,
+          "surprise": 0.340025
+        },
+        "mean": 0.175540625
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.228125,
+          "sadness": 0.3575,
+          "anger": 0.203125,
+          "fear": 0.07250000000000001,
+          "disgust": 0.11937500000000001,
+          "surprise": 0.36874999999999997
+        },
+        "mean": 0.22489583333333332,
+        "bins": 10
+      }
+    },
+    "msa": {
+      "n": 16,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.8672964462438145,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.9090909090909091,
+      "subset_accuracy": 0.625,
+      "hamming_loss": 0.0625,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5,
+          "predicted": 5
+        },
+        "sadness": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1": 0.9473684210526315,
+          "support": 9,
+          "predicted": 10
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 7,
+          "predicted": 7
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "predicted": 2
+        },
+        "disgust": {
+          "precision": 0.8571428571428571,
+          "recall": 1.0,
+          "f1": 0.9230769230769231,
+          "support": 6,
+          "predicted": 7
+        },
+        "surprise": {
+          "precision": 0.5,
+          "recall": 0.25,
+          "f1": 0.3333333333333333,
+          "support": 4,
+          "predicted": 2
+        }
+      },
+      "neutral": {
+        "gold": 1,
+        "predicted": 1,
+        "accuracy_on_gold_neutral": 1.0,
+        "precision": 1.0
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.038906249999999996,
+          "sadness": 0.077325,
+          "anger": 0.05679375000000001,
+          "fear": 0.0035000000000000005,
+          "disgust": 0.08074375,
+          "surprise": 0.20689375
+        },
+        "mean": 0.07736041666666667
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.08687499999999998,
+          "sadness": 0.17875000000000002,
+          "anger": 0.148125,
+          "fear": 0.05250000000000001,
+          "disgust": 0.179375,
+          "surprise": 0.258125
+        },
+        "mean": 0.150625,
+        "bins": 10
+      }
+    },
+    "syr": {
+      "n": 15,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.8623598623598624,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.8823529411764706,
+      "subset_accuracy": 0.5333333333333333,
+      "hamming_loss": 0.08888888888888889,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6,
+          "predicted": 6
+        },
+        "sadness": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571,
+          "support": 9,
+          "predicted": 12
+        },
+        "anger": {
+          "precision": 0.8,
+          "recall": 0.6666666666666666,
+          "f1": 0.7272727272727273,
+          "support": 6,
+          "predicted": 5
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "disgust": {
+          "precision": 0.8571428571428571,
+          "recall": 1.0,
+          "f1": 0.9230769230769231,
+          "support": 6,
+          "predicted": 7
+        },
+        "surprise": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "support": 1,
+          "predicted": 2
+        }
+      },
+      "neutral": {
+        "gold": 0,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": null,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.03011999999999999,
+          "sadness": 0.13793999999999998,
+          "anger": 0.13922666666666664,
+          "fear": 0.0033866666666666676,
+          "disgust": 0.03612666666666667,
+          "surprise": 0.1607866666666667
+        },
+        "mean": 0.08459777777777777
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.07199999999999997,
+          "sadness": 0.198,
+          "anger": 0.25066666666666665,
+          "fear": 0.05466666666666667,
+          "disgust": 0.11133333333333337,
+          "surprise": 0.31066666666666665
+        },
+        "mean": 0.16622222222222222,
+        "bins": 10
+      }
+    }
+  },
+  "per_source": {
+    "product_review": {
+      "n": 23,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.860097801976205,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.86,
+      "subset_accuracy": 0.4782608695652174,
+      "hamming_loss": 0.10144927536231885,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 0.8181818181818182,
+          "f1": 0.9,
+          "support": 11,
+          "predicted": 9
+        },
+        "sadness": {
+          "precision": 0.8125,
+          "recall": 1.0,
+          "f1": 0.896551724137931,
+          "support": 13,
+          "predicted": 16
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.75,
+          "support": 10,
+          "predicted": 6
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "predicted": 2
+        },
+        "disgust": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1": 0.9473684210526315,
+          "support": 9,
+          "predicted": 10
+        },
+        "surprise": {
+          "precision": 0.8,
+          "recall": 0.5714285714285714,
+          "f1": 0.6666666666666666,
+          "support": 7,
+          "predicted": 5
+        }
+      },
+      "neutral": {
+        "gold": 0,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": null,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.14083043478260868,
+          "sadness": 0.17526086956521741,
+          "anger": 0.10091304347826086,
+          "fear": 0.010865217391304346,
+          "disgust": 0.06183478260869565,
+          "surprise": 0.23380434782608694
+        },
+        "mean": 0.12058478260869565
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.14652173913043479,
+          "sadness": 0.23739130434782607,
+          "anger": 0.10869565217391307,
+          "fear": 0.07434782608695652,
+          "disgust": 0.11043478260869564,
+          "surprise": 0.3108695652173913
+        },
+        "mean": 0.16471014492753625,
+        "bins": 10
+      }
+    },
+    "store_rating": {
+      "n": 24,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.8025793650793651,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.8545454545454545,
+      "subset_accuracy": 0.4583333333333333,
+      "hamming_loss": 0.1111111111111111,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 0.875,
+          "f1": 0.9333333333333333,
+          "support": 8,
+          "predicted": 7
+        },
+        "sadness": {
+          "precision": 0.7777777777777778,
+          "recall": 1.0,
+          "f1": 0.875,
+          "support": 14,
+          "predicted": 18
+        },
+        "anger": {
+          "precision": 0.9,
+          "recall": 0.9,
+          "f1": 0.9,
+          "support": 10,
+          "predicted": 10
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 7,
+          "predicted": 7
+        },
+        "disgust": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571,
+          "support": 9,
+          "predicted": 12
+        },
+        "surprise": {
+          "precision": 0.3333333333333333,
+          "recall": 0.2,
+          "f1": 0.25,
+          "support": 5,
+          "predicted": 3
+        }
+      },
+      "neutral": {
+        "gold": 2,
+        "predicted": 1,
+        "accuracy_on_gold_neutral": 0.5,
+        "precision": 1.0
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.051354166666666666,
+          "sadness": 0.1276125,
+          "anger": 0.13175833333333334,
+          "fear": 0.0024041666666666673,
+          "disgust": 0.08131250000000001,
+          "surprise": 0.24104166666666668
+        },
+        "mean": 0.1059138888888889
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.06041666666666666,
+          "sadness": 0.21041666666666667,
+          "anger": 0.18083333333333332,
+          "fear": 0.04625000000000001,
+          "disgust": 0.11291666666666667,
+          "surprise": 0.215
+        },
+        "mean": 0.1376388888888889,
+        "bins": 10
+      }
+    }
+  },
+  "per_edge_case": {
+    "(none)": {
+      "n": 37,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.849397211315816,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.8589743589743589,
+      "subset_accuracy": 0.5135135135135135,
+      "hamming_loss": 0.0990990990990991,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 0.8333333333333334,
+          "f1": 0.9090909090909091,
+          "support": 18,
+          "predicted": 15
+        },
+        "sadness": {
+          "precision": 0.7916666666666666,
+          "recall": 1.0,
+          "f1": 0.8837209302325582,
+          "support": 19,
+          "predicted": 24
+        },
+        "anger": {
+          "precision": 0.9,
+          "recall": 0.6428571428571429,
+          "f1": 0.75,
+          "support": 14,
+          "predicted": 10
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6,
+          "predicted": 6
+        },
+        "disgust": {
+          "precision": 0.8666666666666667,
+          "recall": 1.0,
+          "f1": 0.9285714285714286,
+          "support": 13,
+          "predicted": 15
+        },
+        "surprise": {
+          "precision": 0.8333333333333334,
+          "recall": 0.5,
+          "f1": 0.625,
+          "support": 10,
+          "predicted": 6
+        }
+      },
+      "neutral": {
+        "gold": 2,
+        "predicted": 1,
+        "accuracy_on_gold_neutral": 0.5,
+        "precision": 1.0
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.12019459459459456,
+          "sadness": 0.15906486486486485,
+          "anger": 0.11248378378378379,
+          "fear": 0.006797297297297297,
+          "disgust": 0.0875891891891892,
+          "surprise": 0.1861918918918919
+        },
+        "mean": 0.1120536036036036
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.12756756756756754,
+          "sadness": 0.2145945945945946,
+          "anger": 0.11486486486486489,
+          "fear": 0.05864864864864867,
+          "disgust": 0.1135135135135135,
+          "surprise": 0.2045945945945946
+        },
+        "mean": 0.13896396396396396,
+        "bins": 10
+      }
+    },
+    "code_mixing": {
+      "n": 3,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.6333333333333333,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.75,
+      "subset_accuracy": 0.0,
+      "hamming_loss": 0.2222222222222222,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "sadness": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "support": 2,
+          "predicted": 3
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "predicted": 2
+        },
+        "disgust": {
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "support": 0,
+          "predicted": 2
+        },
+        "surprise": {
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "support": 0,
+          "predicted": 1
+        }
+      },
+      "neutral": {
+        "gold": 0,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": null,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.0015000000000000005,
+          "sadness": 0.04793333333333333,
+          "anger": 0.16123333333333334,
+          "fear": 0.002033333333333335,
+          "disgust": 0.027766666666666665,
+          "surprise": 0.43929999999999997
+        },
+        "mean": 0.11329444444444443
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.036666666666666674,
+          "sadness": 0.18666666666666665,
+          "anger": 0.31666666666666665,
+          "fear": 0.04333333333333335,
+          "disgust": 0.15,
+          "surprise": 0.5766666666666667
+        },
+        "mean": 0.21833333333333335,
+        "bins": 10
+      }
+    },
+    "sarcasm": {
+      "n": 3,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.75,
+      "macro_f1_over": [
+        "sadness",
+        "anger",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.9473684210526315,
+      "subset_accuracy": 0.6666666666666666,
+      "hamming_loss": 0.05555555555555555,
+      "per_label": {
+        "joy": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0,
+          "predicted": 0
+        },
+        "sadness": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "predicted": 3
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "predicted": 3
+        },
+        "fear": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0,
+          "predicted": 0
+        },
+        "disgust": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3,
+          "predicted": 3
+        },
+        "surprise": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted": 0
+        }
+      },
+      "neutral": {
+        "gold": 0,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": null,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.005366666666666666,
+          "sadness": 0.1446,
+          "anger": 0.009933333333333334,
+          "fear": 0.012066666666666665,
+          "disgust": 0.006466666666666665,
+          "surprise": 0.45216666666666666
+        },
+        "mean": 0.10510000000000001
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.07,
+          "sadness": 0.36666666666666664,
+          "anger": 0.08666666666666663,
+          "fear": 0.1,
+          "disgust": 0.07333333333333328,
+          "surprise": 0.6699999999999999
+        },
+        "mean": 0.22777777777777775,
+        "bins": 10
+      }
+    },
+    "star_text_conflict": {
+      "n": 3,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.76,
+      "macro_f1_over": [
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.8333333333333334,
+      "subset_accuracy": 0.3333333333333333,
+      "hamming_loss": 0.1111111111111111,
+      "per_label": {
+        "joy": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0,
+          "predicted": 0
+        },
+        "sadness": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "support": 2,
+          "predicted": 3
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "disgust": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "surprise": {
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1,
+          "predicted": 0
+        }
+      },
+      "neutral": {
+        "gold": 0,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": null,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.0009666666666666666,
+          "sadness": 0.17393333333333336,
+          "anger": 0.2665666666666667,
+          "fear": 0.0029666666666666674,
+          "disgust": 0.009766666666666668,
+          "surprise": 0.21286666666666662
+        },
+        "mean": 0.11117777777777776
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.03,
+          "sadness": 0.26666666666666666,
+          "anger": 0.4233333333333333,
+          "fear": 0.05000000000000001,
+          "disgust": 0.09000000000000001,
+          "surprise": 0.42
+        },
+        "mean": 0.21333333333333335,
+        "bins": 10
+      }
+    },
+    "syrian_negation": {
+      "n": 1,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.75,
+      "macro_f1_over": [
+        "sadness",
+        "anger",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.8571428571428571,
+      "subset_accuracy": 0.0,
+      "hamming_loss": 0.16666666666666666,
+      "per_label": {
+        "joy": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0,
+          "predicted": 0
+        },
+        "sadness": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "fear": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "support": 0,
+          "predicted": 0
+        },
+        "disgust": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1,
+          "predicted": 1
+        },
+        "surprise": {
+          "precision": 0.0,
+          "recall": null,
+          "f1": 0.0,
+          "support": 0,
+          "predicted": 1
+        }
+      },
+      "neutral": {
+        "gold": 0,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": null,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.0009,
+          "sadness": 0.10889999999999997,
+          "anger": 0.008099999999999994,
+          "fear": 0.004900000000000001,
+          "disgust": 0.0009000000000000016,
+          "surprise": 0.9603999999999999
+        },
+        "mean": 0.1806833333333333
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.03,
+          "sadness": 0.32999999999999996,
+          "anger": 0.08999999999999997,
+          "fear": 0.07,
+          "disgust": 0.030000000000000027,
+          "surprise": 0.98
+        },
+        "mean": 0.255,
+        "bins": 10
+      }
+    }
+  },
+  "per_generator_descriptive": {
+    "claude-opus-5-5": {
+      "n": 23,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.8178210678210678,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.8761904761904762,
+      "subset_accuracy": 0.4782608695652174,
+      "hamming_loss": 0.09420289855072464,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 0.875,
+          "f1": 0.9333333333333333,
+          "support": 8,
+          "predicted": 7
+        },
+        "sadness": {
+          "precision": 0.9411764705882353,
+          "recall": 1.0,
+          "f1": 0.9696969696969697,
+          "support": 16,
+          "predicted": 17
+        },
+        "anger": {
+          "precision": 0.9,
+          "recall": 0.75,
+          "f1": 0.8181818181818182,
+          "support": 12,
+          "predicted": 10
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4,
+          "predicted": 4
+        },
+        "disgust": {
+          "precision": 0.8181818181818182,
+          "recall": 1.0,
+          "f1": 0.9,
+          "support": 9,
+          "predicted": 11
+        },
+        "surprise": {
+          "precision": 1.0,
+          "recall": 0.16666666666666666,
+          "f1": 0.2857142857142857,
+          "support": 6,
+          "predicted": 1
+        }
+      },
+      "neutral": {
+        "gold": 1,
+        "predicted": 1,
+        "accuracy_on_gold_neutral": 1.0,
+        "precision": 1.0
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.03271739130434783,
+          "sadness": 0.1151086956521739,
+          "anger": 0.13647391304347828,
+          "fear": 0.008921739130434782,
+          "disgust": 0.05303478260869563,
+          "surprise": 0.25365217391304345
+        },
+        "mean": 0.09998478260869564
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.04999999999999998,
+          "sadness": 0.20739130434782613,
+          "anger": 0.1726086956521739,
+          "fear": 0.06434782608695652,
+          "disgust": 0.11739130434782608,
+          "surprise": 0.25217391304347825
+        },
+        "mean": 0.1439855072463768,
+        "bins": 10
+      }
+    },
+    "gemini-4-neon": {
+      "n": 24,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "thresholds": {
+        "joy": 0.2,
+        "sadness": 0.15,
+        "anger": 0.75,
+        "fear": 0.5,
+        "disgust": 0.15,
+        "surprise": 0.75
+      },
+      "macro_f1": 0.843040293040293,
+      "macro_f1_over": [
+        "joy",
+        "sadness",
+        "anger",
+        "fear",
+        "disgust",
+        "surprise"
+      ],
+      "micro_f1": 0.8380952380952381,
+      "subset_accuracy": 0.4583333333333333,
+      "hamming_loss": 0.11805555555555555,
+      "per_label": {
+        "joy": {
+          "precision": 1.0,
+          "recall": 0.8181818181818182,
+          "f1": 0.9,
+          "support": 11,
+          "predicted": 9
+        },
+        "sadness": {
+          "precision": 0.6470588235294118,
+          "recall": 1.0,
+          "f1": 0.7857142857142857,
+          "support": 11,
+          "predicted": 17
+        },
+        "anger": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571428571428571,
+          "support": 8,
+          "predicted": 6
+        },
+        "fear": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5,
+          "predicted": 5
+        },
+        "disgust": {
+          "precision": 0.8181818181818182,
+          "recall": 1.0,
+          "f1": 0.9,
+          "support": 9,
+          "predicted": 11
+        },
+        "surprise": {
+          "precision": 0.5714285714285714,
+          "recall": 0.6666666666666666,
+          "f1": 0.6153846153846154,
+          "support": 6,
+          "predicted": 7
+        }
+      },
+      "neutral": {
+        "gold": 1,
+        "predicted": 0,
+        "accuracy_on_gold_neutral": 0.0,
+        "precision": null
+      },
+      "brier": {
+        "per_label": {
+          "joy": 0.15496249999999998,
+          "sadness": 0.1852583333333333,
+          "anger": 0.09767916666666669,
+          "fear": 0.004266666666666668,
+          "disgust": 0.08974583333333334,
+          "surprise": 0.22202083333333333
+        },
+        "mean": 0.12565555555555555
+      },
+      "ece": {
+        "per_label": {
+          "joy": 0.18041666666666667,
+          "sadness": 0.2883333333333333,
+          "anger": 0.17625000000000002,
+          "fear": 0.055833333333333346,
+          "disgust": 0.09291666666666666,
+          "surprise": 0.3087499999999999
+        },
+        "mean": 0.18375,
+        "bins": 10
+      }
+    }
+  },
+  "consistency": {
+    "target": 30,
+    "n": 10,
+    "input_tokens": 13504,
+    "flipped_reviews": 0,
+    "review_flip_rate": 0.0,
+    "label_flip_rate": 0.0
+  },
+  "model": "jev-1.14.0",
+  "dev_sha256": "fae2f7659b17d97f389ecc53d15509ee2b506e593f733471ae5b87a8b738495e",
+  "questions_sha256": "69da0888f0404ede6664cf15370dc81d3bcd3a054898beb8ecc4306ac84d9f52",
+  "latency_ms": {
+    "p50": 485.502447001636,
+    "p95": 1492.0433760984452
+  },
+  "input_tokens": 62721,
+  "usd_per_1000": 0.05604855319148936,
+  "ledger": {
+    "attempts": 58,
+    "unsuccessful_or_pending": 1,
+    "measured_usd": 0.003254706,
+    "reserved_usd": 0.0
+  }
+}
