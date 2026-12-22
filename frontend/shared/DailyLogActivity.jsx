@@ -309,7 +309,7 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
         )}
       </div>
       {onCorrectCourier && row?.type === 'refused_parcel' && row.courier_paid != null && (
-        <footer className={w.modalFooter}>
+        <footer className={w.modalFooter} data-staff-dialog-footer="">
           <button type="button" className={w.primaryBtn} aria-haspopup="dialog" onClick={() => {
             close();
             onCorrectCourier(row);
