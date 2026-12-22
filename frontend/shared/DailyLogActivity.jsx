@@ -1,5 +1,5 @@
 // Daily log A, ordered by time within the selected section.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronDown, ClipboardList, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
@@ -215,7 +215,9 @@ function ByTime({ search, ...table }) {
 
 // In a list of lines (`column`), the photo button takes a fixed slot at the start edge, kept
 // empty for a line without photos, so the buttons share one column and the names one edge.
+// The label sets its own direction: a <bdi> around it cannot find one, since the name is isolated.
 function ProductLabel({ item, name, en, onPreview, column }) {
+  const nameId = useId();
   const condition = item.condition && <> · {parcelConditions[item.condition]?.[+en]}</>;
   const photos = item.image_urls?.length > 0;
   if (!photos && !column) return <><bdi>{name}</bdi>{condition}</>;
@@ -226,14 +228,14 @@ function ProductLabel({ item, name, en, onPreview, column }) {
   }
   const tooltip = en ? 'View product photos' : 'عرض صور المنتج';
   return (
-    <span className={s.productLabel}>
+    <span className={s.productLabel} dir={en ? 'ltr' : 'rtl'}>
       {photos ? (
         <button type="button" className={`${w.secondaryBtn} ${s.photoIcon}`}
-          aria-haspopup="dialog" aria-label={tooltip} title={tooltip} onClick={open}>
+          aria-haspopup="dialog" aria-label={tooltip} aria-describedby={nameId} title={tooltip} onClick={open}>
           <ImageIcon size={16} aria-hidden="true" />
         </button>
       ) : <span className={s.photoSlot} />}
-      <span className={s.productName}><bdi>{name}</bdi>{condition}</span>
+      <span className={s.productName}><bdi id={nameId}>{name}</bdi>{condition}</span>
     </span>
   );
 }
@@ -262,7 +264,7 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
   const details = row ? [
     [en ? 'Time' : 'الوقت', row.time, 'ltr'],
     [en ? 'Type' : 'النوع', row.kind],
-    [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && productLabel(row, row.detail)), 'auto'],
+    [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && productLabel(row, row.detail)), row.description ? 'auto' : undefined],
     ...(row.lines || []).map(line => [
       productLabel(line, line.name || '—', photoColumn),
       formatNum(line.quantity),
@@ -292,7 +294,7 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
               <div key={i}>
                 {/* A product line keeps the dialog's direction, so its photo slot stays at the start edge. */}
                 <dt>{typeof title === 'string' ? <bdi>{title}</bdi> : title}</dt>
-                <dd dir={dir === 'auto' ? 'auto' : undefined}><bdi dir={dir}>{value}</bdi></dd>
+                <dd dir={dir === 'auto' ? 'auto' : undefined}>{dir === 'auto' ? value : <bdi dir={dir}>{value}</bdi>}</dd>
               </div>
             ))}
           </dl>
