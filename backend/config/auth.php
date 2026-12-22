@@ -140,5 +140,7 @@ return [
     'account_email_requests_per_minute' => (int) env('ACCOUNT_EMAIL_REQUESTS_PER_MINUTE', 10),
     'account_email_requests_per_hour' => (int) env('ACCOUNT_EMAIL_REQUESTS_PER_HOUR', 60),
     'account_link_requests_per_minute' => (int) env('ACCOUNT_LINK_REQUESTS_PER_MINUTE', 30),
+    // How often one customer can ask for another email in an hour (#385).
+    'email_changes_per_account' => (int) env('EMAIL_CHANGES_PER_ACCOUNT', 5),
 
 ];

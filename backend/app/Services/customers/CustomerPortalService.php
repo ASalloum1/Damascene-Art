@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\User;
+use App\Services\Auth\CustomerEmailChangeService;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\returns\OrderReturnWindow;
@@ -44,6 +45,7 @@ class CustomerPortalService
         private readonly ProductShapeRanking $productShapeRanking,
         private readonly OrderTotals $orderTotals,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
+        private readonly CustomerEmailChangeService $emailChange,
     ) {}
 
     /**
@@ -85,22 +87,37 @@ class CustomerPortalService
     }
 
     /**
+     * Saves everything at once except a new email, which waits until the customer confirms it.
+     *
      * @param  array<string, mixed>  $data
+     * @param  string  $language  of the site the customer is reading, for the email
      * @return array<string, mixed>
      */
-    public function updateProfile(Customer $customer, array $data): array
+    public function updateProfile(Customer $customer, array $data, string $language): array
     {
-        $user = $customer->user()->firstOrFail();
+        return DB::transaction(function () use ($customer, $data, $language): array {
+            $user = $customer->user()->lockForUpdate()->firstOrFail();
 
-        $user->forceFill([
-            'first_name' => $data['first_name'] ?? $user->first_name,
-            'last_name' => $data['last_name'] ?? $user->last_name,
-            'email' => $data['email'] ?? $user->email,
-            'phone' => $data['phone'] ?? $user->phone,
-            'address' => $data['address'] ?? $user->address,
-        ])->save();
+            $user->forceFill([
+                'first_name' => $data['first_name'] ?? $user->first_name,
+                'last_name' => $data['last_name'] ?? $user->last_name,
+                'phone' => $data['phone'] ?? $user->phone,
+                'address' => $data['address'] ?? $user->address,
+            ])->save();
+            if (isset($data['email']) && ! $user->hasEmail($data['email'])) {
+                $this->emailChange->request($user, $data['email'], $language);
+            }
 
-        return $this->mapProfile($user->fresh());
+            return $this->mapProfile($user->fresh());
+        });
+    }
+
+    /** @return array<string, mixed> */
+    public function cancelEmailChange(Customer $customer): array
+    {
+        $this->emailChange->cancel($customer->user()->firstOrFail());
+
+        return $this->profile($customer);
     }
 
     public function updatePassword(User $user, string $currentPassword, string $newPassword): void
@@ -488,6 +505,7 @@ class CustomerPortalService
             'last_name' => $user->last_name,
             'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name),
             'email' => $user->email,
+            'pending_email' => CustomerEmailChangeService::pendingEmail($user),
             'phone' => $user->phone,
             'address' => $user->address,
             'type' => $user->type,

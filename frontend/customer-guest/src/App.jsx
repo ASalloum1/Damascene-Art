@@ -41,6 +41,7 @@ const CheckEmailPage = lazy(() => import('./pages/CheckEmailPage.jsx'));
 const ActivatePage = lazy(() => import('./pages/ActivatePage.jsx'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
+const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
 const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
 const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage.jsx'));
@@ -76,6 +77,7 @@ const pages = {
   activate: ActivatePage,
   'forgot-password': ForgotPasswordPage,
   'reset-password': ResetPasswordPage,
+  'confirm-email': ConfirmEmailPage,
   account: AccountPage,
   addresses: AddressesPage,
   category: CategoryPage,

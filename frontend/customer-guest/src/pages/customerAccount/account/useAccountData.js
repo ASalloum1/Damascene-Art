@@ -1,7 +1,7 @@
 // «حسابي» data for the #250 variant B: the same requests and rules as
 // AccountPage.jsx (variant A), returned as state and codes so each variant words
 // them in Arabic or English.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkCustomerSession, clearCustomer, customerFetch, notifyCustomerChange, updateCustomer } from '../../../api/customerAuth.js';
 import { useApi } from '../../../context/apiContext.js';
 import { orderDate } from '../orders/useOrders.js';
@@ -23,17 +23,21 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_LENGTH = 255;
 export const MIN_PASSWORD_LENGTH = 8;
 
-function useOperationError() {
+function useNotify() {
   const { showToast } = useToast();
-  return (status) => {
+  return useCallback((type, message) => {
     const lang = pageLanguage();
-    showToast({ type: 'error', message: apiErrorMessage({ status }), lang, dismissLabel: lang === 'en' ? 'Close' : undefined });
-  };
+    showToast({ type, message, lang, dismissLabel: lang === 'en' ? 'Close' : undefined });
+  }, [showToast]);
+}
+
+function useOperationError() {
+  const notify = useNotify();
+  return (status, byStatus) => notify('error', apiErrorMessage({ status }, { byStatus }));
 }
 
 // Laravel's validation messages (ValidatesApiRequests) as codes the variants word.
 const VALIDATION_CODES = [
-  [/has already been taken/i, 'taken'],
   [/must be a valid email/i, 'email'],
   [/confirmation does not match/i, 'mismatch'],
   [/must be at least/i, 'tooShort'],
@@ -160,8 +164,13 @@ export function useLatestOrders() {
   return { ...latest, retry };
 }
 
-export function useProfile() {
-  const { baseUrl, buildRequestInit } = useApi();
+/**
+ * GET and PUT /api/customers/profile. A new email waits in `profile.pending_email` until the link
+ * sent to it is opened (ADR 0055); `emailCopy` words what happens to it.
+ */
+export function useProfile(emailCopy) {
+  const { baseUrl, buildRequestInit, session } = useApi();
+  const notify = useNotify();
   const showError = useOperationError();
   const [attempt, setAttempt] = useState(0);
   const [profile, setProfile] = useState(null);
@@ -171,14 +180,19 @@ export function useProfile() {
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(null);
+
+  const read = useCallback(async (signal) => {
+    const response = await customerFetch(`${baseUrl}/api/customers/profile`, buildRequestInit({ method: 'GET', signal }));
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return (await readJson(response))?.data;
+  }, [baseUrl, buildRequestInit]);
 
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
       try {
-        const response = await customerFetch(`${baseUrl}/api/customers/profile`, buildRequestInit({ method: 'GET', signal: controller.signal }));
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = (await readJson(response))?.data;
+        const data = await read(controller.signal);
         const loaded = data?.profile ?? null;
         setProfile(loaded);
         setPhotoLimits(data?.profile_photo_limits ?? null);
@@ -191,7 +205,29 @@ export function useProfile() {
       }
     })();
     return () => controller.abort();
-  }, [baseUrl, buildRequestInit, attempt]);
+  }, [read, attempt]);
+
+  // The link can be opened in another tab or on a phone. The session check on return tells the new
+  // email first; this page then reads the rest and keeps an open form's draft.
+  const sessionEmail = session.user?.email;
+  const knownEmail = useRef(sessionEmail);
+  useEffect(() => {
+    const earlier = knownEmail.current;
+    if (!sessionEmail || sessionEmail === earlier) return undefined;
+    knownEmail.current = sessionEmail;
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const loaded = (await read(controller.signal))?.profile ?? null;
+        setProfile(loaded);
+        setForm((draft) => (draft.email === earlier ? { ...draft, email: loaded?.email ?? '' } : draft));
+        setStatus(null);
+      } catch (err) {
+        if (err.name !== 'AbortError') console.error('useProfile: profile request after an email change failed', err);
+      }
+    })();
+    return () => controller.abort();
+  }, [read, sessionEmail]);
 
   const retry = () => {
     setLoad('loading');
@@ -219,15 +255,18 @@ export function useProfile() {
       setStatus({ type: 'error', code: 'checkFields' });
       return false;
     }
+    const email = form.email.trim();
+    const newEmail = email !== (profile?.email ?? '');
     setSaving(true);
     try {
       const response = await customerFetch(`${baseUrl}/api/customers/profile`, buildRequestInit({
         method: 'PUT',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', 'Accept-Language': pageLanguage() },
         body: JSON.stringify({
           first_name: form.first_name.trim(),
           last_name: form.last_name.trim(),
-          email: form.email.trim(),
+          // Only when the customer changed it: this page can still show an email replaced elsewhere.
+          ...(newEmail ? { email } : {}),
           phone: form.phone.trim(),
           address: form.address.trim(),
         }),
@@ -237,7 +276,7 @@ export function useProfile() {
         const saved = data?.data?.profile ?? null;
         setProfile(saved);
         setForm(profileToForm(saved));
-        setStatus({ type: 'success', code: 'saved' });
+        setStatus({ type: 'success', code: newEmail && saved?.pending_email ? 'savedEmailWaiting' : 'saved' });
         // Header B gets the customer's name from the session, including in other tabs.
         void checkCustomerSession();
         notifyCustomerChange();
@@ -247,7 +286,7 @@ export function useProfile() {
         setErrors(fieldCodesFrom(data));
         setStatus({ type: 'error', code: 'checkFields' });
       } else {
-        showError(response.status);
+        showError(response.status, newEmail ? { 429: emailCopy.tooMany } : undefined);
       }
     } catch {
       showError(0);
@@ -257,12 +296,55 @@ export function useProfile() {
     return false;
   };
 
+  const changeWaitingEmail = async (action, path, init) => {
+    setStatus(null);
+    setEmailBusy(action);
+    try {
+      const response = await customerFetch(`${baseUrl}${path}`, buildRequestInit(init));
+      const data = await readJson(response);
+      if (response.ok) {
+        const saved = data?.data?.profile ?? null;
+        setProfile(saved);
+        return saved;
+      }
+      showError(response.status, { 429: emailCopy.tooMany });
+    } catch {
+      showError(0);
+    } finally {
+      setEmailBusy(null);
+    }
+    return null;
+  };
+
+  /** The same new email saved again gets a new link, and the earlier one stops working. */
+  const resendEmailLink = async () => {
+    const saved = await changeWaitingEmail('resend', '/api/customers/profile', {
+      method: 'PUT',
+      headers: { Accept: 'application/json', 'Accept-Language': pageLanguage() },
+      body: JSON.stringify({ email: profile.pending_email }),
+    });
+    // Without a waiting email it was confirmed meanwhile, and the page shows that.
+    if (saved?.pending_email) notify('info', emailCopy.resent);
+  };
+
+  /** Resolves true when no email waits any more. */
+  const cancelEmailChange = async () => {
+    const saved = await changeWaitingEmail('cancel', '/api/customers/profile/pending-email', {
+      method: 'DELETE', headers: { Accept: 'application/json' },
+    });
+    if (saved) notify('success', emailCopy.cancelled);
+    return Boolean(saved);
+  };
+
   /** A photo change touches only the photo, so an open edit form keeps its draft. */
   const setPhotoUrl = useCallback((url) => {
     setProfile((previous) => (previous ? { ...previous, profile_photo_url: url } : previous));
   }, []);
 
-  return { profile, load, retry, form, errors, status, saving, setField, reset, submit, photoLimits, setPhotoUrl };
+  return {
+    profile, load, retry, form, errors, status, saving, setField, reset, submit, photoLimits, setPhotoUrl,
+    emailBusy, resendEmailLink, cancelEmailChange,
+  };
 }
 
 /**
@@ -272,13 +354,8 @@ export function useProfile() {
  */
 export function useProfilePhoto({ limits, copy, onChange }) {
   const { baseUrl, buildRequestInit } = useApi();
-  const { showToast } = useToast();
+  const notify = useNotify();
   const [busy, setBusy] = useState(false);
-
-  const notify = useCallback((type, message) => {
-    const lang = pageLanguage();
-    showToast({ type, message, lang, dismissLabel: lang === 'en' ? 'Close' : undefined });
-  }, [showToast]);
 
   // Whole megabytes in digits 0-9 (ADR 0037); String() has no locale digits.
   const maxBytes = limits?.max_bytes ?? 0;

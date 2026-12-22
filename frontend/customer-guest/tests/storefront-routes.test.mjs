@@ -58,6 +58,13 @@ test('a forgotten password has its two addresses, open to visitors and to a sign
   }
 });
 
+test('the link of a new email opens its page signed in or signed out', () => {
+  assert.equal(parseStorefrontLocation('/confirm-email').pageId, 'confirm-email');
+  assert.equal(buildStorefrontUrl('confirm-email'), '/confirm-email');
+  assert.equal(formatStorefrontTitle('confirm-email', { language: 'en' }), 'Confirm your new email | Customer Storefront: Damascene Art');
+  assert.equal(AUTH_REQUIRED_PAGES.has('confirm-email') || GUEST_ONLY_PAGES.has('confirm-email'), false);
+});
+
 test('parses clean static storefront paths and dynamic detail paths', () => {
   assert.deepEqual(parseStorefrontLocation('/', ''), { pageId: 'home', params: null, query: {} });
   assert.deepEqual(parseStorefrontLocation('/shop', ''), { pageId: 'shop', params: null, query: {} });

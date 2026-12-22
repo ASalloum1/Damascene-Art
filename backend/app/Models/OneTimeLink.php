@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -19,6 +20,9 @@ use Illuminate\Support\Str;
 class OneTimeLink extends Model
 {
     public const ACTIVATION = 'activation';
+
+    /** Sent to a new address, which waits in `email` until the customer confirms it. */
+    public const EMAIL_CHANGE = 'email-change';
 
     private const HOURS = 24;
 
@@ -39,6 +43,14 @@ class OneTimeLink extends Model
     public static function revoke(User $user, string $purpose): void
     {
         self::query()->where('user_id', $user->id)->where('purpose', $purpose)->delete();
+    }
+
+    /** The links that nobody opened yet, of every purpose or of one. A used one stays, so that its page can say so. */
+    public static function revokeUnused(User $user, ?string $purpose = null): void
+    {
+        self::query()->where('user_id', $user->id)->whereNull('used_at')
+            ->when($purpose, fn (Builder $links) => $links->where('purpose', $purpose))
+            ->delete();
     }
 
     /** Also finds a used or expired link, so that the page can say which it is. */

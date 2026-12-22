@@ -30,5 +30,7 @@ class RevokeUserCredentials
         ])->save();
         DB::table('sessions')->where('user_id', $user->id)->delete();
         $user->tokens()->delete();
+        // Whoever had one of those sessions may have asked for it, and its link would give them the account.
+        app(CustomerEmailChangeService::class)->cancel($user);
     }
 }

@@ -11,6 +11,7 @@ use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Models\OrderRefusal;
 use App\Models\Shipping;
 use App\Models\Store;
+use App\Rules\UniqueEmail;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
@@ -149,7 +150,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['sometimes', 'string', 'max:255'],
                 'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
+                'email' => ['sometimes', 'email', 'max:255', new UniqueEmail($request->user()->id)],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
             ]);

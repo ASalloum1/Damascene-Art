@@ -23,6 +23,8 @@ export const API_CONFIG = {
     passwordResetLink: '/api/customers/password-reset-link',
     passwordResetCheck: '/api/customers/password-reset/check',
     passwordReset: '/api/customers/password-reset',
+    // The link sent to a new email (#385, ADR 0055)
+    emailConfirmation: '/api/customers/email-confirmation',
     visualSearch: '/api/visual-search',
     visualSearchClick: '/api/visual-search/click',
     chat: '/api/chat',

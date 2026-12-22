@@ -43,6 +43,12 @@ class User extends Authenticatable
         return static::query()->whereRaw('LOWER(email) = ?', [self::normalizeEmail($email)]);
     }
 
+    /** Whether the address is the one this account has now. */
+    public function hasEmail(string $email): bool
+    {
+        return self::normalizeEmail($this->email) === self::normalizeEmail($email);
+    }
+
     public static function normalizeEmail(string $email): string
     {
         return mb_strtolower(trim($email));

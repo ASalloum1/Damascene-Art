@@ -62,4 +62,12 @@ return [
         'validity' => 'The link is valid for one hour and works once.',
         'not_you' => 'If it was not you who asked, ignore this email and your password stays as it is.',
     ],
+
+    'email_change' => [
+        'subject' => 'Confirm your new Damascene Art email',
+        'intro' => 'Someone asked to use this email for an account at our store. Press the button to confirm it, then sign in with it.',
+        'button' => 'Confirm email',
+        'validity' => 'The link is valid for 24 hours and works once.',
+        'not_you' => 'If you did not ask for this, ignore this email and your address will not be used for any account.',
+    ],
 ];
