@@ -42,8 +42,9 @@ class MailServiceProvider extends ServiceProvider
     }
 
     /**
-     * Demo accounts use addresses that can never exist, and a run of bounces can get the Gmail account
-     * blocked. Returning false makes Laravel drop the message.
+     * Demo accounts use addresses that can never exist, and Gmail can stop an account from sending for
+     * about a day when many of its emails cannot be delivered (https://support.google.com/mail/answer/22839).
+     * Returning false makes Laravel drop the message.
      */
     private function refuseReservedAddresses(MessageSending $event): ?bool
     {
