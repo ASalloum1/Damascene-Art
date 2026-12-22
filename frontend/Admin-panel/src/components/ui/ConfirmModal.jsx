@@ -32,7 +32,6 @@ export default function ConfirmModal({
   danger = true,
   loading = false,
   focusCancel = false,
-  closeOnFocusExit = false,
   closeLabel,
   theme,
   variant,
@@ -50,7 +49,6 @@ export default function ConfirmModal({
     <Modal
       isOpen={isOpen}
       initialFocus={focusCancel ? cancelRef : undefined}
-      closeOnFocusExit={closeOnFocusExit}
       describedBy={messageId}
       lang={preferences.language}
       dir={preferences.language === 'en' ? 'ltr' : 'rtl'}

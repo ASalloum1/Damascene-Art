@@ -33,8 +33,6 @@ const SIZE_MAP = {
 export default function Modal({
   isOpen,
   suspended,
-  preserveLayout = false,
-  closeOnFocusExit = false,
   onClose,
   title,
   size = 'md',
@@ -116,15 +114,6 @@ export default function Modal({
     }
   }, [isOpen, suspended]);
 
-  useEffect(() => {
-    if (!isOpen || suspended || !closeOnFocusExit || !onClose) return;
-    function handleFocus(event) {
-      if (dialogRef.current && !dialogRef.current.contains(event.target)) onClose();
-    }
-    document.addEventListener('focusin', handleFocus);
-    return () => document.removeEventListener('focusin', handleFocus);
-  }, [isOpen, suspended, closeOnFocusExit, onClose]);
-
   // Escape key
   useEffect(() => {
     if (!isOpen || suspended) return;
@@ -148,9 +137,7 @@ export default function Modal({
     <div
       className={styles.backdrop}
       data-staff-modal={dark ? 'dark' : 'light'}
-      hidden={suspended && !preserveLayout}
-      inert={suspended && preserveLayout}
-      data-suspended={suspended && preserveLayout ? '' : undefined}
+      hidden={suspended}
       onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
       data-auth-theme={resolvedTheme}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}

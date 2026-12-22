@@ -12,10 +12,6 @@
   animation: backdropIn var(--transition-base) forwards;
 }
 
-.backdrop[data-suspended] {
-  visibility: hidden;
-}
-
 .backdrop[hidden] {
   display: none;
 }
