@@ -643,7 +643,7 @@ Refused, and nothing changes: `{ "message": "...", "code": "..." }`
 | `410` | `link_expired` | 24 hours passed. |
 | `410` | `link_invalid` | A newer link replaced it, the change was cancelled, the account is disabled, or it never existed. |
 | `409` | `other_account` | Another customer is signed in. |
-| `409` | `email_taken` | Another account got the email meanwhile. An account that nobody activated does not count: it is removed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). |
+| `409` | `email_taken` | Another account got the email meanwhile, also when the link has expired. An account that nobody activated does not count: it is removed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). |
 
 Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to confirm the email right now.`
 
