@@ -50,7 +50,7 @@ export function VarianceClosureFields({ diffCents, calculatedCents, closeVarianc
       <label className={styles.checkboxRow}>
         <input type="checkbox" checked={closeVariance} disabled={disabled} onChange={(event) => onCloseVarianceChange(event.target.checked)} />
         <span>
-          <strong><bdi>{copy.closeVariance(signedMoneyCents(diffCents, currency))}</bdi></strong>
+          <strong><bdi>{inlineValue(copy.closeVariance, <bdi dir="ltr">{signedMoneyCents(diffCents, currency)}</bdi>)}</bdi></strong>
           <small>{copy.closeVarianceHint}</small>
         </span>
       </label>
@@ -202,7 +202,7 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
       footer={(
         <>
           <Button variant="ghost" onClick={close} disabled={state.loading}>{copy.cancel}</Button>
-          <Button type="submit" form="treasury-variance-form" icon={Scale} loading={state.loading} disabled={!canSubmit}>{copy.confirmAdjustment(signedMoneyCents(varianceCents, currency))}</Button>
+          <Button type="submit" form="treasury-variance-form" icon={Scale} loading={state.loading} disabled={!canSubmit}>{inlineValue(copy.confirmAdjustment, <bdi dir="ltr">{signedMoneyCents(varianceCents, currency)}</bdi>)}</Button>
         </>
       )}
     >
