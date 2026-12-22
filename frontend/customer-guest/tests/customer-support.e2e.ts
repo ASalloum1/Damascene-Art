@@ -627,6 +627,43 @@ test('a support conversation started with a photo alone shows the photo to the c
   expect(await browser.evaluate((selector) => document.querySelector(selector)?.parentElement?.parentElement?.textContent?.trim() ?? null, attachment)).toBe('');
 });
 
+test('a product inquiry sends the primary photo and a plain contact visit starts empty', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/shop');
+  const [details] = await Promise.all([
+    browser.waitForResponse('**/api/customers/products/details'),
+    main.getByRole('button', 'Copper Tray').tap(),
+  ]);
+  const product = (await details.json()).data.product;
+  for (let count = 1; count < product.max_quantity; count++) await main.getByRole('button', 'زيادة الكمية').tap();
+  await main.getByRole('link', 'تواصل معنا').tap();
+  const form = main.getByRole('form', 'رسالة جديدة إلى فريق الدعم');
+  await expect(form.getByText(new URL(product.images[0]).pathname.split('/').pop()!)).toBeVisible();
+  await expect(form.getByLabel('الموضوع')).toHaveValue('');
+  await expect(form.getByLabel('الرسالة')).toHaveValue('');
+  const subject = 'Copper Tray quantity inquiry';
+  await form.getByLabel('الموضوع').fill(subject);
+  await form.getByLabel('الرسالة').fill('Can I order additional trays?');
+  const [sent] = await Promise.all([
+    browser.waitForResponse('**/api/customers/contact-us'),
+    form.getByRole('button', 'إرسال الرسالة').tap(),
+  ]);
+  expect(sent.status).toBe(201);
+  await expect(main.getByRole('region', subject).getByRole('button', 'صورة مرفقة')).toBeVisible();
+
+  await app.open('/contact');
+  await main.getByRole('button', 'رسالة جديدة', { exact: true }).tap();
+  await expect(form.getByRole('button', 'إرفاق صورة')).toBeVisible();
+  await expect(form.getByRole('button', 'إزالة الصورة')).toHaveCount(0);
+
+  await browser.route('**/storage/product-images/*', (route) => route.abort());
+  await app.open(`/contact?product=${product.id}`);
+  await expect(form.getByRole('button', 'إرسال الرسالة')).toBeEnabled();
+  await expect(form.getByRole('button', 'إرفاق صورة')).toBeVisible();
+  await expect(screen.getByRole('button', 'إغلاق الإشعار')).toHaveCount(0);
+});
+
 // #243: support requests that fail show copy in the page's language, never the server's English.
 // Round 2: a list that fails to load is a card with «إعادة المحاولة»; a refused field is named
 // under it; a send that fails for any other reason is a Toast.

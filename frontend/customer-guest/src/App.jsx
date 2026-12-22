@@ -24,6 +24,7 @@ const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const ShopPage = lazy(() => import('./pages/ShopPage.jsx'));
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
 const ContactPage = lazy(() => import('./pages/ContactPage.jsx'));
+const Branches = lazy(() => import('./pages/Branches.jsx'));
 const ProductPage = lazy(() => import('./pages/ProductPage.jsx'));
 const CartPage = lazy(() => import('./pages/CartPage.jsx'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
@@ -59,6 +60,7 @@ const pages = {
   shop: ShopPage,
   about: AboutPage,
   contact: ContactPage,
+  branches: Branches,
   product: ProductPage,
   cart: CartPage,
   checkout: CheckoutPage,

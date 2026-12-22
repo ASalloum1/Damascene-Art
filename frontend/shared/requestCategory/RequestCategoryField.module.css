@@ -1,7 +1,5 @@
 /* The review's category field (#326): a full-width row of the card details grid. */
 .field {
-  /* The picker label takes the colour of the card's other field labels. */
-  --category-picker-label: var(--ink-muted);
   grid-column: 1 / -1;
   display: flex;
   min-width: 0;

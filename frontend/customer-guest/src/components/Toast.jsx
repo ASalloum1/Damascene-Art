@@ -112,7 +112,7 @@ export function ToastProvider({ children }) {
       {children}
       {container ? (
         createPortal(
-          <div className={styles.container} aria-label="الإشعارات">
+          <div className={styles.container} aria-label={toasts.at(-1)?.lang === 'en' ? 'Notifications' : 'الإشعارات'}>
             {toasts.map(renderToast)}
           </div>,
           container

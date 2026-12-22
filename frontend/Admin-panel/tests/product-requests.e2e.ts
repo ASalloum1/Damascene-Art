@@ -1,3 +1,4 @@
+import { checkProposedCard } from '../../tests/support/productReview.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -36,12 +37,15 @@ test('an admin can review additions and modifications in English', { session: 'a
   const addition = () => screen.getByRole('dialog', /Review Request/);
   await expect(addition().getByLabel('Product Name', { exact: true })).toBeVisible();
   await expect(addition().getByLabel('Price', { exact: true })).toBeVisible();
+  await expect(addition().getByLabel('Max quantity per order')).toHaveValue('');
+  await expect(addition()).toContainText('Leave blank to use the global limit.');
   await expect(addition().getByLabel('Specifications', { exact: true })).toBeVisible();
   const additionImpact = addition().getByRole('region', 'Stock Impact by Location');
   await expect(additionImpact.getByRole('table')).toContainText('Before Decision');
   await expect(additionImpact.getByRole('table')).toContainText('After Decision');
   await expect(addition().getByRole('button', 'Approve', { exact: true })).toBeVisible();
   await expect(addition().getByRole('button', 'Reject with Reason')).toBeVisible();
+  await checkProposedCard({ browser, expect });
   await app.screenshot('product-request-addition-detail-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   const detailViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
@@ -49,6 +53,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   const footerButtonHeights = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] [class*="footerActions"] button')].map((button) => button.offsetHeight));
   expect(footerButtonHeights.length).toBeGreaterThan(0);
   expect(Math.max(...footerButtonHeights)).toBeLessThanOrEqual(46);
+  await checkProposedCard({ browser, expect });
   await app.screenshot('product-request-addition-detail-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   await screen.getByRole('dialog').getByRole('button', 'Close').tap();
@@ -59,6 +64,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   const modification = () => screen.getByRole('dialog', /Review Request/);
   await expect(modification().getByLabel('Product Name', { exact: true })).toBeVisible();
   await expect(modification().getByLabel('Price', { exact: true })).toBeVisible();
+  await expect(modification().getByLabel('Max quantity per order')).toHaveCount(0);
   await expect(modification().getByLabel('Specifications', { exact: true })).toBeVisible();
   // Editing the shared card moves no stock.
   const unchanged = modification().getByRole('region', 'Stock Impact by Location').getByRole('row').filter({ hasText: 'Total' }).getByRole('cell');
@@ -108,6 +114,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   const modificationRequest = () => screen.getByRole('dialog', /مراجعة الطلب/);
   await expect(modificationRequest()).toBeVisible();
   await expect(modificationRequest().getByLabel('اسم البطاقة', { exact: true })).toBeVisible();
+  await expect(modificationRequest().getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveCount(0);
   await expect(modificationRequest().getByLabel('السعر', { exact: true })).toBeVisible();
   await expect(modificationRequest().getByLabel('المواصفات', { exact: true })).toBeVisible();
   await expect(modificationRequest().getByRole('region', 'أثر القرار على كل رصيد')).toContainText('المستودع المركزي');
@@ -115,6 +122,17 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(modificationRequest().getByRole('button', 'رفض مع السبب')).toBeVisible();
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('review-request-modification-ar-light-desktop');
+  await modificationRequest().getByRole('button', 'رفض مع السبب').tap();
+  await modificationRequest().getByLabel('سبب الرفض', { exact: true }).selectOption({ label: 'سبب آخر' });
+  const details = modificationRequest().getByLabel('توضيح سبب الرفض');
+  await expect(details).toHaveAttribute('rows', '1');
+  await details.fill('السعر غير واضح\nيرجى التحقق منه\nثم إعادة الطلب');
+  expect(await browser.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]');
+    const note = dialog.querySelector('textarea[name="rejection_details"]');
+    const reason = dialog.querySelector('select[name="rejection_reason"]');
+    return getComputedStyle(note).resize === 'none' && note.clientHeight > reason.clientHeight && reason.offsetHeight >= 48;
+  })).toBe(true);
   await screen.getByRole('dialog').getByRole('button', 'إغلاق').tap();
   await main.getByRole('tab', /^طلبات تعديل/).tap();
   await expect(modificationCard()).toBeVisible();
@@ -174,6 +192,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The approved add window (#86) is the header's «إضافة منتج»: a new card, added and approved at once.
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  await dialog.getByRole('tab', 'المعلومات').tap();
   // #161 keeps the toggle and sends its value without a sample on a new card.
   const qr = dialog.getByRole('region', 'رمز QR مشترك للصنف (اختياري)');
   await qr.getByRole('button', 'مفعّل').tap();
@@ -188,10 +207,11 @@ test('an admin reviews a branch request and directly adds a product into the war
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي، قطعة اختبار للمستودع');
+  await dialog.getByLabel('الكمية المتاحة').fill('6');
   // The approved #98 draft gallery replaces the single upload card: the first photo becomes the primary.
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
   await dialog.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
   await expect(dialog.getByRole('article', 'صورة المنتج رقم 1')).toContainText('الصورة الأساسية');
-  await dialog.getByLabel('الكمية').fill('6');
   await dialog.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   expect({ images, placeholders, enabled }).toEqual({ images: 0, placeholders: 0, enabled: '0' });

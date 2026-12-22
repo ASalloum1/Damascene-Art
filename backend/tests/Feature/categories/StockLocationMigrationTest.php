@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Services\online\OnlineInventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -118,9 +119,12 @@ class StockLocationMigrationTest extends TestCase
     /** @param  list<Product>  $products */
     private function onlineAvailability(array $products): array
     {
-        return collect($products)->mapWithKeys(fn (Product $product): array => [
-            $product->id => (int) $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk()->json('data.product.amount'),
-        ])->all();
+        // Customers never receive the stock count (D14), so read the online balance on the server.
+        return collect($products)->mapWithKeys(function (Product $product): array {
+            $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk()->assertJsonMissingPath('data.product.amount');
+
+            return [$product->id => app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id]];
+        })->all();
     }
 
     private function balance(Product $product, Store $store): int

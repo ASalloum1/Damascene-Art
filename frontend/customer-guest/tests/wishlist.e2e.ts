@@ -1,3 +1,4 @@
+import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
@@ -8,6 +9,138 @@ import { toast } from './support/toast.ts';
 // adds a product and removes it again, so her list ends as it started.
 const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة 2' };
 const WISHLIST_ROW = '**/api/customers/wish-lists/*';
+const WISHLIST = '**/api/customers/wish-lists';
+
+test('a guest stays on the product with an English wishlist sign-in notice', async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+  });
+  await app.open('/shop');
+  const main = screen.getByRole('main');
+  await main.getByRole('button', 'Wooden Box').tap();
+  await expect(main.getByRole('heading', 'Wooden Box', { level: 1 })).toBeVisible();
+  await main.getByRole('button', 'Add to wishlist', { exact: true }).first().tap();
+  await expect(toast(screen, 'Sign in to save products to your wishlist.').getByRole('button', 'Close')).toBeVisible();
+  await expect(browser).toHaveURL(/\/products\/\d+$/);
+});
+
+test('only the product action waits for the initial wishlist read', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const held = Promise.withResolvers<void>();
+  await browser.route(WISHLIST, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  try {
+    await app.open('/shop');
+    const card = main.getByRole('button', 'Copper Tray');
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('button', 'إضافة للمفضلة')).toBeEnabled();
+    await card.tap();
+    await expect(main.getByRole('button', 'أضف للمفضلة')).toBeDisabled();
+  } finally {
+    held.resolve();
+  }
+  await expect(main.getByRole('button', 'في المفضلة')).toBeEnabled();
+});
+
+test('an expired session shows the sign-in notice on the first wishlist change', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/shop');
+  await main.getByRole('button', 'Wooden Box').tap();
+  const button = main.getByRole('button', 'أضف للمفضلة');
+  await expect(button).toBeEnabled();
+  await browser.route(WISHLIST, (route) => route.request.method === 'POST'
+    ? route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } }) : route.fallback());
+  await button.tap();
+  await expect(toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.')).toBeVisible();
+  await expect(toast(screen, 'تعذّرت إضافة المنتج')).toHaveCount(0);
+});
+
+test('a failed product wishlist read offers a retry before changing a saved heart', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route(WISHLIST, (route) => route.fulfill({ status: 503, json: { message: 'internal failure' } }));
+  await app.open('/shop');
+  await main.getByRole('button', 'Copper Tray').tap();
+  const error = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المفضلة' });
+  await expect(error).toBeVisible();
+  await expect(main.getByRole('button', 'أضف للمفضلة')).toBeDisabled();
+  await expect(main.getByRole('button', 'أضف للسلة')).toBeEnabled();
+  await browser.unroute(WISHLIST);
+  await error.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('button', 'في المفضلة')).toHaveAttribute('aria-pressed', 'true');
+  await expect(error).toHaveCount(0);
+});
+
+for (const language of ['ar', 'en']) {
+  test(`product wishlist in ${language} keeps the saved state across failures, busy taps and reloads`, { session: 'customer' }, async ({ app, browser, screen }) => {
+    const english = language === 'en';
+    const main = screen.getByRole('main');
+    await browser.setViewport({ width: 390, height: 844 });
+    await browser.addInitScript((lang) => {
+      if (location.origin === 'null') return;
+      localStorage.setItem('damascene.auth.customer.language.v1', lang);
+      localStorage.setItem('damascene.auth.customer.theme.v1', lang === 'ar' ? 'dark' : 'light');
+    }, language);
+    await app.open('/shop');
+    const name = english ? 'Ceramic Vase' : 'Wooden Box';
+    await main.getByRole('button', name).tap();
+    const heading = main.getByRole('heading', name, { level: 1 });
+    await expect(heading).toBeVisible();
+    const productId = await browser.evaluate(() => Number(location.pathname.split('/').pop()));
+    let rowId: number | undefined;
+    for (const saving of [true, false]) {
+      const label = english ? (saving ? 'Add to wishlist' : 'In wishlist') : (saving ? 'أضف للمفضلة' : 'في المفضلة');
+      const button = main.getByRole('button', label, { exact: true }).first();
+      const path = saving ? WISHLIST : WISHLIST_ROW;
+      const method = saving ? 'POST' : 'DELETE';
+      await expect(button).toBeEnabled();
+      await expect(button).toHaveAttribute('aria-pressed', String(!saving));
+      await browser.route(path, (route) => route.request.method === method
+        ? route.fulfill({ status: 500, json: { message: 'internal failure' } }) : route.fallback());
+      await button.tap();
+      const error = english
+        ? (saving ? 'Could not add the product to your wishlist. Try again.' : 'Could not remove the product from your wishlist. Try again.')
+        : (saving ? 'تعذّرت إضافة المنتج إلى المفضلة، حاول مرة أخرى.' : 'تعذّرت إزالة المنتج من المفضلة، حاول مرة أخرى.');
+      await expect(toast(screen, error)).toBeVisible();
+      await expect(button).toHaveAttribute('aria-pressed', String(!saving));
+      await browser.unroute(path);
+
+      const held = Promise.withResolvers<void>();
+      const requests: unknown[] = [];
+      await browser.route(path, async (route) => {
+        if (route.request.method !== method) return route.fallback();
+        requests.push(saving ? JSON.parse(route.request.postData ?? 'null') : new URL(route.request.url).pathname);
+        await held.promise;
+        await route.fallback();
+      });
+      try {
+        await browser.evaluate(() => {
+          const heart = document.querySelector('main button[aria-pressed]')!;
+          for (let i = 0; i < 2; i++) heart.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+        await expect(button).toBeDisabled();
+        await expect(button).toHaveAttribute('aria-busy', 'true');
+        await checkPurchaseRow(browser, label, english);
+      } finally {
+        held.resolve();
+      }
+      const success = english ? (saving ? 'Added to wishlist.' : 'Removed from wishlist.')
+        : (saving ? 'أُضيف المنتج إلى المفضلة.' : 'أُزيل المنتج من المفضلة.');
+      await expect(toast(screen, success)).toBeVisible();
+      expect(requests).toEqual([saving ? { product_id: productId } : `/api/customers/wish-lists/${rowId}`]);
+      await browser.unroute(path);
+      const [list] = await Promise.all([browser.waitForResponse(WISHLIST), browser.reload()]);
+      const row = (await list.json()).data.wish_lists.find((item: { products_id: number }) => item.products_id === productId);
+      if (saving) rowId = row.id;
+      else expect(row).toBeUndefined();
+      await expect(heading).toBeVisible();
+      const heart = browser.locator('main button[aria-pressed]').first();
+      await expect(heart).toBeEnabled();
+      await expect(heart).toHaveAttribute('aria-pressed', String(saving));
+    }
+  });
+}
 
 async function accountAction(screen: Screen, label: string) {
   const header = screen.getByRole('banner');
@@ -347,6 +480,13 @@ test('the next customer to sign in sees only their own saved products', async ({
     await lantern.tap();
     await expect(lantern).toHaveAttribute('aria-pressed', pressedAfter, { timeout: 10_000 });
   };
+  const checkProduct = async (saved: boolean) => {
+    await main.getByRole('button', 'Damascus Lantern').tap();
+    const action = main.getByRole('button', saved ? 'في المفضلة' : 'أضف للمفضلة');
+    await expect(action).toBeEnabled();
+    await expect(action).toHaveAttribute('aria-pressed', String(saved));
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'الرئيسية').tap();
+  };
 
   await app.open('/');
   await signIn('stockCheckout');
@@ -357,11 +497,13 @@ test('the next customer to sign in sees only their own saved products', async ({
   // Rama's own saved product shows as saved; the other customer's does not.
   await expect(heartOf('Copper Tray')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   await expect(lantern).toHaveAttribute('aria-pressed', 'false');
+  await checkProduct(false);
   await signOut();
 
   // The first customer's list holds the Lantern still, and goes back to empty.
   await signIn('stockCheckout');
   await expect(lantern).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await checkProduct(true);
   await tapLantern('false');
 });
 

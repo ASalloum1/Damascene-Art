@@ -13,6 +13,29 @@ import {
   serializeShopQuery,
 } from '../src/router/storefrontRoutes.js';
 
+test('the wholesale link survives a sign-in redirect without changing the general request form', () => {
+  const { pageId, params } = parseStorefrontLocation('/custom-order', '?type=wholesale');
+  assert.equal(buildStorefrontUrl(pageId, params), '/custom-order?type=wholesale');
+  assert.equal(buildStorefrontUrl('custom'), '/custom-order');
+});
+
+test('only a product contact link carries a product through navigation and sign-in', () => {
+  const { pageId, params } = parseStorefrontLocation('/contact', '?product=42');
+  assert.deepEqual(params, { productId: '42' });
+  assert.equal(buildStorefrontUrl(pageId, params), '/contact?product=42');
+  assert.equal(buildStorefrontUrl('contact'), '/contact');
+  assert.equal(parseStorefrontLocation('/contact', '?product=https://example.com/image.jpg').params, null);
+});
+
+test('the public branches directory has its own URL, navigation entry and bilingual title', () => {
+  assert.deepEqual(parseStorefrontLocation('/branches'), { pageId: 'branches', params: null, query: {} });
+  assert.equal(buildStorefrontUrl('branches'), '/branches');
+  assert.equal(AUTH_REQUIRED_PAGES.has('branches'), false);
+  assert.equal(getActiveNavId('branches'), 'branches');
+  assert.equal(formatStorefrontTitle('branches'), 'فروعنا | متجر الزبائن: فن دمشقي');
+  assert.equal(formatStorefrontTitle('branches', { language: 'en' }), 'Our branches | Customer Storefront: Damascene Art');
+});
+
 test('parses clean static storefront paths and dynamic detail paths', () => {
   assert.deepEqual(parseStorefrontLocation('/', ''), { pageId: 'home', params: null, query: {} });
   assert.deepEqual(parseStorefrontLocation('/shop', ''), { pageId: 'shop', params: null, query: {} });

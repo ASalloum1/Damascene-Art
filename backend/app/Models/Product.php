@@ -22,7 +22,7 @@ class Product extends Model
 
     // Customers get `english_name`, the name to show in English; the staff field and the
     // stored translation stay inside (ADR 0038).
-    protected $hidden = ['pending_initial_gallery_request_id', 'name_en', 'name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source'];
+    protected $hidden = ['pending_initial_gallery_request_id', 'name_en', 'name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source', 'max_quantity_per_order'];
 
     protected $fillable = [
         'category_id',
@@ -31,6 +31,7 @@ class Product extends Model
         'details',
         'old_price',
         'new_price',
+        'max_quantity_per_order',
         'amount',
         'image',
         'qr_enabled',
@@ -45,6 +46,7 @@ class Product extends Model
         return [
             'qr_enabled' => 'boolean',
             'online_hidden' => 'boolean',
+            'max_quantity_per_order' => 'integer',
         ];
     }
 

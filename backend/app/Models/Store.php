@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Jobs\TranslateBranchText;
+use App\Services\shared\ArabicNameTranslator;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +15,22 @@ class Store extends Model
 {
     use HasFactory;
 
+    public const DEFAULT_HOURS = ['opens' => '10:00', 'closes' => '22:00', 'off' => [5]];
+
+    public const VISIT_FIELDS = ['lat', 'lng', 'opens', 'closes', 'off', 'name_en', 'address_en', 'description_en'];
+
+    public const BRANCH_TEXTS = ['name', 'address', 'description'];
+
+    /** The longest text the chatbot service translates; longer text stays Arabic. */
+    public const TRANSLATABLE_LENGTH = 2000;
+
+    protected $hidden = [
+        ...self::VISIT_FIELDS,
+        'name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source',
+        'address_en_auto', 'address_en_auto_source', 'address_en_auto_failed_source',
+        'description_en_auto', 'description_en_auto_source', 'description_en_auto_failed_source',
+    ];
+
     protected $fillable = [
         'store_manager_id',
         'name',
@@ -21,7 +39,9 @@ class Store extends Model
         'description',
         'email',
         'phone',
+        'landline',
         'address',
+        ...self::VISIT_FIELDS,
         'status',
     ];
 
@@ -45,6 +65,79 @@ class Store extends Model
         return $query->where(fn (Builder $stores) => $stores
             ->whereNull('stores.status')
             ->orWhereIn('stores.status', $statuses));
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (Store $store): void {
+            foreach (self::BRANCH_TEXTS as $field) {
+                if ($store->isDirty($field)) {
+                    $store->setAttribute($field.'_en_auto', null);
+                    $store->setAttribute($field.'_en_auto_source', null);
+                    $store->setAttribute($field.'_en_auto_failed_source', null);
+                }
+            }
+        });
+
+        // ADR 0038: a save queues only new or changed text; `branches:translate-texts` retries the rest hourly.
+        static::created(fn (Store $store) => $store->queueTranslations(self::BRANCH_TEXTS));
+        static::updated(fn (Store $store) => $store->queueTranslations(array_filter(
+            self::BRANCH_TEXTS,
+            fn (string $field): bool => $store->wasChanged([$field, $field.'_en']),
+        )));
+    }
+
+    /** @param  list<string>  $fields */
+    private function queueTranslations(array $fields): void
+    {
+        foreach ($fields as $field) {
+            if ($this->needsTranslation($field)) {
+                TranslateBranchText::dispatch($this->id, $field)->afterCommit();
+            }
+        }
+    }
+
+    protected function casts(): array
+    {
+        return ['lat' => 'float', 'lng' => 'float', 'off' => 'array'];
+    }
+
+    public function openingHours(): array
+    {
+        return [
+            'opens' => $this->opens ?? self::DEFAULT_HOURS['opens'],
+            'closes' => $this->closes ?? self::DEFAULT_HOURS['closes'],
+            'off' => array_values(array_intersect([6, 0, 1, 2, 3, 4, 5], $this->off ?? self::DEFAULT_HOURS['off'])),
+        ];
+    }
+
+    /**
+     * Arabic text with no English of its own, no translation of it yet, and no earlier answer for it
+     * that was unusable: asking again would give the same answer (ADR 0038).
+     */
+    public function needsTranslation(string $field): bool
+    {
+        $text = (string) $this->getAttribute($field);
+
+        return in_array($field, self::BRANCH_TEXTS, true)
+            && ($this->kind ?? 'physical') === 'physical'
+            && ArabicNameTranslator::enabled()
+            && blank($this->englishDisplay($field))
+            && $this->getAttribute($field.'_en_auto_failed_source') !== $text
+            && mb_strlen($text) <= self::TRANSLATABLE_LENGTH
+            && preg_match('/(?=\p{L})\p{Arabic}/u', $text) === 1;
+    }
+
+    public function englishDisplay(string $field): string
+    {
+        $written = $this->getAttribute($field.'_en');
+        if (filled($written)) {
+            return $written;
+        }
+
+        return $this->getAttribute($field.'_en_auto_source') === $this->getAttribute($field)
+            ? (string) $this->getAttribute($field.'_en_auto')
+            : '';
     }
 
     public function manager(): BelongsTo

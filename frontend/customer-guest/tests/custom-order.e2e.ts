@@ -31,7 +31,9 @@ test('a signed-in customer sends a custom order with a catalog line, an «أخر
   expect(await browser.evaluate(() => getComputedStyle(document.querySelector('li[data-line] textarea')).resize)).toBe('none');
 
   // Line 2: «أخرى», whose description is required.
-  await main.getByRole('button', 'أضف سطراً').tap();
+  await main.getByRole('button', 'أضف منتجاً آخر').tap();
+  await expect(main.getByRole('button', 'إزالة المنتج 2')).toBeVisible();
+  await expect(main.getByRole('heading', 'المنتج 2')).toBeVisible();
   await pickProduct(screen, main, 2, 'أخرى');
   await main.getByRole('button', 'التالي').tap();
   await expect(main.getByText('صِف المنتج الذي تريده')).toBeVisible();
@@ -92,7 +94,7 @@ test('a line description is optional for a catalog product and required for «أ
   await chooseCustomOrder(main);
 
   await pickProduct(screen, main, 1, 'Mosaic Mirror');
-  await main.getByRole('button', 'أضف سطراً').tap();
+  await main.getByRole('button', 'أضف منتجاً آخر').tap();
   await pickProduct(screen, main, 2, 'أخرى');
   await main.getByRole('button', 'التالي').tap();
   await expect(requestLine(main, 2).getByText('صِف المنتج الذي تريده')).toBeVisible();
@@ -107,7 +109,9 @@ test('a line description is optional for a catalog product and required for «أ
     await app.open('/custom-order');
     await main.getByRole('button', /^A product to your specifications/).tap();
     await expect(main.getByRole('heading', /Product$/)).toBeVisible({ timeout: 10_000 });
-    const line = main.getByRole('listitem').filter({ hasText: 'Line 1' });
+    const line = main.getByRole('listitem').filter({ hasText: 'Product 1' });
+    await main.getByRole('button', 'Add another product').tap();
+    await main.getByRole('button', 'Remove product 2').tap();
     await line.getByRole('button', /^Product/).tap();
     const picker = screen.getByRole('dialog', 'Choose a product');
     // Each product names its category in English too (#327, spec #320 story 29).

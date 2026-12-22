@@ -4,6 +4,7 @@ namespace Tests\Feature\categories;
 
 use App\Models\Product;
 use App\Models\Store;
+use App\Services\online\OnlineInventoryService;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
@@ -196,7 +197,13 @@ class CategoryUnlinkMigrationTest extends TestCase
         return collect($products)->mapWithKeys(function (Product $product): array {
             $response = $this->postJson('/api/customers/products/details', ['product_id' => $product->id]);
 
-            return [$product->id => $response->status() === 404 ? 'hidden' : (int) $response->assertOk()->json('data.product.amount')];
+            if ($response->status() === 404) {
+                return [$product->id => 'hidden'];
+            }
+            // Customers never receive the stock count (D14), so read the online balance on the server.
+            $response->assertOk()->assertJsonMissingPath('data.product.amount');
+
+            return [$product->id => app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id]];
         })->all();
     }
 }

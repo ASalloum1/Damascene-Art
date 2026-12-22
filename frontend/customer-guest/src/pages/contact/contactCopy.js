@@ -113,8 +113,8 @@ export const CONTACT_FACTS = [
   { icon: 'mail', value: { ar: 'info@damascene-art.com', en: 'info@damascene-art.com' }, ltr: true },
   { icon: 'phone', value: { ar: '+963 11 000 0000', en: '+963 11 000 0000' }, ltr: true },
   { icon: 'whatsapp', value: { ar: 'واتساب: \u2066+963 900 000 000\u2069', en: 'WhatsApp: +963 900 000 000' } },
-  { icon: 'place', value: { ar: 'دمشق، سوق الحميدية', en: 'Damascus, Al-Hamidiyah Souq' } },
-  { icon: 'hours', value: { ar: 'من السبت إلى الخميس، 9 ص إلى 6 م', en: 'Saturday to Thursday, 9 AM to 6 PM' } },
+  { icon: 'place', value: { ar: 'عناوين فروعنا', en: 'Branch locations' }, href: '/branches' },
+  { icon: 'hours', value: { ar: 'ساعات دوام الفروع', en: 'Branch opening hours' }, href: '/branches' },
 ];
 
 export function previewText(conversation, english) {

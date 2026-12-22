@@ -73,4 +73,24 @@ export function resolveImageUrl(url) {
   return joinWithAssetBase(normalizedPath);
 }
 
+export function galleryImages(product) {
+  const paths = Array.isArray(product.images) ? product.images : [];
+  const images = paths.filter((path) => typeof path === 'string' && path.trim())
+    .map((path) => resolveImageUrl(path.trim()));
+  if (images.length) return [...new Set(images)];
+  const legacy = typeof product.image === 'string' && product.image.trim();
+  return legacy ? [resolveImageUrl(legacy)] : [];
+}
+
+/** Turn a resolved image URL into an ordinary, removable form attachment. */
+export async function fetchImageFile(url, signal, fallbackName) {
+  const response = await fetch(url, { signal, headers: { 'ngrok-skip-browser-warning': 'true' } });
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return null;
+  const blob = await response.blob();
+  if (signal.aborted || !blob.size) return null;
+  const path = new URL(url, 'http://x').pathname;
+  const base = path.split('/').pop() || fallbackName;
+  return new File([blob], base.includes('.') ? base : `${base}.jpg`, { type: blob.type });
+}
+
 export default resolveImageUrl;

@@ -34,7 +34,7 @@ class LegacyStockAllocationTest extends TestCase
         $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 2])->assertCreated();
         $quote = $this->getJson('/api/customers/cart-summary')->assertOk();
         $order = $this->postJson('/api/customers/checkout', [
-            'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555', 'country' => 'Syria',
+            'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555', 'country' => 'SY',
             'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011',
             'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
             'price_review_token' => $quote->json('data.price_review_token'),

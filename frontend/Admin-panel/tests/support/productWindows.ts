@@ -11,10 +11,11 @@ export async function directAdd({ browser, screen, main }, productName: string, 
   await draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles(photos);
   await expect(draft.getByRole('article')).toHaveCount(photos.length);
   await expect(draft.getByRole('alert')).toHaveCount(0);
+  await intake.getByRole('tab', 'المعلومات').tap();
   await intake.getByLabel('اسم الصنف').fill(productName);
   await intake.getByLabel('السعر المعتمد').fill('210');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
-  await intake.getByLabel('الكمية').fill('2');
+  await intake.getByLabel('الكمية المتاحة').fill('2');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/admin/product-requests/direct-add', { timeout: 60_000 }),

@@ -331,6 +331,7 @@ class CartPriceRecalculationTest extends TestCase
         return [
             'first_name' => 'Updated',
             'last_name' => 'Customer',
+            'country' => 'SY',
             'phone' => '0999000000',
             'shipping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',

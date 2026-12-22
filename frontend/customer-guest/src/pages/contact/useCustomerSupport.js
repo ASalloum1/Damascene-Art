@@ -10,7 +10,7 @@ import {
 } from '../../api/customerSupportApi.js';
 import { ensureCustomerEcho } from '../../utils/customerEcho.js';
 import { customerErrorMessage, refusedField } from '../../utils/customerApi.js';
-import { checkImage } from './photo.js';
+import { checkImage, loadProductPhoto } from './photo.js';
 import { CONTACT_COPY, t } from './contactCopy.js';
 
 const NO_FIELD_ERRORS = { subject: '', message: '', image: '' };
@@ -26,7 +26,7 @@ function dedupeMessages(list) {
   return next.sort((a, b) => Number(a.id) - Number(b.id));
 }
 
-export function useCustomerSupport(customerUser, english) {
+export function useCustomerSupport(customerUser, english, productId) {
   const isLoggedIn = Boolean(customerUser);
   const broadcastChannelKey = customerUser?.broadcast_channel_key ?? null;
   const echoReady = ensureCustomerEcho(
@@ -34,9 +34,20 @@ export function useCustomerSupport(customerUser, english) {
   );
 
   // New Contact Us / Support form state
-  const [viewMode, setViewMode] = useState('inbox'); // 'inbox' | 'new'
+  const [viewMode, setViewMode] = useState(productId ? 'new' : 'inbox');
   const [draft, setDraft] = useState({ subject: '', message: '', description: '', linkType: '', linkId: '' });
-  const [newImageFile, setNewImageFile] = useState(null);
+  // undefined while fetching. A manual selection or removal always wins.
+  const [newImageFile, setNewImageFile] = useState(isLoggedIn && productId ? undefined : null);
+  const loadingPhoto = newImageFile === undefined;
+  useEffect(() => {
+    if (!loadingPhoto) return;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+    void loadProductPhoto(productId, signal).then((file) => {
+      if (!controller.signal.aborted) setNewImageFile((current) => current === undefined ? file : current);
+    });
+    return () => controller.abort();
+  }, [loadingPhoto, productId]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // `error` holds only the form's own check; failed requests follow #243 round 2: a load
   // failure is a card with «إعادة المحاولة», a refused field sits under it, anything else is a Toast.
@@ -272,7 +283,7 @@ export function useCustomerSupport(customerUser, english) {
 
   const handleSubmitNew = async (event) => {
     event?.preventDefault?.();
-    if (isSubmitting) return false;
+    if (isSubmitting || loadingPhoto) return false;
     setError('');
     setSuccess('');
     const subject = draft.subject.trim();
@@ -406,7 +417,7 @@ export function useCustomerSupport(customerUser, english) {
     openConversation: selectConversation,
     triggerAuthoritativeCatchUp, handleCustomerInboxUpdate, handleRealtimeSupportMessage,
     draft, updateDraft, linkables, linkError, loadLinkables,
-    newImageFile, pickNewImage, fieldErrors, error, isSubmitting, handleSubmitNew,
+    newImageFile, loadingPhoto, pickNewImage, fieldErrors, error, isSubmitting, handleSubmitNew,
     replyBody, setReplyBody: (body) => { setReplyBody(body); setReplyError(''); },
     replyImage, pickReplyImage, replyError, replyImageError, sendingReply, handleSendReply,
   };

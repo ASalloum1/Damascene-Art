@@ -1,8 +1,9 @@
+import { cartQuantities } from '../utils/cartQuantities.js';
 import { formatPrice } from '../utils/currency.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { SHIPPING_COPY } from '../utils/shippingCopy.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
-import { AR_LOCALE } from '../utils/locale.js';
+import { countryName, countryOptions, suggestedCountry } from '../../../shared/countries.mjs';
 import { customerFetch } from '../api/customerAuth.js';
 import { customerErrorMessage, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_FIELDS, ADDRESS_FIELD_ERRORS, saveAddress } from './customerAccount/addresses/addressApi.js';
@@ -17,6 +18,7 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
 import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
+import { OrderLimitExceeded, OrderLimitHint, StockRefusal } from '../components/OrderLimitHint.jsx';
 import { ORDERS_COPY, productName } from './customerAccount/orders/orderCopy.js';
 import './customerAccount/accountSurface.css';
 import receipt from './customerAccount/orders/OrdersC.module.css';
@@ -30,8 +32,8 @@ const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
 const PAYMENTS_ENABLED = false;
 
 const ADD_NEW_OPTION = '+ إضافة عنوان جديد';
-const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
-const formatQuantity = (value) => Number(value ?? 0).toLocaleString(AR_LOCALE);
+const formatAddressLabel = (addr, lang) => [addr.street, addr.city, countryName(addr.country, lang)].filter(Boolean).join(', ');
+const emptyAddressForm = () => ({ street: '', city: '', zip_code: '', country: suggestedCountry() });
 
 const REQUIRED_FIELD = { ar: 'مطلوب', en: 'Required' };
 const FIELD_ERROR_MESSAGES = {
@@ -72,12 +74,18 @@ function CheckoutLayout({ children }) {
   );
 }
 
-function CheckoutProducts({ items, lang }) {
+function CheckoutProducts({ items, lang, refusal, onNavigate }) {
   const copy = ORDERS_COPY[lang];
+  const counts = cartQuantities(items);
+  const limits = new Map(refusal?.limits?.map((item) => [item.product_id, item.max_quantity]));
   return (
     <ul className={`${receipt.lines} ${styles.products}`}>
       {items.map((item) => {
         const image = resolveImageUrl(item.product?.image);
+        const { count, firstId } = counts.get(item.product_id);
+        const limit = limits.get(item.product_id) ?? item.max_quantity;
+        const showHint = item.id === firstId && !refusal?.items && item.in_stock && count >= limit
+          && (item.quantity_available || limits.has(item.product_id));
         const unit = item.current_unit_price ?? item.product?.price ?? item.sum_price / (item.count || 1);
         return (
           <li key={item.id} className={receipt.line}>
@@ -88,6 +96,8 @@ function CheckoutProducts({ items, lang }) {
                 {copy.quantity('')}<bdi dir="ltr">{formatNumber(item.count, lang)}</bdi>
                 {' · '}<span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>
               </p>
+              {count > limit && <p className={styles.errorMsg}><OrderLimitExceeded limit={limit} english={lang === 'en'} /></p>}
+              {showHint && <OrderLimitHint productId={item.product_id} limit={limit} english={lang === 'en'} onNavigate={onNavigate} />}
             </div>
             <span className={receipt.amount}><bdi dir="ltr" className="tabular">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi></span>
           </li>
@@ -108,14 +118,13 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const emptyAddressForm = { street: '', city: '', zip_code: '', country: '' };
   const [addressForm, setAddressForm] = useState(emptyAddressForm);
   const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [recipient, setRecipient] = useState({ first_name: '', last_name: '', phone: '' });
   const [orderNotes, setOrderNotes] = useState('');
   const [cartSummary, setCartSummary] = useState(null);
-  const [stockUnavailableItems, setStockUnavailableItems] = useState([]);
+  const [quantityRefusal, setQuantityRefusal] = useState(null);
   const [priceReviewAcknowledged, setPriceReviewAcknowledged] = useState(false);
   const [reviewAfterConflict, setReviewAfterConflict] = useState(false);
   const [summaryState, setSummaryState] = useState('loading');
@@ -124,7 +133,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   // Set by a future payments route; until then the Stripe step is hidden.
   const [clientSecret] = useState('');
   const selectedAddress = useMemo(
-    () => addresses.find((address) => formatAddressLabel(address) === selectedValue),
+    () => addresses.find((address) => String(address.id) === selectedValue),
     [addresses, selectedValue],
   );
 
@@ -196,12 +205,12 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
+        throw new Error(data.message || `${english ? 'Error' : 'خطأ'}: ${response.status}`);
       }
       const list = data?.data?.addresses ?? [];
       setAddresses(list);
       if (list.length) {
-        setSelectedValue(formatAddressLabel(list[0]));
+        setSelectedValue(String(list[0].id));
         setShowAddForm(false);
       } else {
         setSelectedValue(ADD_NEW_OPTION);
@@ -269,7 +278,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       const created = await saveAddress({ baseUrl, buildRequestInit, customerFetch }, addressForm, null, lang);
       if (created) {
         setAddresses((prev) => [...prev, created]);
-        setSelectedValue(formatAddressLabel(created));
+        setSelectedValue(String(created.id));
       } else {
         // Fallback: re-fetch and select last entry
         const r = await customerFetch(
@@ -282,7 +291,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         const d = await r.json().catch(() => ({}));
         const list = d?.data?.addresses ?? [];
         setAddresses(list);
-        if (list.length) setSelectedValue(formatAddressLabel(list[list.length - 1]));
+        if (list.length) setSelectedValue(String(list[list.length - 1].id));
       }
       setAddressForm(emptyAddressForm);
       setShowAddForm(false);
@@ -325,7 +334,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         buildRequestInit({
           method: 'POST',
 
-          headers: { Accept: 'application/json' },
+          headers: { Accept: 'application/json', 'Accept-Language': lang },
           body: JSON.stringify({
             first_name: recipient.first_name.trim(),
             last_name: recipient.last_name.trim(),
@@ -341,6 +350,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         }),
       );
       const data = await res.json().catch(() => ({}));
+      if (res.status === 422 && data?.code === 'cart_quantity_limit') {
+        setQuantityRefusal({ limits: data.data.over_limit_items });
+        return;
+      }
       if (res.status === 422 && data?.errors) {
         const fields = mapCheckoutErrors(data.errors);
         setCheckoutErrors(fields);
@@ -376,10 +389,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         return;
       }
       if (res.status === 409 && Array.isArray(data?.data?.unavailable_items)) {
-        setStockUnavailableItems(data.data.unavailable_items);
-        notifyFailure(english
-          ? 'Some quantities are no longer available. Review the stock and choose a new quantity.'
-          : 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع المتاح واختر الكمية بنفسك.');
+        setQuantityRefusal({ items: data.data.unavailable_items });
         try {
           const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
@@ -404,7 +414,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         return;
       }
       const order = data?.data?.order;
-      setStockUnavailableItems([]);
+      setQuantityRefusal(null);
       await onCartChange?.();
       onNavigate?.('confirmation', { order }, { replace: true });
     } catch (err) {
@@ -446,7 +456,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       <p className={styles.productCount}>
         {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{formatNumber(cartSummary.items_count, lang)}</bdi></strong>
       </p>
-      <CheckoutProducts items={productCarts} lang={lang} />
+      <CheckoutProducts items={productCarts} lang={lang} refusal={quantityRefusal} onNavigate={onNavigate} />
     </OrderSummary>
   );
 
@@ -507,10 +517,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   name="address_choice"
                   value={selectedValue}
                   onChange={handleAddressSelect}
-                  options={[...addresses.map((address) => {
-                    const label = formatAddressLabel(address);
-                    return { label, value: label };
-                  }), { label: english ? '+ Add a new address' : ADD_NEW_OPTION, value: ADD_NEW_OPTION }]}
+                  options={[...addresses.map((address) => ({
+                    label: formatAddressLabel(address, lang), value: String(address.id),
+                  })), { label: english ? '+ Add a new address' : ADD_NEW_OPTION, value: ADD_NEW_OPTION }]}
                   required
                   error={checkoutErrors.address_id?.[lang]}
                 />
@@ -552,7 +561,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       <InputField
                         label={english ? 'Country' : 'البلد'}
                         name="country"
-                        placeholder={english ? 'Syria' : 'سوريا'}
+                        select
+                        autoComplete="country"
+                        options={countryOptions(lang)}
                         value={addressForm.country}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
@@ -604,7 +615,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             </h3>
 
             {PAYMENTS_ENABLED && clientSecret ? (
-              <Suspense fallback={<p role="status">جارٍ إعداد الدفع…</p>}>
+              <Suspense fallback={<p role="status">{english ? 'Preparing payment…' : 'جارٍ إعداد الدفع…'}</p>}>
                 <StripeCheckout clientSecret={clientSecret} totalLabel={formatPrice(total)} />
               </Suspense>
             ) : (
@@ -629,27 +640,34 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   placeholder={english ? 'For example, call before delivery…' : 'مثلاً: اتصل بي قبل التوصيل…'}
                   error={checkoutErrors.note?.[lang]}
                 />
-                {stockUnavailableItems.length > 0 ? (
+                {quantityRefusal && (
                   <div className={styles.stockConflict} role="alert">
-                    <h4>{english ? 'Review available quantities' : 'راجع الكميات المتاحة'}</h4>
+                    <h4>{english ? 'Review quantities' : 'راجع الكميات'}</h4>
                     <ul>
-                      {stockUnavailableItems.map((item) => (
-                        <li key={item.product_id ?? item.name}>
-                          <bdi>{item.name}</bdi>: {english ? 'Requested' : 'طلبت'} <bdi dir="ltr">{formatQuantity(item.requested_quantity)}</bdi>
-                          {english ? ', available now ' : '، والمتاح الآن '}<bdi dir="ltr">{formatQuantity(item.available_quantity)}</bdi>.
-                        </li>
-                      ))}
+                      {(quantityRefusal.items ?? quantityRefusal.limits).map((item) => {
+                        const line = productCarts.find((row) => row.product_id === item.product_id);
+                        return (
+                          <li key={item.product_id ?? item.name}>
+                            <bdi>{(line && productName(line, lang)) || item.name}</bdi>
+                            {item.max_quantity && <> <OrderLimitExceeded limit={item.max_quantity} english={english} /></>}
+                          </li>
+                        );
+                      })}
                     </ul>
+                    {quantityRefusal.items && (
+                      <StockRefusal
+                        productId={quantityRefusal.items.length === 1 ? quantityRefusal.items[0].product_id : null}
+                        english={english}
+                        onNavigate={onNavigate}
+                      />
+                    )}
                     <div className={styles.stockActions}>
                       <Button variant="outline" onClick={() => onNavigate?.('cart')}>
                         {english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية'}
                       </Button>
-                      <Button variant="ghost" onClick={() => onNavigate?.('contact')}>
-                        {english ? 'Contact online store support' : 'التواصل مع دعم المتجر الإلكتروني'}
-                      </Button>
                     </div>
                   </div>
-                ) : null}
+                )}
                 {priceReviewRequired ? (
                   <div className={styles.priceReview}>
                     <p>{english ? 'Review each product’s current price in the summary before confirming.' : 'راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.'}</p>

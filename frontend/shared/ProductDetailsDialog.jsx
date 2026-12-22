@@ -1,5 +1,5 @@
 // R-IMG Hub (e13c4f18), shared by inventory and catalog.
-import { useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Package } from 'lucide-react';
 import { productCode } from './productCode.mjs';
 import { moneyText, qtyText } from './productRequestLabels.js';
@@ -8,11 +8,25 @@ import VisibilitySwitch from './VisibilitySwitch.jsx';
 import catalog from './productCatalog.module.css';
 import styles from './ProductDetailsDialog.module.css';
 
-function Photo({ src, alt }) {
-  const [failed, setFailed] = useState(false);
-  return src && !failed
-    ? <img src={src} alt={alt} onError={() => setFailed(true)} />
-    : <span className={styles.noPhoto} role="img" aria-label={alt}><Package size={48} aria-hidden="true" /></span>;
+function StoreGrid({ children }) {
+  const grid = useRef(null);
+  useLayoutEffect(() => {
+    const list = grid.current;
+    const container = list.parentElement;
+    // At max-content width, equal fractional tracks all take the widest switch's width.
+    const observer = new ResizeObserver(() => {
+      if (!list.firstElementChild) return;
+      const gap = parseFloat(getComputedStyle(list).columnGap);
+      const width = list.firstElementChild.offsetWidth;
+      const count = Math.floor((container.clientWidth + gap) / (width + gap));
+      list.style.setProperty('--columns', Math.max(1, Math.min(count, list.childElementCount)));
+    });
+    observer.observe(container);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
+  return <div className={styles.storeGrid} ref={grid}>{children}</div>;
 }
 
 /**
@@ -27,9 +41,12 @@ function Photo({ src, alt }) {
 export default function ProductDetailsDialog(props) {
   const { Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose } = props;
   const category = product.category?.name ?? product.category;
+  const code = <span className={styles.productCode}><bdi dir="ltr">{productCode(product.id)}</bdi></span>;
+  const name = <bdi>{product.name}</bdi>;
+  const switches = visibility?.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} label={<bdi>{item.label}</bdi>} />);
 
   return (
-    <Modal isOpen onClose={onClose} title={<bdi>{product.name}</bdi>} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
+    <Modal isOpen onClose={onClose} title={name} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
       <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         <div className={styles.detailPhoto}>
           <ProductGalleryViewer
@@ -39,21 +56,21 @@ export default function ProductDetailsDialog(props) {
             approvedScene={approvedScene}
             productName={product.name}
             english={english}
-            placeholder={<Photo src="" alt={product.name} />}
+            placeholder={<span className={styles.noPhoto} role="img" aria-label={product.name}><Package size={48} aria-hidden="true" /></span>}
           />
-          <span className={styles.productCode}><bdi dir="ltr">{productCode(product.id)}</bdi></span>
         </div>
         <div className={styles.detailInfo}>
           <Badge text={category ? <bdi>{category}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
+          {code}
           <p dir={product.details ? 'auto' : undefined} className={styles.detailDescription}>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
           <div className={styles.detailPrice}>
             <span>{english ? 'Base Price' : 'السعر الأساسي'}</span>
-            <strong>{moneyText(product.price, english)}</strong>
+            <strong><bdi dir="ltr">{moneyText(product.price, english)}</bdi></strong>
           </div>
           <section className={styles.detailStock}>
             <h3>{stockTitle}</h3>
             {rowsError ? <p role="alert">{rowsError}</p> : null}
-            {!rows && !rowsError ? <p role="status">{english ? 'Loading stock...' : 'جارٍ تحميل الأرصدة...'}</p> : null}
+            {!rows && !rowsError ? <p role="status">{english ? 'Loading stock…' : 'جارٍ تحميل الأرصدة…'}</p> : null}
             {rows ? (
               <dl>
                 {rows.map((row) => (
@@ -68,9 +85,7 @@ export default function ProductDetailsDialog(props) {
           {visibility && (
             <section className={styles.detailPublication}>
               <h3>{english ? 'Online Visibility by Store' : 'ظهور المنتج أونلاين حسب المتجر'}</h3>
-              <div className={catalog.visibilityList}>
-                {visibility.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} label={<bdi>{item.label}</bdi>} />)}
-              </div>
+              <StoreGrid>{switches}</StoreGrid>
             </section>
           )}
         </div>

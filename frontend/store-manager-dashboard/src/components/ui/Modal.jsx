@@ -54,7 +54,6 @@ export default function Modal({
   const dark = useStaffDark(resolvedTheme);
   const titleId = useId();
   const dialogRef = useRef(null);
-  const previousFocusRef = useRef(null);
   const lastControl = useRef(null);
 
   function trapFocus(e) {
@@ -82,24 +81,25 @@ export default function Modal({
 
   // Focus trap and scroll lock
   useEffect(() => {
-    if (isOpen) {
-      previousFocusRef.current = document.activeElement;
-      document.body.style.overflow = 'hidden';
-      if (initialFocus) {
-        (initialFocus.current ?? dialogRef.current)?.focus();
-        // A conditional confirmation unmounts without an isOpen=false render.
-        return () => previousFocusRef.current?.focus();
-      }
-      // Focus the dialog after render
-      const timer = setTimeout(() => {
-        dialogRef.current?.focus();
-      }, 10);
-      return () => clearTimeout(timer);
-    } else {
-      document.body.style.overflow = '';
+    if (!isOpen) {
       lastControl.current = null;
-      previousFocusRef.current?.focus();
+      return;
     }
+    const opener = document.activeElement;
+    const dialog = dialogRef.current;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    let timer;
+    if (initialFocus) (initialFocus.current ?? dialog)?.focus();
+    else timer = setTimeout(() => dialog?.focus(), 10);
+    return () => {
+      clearTimeout(timer);
+      document.body.style.overflow = previousOverflow;
+      // Preserve focus if it already moved to another dialog or outside control.
+      if (opener?.isConnected && (document.activeElement === document.body || dialog?.contains(document.activeElement))) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, [isOpen, initialFocus]);
 
   // Keep the form mounted behind a draft decision, with just one active focus trap.
@@ -130,13 +130,6 @@ export default function Modal({
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, suspended, onClose]);
-
-  // Cleanup overflow on unmount
-  useEffect(() => {
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, []);
 
   if (!isOpen) return null;
 
