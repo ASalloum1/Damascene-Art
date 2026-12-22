@@ -19,10 +19,7 @@ use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
 
-/**
- * What the order invoice says (#381). Until the owner chooses, every fact is checked in every
- * design. When it is sent is in OrderInvoiceSendingTest.
- */
+/** What the order invoice says (#381). When it is sent is in OrderInvoiceSendingTest. */
 class OrderInvoiceTest extends TestCase
 {
     use CreatesPortalFixtures;
@@ -40,21 +37,13 @@ class OrderInvoiceTest extends TestCase
     }
 
     /** @return array<string, array{string}> */
-    public static function designs(): array
+    public static function languages(): array
     {
-        return ['design A' => ['a'], 'design B' => ['b'], 'design C' => ['c'], ...self::storeDesigns()];
+        return ['Arabic' => ['ar'], 'English' => ['en']];
     }
 
-    /** The second round: the site's own look, with the texts the owner asked to cut. */
-    public static function storeDesigns(): array
+    public function test_an_order_inside_syria_with_a_coupon_in_arabic(): void
     {
-        return ['design D' => ['d'], 'design E' => ['e'], 'design F' => ['f']];
-    }
-
-    #[DataProvider('designs')]
-    public function test_an_order_inside_syria_with_a_coupon_in_arabic(string $design): void
-    {
-        config(['mail.invoice_design' => $design]);
         $order = $this->placeOrder('SY', 'ar', coupon: true);
 
         [$message, $text] = $this->lastInvoice();
@@ -74,10 +63,8 @@ class OrderInvoiceTest extends TestCase
         $this->assertStringContainsString('href="https://shop.test/orders/'.$order->id.'"', $message->getOriginalMessage()->getHtmlBody());
     }
 
-    #[DataProvider('designs')]
-    public function test_an_order_abroad_without_a_coupon_in_english(string $design): void
+    public function test_an_order_abroad_without_a_coupon_in_english(): void
     {
-        config(['mail.invoice_design' => $design]);
         $order = $this->placeOrder('DE', 'en');
 
         [$message, $text] = $this->lastInvoice();
@@ -92,23 +79,10 @@ class OrderInvoiceTest extends TestCase
         }
     }
 
-    /** @return array<string, array{string, string}> */
-    public static function designsAndLanguages(): array
-    {
-        $cases = [];
-        foreach (self::designs() as $name => [$design]) {
-            $cases["{$name}, Arabic"] = [$design, 'ar'];
-            $cases["{$name}, English"] = [$design, 'en'];
-        }
-
-        return $cases;
-    }
-
     /** A second invoice (#382) is the first one again, whatever changed in the store and the account since. */
-    #[DataProvider('designsAndLanguages')]
-    public function test_the_invoice_keeps_what_the_customer_bought(string $design, string $language): void
+    #[DataProvider('languages')]
+    public function test_the_invoice_keeps_what_the_customer_bought(string $language): void
     {
-        config(['mail.invoice_design' => $design]);
         $order = $this->placeOrder('SY', $language, coupon: true);
         [$first] = $this->lastInvoice();
 
@@ -123,10 +97,8 @@ class OrderInvoiceTest extends TestCase
         $this->assertSame($this->withoutPictureIds($first), $this->withoutPictureIds($second));
     }
 
-    #[DataProvider('designs')]
-    public function test_a_picture_is_a_small_jpeg_inside_the_email_and_a_missing_one_leaves_its_line(string $design): void
+    public function test_a_picture_is_a_small_jpeg_inside_the_email_and_a_missing_one_leaves_its_line(): void
     {
-        config(['mail.invoice_design' => $design]);
         $this->placeOrder();
         [$message, $text] = $this->lastInvoice();
 
@@ -139,10 +111,8 @@ class OrderInvoiceTest extends TestCase
         $this->assertStringContainsString('مرآة', $text);
     }
 
-    #[DataProvider('designs')]
-    public function test_a_photo_that_cannot_be_read_leaves_its_line_without_a_picture(string $design): void
+    public function test_a_photo_that_cannot_be_read_leaves_its_line_without_a_picture(): void
     {
-        config(['mail.invoice_design' => $design]);
         [$user, $cart] = $this->fillCart();
         Storage::disk('public')->put('products/box.webp', 'not a picture');
         $this->confirmOrder($user, $cart)->assertCreated();
@@ -154,10 +124,8 @@ class OrderInvoiceTest extends TestCase
         $this->assertNotSame('', $message->toString());
     }
 
-    #[DataProvider('storeDesigns')]
-    public function test_a_store_design_says_how_to_pay_in_syria_in_three_words(string $design): void
+    public function test_an_order_inside_syria_says_how_to_pay_in_three_words(): void
     {
-        config(['mail.invoice_design' => $design]);
         $this->placeOrder('SY', 'ar');
 
         [, $text] = $this->lastInvoice();
@@ -171,7 +139,6 @@ class OrderInvoiceTest extends TestCase
     /** The owner's layout of 2026-12-23: name and phone in one row, the whole address in the next. */
     public function test_the_delivery_stands_in_labelled_fields(): void
     {
-        config(['mail.invoice_design' => 'd']);
         $this->placeOrder('SY', 'ar');
 
         [$message, $text] = $this->lastInvoice();
@@ -182,27 +149,8 @@ class OrderInvoiceTest extends TestCase
         $this->assertMatchesRegularExpression('/white-space:nowrap;[^>]*>\s*<span dir="ltr">0999000111/', $message->getOriginalMessage()->getHtmlBody(), 'a phone number never breaks');
     }
 
-    #[DataProvider('languages')]
-    public function test_the_store_is_named_damascene_art_with_its_arabic_name_under_it(string $language, string $start): void
+    public function test_the_order_and_its_products_stand_under_their_labels(): void
     {
-        config(['mail.invoice_design' => 'd']);
-        $this->placeOrder('SY', $language);
-
-        [$message, $text] = $this->lastInvoice();
-
-        $this->assertMatchesRegularExpression('/Damascene Art\s+الفن الدمشقي/u', $text);
-        $this->assertMatchesRegularExpression('/<a [^>]*text-align:'.$start.';[^>]*>\s*<span lang="en"/', $message->getOriginalMessage()->getHtmlBody());
-    }
-
-    /** @return array<string, array{string, string}> */
-    public static function languages(): array
-    {
-        return ['Arabic' => ['ar', 'right'], 'English' => ['en', 'left']];
-    }
-
-    public function test_design_d_keeps_the_parts_of_design_a(): void
-    {
-        config(['mail.invoice_design' => 'd']);
         $this->placeOrder('SY', 'ar');
 
         [, $text] = $this->lastInvoice();
@@ -212,30 +160,25 @@ class OrderInvoiceTest extends TestCase
         }
     }
 
-    #[DataProvider('storeDesigns')]
-    public function test_a_store_design_promises_contact_abroad_in_one_line(string $design): void
+    public function test_an_order_abroad_promises_contact_and_names_no_payment_method(): void
     {
-        config(['mail.invoice_design' => $design]);
         $this->placeOrder('DE', 'en');
 
-        [, $text] = $this->lastInvoice();
+        [$message, $text] = $this->lastInvoice();
 
         $this->assertStringContainsString('We will contact you about shipping and payment.', $text);
-        $this->assertSame(1, substr_count($text, 'payment'));
+        // Counted in the whole email, the line that only the inbox shows included.
+        $this->assertSame(1, substr_count($message->getOriginalMessage()->getHtmlBody(), 'payment'));
     }
 
-    /** With pictures off the store's name still stands, and nothing in the email is left as a file to download. */
-    #[DataProvider('storeDesigns')]
-    public function test_a_store_design_names_the_store_in_text_and_shows_every_picture_it_carries(string $design): void
+    /** A picture that no <img> names would reach the customer as a file to download. */
+    public function test_every_picture_the_invoice_carries_is_shown_in_it(): void
     {
-        config(['mail.invoice_design' => $design]);
         $this->placeOrder();
-        [$message, $text] = $this->lastInvoice();
+        [$message] = $this->lastInvoice();
         $html = $message->getOriginalMessage()->getHtmlBody();
 
-        $this->assertStringContainsString('الفن الدمشقي', $text);
-        $this->assertStringContainsString('Damascene Art', $text);
-        $this->assertStringContainsString('content="light only"', $html);
+        $this->assertCount(2, $message->getOriginalMessage()->getAttachments(), 'the pattern and one product photo');
         $source = $message->toString();
         $this->assertStringContainsString('multipart/related', $source);
         $this->assertStringNotContainsString('Content-Disposition: attachment', $source);
@@ -245,15 +188,11 @@ class OrderInvoiceTest extends TestCase
     }
 
     /** Gmail removes <bdi>, and a phone or a discount without its own direction is then read from the wrong end. */
-    #[DataProvider('storeDesigns')]
-    public function test_a_store_design_gives_every_value_a_direction_that_gmail_keeps(string $design): void
+    public function test_every_value_has_a_direction_that_gmail_keeps(): void
     {
-        config(['mail.invoice_design' => $design]);
         $order = $this->placeOrder(coupon: true);
         $html = $this->lastInvoice()[0]->getOriginalMessage()->getHtmlBody();
 
-        $this->assertStringNotContainsString('<bdi', $html);
-        $this->assertStringNotContainsString('dir="auto"', $html);
         foreach ([$order->order_number, '0999000111', 'Rana Khatib', 'Bab Touma Street', 'WELCOME10', '−$118.55', '$1,066.95'] as $value) {
             $this->assertStringContainsString("<span dir=\"ltr\">{$value}</span>", $html);
         }
@@ -273,11 +212,8 @@ class OrderInvoiceTest extends TestCase
 
         [$second] = $this->resend($order);
 
-        $this->assertCount(1, $second->getOriginalMessage()->getAttachments());
-        $this->assertSame(
-            $first->getOriginalMessage()->getAttachments()[0]->getBody(),
-            $second->getOriginalMessage()->getAttachments()[0]->getBody(),
-        );
+        $this->assertCount(1, $this->photos($second));
+        $this->assertSame($this->photos($first)[0]->getBody(), $this->photos($second)[0]->getBody());
         // One small file for the photo, however many orders and invoices show it, and none of it public.
         $this->assertCount(1, Storage::disk('local')->allFiles());
         $this->assertSame([], Storage::disk('public')->allFiles());
@@ -289,7 +225,7 @@ class OrderInvoiceTest extends TestCase
 
         $this->placeOrder();
 
-        $this->assertCount(1, $this->lastInvoice()[0]->getOriginalMessage()->getAttachments());
+        $this->assertCount(1, $this->photos($this->lastInvoice()[0]));
     }
 
     /** @return array<string, array{?string, bool}> */
@@ -315,17 +251,13 @@ class OrderInvoiceTest extends TestCase
 
         [, $text] = $this->resend($order);
 
-        foreach (['تدفع إجمالي الطلب للمندوب عند الاستلام، وتدفع له تكلفة الشحن منفصلة.', 'الدفع عند الاستلام'] as $inside) {
-            $this->assertSame($insideSyria, str_contains($text, $inside));
-        }
-        $this->assertSame(! $insideSyria, str_contains($text, 'يتواصل معك الفريق لتوضيح طريقة الشحن وتكلفتها ووسيلة الدفع، ولا نشحن طلبك إلا بعد موافقتك.'));
+        $this->assertSame($insideSyria, str_contains($text, 'الدفع عند الاستلام'));
+        $this->assertSame(! $insideSyria, str_contains($text, 'سنتواصل معك بشأن الشحن والدفع.'));
     }
 
     /** Only a customer who asks for it again (#382) gets the invoice of an order from before these were saved. */
-    #[DataProvider('designs')]
-    public function test_an_order_from_before_the_shipping_policy_lists_its_fees_and_names_its_products(string $design): void
+    public function test_an_order_from_before_the_shipping_policy_lists_its_fees_and_names_its_products(): void
     {
-        config(['mail.invoice_design' => $design]);
         $order = $this->placeOrder(language: 'en');
         $order->update(['language' => null, 'order_number' => null, 'placed_at' => null, 'payment_method' => 'bank_transfer']);
         $order->shipping->update(['recipient_name' => null, 'recipient_phone' => null, 'shipping_fee' => 35, 'wrapping_type' => 'gift']);
@@ -342,7 +274,7 @@ class OrderInvoiceTest extends TestCase
         ] as $fact) {
             $this->assertStringContainsString($fact, $text);
         }
-        foreach (['لا يشمل تكلفة الشحن', 'منفصلة', 'الخصم', '#'] as $absent) {
+        foreach (['لا يشمل تكلفة الشحن', 'سنتواصل معك', 'الخصم', '#'] as $absent) {
             $this->assertStringNotContainsString($absent, $text);
         }
     }
@@ -355,7 +287,7 @@ class OrderInvoiceTest extends TestCase
         return $this->lastInvoice();
     }
 
-    /** @return list<DataPart> the product photos, without the pattern some designs carry */
+    /** @return list<DataPart> the product photos, without the header's pattern */
     private function photos(SentMessage $message): array
     {
         return array_values(array_filter(

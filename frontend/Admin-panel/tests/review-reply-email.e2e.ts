@@ -25,8 +25,9 @@ test('a staff reply to a review reaches the customer by email', { session: 'admi
   expect(email.html).toContain('dir="rtl"');
   expect(email.html).toContain('شكراً على تقييمك، يسعدنا أن الخدمة نالت رضاك.');
 
-  // The email's link opens the customer site, not the backend or this panel.
-  expect(email.links).toHaveLength(1);
+  // The email's links, the store's name and its contact page, open the customer site, not the backend or this panel.
+  expect(email.links).toHaveLength(2);
+  expect(email.links[1]).toBe(new URL('/contact', email.links[0]).href);
   await browser.goto(email.links[0]);
   await expect(screen.getByRole('button', 'الرئيسية: الفن الدمشقي')).toBeVisible({ timeout: 15_000 });
 });

@@ -11,18 +11,30 @@ use Illuminate\Support\HtmlString;
  */
 final class EmailText
 {
-    /** The direction of the first letter; a value without letters, such as a phone, is left to right. */
     public static function value(string $text): HtmlString
     {
-        $rtl = preg_match('/\p{L}/u', $text, $letter) === 1
-            && preg_match('/[\p{Arabic}\p{Hebrew}\p{Syriac}\p{Thaana}]/u', $letter[0]) === 1;
+        return new HtmlString('<span dir="'.self::direction($text).'">'.e($text).'</span>');
+    }
 
-        return new HtmlString('<span dir="'.($rtl ? 'rtl' : 'ltr').'">'.e($text).'</span>');
+    /** Free text of any length, such as a reply that staff wrote. It also lines up by its direction. */
+    public static function paragraph(string $text): HtmlString
+    {
+        $direction = self::direction($text);
+        $start = $direction === 'rtl' ? 'right' : 'left';
+
+        return new HtmlString("<p dir=\"{$direction}\" style=\"margin:0 0 10px;text-align:{$start};\">".nl2br(e($text)).'</p>');
     }
 
     /** An amount or a number where no markup works: a subject, or the line an inbox shows. */
     public static function plain(string $text): string
     {
         return "\u{2066}{$text}\u{2069}";
+    }
+
+    /** The direction of the first letter; a text without letters, such as a phone, is left to right. */
+    private static function direction(string $text): string
+    {
+        return preg_match('/\p{L}/u', $text, $letter) === 1
+            && preg_match('/[\p{Arabic}\p{Hebrew}\p{Syriac}\p{Thaana}]/u', $letter[0]) === 1 ? 'rtl' : 'ltr';
     }
 }

@@ -31,4 +31,15 @@ class EmailTextTest extends TestCase
     {
         $this->assertSame('<span dir="ltr">Rana &lt;b&gt;</span>', (string) EmailText::value('Rana <b>'));
     }
+
+    public function test_a_paragraph_runs_and_lines_up_by_its_first_letter(): void
+    {
+        $this->assertMatchesRegularExpression('~^<p dir="ltr" style="[^"]*text-align:left;">Thank you\.<br />\nشكراً &lt;b&gt;</p>$~u', (string) EmailText::paragraph("Thank you.\nشكراً <b>"));
+        $this->assertMatchesRegularExpression('~^<p dir="rtl" style="[^"]*text-align:right;">1\. شكراً</p>$~u', (string) EmailText::paragraph('1. شكراً'));
+    }
+
+    public function test_a_number_in_plain_text_is_isolated(): void
+    {
+        $this->assertSame("\u{2066}ORD-20261223-0004\u{2069}", EmailText::plain('ORD-20261223-0004'));
+    }
 }

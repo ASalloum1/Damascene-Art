@@ -5,32 +5,24 @@ namespace App\Mail;
 use App\Models\OneTimeLink;
 use App\Models\User;
 use App\Services\Auth\CustomerActivationService;
-use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * The link that confirms a customer's new email (ADR 0055), sent to that email. A mistyped address
  * can belong to anyone, so the email shows nothing about the account.
  */
-class EmailChangeMail extends StoreMail
+class EmailChangeMail extends AccountMail
 {
-    public function __construct(private readonly int $accountId, private readonly string $token) {}
+    protected const TEXTS = 'email_change';
 
-    public function record(): string
+    public function __construct(int $accountId, private readonly string $token)
     {
-        return "account {$this->accountId}";
-    }
-
-    public function envelope(): Envelope
-    {
-        return new Envelope(subject: __('emails.email_change.subject'));
+        parent::__construct($accountId);
     }
 
     public function content(): Content
     {
-        // Behind the #, the token reaches neither a server log nor the Referer header.
-        return new Content(view: 'emails.email-change', with: ['link' => Storefront::url('confirm-email').'#'.$this->token]);
+        return $this->linkTo('confirm-email', $this->token);
     }
 
     /**
