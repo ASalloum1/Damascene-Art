@@ -93,7 +93,7 @@ test('one online unit has no stepper and adds exactly one, while a product limit
   }
 });
 
-test('a sold-out product disables purchase and a low balance keeps the same policy limit', async ({ app, browser, screen }) => {
+test('a sold-out product offers no purchase and a low balance keeps the same policy limit', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const increase = main.getByRole('button', 'زيادة الكمية');
   const soldOutPath = await productPath(app.baseUrl, 'E2E Sold Out Teapot');
@@ -102,11 +102,8 @@ test('a sold-out product disables purchase and a low balance keeps the same poli
   await expect(main.getByRole('heading', 'E2E Sold Out Teapot', { level: 1 })).toBeVisible();
   await expect(main.getByText('غير متوفر', { exact: true })).toBeVisible();
   await expect(main.getByText('لم تُقيَّم بعد').first()).toBeVisible();
-  await expect(main.getByRole('button', 'أضف للسلة')).toBeDisabled();
-  await expect(increase).toBeDisabled();
-  await expect(main.getByRole('button', 'تقليل الكمية')).toBeDisabled();
-  await expect(main.getByRole('group', 'الكمية')).toContainText('0');
-  await expect(main.getByText('مجموع المنتجات')).toHaveCount(0);
+  await expect(main.getByRole('button', 'أضف للسلة')).toHaveCount(0);
+  await expect(main.getByRole('group', 'الكمية')).toHaveCount(0);
   const bowlPath = await productPath(app.baseUrl, 'Limited Quantity Bowl');
   // Checkout can leave one bowl, which deliberately hides the stepper.
   // Exercise the smallest multi-unit balance and restore the previous stock.

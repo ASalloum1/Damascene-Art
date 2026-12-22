@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Gem } from 'lucide-react';
 import { Badge } from '../components/Badge.jsx';
 import { Button } from '../components/Button.jsx';
@@ -7,7 +8,12 @@ import styles from './ProductPage.module.css';
  * A product that is «غير متوفر حالياً» (#375): no price, quantity, cart or wishlist, only a way
  * to ask for one like it as a custom order.
  */
-export default function SoldOutDetails({ english, product, name, rating, onNavigate, variant }) {
+export default function SoldOutDetails({ english, product, name, rating, onNavigate, variant, takeFocus = false }) {
+  const offerRef = useRef(null);
+  // It sold out while the customer was adding it: move from the button that is gone to the news.
+  useEffect(() => {
+    if (takeFocus) offerRef.current?.focus();
+  }, [takeFocus]);
   const heading = (
     <div className={styles.heading}>
       <div className={styles.titleRow}>
@@ -21,7 +27,7 @@ export default function SoldOutDetails({ english, product, name, rating, onNavig
     <p className={styles.description} dir="auto">{product.description}</p>
   );
   const offer = (
-    <p className={styles.offer}>
+    <p ref={offerRef} tabIndex={-1} className={styles.offer}>
       {english
         ? 'This product is currently unavailable, but we can make one like it for you. Making it takes longer, up to a month.'
         : 'هذا المنتج غير متوفر حالياً، ويمكننا صنع منتج مثله لك. يستغرق الصنع وقتاً أطول، وقد يصل إلى شهر.'}

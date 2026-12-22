@@ -10,6 +10,7 @@
 import { formatCurrency } from '../utils/currency.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle, Gem, Pencil, UserRound } from 'lucide-react';
+import { fetchProductDetails, mapCatalogProduct } from '../api/catalogApi.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -207,7 +208,9 @@ export function CustomOrderPage({ onNavigate, params }) {
   const catalog = useCatalogProducts(baseUrl, endpoints.products);
   // Read once, on the first render: a scene from the editor opens the form on the product step.
   const [handoff] = useState(takeSceneHandoff);
-  const [type, setType] = useState(handoff ? 'custom' : params?.type === 'wholesale' ? 'wholesale' : '');
+  // A sold-out product's page asks for one like it (#375): the form opens with it on line 1.
+  const [askedProductId] = useState(params?.productId ?? null);
+  const [type, setType] = useState(handoff || askedProductId ? 'custom' : params?.type === 'wholesale' ? 'wholesale' : '');
   const [step, setStep] = useState(type ? 1 : 0);
   // One form per type, so switching back keeps what each type had (the scene handoff is a custom order).
   const custom = useRequestForm(() => {
@@ -238,6 +241,26 @@ export function CustomOrderPage({ onNavigate, params }) {
     })();
     return () => controller.abort();
   }, [handoff, setField]);
+
+  useEffect(() => {
+    if (!askedProductId) return undefined;
+    const controller = new AbortController();
+    fetchProductDetails(baseUrl, Number(askedProductId), controller.signal)
+      .then((details) => {
+        if (controller.signal.aborted) return;
+        const product = mapCatalogProduct(details);
+        // The customer may already have picked something on this line.
+        setField('lines', ([first, ...rest]) => [
+          first.choice ? first : { ...first, choice: 'product', product_id: product.id, product }, ...rest,
+        ]);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        // The line stays empty: customers can still pick a product themselves.
+        console.error('CustomOrderPage: the asked product could not be loaded', { productId: askedProductId, status: error?.status });
+      });
+    return () => controller.abort();
+  }, [askedProductId, baseUrl, setField]);
 
   const sending = send.status === 'sending';
   const isWholesale = type === 'wholesale';

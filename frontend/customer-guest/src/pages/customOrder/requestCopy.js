@@ -133,6 +133,8 @@ const COPY = {
     pickerOnLine: (n) => `تم اختياره (المنتج ${n})`,
     pickerSelected: 'المختار',
     price: formatCurrency,
+    // A sold-out product has no price (#375).
+    unavailableNow: 'غير متوفر حالياً',
 
     sendAsAccount: 'يُرسل الطلب من حسابك، ويظهر بعد الإرسال في «طلباتي» بحالة «بانتظار الموافقة».',
     sentStatusLabel: 'الحالة',
@@ -264,6 +266,7 @@ const COPY = {
     pickerOnLine: (n) => `Already selected (Product ${n})`,
     pickerSelected: 'Chosen',
     price: formatCurrency,
+    unavailableNow: 'Currently unavailable',
 
     sendAsAccount: 'The request is sent from your account and appears in My Orders as Awaiting approval.',
     sentStatusLabel: 'Status',

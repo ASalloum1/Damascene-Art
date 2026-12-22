@@ -397,7 +397,7 @@ for (const language of ['ar', 'en']) {
       [503, '', '', 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.', 'Something went wrong on the server. Try again shortly.'],
       [409, 'insufficient_stock', '', 'الكمية المطلوبة غير متوفرة حالياً. خفّض الكمية أو', 'The requested quantity is unavailable. Reduce it or'],
       [404, 'product_unavailable', '', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
-      [409, 'sold_out', '', 'نفدت كمية هذا المنتج.', 'This product is sold out.'],
+      [409, 'sold_out', '', 'هذا المنتج غير متوفر حالياً، ويمكننا صنع منتج مثله لك.', 'This product is currently unavailable, but we can make one like it for you.'],
     ] as const) {
       const message = english ? en : ar;
       const held = Promise.withResolvers<void>();
@@ -425,10 +425,16 @@ for (const language of ['ar', 'en']) {
         })).toEqual([true, 42]);
         await increase.tap();
         await expect(main.getByRole('alert')).toHaveCount(0);
+      } else if (code === 'sold_out') {
+        // The page becomes the sold-out product's, and the pressed button's focus moves to the news.
+        const offer = main.getByText(message);
+        await expect(offer).toBeVisible();
+        await expect(offer).toBeFocused();
+        await expect(screen.getByRole('button', english ? 'Close' : 'إغلاق الإشعار')).toHaveCount(0);
       } else if (status === 409) {
         const notice = main.getByRole('alert');
         await expect(notice).toContainText(message);
-        await expect(notice.getByRole('link', english ? (code === 'sold_out' ? 'Contact us' : 'contact us') : 'تواصل معنا')).toHaveAttribute('href', /^\/contact\?product=[1-9]\d*$/);
+        await expect(notice.getByRole('link', english ? 'contact us' : 'تواصل معنا')).toHaveAttribute('href', /^\/contact\?product=[1-9]\d*$/);
         expect.soft(await notice.textContent()).not.toMatch(/\p{Number}/u);
         await expect(screen.getByRole('button', english ? 'Close' : 'إغلاق الإشعار')).toHaveCount(0);
       } else {
@@ -440,9 +446,8 @@ for (const language of ['ar', 'en']) {
       }
       await expect(main.getByText(/تم إضافة المنتج|Added to cart|internal/)).toHaveCount(0);
       await browser.unroute(ADD);
-      if (code === 'product_unavailable') await browser.reload();
     }
-    await expect(add).toBeDisabled();
+    await expect(add).toHaveCount(0);
     await expect(main.getByText(english ? 'Out of stock' : 'غير متوفر', { exact: true })).toBeVisible();
   });
 }

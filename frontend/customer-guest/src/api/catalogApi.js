@@ -2,6 +2,7 @@
 //   GET /api/customers/categories?sold_out=            -> data.categories: Category[]
 //   GET /api/customers/categories/{category}/products  -> data.category, data.products
 //   GET /api/customers/search?q=&category_id=&sold_out= -> data.query, data.products
+//   POST /api/customers/products/details {product_id}  -> data.product
 //   GET /api/customers/products/{product}/similar      -> data.products
 //   GET /api/customers/products/{product}/reviews      -> data.summary, data.reviews
 //   GET /api/customers/store-feedback/highlights       -> data.reviews
@@ -17,8 +18,8 @@ const JSON_HEADERS = {
   'ngrok-skip-browser-warning': 'true',
 };
 
-async function getJson(url, signal, label) {
-  const response = await fetch(url, { method: 'GET', headers: JSON_HEADERS, signal });
+async function getJson(url, signal, label, init = { method: 'GET', headers: JSON_HEADERS }) {
+  const response = await fetch(url, { ...init, signal });
   const data = await readJson(response);
   if (!response.ok) {
     const error = new Error(`${label}: HTTP ${response.status}`);
@@ -56,6 +57,16 @@ export function mapCatalogProduct(product) {
     inStock: product.in_stock === true,
     createdAt: product.created_at ? Date.parse(product.created_at) || 0 : 0,
   };
+}
+
+/** One visible product as the server sends it. A hidden or missing one throws with status 404 or 422. */
+export async function fetchProductDetails(baseUrl, productId, signal) {
+  const data = await getJson(`${baseUrl}/api/customers/products/details`, signal, 'fetchProductDetails', {
+    method: 'POST',
+    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ product_id: productId }),
+  });
+  return data.product;
 }
 
 /**

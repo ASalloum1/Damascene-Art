@@ -32,7 +32,7 @@ function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
   if (product) {
     thumb = <img className={own.thumb} src={product.image} alt="" width="44" height="44" />;
     name = t.productName(product);
-    meta = <bdi dir="ltr">{t.price(product.price)}</bdi>;
+    meta = product.inStock ? <bdi dir="ltr">{t.price(product.price)}</bdi> : t.unavailableNow;
   } else if (line.choice === 'other') {
     thumb = <span className={own.otherThumb} aria-hidden="true"><PenLine size={18} /></span>;
     name = t.otherProduct;
