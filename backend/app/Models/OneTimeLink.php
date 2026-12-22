@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -44,10 +45,12 @@ class OneTimeLink extends Model
         self::query()->where('user_id', $user->id)->where('purpose', $purpose)->delete();
     }
 
-    /** Every link of the account that nobody opened yet. A used one stays, so that its page can say so. */
-    public static function revokeUnused(User $user): void
+    /** The links that nobody opened yet, of every purpose or of one. A used one stays, so that its page can say so. */
+    public static function revokeUnused(User $user, ?string $purpose = null): void
     {
-        self::query()->where('user_id', $user->id)->whereNull('used_at')->delete();
+        self::query()->where('user_id', $user->id)->whereNull('used_at')
+            ->when($purpose, fn (Builder $links) => $links->where('purpose', $purpose))
+            ->delete();
     }
 
     /** Also finds a used or expired link, so that the page can say which it is. */

@@ -423,6 +423,75 @@ class CustomerEmailChangeTest extends TestCase
         yield 'an admin sets it' => [true];
     }
 
+    /** Whoever used an open session to ask for the change must not get the account through it later. */
+    #[DataProvider('waysToEndEverySession')]
+    public function test_ending_every_session_also_ends_a_change_that_waits(\Closure $end, string $password): void
+    {
+        $customer = $this->account('old@example.com');
+        $this->signInPortal($customer);
+        $this->save(['email' => 'stranger@example.com'])->assertOk();
+        $link = $this->linkSentTo('stranger@example.com');
+
+        $end($this, $customer);
+
+        $this->visitSignedOut();
+        $this->confirm($link)->assertStatus(410)->assertJsonPath('code', 'link_invalid');
+        $this->signInPortal($customer, $password);
+        $this->getJson('/api/customers/profile')->assertOk()
+            ->assertJsonPath('data.profile.email', 'old@example.com')
+            ->assertJsonPath('data.profile.pending_email', null);
+    }
+
+    /** @return iterable<string, array{0: \Closure, 1: string}> */
+    public static function waysToEndEverySession(): iterable
+    {
+        yield 'the customer changes the password' => [
+            fn (self $test) => $test->putJson('/api/customers/profile/password', [
+                'current_password' => 'password123', 'password' => 'new-password123', 'password_confirmation' => 'new-password123',
+            ])->assertOk(),
+            'new-password123',
+        ];
+        yield 'an admin sets another password' => [
+            fn (self $test, User $customer) => $test->asAdmin("/api/admin/users/{$customer->id}/reset-password", [
+                'password' => 'new-password123', 'password_confirmation' => 'new-password123',
+            ]),
+            'new-password123',
+        ];
+        yield 'an admin disables the account and opens it again' => [
+            function (self $test, User $customer): void {
+                $test->asAdmin("/api/admin/users/{$customer->id}/status", ['status' => 'disabled']);
+                $test->postJson("/api/admin/users/{$customer->id}/status", ['status' => 'active'])->assertOk();
+            },
+            'password123',
+        ];
+    }
+
+    public function test_a_confirmed_link_still_says_so_after_a_new_password(): void
+    {
+        $customer = $this->account('old@example.com');
+        $this->signInPortal($customer);
+        $this->save(['email' => 'new@example.com'])->assertOk();
+        $link = $this->linkSentTo('new@example.com');
+        $this->confirm($link)->assertOk();
+
+        $this->asAdmin("/api/admin/users/{$customer->id}/reset-password", ['password' => 'new-password123', 'password_confirmation' => 'new-password123']);
+
+        $this->visitSignedOut();
+        $this->confirm($link)->assertOk()->assertJsonPath('data.status', 'already_confirmed');
+    }
+
+    public function test_a_new_password_leaves_the_activation_link_of_a_waiting_account(): void
+    {
+        $customer = $this->account('new@example.com', ['activated_at' => null]);
+        $link = OneTimeLink::issue($customer, OneTimeLink::ACTIVATION, 'new@example.com');
+
+        $this->asAdmin("/api/admin/users/{$customer->id}/reset-password", ['password' => 'new-password123', 'password_confirmation' => 'new-password123']);
+
+        $this->visitSignedOut();
+        $this->postJson('/api/customers/activation', ['token' => $link])->assertOk();
+        $this->signInPortal($customer, 'new-password123');
+    }
+
     public function test_past_the_limit_for_one_address_the_answer_stays_and_no_email_goes_out(): void
     {
         config(['auth.account_emails_per_address' => 1]);
@@ -575,6 +644,12 @@ class CustomerEmailChangeTest extends TestCase
     private function signIn(string $email): TestResponse
     {
         return $this->postJson('/api/customers/login', ['email' => $email, 'password' => 'password123']);
+    }
+
+    private function asAdmin(string $path, array $data): void
+    {
+        $this->signInPortal($this->account('admin@example.com', ['type' => 'admin']));
+        $this->postJson($path, $data)->assertOk();
     }
 
     private function confirm(mixed $token): TestResponse

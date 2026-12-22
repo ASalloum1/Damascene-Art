@@ -60,7 +60,7 @@ class CustomerEmailChangeService
 
     public function cancel(User $user): void
     {
-        OneTimeLink::revoke($user, OneTimeLink::EMAIL_CHANGE);
+        OneTimeLink::revokeUnused($user, OneTimeLink::EMAIL_CHANGE);
     }
 
     /**

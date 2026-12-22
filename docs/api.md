@@ -2454,7 +2454,7 @@ Success `200`: `{ "message": "Email change cancelled.", "data": { "profile": { .
 
 ### PUT `/customers/profile/password`
 
-Change the logged-in customer password.
+Change the logged-in customer password. It ends every session of the account and a new email that waits (`pending_email`).
 
 Integration note: use on the account password-change form.
 

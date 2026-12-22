@@ -32,6 +32,7 @@ A customer who saves another email on the account page keeps the current one, fo
 - **A proven address wins over an account that nobody activated.** Otherwise a stranger's sign-up would hold the address against its owner. The email goes out, and the confirmation removes that account in the same transaction. It never had a session, so it owns nothing. If anything refers to it all the same, the address counts as taken and nothing is removed. The addresses of active, disabled and staff accounts always count as taken.
 - **The link works signed out and in the account's own session.** Another customer's session is told that the link belongs to another account, and nothing changes. It opens no session, and open sessions stay.
 - **The links sent to the old address stop working** once the account has another one: activation, password and email change. The same happens when an Admin sets the address, which stays immediate.
+- **Whatever ends every session of an account also ends a new email that waits:** a new password, and disabling the account. Otherwise someone who used an open session to ask for the change could take the account with its link after the customer had locked them out.
 - **Limits.** An account can ask only a few times an hour, answered with `429` past that; each address and each device has the limits above. Past the limit of an address, the link it already has goes on working.
 - **Letter case never makes a second account.** Sign-in ignores it, so every form that saves an email does too, the staff ones included (`App\Rules\UniqueEmail`).
 
