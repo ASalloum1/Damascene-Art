@@ -7,22 +7,29 @@ const first = 'فرع الصالحية';
 const second = 'فرع الحميدية';
 const third = 'فرع باب شرقي';
 
+// Owner 2026-12-22: the mobile and the landline each show the icon the owner supplied, known here by its
+// viewBox, and are named for screen readers only.
+const mobileIcon = '0 0 70.34 122.88';
+const landlineIcon = '0 0 96.527 122.88';
+async function expectCallLink(browser, directory, label: string, number: string, viewBox: string) {
+  const link = directory.getByRole('link', label + ' ' + number);
+  await expect(link).toHaveText(number);
+  await expect(link).toHaveAttribute('href', 'tel:' + number);
+  const icon = await browser.evaluate((name: string) => {
+    const svg = document.querySelector(`a[aria-label="${name}"]`)?.previousElementSibling;
+    return { viewBox: svg?.getAttribute('viewBox') ?? '', hidden: svg?.getAttribute('aria-hidden') ?? '' };
+  }, label + ' ' + number);
+  expect(icon).toEqual({ viewBox, hidden: 'true' });
+  return link.boundingBox();
+}
+
 // #368: a branch's landline, when it has one, is its own call link directly under the phone.
-// Owner 2026-12-22: it has its own icon and is named «هاتف أرضي» for screen readers; the phone keeps Phone.
 async function expectVisitLinks(browser, directory, phone: string, destination: string, landline?: string) {
   await expect(directory.getByRole('link')).toHaveCount(landline ? 3 : 2);
-  await expect(directory.getByRole('link', phone)).toHaveAttribute('href', 'tel:' + phone);
-  const icon = (number: string) => browser.evaluate((n: string) =>
-    document.querySelector(`a[href="tel:${n}"]`)?.previousElementSibling?.getAttribute('class') ?? '', number);
-  expect(await icon(phone)).toContain('lucide-phone');
+  const phoneBox = await expectCallLink(browser, directory, 'هاتف محمول', phone, mobileIcon);
   if (landline) {
-    const landlineLink = directory.getByRole('link', 'هاتف أرضي ' + landline);
-    await expect(landlineLink).toHaveAttribute('href', 'tel:' + landline);
-    await expect(landlineLink).toHaveText(landline);
-    expect(await icon(landline)).toContain('lucide-building-2');
-    expect(await icon(landline)).not.toContain('lucide-phone');
-    const phoneBox = await directory.getByRole('link', phone).boundingBox();
-    expect((await landlineLink.boundingBox()).y).toBeGreaterThanOrEqual(phoneBox.y + phoneBox.height);
+    const landlineBox = await expectCallLink(browser, directory, 'هاتف أرضي', landline, landlineIcon);
+    expect(landlineBox.y).toBeGreaterThanOrEqual(phoneBox.y + phoneBox.height);
   }
   const directions = directory.getByRole('link', 'الاتجاهات');
   await expect(directions).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=' + destination);
@@ -94,7 +101,8 @@ test('the header switches to dark maps and English with Arabic fallback', async 
   const directory = screen.getByRole('region', 'Branches');
   await expect(directory).toContainText('Al Salihiyah Street, near Arnous Square, Damascus');
   await expect(directory).toContainText('Enter from the market side, beside the pedestrian entrance.');
-  await expect(directory.getByRole('link', 'Landline 0112245001')).toHaveAttribute('href', 'tel:0112245001');
+  await expectCallLink(browser, directory, 'Mobile', '0112230001', mobileIcon);
+  await expectCallLink(browser, directory, 'Landline', '0112245001', landlineIcon);
   await directory.getByRole('button', /^2 فرع الحميدية /).tap();
   await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
   await expect(directory).toContainText('في آخر السوق باتجاه الجامع الأموي.');
@@ -187,7 +195,7 @@ test('the chosen map pin and open branch card are visually paired', { tags: ['li
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/branches');
   await screen.getByRole('button', second, { exact: true }).tap();
-  await expect(screen.getByRole('link', '0112230002')).toBeVisible();
+  await expect(screen.getByRole('link', 'هاتف محمول 0112230002')).toBeVisible();
   await agent.assert(
     'The map and Arabic directory are side by side. On the map, the round marker labelled 2 is filled gold, while the markers labelled 1 and 3 are filled dark navy; the number badge beside فرع الحميدية in the list is the same gold as map marker 2. Only this branch is expanded, and its phone and الاتجاهات link are legible without overlapping the other rows.',
     { vision: 'only', timeout: 120_000 },
