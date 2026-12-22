@@ -1087,6 +1087,8 @@ The server evaluates `open` once per response on the [site clock](../decisions/0
 
 List active categories in the order the Admin saved. Each must have at least one visible product with positive available online stock. `products_count` counts those products once each, before the shopper's search, category, price or rating filters. Eligible uncategorized products appear in `/customers/search` without a category filter. They have no category entry.
 
+With `sold_out=1`, the list and the counts cover the sold-out products of [`GET /customers/search?sold_out=1`](#get-customerssearch) instead.
+
 Auth: none
 
 Body: none
@@ -1158,7 +1160,7 @@ Success `200`:
 
 Get one visible product by id, even when its available online stock reaches zero.
 
-`data.product.in_stock` controls whether customers can add the product.
+`data.product.in_stock` controls whether customers can add the product. When it is `false`, the product page shows no price and offers a custom order ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)); the price fields are still sent.
 `data.product.max_quantity` gives the effective FR-002 limit before subtracting cart contents.
 The [global limit](../backend/config/cart.php) caps any product override. Exactly one
 available online unit sets the maximum to 1. Otherwise the response gives the policy
@@ -2126,7 +2128,7 @@ Common normalized values used in the portal APIs:
 
 Search products by product name and category name. The supplying branch is never matched, filtered or sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
-Guests and signed-in customers get every matching visible product with `in_stock: true`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
+By default, guests and signed-in customers get every matching visible product with `in_stock: true`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
 
 Search, category results and similar products return the mean of the product's public reviews under [ADR 0031](../decisions/0031-review-moderation-policy.md) as `average_rate`, or `null` when there are none. The shop compares this value to the selected minimum before rounding.
 
@@ -2138,6 +2140,7 @@ Query params:
 
 - `q` optional free-text search
 - `category_id` optional category filter
+- `sold_out` optional: `1` returns the matching visible products with `in_stock: false` instead («غير متوفر حالياً», [ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)). The price fields are still sent, and the shop does not show them
 - `store_id`, `store` and `in_stock` are ignored
 
 Body: none
@@ -3217,6 +3220,8 @@ Query params for `GET /admin/products`:
 - `category` optional category-name filter
 - `status` optional product status filter
 
+Each row also carries `english_name` and `category_english_name`, which the English QR label prints, or `null` for the Arabic names ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). `GET /store-manager/products` and `GET /online-manager/products` carry them too.
+
 Create body for `POST /admin/products`:
 
 ```json
@@ -3991,6 +3996,8 @@ Success shape:
 ```
 
 ### Store manager product requests
+
+Every branch request sends a staff notification after commit (`type: alert`) to its reviewers: Admin for all three types, linking to `/admin/products?tab=requests&request=<id>`, and the online manager for `addition` and `modification`, linking to `/store/products?tab=review-requests&request=<id>`. The titles are «طلب إضافة جديد», «طلب تعديل جديد» and «طلب تعبئة جديد». `translation: {key: "product_request", type, branch, products: [names]}` serves the English display. An online manager's own restock request notifies no one.
 
 `GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
 

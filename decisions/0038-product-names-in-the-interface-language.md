@@ -1,7 +1,7 @@
 # 0038. A product shows its name in the interface language, with a queued translation as the fallback
 
 - **Status:** Accepted
-- **Date:** 2026-12-13, amended by the owner on 2026-12-21 (staff product dialogs, #341)
+- **Date:** 2026-12-13, amended by the owner on 2026-12-21 (staff product dialogs, #341) and 2026-12-22 (QR labels, #375)
 - **Scope:** Ticket #264 of spec #245 (custom orders and wholesale requests). The owner set the naming rule on #264 on 2026-12-13 ([decision](https://github.com/ASalloum1/Damascene-Art/issues/264#issuecomment-7669127305), [amendment](https://github.com/ASalloum1/Damascene-Art/issues/264#issuecomment-7669240409)). The owner left the translation mechanism to the implementation.
 
 ## Context
@@ -50,6 +50,7 @@ Before the fields were settled, the owner and the coordinator looked at how larg
 - A line whose product was deleted keeps only the Arabic name it was sent with (`product_name`), so the English interface shows that Arabic name.
 - The request flow and the shop grid (`/shop`, #336) show `english_name` in English and fall back to `name` when it is missing.
 - The staff page «توليد المشهد التسويقي» (spec #337) shows `english_name` too, in its catalog window and preview. The admin product list (`GET /api/admin/products`) and the online manager's product list (`GET /api/online-manager/products`) carry it for that page.
+- The English QR label prints the product's and the category's English names for every staff role, and the saved Arabic name where there is none (#375). The three staff product lists, the branch manager's (`GET /api/store-manager/products`) included, carry `english_name` and `category_english_name` for it. The Arabic label prints the Arabic names.
 - The people responsible for publishing a card can set both names in the same decision. Branch requests continue to omit the English name.
 
 ## Alternatives rejected
