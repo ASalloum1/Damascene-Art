@@ -662,6 +662,7 @@ class CustomerPortalService
                     'product_id' => (int) $product->id,
                     'code' => (string) ($product->getAttribute('code') ?? $product->getAttribute('sku') ?? $product->id),
                     'name' => $product->name,
+                    'english_name' => $product->english_name,
                     'image' => $product->image,
                     'price' => $unitPrice,
                     'refundable_unit_prices' => $refundablePrices[$line->id] ?? [],

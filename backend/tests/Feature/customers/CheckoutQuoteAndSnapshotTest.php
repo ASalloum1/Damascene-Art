@@ -62,6 +62,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer();
         [$storeManagerUser, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store, 'Damascus Mosaic Bowl', oldPrice: 150, newPrice: 120, amount: 5);
+        $product->forceFill(['name_en' => 'Mosaic Bowl in English'])->save();
         $productDetails = Schema::hasColumn('products', 'details') ? 'Copper and walnut finish' : null;
         if ($productDetails !== null) {
             $product->forceFill(['details' => $productDetails])->save();
@@ -125,6 +126,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertJsonPath('data.order.shipping.shipping_fee', null)
             ->assertJsonPath('data.order.shipping.wrapping_type', null)
             ->assertJsonPath('data.order.product_carts.0.product.name', 'Damascus Mosaic Bowl')
+            ->assertJsonPath('data.order.product_carts.0.product.english_name', 'Mosaic Bowl in English')
             ->assertJsonPath('data.order.product_carts.0.product.code', (string) $product->id)
             ->assertJsonPath('data.order.product_carts.0.product.price', 120)
             ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
@@ -132,6 +134,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
 
         $product->forceFill([
             'name' => 'Renamed Bowl',
+            'name_en' => 'Renamed in English',
             'new_price' => 250,
             'image' => 'renamed-bowl.jpg',
         ])->save();
@@ -139,6 +142,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         $this->getJson('/api/customers/orders/'.$cart->id)
             ->assertOk()
             ->assertJsonPath('data.order.product_carts.0.product.name', 'Damascus Mosaic Bowl')
+            ->assertJsonPath('data.order.product_carts.0.product.english_name', 'Mosaic Bowl in English')
             ->assertJsonPath('data.order.product_carts.0.product.price', 120)
             ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
             ->assertJsonPath('data.order.product_carts.0.product.specifications', $productDetails)
