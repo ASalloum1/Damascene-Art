@@ -37,6 +37,8 @@ const STATIC_PATH_TO_PAGE = {
   '/confirmation': 'confirmation',
   '/login': 'login',
   '/register': 'register',
+  '/check-email': 'check-email',
+  '/activate': 'activate',
   '/staff/login': 'staff-login',
   '/account': 'account',
   '/addresses': 'addresses',
@@ -66,6 +68,8 @@ const PAGE_TO_STATIC_PATH = {
   confirmation: '/confirmation',
   login: '/login',
   register: '/register',
+  'check-email': '/check-email',
+  activate: '/activate',
   'staff-login': '/staff/login',
   account: '/account',
   addresses: '/addresses',
@@ -94,6 +98,8 @@ const PAGE_TITLES = {
   confirmation: { ar: 'تأكيد الطلب', en: 'Order Confirmation' },
   login: { ar: 'تسجيل الدخول', en: 'Sign in' },
   register: { ar: 'إنشاء حساب', en: 'Create an account' },
+  'check-email': { ar: 'افتح بريدك الإلكتروني', en: 'Check your email' },
+  activate: { ar: 'تفعيل الحساب', en: 'Activate your account' },
   'staff-login': { ar: 'دخول المدراء', en: 'Staff sign in' },
   account: { ar: 'حسابي', en: 'My Account' },
   addresses: { ar: 'عناويني', en: 'My Addresses' },
@@ -210,6 +216,11 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
     if (staticPageId === 'confirmation') {
       const order = historyState && typeof historyState === 'object' ? (historyState.order ?? null) : null;
       return { pageId: 'confirmation', params: order ? { order } : null, query };
+    }
+    if (staticPageId === 'check-email') {
+      // The address a customer just signed up with: in this tab's history, never in the URL.
+      const email = historyState && typeof historyState === 'object' ? historyState.email : null;
+      return { pageId: 'check-email', params: typeof email === 'string' && email ? { email } : null, query };
     }
     return { pageId: staticPageId, params: null, query };
   }

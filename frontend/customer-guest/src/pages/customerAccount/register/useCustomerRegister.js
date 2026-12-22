@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { useApi } from '../../../context/apiContext.js';
 import { customerFetch } from '../../../api/customerAuth.js';
+import { useAccountLanguage } from '../format.js';
 import { API_CONFIG } from '../../../config/api.config.js';
 
 export const REGISTER_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'address', 'password', 'password_confirmation'];
@@ -21,7 +22,7 @@ function serverFieldCodes(data) {
     else if (code === 'too_long') errors[field] = field === 'email' ? 'emailTooLong' : 'tooLong';
     else if (code === 'too_short') errors[field] = 'short';
     else if (code === 'mismatch') errors.password_confirmation = 'mismatch';
-    else errors[field] = ['required', 'taken'].includes(code) ? code : 'invalid';
+    else errors[field] = code === 'required' ? code : 'invalid';
   }
   return errors;
 }
@@ -38,7 +39,9 @@ function validate(values) {
   return errors;
 }
 
+/** `onRegistered` gets the address. The server answers the same for one that already has an account (#383). */
 export function useCustomerRegister(onRegistered) {
+  const { lang } = useAccountLanguage();
   const { baseUrl, buildRequestInit } = useApi();
   const [values, setValues] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -75,7 +78,7 @@ export function useCustomerRegister(onRegistered) {
         `${baseUrl}${API_CONFIG.ENDPOINTS.register}`,
         buildRequestInit({
           method: 'POST',
-          headers: { Accept: 'application/json' },
+          headers: { Accept: 'application/json', 'Accept-Language': lang },
           body: JSON.stringify({
             name: `${firstName} ${lastName}`,
             first_name: firstName,
@@ -93,8 +96,7 @@ export function useCustomerRegister(onRegistered) {
       if (response.status === 422) {
         const codes = serverFieldCodes(data);
         setFieldErrors(codes);
-        if (codes.email === 'taken') setFormError({ code: 'taken' });
-        else setFormError({ code: Object.keys(codes).length > 0 ? 'fields' : 'failed' });
+        setFormError({ code: Object.keys(codes).length > 0 ? 'fields' : 'failed' });
         return codes;
       }
       if (!response.ok) {
@@ -102,7 +104,7 @@ export function useCustomerRegister(onRegistered) {
         setFormError({ status: response.status });
         return null;
       }
-      onRegistered?.();
+      onRegistered?.(values.email.trim());
       return null;
     } catch {
       console.error('useCustomerRegister.submit: register request failed');

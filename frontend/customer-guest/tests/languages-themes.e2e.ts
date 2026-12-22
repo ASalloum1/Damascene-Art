@@ -19,6 +19,8 @@ const VISITOR_PAGES = [
   ['/branches'],
   ['/login'],
   ['/register'],
+  ['/check-email', { ar: 'افتح بريدك الإلكتروني', en: 'Check your email' }],
+  ['/activate', { ar: 'هذا الرابط لا يعمل', en: 'This link does not work' }],
   ['/staff/login'],
   ['/no-such-page'],
 ] as const;

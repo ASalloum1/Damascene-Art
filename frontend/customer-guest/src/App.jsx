@@ -37,6 +37,8 @@ const StoreFeedbackPrompt = lazy(() => import('./components/reviews/StoreRating.
 // product pages, where it would cover the review form (owner, #96).
 const STORE_PROMPT_HIDDEN_PAGES = new Set(['cart', 'checkout', 'confirmation', 'product']);
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
+const CheckEmailPage = lazy(() => import('./pages/CheckEmailPage.jsx'));
+const ActivatePage = lazy(() => import('./pages/ActivatePage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
 const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
 const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage.jsx'));
@@ -68,6 +70,8 @@ const pages = {
   login: LoginPage,
   'staff-login': StaffLoginPage,
   register: RegisterPage,
+  'check-email': CheckEmailPage,
+  activate: ActivatePage,
   account: AccountPage,
   addresses: AddressesPage,
   category: CategoryPage,
@@ -339,7 +343,9 @@ function AppContent() {
       ? { order: targetParams.order }
       : targetPage === 'category' && targetParams?.categoryName
         ? { categoryName: targetParams.categoryName }
-        : null;
+        : targetPage === 'check-email' && targetParams?.email
+          ? { email: targetParams.email }
+          : null;
 
     const action = resolveHistoryAction({
       fromUrl: currentBrowserUrl(),

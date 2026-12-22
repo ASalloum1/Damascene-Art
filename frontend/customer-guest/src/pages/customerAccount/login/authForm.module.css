@@ -17,6 +17,12 @@
   max-width: 46ch;
 }
 
+/* A long email address wraps instead of widening a phone. */
+.address {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
 .form {
   display: grid;
   gap: var(--space-4);
