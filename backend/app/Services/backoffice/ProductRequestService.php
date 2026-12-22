@@ -666,9 +666,17 @@ class ProductRequestService
 
         try {
             $result = DB::transaction(function () use ($actor, $store, $data, $images, $uploadPrimaryIndex, $sceneDraftId, $sceneIndex, &$scene, &$storedPaths): array {
-                // Before any write, lock the location and re-read it: only the stores directAddLocations()
-                // offers take stock, including when a branch was disabled after the window opened.
-                if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()?->isActive()) {
+                // Before any write, re-read the location: only the stores directAddLocations() offers take
+                // stock, including when a branch was disabled after the window opened. SQLite ignores row
+                // locks, so take its write lock first with a no-op update, as LocksReturnStore does (ADR 0019);
+                // a deferred transaction that reads first fails at once instead of waiting for another writer.
+                if (DB::connection()->getDriverName() === 'sqlite') {
+                    DB::table('stores')->where('id', $store->id)->update(['id' => DB::raw('id')]);
+                }
+                // A shared lock is enough: it only has to hold off a status change until this add commits.
+                // FOR UPDATE would also block other writers' foreign-key checks on this store and add
+                // deadlocks with transfers, damage classification and checkout on PostgreSQL.
+                if (! Store::query()->whereKey($store->id)->sharedLock()->first()?->isActive()) {
                     throw ValidationException::withMessages(['store_id' => self::UNAVAILABLE_LOCATION_MESSAGE]);
                 }
                 $proposal = [];
