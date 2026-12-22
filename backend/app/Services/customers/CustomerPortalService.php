@@ -409,7 +409,7 @@ class CustomerPortalService
                 [
                     'recipient_name' => trim(($data['first_name'] ?? $user->first_name).' '.($data['last_name'] ?? $user->last_name)),
                     'recipient_phone' => $data['phone'] ?? $user->phone,
-                    'country' => $data['country'] ?? $address?->country,
+                    'country' => isset($data['address_id']) ? $address->country : ($data['country'] ?? $address?->country),
                     'street' => $data['street'] ?? $address?->street,
                     'city' => $data['city'] ?? $address?->city,
                     'zip_code' => $data['zip_code'] ?? $address?->zip_code,

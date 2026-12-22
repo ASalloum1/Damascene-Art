@@ -217,6 +217,7 @@ Each endpoint below includes the intended integration comment for the website or
 
 | Method | Path | Integration note |
 | --- | --- | --- |
+| `GET` | `/customers/branches` | Guest and customer branch directory and map pins. |
 | `GET` | `/customers/categories` | Homepage category grid, navbar category list, and guest browsing entry points. |
 | `GET` | `/customers/products` | Custom and wholesale request picker. Visible products may have zero available online stock. |
 | `POST` | `/customers/products/details` | Product details page initial load. |
@@ -1047,6 +1048,40 @@ Success `201`:
 
 ## Customer Public
 
+### GET `/customers/branches`
+
+No session required. Returns `{"branches":[]}` when there is nothing to show. The list includes physical branches with both coordinates and a normalized active status (including `open` and `active`), ordered by ID. Use the same ID for the list and the map pin. The directory exposes no manager, email, sales, product or stock data. Catalog visibility remains governed by [ADR 0041](../decisions/0041-shop-branch-visibility.md).
+
+```json
+{
+  "branches": [
+    {
+      "id": 3,
+      "name": "فرع السوق",
+      "address": "دمشق",
+      "description": "نحاس وخشب",
+      "english_name": "Souq Branch",
+      "english_address": "Damascus",
+      "english_description": "",
+      "phone": "+963 900000001",
+      "landline": "0112245001",
+      "lat": 33.5128,
+      "lng": 36.298,
+      "opens": "10:00",
+      "closes": "22:00",
+      "off": [5],
+      "open": true
+    }
+  ]
+}
+```
+
+Each `english_*` field independently returns the manager’s English text, then a translation of the current Arabic text if available, otherwise `""`. For an empty value, display the corresponding original field. Text without Arabic letters stays as written. Address, description, phone and landline can be null; show the landline only when it has a value.
+
+After a branch is created, or after a save changes a branch text or its English counterpart, the queue requests missing translations through the [chatbot service](../ai-services/damascene-chatbot/INTEGRATION.md#post-translatebranch-text), as for product names ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The hourly `php artisan branches:translate-texts` queues every Arabic text still without English, which covers existing branches after a deploy and a service that was unreachable or failing. An answer that is not a usable translation is not requested again until that Arabic text changes. Generated text and its source stay out of the admin edit fields.
+
+The server evaluates `open` once per response on the [site clock](../decisions/0040-business-day.md) (Asia/Damascus). A branch opens at `opens` inclusive and closes at `closes` exclusive. It stays closed all day on each weekday in `off`. Days are numbered Sunday 0 through Saturday 6 and returned Saturday first.
+
 ### GET `/customers/categories`
 
 List active categories in the order the Admin saved. Each must have at least one visible product with positive available online stock. `products_count` counts those products once each, before the shopper's search, category, price or rating filters. Eligible uncategorized products appear in `/customers/search` without a category filter. They have no category entry.
@@ -1523,13 +1558,15 @@ Success `200`:
 
 Create a new address for the logged-in customer.
 
+Send `country` as an uppercase ISO 3166-1 alpha-2 code from the [country list](../backend/resources/countries.json). An invalid value returns `422` with `errors.country`. Existing addresses and order snapshots may still contain free text.
+
 Auth: customer cookie session
 
 Body:
 
 ```json
 {
-  "country": "Syria",
+  "country": "SY",
   "street": "Baghdad Street",
   "city": "Damascus",
   "zip_code": "1000"
@@ -1549,7 +1586,7 @@ Success `201`:
     "address": {
       "id": 1,
       "customer_id": 1,
-      "country": "Syria",
+      "country": "SY",
       "street": "Baghdad Street",
       "city": "Damascus",
       "zip_code": "1000"
@@ -2668,6 +2705,8 @@ Convert the latest `in-progres` cart into an order and create/update shipping de
 
 Integration note: use on the checkout page submit button and final confirmation flow.
 
+Send a saved `address_id` or an inline address with the same country code rule as `POST /customers/addresses`. A saved address supplies the country unchanged, including legacy text. If also supplied, an inline country must still be a valid code.
+
 Send the cart summary's `payment_method`. Omitting it or sending any value other than `cash_on_delivery` returns `422` with `errors.payment_method`.
 
 Auth: customer cookie session
@@ -2678,12 +2717,11 @@ Body:
 {
   "first_name": "Rama",
   "last_name": "Ali",
-  "country": "Syria",
+  "country": "SY",
   "street": "Bab Touma Street",
   "city": "Damascus",
   "zip_code": "10011",
   "phone": "0999555555",
-  "address_id": 1,
   "shipping_type": "standard",
   "payment_method": "cash_on_delivery",
   "price_review_token": "<64-character HMAC-SHA256 token>",
@@ -3084,16 +3122,33 @@ Create body for `POST /admin/stores`:
   "name": "Damascene Art",
   "description": "Main Damascus branch",
   "manager_id": 1,
-  "email": "store@example.com",
-  "phone": "0111111111",
+  "phone": "+963 900000001",
+  "landline": "0112245001",
   "address": "Damascus",
+  "visit": {
+    "lat": 33.5128,
+    "lng": 36.298,
+    "opens": "10:00",
+    "closes": "22:00",
+    "off": [5],
+    "name_en": "Damascene Art",
+    "address_en": null,
+    "description_en": null
+  },
   "status": "active"
 }
 ```
 
 `manager_id` is the manager record's `store_manager_id` (from the user list), not its user `id`. It must belong to an account whose role is `store-manager`; a disabled one is allowed. The online manager, an account whose role changed, or a missing id returns `422` with `errors.manager_id`. The role is checked inside the store write, with the manager's account locked, so a role change saved after the request was sent but before the write still gets this `422`. A branch has one manager and a manager runs one branch, so choosing a manager who runs another branch releases that branch.
 
-Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
+Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, `landline`, and `address` sent as `null` or `""` are cleared. `landline` is optional and validated like `phone` (a string of up to 255 characters); responses return it beside `phone`, and the public branch directory shows it too. The status toggle changes only `status`.
+
+The list (`data.stores[]`) and single-store responses (`data.store` on create, show, update and status change) include the editable `visit` object and `has_location` boolean. The branch form omits the legacy email field.
+
+- `visit` is optional. On edit, omitted members retain their values. Supply `lat` and `lng` together in the inclusive ranges −90 to 90 and −180 to 180, or set both to null to clear the pin.
+- Use same-day `HH:mm` times with closing strictly after opening. A partial edit uses the other saved time. The `off` list accepts 0 to 6 distinct weekday integers (Sunday 0 through Saturday 6). New branches default to 10:00–22:00 with Friday off (`[5]`).
+- `name_en` (up to 255 characters), `address_en` and `description_en` contain only staff input. Send null or an empty string to clear a field.
+- Invalid input returns 422 without saving, with every invalid field in one answer (closing at or before opening included). The `errors` object uses dotted keys such as `visit.lat`, `visit.lng`, `visit.closes` and `visit.off`. Map both coordinates to the single location control. Visit messages support Arabic and English via `Accept-Language`.
 
 Status body for `POST /admin/stores/{store}/status`:
 
@@ -3115,6 +3170,17 @@ Success shape:
       {
         "id": 1,
         "name": "Damascene Art",
+        "has_location": true,
+        "visit": {
+          "lat": 33.5128,
+          "lng": 36.298,
+          "opens": "10:00",
+          "closes": "22:00",
+          "off": [5],
+          "name_en": "Damascene Art",
+          "address_en": null,
+          "description_en": null
+        },
         "status": "active",
         "status_label": "نشط",
         "manager": {

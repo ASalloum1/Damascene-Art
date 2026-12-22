@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deleteAddress, saveAddress } from '../src/pages/customerAccount/addresses/addressApi.js';
 
-const address = { country: 'Syria', city: 'Damascus', street: 'Straight Street', zip_code: '01002' };
+const address = { country: 'SY', city: 'Damascus', street: 'Straight Street', zip_code: '01002' };
+
+test('a rejected country asks the customer to select from the list', async () => {
+  for (const [lang, message] of [['ar', 'اختر بلداً من القائمة.'], ['en', 'Choose a country from the list.']]) {
+    const api = customerApi(Response.json({ errors: { country: ['Invalid country'] } }, { status: 422 }));
+    await assert.rejects(saveAddress(api, address, null, lang), { status: 422, message });
+  }
+});
 
 function customerApi(response) {
   const requests = [];

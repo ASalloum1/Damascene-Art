@@ -19,6 +19,94 @@ class AdminValidationErrorsTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_branch_hours_must_end_after_opening_even_when_only_one_time_changes(): void
+    {
+        $admin = $this->createAdmin();
+        [, $manager, $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($admin)->withHeader('Accept-Language', 'en');
+        $url = '/api/admin/stores/'.$store->id;
+        $this->putJson($url, ['visit' => ['opens' => '08:00', 'closes' => '14:00']])->assertOk();
+        $before = $this->getJson($url)->assertOk()->json('data.store');
+
+        foreach ([
+            ['opens' => '14:00'],
+            ['closes' => '07:59'],
+            ['opens' => '23:00', 'closes' => '01:00'],
+        ] as $visit) {
+            $this->putJson($url, ['visit' => $visit, 'phone' => '123'])->assertUnprocessable()
+                ->assertJsonValidationErrors(['visit.closes']);
+        }
+
+        $this->postJson('/api/admin/stores', [
+            'name' => 'Invalid', 'manager_id' => $manager->id, 'status' => 'active', 'visit' => ['closes' => '10:00'],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['visit.closes'])
+            ->assertJson(['errors' => ['visit.closes' => ['Closing time must be after opening time.']]]);
+
+        $this->assertSame($before, $this->getJson($url)->assertOk()->json('data.store'));
+        $this->getJson('/api/admin/stores')->assertOk()->assertJsonCount(1, 'data.stores');
+    }
+
+    public function test_one_rejected_branch_save_lists_the_hours_error_with_every_other_error(): void
+    {
+        $admin = $this->createAdmin();
+        [, $manager, $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($admin)->withHeader('Accept-Language', 'ar');
+        $url = '/api/admin/stores/'.$store->id;
+        $this->putJson($url, ['visit' => ['opens' => '10:00', 'closes' => '14:00']])->assertOk();
+
+        // A partial edit is checked against the stored opening time.
+        $this->putJson($url, ['phone' => str_repeat('9', 256), 'visit' => ['lat' => 95, 'lng' => 36, 'closes' => '09:00']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['phone', 'visit.lat', 'visit.closes'])
+            ->assertJsonPath('errors', fn (array $errors) => preg_match('/\p{Arabic}/u', $errors['visit.closes'][0]) === 1);
+
+        $this->postJson('/api/admin/stores', [
+            'name' => 'Invalid', 'manager_id' => $manager->id, 'status' => 'active',
+            'visit' => ['lat' => 95, 'lng' => 36, 'opens' => '12:00', 'closes' => '11:00'],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['visit.lat', 'visit.closes']);
+
+        // A malformed time reports its format only, not a comparison it cannot make.
+        $this->putJson($url, ['visit' => ['closes' => '25:00']])->assertUnprocessable()
+            ->assertJsonPath('errors', ['visit.closes' => ['حدّد وقت إغلاق صالحاً.']]);
+    }
+
+    public function test_invalid_branch_visit_fields_reject_the_whole_edit_in_the_staff_language(): void
+    {
+        $admin = $this->createAdmin();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($admin);
+        $url = '/api/admin/stores/'.$store->id;
+        $this->putJson($url, ['visit' => [
+            'lat' => -90, 'lng' => 180, 'opens' => '08:00', 'closes' => '14:00', 'off' => [5],
+        ]])->assertOk();
+        $before = $this->getJson($url)->assertOk()->json('data.store');
+
+        foreach ([
+            ['lat', ['lat' => -90.01, 'lng' => 0]],
+            ['lng', ['lat' => 0, 'lng' => 181]],
+            ['lat', ['lng' => 0]],
+            ['lng', ['lat' => null]],
+            ['lat', ['lat' => null, 'lng' => 33]],
+            ['opens', ['opens' => null]],
+            ['closes', ['closes' => '24:00']],
+            ['off', ['off' => [0, 1, 2, 3, 4, 5, 6]]],
+            ['off', ['off' => [7]]],
+            ['off', ['off' => [1, 1]]],
+            ['off', ['off' => [true]]],
+            ['off', ['off' => 'Friday']],
+            ['name_en', ['name_en' => str_repeat('a', 256)]],
+            ['address_en', ['address_en' => ['invalid']]],
+            ['description_en', ['description_en' => 1]],
+        ] as [$field, $visit]) {
+            $response = $this->withHeader('Accept-Language', 'ar')->putJson($url, [
+                'name' => 'Refused', 'visit' => $visit,
+            ])->assertUnprocessable()->assertJsonValidationErrors(['visit.'.$field]);
+            $this->assertMatchesRegularExpression('/\p{Arabic}/u', $response->json('errors')['visit.'.$field][0]);
+        }
+
+        $this->assertSame($before, $this->getJson($url)->assertOk()->json('data.store'));
+    }
+
     public function test_create_user_with_taken_email_returns_422(): void
     {
         $adminUser = $this->createAdmin();

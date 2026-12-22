@@ -29,6 +29,7 @@ export default function InputField({
   id,
   name,
   suffix,
+  'aria-describedby': describedBy,
   ...rest
 }) {
   const reactId = useId();
@@ -55,7 +56,7 @@ export default function InputField({
           required={required}
           aria-invalid={!!error}
           aria-describedby={
-            error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
+            [error ? `${inputId}-error` : hint ? `${inputId}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined
           }
           className={[
             styles.input,

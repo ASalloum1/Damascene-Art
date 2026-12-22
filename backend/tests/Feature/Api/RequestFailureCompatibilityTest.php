@@ -115,7 +115,7 @@ class RequestFailureCompatibilityTest extends TestCase
             'first_name' => 'Test', 'last_name' => 'User', 'phone' => '0999000010',
             'email' => 'new@example.com', 'password' => 'password123', 'password_confirmation' => 'password123',
             'current_password' => 'password123', 'address' => 'Damascus', 'status' => 'active',
-            'country' => 'Syria', 'street' => 'Test street', 'city' => 'Damascus', 'zip_code' => '12345',
+            'country' => 'SY', 'street' => 'Test street', 'city' => 'Damascus', 'zip_code' => '12345',
             'address_id' => $address->id, 'product_id' => $product->id, 'category_id' => $product->category_id,
             'product_cart_id' => $row['product_cart']->id, 'count' => 1, 'code' => 'TEST',
             'subject' => 'Question', 'message' => 'REQUEST_SECRET_MARKER', 'category' => 'Decor',

@@ -3,6 +3,7 @@ import { formatPrice } from '../utils/currency.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { SHIPPING_COPY } from '../utils/shippingCopy.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { countryName, countryOptions, suggestedCountry } from '../../../shared/countries.mjs';
 import { customerFetch } from '../api/customerAuth.js';
 import { customerErrorMessage, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_FIELDS, ADDRESS_FIELD_ERRORS, saveAddress } from './customerAccount/addresses/addressApi.js';
@@ -31,7 +32,8 @@ const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
 const PAYMENTS_ENABLED = false;
 
 const ADD_NEW_OPTION = '+ إضافة عنوان جديد';
-const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
+const formatAddressLabel = (addr, lang) => [addr.street, addr.city, countryName(addr.country, lang)].filter(Boolean).join(', ');
+const emptyAddressForm = () => ({ street: '', city: '', zip_code: '', country: suggestedCountry() });
 
 const REQUIRED_FIELD = { ar: 'مطلوب', en: 'Required' };
 const FIELD_ERROR_MESSAGES = {
@@ -116,7 +118,6 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const emptyAddressForm = { street: '', city: '', zip_code: '', country: '' };
   const [addressForm, setAddressForm] = useState(emptyAddressForm);
   const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -132,7 +133,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   // Set by a future payments route; until then the Stripe step is hidden.
   const [clientSecret] = useState('');
   const selectedAddress = useMemo(
-    () => addresses.find((address) => formatAddressLabel(address) === selectedValue),
+    () => addresses.find((address) => String(address.id) === selectedValue),
     [addresses, selectedValue],
   );
 
@@ -209,7 +210,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       const list = data?.data?.addresses ?? [];
       setAddresses(list);
       if (list.length) {
-        setSelectedValue(formatAddressLabel(list[0]));
+        setSelectedValue(String(list[0].id));
         setShowAddForm(false);
       } else {
         setSelectedValue(ADD_NEW_OPTION);
@@ -277,7 +278,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       const created = await saveAddress({ baseUrl, buildRequestInit, customerFetch }, addressForm, null, lang);
       if (created) {
         setAddresses((prev) => [...prev, created]);
-        setSelectedValue(formatAddressLabel(created));
+        setSelectedValue(String(created.id));
       } else {
         // Fallback: re-fetch and select last entry
         const r = await customerFetch(
@@ -290,7 +291,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         const d = await r.json().catch(() => ({}));
         const list = d?.data?.addresses ?? [];
         setAddresses(list);
-        if (list.length) setSelectedValue(formatAddressLabel(list[list.length - 1]));
+        if (list.length) setSelectedValue(String(list[list.length - 1].id));
       }
       setAddressForm(emptyAddressForm);
       setShowAddForm(false);
@@ -333,7 +334,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         buildRequestInit({
           method: 'POST',
 
-          headers: { Accept: 'application/json' },
+          headers: { Accept: 'application/json', 'Accept-Language': lang },
           body: JSON.stringify({
             first_name: recipient.first_name.trim(),
             last_name: recipient.last_name.trim(),
@@ -516,10 +517,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   name="address_choice"
                   value={selectedValue}
                   onChange={handleAddressSelect}
-                  options={[...addresses.map((address) => {
-                    const label = formatAddressLabel(address);
-                    return { label, value: label };
-                  }), { label: english ? '+ Add a new address' : ADD_NEW_OPTION, value: ADD_NEW_OPTION }]}
+                  options={[...addresses.map((address) => ({
+                    label: formatAddressLabel(address, lang), value: String(address.id),
+                  })), { label: english ? '+ Add a new address' : ADD_NEW_OPTION, value: ADD_NEW_OPTION }]}
                   required
                   error={checkoutErrors.address_id?.[lang]}
                 />
@@ -561,7 +561,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       <InputField
                         label={english ? 'Country' : 'البلد'}
                         name="country"
-                        placeholder={english ? 'Syria' : 'سوريا'}
+                        select
+                        autoComplete="country"
+                        options={countryOptions(lang)}
                         value={addressForm.country}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}

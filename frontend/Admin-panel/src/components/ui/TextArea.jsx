@@ -21,6 +21,7 @@ function fitText(el) {
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
  * @param {boolean} [autoGrow=false] — starts at one line and grows with its text, no resize handle
+ * @param {string} [aria-describedby] — ids of text that describes the field
  */
 export default function TextArea({
   label,
@@ -35,6 +36,7 @@ export default function TextArea({
   id,
   name,
   autoGrow = false,
+  'aria-describedby': describedBy,
 }) {
   const reactId = useId();
   const textareaId = id || reactId;
@@ -80,6 +82,7 @@ export default function TextArea({
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
+        aria-describedby={describedBy}
         className={[styles.textarea, autoGrow ? styles.autoGrow : '', error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}

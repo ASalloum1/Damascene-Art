@@ -42,6 +42,8 @@ Both staff stacks serve the storefront for the links on staff login. Install dep
 
 For staff report timestamp checks, set `E2E_BROWSER_TIMEZONE=UTC` on the Admin and manager E2E commands to exercise browsers outside the site timezone. This changes only the test browser. Run the manager daily intake and financial report files in separate stacks because the intake test signs out its saved manager session.
 
+For customer address changes, run the country E2E files with each `E2E_BROWSER_TIMEZONE` used in the customer CI job. The device timezone suggests a country only on new addresses. Refresh the shared country list through [ADR 0050](decisions/0050-address-country-codes.md).
+
 The store-manager dashboard installs a version-checked ZXing patch during npm postinstall, which requires Git. If install scripts were disabled, explicitly apply and verify the patch before running the app or tests; see [the patch notes](frontend/store-manager-dashboard/patches/README.md) and the package scripts.
 
 The E2E stacks share an isolated file cache between PHP and Reverb under `<E2E_DATABASE_PATH>.cache`, with an absolute path overriding inherited cache settings. Preserve this directory alongside the test database. Do not switch Reverb to process-local array cache or the business SQLite cache: its restart polling must share cache state without contending with business transactions. Run the affected app's `test:reverb-lifecycle` script after changing stack cache or Reverb startup behavior; it exercises the real processes under an exclusive SQLite lock on Linux.

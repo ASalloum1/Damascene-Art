@@ -9,7 +9,7 @@ import { toast } from './support/toast.ts';
 // Seeded by backend/database/seeders/CatalogSeeder.php (new_price 42) and
 // CustomerActivitySeeder.php (the demo customer's only address).
 const PRODUCT = { name: 'Wooden Box' };
-const SEEDED_ADDRESS = 'Bab Touma Street, Damascus, Syria';
+const SEEDED_ADDRESS = /^Bab Touma Street, Damascus, (Syria|سوريا)$/;
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const SHIPPING_NOTICE = 'تدفع تكلفة الشحن للمندوب عند الاستلام، منفصلة عن ثمن المنتجات.';
 const PRICE_REVIEW_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
@@ -53,7 +53,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByText(PRODUCT.name, { exact: true })).toBeVisible({ timeout: 10_000 });
   // The recipient is pre-filled from GET /api/customers/profile; the seeded address is selected.
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama', { timeout: 10_000 });
-  await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
+  await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(SEEDED_ADDRESS, { timeout: 10_000 });
   await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect.soft(main).toContainText('الدفع عند الاستلام: تدفع ثمن طلبك نقداً');
   await expect.soft(main.getByLabel('ملاحظات على الطلب (اختياري)')).toHaveAttribute('placeholder', /^مثلاً: اتصل/);
@@ -338,12 +338,12 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   } } }));
 
   await app.open('/checkout');
-  await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
+  await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(SEEDED_ADDRESS, { timeout: 10_000 });
   await main.getByLabel('عنوان التوصيل').selectOption('+ إضافة عنوان جديد');
   await main.getByLabel('الشارع').fill('Straight Street');
   await main.getByLabel('المدينة').fill('Damascus');
   await main.getByLabel('الرمز البريدي').fill('1'.repeat(256));
-  await main.getByLabel('البلد').fill('Syria');
+  await main.getByRole('combobox', 'البلد').selectOption('سوريا');
   await main.getByRole('button', 'حفظ العنوان').tap();
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
@@ -354,6 +354,7 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
   await expect(main.getByText('Shorten the postal code and try again.')).toBeVisible();
+  await expect(main.getByRole('combobox', 'Country')).toHaveValue('SY');
   await expect(main.getByLabel('Postal code')).toHaveAttribute('aria-invalid', 'true');
   await header.getByRole('radio', 'العربية').tap();
   await browser.keyboard.press('Escape');
