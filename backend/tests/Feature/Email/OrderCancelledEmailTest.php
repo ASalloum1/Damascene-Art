@@ -3,6 +3,7 @@
 namespace Tests\Feature\Email;
 
 use App\Mail\OrderCancelledMail;
+use App\Mail\StoreRatingMail;
 use App\Models\Cart;
 use App\Models\OrderItemAllocation;
 use App\Models\Product;
@@ -112,6 +113,23 @@ class OrderCancelledEmailTest extends TestCase
         $this->postJson("/api/admin/orders/{$returned->id}/status", ['status' => 'cancelled'])->assertOk();
 
         Mail::assertNothingOutgoing();
+    }
+
+    /** The customer has the products and paid for them, so the email's "nothing to pay" would be wrong. */
+    public function test_an_order_already_delivered_sends_nothing_when_staff_cancel_it(): void
+    {
+        $order = $this->placeOlderOrder();
+        $order->forceFill(['status' => 'shipped'])->save();
+        $this->signInPortal($this->createAdmin());
+        Mail::fake();
+
+        foreach (['completed', 'cancelled'] as $status) {
+            $this->postJson("/api/admin/orders/{$order->id}/status", ['status' => $status])->assertOk();
+        }
+
+        $this->assertSame('cancelled', $order->fresh()->status);
+        Mail::assertQueued(StoreRatingMail::class);
+        Mail::assertNotQueued(OrderCancelledMail::class);
     }
 
     public function test_the_email_is_dropped_when_the_order_is_no_longer_cancelled(): void

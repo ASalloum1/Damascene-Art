@@ -796,7 +796,7 @@ class BackofficeService
                 'status' => $newStatus,
                 ...($newStatus === 'completed' && $currentStatus !== 'completed' ? ['delivered_by_user_id' => $actor?->id] : []),
             ])->save();
-            if ($newStatus === 'cancelled' && ! in_array($currentStatus, ['cancelled', 'returned', 'refused'], true)) {
+            if ($newStatus === 'cancelled' && ! in_array($currentStatus, ['cancelled', 'returned', 'refused', 'completed'], true)) {
                 Mail::send(new OrderCancelledMail($lockedCart));
             }
             // The date of the first delivery is kept, so an order delivered again after a correction is not asked about twice.
