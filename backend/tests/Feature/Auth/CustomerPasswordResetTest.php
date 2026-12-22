@@ -279,6 +279,24 @@ class CustomerPasswordResetTest extends TestCase
         $this->signIn('huda@example.com', 'new-password')->assertOk();
     }
 
+    /** A stranger can use up both counts of an address and void its last link (ADR 0055). */
+    public function test_a_waiting_customer_whose_other_emails_are_used_up_still_gets_in_through_a_new_password(): void
+    {
+        config(['auth.account_emails_per_address' => 2, 'auth.account_email_requests_per_minute' => 100]);
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $this->signUp('huda@example.com', ['password' => 'stranger-password']);
+            $this->postJson('/api/customers/activation-link', ['email' => 'huda@example.com'])->assertStatus(202);
+        }
+        $this->assertCount(4, $this->emailsTo('huda@example.com'));
+
+        $this->requestLink('huda@example.com')->assertStatus(202);
+        $this->assertCount(5, $this->emailsTo('huda@example.com'));
+        $this->reset($this->linkSentTo('huda@example.com'), 'new-password')->assertOk();
+
+        $this->signIn('huda@example.com', 'stranger-password')->assertUnauthorized();
+        $this->signIn('huda@example.com', 'new-password')->assertOk();
+    }
+
     public function test_the_time_of_activation_stays_when_an_active_customer_changes_the_password(): void
     {
         $user = $this->account('huda@example.com', ['activated_at' => '2026-01-02 03:04:05']);
