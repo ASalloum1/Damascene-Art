@@ -10,7 +10,7 @@
         <td align="center" style="padding:0 0 28px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
                 <tr>
-                    <td align="center" bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};padding:22px 16px 16px;text-align:center;"><x-email.brand :size="30" /></td>
+                    <td align="center" bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};padding:22px 16px 16px;text-align:center;"><x-email.brand :size="30" align="center" /></td>
                 </tr>
                 <tr>
                     <td bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};font-size:0;line-height:0;">
