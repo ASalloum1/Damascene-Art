@@ -19,6 +19,10 @@ export const API_CONFIG = {
     // Account activation (#383, ADR 0055)
     activation: '/api/customers/activation',
     activationLink: '/api/customers/activation-link',
+    // Forgotten password (#384, ADR 0055)
+    passwordResetLink: '/api/customers/password-reset-link',
+    passwordResetCheck: '/api/customers/password-reset/check',
+    passwordReset: '/api/customers/password-reset',
     visualSearch: '/api/visual-search',
     visualSearchClick: '/api/visual-search/click',
     chat: '/api/chat',

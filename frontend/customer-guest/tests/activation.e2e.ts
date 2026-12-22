@@ -97,6 +97,7 @@ test('signing up with an address that has an account looks the same and emails i
   await expect(screen.getByRole('alert')).toHaveCount(0);
   const email = await waitForEmail({ to: known, subject: 'لديك حساب' });
   expect(email.links.some((link: string) => link.endsWith('/login'))).toBe(true);
+  expect(email.links.some((link: string) => link.endsWith('/forgot-password'))).toBe(true);
   expect(email.links.some((link: string) => link.includes('/activate'))).toBe(false);
 });
 
