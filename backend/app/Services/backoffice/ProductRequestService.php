@@ -685,7 +685,7 @@ class ProductRequestService
                 // a deferred transaction that reads first fails at once instead of waiting for another writer.
                 // This helps only a caller that owns the outermost transaction (a direct service call). Over
                 // HTTP the staff session middleware's transaction has already read the session, so the request
-                // still fails behind another writer, as before this check (review B1, logged separately).
+                // still fails behind another writer, as before this check.
                 if (DB::connection()->getDriverName() === 'sqlite') {
                     DB::table('stores')->where('id', $store->id)->update(['id' => DB::raw('id')]);
                 }
