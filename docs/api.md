@@ -99,7 +99,7 @@ A hand-off or shortage report on a task, a receipt or replacement on the online 
 
 ## Quick Postman Flow
 
-1. Register a customer with `POST {{base_url}}/customers/register`.
+1. Register a customer with `POST {{base_url}}/customers/register`, then activate the account from the emailed link ([where emails go](../backend/README.md#emails)).
 2. Call `GET /sanctum/customers/csrf-cookie`, then `POST {{base_url}}/customers/login`; keep the returned cookies in Postman's cookie jar.
 3. For a protected mutation, URL-decode the matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie into `X-XSRF-TOKEN`.
 4. For staff tests, create the account as an admin, bootstrap `/sanctum/staff/csrf-cookie`, and log in through `/staff/login`. Do not reuse customer cookies for staff routes.
@@ -116,7 +116,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/staff/login` | Shared staff sign-in; establishes the separate staff cookie session. |
 | `GET` | `/customers/me` | Customer session bootstrap and identity check. |
 | `GET` | `/staff/me` | Staff session bootstrap and identity check. |
-| `POST` | `/customers/register` | Customer registration page. Sign in through `/customers/login` after registration. |
+| `POST` | `/customers/register` | Customer registration page. Leads to `/check-email`: the account opens from the emailed link, then signs in through `/customers/login`. |
+| `POST` | `/customers/activation-link` | «إرسال رابط جديد» on the sign-in, `/check-email` and `/activate` pages. |
+| `POST` | `/customers/activation` | The `/activate` page sends the token of the emailed link. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
@@ -484,12 +486,13 @@ URL-decoded matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie in
 
 Possible errors: `401` invalid credentials; `403` wrong portal, disabled
 account, or invalid actor configuration; `409` a different account is already
-signed in to that portal.
+signed in to that portal. The correct password of a customer account that is not
+activated answers `403` with `"code": "not_activated"` and opens no session.
 - `422` validation failed
 
 ### POST `/customers/register`
 
-Create a customer user and linked customer record.
+Ask for a customer account. It opens from the link sent to the address ([ADR 0055](../decisions/0055-account-activation-by-email.md)). `Accept-Language` (`ar` or `en`) sets the language of the email.
 
 Auth: none
 
@@ -511,27 +514,10 @@ Also accepted:
 
 - `name` instead of separate `first_name` and `last_name`
 
-Success `201`:
+Success `202`, the same for every address, whether or not it has an account:
 
 ```json
-{
-  "message": "Customer registered successfully.",
-  "data": {
-    "customer": {
-      "id": 1,
-      "user_id": 1,
-      "user": {
-        "id": 1,
-        "first_name": "Ahmad",
-        "last_name": "Ali",
-        "phone": "0999999999",
-        "email": "customer@example.com",
-        "address": "Damascus, Syria",
-        "type": "customers"
-      }
-    }
-  }
-}
+{ "message": "Check your email to continue." }
 ```
 
 Validation failed `422`: `errors` holds Laravel's English messages and `error_codes` one code per refused field, which the page reads instead of the text (#243):
@@ -539,8 +525,8 @@ Validation failed `422`: `errors` holds Laravel's English messages and `error_co
 ```json
 {
   "message": "Validation failed.",
-  "errors": { "email": ["The email has already been taken."] },
-  "error_codes": { "email": "taken" }
+  "errors": { "email": ["The email field must be a valid email address."] },
+  "error_codes": { "email": "invalid" }
 }
 ```
 
@@ -551,15 +537,44 @@ Validation failed `422`: `errors` holds Laravel's English messages and `error_co
 | `too_short` | under the field's `min` (the password) |
 | `invalid` | not a valid email, or not a string |
 | `mismatch` | `password_confirmation` differs |
-| `taken` | the email already has an account |
 
-Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). It slows checking which emails have accounts (OWASP Authentication Cheat Sheet). Over either limit, with a `Retry-After` header:
+Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). Over either limit, with a `Retry-After` header:
 
 ```json
 { "error_code": "rate_limited", "message": "Too many registration attempts. Try again later." }
 ```
 
 Possible errors: `419` missing or stale CSRF token, `422` validation failed, `429` too many attempts, `500` `Unable to register customer right now.`
+
+One address gets at most `ACCOUNT_EMAILS_PER_ADDRESS` (default 5) sign-up emails an hour. Past that the answer is the same and nothing is sent.
+
+### POST `/customers/activation-link`
+
+Send a new activation link. The earlier one stops working. An active account gets the "you have an account" email instead.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "email": "customer@example.com" }`. `Accept-Language` sets the language of the email.
+
+Success `202`, the same for every address: `{ "message": "Check your email to continue." }`
+
+Rate limits: per IP, `ACCOUNT_EMAIL_REQUESTS_PER_MINUTE` (default 10) and `ACCOUNT_EMAIL_REQUESTS_PER_HOUR` (default 60), answered with `429` and `"error_code": "rate_limited"`; per address, `ACCOUNT_EMAILS_PER_ADDRESS` an hour, which the answer never shows.
+
+Possible errors: `419` missing or stale CSRF token, `422` not a valid email, `429` too many requests, `500` `Unable to send the email right now.`
+
+### POST `/customers/activation`
+
+Activate the account behind an emailed link. The link opens `/activate#<token>` on the storefront, and that page sends the token. It opens no session.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "token": "..." }`
+
+Success `200`: `{ "data": { "status": "activated" } }`, or `already_active` for the link of an account that is active.
+
+Refused `410`: `{ "message": "This link has expired.", "code": "link_expired" }` after 24 hours, or `link_invalid` for a link that a newer one replaced or that never existed.
+
+Possible errors: `419` missing or stale CSRF token, `429` more than 30 attempts a minute from one IP, `500` `Unable to activate the account right now.`
 
 ## Chatbot
 
@@ -859,7 +874,7 @@ Auth: staff cookie session for an admin. Local environment only (`404` elsewhere
 
 Notes:
 
-- Password and token columns are never returned, in any table: a column is left out when its name contains `password`, is `token`, or ends in `_token` (for example `users.password`, `users.remember_token`, `personal_access_tokens.token`, `password_reset_tokens.token`). The rest of each row is returned.
+- Password and token columns are never returned, in any table: a column is left out when its name contains `password`, is `token` or `token_hash`, or ends in `_token` (for example `users.password`, `users.remember_token`, `personal_access_tokens.token`, `password_reset_tokens.token`). The rest of each row is returned.
 
 Body: none
 
@@ -976,7 +991,7 @@ Body:
 
 Notes:
 
-- The service blocks inserts into these tables, in every environment: `admins`, `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`, `users`. A blocked table returns `422` with `errors.table_name`: `The selected table is not allowed for admin inserts.`
+- The service blocks inserts into these tables, in every environment: `admins`, `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `one_time_links`, `password_reset_tokens`, `personal_access_tokens`, `users`. A blocked table returns `422` with `errors.table_name`: `The selected table is not allowed for admin inserts.`
 - Create users and admins through the normal flows instead (`POST /customers/register`, `POST /admin/users`, `POST /admin/store-managers`), which validate the input and hash the password.
 - `id`, `created_at`, and `updated_at` are managed automatically
 
