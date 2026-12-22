@@ -1,0 +1,58 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import { addProductToCart, emptyCart } from './support/customer-api.ts';
+
+// #375: what a locator cannot judge about products that are «غير متوفر حالياً».
+const TEAPOT = 'E2E Sold Out Teapot';
+
+test('the sold-out section and page read as an offer to make the product, not as a purchase', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  const main = screen.getByRole('main');
+  await app.open('/shop?sold_out=1');
+  const card = main.getByRole('button', `${TEAPOT} (غير متوفر)`);
+  await expect(card).toBeVisible();
+  await agent.assert(
+    'The page lists products that are unavailable now: its heading says so, and a sentence under the heading says the customer can choose one to have it made. The product card carries an unavailable badge and shows no price. In the filters sidebar, one full-width button leads back to the available products and is clearly separate from the filter fields. All Arabic text is legible, with no overlap or clipping.',
+    { vision: 'only', timeout: 120_000 },
+  );
+
+  await card.tap();
+  await expect(main.getByRole('heading', TEAPOT, { level: 1 })).toBeVisible();
+  await agent.assert(
+    'The product page shows an unavailable badge near the product name. One bordered box holds a sentence saying the product is unavailable now but can be made for the customer, with a single gold button directly under it in the same box. There is no price, no quantity control, no cart button and no wishlist button beside the product image.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});
+
+test('a sold-out line stands apart in the English dark cart', { tags: ['live-model'], session: 'customer' }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await emptyCart(browser);
+  try {
+    await addProductToCart(browser, 'Wall Hanging');
+    await addProductToCart(browser, 'Copper Tray');
+    // The second product sells out while it is in the cart; the server's totals then leave it out.
+    await browser.route('**/api/customers/cart-summary', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const [kept, soldOut] = body.data.product_carts;
+      Object.assign(soldOut, { in_stock: false, quantity_available: false });
+      const total = kept.current_sum_price;
+      Object.assign(body.data, { subtotal: total, total });
+      Object.assign(body.data.cart, { total_price_before_coupon: total, total_price_after_coupon: total });
+      await route.fulfill({ status: 200, json: body });
+    });
+    await browser.evaluate(() => {
+      localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+      localStorage.setItem('damascene.auth.customer.theme.v1', 'dark');
+    });
+    await app.open('/cart');
+    await expect(screen.getByRole('main')).toContainText('Currently unavailable');
+    await agent.assert(
+      'The cart holds two products on a dark background. One shows its price. The other shows no dollar amount at all, neither on its own card nor in the order summary; a message on its card says it is currently unavailable and must be removed to place the order. The order total equals the price of the available product. No text overlaps or is clipped.',
+      { vision: 'only', timeout: 120_000 },
+    );
+  } finally {
+    await emptyCart(browser);
+  }
+});
