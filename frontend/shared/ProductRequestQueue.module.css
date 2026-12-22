@@ -24,7 +24,7 @@
 .typeBadge { position:absolute; inset-block-start:14px; inset-inline-end:14px; padding:5px 10px; background:var(--color-navy); color:var(--color-white); font-size:var(--font-size-xs); border-radius:var(--radius-sm); font-weight:var(--font-weight-semibold); }
 .miniThumbs { position:absolute; inset-block-end:10px; inset-inline-start:10px; display:flex; align-items:center; gap:4px; padding:4px; border-radius:8px; background:rgba(255,255,255,0.92); border:1px solid var(--color-cream-deep); }
 .miniThumbs img, .miniThumbs .thumbPlaceholder { width:30px; height:30px; border-radius:6px; object-fit:cover; }
-.miniThumbs>span:last-child { font-size:11px; font-weight:700; color:var(--color-navy); padding-inline:4px; }
+.miniThumbs>span:last-child { font-size:12px; font-weight:700; color:var(--color-navy); padding-inline:4px; }
 .thumbPlaceholder { display:grid; flex-shrink:0; place-items:center; background:var(--color-cream); color:var(--color-gold-dark); }
 .cardInfo { flex:1; display:flex; flex-direction:column; gap:12px; padding:var(--space-4); }
 .cardInfo h3 { margin:0; font-size:var(--font-size-base); line-height:1.7; overflow-wrap:anywhere; }

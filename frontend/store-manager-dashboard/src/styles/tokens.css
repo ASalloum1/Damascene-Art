@@ -8,8 +8,8 @@
 :root {
   /* ─── Typography ─────────────────────────────────────────────── */
   --font-arabic:       'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
-  --font-size-tiny:    11px;
-  --font-size-xs:      11px;
+  --font-size-tiny:    12px; /* the smallest text on a staff screen (owner, 2026-12-22) */
+  --font-size-xs:      12px;
   --font-size-sm:      12px;
   --font-size-base:    13px;
   --font-size-md:      14px;

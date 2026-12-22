@@ -50,6 +50,11 @@ body {
   min-height: 100svh;
 }
 
+/* No text under 12px on a staff screen (ADR 0053). */
+small {
+  font-size: max(12px, 0.8333em);
+}
+
 /* ── Links ── */
 a {
   color: var(--color-gold-dark);

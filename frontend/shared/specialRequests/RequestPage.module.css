@@ -190,7 +190,7 @@
 
 @media (max-width: 640px) {
   .band { padding: 14px; }
-  .stepper li { font-size: 11px; }
+  .stepper li { font-size: 12px; }
   .actions > button { flex: 1 1 100%; }
   .actionsGap { display: none; }
   .endIcon { inline-size: 42px; block-size: 42px; }

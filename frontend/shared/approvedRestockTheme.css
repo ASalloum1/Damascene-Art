@@ -134,4 +134,4 @@ body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-var
  * The prototype was drawn with the store app's type scale; Admin's is 1-2px larger. Opt in where
  * that difference breaks the approved layout.
  */
-[data-approved-type-scale] { --font-size-xs: 11px; --font-size-sm: 12px; --font-size-base: 13px; --font-size-md: 14px; --font-size-lg: 16px; --font-size-xl: 18px; --font-size-2xl: 22px; font-size: var(--font-size-base); }
+[data-approved-type-scale] { --font-size-xs: 12px; --font-size-sm: 12px; --font-size-base: 13px; --font-size-md: 14px; --font-size-lg: 16px; --font-size-xl: 18px; --font-size-2xl: 22px; font-size: var(--font-size-base); }
