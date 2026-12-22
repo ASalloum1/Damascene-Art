@@ -8,10 +8,16 @@ after the order; returns within 3 days of delivery at any branch, refunded in
 cash; cancellation through the team before shipping; no direct exchange.
 
 Rule 18 terms (fee amounts, delivery times, express shipping, card, PayPal or
-wallet payments, e-mail notifications, certificates of authenticity, invoices,
-GDPR, store credit, currency conversion, phone or WhatsApp numbers) are not
-mentioned at all. The facts #193 itself denies (tracking numbers, SMS, direct
-exchanges) may appear only in a sentence that denies them.
+wallet payments, certificates of authenticity, GDPR, store credit, currency
+conversion, phone or WhatsApp numbers) are not mentioned at all. The facts #193
+itself denies (tracking numbers, SMS, direct exchanges) may appear only in a
+sentence that denies them.
+
+Spec #379 changed one part of rule 18: the store now emails the order invoice, a
+cancellation, one rating request, and the links that activate an account, choose a
+new password or confirm a new email. Only the entries in ABOUT_EMAILS may name an
+email or an invoice, and each says what the site does. Nothing is emailed when an
+order ships or moves on, and there is no PDF of the invoice and no newsletter.
 """
 
 import json
@@ -35,30 +41,33 @@ def test_currency_answers_explain_the_dollar_prefix(entry_id):
 FORBIDDEN_EN = re.compile(
     r"bank transfer|wire transfer|instal+ments?|gift voucher|\bsms\b|text messages?|tracking number|tracking link|"
     r"\bdhl\b|aramex|fedex|original payment method|business days|free shipping|return label|guest checkout|"
-    r"(?<!cultural )exchang(?!e ideas)|swap",
+    r"(?<!cultural )exchang(?!e ideas)|swap|\bpdf\b|marketing emails?",
     re.IGNORECASE,
 )
 FORBIDDEN_AR = re.compile(
     r"سترايب|تحويل بنكي|حوالة|تقسيط|رسائل نصية|رسالة نصية|رقم تتبع|رابط تتبع|طريقة الدفع الأصلية|"
-    r"أيام عمل|شحن مجاني|الشحن المجاني|الاستبدال|استبدال (?:ال)?(?:قطع|طلب|منتج)|مسار استبدال|تبديل القطعة"
+    r"أيام عمل|شحن مجاني|الشحن المجاني|الاستبدال|استبدال (?:ال)?(?:قطع|طلب|منتج)|مسار استبدال|تبديل القطعة|PDF|رسائل تسويقية"
 )
 # Rule 18: never mentioned, not even to deny them.
 UNSTATED_EN = re.compile(
     r"express (?:shipping|delivery|option|service)|or express|expedited|priority shipping|certificate|certif|gdpr|"
-    r"general data protection|invoice|store credit|account credit|\bcurrenc|exchange rate|"
+    r"general data protection|store credit|account credit|\bcurrenc|exchange rate|"
     r"(?:credit|debit|bank|payment|gift) cards?|\bcards?,? (?:or|and) (?:online|bank)|(?:take|accept)\w* cards?|"
     r"card payments?|paypal|apple pay|google pay|stripe|wallet|whatsapp|call us|hotline|telephone|"
-    r"\bour (?:phone|number)|e-?mail(?! address)|newsletter|\$ ?\d|\d+ ?(?:usd|dollars?)\b",
+    r"\bour (?:phone|number)|newsletter|\$ ?\d|\d+ ?(?:usd|dollars?)\b",
     re.IGNORECASE,
 )
 UNSTATED_AR = re.compile(
     r"(?:شحن|توصيل)\S*\s+(?:ال)?(?:سريع|مستعجل|السريع)|شهادة (?:ال)?أصالة|شهادة توثق|شهادة منشأ|GDPR|"
-    r"حماية البيانات العامة|فاتورة|فواتير|رصيد|تحويل (?:ال)?عمل|سعر الصرف|عملة|عملات|بطاقة ائتمان|"
+    r"حماية البيانات العامة|رصيد|تحويل (?:ال)?عمل|سعر الصرف|عملة|عملات|بطاقة ائتمان|"
     r"بطاقات الائتمان|بطاقات? (?:ال)?دفع|بطاقة مصرفية|(?:بال|أو ال|نقبل ال|يقبل ال)بطاقات|بطاقات? (?:ال)?هدايا|"
     r"بطاقة هدية|باي ?بال|محفظ|واتس|"
-    r"اتصلوا بنا|اتصل بنا|أرقام (?:ال)?هاتف|رقم هاتفنا|الخط الساخن|البريد الإلكتروني|بريد إلكتروني|بريدية|"
+    r"اتصلوا بنا|اتصل بنا|أرقام (?:ال)?هاتف|رقم هاتفنا|الخط الساخن|بريدية|"
     r"النشرة البريدية|\$ ?\d|\d+ ?دولار"
 )
+# Spec #379: what only the entries in ABOUT_EMAILS may name.
+EMAIL_TOPIC_EN = re.compile(r"invoice|e-?mail(?! address)", re.IGNORECASE)
+EMAIL_TOPIC_AR = re.compile(r"فاتور|فواتير|البريد الإلكتروني|بريد إلكتروني|بريد (?:ال)?حساب|\bبريدكم?\b|رسا\S+ بالبريد")
 # The policy before #193: shipping fees and estimates at checkout, a choice of
 # shipping, packaging options, no stated return window.
 OLD_POLICY_EN = re.compile(
@@ -127,16 +136,157 @@ def test_no_answer_keeps_the_policy_before_decision_193(language, old_policy):
     assert offenders == {}
 
 
+INVOICE = ("فاتور", "بريد حساب"), ("invoice", "email of your account")
+INVOICE_AGAIN = (
+    ("«إعادة إرسال الفاتورة»", "تفاصيل الطلب في «طلباتي»"),
+    ("'Send invoice again'", "order details in My Orders"),
+)
+FORGOTTEN_PASSWORD = (
+    ("«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "كلمة مرور جديدة", "لمدة ساعة", "مرة واحدة", "رابطاً جديداً"),
+    ("'Forgot your password?' on the sign-in page", "a new password", "one hour", "works once", "a new link"),
+)
+ACTIVATION = ("لتفعيل الحساب", "24 ساعة", "رابطاً جديداً"), ("activate your account", "24 hours", "a new link")
+NEW_EMAIL_CONFIRMED = ("صفحة «حسابي»", "رابط التأكيد", "البريد الجديد"), ("My account page", "confirmation link", "new address")
+CANCELLATION = ("عند إلغائه", "بريد حسابك"), ("When it is cancelled", "email of your account")
+RATING_ONCE = ("بعد تسليم طلبكم", "رسالة واحدة", "تقييم المتجر"), ("After your order is delivered", "one email", "rate the store", "My Orders")
+NO_PROGRESS_EMAIL = ("لا نرسل رسائل بالبريد", "«طلباتي»"), ("do not send emails", "My Orders")
+NO_MARKETING = ("لا نرسل رسائل تسويقية",), ("do not send marketing emails",)
+SPAM_FIRST = ("مجلد البريد غير المرغوب",), ("spam folder",)
+
+# Every entry that may name an email or an invoice, with what its answer has to say. Entries that
+# answer the same question share their facts, so they cannot drift apart.
+ABOUT_EMAILS = {
+    # after the order is confirmed
+    "CAT-012": [INVOICE],
+    "ORD-005": [INVOICE],
+    "ORD-006": [INVOICE],
+    "ORD-260": [INVOICE],
+    # "will I get an invoice?"
+    "ORD-016": [INVOICE, INVOICE_AGAIN, SPAM_FIRST],
+    "SHP-172": [INVOICE, INVOICE_AGAIN],
+    "ORD-239": [INVOICE],
+    # another copy
+    "ORD-061": [INVOICE_AGAIN],
+    "ORD-108": [INVOICE_AGAIN],
+    "SVC-178": [INVOICE_AGAIN],
+    # "the email did not arrive"
+    "ORD-084": [INVOICE, SPAM_FIRST, INVOICE_AGAIN],
+    "ORD-171": [INVOICE, SPAM_FIRST, INVOICE_AGAIN],
+    "SVC-085": [INVOICE, SPAM_FIRST, INVOICE_AGAIN],
+    # paper in the parcel, and gifts
+    "ORD-096": [INVOICE],
+    "ORD-196": [INVOICE],
+    "SHP-038": [INVOICE],
+    "SVC-111": [INVOICE],
+    # nothing when the order ships or moves on
+    "ORD-249": [NO_PROGRESS_EMAIL, INVOICE],
+    "SHP-118": [NO_PROGRESS_EMAIL],
+    # cancellation and rating
+    "ORD-028": [CANCELLATION],
+    "ORD-068": [CANCELLATION],
+    "ORD-150": [RATING_ONCE],
+    # the account
+    "SVC-016": [ACTIVATION, SPAM_FIRST],
+    "ORD-102": [FORGOTTEN_PASSWORD, SPAM_FIRST],
+    "SVC-018": [FORGOTTEN_PASSWORD, SPAM_FIRST],
+    "ORD-152": [NEW_EMAIL_CONFIRMED],
+    "SVC-054": [NEW_EMAIL_CONFIRMED, (("24 ساعة",), ("24 hours",)), SPAM_FIRST],
+    # newsletters
+    "SVC-028": [NO_MARKETING],
+    "SVC-036": [NO_MARKETING],
+    "SVC-070": [NO_MARKETING],
+}
+
+
+def in_order(text, facts):
+    """Whether the facts appear in the text one after the other."""
+    position = 0
+    for fact in facts:
+        position = text.find(fact, position)
+        if position < 0:
+            return False
+    return True
+
+
+@pytest.mark.parametrize("entry_id", ABOUT_EMAILS)
+def test_an_answer_about_an_email_says_what_the_site_does(entry_id):
+    entry = next(e for e in KB if e["id"] == entry_id)
+    for arabic, english in ABOUT_EMAILS[entry_id]:
+        for fact in arabic:
+            assert fact in entry["answer_ar"], (entry_id, fact)
+        for fact in english:
+            assert fact in entry["answer_en"], (entry_id, fact)
+
+
+@pytest.mark.parametrize("entry_id", [entry_id for entry_id, facts in ABOUT_EMAILS.items() if SPAM_FIRST in facts and INVOICE_AGAIN in facts])
+def test_a_missing_invoice_is_looked_for_then_sent_again_then_the_team_is_asked(entry_id):
+    entry = next(e for e in KB if e["id"] == entry_id)
+    assert in_order(entry["answer_ar"], ("مجلد البريد غير المرغوب", "«إعادة إرسال الفاتورة»", "تواصل معنا"))
+    assert in_order(entry["answer_en"], ("spam folder", "'Send invoice again'", "Contact us"))
+
+
+@pytest.mark.parametrize(("language", "topic"), [("en", EMAIL_TOPIC_EN), ("ar", EMAIL_TOPIC_AR)], ids=["en", "ar"])
+def test_no_other_answer_names_an_email_or_an_invoice(language, topic):
+    offenders = {
+        entry["id"]: match.group(0)
+        for entry in KB
+        if entry["id"] not in ABOUT_EMAILS and (match := topic.search(entry[f"answer_{language}"]))
+    }
+    assert offenders == {}
+
+
+# Before #384 a customer who forgot the password had to ask the team.
+TEAM_RESTORES_ACCESS_EN = re.compile(r"(?:team|staff)[^.]*(?:regain|restore|recover|reset)[^.]*(?:access|account|password)", re.IGNORECASE)
+TEAM_RESTORES_ACCESS_AR = re.compile(r"(?:فريق|موظف)[^.]*(?:استعادة|إعادة تعيين)[^.]*(?:حساب|كلمة المرور|الوصول)")
+# An email that follows the order after it is confirmed, within one clause; a sentence may only
+# deny it.
+PROGRESS_EMAIL_EN = re.compile(
+    r"(?:e-?mail|notif|messag)[^.,]*(?:when|once|as soon as|each time)[^.,]*(?:\bships?\b|shipped|stage|status|on its way)|"
+    r"(?:when|once|as soon as|each time)[^.,]*(?:\bships?\b|shipped|on its way)[^.]*(?:e-?mail|notif)",
+    re.IGNORECASE,
+)
+PROGRESS_EMAIL_AR = re.compile(r"(?:نرسل|تصلك|يصلك|سيصل)[^.،]*(?:رسالة|رسائل|بريد|إشعار)[^.،]*(?:شحن|مرحلة|المراحل|حالة)")
+
+
+@pytest.mark.parametrize(
+    ("language", "stale"), [("en", TEAM_RESTORES_ACCESS_EN), ("ar", TEAM_RESTORES_ACCESS_AR)], ids=["en", "ar"]
+)
+def test_no_answer_sends_a_forgotten_password_to_the_team(language, stale):
+    offenders = {e["id"]: match.group(0) for e in KB if (match := stale.search(e[f"answer_{language}"]))}
+    assert offenders == {}
+
+
+@pytest.mark.parametrize(
+    ("language", "promise", "negation"),
+    [("en", PROGRESS_EMAIL_EN, NEGATION_EN), ("ar", PROGRESS_EMAIL_AR, NEGATION_AR)],
+    ids=["en", "ar"],
+)
+def test_no_answer_promises_an_email_about_the_order_progress(language, promise, negation):
+    offenders = {e["id"]: hits for e in KB if (hits := affirmative_hits(e[f"answer_{language}"], promise, negation))}
+    assert offenders == {}
+
+
+@pytest.mark.parametrize("entry_id", ABOUT_EMAILS)
+def test_an_answer_about_an_email_never_says_when_it_arrives(entry_id):
+    entry = next(e for e in KB if e["id"] == entry_id)
+    for sentence in sentences(entry["answer_en"]):
+        if EMAIL_TOPIC_EN.search(sentence):
+            assert not re.search(r"\bminutes?\b|instantly|immediately", sentence)
+    for sentence in sentences(entry["answer_ar"]):
+        if EMAIL_TOPIC_AR.search(sentence):
+            assert not re.search(r"دقائق|دقيقة|فوراً|في الحال", sentence)
+
+
 def test_no_answer_uses_an_em_dash():
     offenders = [e["id"] for e in KB if "—" in e["answer_en"] + e["answer_ar"]]
     assert offenders == []
 
 
 @pytest.mark.parametrize("entry_id", ["ORD-089", "ORD-169", "ORD-180", "ORD-196", "SVC-192"])
-def test_decision_193_removes_certificates_invoices_and_gdpr(entry_id):
+def test_decision_193_removes_certificates_and_gdpr(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
     text = entry["answer_en"] + entry["answer_ar"]
-    for term in ("certificate", "invoice", "GDPR", "شهادة", "فاتورة", "حماية البيانات"):
+    for term in ("certificate", "GDPR", "شهادة", "حماية البيانات"):
         assert term not in text, (entry_id, term)
 
 
