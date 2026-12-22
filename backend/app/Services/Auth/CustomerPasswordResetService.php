@@ -24,8 +24,8 @@ class CustomerPasswordResetService
         DB::transaction(function () use ($address, $language, $allowed): void {
             $user = User::whoseEmailIs($address)->lockForUpdate()->first();
             $getsLink = $allowed && $user && CustomerActivationService::isActiveCustomer($user);
-            // Not the broker's sendResetLink(): it sleeps up to 200 ms, here with the database locked
-            // and only for the addresses it knows, and it drops a second request within a minute.
+            // Not the broker's sendResetLink(): it waits until 200 ms have passed, for a known address
+            // with the database already locked, and it drops a second request within a minute.
             $link = new PasswordResetLink($user?->id, $getsLink ? Password::createToken($user) : self::tokenOfNobody());
             Mail::to($user->email ?? $address)->locale($language)->send(new PasswordResetMail($link));
         });
