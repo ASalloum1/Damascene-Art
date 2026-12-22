@@ -642,11 +642,17 @@
     visibility: hidden !important;
   }
 
+  :global(html),
+  :global(body) {
+    background: white !important;
+  }
+
   /* Black on white paper, also when the screen is dark (#201). */
   .printReceipt,
   .printReceipt * {
     visibility: visible !important;
     background: white !important;
+    border-color: black !important;
     color: black !important;
   }
 

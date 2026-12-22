@@ -489,9 +489,14 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
       const { color, backgroundColor } = getComputedStyle(element);
       return `${color} on ${backgroundColor}`;
     });
+    const lines = [...receipt.querySelectorAll('*')].map((element) => getComputedStyle(element))
+      .filter((style) => Number.parseFloat(style.borderBlockEndWidth) > 0).map((style) => style.borderBlockEndColor);
+    const paper = getComputedStyle(document.body).backgroundColor;
     printRules.forEach((rule) => { rule.media.mediaText = 'print'; });
-    return { printRules: printRules.length > 0, inks: [...new Set(inks)] };
-  })).toEqual({ printRules: true, inks: ['rgb(0, 0, 0) on rgb(255, 255, 255)'] });
+    return { printRules: printRules.length > 0, inks: [...new Set(inks)], lines: [...new Set(lines)], paper };
+  })).toEqual({
+    printRules: true, inks: ['rgb(0, 0, 0) on rgb(255, 255, 255)'], lines: ['rgb(0, 0, 0)'], paper: 'rgb(255, 255, 255)',
+  });
   await browser.emulateMedia({ colorScheme: 'light' });
   await main.getByRole('button', 'طباعة الفاتورة').tap();
   await main.getByRole('button', 'بيع جديد').tap();
