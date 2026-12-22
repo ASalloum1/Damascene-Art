@@ -22,10 +22,6 @@ class CustomerEmailChangeService
 
     public const ALREADY_CONFIRMED = 'already_confirmed';
 
-    public const EXPIRED = 'link_expired';
-
-    public const INVALID = 'link_invalid';
-
     public const OTHER_ACCOUNT = 'other_account';
 
     public const TAKEN = 'email_taken';
@@ -78,7 +74,7 @@ class CustomerEmailChangeService
 
     /**
      * @param  User|null  $visitor  the customer signed in where the link was opened
-     * @return self::CONFIRMED|self::ALREADY_CONFIRMED|self::EXPIRED|self::INVALID|self::OTHER_ACCOUNT|self::TAKEN
+     * @return self::CONFIRMED|self::ALREADY_CONFIRMED|OneTimeLink::EXPIRED|OneTimeLink::INVALID|self::OTHER_ACCOUNT|self::TAKEN
      */
     public function confirm(string $token, ?User $visitor): string
     {
@@ -88,11 +84,11 @@ class CustomerEmailChangeService
             $holders = $link ? User::whoseEmailIs($link->email)->lockForUpdate()->get() : new Collection;
 
             return match (true) {
-                $user === null, ! CustomerActivationService::isActiveCustomer($user) => self::INVALID,
+                $user === null, ! CustomerActivationService::isActiveCustomer($user) => OneTimeLink::INVALID,
                 $visitor !== null && ! $visitor->is($user) => self::OTHER_ACCOUNT,
                 $user->hasEmail($link->email) => self::ALREADY_CONFIRMED,
                 // The account got yet another address after this one was confirmed.
-                $link->used_at !== null => self::INVALID,
+                $link->used_at !== null => OneTimeLink::INVALID,
                 ! $holders->every(CustomerActivationService::givesWay(...)) => self::TAKEN,
                 default => $this->replaceEmail($user, $link, $holders),
             };
@@ -105,7 +101,7 @@ class CustomerEmailChangeService
         try {
             return DB::transaction(function () use ($user, $link, $holders): string {
                 if (! $link->use()) {
-                    return self::EXPIRED;
+                    return OneTimeLink::EXPIRED;
                 }
                 // Each one's customer row and links go with it.
                 $holders->each->delete();

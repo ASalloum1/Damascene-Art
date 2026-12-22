@@ -18,10 +18,6 @@ class CustomerActivationService
 
     public const ALREADY_ACTIVE = 'already_active';
 
-    public const EXPIRED = 'link_expired';
-
-    public const INVALID = 'link_invalid';
-
     public static function isWaiting(User $user): bool
     {
         return $user->activated_at === null && self::isActiveCustomer($user);
@@ -78,7 +74,7 @@ class CustomerActivationService
         });
     }
 
-    /** @return self::ACTIVATED|self::ALREADY_ACTIVE|self::EXPIRED|self::INVALID */
+    /** @return self::ACTIVATED|self::ALREADY_ACTIVE|OneTimeLink::EXPIRED|OneTimeLink::INVALID */
     public function activate(string $token): string
     {
         return DB::transaction(function () use ($token): string {
@@ -86,12 +82,12 @@ class CustomerActivationService
             $user = $link?->user()->lockForUpdate()->first();
 
             return match (true) {
-                $user === null, ! self::isActiveCustomer($user) => self::INVALID,
+                $user === null, ! self::isActiveCustomer($user) => OneTimeLink::INVALID,
                 $user->activated_at !== null => self::ALREADY_ACTIVE,
                 // An admin gave the account another address after the link was sent.
-                ! $user->hasEmail($link->email) => self::INVALID,
-                ! $link->use() => self::EXPIRED,
-                default => $user->forceFill(['activated_at' => now()])->save() ? self::ACTIVATED : self::INVALID,
+                ! $user->hasEmail($link->email) => OneTimeLink::INVALID,
+                ! $link->use() => OneTimeLink::EXPIRED,
+                default => $user->forceFill(['activated_at' => now()])->save() ? self::ACTIVATED : OneTimeLink::INVALID,
             };
         });
     }
