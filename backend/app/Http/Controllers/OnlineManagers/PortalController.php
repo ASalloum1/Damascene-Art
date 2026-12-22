@@ -6,6 +6,8 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Models\OrderRefusal;
 use App\Models\Shipping;
 use App\Models\Store;
@@ -47,10 +49,11 @@ class PortalController extends Controller
         return $this->respond(fn (): array => $this->dashboardService->forOnline($request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
     }
 
-    public function dailyLog(Request $request): JsonResponse
+    public function dailyLog(DailyLogRequest $request): JsonResponse
     {
         $store = $request->user()->storeManager?->store;
-        $date = is_string($request->query('date')) ? $request->query('date') : null;
+        abort_unless($store?->system_key === 'online-store', 403);
+        $date = $request->validated('date');
 
         return $this->respond(
             fn (): array => $this->dailyStockLogService->forStore($store, $date),
@@ -468,12 +471,12 @@ class PortalController extends Controller
             operation: 'OnlineManagers\\PortalController.refusedParcels', context: ['user_id' => $request->user()?->id]);
     }
 
-    public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
+    public function receiveRefusedParcel(ReceiveRefusedParcelRequest $request, RefusedParcelService $parcels, int $refusal): JsonResponse
     {
         return $this->respond(function () use ($request, $parcels, $refusal): array {
-            $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
+            $data = $request->validated();
 
-            return ['parcel' => $parcels->receive($this->onlineStore(), $request->user(), $refusal, $data['units'])];
+            return ['parcel' => $parcels->receive($this->onlineStore(), $request->user(), $refusal, $data['units'], (string) $data['courier_paid'])];
         }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.',
             operation: 'OnlineManagers\\PortalController.receiveRefusedParcel', context: ['refusal_id' => $refusal, 'user_id' => $request->user()?->id]);
     }

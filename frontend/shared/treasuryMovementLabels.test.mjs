@@ -22,6 +22,8 @@ test('management legs and reversal legs resolve to their operation label', () =>
 
 test('site movements and sources are readable, and unknown keys stay visible', () => {
   assert.equal(treasuryMovementLabel('pos_sale', 'en'), 'Confirmed in-store POS invoice');
+  assert.equal(treasuryMovementLabel('store_expense_reversal', 'ar'), 'عكس مصروف المتجر');
+  assert.equal(treasuryMovementLabel('store_expense_reversal', 'en'), 'Store expense reversal');
   assert.equal(treasurySourceLabel('in_store_sale', 'ar'), 'بيع حضوري');
   assert.equal(treasurySourceLabel('treasury_withdrawal', 'en'), 'Management treasury');
   assert.equal(treasuryMovementLabel('future_type', 'ar'), 'future_type');

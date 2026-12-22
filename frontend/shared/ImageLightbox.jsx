@@ -20,6 +20,7 @@ export default function ImageLightbox({
   alt,
   title,
   onClose,
+  portalTarget = document.body,
   english = false,
   gallery = null,
   activeIndex = 0,
@@ -180,6 +181,6 @@ export default function ImageLightbox({
         </div>
       </section>
     </div>,
-    document.body,
+    portalTarget,
   );
 }

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'portal-protected:staff', 'auth:sanctum', 'reject-personal-access-token', 'portal-csrf:staff', 'actor:admin'])->group(function (): void {
     Route::get('expenses-vendors', [ExpensesVendorsController::class, 'index']);
+    Route::patch('refused-parcels/{refusal}/courier-payment', [ExpensesVendorsController::class, 'correctCourierPayment']);
     Route::patch('expenses-vendors/expenses/{expense}/correction', [ExpensesVendorsController::class, 'correctExpense']);
     Route::patch('expenses-vendors/vendor-payments/{payment}/correction', [ExpensesVendorsController::class, 'correctVendorPayment']);
     Route::patch('expenses-vendors/vendor-notes/{note}/correction', [ExpensesVendorsController::class, 'correctVendorNote']);

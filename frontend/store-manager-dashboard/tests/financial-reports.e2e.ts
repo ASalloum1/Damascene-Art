@@ -1,6 +1,7 @@
 import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { signedMoney } from '../../tests/support/signedMoney.mjs';
 
 test('store manager previews a cash-count variance and keeps the count in the treasury detail', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -89,6 +90,8 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   const withdrawalRow = managementMovementRegion.getByRole('row').filter({ hasText: 'TW-00000007' });
   const fundingRow = managementMovementRegion.getByRole('row').filter({ hasText: 'SF-00000008' });
   await expect(withdrawalRow.getByText('−$10.00', { exact: true })).toBeVisible();
+  expect.soft(await browser.evaluate(signedMoney, 'section[aria-label="حركات إدارية على الخزينة"]'), 'withdrawal to management')
+    .toEqual([{ text: '−$10.00', sign: 'left' }]);
   await expect(fundingRow.getByText('$25.00', { exact: true })).toBeVisible();
   await expect(withdrawalRow.getByText('Admin User')).toBeVisible();
   await expect(fundingRow.getByText('Admin User')).toBeVisible();
@@ -97,6 +100,9 @@ test('store manager previews a cash-count variance and keeps the count in the tr
 
   await main.getByLabel('المبلغ الفعلي').fill('128.75');
   await expect(main.getByText(/الفرق المتوقع: −\$1\.25/)).toBeVisible();
+  // In Arabic the minus of the negative difference is still drawn before the $, on the left (ADR 0037),
+  // measured on screen rather than read from the text.
+  expect.soft(await browser.evaluate(signedMoney, 'main form [aria-live]'), 'expected difference').toEqual([{ text: '−$1.25', sign: 'left' }]);
   await main.getByRole('button', 'حفظ العدّ').tap();
   await expect(main.getByRole('region', 'سجل العدّ الفعلي')).toContainText('$128.75');
   await expect(screen.getByRole('alert')).toContainText('تم حفظ العدّ وإشعار مدير المتاجر بالفرق.');

@@ -12,9 +12,20 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 trait CreatesPortalFixtures
 {
+    protected function addProductPhoto(Product $product, string $filename): string
+    {
+        $disk = Storage::disk('public');
+        $path = 'tests/'.$product->id.'/'.$filename;
+        $disk->put($path, file_get_contents(database_path('seeders/catalog-images/'.$filename)));
+        $product->productImages()->create(['image_path' => $path, 'is_primary' => true, 'source' => 'uploaded']);
+
+        return $disk->url($path);
+    }
+
     protected function createAdmin(string $email = 'admin@example.com'): User
     {
         $user = User::query()->create([

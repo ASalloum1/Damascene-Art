@@ -66,7 +66,9 @@ test('branch and online managers move split stock through one customer order', a
     const branchMain = branchPage.getByRole('main');
     // The approved D desk drops its h1: the shell header names the page (4cb96681).
     await branchPage.waitForURL(/\/store\/fulfillment-tasks/, { timeout: 15_000 });
-    await branchMain.getByRole('navigation', { name: 'قائمة الطلبات' }).waitFor({ timeout: 15_000 });
+    const queue = branchMain.getByRole('navigation', { name: 'قائمة الطلبات' });
+    await queue.waitFor({ timeout: 15_000 });
+    await queue.getByRole('button').filter({ hasText: 'DA-E2E-70-001' }).click();
     const sourceTask = branchMain.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
     await sourceTask.getByText('Fulfillment Test Bowl').waitFor();
     expect(await sourceTask.textContent()).toContain('Damascene Art Downtown');

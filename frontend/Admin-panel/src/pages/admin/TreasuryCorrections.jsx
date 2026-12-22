@@ -2,7 +2,7 @@
 // Ported from the approved prototype (prototype/treasury-withdrawal @ a4e996fd): the withdrawal
 // modal's count/variance section, ReverseMovementForm and the ledger's reverse action. The store
 // statement ("كشف") is the shared workbench site audit popup.
-import { inlineValue } from '../../../../shared/inlineValue.jsx';
+import { inlineValue, isolateMoney } from '../../../../shared/inlineValue.jsx';
 import { useRef, useState } from 'react';
 import { Scale, Undo2 } from 'lucide-react';
 import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError } from '../../api/adminApi.js';
@@ -20,6 +20,12 @@ export function TypePill({ type, english }) {
   return <span className={`${styles.pill} ${styles[tone] || styles.pillNeutral}`}>{treasuryMovementLabel(type, english ? 'en' : 'ar')}</span>;
 }
 
+// The store name keeps its own direction; each amount stays one LTR run with its sign.
+function storeInsufficientMessage(copy, storeName, balance, amount) {
+  const [before, after] = copy.storeInsufficient('\ufffc', balance, amount).split('\ufffc');
+  return <>{isolateMoney(before)}<bdi>{storeName}</bdi>{isolateMoney(after)}</>;
+}
+
 /** The prototype's cash-count status pill for a store row, from the API's cash_count_status. */
 export function CountStatusPill({ site, copy, currency }) {
   const status = site.cash_count_status;
@@ -29,8 +35,8 @@ export function CountStatusPill({ site, copy, currency }) {
   if (status.state === 'matched') {
     return <span className={`${styles.pill} ${styles.pillSuccess}`}>{adjustment ? <>{copy.closedLabel} · <bdi>{adjustment}</bdi></> : copy.matched}</span>;
   }
-  if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{copy.changed(signedMoneyCents(diffCents, currency))}</bdi></span>;
-  return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{copy.diff(signedMoneyCents(diffCents, currency))}</bdi></span>;
+  if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{isolateMoney(copy.changed(signedMoneyCents(diffCents, currency)))}</bdi></span>;
+  return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{isolateMoney(copy.diff(signedMoneyCents(diffCents, currency)))}</bdi></span>;
 }
 
 /** Withdrawal modal: the prototype's variance notice, close-variance checkbox and required reason. */
@@ -44,7 +50,7 @@ export function VarianceClosureFields({ diffCents, calculatedCents, closeVarianc
       <label className={styles.checkboxRow}>
         <input type="checkbox" checked={closeVariance} disabled={disabled} onChange={(event) => onCloseVarianceChange(event.target.checked)} />
         <span>
-          <strong><bdi>{copy.closeVariance(signedMoneyCents(diffCents, currency))}</bdi></strong>
+          <strong><bdi>{inlineValue(copy.closeVariance, <bdi dir="ltr">{signedMoneyCents(diffCents, currency)}</bdi>)}</bdi></strong>
           <small>{copy.closeVarianceHint}</small>
         </span>
       </label>
@@ -136,8 +142,8 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
           {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, <bdi>{storeName}</bdi>)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
-          ? copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency))
-          : inlineValue(copy.storeInsufficient, <bdi>{storeName}</bdi>, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
+          ? isolateMoney(copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency)))
+          : storeInsufficientMessage(copy, storeName, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
           <textarea dir="auto" aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
@@ -196,7 +202,7 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
       footer={(
         <>
           <Button variant="ghost" onClick={close} disabled={state.loading}>{copy.cancel}</Button>
-          <Button type="submit" form="treasury-variance-form" icon={Scale} loading={state.loading} disabled={!canSubmit}>{copy.confirmAdjustment(signedMoneyCents(varianceCents, currency))}</Button>
+          <Button type="submit" form="treasury-variance-form" icon={Scale} loading={state.loading} disabled={!canSubmit}>{inlineValue(copy.confirmAdjustment, <bdi dir="ltr">{signedMoneyCents(varianceCents, currency)}</bdi>)}</Button>
         </>
       )}
     >
@@ -205,10 +211,10 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
         <dl className={styles.kvList}>
           <div><dt>{copy.countedAt}</dt><dd>{formatDateTime(count.counted_at, english)} · <bdi>{count.counted_by || '—'}</bdi></dd></div>
           <div><dt>{copy.countedCash}</dt><dd>{money(count.actual_amount, currency)}</dd></div>
-          <div><dt>{copy.calculatedAtCount}</dt><dd>{money(count.calculated_amount, currency)}</dd></div>
-          <div><dt>{copy.currentBalance}</dt><dd>{money(site.balance, currency)}</dd></div>
+          <div><dt>{copy.calculatedAtCount}</dt><dd><bdi dir="ltr">{money(count.calculated_amount, currency)}</bdi></dd></div>
+          <div><dt>{copy.currentBalance}</dt><dd><bdi dir="ltr">{money(site.balance, currency)}</bdi></dd></div>
           <div><dt>{copy.adjustmentAmount}</dt><dd className={varianceCents >= 0 ? styles.amountIn : styles.amountOut}><bdi dir="ltr">{signedMoneyCents(varianceCents, currency)}</bdi></dd></div>
-          <div><dt>{copy.balanceAfterAdjustment}</dt><dd data-testid="variance-balance-after">{money(afterCents / 100, currency)}</dd></div>
+          <div><dt>{copy.balanceAfterAdjustment}</dt><dd data-testid="variance-balance-after"><bdi dir="ltr">{money(afterCents / 100, currency)}</bdi></dd></div>
         </dl>
         {negative ? <p className={styles.validation} role="alert">{copy.adjustmentNegative}</p> : null}
         <label className={styles.field}>

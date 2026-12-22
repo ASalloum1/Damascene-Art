@@ -969,7 +969,6 @@
   width: min(680px, calc(100vw - 24px));
   max-height: min(88vh, 840px);
   background: var(--wb-surface);
-  border: 1px solid var(--wb-border-strong);
   border-radius: 16px;
   box-shadow: var(--wb-shadow-overlay);
   display: flex;

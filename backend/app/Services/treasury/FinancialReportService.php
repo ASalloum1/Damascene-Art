@@ -16,6 +16,7 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreExpense;
+use App\Models\StoreExpenseCorrection;
 use App\Models\SystemNotification;
 use App\Models\TreasuryCashCount;
 use App\Models\TreasuryFunding;
@@ -85,13 +86,8 @@ class FinancialReportService
 
         $onlineOrders = collect();
         if ($includeOnlineSales) {
-            $onlineOrders = Cart::query()
-                ->whereRaw('COALESCE(placed_at, created_at) >= ?', [$start->format('Y-m-d H:i:s')])
-                ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive->format('Y-m-d H:i:s')])
-                ->orderByRaw('COALESCE(placed_at, created_at)')
-                ->get()
-                ->filter(fn (Cart $cart): bool => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cart', 'cancelled', 'refused'], true))
-                ->values();
+            $onlineOrders = Cart::query()->onlineSalesBetween($start, $endExclusive)
+                ->orderByRaw('COALESCE(placed_at, created_at)')->get();
         }
 
         $posQuery = InStoreSale::query()
@@ -225,7 +221,7 @@ class FinancialReportService
             return [
                 'date' => $date,
                 'timezone' => BusinessDay::timezone(),
-                'sites' => Store::query()->where('status', 'active')->orderBy('id')->get()
+                'sites' => Store::query()->active()->orderBy('id')->get()
                     ->map(fn (Store $store): array => $this->dailyTreasury($store, $day, $asOf))
                     ->all(),
             ];
@@ -1816,6 +1812,11 @@ class FinancialReportService
         $latestCount = $latestCountModel ? $this->mapCount($latestCountModel) : null;
         $cashCountStatus = $this->buildCashCountStatus($latestCountModel, $balance);
 
+        // Keep both legs in cash history on their posting days. A voided debit
+        // belongs in other outflows, outside the site's operating expenses.
+        $voided = StoreExpense::whereNotNull('voided_at')
+            ->whereIntegerInRaw('id', $movements->where('movement_type', 'store_expense')->pluck('source_id'))
+            ->pluck('id')->flip();
         $isOnline = $store->system_key === 'online-store';
         $netManagementImpact = 0;
 
@@ -1867,7 +1868,7 @@ class FinancialReportService
                     $recordedCashInflows += $signed;
                 } elseif ($type === 'customer_return_refund') {
                     $directShippingRefunds += -$signed;
-                } elseif (in_array($type, ['store_expense', 'vendor_invoice_payment'], true)) {
+                } elseif ($type === 'vendor_invoice_payment' || ($type === 'store_expense' && ! $voided->has($movement->source_id))) {
                     $operatingExpenses += -$signed;
                 } else {
                     $otherNonSettlementOutflows += -$signed;
@@ -1921,7 +1922,7 @@ class FinancialReportService
                     $onlineReturnsPaid += -$signed;
                 } elseif ($type === 'pos_return_refund') {
                     $posReturns += -$signed;
-                } elseif (in_array($type, ['store_expense', 'vendor_invoice_payment'], true)) {
+                } elseif ($type === 'vendor_invoice_payment' || ($type === 'store_expense' && ! $voided->has($movement->source_id))) {
                     $operatingExpenses += -$signed;
                 } else {
                     $otherBranchOutflows += -$signed;
@@ -2051,7 +2052,7 @@ class FinancialReportService
         $ref = match ($type) {
             'pos_sale' => 'POS-'.$movement->source_id,
             'pos_return_refund' => 'POS-RET-'.$movement->source_id,
-            'store_expense' => 'EXP-'.$movement->source_id,
+            'store_expense', 'store_expense_reversal' => 'EXP-'.$movement->source_id,
             'vendor_invoice_payment' => 'VND-'.$movement->source_id,
             'customer_return_refund' => 'RET-'.$movement->source_id,
             'branch_settlement_sent' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
@@ -2064,6 +2065,7 @@ class FinancialReportService
             'pos_sale' => ['فاتورة بيع حضوري مؤكدة', 'Confirmed in-store POS invoice'],
             'pos_return_refund' => ['ردّ بيع الفرع', 'In-store sale refund'],
             'store_expense' => ['مصروف تشغيلي للمتجر', 'Store operating expense'],
+            'store_expense_reversal' => ['عكس مصروف المتجر', 'Store expense reversal'],
             'vendor_invoice_payment' => ['دفعة فاتورة مورّد', 'Vendor invoice payment'],
             'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],
             'branch_settlement_sent' => [
@@ -2167,7 +2169,7 @@ class FinancialReportService
     /** @return array<string, mixed> */
     private function expenses(?Store $selectedStore, CarbonImmutable $start, CarbonImmutable $endExclusive): array
     {
-        $expenses = StoreExpense::query()->with('store:id,name')
+        $expenses = StoreExpense::query()->active()->with(['store:id,name', 'order:id,order_number,placed_at,created_at'])
             ->when($selectedStore, fn (Builder $query) => $query->where('store_id', $selectedStore->id))
             ->where('paid_at', '>=', $start->format('Y-m-d H:i:s'))
             ->where('paid_at', '<', $endExclusive->format('Y-m-d H:i:s'))
@@ -2184,6 +2186,7 @@ class FinancialReportService
             'vendor_payment_total' => $this->money($payments->sum(fn (VendorInvoicePayment $payment): int => $this->cents($payment->amount))),
             'items' => $expenses->map(fn (StoreExpense $expense): array => [
                 'kind' => 'expense', 'id' => $expense->id, 'description' => $expense->description,
+                'order_number' => $expense->orderNumber(),
                 'amount' => $this->money($this->cents($expense->amount)), 'paid_at' => $expense->paid_at?->toIso8601String(),
                 'store' => ['id' => $expense->store_id, 'name' => $expense->store?->name],
             ])->concat($payments->map(fn (VendorInvoicePayment $payment): array => [
@@ -2202,7 +2205,10 @@ class FinancialReportService
         $originalReference = null;
         $reason = null;
         $reversedBy = null;
-        if ($movement->source_type === 'treasury_movement_reversal') {
+        if ($movement->movement_type === 'store_expense_reversal') {
+            $reason = StoreExpenseCorrection::where('store_expense_id', $movement->source_id)
+                ->where('amount_after', 0)->value('reason');
+        } elseif ($movement->source_type === 'treasury_movement_reversal') {
             $reversal = TreasuryMovementReversal::query()->find($movement->source_id);
             $reference = $reversal?->reference;
             $originalReference = $reversal?->original_reference;

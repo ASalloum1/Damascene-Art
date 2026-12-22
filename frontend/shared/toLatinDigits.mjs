@@ -6,3 +6,7 @@ const NON_LATIN_DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g;
 export function toLatinDigits(text) {
   return text.replace(NON_LATIN_DIGITS, (digit) => String((digit.charCodeAt(0) - 0x0660) % 0x90));
 }
+
+export function toLatinDecimal(text) {
+  return toLatinDigits(text).replace(/\u066b/g, '.');
+}

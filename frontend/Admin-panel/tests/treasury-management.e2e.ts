@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { signedMoney } from '../../tests/support/signedMoney.mjs';
 
 test('admin records counted cash before withdrawing and can record a zero count without a transfer', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -251,6 +252,38 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
   await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$145');
   await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+
+  // In Arabic every negative balance in the treasury dialogs draws its minus before the $, on the left
+  // (ADR 0037), measured on screen rather than read from the text.
+  state.managementBalance = -20;
+  state.siteBalances.set(43, -4);
+  await browser.reload();
+  await treasuryCard.getByRole('button', 'تغذية متجر').tap();
+  dialog = screen.getByRole('dialog');
+  await dialog.getByLabel('المتجر / الفرع').selectOption({ value: '43' });
+  await dialog.getByLabel('المبلغ').fill('10');
+  await expect(dialog).toContainText('−$30.00');
+  expect.soft(await browser.evaluate(signedMoney, '[role="dialog"]'), 'store funding dialog').toEqual([
+    { text: '−$20.00', sign: 'left' }, { text: '−$4.00', sign: 'left' }, { text: '−$30.00', sign: 'left' },
+  ]);
+  // The browser draws the options itself, so their amount is isolated inside the text (ADR 0039).
+  expect.soft(await browser.evaluate(() => document.querySelector('[role="dialog"] option[value="43"]')!.textContent))
+    .toBe('Aleppo branch (\u2068−$4.00\u2069)');
+  await dialog.getByRole('button', 'إلغاء').tap();
+
+  await treasuryCard.getByRole('button', 'سحب من متجر').tap();
+  withdrawalDialog = screen.getByRole('dialog');
+  await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '43' });
+  await withdrawalDialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
+  await withdrawalDialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('10');
+  await expect(withdrawalDialog.getByText('فرق زيادة $14 عن المحسوب (−$4).', { exact: true })).toBeVisible();
+  // The calculated balance, the surplus notice, the close-difference checkbox and the management balance.
+  expect.soft(await browser.evaluate(signedMoney, '[role="dialog"]'), 'withdrawal dialog').toEqual([
+    { text: '−$4', sign: 'left' }, { text: '−$4', sign: 'left' }, { text: '+$14', sign: 'left' }, { text: '−$20', sign: 'left' },
+  ]);
+  await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  state.managementBalance = 70;
+  state.siteBalances.set(43, 50);
 
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');

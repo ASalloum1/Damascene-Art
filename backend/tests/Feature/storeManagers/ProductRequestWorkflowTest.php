@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\storeManagers;
 
+use App\Jobs\TranslateProductName;
+use App\Models\MarketingSceneDraft;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductRequest;
@@ -10,13 +12,17 @@ use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\backoffice\ProductRequestGalleryService;
+use App\Services\backoffice\ProductRequestService;
 use App\Services\shared\ProductImageCleanupService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ProductImagePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -843,6 +849,104 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertArrayNotHasKey('gallery', ProductRequest::query()->findOrFail($request['id'])->proposal);
         $this->assertArrayNotHasKey('max_quantity_per_order', ProductRequest::query()->findOrFail($request['id'])->proposal);
         $this->assertCount(0, Storage::disk('local')->allFiles('product-request-drafts/'.$request['id']));
+    }
+
+    public function test_admin_direct_add_locations_include_open_branches_and_exclude_closed_ones(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $downtown = Store::create(['name' => 'Damascene Art Downtown', 'kind' => 'physical', 'status' => 'open']);
+        Store::create(['name' => 'Damascene Art Coast', 'kind' => 'physical', 'status' => 'open']);
+        Store::create(['name' => 'Closed branch', 'kind' => 'physical', 'status' => 'closed']);
+
+        $locations = $this->signInPortal($this->createAdmin())->getJson('/api/admin/product-requests/locations')
+            ->assertOk()->json('data.locations');
+        $this->assertEqualsCanonicalizing(
+            [Store::where('system_key', 'central-warehouse')->value('name'), 'Damascene Art Downtown', 'Damascene Art Coast'],
+            array_column($locations, 'name'),
+        );
+
+        // A listed open branch also accepts the stock it is offered for.
+        $product = $this->createLegacyProduct($downtown, amount: 0);
+        $this->postJson('/api/admin/product-requests/direct-add', [
+            'store_id' => $downtown->id,
+            'product_id' => $product->id,
+            'quantity' => 3,
+        ])->assertCreated()->assertJsonPath('data.request.store.id', $downtown->id);
+        $this->assertSame(3, (int) StoreStockBalance::query()->where('store_id', $downtown->id)->where('product_id', $product->id)->value('quantity'));
+    }
+
+    public function test_admin_direct_add_to_a_disabled_or_closed_branch_is_refused_before_anything_is_written(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        Queue::fake();
+        // The scene service draws the draft; the chatbot settings let a new Arabic card queue its translation.
+        config(['services.scene.url' => 'http://scene.internal:18003',
+            'services.chatbot.url' => 'http://chatbot.internal:18001', 'services.chatbot.api_key' => 'test-only-key']);
+        Http::preventStrayRequests();
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64], 200)]);
+        [, , $active] = $this->createStoreManagerWithStore();
+        $disabled = Store::create(['name' => 'Disabled branch', 'kind' => 'physical', 'status' => 'disabled']);
+        $closed = Store::create(['name' => 'Closed branch', 'kind' => 'physical', 'status' => 'closed']);
+        $product = $this->createLegacyProduct($active, amount: 0);
+        $this->signInPortal($this->createAdmin());
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+        $draftId = $this->post('/api/staff/scene/marketing', ['theme_id' => 'damascus', 'image' => $png('source.png')], ['Accept' => 'application/json'])
+            ->assertOk()->json('id');
+        $newCard = fn () => ['name' => 'صندوق نحاسي', 'details' => 'Brass, 18 cm', 'price' => 50, 'quantity' => 2,
+            'images' => [$png('card.png')], 'scene_draft_id' => $draftId, 'scene_index' => 1];
+        // Every table the successful path writes, plus both disks' files.
+        $snapshot = fn (): array => [
+            ...collect(['products', 'product_images', 'store_stock_balances', 'product_requests', 'marketing_scene_drafts'])
+                ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->get()->toJson()])->all(),
+            'public_files' => Storage::disk('public')->allFiles(),
+            'local_files' => Storage::disk('local')->allFiles(),
+        ];
+        $before = $snapshot();
+
+        foreach ([$disabled, $closed] as $store) {
+            foreach ([['product_id' => $product->id, 'quantity' => 4], $newCard()] as $payload) {
+                $this->post('/api/admin/product-requests/direct-add', ['store_id' => $store->id] + $payload, ['Accept' => 'application/json'])
+                    ->assertStatus(422)
+                    ->assertJsonPath('errors.store_id.0', 'هذا الموقع غير متاح لإضافة المخزون. اختر موقعاً متاحاً.');
+            }
+        }
+        $this->assertSame($before, $snapshot());
+        $this->assertSame('pending', MarketingSceneDraft::query()->findOrFail($draftId)->status);
+        Queue::assertNothingPushed();
+
+        // An active branch still accepts both, and the same snapshot then sees the writes it guards.
+        $this->postJson('/api/admin/product-requests/direct-add', ['store_id' => $active->id, 'product_id' => $product->id, 'quantity' => 5])
+            ->assertCreated()->assertJsonPath('data.request.store.id', $active->id);
+        $this->assertSame(5, (int) StoreStockBalance::query()->where('store_id', $active->id)->where('product_id', $product->id)->value('quantity'));
+        $this->post('/api/admin/product-requests/direct-add', ['store_id' => $active->id] + $newCard(), ['Accept' => 'application/json'])
+            ->assertCreated();
+        $after = $snapshot();
+        foreach (array_keys($before) as $part) {
+            $this->assertNotSame($before[$part], $after[$part], $part.' did not change on a successful add');
+        }
+        $this->assertSame('approved', MarketingSceneDraft::query()->findOrFail($draftId)->status);
+        Queue::assertPushed(TranslateProductName::class);
+    }
+
+    public function test_direct_add_rereads_the_location_so_a_branch_disabled_after_loading_is_refused(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch, amount: 0);
+        $loaded = Store::query()->findOrFail($branch->id);
+        Store::query()->whereKey($branch->id)->update(['status' => 'disabled']);
+
+        try {
+            app(ProductRequestService::class)->directAdd($this->createAdmin(), $loaded, ['product_id' => $product->id, 'quantity' => 2]);
+            $this->fail('A branch disabled after it was loaded accepted stock.');
+        } catch (ValidationException $exception) {
+            $this->assertSame([ProductRequestService::UNAVAILABLE_LOCATION_MESSAGE], $exception->errors()['store_id']);
+        }
+        $this->assertSame(0, ProductRequest::query()->count());
+        $this->assertFalse(StoreStockBalance::query()->where('store_id', $branch->id)->where('product_id', $product->id)->where('quantity', '>', 0)->exists());
     }
 
     public function test_admin_and_online_manager_can_add_existing_stock_directly_to_their_allowed_locations(): void

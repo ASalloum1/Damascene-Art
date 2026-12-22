@@ -16,10 +16,12 @@ use App\Support\BusinessDay;
 
 class DailyStockLogService
 {
+    public function __construct(private readonly DailyLog\DailyActivity $activity) {}
+
     /**
-     * Return actual stock-changing movements for a single store (branch or online store).
+     * Return stock movements and daily activity for the manager's location.
      *
-     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
      */
     public function forStore(Store $store, ?string $date = null): array
     {
@@ -34,13 +36,14 @@ class DailyStockLogService
                 'system_key' => $store->system_key,
             ],
             'movements' => $this->collectMovements($day, [$store->id]),
+            'entries' => $this->activity->entries($day, $store),
         ];
     }
 
     /**
-     * Return actual stock-changing movements across all locations or filtered to one store/warehouse.
+     * Return stock movements and daily activity across all locations or for one location.
      *
-     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
      */
     public function forAdmin(?int $storeId = null, ?string $date = null): array
     {
@@ -61,16 +64,13 @@ class DailyStockLogService
                 'system_key' => $store->system_key,
             ])->values()->all(),
             'movements' => $this->collectMovements($day, $storeIds),
+            'entries' => $this->activity->entries($day, $storeId === null ? null : $stores->findOrFail($storeId)),
         ];
     }
 
     private function resolveDay(?string $date): BusinessDay
     {
-        if ($date !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
-            return BusinessDay::fromDate($date);
-        }
-
-        return BusinessDay::today();
+        return $date === null ? BusinessDay::today() : BusinessDay::fromDate($date);
     }
 
     /**
@@ -118,7 +118,8 @@ class DailyStockLogService
 
         // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005)
         $receiptEvents = StockTransferEvent::query()
-            ->with(['transfer.product', 'transfer.fromStore', 'transfer.toStore', 'actor'])
+            ->with(['transfer.fromStore:id,name,system_key', 'transfer.toStore:id,name,system_key',
+                'transfer.product.productImages', 'actor:id,first_name,last_name'])
             ->where('event_type', 'receipt')
             ->where('quantity', '>', 0)
             ->where('created_at', '>=', $start)
@@ -141,7 +142,9 @@ class DailyStockLogService
 
             $quantity = (int) $event->quantity;
             $occurredAt = $event->created_at?->toIso8601String();
-            $productName = $transfer->product?->name ?? $transfer->product_name ?? '';
+            // Match the transfer reference even after the shared product card is renamed.
+            $productName = $transfer->product_name;
+            $imageUrls = $transfer->product?->images ?? [];
             $actorName = $event->actor
                 ? ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name)
                 : '';
@@ -150,12 +153,14 @@ class DailyStockLogService
             if ($storeIds === null || in_array($transfer->from_store_id, $storeIds, true)) {
                 $rows->push([
                     'id' => 'transfer-out-'.$event->id,
+                    'counterparty' => $transfer->toStore?->only(['name', 'system_key']),
                     'occurred_at' => $occurredAt,
                     'type' => 'transfer_out',
                     'direction' => 'out',
                     'quantity_delta' => -1 * $quantity,
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
+                    'image_urls' => $imageUrls,
                     'store_id' => $transfer->from_store_id,
                     'store_name' => $transfer->fromStore?->name ?? '',
                     'actor' => $actorName,
@@ -166,12 +171,14 @@ class DailyStockLogService
             if ($storeIds === null || in_array($transfer->to_store_id, $storeIds, true)) {
                 $rows->push([
                     'id' => 'transfer-in-'.$event->id,
+                    'counterparty' => $transfer->fromStore?->only(['name', 'system_key']),
                     'occurred_at' => $occurredAt,
                     'type' => 'transfer_in',
                     'direction' => 'in',
                     'quantity_delta' => $quantity,
                     'product_id' => $transfer->product_id,
                     'product_name' => $productName,
+                    'image_urls' => $imageUrls,
                     'store_id' => $transfer->to_store_id,
                     'store_name' => $transfer->toStore?->name ?? '',
                     'actor' => $actorName,
@@ -183,7 +190,7 @@ class DailyStockLogService
         // 3. Approved stock intake (approved/linked additions with quantity > 0). Card changes
         // may carry a quantity but add no stock, and restock lines arrive as transfer receipts.
         $approvedRequests = ProductRequest::query()
-            ->with(['store', 'resolvedProduct', 'reviewer'])
+            ->with(['store', 'resolvedProduct.productImages', 'reviewer'])
             ->where('type', 'addition')
             ->whereIn('status', ['approved', 'linked'])
             ->where('quantity', '>', 0)
@@ -201,11 +208,11 @@ class DailyStockLogService
                 // The decision names the card the stock went to; a new-card or linked request has no product_id.
                 'product_id' => $request->resolved_product_id,
                 'product_name' => $request->resolvedProduct?->name ?? '',
+                'image_urls' => $request->resolvedProduct?->images ?? [],
                 'store_id' => $request->store_id,
                 'store_name' => $request->store?->name ?? '',
-                'actor' => $request->reviewer
-                    ? ApiPresenter::fullName($request->reviewer->first_name, $request->reviewer->last_name)
-                    : '',
+                'actor' => $request->reviewer_name
+                    ?? ApiPresenter::fullName($request->reviewer?->first_name, $request->reviewer?->last_name),
                 'reference' => $request->request_number,
             ]);
         }
@@ -315,7 +322,7 @@ class DailyStockLogService
         }
 
         return $rows
-            ->sortByDesc('occurred_at')
+            ->sortBy([['occurred_at', 'desc'], ['id', 'asc']], SORT_NATURAL)
             ->values()
             ->all();
     }

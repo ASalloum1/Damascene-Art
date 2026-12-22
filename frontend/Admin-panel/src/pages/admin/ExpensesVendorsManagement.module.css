@@ -73,8 +73,8 @@
 }
 
 .storeFilter select:focus-visible {
-  outline: none;
-  border-color: var(--color-gold);
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
   box-shadow: var(--glow-gold);
 }
 
@@ -177,9 +177,12 @@
   cursor: pointer;
 }
 
-.sectionTabs button:focus-visible,
+.sectionTabs button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
 .sectionTabs button:hover {
-  outline: none;
   border-color: var(--color-gold);
 }
 
@@ -196,7 +199,7 @@
   height: 22px;
   border-radius: var(--radius-full);
   background: var(--color-gold-alpha-15);
-  color: var(--color-gold-dark);
+  color: inherit;
   font-size: var(--font-size-xs);
 }
 
@@ -233,7 +236,7 @@
 }
 
 .search:focus-within {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus-ring, var(--color-navy));
   box-shadow: var(--glow-gold);
 }
 
@@ -246,6 +249,8 @@
   font: inherit;
   background: transparent;
 }
+
+.search input::placeholder { color: var(--color-text-secondary); }
 
 .splitView {
   display: grid;
@@ -421,7 +426,7 @@
 }
 
 .auditTrail small {
-  color: var(--color-navy) !important;
+  color: var(--color-text-primary);
   font-size: var(--font-size-xs);
 }
 
@@ -446,17 +451,28 @@
 .table td { padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--color-cream-mid); text-align: start; vertical-align: middle; }
 .table th { background: var(--color-cream); color: var(--color-text-secondary); font-size: var(--font-size-xs); white-space: nowrap; }
 .table td { font-size: var(--font-size-sm); }
-.table td small { display: block; margin-block-start: 4px; color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.table td small { display: block; margin-block-start: 4px; font-size: var(--font-size-xs); }
+.table td > small { color: var(--color-text-secondary); }
 .table tbody tr:last-child td { border-block-end: 0; }
+.table td button {
+  color: var(--color-pill-text);
+  border-color: currentColor;
+}
 .moneyCell { color: var(--color-navy); font-weight: var(--font-weight-bold); white-space: nowrap; }
 
 .treasurySection { display: grid; gap: var(--space-4); }
-.treasurySummary { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-gold-alpha-05); color: var(--color-navy); }
+.treasurySummary { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-gold-alpha-05); color: var(--color-text-primary); }
 .treasurySummary > div { display: grid; gap: 4px; }
 .treasurySummary strong { font-size: var(--font-size-lg); }
 .treasurySummary small { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
 
 .form { display: grid; gap: var(--space-4); }
+.correction textarea { resize: none; }
+.correction[data-staff-modal="dark"] label span { color: var(--color-gold-light); }
+.correction :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 .formError { margin: 0; color: var(--color-red); font-size: var(--font-size-sm); }
 .loading { display: grid; min-height: 150px; place-items: center; color: var(--color-text-secondary); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

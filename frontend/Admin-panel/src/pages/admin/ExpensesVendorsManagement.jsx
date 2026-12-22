@@ -1,13 +1,16 @@
 import { isolatedList } from '../../../../shared/inlineValue.jsx';
 import { useEffect, useMemo, useState } from 'react';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
+import '../../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import InputField from '../../components/ui/InputField.jsx';
 import Modal from '../../components/ui/Modal.jsx';
-import SelectField from '../../components/ui/SelectField.jsx';
+import ExpenseCorrectionDialog from './ExpenseCorrectionDialog.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
-import { describeApiError, fetchExpenseVendorLedger, correctStoreExpense, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
+import { describeApiError, fetchExpenseVendorLedger, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
 import { formatCurrency, formatDate, formatTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './ExpensesVendorsManagement.module.css';
 
@@ -20,7 +23,7 @@ const SECTIONS = [
 
 const STATUS_LABELS = { open: 'جارية', on_hold: 'معلّقة', closed: 'مغلقة' };
 const CATEGORY_LABELS = { supplies: 'مستلزمات', staff: 'موظفون', transport: 'نقل', misc: 'متفرقات' };
-const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+const CATEGORY_NAMES_EN = { supplies: 'Supplies', staff: 'Staff', transport: 'Transport', misc: 'Other' };
 const EMPTY_LIST = Object.freeze([]);
 
 function dateLabel(value) {
@@ -66,7 +69,10 @@ export default function ExpensesVendorsManagement() {
   }, [storeId, refreshVersion]);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
-  const expenses = data?.expenses ?? EMPTY_LIST;
+  const { preferences } = useAuthPreferences();
+  const expenses = useMemo(() => (data?.expenses ?? EMPTY_LIST).map(expense => ({
+    ...expense, displayDescription: expenseDescription(expense, preferences.language === 'en'),
+  })), [data?.expenses, preferences.language]);
   const movements = data?.treasury_movements ?? EMPTY_LIST;
   const vendors = data?.vendors ?? EMPTY_LIST;
   const storeById = useMemo(() => new Map((data?.stores ?? EMPTY_LIST).map((store) => [store.id, store])), [data?.stores]);
@@ -82,7 +88,7 @@ export default function ExpensesVendorsManagement() {
   const filteredInvoices = useMemo(() => invoices.filter((invoice) =>
     !needle || `${invoice.invoice_number} ${invoice.vendor.name} ${invoice.store.name}`.toLocaleLowerCase().includes(needle)), [invoices, needle]);
   const filteredExpenses = useMemo(() => expenses.filter((expense) =>
-    !needle || `${expense.expense_number} ${expense.description} ${expense.store.name}`.toLocaleLowerCase().includes(needle)), [expenses, needle]);
+    !needle || `${expense.expense_number} ${expense.displayDescription} ${expense.store.name}`.toLocaleLowerCase().includes(needle)), [expenses, needle]);
   const filteredVendors = useMemo(() => vendors.filter((vendor) =>
     !needle || vendor.name.toLocaleLowerCase().includes(needle)), [vendors, needle]);
   const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
@@ -93,7 +99,6 @@ export default function ExpensesVendorsManagement() {
     setDialog({ kind, record });
     if (kind === 'payment') setForm({ amount: record.amount, note: record.note || '', reason: '' });
     else if (kind === 'note') setForm({ body: record.body, reason: '' });
-    else setForm({ description: record.description, category: record.category, amount: record.amount, reason: '' });
   }
 
   function closeDialog() {
@@ -126,13 +131,6 @@ export default function ExpensesVendorsManagement() {
           body: form.body.trim(),
           reason: form.reason.trim(),
         });
-      } else {
-        await correctStoreExpense(dialog.record.id, {
-          description: form.description.trim(),
-          category: form.category,
-          amount: Number(form.amount),
-          reason: form.reason.trim(),
-        });
       }
       setDialog(null);
       setForm({});
@@ -158,7 +156,7 @@ export default function ExpensesVendorsManagement() {
 
   return (
     <div className={styles.page} dir="rtl">
-      <header className={styles.pageHeader}>
+      <header className={styles.pageHeader} data-approved-theme="">
         <div className={styles.titleBlock}>
           <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>
           <div>
@@ -168,16 +166,18 @@ export default function ExpensesVendorsManagement() {
         </div>
         <label className={styles.storeFilter}>
           <span>الفرع</span>
-          <select aria-label="الفرع" value={storeId} onChange={(event) => setStoreId(event.target.value)}>
+          <select name="store_id" aria-label="الفرع" value={storeId} onChange={(event) => setStoreId(event.target.value)}>
             <option value="">كل الفروع</option>
             {(data?.stores || []).map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
           </select>
         </label>
       </header>
 
-      <div className={styles.scopeNotice}>
+      <div className={styles.scopeNotice} data-approved-theme="">
         <CircleAlert size={17} aria-hidden="true" />
-        <span>تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد، ويحدث حركة الخزينة الأصلية فقط.</span>
+        <span>{preferences.language === 'en'
+          ? 'Corrections record who made the change, why, and the previous and new values. Voiding a courier expense reverses the treasury debit.'
+          : 'تظهر القيود عبر الفروع. التصحيح يسجل الفاعل والسبب والقيم قبل وبعد. إلغاء مصروف المندوب يعكس الخصم من الخزينة.'}</span>
       </div>
 
       {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
@@ -188,7 +188,7 @@ export default function ExpensesVendorsManagement() {
         </div>
       ) : null}
 
-      <section className={styles.metrics} aria-label="ملخص فواتير التجار والمصروفات">
+      <section className={styles.metrics} data-approved-theme="" aria-label="ملخص فواتير التجار والمصروفات">
         <Metric label="مستحق عبر الفروع" value={data?.totals?.vendor_outstanding} note="الرصيد المتبقي على الفواتير" tone="gold" />
         <Metric label="مدفوع للتجار" value={data?.totals?.vendor_paid} note="إجمالي النقد المدفوع" />
         <Metric label="مصروفات الفروع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصناديق" />
@@ -212,7 +212,8 @@ export default function ExpensesVendorsManagement() {
         })}
       </nav>
 
-      <section className={styles.workspace} role="tabpanel" aria-label={pageLabel}>
+      <section className={styles.workspace} role="tabpanel" aria-label={pageLabel}
+        data-approved-theme={section === 'expenses' || section === 'treasury' ? '' : undefined}>
         <div className={styles.workspaceHeader}>
           <div>
             <h2>{pageLabel}</h2>
@@ -221,7 +222,7 @@ export default function ExpensesVendorsManagement() {
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>بحث في السجلات</span>
-            <input dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم التاجر أو الفرع أو رقم القيد" />
+            <input name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم التاجر أو الفرع أو رقم القيد…" />
           </label>
         </div>
 
@@ -249,7 +250,7 @@ export default function ExpensesVendorsManagement() {
               <thead><tr><th>تفاصيل المصروف</th><th>الفرع</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th><th>التصحيح</th></tr></thead>
               <tbody>{filteredExpenses.map((expense) => (
                 <tr key={expense.id}>
-                  <td><b><bdi>{expense.description}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi> · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" /></td>
+                  <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi> · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" orderNumber={expense.order_number} /></td>
                   <td><bdi>{expense.store.name}</bdi></td>
                   <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                   <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -271,7 +272,7 @@ export default function ExpensesVendorsManagement() {
                   const paymentInvoice = movement.source_type === 'vendor_invoice_payment' ? invoiceByPaymentId.get(movement.source_id) : null;
                   return (
                     <tr key={movement.id}>
-                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description ? <bdi>{expense.description}</bdi> : <><bdi dir="ltr">{paymentInvoice?.invoice_number || '—'}</bdi> · <bdi>{paymentInvoice?.vendor?.name || 'تاجر'}</bdi></>}</small></td>
+                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description ? <bdi>{expense.displayDescription}</bdi> : <><bdi dir="ltr">{paymentInvoice?.invoice_number || '—'}</bdi> · <bdi>{paymentInvoice?.vendor?.name || 'تاجر'}</bdi></>}</small></td>
                       <td><bdi>{storeById.get(movement.store_id)?.name || '—'}</bdi></td>
                       <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                       <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
@@ -301,7 +302,17 @@ export default function ExpensesVendorsManagement() {
         ) : <EmptyState title="لا يوجد سجل للتجار" description="لا توجد فواتير ضمن النطاق الحالي." /> : null}
       </section>
 
-      <CorrectionDialog dialog={dialog} form={form} formError={formError} isSaving={isSaving} onClose={closeDialog} onSubmit={submitCorrection} onChange={setField} />
+      {dialog?.kind === 'expense' ? (
+        <ExpenseCorrectionDialog expense={dialog.record} onClose={closeDialog}
+          categories={Object.entries(preferences.language === 'en' ? CATEGORY_NAMES_EN : CATEGORY_LABELS).map(([value, label]) => ({ value, label }))}
+          onSaved={() => {
+            closeDialog();
+            setNotice(preferences.language === 'en' ? 'Expense correction saved.' : 'سُجل تصحيح المصروف.');
+            setRefreshVersion(version => version + 1);
+          }} />
+      ) : (
+        <CorrectionDialog dialog={dialog} form={form} formError={formError} isSaving={isSaving} onClose={closeDialog} onSubmit={submitCorrection} onChange={setField} />
+      )}
     </div>
   );
 }
@@ -350,8 +361,10 @@ function InvoiceDetails({ invoice, onCorrect }) {
   );
 }
 
-function AuditTrail({ entries = EMPTY_LIST, type }) {
+function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
+  const { preferences } = useAuthPreferences();
   if (!entries.length) return null;
+  const label = (description) => expenseDescription({ order_number: orderNumber, description }, preferences.language === 'en') || '—';
   return <div className={styles.auditTrail} aria-label="سجل التصحيحات">
     {entries.map((entry) => (
       <small key={entry.id}>
@@ -364,7 +377,7 @@ function AuditTrail({ entries = EMPTY_LIST, type }) {
           النص قبل: <bdi>{entry.body_before || '—'}</bdi> · بعد: <bdi>{entry.body_after || '—'}</bdi>
         </span> : null}
         {type === 'expense' ? <span className={styles.auditChanges}>
-          الوصف قبل: <bdi>{entry.description_before || '—'}</bdi> · بعد: <bdi>{entry.description_after || '—'}</bdi>
+          الوصف قبل: <bdi>{label(entry.description_before)}</bdi> · بعد: <bdi>{label(entry.description_after)}</bdi>
           {' · '}التصنيف قبل: {CATEGORY_LABELS[entry.category_before] || entry.category_before} · بعد: {CATEGORY_LABELS[entry.category_after] || entry.category_after}
           {' · '}المبلغ قبل: {formatCurrency(entry.amount_before)} · بعد: {formatCurrency(entry.amount_after)}
         </span> : null}
@@ -376,7 +389,7 @@ function AuditTrail({ entries = EMPTY_LIST, type }) {
 
 function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit, onChange }) {
   const kind = dialog?.kind;
-  const title = kind === 'payment' ? 'تصحيح دفعة تاجر' : kind === 'note' ? 'تصحيح ملاحظة الفاتورة' : kind === 'expense' ? 'تصحيح مصروف' : '';
+  const title = kind === 'payment' ? 'تصحيح دفعة تاجر' : kind === 'note' ? 'تصحيح ملاحظة الفاتورة' : '';
   const set = (name) => (event) => onChange(name, event.target.value);
   return (
     <Modal
@@ -398,12 +411,7 @@ function CorrectionDialog({ dialog, form, formError, isSaving, onClose, onSubmit
           <TextArea label="ملاحظة الدفعة المصححة" rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
         </> : null}
         {kind === 'note' ? <TextArea label="نص الملاحظة المصحح" rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} required /> : null}
-        {kind === 'expense' ? <>
-          <InputField label="وصف المصروف المصحح" value={form.description || ''} onChange={set('description')} required maxLength={255} />
-          <SelectField label="التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} required />
-          <InputField label="المبلغ المصحح" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
-        </> : null}
-        <TextArea label="سبب التصحيح" rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
+        <TextArea name="reason" label="سبب التصحيح" rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
         <p className={styles.formHint}>سيبقى تاريخ الإدخال أو الدفع الأصلي كما هو، وسيتضمن سجل التدقيق اسم الفاعل والسبب.</p>
         {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
       </form> : null}

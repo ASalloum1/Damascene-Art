@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowDownLeft, ArrowUpRight, RefreshCw, WalletCards } fr
 import Button from '../components/ui/Button.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { expenseDescription } from '../../../shared/expenseDescription.mjs';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { formatTreasuryTimestamp } from '../../../shared/reports/siteTimestamp.js';
@@ -29,6 +30,9 @@ function moneyCents(value) {
 function formatTreasuryCurrency(value) {
   return formatCurrency(value);
 }
+
+// A value that can be negative keeps its minus before the $ in the Arabic layout (ADR 0037, 0039).
+const signedTreasuryMoney = (value) => <bdi dir="ltr">{formatTreasuryCurrency(value)}</bdi>;
 
 function formatCents(cents) {
   if (cents === null) return '—';
@@ -97,7 +101,7 @@ function ChannelSummary({ totals }) {
           <th scope="row">{row.channel}</th>
           <td>{row.sales_amount === null ? '—' : formatCurrency(row.sales_amount)}</td>
           <td>{formatCurrency(row.refunds_amount)}</td>
-          <td><strong>{row.net_amount === null ? '—' : formatCurrency(row.net_amount)}</strong></td>
+          <td><strong>{row.net_amount === null ? '—' : <bdi dir="ltr">{formatCurrency(row.net_amount)}</bdi>}</strong></td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -240,16 +244,16 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
           {treasury ? <>
             <dl className={styles.balanceLine}>
-              <div><dt>رصيد بداية اليوم</dt><dd>{formatTreasuryCurrency(treasury.opening_balance)}</dd></div>
+              <div><dt>رصيد بداية اليوم</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.opening_balance)}</bdi></dd></div>
               <div><dt><ArrowDownLeft size={16} aria-hidden="true" /> داخل</dt><dd>{formatTreasuryCurrency(treasury.incoming_amount)}</dd></div>
               <div><dt><ArrowUpRight size={16} aria-hidden="true" /> خارج</dt><dd>{formatTreasuryCurrency(treasury.outgoing_amount)}</dd></div>
-              <div className={styles.calculated}><dt>الرصيد المحسوب</dt><dd>{formatTreasuryCurrency(treasury.calculated_balance)}</dd></div>
+              <div className={styles.calculated}><dt>الرصيد المحسوب</dt><dd><bdi dir="ltr">{formatTreasuryCurrency(treasury.calculated_balance)}</bdi></dd></div>
             </dl>
             <form className={styles.countForm} onSubmit={saveCount}>
               <div><h3>عدّ نقد الخزينة</h3><p>أدخل المبلغ الفعلي. سيظهر الفرق قبل الحفظ، ويمكنك إعادة العدّ في أي وقت.</p></div>
               <label>المبلغ الفعلي<input aria-label="المبلغ الفعلي" lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} onChange={(event) => setCountDraft(event.target.value)} /></label>
               <p className={variance === null ? styles.varianceHint : (variance === 0 ? styles.varianceMatch : styles.varianceMismatch)} aria-live="polite">
-                {variance === null ? 'أدخل المبلغ لمقارنة العدّ بالرصيد المحسوب.' : `الفرق المتوقع: ${formatCents(variance)}`}
+                {variance === null ? 'أدخل المبلغ لمقارنة العدّ بالرصيد المحسوب.' : <>الفرق المتوقع: <bdi dir="ltr">{formatCents(variance)}</bdi></>}
               </p>
               <Button type="submit" loading={isSavingCount} disabled={!countDraft || variance === null}>حفظ العدّ</Button>
             </form>
@@ -279,7 +283,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
                 </> },
                 { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
                 { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi dir="ltr">{value || '—'}</bdi> },
-                { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },
+                { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: (value) => <bdi dir="ltr">{formatWithdrawalCurrency(value)}</bdi> },
                 { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english, treasury.timezone) },
                 { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
                 { key: 'note', label: english ? 'Note' : 'الملاحظة', render: (value) => <bdi>{value ?? '—'}</bdi> },
@@ -289,8 +293,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
             <MoneyTable label="سجل العدّ الفعلي" rows={treasury.counts} columns={[
               { key: 'counted_at', label: 'وقت العدّ', render: (value) => formatTreasuryTimestamp(value, treasury.timezone) },
               { key: 'actual_amount', label: 'النقد الفعلي', render: formatTreasuryCurrency },
-              { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatTreasuryCurrency },
-              { key: 'variance_amount', label: 'الفرق', render: formatTreasuryCurrency },
+              { key: 'calculated_amount', label: 'الرصيد المحسوب', render: signedTreasuryMoney },
+              { key: 'variance_amount', label: 'الفرق', render: signedTreasuryMoney },
               { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
             ]} emptyText="لم يُسجّل عدّ فعلي لهذا اليوم." />
           </> : null}
@@ -316,7 +320,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <MoneyTable label="المصاريف ودفعات التجار" rows={report.expenses?.items} columns={[
                 { key: 'kind', label: 'النوع', render: (value) => value === 'expense' ? 'مصروف' : 'دفعة تاجر' },
                 { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
-                { key: 'description', label: 'التفاصيل', render: (value) => <bdi>{value ?? '—'}</bdi> },
+                { key: 'description', label: 'التفاصيل', render: (_, item) => <bdi>{expenseDescription(item, english) ?? '—'}</bdi> },
                 { key: 'amount', label: 'المبلغ', render: formatCurrency },
                 { key: 'paid_at', label: 'تاريخ الدفع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
               ]} />

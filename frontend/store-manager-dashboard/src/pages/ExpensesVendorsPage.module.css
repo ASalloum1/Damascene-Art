@@ -59,6 +59,11 @@
   flex-wrap: wrap;
 }
 
+.primaryActions button:first-child {
+  color: var(--color-pill-text);
+  border-color: currentColor;
+}
+
 .scopeNotice {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
@@ -157,10 +162,13 @@
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.sectionTabs button:hover,
 .sectionTabs button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.sectionTabs button:hover {
   border-color: var(--color-gold);
-  outline: none;
 }
 
 .sectionTabs button[aria-selected="true"] {
@@ -176,7 +184,7 @@
   height: 22px;
   border-radius: var(--radius-full);
   background: var(--color-gold-alpha-12);
-  color: var(--color-gold-dark);
+  color: inherit;
   font-size: var(--font-size-xs);
 }
 
@@ -219,7 +227,7 @@
 }
 
 .search:focus-within {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus-ring, var(--color-navy));
   box-shadow: 0 0 0 3px var(--color-gold-alpha-10);
 }
 
@@ -232,6 +240,8 @@
   font: inherit;
   background: transparent;
 }
+
+.search input::placeholder { color: var(--color-text-secondary); }
 
 .statusFilters {
   display: flex;
@@ -542,7 +552,7 @@
 }
 
 .auditNote {
-  color: var(--color-info) !important;
+  color: var(--color-text-primary) !important;
 }
 
 .emptyLedger {
@@ -612,7 +622,7 @@
 }
 
 .moneyCell {
-  color: var(--color-ink) !important;
+  color: var(--color-text-primary) !important;
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
@@ -629,7 +639,7 @@
 
 .expenseType {
   background: var(--color-orange-bg);
-  color: var(--color-orange);
+  color: var(--color-text-primary);
 }
 
 .form {

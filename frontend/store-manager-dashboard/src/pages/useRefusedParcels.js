@@ -34,10 +34,10 @@ export default function useRefusedParcels() {
   }, [request, version, open]);
 
   const receive = useCallback(
-    async (refusalId, units) => {
+    async (refusalId, receipt) => {
       setPending(true);
       try {
-        const data = await request('receiveRefusedParcel', refusalId, units);
+        const data = await request('receiveRefusedParcel', refusalId, receipt);
         setState((old) => ({
           ...old,
           parcels: old.parcels.map((parcel) => (parcel.id === data.parcel.id ? data.parcel : parcel)),

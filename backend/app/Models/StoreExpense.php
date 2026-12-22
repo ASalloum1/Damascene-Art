@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ApiPresenter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +12,7 @@ class StoreExpense extends Model
 {
     protected $fillable = [
         'store_id',
+        'cart_id',
         'recorded_by_user_id',
         'request_key',
         'request_fingerprint',
@@ -27,9 +30,24 @@ class StoreExpense extends Model
         ];
     }
 
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull('voided_at');
+    }
+
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Cart::class, 'cart_id');
+    }
+
+    public function orderNumber(): ?string
+    {
+        return $this->order ? ApiPresenter::orderNumber($this->order) : null;
     }
 
     public function recordedBy(): BelongsTo

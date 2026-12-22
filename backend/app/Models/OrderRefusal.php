@@ -5,10 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** A shipped order the customer refused at the door (#297): one per order. */
 class OrderRefusal extends Model
 {
+    public const COURIER_PAID_MAX = '999999999999.99';
+
     public const REASONS = ['defect', 'no_defect'];
 
     protected $fillable = [
@@ -30,6 +33,25 @@ class OrderRefusal extends Model
     public function cart(): BelongsTo
     {
         return $this->belongsTo(Cart::class);
+    }
+
+    public function courierExpense(): HasOne
+    {
+        return $this->hasOne(StoreExpense::class, 'cart_id', 'cart_id')->active()->where('category', 'transport');
+    }
+
+    public function courierPaid(): ?string
+    {
+        if (! $this->courier_payment_recorded) {
+            return null;
+        }
+
+        $expense = $this->courierExpense;
+        if (! $expense) {
+            return '0.00';
+        }
+
+        return $expense->store_id === $this->destination_store_id ? $expense->amount : null;
     }
 
     public function destinationStore(): BelongsTo

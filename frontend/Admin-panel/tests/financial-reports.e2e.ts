@@ -2,6 +2,7 @@ import { openFromRail } from './support/navigation.ts';
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { signedMoney } from '../../tests/support/signedMoney.mjs';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 
 test('admin filters sales to the branch that paid an online refund', { session: 'admin' }, async ({ app, agent, browser, screen }) => {
@@ -73,6 +74,19 @@ test('new report record tabs follow the English preference', { session: 'admin' 
   await refunds.tap();
   await expect(browser).toHaveURL(/section=returns/);
   await choosePreference(screen, 'Language', 'العربية');
+});
+
+test('admin sees all four site treasuries without selecting a branch', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/reports?tab=treasury');
+  const main = screen.getByRole('main');
+  for (const name of ['المستودع المركزي', 'المتجر الإلكتروني', 'Damascene Art Downtown', 'Damascene Art Coast']) {
+    await expect(main.getByRole('region', `خزينة ${name}`, { exact: true })).toBeVisible();
+  }
+  // The seeded Downtown balance is negative. In Arabic its minus is still drawn before the $, on the
+  // left (ADR 0037), measured on screen rather than read from the text.
+  const [balance] = await browser.evaluate(signedMoney, 'section[aria-label="خزينة Damascene Art Downtown"] strong');
+  expect(balance?.text, 'a negative Downtown balance').toMatch(/^−\$/);
+  expect.soft(balance.sign, `side of the minus in ${balance.text}`).toBe('left');
 });
 
 test('admin drills from a daily treasury site into the saved cash-count detail', { session: 'admin' }, async ({ app, browser, screen }) => {
