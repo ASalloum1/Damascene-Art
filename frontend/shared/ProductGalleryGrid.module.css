@@ -66,7 +66,7 @@
 .countPillFull {
   background: var(--color-gold-bg);
   border-color: var(--color-gold);
-  color: var(--color-gold-dark);
+  color: var(--color-focus-ring);
 }
 
 /* Alerts & status */
@@ -164,10 +164,10 @@
 }
 
 .dropZoneDisabled {
-  opacity: 0.65;
   cursor: not-allowed !important;
   background: var(--color-cream-dark) !important;
 }
+.dropZoneDisabled .aDropMeta { color: var(--color-text-primary); }
 
 .draggingCard {
   opacity: 0.68;
@@ -247,7 +247,7 @@
   block-size: 42px;
   border-radius: var(--radius-full);
   background: var(--color-gold-bg);
-  color: var(--color-gold-dark);
+  color: var(--color-focus-ring);
 }
 
 .aDropTitle {
@@ -292,6 +292,7 @@
 }
 
 .aCard {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-md);
@@ -322,7 +323,8 @@
 
 .aThumbWrap {
   position: relative;
-  aspect-ratio: 1 / 1;
+  /* The photo takes the former position row and its gap. */
+  block-size: calc(100cqi + 32px);
   background: var(--color-cream);
   overflow: hidden;
 }
@@ -361,6 +363,7 @@
 }
 
 .dragChip {
+  touch-action: none;
   inset-inline-start: 8px;
   cursor: grab;
 }
@@ -391,60 +394,6 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px;
-}
-
-.aMetaRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-}
-
-.orderBadge {
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--color-cream-dark);
-  color: var(--gallery-ink);
-  font-size: var(--font-size-tiny);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.fileName {
-  flex: 1;
-  min-inline-size: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.miniMoveGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.miniIconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-cream-deep);
-  background: var(--color-cream);
-  color: var(--gallery-ink);
-  cursor: pointer;
-}
-
-.miniIconBtn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 
 .aActionsRow {
@@ -496,7 +445,7 @@
 .primaryActivePill {
   background: var(--color-gold-bg);
   border: 1px solid var(--color-gold);
-  color: var(--color-gold-dark);
+  color: var(--color-focus-ring);
 }
 
 .deleteIconBtn {
@@ -519,9 +468,95 @@
   color: var(--gallery-danger-text);
 }
 
-.deleteIconBtn:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
+.aCardBody:empty { display: none; }
+.positionMenu {
+  position: absolute;
+  inset-block-start: 42px;
+  inset-inline: 8px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  background: var(--color-white);
+  color: var(--gallery-ink);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-sm);
+  font-size: max(12px, var(--font-size-xs));
+}
+.positionMenu button {
+  flex: 1;
+  min-inline-size: 24px;
+  min-block-size: 32px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: inherit;
+  background: var(--color-cream);
+}
+.positionMenu button:is(:hover, [aria-checked=true]) {
+  color: var(--gallery-cta-text);
+  background: var(--gallery-cta-bg);
+}
+
+/* #282: keep the action row in flow, even for wrapped labels. */
+.aCard:has(.confirmOverlay) {
+  position: relative;
+}
+
+.confirmOverlay {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--color-white);
+  color: var(--gallery-ink);
+  border: 0;
+  text-align: center;
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 3;
+  border-block-start: 1px solid var(--color-cream-deep);
+}
+
+.deleteConfirmText {
+  margin: 0;
+  font-size: max(12px, var(--font-size-xs));
+  font-weight: var(--font-weight-bold);
+  line-height: 1.5;
+  color: var(--gallery-danger-text);
+}
+
+.deleteConfirmActions {
+  display: flex;
+  gap: 6px;
+}
+
+.deleteConfirmBtn,
+.deleteCancelBtn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-cream);
+  font: inherit;
+  font-size: max(12px, var(--font-size-xs));
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.deleteConfirmBtn {
+  flex: 1 0 auto;
+  border: 1px solid var(--gallery-danger-text);
+  color: var(--gallery-danger-text);
+}
+
+.deleteCancelBtn {
+  border: 1px solid var(--color-cream-deep);
+  color: var(--gallery-ink);
 }
 
 /* Focus rings */
@@ -532,10 +567,14 @@
 
 
 /* Production additions: the visually hidden file input, busy state and disabled actions. */
+.deleteIconBtn:disabled,
+.deleteConfirmBtn:disabled,
 .setPrimaryBtn:disabled,
 .restoreBtn:disabled,
 .dragChip:disabled {
-  opacity: 0.45;
+  background: var(--color-cream-dark);
+  color: var(--color-text-secondary);
+  border-style: dashed;
   cursor: not-allowed;
 }
 

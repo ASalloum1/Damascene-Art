@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { draftGallerySubmission } from './productGallery.mjs';
+import { draftGallerySubmission, requiredPhotoMessage } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
 
 /**
@@ -38,7 +38,7 @@ export default function ProductGalleryDraftEditor({ images = [], onChange, requi
         productName={productName}
       />
       {required && images.length === 0 ? (
-        <p className={styles.required}>{english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.'}</p>
+        <p className={styles.required}>{requiredPhotoMessage(english)}</p>
       ) : null}
     </div>
   );

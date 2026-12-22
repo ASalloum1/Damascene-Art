@@ -48,7 +48,8 @@ for (const session of [undefined, 'customer'] as const) {
     const catalog = await customerRequest(browser, '/api/customers/products');
     expect(catalog.status).toBe(200);
     const teapot = catalog.body.data.products.find((product: { name: string }) => product.name === SOLD_OUT);
-    expect(teapot).toMatchObject({ amount: 0 });
+    expect(teapot).toMatchObject({ in_stock: false });
+    expect(teapot).not.toHaveProperty('amount');
     expect(search.status).toBe(200);
     const { data } = await search.json<{ data: { products: { name: string }[] } }>();
     expect(data.products.map((product) => product.name)).not.toContain(SOLD_OUT);

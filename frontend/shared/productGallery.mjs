@@ -7,6 +7,10 @@
 // (spec #131 ordering decision). Images marked `removed` are proposal-only: they never
 // count toward the limit and never become primary.
 
+export function requiredPhotoMessage(english) {
+  return english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.';
+}
+
 export const MAX_GALLERY_IMAGES = 5;
 export const MAX_GALLERY_IMAGE_BYTES = 5 * 1024 * 1024;
 export const GALLERY_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -229,6 +233,7 @@ export function reviewRequestBody(payload) {
   const body = new FormData();
   Object.entries(payload).forEach(([key, value]) => {
     if (key === 'images') value.forEach((file) => body.append('images[]', file));
+    else if (key === 'max_quantity_per_order' && value === null) body.append(key, '');
     else if (typeof value === 'boolean') body.append(key, value ? '1' : '0');
     else if (value !== undefined && value !== null) body.append(key, String(value));
   });

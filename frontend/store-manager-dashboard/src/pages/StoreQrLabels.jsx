@@ -1,7 +1,6 @@
 import QrCodePreview from '../components/products/QrCodePreview.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 
 async function createPdf(items, format, english) {
@@ -18,4 +17,4 @@ async function createPdf(items, format, english) {
   return pdf(<QrLabelsDocument labels={labels} format={format} language={english ? 'en' : 'ar'} />).toBlob();
 }
 
-export const labelUi = { Button, ConfirmModal, Modal, QrCodePreview, useToast, createPdf, variant: 'approved-qr' };
+export const labelUi = { Button, Modal, QrCodePreview, useToast, createPdf, variant: 'approved-qr' };

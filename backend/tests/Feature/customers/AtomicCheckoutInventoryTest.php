@@ -15,7 +15,7 @@ class AtomicCheckoutInventoryTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
-    public function test_shortage_reports_requested_and_available_without_partially_confirming_or_debiting_stock(): void
+    public function test_shortage_identifies_the_product_without_disclosing_stock_or_partially_confirming(): void
     {
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
@@ -31,7 +31,7 @@ class AtomicCheckoutInventoryTest extends TestCase
         $shortBalance = StoreStockBalance::query()->create([
             'product_id' => $shortProduct->id,
             'store_id' => $branch->id,
-            'quantity' => 2,
+            'quantity' => 5,
         ]);
         OnlineSourcePreference::query()->create([
             'store_id' => $branch->id,
@@ -55,6 +55,7 @@ class AtomicCheckoutInventoryTest extends TestCase
         ])->assertCreated();
         $cartSummary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $cartId = $cartSummary->json('data.cart.id');
+        $shortBalance->update(['quantity' => 2]);
 
         $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama',
@@ -70,8 +71,8 @@ class AtomicCheckoutInventoryTest extends TestCase
         ])
             ->assertStatus(409)
             ->assertJsonPath('data.unavailable_items.0.product_id', $shortProduct->id)
-            ->assertJsonPath('data.unavailable_items.0.requested_quantity', 5)
-            ->assertJsonPath('data.unavailable_items.0.available_quantity', 2);
+            ->assertJsonMissingPath('data.unavailable_items.0.requested_quantity')
+            ->assertJsonMissingPath('data.unavailable_items.0.available_quantity');
 
         $this->assertDatabaseCount('carts', 1);
         $this->assertDatabaseHas('carts', [

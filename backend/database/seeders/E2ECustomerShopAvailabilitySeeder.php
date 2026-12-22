@@ -10,6 +10,8 @@ class E2ECustomerShopAvailabilitySeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(E2EProductOrderLimitSeeder::class);
+
         // A visible product newer than the shop's ten eligible products. Its
         // zero balance overrides the positive legacy amount (ADR 0006).
         $product = Product::query()->updateOrCreate(['name' => 'E2E Sold Out Teapot'], [

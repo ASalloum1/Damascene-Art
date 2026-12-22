@@ -12,6 +12,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\online\OnlineInventoryService;
 use App\Services\online\RefusedParcelService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -333,7 +334,10 @@ class RefusedParcelReceiptSystemTest extends TestCase
     /** What the shop offers a customer of $product. */
     private function shopStock(Product $product): int
     {
-        return (int) $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk()->json('data.product.amount');
+        // Customers never receive the stock count (D14), so read the online balance on the server.
+        $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk()->assertJsonMissingPath('data.product.amount');
+
+        return app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id];
     }
 
     private function balance(Product $product, Store $store): int

@@ -1,6 +1,8 @@
 import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
+import { submitStaffLogin } from './support/staffSignIn';
+import { checkPhotoConfirmation, publishedPhotos } from '../../tests/support/savedPhoto.ts';
 
 // #131 owner review: every add and edit window shows «مشهد تسويقي» directly under its gallery from the
 // moment it opens (approved #98 design A, prototype/product-multi-images @ e13c4f18: "waiting for a
@@ -8,6 +10,39 @@ import { expect } from 'e2e';
 // language and direction; and the gallery lightbox shows the full photo.
 const PHOTO = 'tests/fixtures/product-request.png';
 const LARGE_PHOTO = 'tests/fixtures/gallery-landscape.png';
+
+// This stack serves both staff catalog routes through the same gateway.
+for (const role of ['admin', 'online'] as const) {
+  test(`${role} keeps the catalog gallery fixed behind photo confirmation in both languages and themes`, async ({ app, browser, screen }) => {
+    const root = role === 'admin' ? '/admin/' : '/store/';
+    await submitStaffLogin({ app, browser, screen }, credentials.user(role));
+    await expect(browser).toHaveURL(root);
+    for (const language of ['ar', 'en']) {
+      for (const theme of ['light', 'dark']) {
+        const english = language === 'en';
+        await browser.setViewport({ width: 1440, height: 900 });
+        await browser.evaluate(([lang, mode]) => {
+          localStorage.setItem('damascene.auth.staff.language.v1', lang);
+          localStorage.setItem('damascene.auth.staff.theme.v1', mode);
+        }, [language, theme]);
+        await app.open(`${root}products?tab=catalog`);
+        const main = screen.getByRole('main');
+        await main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill('Copper Tray');
+        const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
+        await row.getByRole('button', english ? 'Options' : 'خيارات').tap();
+        await screen.getByRole('menuitem', english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره').tap();
+        const gallery = screen.getByRole('region', english ? 'Manage Product Photos' : 'إدارة صور المنتج');
+        await expect(gallery.getByRole('article')).toHaveCount(2);
+        expect(await browser.evaluate(() => {
+          const dialog = document.querySelector('[role="dialog"]')!;
+          return dialog.getAttribute('data-theme') ?? dialog.closest('[data-auth-theme]')?.getAttribute('data-auth-theme');
+        })).toBe(theme);
+        await checkPhotoConfirmation({ browser, screen, gallery, expect }, 2, english);
+        await screen.getByRole('dialog').getByRole('button', english ? 'Close' : 'إغلاق', { exact: true }).tap();
+      }
+    }
+  });
+}
 
 async function usePreferences(app, browser, language: 'ar' | 'en', theme: 'light' | 'dark') {
   await app.open('/store/');
@@ -95,10 +130,14 @@ test('the branch add window shows the scene section before any photo and its sen
   expect(await messageDirection(browser, 'تعذّر توليد المشهد التسويقي')).toBe('rtl');
   await browser.unroute('**/api/staff/scene/marketing');
 
+  await expect(dialog.getByRole('tab', 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
+  await dialog.getByRole('button', 'إرسال طلب الإضافة').tap();
+  await expect(dialog.getByRole('tab', 'المعلومات')).toHaveAttribute('aria-selected', 'true');
+  await expect(dialog.getByLabel('اسم الصنف')).toBeFocused();
   await dialog.getByLabel('اسم الصنف').fill(`E2E Window State ${Date.now()}`);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي مطروق');
   await dialog.getByLabel('السعر المقترح').fill('80');
-  await dialog.getByLabel('الكمية الواردة').fill('1');
+  await dialog.getByLabel('الكمية المتاحة').fill('1');
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
     dialog.getByRole('button', 'إرسال طلب الإضافة').tap(),
@@ -131,7 +170,12 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await browser.unroute('**/api/store-manager/products/*/images');
 
   await row.getByRole('button', 'Options').tap();
-  await row.getByRole('menuitem', 'Request Edit').tap();
+  const [snapshot] = await Promise.all([
+    browser.waitForResponse('**/api/store-manager/products/*/images'),
+    row.getByRole('menuitem', 'Request Edit').tap(),
+  ]);
+  const productId = Number(new URL(snapshot.url).pathname.split('/').at(-2));
+  const published = await publishedPhotos(browser, productId);
   const gallery = dialog.getByRole('region', 'Proposed Product Photos');
   const scene = dialog.getByRole('region', 'Marketing Scene');
   await expect(scene).toBeVisible();
@@ -171,6 +215,23 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await app.screenshot('branch-edit-lightbox-en-dark-390');
   await lightbox.getByRole('button', 'Close preview').tap();
   await expect(lightbox).toHaveCount(0);
+  const first = gallery.getByRole('article', 'Product photo 1');
+  await first.getByRole('button', 'Delete photo 1').tap();
+  const confirm = first.getByRole('group', 'Confirm deleting photo 1');
+  await expect(confirm).toContainText('Request removal of photo 1 on approval?');
+  await expect(confirm.getByRole('button', 'Cancel')).toBeFocused();
+  await expect(screen.getByRole('dialog', /Confirm deleting photo/)).toHaveCount(0);
+  await confirm.getByRole('button', 'Request removal', { exact: true }).tap();
+  await expect(confirm).toHaveCount(0);
+  await expect(first.getByText('To Remove')).toBeVisible();
+  // The saved photo stays in the request, so its delete button is disabled: focus takes «Keep Photo».
+  await expect(first.getByRole('button', 'Keep Photo')).toBeFocused();
+  await first.getByRole('button', 'Keep Photo').tap();
+  await expect(first.getByText('To Remove')).toHaveCount(0);
+  await first.getByRole('button', 'Delete photo 1').tap();
+  await confirm.getByRole('button', 'Request removal', { exact: true }).tap();
+  await expect(first.getByText('To Remove')).toBeVisible();
+  expect(await publishedPhotos(browser, productId)).toEqual(published);
   await browser.setViewport({ width: 1280, height: 800 });
 
   const [response] = await Promise.all([
@@ -180,6 +241,8 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   expect(response.status).toBe(201);
   const number = (await response.json()).data.request.number as string;
   await expectToast(screen, browser, { english: true, text: `Request ${number} was sent for review.` });
+  expect((await response.json()).data.request.proposal.gallery.entries[0].removed).toBe(true);
+  expect(await publishedPhotos(browser, productId)).toEqual(published);
 });
 
 test('the online add and edit windows show the scene section and raise toasts in the window language', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -212,10 +275,12 @@ test('the online add and edit windows show the scene section and raise toasts in
       expect(await messageDirection(browser, 'The marketing scene could not be generated.')).toBe('ltr');
       await browser.unroute('**/api/staff/scene/marketing');
     }
+    await expect(dialog.getByRole('tab', english ? 'Photos & scene' : 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
+    await dialog.getByRole('tab', english ? 'Information' : 'المعلومات').tap();
     await dialog.getByLabel(english ? 'Product Name' : 'اسم الصنف').fill(`E2E Pending Toast ${Date.now()}`);
     await dialog.getByLabel(english ? 'Material & Specifications' : 'المادة والمواصفات').fill('Damascene brass');
     await dialog.getByLabel(english ? 'Suggested price' : 'السعر المقترح').fill('60');
-    await dialog.getByLabel(english ? 'Incoming quantity' : 'الكمية الواردة').fill('1');
+    await dialog.getByLabel(english ? 'Available quantity' : 'الكمية المتاحة').fill('1');
     await dialog.getByRole('button', english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة').tap();
     await expectToast(screen, browser, {
       english,
@@ -241,6 +306,7 @@ test('the online add and edit windows show the scene section and raise toasts in
   await expect(edit.getByRole('region', 'Manage Product Photos').getByRole('article').first()).toBeVisible({ timeout: 10_000 });
   await expect(editScene.getByText('Source photo ready for scene generation')).toBeVisible();
   await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product Name');
+  await edit.getByRole('tab', 'Information').tap();
   await edit.getByLabel('Material & Specifications').fill('Hand-inlaid mosaic mirror');
   await edit.getByRole('button', 'Save Changes').tap();
   await expectToast(screen, browser, { english: true, text: 'The card was updated.' });

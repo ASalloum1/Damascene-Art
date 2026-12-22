@@ -1,7 +1,7 @@
 // The product lines and quantities of both request types (spec #245), ported from the
 // approved prototype (#244, 59788eac; owner's screenshot 2): a product button that opens
 // the product list instead of a <select>, and the lines as the review step lists them.
-// A wholesale request («طلب جملة», #259) labels the line's text «ملاحظة على هذا السطر»,
+// A wholesale request («طلب جملة», #259) labels the product's text «ملاحظة على هذا المنتج»,
 // asks for 2 of each product and says so in a note above the lines.
 
 import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
@@ -81,7 +81,7 @@ function LineEditor({ t, type, line, index, canRemove, errors, disabled, onChang
   return (
     <li className={own.line} data-line={line.key}>
       <div className={own.lineHead}>
-        <strong>{t.lineLabel(index)}</strong>
+        <h4>{t.lineLabel(index)}</h4>
         {canRemove ? (
           <Button variant="ghost" size="sm" icon={Trash2} onClick={onRemove} ariaLabel={t.removeLineLabel(index)} disabled={disabled}>
             {t.removeLine}
@@ -174,10 +174,13 @@ export function RequestLinesEditor({ t, type, lines, errors, disabled, setLines,
   return (
     <div className={own.block}>
       {type === 'wholesale' ? (
-        <p className={own.note} role="note">
-          <Info size={16} aria-hidden="true" />
-          <span>{t.wholesaleMinNote(minPerProduct('wholesale'))}</span>
-        </p>
+        <>
+          <p className={styles.sectionHint}>{t.wholesaleAudience}</p>
+          <p className={own.note} role="note">
+            <Info size={16} aria-hidden="true" />
+            <span>{t.wholesaleMinNote(minPerProduct('wholesale'))}</span>
+          </p>
+        </>
       ) : null}
       <ol ref={listRef} className={own.lines}>
         {lines.map((line, index) => (

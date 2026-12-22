@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { addDraftSceneToImages, buildProposalSubmission, normalizeImages, proposalEntriesToImages } from './productGallery.mjs';
+import { addDraftSceneToImages, buildProposalSubmission, normalizeImages, proposalEntriesToImages, requiredPhotoMessage } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
 
 /**
@@ -111,7 +111,7 @@ export default function ProposalGalleryEditor({
       />
       {description ? <p className={styles.status}>{description}</p> : null}
       {required && images.length === 0 ? (
-        <p className={styles.required}>{english ? 'Add at least one photo to submit this new product.' : 'أضف صورة واحدة على الأقل لإرسال الصنف الجديد.'}</p>
+        <p className={styles.required}>{requiredPhotoMessage(english)}</p>
       ) : null}
     </div>
   );

@@ -17,6 +17,7 @@ import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import FilterBar from '../../components/ui/FilterBar.jsx';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   deleteProduct,
@@ -79,6 +80,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
     name_en: product.name_en ?? '',
     details: product.details ?? '',
     price: String(product.price ?? ''),
+    max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
     category_id: product.category?.id ? String(product.category.id) : '',
   });
   const [busy, setBusy] = useState(false);
@@ -106,6 +108,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
         name_en: form.name_en.trim(),
         details: form.details.trim(),
         price: Number(form.price),
+        max_quantity_per_order: form.max_quantity_per_order || null,
         category_id: form.category_id ? Number(form.category_id) : null,
       });
       onSaved();
@@ -115,6 +118,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
       const invalid = productFieldErrors(saveError, english);
       setErrors(invalid);
       if (!Object.keys(invalid).length) showToast({ type: 'error', message: describeApiError(saveError, english ? 'The card could not be saved.' : 'تعذّر حفظ البطاقة.') });
+      return invalid;
     } finally {
       setBusy(false);
     }
@@ -122,6 +126,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
 
   return (
     <ProductEditDialog
+      Tabs={Tabs}
       ui={labelUi} english={english} theme={theme} selected={product} draft={form}
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
       categories={categories}

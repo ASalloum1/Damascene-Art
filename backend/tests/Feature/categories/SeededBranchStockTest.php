@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Services\online\OnlineInventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -23,8 +24,12 @@ class SeededBranchStockTest extends TestCase
         Storage::fake('public');
         $this->seed();
 
-        $available = collect($this->getJson('/api/customers/products?per_page=50')->assertOk()->json('data.products'))
-            ->pluck('amount', 'name')->map(fn ($amount): int => (int) $amount)->sortKeys()->all();
+        // Customers never receive the stock count (D14): list what the shop shows, then read its online balance on the server.
+        $listed = collect($this->getJson('/api/customers/products?per_page=50')->assertOk()->json('data.products'));
+        $this->assertFalse($listed->contains(fn (array $product): bool => array_key_exists('amount', $product)));
+        $shown = Product::query()->whereIn('id', $listed->pluck('id'))->get();
+        $availability = app(OnlineInventoryService::class)->customerAvailability($shown);
+        $available = $shown->mapWithKeys(fn (Product $product): array => [$product->name => $availability[$product->id]])->sortKeys()->all();
         $this->assertSame([
             'Ceramic Vase' => 22, 'Copper Tray' => 12, 'Damascus Lantern' => 9, 'Gift Basket' => 7,
             'Mosaic Mirror' => 10, 'Ramadan Candle Set' => 30, 'Wall Hanging' => 14, 'Wooden Box' => 18,

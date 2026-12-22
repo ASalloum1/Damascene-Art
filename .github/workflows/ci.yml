@@ -42,6 +42,14 @@ jobs:
         if: matrix.app == 'store-manager-dashboard'
         run: npm run verify:zxing-patch
 
+      - name: Install PDF text extraction for QR label tests
+        if: matrix.app != 'customer-guest'
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+
       # Unit tests: the shared Western-digits guard and formatter tests in
       # every app, plus the store manager's scanner tests, including the ZXing
       # pairing decoder corpus.

@@ -17,7 +17,7 @@ import { Button } from '../components/Button.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { useToast } from '../components/toastContext.js';
-import { resolveImageUrl } from '../utils/imageUrl.js';
+import { fetchImageFile, resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { customizationLabel, organizationTypeLabel } from '../../../shared/specialRequests/wholesaleFields.js';
 import { requestCopyFor } from './customOrder/requestCopy.js';
@@ -60,16 +60,6 @@ function takeSceneHandoff() {
   clearSceneKeys();
   return handoff;
 }
-
-const deriveSceneFilename = (url) => {
-  try {
-    const path = new URL(url, 'http://x').pathname;
-    const base = path.split('/').pop() || 'scene-reference';
-    return base.includes('.') ? base : `${base}.jpg`;
-  } catch {
-    return 'scene-reference.jpg';
-  }
-};
 
 // Step 1 is the type, step 4 the review: only steps 2 and 3 have fields to check.
 const STEP_CHECKS = {
@@ -208,7 +198,7 @@ function RequestSent({ t, request, onReset, onNavigate }) {
   );
 }
 
-export function CustomOrderPage({ onNavigate }) {
+export function CustomOrderPage({ onNavigate, params }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = requestCopyFor(english);
@@ -217,8 +207,8 @@ export function CustomOrderPage({ onNavigate }) {
   const catalog = useCatalogProducts(baseUrl, endpoints.products);
   // Read once, on the first render: a scene from the editor opens the form on the product step.
   const [handoff] = useState(takeSceneHandoff);
-  const [type, setType] = useState(handoff ? 'custom' : '');
-  const [step, setStep] = useState(handoff ? 1 : 0);
+  const [type, setType] = useState(handoff ? 'custom' : params?.type === 'wholesale' ? 'wholesale' : '');
+  const [step, setStep] = useState(type ? 1 : 0);
   // One form per type, so switching back keeps what each type had (the scene handoff is a custom order).
   const custom = useRequestForm(() => {
     const initial = emptyCustomRequest();
@@ -240,15 +230,8 @@ export function CustomOrderPage({ onNavigate }) {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(resolveImageUrl(handoff.url), {
-          signal: controller.signal,
-          headers: { 'ngrok-skip-browser-warning': 'true' },
-        });
-        const ct = res.headers.get('content-type') || '';
-        if (!res.ok || !ct.startsWith('image/')) return;
-        const blob = await res.blob();
-        if (controller.signal.aborted) return;
-        const file = new File([blob], deriveSceneFilename(handoff.url), { type: blob.type || 'image/jpeg' });
+        const file = await fetchImageFile(resolveImageUrl(handoff.url), controller.signal, 'scene-reference');
+        if (!file || controller.signal.aborted) return;
         setField('photo', (current) => current ?? file);
         setFromScene(true);
       } catch { /* Customers can still attach a reference photo themselves. */ }

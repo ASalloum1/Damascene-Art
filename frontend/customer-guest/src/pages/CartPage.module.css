@@ -1,8 +1,64 @@
 .page {
+  --summary-divider: color-mix(in srgb, var(--color-stone-mid) 80%, var(--color-white));
+  --quantity-border: var(--summary-divider);
+  --primary-border: var(--color-gold-dark);
   max-width: 1000px;
   margin-inline: auto;
   padding-inline: var(--space-6);
   padding-block: var(--space-8);
+}
+
+.page :is(button, input, a):focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.page .purchaseRow button:focus-visible {
+  outline-offset: -3px;
+}
+
+.page button:disabled {
+  opacity: 1;
+}
+
+.page .purchaseRow button:disabled {
+  color: var(--color-stone-mid);
+}
+
+.page input {
+  border-color: var(--summary-divider);
+}
+
+.page input:focus {
+  border-color: var(--color-gold-dark);
+}
+
+.page input::placeholder {
+  color: var(--color-stone-mid);
+  opacity: 1;
+}
+
+.page [role='alert'] button,
+.page .reduce {
+  border-color: var(--color-gold-dark);
+  color: var(--color-gold-dark);
+  white-space: normal;
+}
+
+/* The removal dialog renders in a portal outside the cart surface. */
+body:has(.page) [data-customer-private-modal] button:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+body:has(.page) [data-customer-private-modal] button[aria-label]:focus-visible {
+  outline-color: var(--color-gold-light);
+}
+
+body:has(.page) [data-customer-private-modal] button:disabled {
+  opacity: 1;
 }
 
 .grid {
@@ -19,18 +75,25 @@
 }
 
 /* ── Cart item ───────────────────────────────────────── */
-.cartItem {
-  display: flex;
+.items {
+  display: grid;
   gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.cartItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
   align-items: center;
   background: var(--color-white);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
-  margin-block-end: var(--space-4);
   box-shadow: var(--shadow-xs);
 }
 
 .itemImage {
+  grid-row: 1 / span 2;
   width: 80px;
   aspect-ratio: 1 / 1;
   background: var(--color-cream-mid);
@@ -38,8 +101,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  color: var(--color-stone-light);
+  color: var(--color-stone-mid);
   overflow: hidden;
 }
 
@@ -51,25 +113,42 @@
 }
 
 .itemInfo {
-  flex: 1;
+  display: grid;
+  gap: var(--space-2);
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.purchaseRow,
+.cartItem > p {
+  grid-column: 2;
+}
+
+.purchaseRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Preserve the Arabic link's hit area with the shorter English label. */
+.cartItem:dir(ltr) a {
+  display: inline-block;
+  min-inline-size: 63px;
 }
 
 .itemName {
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   font-size: var(--font-size-base);
-  margin-block-end: var(--space-1);
 }
 
 .itemCat {
   font-size: var(--font-size-xs);
   color: var(--color-stone);
-  margin-block-end: var(--space-3);
 }
 
 .stockNotice {
-  margin-block-end: var(--space-3);
   color: var(--color-error);
   font-size: var(--font-size-sm);
   line-height: 1.6;
@@ -80,6 +159,7 @@
 }
 
 .itemPrice {
+  margin-inline-start: auto;
   font-weight: var(--font-weight-black);
   color: var(--color-navy);
   font-size: var(--font-size-md);
@@ -106,25 +186,13 @@
   color: var(--color-error);
 }
 
-.deleteBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-error);
-}
-
 /* ── Inline message (replaces inline-style banner) ───── */
 .inlineMessage {
   padding: var(--space-3);
-  margin-block-end: var(--space-3);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   border: 1px solid;
   grid-column: 1 / -1;
-}
-
-.inlineMessage[data-variant="error"] {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-  border-color: var(--color-error);
 }
 
 .inlineMessage[data-variant="success"] {
@@ -169,7 +237,7 @@
 }
 
 .emptyIcon {
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   width: 72px;
   height: 72px;
   margin-block-end: var(--space-2);
@@ -199,32 +267,44 @@
 }
 
 @media (max-width: 480px) {
+  .page {
+    padding-block: var(--space-4);
+  }
+
+  .page > :first-child {
+    margin-block-end: var(--space-4);
+  }
+
+  .grid {
+    gap: var(--space-4);
+  }
+
   .cartItem {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    grid-template-areas:
-      "image info delete"
-      "image price delete";
     gap: var(--space-3);
     padding: var(--space-4);
   }
 
   .itemImage {
-    grid-area: image;
+    grid-row: 1;
     width: 56px;
   }
 
   .itemInfo {
-    grid-area: info;
+    align-self: end;
   }
 
-  .itemPrice {
-    grid-area: price;
-    min-width: 0;
-    justify-self: start;
+  .purchaseRow,
+  .cartItem > p {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 359px) {
+  .page {
+    padding-inline: var(--space-4);
   }
 
-  .deleteBtn {
-    grid-area: delete;
+  .purchaseRow {
+    gap: var(--space-2);
   }
 }

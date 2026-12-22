@@ -8,6 +8,7 @@ import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '../../../shared/RestockLineSummary.jsx';
 import restockStyles from '../../../shared/restockLine.module.css';
+import Tabs from '../components/ui/Tabs.jsx';
 import ProductIntakeDialog, { FieldError } from '../../../shared/ProductIntakeDialog.jsx';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 import Badge from '../components/ui/Badge.jsx';
@@ -19,7 +20,7 @@ import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';
 import ProductGalleryDraftEditor from '../../../shared/ProductGalleryDraftEditor.jsx';
 import LiveCardGallery from '../../../shared/LiveCardGallery.jsx';
 import DraftMarketingScene from '../../../shared/DraftMarketingScene.jsx';
-import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages } from '../../../shared/productGallery.mjs';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, gallerySceneDraftId, proposalEntriesToImages, requiredPhotoMessage } from '../../../shared/productGallery.mjs';
 import * as productImagesApi from '../api/productImagesApi.js';
 import * as sceneMarketingApi from '../api/sceneMarketingApi.js';
 import { directAddResultToast } from '../../../shared/sceneSource.mjs';
@@ -40,7 +41,7 @@ import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
-const INITIAL_FORM = { name: '', category_id: '', details: '', price: '', quantity: '' };
+const INITIAL_FORM = { name: '', name_en: '', category_id: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 function displayNumber(value) {
   return toLatinNum(value);
@@ -221,10 +222,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setSelectedProduct(product);
     setForm({
       name: product.name ?? '',
+      name_en: product.name_en ?? '',
       // Branch rows carry the category object; the online list names it and carries category_id.
       category_id: String(product.category?.id ?? product.category_id ?? ''),
       details: product.details ?? '',
       price: String(product.price ?? ''),
+      max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
       quantity: '',
     });
     setGalleryLoading(!onlineManager);
@@ -330,6 +333,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         if (kind === 'new') {
           // The picker's empty value is «غير مصنف» (#325).
           if (form.category_id) body.append('category_id', form.category_id);
+          body.append('name_en', form.name_en.trim());
+          body.append('max_quantity_per_order', form.max_quantity_per_order);
           directAddGalleryFields(draftGallerySubmission(draftImages)).forEach(([key, value]) => body.append(key, value));
         }
       } else if (galleryDraft) {
@@ -344,9 +349,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ? kind === 'new' && requestType === 'addition' && draftGallerySubmission(draftImages).files.length === 0
       : kind === 'new' && requestType === 'addition' && !galleryDraft?.manifest.entries.some((entry) => !entry.removed);
     if (missingPhoto) {
-      setActionError(english ? 'Add at least one active product image.' : 'أضف صورة نشطة واحدة على الأقل للصنف.');
+      setActionError(requiredPhotoMessage(english));
       setSubmitting(false);
-      return;
+      return { photos: true };
     }
 
     try {
@@ -354,8 +359,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       if (onlineManager && requestType === 'modification') {
         await request('updateCatalogCard', selectedProduct.id, {
           name: form.name.trim(),
+          name_en: form.name_en.trim(),
           details: form.details.trim(),
           price: Number(form.price),
+          max_quantity_per_order: form.max_quantity_per_order || null,
           // The picker's empty value is «غير مصنف» (#325).
           category_id: form.category_id ? Number(form.category_id) : null,
         });
@@ -382,9 +389,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         status: error?.status,
       });
       const invalid = productFieldErrors(error, english);
-      if (['name', 'details', 'price', 'quantity'].some((field) => invalid[field])) {
+      if (['category_id', 'name', 'name_en', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
         setErrors(invalid);
-        return;
+        return invalid;
       }
       showToast({ type: 'error', message: error?.status === 422
         ? (english ? 'Check the required fields and quantity, then submit again.' : 'راجع الحقول المطلوبة والكمية، ثم أعد الإرسال.')
@@ -501,7 +508,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         theme={preferences.theme}
         imageFor={resolveImageUrl}
         onClose={() => setRequestDetailId(null)}
-        galleryReview
       /> : null}
 
       <Modal
@@ -538,11 +544,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
       {modalOpen && requestType === 'addition' && (
         <ProductIntakeDialog
+          Tabs={Tabs} withEnglishName={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme}
           selected={selectedProduct} imageSrc={selectedProduct && resolveImageUrl(selectedProduct.image)}
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
           footerNote={intakeNote} submitLabel={intakeSubmit} location={onlineManager ? onlineStoreName : storeName}
-          qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
+          qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} branch={!onlineManager}
           categories={categories}
         >
           {onlineManager ? (
@@ -559,6 +566,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       )}
       {modalOpen && requestType === 'modification' && selectedProduct && (
         <ProductEditDialog
+          Tabs={Tabs} withEnglishName={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
           selected={selectedProduct} imageSrc={resolveImageUrl(selectedProduct.image) || ''}
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}

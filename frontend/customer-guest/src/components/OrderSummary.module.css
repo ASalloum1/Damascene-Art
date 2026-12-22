@@ -1,4 +1,5 @@
 .card {
+  --summary-gap: var(--space-4);
   background: var(--color-white);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
@@ -11,27 +12,45 @@
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--summary-gap);
   margin-top: 0;
 }
 
+.productCount {
+  padding-block-end: var(--summary-gap);
+  margin-block-end: var(--summary-gap);
+  font-size: var(--font-size-sm);
+  color: var(--color-stone);
+  border-block-end: 1px solid var(--summary-divider, var(--color-cream-dark));
+}
+
+.itemDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.calculation {
+  font-size: var(--font-size-xs);
+  color: var(--color-stone);
+}
+
 .itemsList {
+  display: grid;
+  gap: var(--summary-gap);
   list-style: none;
   padding: 0;
-  margin: 0 0 var(--space-4);
+  margin: 0 0 var(--summary-gap);
 }
 
 .itemRow {
   display: flex;
   justify-content: space-between;
   font-size: var(--font-size-sm);
-  padding-bottom: var(--space-3);
-  margin-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-cream-mid);
-}
-
-.itemRow:last-child {
-  border-bottom: none;
+  padding-block-end: var(--summary-gap);
+  border-block-end: 1px solid var(--summary-divider, var(--color-cream-mid));
 }
 
 .itemName {
@@ -49,15 +68,25 @@
   margin-inline-start: var(--space-4);
 }
 
+.couponSection {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-end: var(--summary-gap);
+}
+
 .couponRow {
   display: flex;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  align-items: flex-end;
 }
 
 .couponRow > :first-child {
   flex: 1;
+  min-width: 0;
+}
+
+.couponRow button {
+  /* Keep the width of the Arabic action when English is shorter. */
+  min-inline-size: 68.6px;
 }
 
 .appliedCoupon {
@@ -65,9 +94,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
   padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--color-cream-dark);
+  border: 1px dashed var(--summary-divider, var(--color-cream-dark));
+  overflow-wrap: anywhere;
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   color: var(--color-navy);
@@ -75,6 +104,10 @@
 
 .appliedCoupon bdi {
   font-weight: 600;
+}
+
+.appliedCoupon button {
+  color: var(--color-navy-light);
 }
 
 .lineItems {
@@ -100,8 +133,8 @@
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-black);
   color: var(--color-navy);
-  border-top: 2px solid var(--color-cream-mid);
-  padding-top: var(--space-4);
+  border-top: 2px solid var(--summary-divider, var(--color-cream-mid));
+  padding-top: var(--summary-gap);
   margin-top: var(--space-3);
 }
 
@@ -109,9 +142,29 @@
   margin-top: var(--space-5);
 }
 
+.cartSummary .lineItems {
+  gap: var(--space-2);
+}
+
+.cartSummary .lineItem {
+  margin-block-end: 0;
+}
+
+.cartSummary .totalRow,
+.cartSummary .actionBtn {
+  margin-block-start: var(--summary-gap);
+}
+
+@media (max-width: 480px) {
+  .cartSummary {
+    --summary-gap: var(--space-3);
+    padding-block: var(--space-4);
+  }
+}
+
 .couponMessageError,
 .couponMessageSuccess {
-  margin: var(--space-2) 0 0 0;
+  margin: 0;
   padding: var(--space-2);
   border-radius: var(--radius-md);
   font-size: var(--font-size-xs);

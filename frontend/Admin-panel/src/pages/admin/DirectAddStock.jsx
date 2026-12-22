@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import Tabs from '../../components/ui/Tabs.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import '../../../../shared/approvedRestockTheme.css';
 import ProductGalleryDraftEditor from '../../../../shared/ProductGalleryDraftEditor.jsx';
 import DraftMarketingScene from '../../../../shared/DraftMarketingScene.jsx';
-import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission } from '../../../../shared/productGallery.mjs';
+import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission, requiredPhotoMessage } from '../../../../shared/productGallery.mjs';
 import { directAddResultToast } from '../../../../shared/sceneSource.mjs';
 import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
 import { describeApiError, directAddProductRequest, fetchAdminCategories, fetchProductRequestLocations } from '../../api/adminApi.js';
@@ -14,7 +15,7 @@ import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntak
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 
-const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '' };
+const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '', max_quantity_per_order: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
 export default function DirectAddStock({ product = null, onClose, onAdded }) {
@@ -74,8 +75,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     event.preventDefault();
     const gallery = product ? null : draftGallerySubmission(images);
     if (gallery && gallery.files.length === 0) {
-      setActionError(english ? 'Add at least one photo to create this product.' : 'أضف صورة واحدة على الأقل لإنشاء المنتج.');
-      return;
+      setActionError(requiredPhotoMessage(english));
+      return { photos: true };
     }
     setErrors({});
     setBusy(true);
@@ -91,6 +92,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body.append('name_en', form.name_en.trim());
       body.append('details', form.details.trim());
       body.append('price', form.price);
+      body.append('max_quantity_per_order', form.max_quantity_per_order);
       body.append('quantity', form.quantity);
       body.append('qr_enabled', qrEnabled ? '1' : '0');
       directAddGalleryFields(gallery).forEach(([key, value]) => body.append(key, value));
@@ -108,6 +110,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       if (!Object.keys(invalid).length) showToast({ type: 'error', message: error?.status === 422
         ? (english ? 'Check the location, quantity, and card details.' : 'راجع الموقع والكمية وبيانات البطاقة.')
         : describeApiError(error, english ? 'The quantity could not be added.' : 'تعذّرت إضافة الكمية') });
+      return invalid;
     } finally {
       setBusy(false);
     }
@@ -115,6 +118,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
 
   return (
     <ProductIntakeDialog
+      Tabs={Tabs}
       ui={labelUi} english={english} selected={product} imageSrc={product && resolveImageUrl(product.image)}
       draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose}
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}

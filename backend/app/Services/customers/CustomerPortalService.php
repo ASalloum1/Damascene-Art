@@ -12,7 +12,6 @@ use App\Models\Shipping;
 use App\Models\User;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
-use App\Services\online\OnlineInventoryService;
 use App\Services\returns\OrderReturnWindow;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
@@ -35,7 +34,6 @@ class CustomerPortalService
 
     public function __construct(
         private readonly NotificationService $notificationService,
-        private readonly OnlineInventoryService $onlineInventoryService,
         private readonly ProductService $productService,
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
@@ -131,9 +129,9 @@ class CustomerPortalService
         }
 
         $productCarts = $cart?->productCarts ?? collect();
-        $availability = $this->onlineInventoryService->customerAvailability(
-            $productCarts->pluck('product')->filter(),
-        );
+        if ($cart) {
+            $this->productService->presentCartLines($productCarts);
+        }
         $subtotal = (float) ($quote['subtotal'] ?? 0);
         $discount = (float) ($quote['discount'] ?? 0);
         $itemsCount = (int) $productCarts->sum('count');
@@ -152,10 +150,7 @@ class CustomerPortalService
             'wrapping_cost' => 0,
             'total' => (float) ($quote['discounted_total'] ?? 0),
             'product_carts' => $productCarts
-                ->map(fn (ProductCart $productCart): array => $this->mapProductCart(
-                    $productCart,
-                    $availability[(int) $productCart->product_id] ?? 0,
-                ))
+                ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                 ->values()
                 ->all(),
         ];
@@ -229,10 +224,7 @@ class CustomerPortalService
         return [
             'query' => $query,
             'products' => $this->productService->availableForShop($products)
-                ->map(fn (Product $product): array => [
-                    ...$this->mapShopProduct($product),
-                    'english_name' => $product->english_name,
-                ])
+                ->map(fn (Product $product): array => $this->mapShopProduct($product))
                 ->all(),
         ];
     }
@@ -367,6 +359,7 @@ class CustomerPortalService
             }
 
             $this->cartPricingService->lockCartProducts($cart);
+            $this->productService->assertCartLimits($cart->productCarts);
             $quote = $this->cartPricingService->quoteCart($cart, $customer);
             $this->cartPricingService->assertCurrentPriceReview(
                 $quote,
@@ -521,6 +514,7 @@ class CustomerPortalService
         return [
             'id' => $product->id,
             'name' => $product->name,
+            'english_name' => $product->english_name,
             'details' => $product->details,
             'image' => $product->image,
             'images' => $product->productImages
@@ -531,7 +525,7 @@ class CustomerPortalService
             'price' => $this->catalogPrice($product),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'amount' => (int) $product->amount,
+            'in_stock' => $product->in_stock,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'average_rate' => $product->average_rate,
@@ -603,7 +597,7 @@ class CustomerPortalService
     /**
      * @return array<string, mixed>
      */
-    private function mapProductCart(ProductCart $productCart, ?int $availableQuantity = null): array
+    private function mapProductCart(ProductCart $productCart): array
     {
         $product = $productCart->product;
         $snapshot = $productCart->product_snapshot;
@@ -616,7 +610,7 @@ class CustomerPortalService
             'sum_price' => $productCart->sum_price,
             // A saved line may name its supplying branch for staff; customers never see it (#322).
             'product' => is_array($snapshot)
-                ? Arr::except($snapshot, ['store', 'store_id'])
+                ? Arr::except($snapshot, ['store', 'store_id', 'amount'])
                 : ($product ? $this->mapCatalogProduct($product) : null),
             'allocations' => $productCart->allocations
                 ->map(fn ($allocation): array => [
@@ -629,8 +623,8 @@ class CustomerPortalService
                 ->all(),
         ];
 
-        if ($availableQuantity !== null) {
-            $mapped['available_quantity'] = $availableQuantity;
+        if ($productCart->getAttribute('max_quantity') !== null) {
+            $mapped += $productCart->only(['in_stock', 'quantity_available', 'max_quantity']);
         }
 
         if ($productCart->getAttribute('current_unit_price') !== null) {

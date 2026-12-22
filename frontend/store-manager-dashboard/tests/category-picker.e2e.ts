@@ -25,10 +25,12 @@ test('an online manager adds a card in a category chosen from the searchable lis
 
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
   await dialog.getByRole('region', 'صور المنتج').getByLabel('اختيار صور المعرض').setInputFiles([PHOTO]);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');
-  await dialog.getByLabel('الكمية الواردة').fill('2');
+  await dialog.getByLabel('أقصى كمية بالطلب').fill('2');
+  await dialog.getByLabel('الكمية المتاحة').fill('2');
 
   // Empty by default: «غير مصنف». The list opens outside the window and searches by name.
   const picker = dialog.getByLabel('التصنيف (اختياري)');
@@ -55,9 +57,9 @@ test('an online manager adds a card in a category chosen from the searchable lis
   await expect(main.getByRole('row').filter({ hasText: product })).toContainText(CATEGORY, { timeout: 10_000 });
   const saved = await browser.evaluate(async (id: number) => {
     const reply = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
-    return (await reply.json()).data.products.find((row) => row.id === id)?.category ?? null;
+    return (await reply.json()).data.products.find((row) => row.id === id);
   }, productId);
-  expect(saved).toBe(CATEGORY);
+  expect(saved).toMatchObject({ category: CATEGORY, max_quantity_per_order: 2 });
 });
 
 // #325: the online manager's card edit opens on the card's category and saves a new one at once.
@@ -85,10 +87,19 @@ test('an online manager changes a card category in the edit window', { session: 
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
 
   const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   const picker = dialog.getByLabel('التصنيف (اختياري)');
   await expect(picker).toContainText('ديكور يدوي');
   // The seeded card has no details, which the form requires.
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق خشب جوز محفور يدوياً');
+  const limit = dialog.getByLabel('أقصى كمية بالطلب');
+  await expect(limit).toHaveValue('');
+  await limit.fill('0');
+  await dialog.getByRole('tab', 'الصور والمشهد').tap();
+  await dialog.getByRole('button', 'حفظ التعديلات').tap();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'الحد العام' })).toBeVisible();
+  await expect(limit).toBeFocused();
+  await limit.fill('1');
   await picker.tap();
   await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);
   await screen.getByRole('listbox').getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
@@ -99,6 +110,7 @@ test('an online manager changes a card category in the edit window', { session: 
     dialog.getByRole('button', 'حفظ التعديلات').tap(),
   ]);
   expect(response.status).toBe(200);
+  expect((await response.json()).data.product.max_quantity_per_order).toBe(1);
   await expect(dialog).toHaveCount(0);
   await expect(main.getByRole('row').filter({ hasText: product })).toContainText(CATEGORY, { timeout: 10_000 });
   expect(await readCategory()).toBe(CATEGORY);

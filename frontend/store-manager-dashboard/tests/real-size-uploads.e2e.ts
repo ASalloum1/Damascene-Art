@@ -62,10 +62,11 @@ async function fillAddWindow({ screen, main }, product: string, photos: string[]
   await expect(gallery.getByRole('article')).toHaveCount(photos.length);
   await expect(gallery.getByText(`${photos.length} / 5`, { exact: true })).toBeVisible();
   await expect(gallery.getByRole('alert')).toHaveCount(0);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await dialog.getByLabel('السعر المقترح').fill('180');
-  await dialog.getByLabel('الكمية الواردة').fill('2');
+  await dialog.getByLabel('الكمية المتاحة').fill('2');
   return dialog;
 }
 
@@ -104,7 +105,7 @@ test('an online manager adds a card with five photos at the size limit and repla
   const gallery = screen.getByRole('dialog').getByRole('region', 'إدارة صور المنتج');
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES, { timeout: 10_000 });
   await gallery.getByRole('button', 'حذف الصورة 5').tap();
-  await screen.getByRole('dialog', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
+  await screen.getByRole('group', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES - 1, { timeout: 10_000 });
 
   const [upload] = await Promise.all([
