@@ -4,13 +4,13 @@
   flex-direction: column;
   background: var(--color-cream);
 }
-/* The page behind the sections follows the theme (#201). */
-.layout[data-auth-theme='dark'] {
+/* The page behind the sections follows the theme (#201). The 404 page brings its own surface. */
+.layout:not(:global(.auth-theme-surface))[data-auth-theme='dark'] {
   background: var(--color-navy-deep);
 }
 
 @media (prefers-color-scheme: dark) {
-  .layout[data-auth-theme='system'] {
+  .layout:not(:global(.auth-theme-surface))[data-auth-theme='system'] {
     background: var(--color-navy-deep);
   }
 }
