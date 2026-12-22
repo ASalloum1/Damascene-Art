@@ -171,6 +171,8 @@ class CustomerPasswordResetTest extends TestCase
         yield 'missing' => ['', '', 'required'];
         yield 'too short' => ['seven77', 'seven77', 'too_short'];
         yield 'not repeated' => ['new-password', 'other-password', 'mismatch'];
+        // PHP refuses to hash it.
+        yield 'with a NUL byte' => ["new\0password", "new\0password", 'invalid'];
     }
 
     public function test_a_link_works_for_one_hour(): void

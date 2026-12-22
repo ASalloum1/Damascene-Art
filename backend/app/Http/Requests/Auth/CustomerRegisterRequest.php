@@ -28,13 +28,12 @@ class CustomerRegisterRequest extends CustomerAccountRequest
     public function rules(): array
     {
         return [
-            'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:255'],
-            // No uniqueness rule: the answer must not tell who has an account (ADR 0055).
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'first_name' => ['required', 'string', self::NO_NUL_BYTE, 'max:255'],
+            'last_name' => ['required', 'string', self::NO_NUL_BYTE, 'max:255'],
+            'phone' => ['required', 'string', self::NO_NUL_BYTE, 'max:255'],
+            'email' => self::EMAIL,
             'password' => self::NEW_PASSWORD,
-            'address' => ['required', 'string'],
+            'address' => ['required', 'string', self::NO_NUL_BYTE],
         ];
     }
 

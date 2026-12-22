@@ -9,7 +9,13 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 /** What sign-up and a new password from an emailed link share: the password rules and the refused fields. */
 abstract class CustomerAccountRequest extends FormRequest
 {
-    protected const NEW_PASSWORD = ['required', 'string', 'min:8', 'confirmed'];
+    /** PHP refuses to hash a password with a NUL byte, and PostgreSQL text cannot hold one. */
+    protected const NO_NUL_BYTE = 'not_regex:/\x00/';
+
+    /** No rule says whether the address has an account: the answer must not tell (ADR 0055). */
+    public const EMAIL = ['required', 'string', self::NO_NUL_BYTE, 'email', 'max:255'];
+
+    protected const NEW_PASSWORD = ['required', 'string', self::NO_NUL_BYTE, 'min:8', 'confirmed'];
 
     public function authorize(): bool
     {
