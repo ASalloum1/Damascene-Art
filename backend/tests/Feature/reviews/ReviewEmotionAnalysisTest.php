@@ -14,6 +14,7 @@ use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\reviews\ReviewAnalysisUnavailable;
 use App\Services\reviews\ReviewEmotionAnalyser;
+use App\Support\ReviewAnalysis;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -206,6 +207,28 @@ class ReviewEmotionAnalysisTest extends TestCase
 
         $this->assertSame(['First.', 'Second.', 'Third.'], $back->texts);
         $this->getJson('/api/admin/reviews')->assertOk()->assertJsonPath('data.analysis.service', 'available');
+    }
+
+    public function test_after_a_blip_new_reviews_are_analysed_again_within_a_minute_without_the_scheduler(): void
+    {
+        $this->freezeTime();
+        [, , $customer] = $this->receivedProduct();
+        $save = function (string $text) use ($customer): RateFeedback {
+            $review = RateFeedback::query()->forceCreate(['customer_id' => $customer->id, 'rate' => 3, 'feedback' => $text, 'status' => 'pending']);
+            ReviewAnalysis::queue($review);
+
+            return $review;
+        };
+        $this->app->instance(ReviewEmotionAnalyser::class, new FakeReviewEmotionAnalyser(fn () => throw new ReviewAnalysisUnavailable('down')));
+        $save('During the blip.');
+        $back = new FakeReviewEmotionAnalyser(['joy' => 0.9]);
+        $this->app->instance(ReviewEmotionAnalyser::class, $back);
+
+        $this->travel(59)->seconds();
+        $this->assertSame('pending', $save('Still paused.')->fresh()->analysis_status);
+        $this->travel(2)->seconds();
+        $this->assertSame('analysed', $save('A minute later.')->fresh()->analysis_status);
+        $this->assertSame(['A minute later.'], $back->texts);
     }
 
     public function test_one_review_the_model_cannot_answer_does_not_hold_back_the_others(): void

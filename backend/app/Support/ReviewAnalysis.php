@@ -71,16 +71,19 @@ final class ReviewAnalysis
         return trim((string) $review->feedback) !== '';
     }
 
-    /** Whether a model is configured and its last call did not end in an outage. */
+    /** Whether a model is configured and its no call met an outage in the last minute. */
     public static function serviceAvailable(): bool
     {
         return app(ReviewEmotionAnalyser::class)->available() && ! Cache::has(self::PAUSED);
     }
 
-    /** After an outage, call nothing more until `reviews:analyse-pending` runs again or an hour passes. */
+    /**
+     * After an outage, call nothing for a minute: enough for the jobs already queued to pass without
+     * a timeout each, and short enough that a network blip hardly shows (ADR 0052).
+     */
     public static function pause(): void
     {
-        Cache::put(self::PAUSED, true, now()->addHour());
+        Cache::put(self::PAUSED, true, now()->addMinute());
     }
 
     public static function resume(): void

@@ -26,7 +26,7 @@ Both review entities, `RateFeedbackProduct` and `RateFeedback`, hold their own a
 
 - Reviews stay readable and can be moderated. Stored results and the emotion filter keep working.
 - A review that got no answer stays pending («بانتظار التحليل»).
-- A refused or failed connection, an HTTP 5xx, or an answer about the key, the balance or the rate limit pauses the analysis, and the review page says «التحليل غير متاح».
+- A refused or failed connection, an HTTP 5xx, or an answer about the key, the balance or the rate limit pauses the analysis for one minute, and the review page says «التحليل غير متاح» meanwhile.
 - `reviews:analyse-pending` runs hourly, lifts the pause and queues everything still pending. Without a key nothing is sent and the notice stays.
 
 ## Review management screen
