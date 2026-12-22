@@ -20,11 +20,25 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **After activation the customer signs in.** The link opens no session: whoever holds the email does not get in without the password.
 - **Sign-in names the reason only after the correct password:** `403 not_activated`, no session, and a button for a new link. A wrong password gets the general `401`.
 - **Limits.** One address gets at most 5 emails an hour from sign-up and 5 from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
+- **A new email waits for the same kind of link** ([#385](https://github.com/ASalloum1/Damascene-Art/issues/385)). See below.
 - **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
+
+## Changing the email
+
+A customer who saves another email on the account page keeps the current one, for sign-in and for every message, until the link sent to the new one is opened (`/confirm-email#<token>`). The other fields are saved at once.
+
+- **The new email waits in the link itself** (`one_time_links.email`), so it needs no column of its own, and there is one at a time: asking again replaces the link, and cancelling deletes it. After 24 hours the account page looks as it did before, and the customer can ask again.
+- **The page never says that an address is taken.** Asking does not look up who has it, so the answer, its time and the waiting state are the same. The email is dropped when its turn comes if another account has the address. Only the confirmation names the reason, and only the reader of that inbox can reach it. It checks again, because the address can be taken in between.
+- **A proven address wins over an account that nobody activated.** Otherwise a stranger's sign-up would hold the address against its owner. The email goes out, and the confirmation removes that account in the same transaction. It never had a session, so it owns nothing. If anything refers to it all the same, the address counts as taken and nothing is removed. The addresses of active, disabled and staff accounts always count as taken.
+- **The link works signed out and in the account's own session.** Another customer's session is told that the link belongs to another account, and nothing changes. It opens no session, and open sessions stay.
+- **The links sent to the old address stop working** once the account has another one: activation, password and email change. The same happens when an Admin sets the address, which stays immediate.
+- **Limits.** An account can ask 5 times an hour, answered with `429` past that; each address and each device has the limits above. Past the limit of an address, the link it already has goes on working.
+- **Letter case never makes a second account.** Sign-in ignores it, so every form that saves an email does too, the staff ones included (`App\Rules\UniqueEmail`).
 
 ## What this does not hide
 
 - Someone who signs up with an address and then signs in with the same password sees `not_activated` for a new address and `401` for one that has an active account. The clear message at sign-in, which the spec asks for, makes this possible. Only the limits slow it down.
+- Whoever reads the inbox of a mistyped address can confirm it, and then choose a new password through it (#384), which gives them the account. The account page therefore shows the address while it waits, so that the customer can cancel or replace it, and the email says to ignore it when the reader did not ask for it. The old address gets no message about the change.
 - The latest sign-up wins. When a stranger signs up with the same address after its owner did, the owner's earlier link stops working, and the newest link opens an account with the stranger's password. The email therefore says to ignore it when the reader did not sign up.
 
 ## Rejected
@@ -34,3 +48,5 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **Signing the customer in from the link:** see above.
 - **Activating when the link loads:** mail scanners open links before the reader does.
 - **Queueing no email for staff and disabled accounts:** the faster answer would give them away.
+- **An error for a taken address on the account page:** it tells any customer who has an account, and the field error it replaces did.
+- **Ending every session when the email changes:** the password stays the same, and whoever opened the link proved only the address.
