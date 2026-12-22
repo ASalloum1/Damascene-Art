@@ -43,6 +43,6 @@ final class PasswordResetLink
     {
         $user = User::query()->lockForUpdate()->find($this->accountId);
 
-        return $user && CustomerActivationService::isActiveCustomer($user) && Password::tokenExists($user, $this->token) ? $user : null;
+        return $user && $user->isActiveCustomer() && Password::tokenExists($user, $this->token) ? $user : null;
     }
 }

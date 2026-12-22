@@ -7,6 +7,7 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\OneTimeLink;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
@@ -543,7 +544,7 @@ class CustomerPortalService
             'last_name' => $user->last_name,
             'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name),
             'email' => $user->email,
-            'pending_email' => CustomerEmailChangeService::pendingEmail($user),
+            'pending_email' => OneTimeLink::pendingEmail($user),
             'phone' => $user->phone,
             'address' => $user->address,
             'type' => $user->type,

@@ -53,6 +53,14 @@ class OneTimeLink extends Model
             ->delete();
     }
 
+    /** The new email that waits for confirmation, or null when none does or its link has expired. */
+    public static function pendingEmail(User $user): ?string
+    {
+        $link = self::query()->where('user_id', $user->id)->where('purpose', self::EMAIL_CHANGE)->first();
+
+        return $link?->isUsable() ? $link->email : null;
+    }
+
     /** Also finds a used or expired link, so that the page can say which it is. */
     public static function findByToken(string $purpose, string $token): ?self
     {

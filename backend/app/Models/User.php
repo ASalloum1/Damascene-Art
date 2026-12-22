@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\Auth\PortalActorAccess;
 use App\Services\messaging\BroadcastChannelGrantService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['first_name', 'last_name', 'phone', 'email', 'password', 'address', 'type', 'status', 'last_active_at'])]
@@ -52,6 +55,43 @@ class User extends Authenticatable
     public static function normalizeEmail(string $email): string
     {
         return mb_strtolower(trim($email));
+    }
+
+    public function isActiveCustomer(): bool
+    {
+        return $this->type === 'customers' && PortalActorAccess::isActive($this);
+    }
+
+    /** Signed up on the site, and nobody has proven the email yet (ADR 0055). */
+    public function isWaitingForActivation(): bool
+    {
+        return $this->activated_at === null && $this->isActiveCustomer();
+    }
+
+    /**
+     * An account that nobody activated holds its address only until somebody proves it. Such an
+     * account never had a session, so it should own nothing; one that owns something stays.
+     */
+    public function givesWay(): bool
+    {
+        return $this->isWaitingForActivation() && ! $this->isReferredTo();
+    }
+
+    /** Asks every table, so that one added later counts too. Deleting the account would empty some of them. */
+    private function isReferredTo(): bool
+    {
+        $ids = ['users' => $this->id, 'customers' => $this->customer?->id];
+        $ownTables = ['customers', 'one_time_links'];
+        foreach (array_diff(Schema::getTableListing(schemaQualified: false), $ownTables) as $table) {
+            foreach (Schema::getForeignKeys($table) as $key) {
+                $id = $ids[$key['foreign_table']] ?? null;
+                if ($id !== null && DB::table($table)->where($key['columns'][0], $id)->exists()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function admin(): HasOne

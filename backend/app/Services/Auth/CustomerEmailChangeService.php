@@ -26,14 +26,6 @@ class CustomerEmailChangeService
 
     public const TAKEN = 'email_taken';
 
-    /** The new email that waits for confirmation, or null when none does or its link has expired. */
-    public static function pendingEmail(User $user): ?string
-    {
-        $link = OneTimeLink::query()->where('user_id', $user->id)->where('purpose', OneTimeLink::EMAIL_CHANGE)->first();
-
-        return $link?->isUsable() ? $link->email : null;
-    }
-
     /**
      * Does not look up who has the address: neither the answer nor its time can tell. The email to
      * an address that another account has for good is dropped when its turn comes (EmailChangeMail).
@@ -45,7 +37,7 @@ class CustomerEmailChangeService
 
         DB::transaction(function () use ($user, $address, $language, $allowed): void {
             // Past the limit no email goes out, so the link this address already has goes on working.
-            $token = $allowed || self::pendingEmail($user) !== $address
+            $token = $allowed || OneTimeLink::pendingEmail($user) !== $address
                 ? OneTimeLink::issue($user, OneTimeLink::EMAIL_CHANGE, $address)
                 : null;
             // A token that no link has: its email costs the same time and is dropped too.
@@ -84,12 +76,12 @@ class CustomerEmailChangeService
             $holders = $link ? User::whoseEmailIs($link->email)->lockForUpdate()->get() : new Collection;
 
             return match (true) {
-                $user === null, ! CustomerActivationService::isActiveCustomer($user) => OneTimeLink::INVALID,
+                $user === null, ! $user->isActiveCustomer() => OneTimeLink::INVALID,
                 $visitor !== null && ! $visitor->is($user) => self::OTHER_ACCOUNT,
                 $user->hasEmail($link->email) => self::ALREADY_CONFIRMED,
                 // The account got yet another address after this one was confirmed.
                 $link->used_at !== null => OneTimeLink::INVALID,
-                ! $holders->every(CustomerActivationService::givesWay(...)) => self::TAKEN,
+                ! $holders->every->givesWay() => self::TAKEN,
                 default => $this->replaceEmail($user, $link, $holders),
             };
         });
