@@ -14,8 +14,12 @@ test('the English dark home page keeps its navy and gold look and reads easily',
   await app.open('/');
   const heading = screen.getByRole('main').getByRole('heading', 'Selected products', { exact: true });
   await expect(heading).toBeVisible();
-  await browser.evaluate(() => [...document.querySelectorAll('main h2')]
-    .find((title) => title.textContent?.trim() === 'Selected products')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  // Below the sticky header, so the heading and its cards are in one screenshot.
+  await browser.evaluate(() => {
+    [...document.querySelectorAll('main h2')].find((title) => title.textContent?.trim() === 'Selected products')
+      ?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    window.scrollBy({ top: -160, behavior: 'instant' });
+  });
   await agent.assert(
     'The page is in English and dark: a deep navy page with gold accents, not pure black. The Selected products heading, the product names and their prices are light or gold and read easily, and the product cards stand apart from the page behind them without any white or cream card background.',
     { vision: 'only', timeout: 120_000 },
