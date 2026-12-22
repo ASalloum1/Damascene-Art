@@ -28,18 +28,18 @@ class StoreMailTest extends TestCase
         config(['app.storefront_url' => 'https://shop.test/']);
     }
 
-    /** @return array<string, array{?string, string, string, string, string}> given, language, direction, start side, subject */
+    /** @return array<string, array{?string, string, string, string}> given, language, direction, subject */
     public static function languages(): array
     {
         return [
-            'Arabic' => ['ar', 'ar', 'rtl', 'right', 'طلبك'],
-            'English' => ['en', 'en', 'ltr', 'left', 'Your order'],
-            'none given' => [null, 'ar', 'rtl', 'right', 'طلبك'],
+            'Arabic' => ['ar', 'ar', 'rtl', 'طلبك'],
+            'English' => ['en', 'en', 'ltr', 'Your order'],
+            'none given' => [null, 'ar', 'rtl', 'طلبك'],
         ];
     }
 
     #[DataProvider('languages')]
-    public function test_the_layout_follows_the_language_the_caller_sets(?string $given, string $lang, string $direction, string $start, string $subject): void
+    public function test_the_layout_follows_the_language_the_caller_sets(?string $given, string $lang, string $direction, string $subject): void
     {
         Mail::to('customer@example.com')->locale($given)->send(new SampleMail);
 
@@ -49,9 +49,9 @@ class StoreMailTest extends TestCase
         $this->assertStringContainsString("<html lang=\"{$lang}\" dir=\"{$direction}\">", $html);
         $this->assertStringContainsString('sample content', $html);
         $this->assertSame(['https://shop.test', 'https://shop.test/orders/12?from=email', 'https://shop.test/contact'], $this->links($html));
-        // "Damascene Art" leads and the Arabic name stands under it, on the start side, in both
+        // "Damascene Art" at the left edge and the small Arabic name under it at the right edge, in both
         // languages (ADR 0054). As text, so the store is named with pictures off too.
-        $this->assertMatchesRegularExpression('~<a [^>]*text-align:'.$start.';[^>]*>\s*<span lang="en"[^>]*>Damascene Art</span>\s*<span lang="ar"[^>]*>الفن الدمشقي</span>~u', $html);
+        $this->assertMatchesRegularExpression('~<div dir="ltr" lang="en" style="text-align:left;[^"]*">\s*<a [^>]*>Damascene Art</a>\s*</div>\s*<div dir="rtl" lang="ar" style="text-align:right;[^"]*">\s*الفن الدمشقي\s*</div>~u', $html);
         $this->assertMatchesRegularExpression('~<h1 [^>]*><span dir="ltr">Sample title</span></h1>~', $html);
         $this->assertStringContainsString('content="light only"', $html);
         $this->assertSame('Damascene Art', $email->getFrom()[0]->getName());

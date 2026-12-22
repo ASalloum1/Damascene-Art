@@ -37,13 +37,7 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
                     <tr>
                         <td bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};border-radius:16px 16px 0 0;">
-                            <div style="padding:16px 20px 14px;">
-                                {{-- The only place that writes the store's name in an email. The real logo replaces what is inside the link. --}}
-                                <a href="{{ Storefront::url() }}" style="display:inline-block;text-align:{{ $start }};color:{{ Color::GOLD }};text-decoration:none;">
-                                    <span lang="en" dir="ltr" style="display:block;font-size:28px;line-height:1.3;font-weight:bold;">{{ __('emails.store_name', locale: 'en') }}</span>
-                                    <span lang="ar" dir="rtl" style="display:block;padding-top:2px;font-size:16px;line-height:1.5;color:{{ Color::GOLD_LIGHT }};">{{ __('emails.store_name', locale: 'ar') }}</span>
-                                </a>
-                            </div>
+                            <x-email.brand />
                             <img src="{{ $message->embed(resource_path('email/pattern.png')) }}" alt="" width="600" style="display:block;width:100%;height:auto;border:0;">
                         </td>
                     </tr>
