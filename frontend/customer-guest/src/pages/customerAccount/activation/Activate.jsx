@@ -59,6 +59,7 @@ function Activation({ token, onNavigate }) {
   const copy = ACTIVATION_COPY[lang].activate;
   const [state, setState] = useState(token ? 'working' : 'link_invalid');
   const [failedStatus, setFailedStatus] = useState(null);
+  const heading = useRef(null);
   const sent = useRef(false);
   const shown = useRef(false);
 
@@ -91,6 +92,8 @@ function Activation({ token, onNavigate }) {
   }, [send, token]);
 
   const retry = () => {
+    // The pressed button disappears. The heading stays, and says how it went.
+    heading.current.focus();
     setState('working');
     send();
   };
@@ -99,7 +102,7 @@ function Activation({ token, onNavigate }) {
   return (
     <AuthSplitFrame line={AUTH_COPY[lang].loginLine}>
       <header role="status">
-        <h1 className={styles.heading}>{copy[state].title}</h1>
+        <h1 ref={heading} tabIndex={-1} className={styles.heading}>{copy[state].title}</h1>
         {line ? <p className={styles.lede}>{line}</p> : null}
       </header>
       {state === 'already_active' ? (
