@@ -31,6 +31,8 @@ were on the owner's Linux laptop on 2026-12-11. Each E2E run had its own fresh
 
 ## Claims and evidence
 
+This table records #122's run of 2026-12-11, before a model was wired. #235 then bound Jev ([ADR 0052](../../../decisions/0052-laravel-calls-jev-for-review-emotions.md)), and the `live-model` checks of the emotion colours came with the spec's final QA (2026-12-22).
+
 | Claim | Evidence |
 | --- | --- |
 | One analyser interface; production binds an unavailable analyser; tests inject a fake | `ReviewEmotionAnalyser`, bound to `UnavailableReviewEmotionAnalyser` in `AppServiceProvider`; `tests/Fakes/FakeReviewEmotionAnalyser.php`. No fixed results in production code or the dev seed: a fresh dev seed queues no jobs and stores no result. |
@@ -90,17 +92,18 @@ comparison is recorded under "Independent design comparison" below.
   sentence, while the desktop panel shows them on one line. This is a small
   visual difference, left for the planned polish pass.
 
-## Found outside #122, left unfixed
+## Found outside #122, fixed since
 
 - **Store-manager page animation never runs:** `animation: pageFadeIn
   var(--transition-slow) ease both;` gets two timing functions, because
   `--transition-slow` is `320ms ease`. The browser drops the whole declaration.
   If it were made valid with the forwards fill kept, it would trap the phone
-  review sheet like Admin's did; the store-manager E2E catches that.
+  review sheet like Admin's did; the store-manager E2E catches that. Fixed under
+  #134 without a forwards fill (`e7d8ad9b`), so those pages now fade in.
 - **Real-size test photos leak:** `frontend/tests/support/realSizePhoto.mjs`
   makes a `damascene-real-size-*` folder in the temp directory and never
   removes it. 194 such folders (4.3 GB) had piled up in `/tmp` and helped fill
-  it during this run.
+  it during this run. Fixed since: callers register `afterEach(removeRealSizePhotos)`.
 
 ## Blind spots
 
