@@ -148,6 +148,34 @@ class OrderInvoiceTest extends TestCase
         $this->assertNotSame('', $message->toString());
     }
 
+    /** The store can replace or delete a photo; the customer's next invoice (#382) still shows what they bought. */
+    public function test_an_invoice_sent_again_keeps_the_picture_of_a_photo_that_is_gone(): void
+    {
+        $order = $this->placeOrder();
+        [$first] = $this->lastInvoice();
+        Storage::disk('public')->delete('products/box.webp');
+
+        [$second] = $this->resend($order);
+
+        $this->assertCount(1, $second->getOriginalMessage()->getAttachments());
+        $this->assertSame(
+            $first->getOriginalMessage()->getAttachments()[0]->getBody(),
+            $second->getOriginalMessage()->getAttachments()[0]->getBody(),
+        );
+        // One small file for the photo, however many orders and invoices show it, and none of it public.
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_an_invoice_is_sent_with_its_picture_when_the_copy_cannot_be_kept(): void
+    {
+        Storage::disk('local')->put('email-pictures', 'a file where the folder should be');
+
+        $this->placeOrder();
+
+        $this->assertCount(1, $this->lastInvoice()[0]->getOriginalMessage()->getAttachments());
+    }
+
     /** @return array<string, array{?string, bool}> */
     public static function countries(): array
     {
