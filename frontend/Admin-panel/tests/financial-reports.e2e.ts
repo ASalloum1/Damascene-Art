@@ -2,6 +2,7 @@ import { openFromRail } from './support/navigation.ts';
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { signedMoney } from '../../tests/support/signedMoney.mjs';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 
 test('admin filters sales to the branch that paid an online refund', { session: 'admin' }, async ({ app, agent, browser, screen }) => {
@@ -83,25 +84,9 @@ test('admin sees all four site treasuries without selecting a branch', { session
   }
   // The seeded Downtown balance is negative. In Arabic its minus is still drawn before the $, on the
   // left (ADR 0037), measured on screen rather than read from the text.
-  const balance = await browser.evaluate(() => {
-    const heading = document.querySelector('section[aria-label="خزينة Damascene Art Downtown"] h3')!.parentElement!.parentElement!;
-    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const dollar = node.nodeValue!.indexOf('$');
-      if (dollar < 1 || node.nodeValue![dollar - 1] !== '−') continue;
-      const x = (at: number) => {
-        const range = document.createRange();
-        range.setStart(node!, at);
-        range.setEnd(node!, at + 1);
-        const box = range.getBoundingClientRect();
-        return box.left + box.width / 2;
-      };
-      return { text: node.nodeValue, minusLeftOfDollar: x(dollar - 1) < x(dollar) };
-    }
-    return null;
-  });
-  expect(balance, 'a negative Downtown balance').not.toBeNull();
-  expect(balance!.minusLeftOfDollar, `minus of ${balance!.text} drawn left of its $`).toBe(true);
+  const [balance] = await browser.evaluate(signedMoney, 'section[aria-label="خزينة Damascene Art Downtown"] strong');
+  expect(balance?.text, 'a negative Downtown balance').toMatch(/^−\$/);
+  expect.soft(balance.sign, `side of the minus in ${balance.text}`).toBe('left');
 });
 
 test('admin drills from a daily treasury site into the saved cash-count detail', { session: 'admin' }, async ({ app, browser, screen }) => {
