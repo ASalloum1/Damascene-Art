@@ -1,30 +1,31 @@
 {{--
-    Design D, the confirmation page: the page the customer saw after confirming, as an email. The
-    site's slim navy bar, the title in the middle of the cream page, one white card, navy footer.
-    `lead` stands under the title and `after` under the card. No picture of its own.
+    Design D, the document in the store's look: one white card on the cream page. Its letterhead is
+    navy, with the store's gold name over a row of inlay stars. The title and everything else stand
+    in the card.
 --}}
 @use('App\Support\EmailColors', 'Color')
 @use('App\Support\Storefront')
-@props(['message' => null, 'title' => null, 'preview' => null, 'lead' => null, 'after' => null])
+@props(['message', 'title' => null, 'preview' => null])
 <x-email.shell :title="$title" :preview="$preview">
     <tr>
-        <td align="center" bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};border-bottom:1px solid {{ Color::GOLD }};padding:0 20px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td style="padding:13px 0 12px;"><x-email.brand /></td></tr></table>
-        </td>
-    </tr>
-    <tr>
-        <td align="center" style="padding:32px 16px 28px;">
-            @if ($title)<h1 style="margin:0 0 10px;font-size:26px;line-height:1.35;font-weight:bold;color:{{ Color::NAVY }};text-align:center;">{{ $title }}</h1>@endif
-            @if ($lead)<div style="text-align:center;color:{{ Color::TEXT_SOFT }};">{{ $lead }}</div>@endif
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;margin-top:{{ $title ? 22 : 0 }}px;">
-                <tr><td bgcolor="{{ Color::WHITE }}" style="background:{{ Color::WHITE }};border:1px solid {{ Color::LINE }};border-radius:16px;padding:8px 20px;">{{ $slot }}</td></tr>
+        <td align="center" style="padding:12px 12px 28px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+                <tr>
+                    <td bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};border-radius:16px 16px 0 0;">
+                        <div style="padding:16px 20px 14px;"><x-email.brand :size="26" /></div>
+                        <img src="{{ $message->embed(resource_path('email/pattern-d.png')) }}" alt="" width="600" style="display:block;width:100%;height:auto;border:0;">
+                    </td>
+                </tr>
+                <tr>
+                    <td bgcolor="{{ Color::WHITE }}" style="background:{{ Color::WHITE }};border:1px solid {{ Color::LINE }};border-top:0;border-radius:0 0 16px 16px;padding:22px 19px 20px;">
+                        @if ($title)<h1 style="margin:0 0 16px;font-size:24px;line-height:1.35;font-weight:bold;color:{{ Color::NAVY }};">{{ $title }}</h1>@endif
+                        {{ $slot }}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 20px 0;font-size:15px;"><a href="{{ Storefront::url('contact') }}" style="color:{{ Color::GOLD_DARK }};">{{ __('emails.contact') }}</a></td>
+                </tr>
             </table>
-            {{ $after }}
-        </td>
-    </tr>
-    <tr>
-        <td align="center" bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};padding:20px 16px 22px;text-align:center;">
-            <a href="{{ Storefront::url('contact') }}" style="color:{{ Color::GOLD_LIGHT }};font-size:15px;">{{ __('emails.contact') }}</a>
         </td>
     </tr>
 </x-email.shell>

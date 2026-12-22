@@ -164,8 +164,34 @@ class OrderInvoiceTest extends TestCase
 
         $this->assertStringContainsString('الدفع عند الاستلام', $text);
         $this->assertSame(1, substr_count($text, 'الدفع'));
-        $this->assertSame(1, substr_count($text, 'الشحن'), 'only «لا يشمل تكلفة الشحن»');
-        $this->assertStringNotContainsString('إذا كان', $text);
+        // Between the total and the button (the owner, 2026-12-23).
+        $this->assertMatchesRegularExpression('/إجمالي الطلب.*لا يشمل تكلفة الشحن.*الدفع عند الاستلام\s*عرض الطلب/su', $text);
+    }
+
+    #[DataProvider('storeDesigns')]
+    public function test_a_store_design_writes_the_address_on_two_lines_with_the_phone(string $design): void
+    {
+        config(['mail.invoice_design' => $design]);
+        $this->placeOrder('SY', 'ar');
+
+        $lines = preg_split('/<br>|<\/?div|<\/td>/', $this->lastInvoice()[0]->getOriginalMessage()->getHtmlBody());
+        $lines = array_map(fn (string $line): string => trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($line)))), $lines);
+
+        $this->assertContains('Bab Touma Street', $lines);
+        $this->assertContains('Damascus، سوريا 0999000111', $lines);
+    }
+
+    public function test_design_d_keeps_the_parts_of_design_a(): void
+    {
+        config(['mail.invoice_design' => 'd']);
+        $this->placeOrder('SY', 'ar');
+
+        [, $text] = $this->lastInvoice();
+
+        foreach (['رقم الطلب', 'تاريخ الطلب', 'المنتج', 'الكمية', 'المجموع'] as $label) {
+            $this->assertStringContainsString($label, $text);
+        }
+        $this->assertSame(1, substr_count($text, __('emails.invoice.check_address', locale: 'ar')));
     }
 
     #[DataProvider('storeDesigns')]
@@ -210,7 +236,7 @@ class OrderInvoiceTest extends TestCase
 
         $this->assertStringNotContainsString('<bdi', $html);
         $this->assertStringNotContainsString('dir="auto"', $html);
-        foreach ([$order->order_number, '0999000111', 'Rana Khatib', 'Bab Touma Street', 'WELCOME10', '−$118.55', '2 × $92.75', '$1,066.95'] as $value) {
+        foreach ([$order->order_number, '0999000111', 'Rana Khatib', 'Bab Touma Street', 'WELCOME10', '−$118.55', '$1,066.95'] as $value) {
             $this->assertStringContainsString("<span dir=\"ltr\">{$value}</span>", $html);
         }
         foreach (['صندوق صدف', 'سوريا', '23 ديسمبر 2026'] as $value) {

@@ -4,13 +4,34 @@
     [$start, $end] = app()->getLocale() === 'ar' ? ['right', 'left'] : ['left', 'right'];
     $soft = 'font-size:15px;color:'.Color::TEXT_SOFT.';';
     $line = 'border-top:1px solid '.Color::LINE.';';
+    $head = 'padding:9px 6px;font-size:15px;font-weight:bold;color:'.Color::NAVY.';';
 @endphp
-<x-email.d.layout :title="__('emails.invoice.title')" :preview="__('emails.invoice.order_total').' '.Text::plain($total)">
-    <x-slot:lead>
-        {{ __('emails.invoice.invoice') }} <strong style="color:{{ Color::GOLD_DARK }};">{{ Text::value($number) }}</strong><br>{{ Text::value($date) }}
-    </x-slot:lead>
-
+<x-email.d.layout :message="$message" :title="__('emails.invoice.invoice')" :preview="__('emails.invoice.order_total').' '.Text::plain($total)">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td width="56%" valign="top" style="padding:12px 0;{{ $line }}">
+                <div style="{{ $soft }}">{{ __('emails.invoice.number') }}</div>
+                <strong style="color:{{ Color::GOLD_DARK }};">{{ Text::value($number) }}</strong>
+            </td>
+            <td width="44%" valign="top" style="padding:12px 0;{{ $line }}">
+                <div style="{{ $soft }}">{{ __('emails.invoice.date') }}</div>
+                <strong style="color:{{ Color::NAVY }};">{{ Text::value($date) }}</strong>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" style="padding:12px 0 18px;{{ $line }}">
+                <span style="{{ $soft }}">{{ __('emails.invoice.deliver_to') }}</span>
+                <x-email.address :recipient="$recipient" :address="$address" :phone="$phone" />
+            </td>
+        </tr>
+    </table>
+
+    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <th scope="col" align="{{ $start }}" colspan="2" bgcolor="{{ Color::CREAM_DARK }}" style="{{ $head }}background:{{ Color::CREAM_DARK }};border-radius:{{ $start === 'right' ? '0 10px 10px 0' : '10px 0 0 10px' }};padding-{{ $start }}:12px;">{{ __('emails.invoice.product') }}</th>
+            <th scope="col" align="center" bgcolor="{{ Color::CREAM_DARK }}" style="{{ $head }}background:{{ Color::CREAM_DARK }};">{{ __('emails.invoice.quantity') }}</th>
+            <th scope="col" align="{{ $end }}" bgcolor="{{ Color::CREAM_DARK }}" style="{{ $head }}background:{{ Color::CREAM_DARK }};border-radius:{{ $start === 'right' ? '10px 0 0 10px' : '0 10px 10px 0' }};padding-{{ $end }}:12px;">{{ __('emails.invoice.line_total') }}</th>
+        </tr>
         @foreach ($products as $product)
             @php($cell = 'padding:12px 0;'.($loop->first ? '' : $line))
             <tr>
@@ -20,34 +41,32 @@
                     </td>
                 @endif
                 <td valign="middle" align="{{ $start }}" @if (! $product['picture']) colspan="2" @endif style="{{ $cell }}line-height:1.5;">
-                    <span style="font-weight:bold;color:{{ Color::NAVY }};">{{ Text::value($product['name']) }}</span>
-                    <div style="{{ $soft }}">{{ Text::value($product['quantity'].' × '.$product['unit_price']) }}</div>
+                    <strong style="color:{{ Color::NAVY }};">{{ Text::value($product['name']) }}</strong>
+                    <div style="{{ $soft }}">{{ Text::value($product['unit_price']) }}</div>
                 </td>
+                <td valign="middle" align="center" style="{{ $cell }}padding-left:6px;padding-right:6px;">{{ $product['quantity'] }}</td>
                 <td valign="middle" align="{{ $end }}" style="{{ $cell }}font-weight:bold;color:{{ Color::NAVY }};white-space:nowrap;">{{ Text::value($product['total']) }}</td>
             </tr>
         @endforeach
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         @foreach ($totalRows as $row)
-            @php($cell = 'padding:'.($loop->first ? '14px' : '4px').' 0 '.($loop->last ? '14px' : '4px').';'.($loop->first ? $line : ''))
+            @php($cell = 'padding:'.($loop->first ? '12px' : '4px').' 0 '.($loop->last ? '14px' : '4px').';'.($loop->first ? $line : ''))
             <tr>
-                <td colspan="2" align="{{ $start }}" style="{{ $cell }}color:{{ Color::TEXT_SOFT }};">{{ $row['label'] }}@if ($row['coupon']) ({{ Text::value($row['coupon']) }})@endif</td>
+                <td align="{{ $start }}" style="{{ $cell }}color:{{ Color::TEXT_SOFT }};">{{ $row['label'] }}@if ($row['coupon']) ({{ Text::value($row['coupon']) }})@endif</td>
                 <td align="{{ $end }}" style="{{ $cell }}font-weight:bold;color:{{ $row['saving'] ? Color::GREEN : Color::NAVY }};">{{ Text::value($row['amount']) }}</td>
             </tr>
         @endforeach
         <tr>
-            <td colspan="2" align="{{ $start }}" style="padding:14px 0;border-top:2px solid {{ Color::GOLD }};line-height:1.45;">
-                <strong style="font-size:18px;color:{{ Color::NAVY }};">{{ __('emails.invoice.order_total') }}</strong>
-                <div style="{{ $soft }}">{{ __($shippingInTotal ? 'emails.invoice.with_shipping' : 'emails.invoice.without_shipping') }}</div>
+            <td bgcolor="{{ Color::NAVY }}" align="{{ $start }}" style="background:{{ Color::NAVY }};border-radius:{{ $start === 'right' ? '0 10px 10px 0' : '10px 0 0 10px' }};padding:13px 16px;line-height:1.45;color:{{ Color::CREAM }};">
+                <strong style="font-size:18px;">{{ __('emails.invoice.order_total') }}</strong>
+                <div style="font-size:15px;color:{{ Color::GOLD_LIGHT }};">{{ __($shippingInTotal ? 'emails.invoice.with_shipping' : 'emails.invoice.without_shipping') }}</div>
             </td>
-            <td align="{{ $end }}" valign="top" style="padding:12px 0 14px;border-top:2px solid {{ Color::GOLD }};font-size:23px;line-height:1.4;font-weight:bold;color:{{ Color::NAVY }};white-space:nowrap;">{{ Text::value($total) }}</td>
-        </tr>
-        <tr><td colspan="3" style="padding:12px 0;{{ $line }}font-weight:bold;color:{{ Color::NAVY }};">{{ $payment['short'] ?? $payment['title'] }}</td></tr>
-        <tr>
-            <td colspan="3" style="padding:12px 0 14px;{{ $line }}">
-                <span style="{{ $soft }}">{{ __('emails.invoice.deliver_to') }}</span><br>
-                <x-email.address :recipient="$recipient" :address="$address" :phone="$phone" />
-            </td>
+            <td bgcolor="{{ Color::NAVY }}" align="{{ $end }}" valign="middle" style="background:{{ Color::NAVY }};border-radius:{{ $start === 'right' ? '10px 0 0 10px' : '0 10px 10px 0' }};padding:13px 16px;font-size:25px;font-weight:bold;color:{{ Color::GOLD }};white-space:nowrap;">{{ Text::value($total) }}</td>
         </tr>
     </table>
-
-    <x-slot:after><x-email.d.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.d.button></x-slot:after>
+    <div style="padding-top:14px;font-size:17px;font-weight:bold;color:{{ Color::NAVY }};text-align:center;">{{ $payment['short'] ?? $payment['title'] }}</div>
+    <x-email.d.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.d.button>
+    <div style="{{ $soft }}">{{ __('emails.invoice.check_address') }}</div>
 </x-email.d.layout>

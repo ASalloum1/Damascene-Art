@@ -23,9 +23,11 @@ const [navy, gold] = [color('NAVY'), color('GOLD')];
 // Each is as wide as an email and drawn at twice its size. The edges are navy, like the cell around
 // it. `tile` is the width of one star; the storefront draws it 40 px wide.
 const PICTURES = [
+  // Design D: a narrow row of whole stars between two lines, like the inlay border of a box.
+  { name: 'pattern-d', height: 40, tile: 40, opacity: 0.8, fade: 'none', edge: `1.5px solid ${gold}` },
   // Design E: the sign-in panel's lattice, fading down into the navy the name is written on.
   { name: 'pattern-e', height: 140, tile: 50, opacity: 0.5, fade: `linear-gradient(to top, ${navy} 4%, transparent 75%)` },
-  // Design F: one row of whole stars between two lines, like the inlay border of a box.
+  // Design F: the same row with larger stars.
   { name: 'pattern-f', height: 60, tile: 60, opacity: 0.75, fade: 'none', edge: `1.5px solid ${gold}` },
 ];
 
