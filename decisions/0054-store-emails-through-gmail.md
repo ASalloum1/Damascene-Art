@@ -25,6 +25,18 @@ Checkout saves only the path of a product's photo, and the store deletes the fil
 
 Rejected: keeping the original file while an order refers to it, which would leave public a photo the store deleted, at full size; and making the small copy at checkout, which is slow work in the customer's request.
 
+## Emails after the order: cancellation, rating, and the invoice again
+
+Added by [#382](https://github.com/ASalloum1/Damascene-Art/issues/382).
+
+- **Cancellation.** The two services that can cancel an order send it, in the transaction of the change. The older status route now decides everything from the locked row. Before, two clicks at once each returned the stock, and would each have sent an email. An order that was already refused or returned sends nothing when staff later mark it cancelled.
+- **Rating request.** Sent with the first delivery recorded for the order and never again, also when staff correct the status and record the delivery a second time. When it leaves, it asks `CustomerReviewService::canRateStore()`, the rule behind the rating endpoint ([ADR 0031](0031-review-moderation-policy.md)), so it does not leave for an order that is rated or no longer counts as received. Its link, `/orders/{id}?rate=store`, only opens the storefront's rating window: rating still needs the customer's own session.
+- **The invoice again.** At most `invoice_resends_per_day` (`config/mail.php`) for each order in one calendar day in site time ([ADR 0040](0040-business-day.md)), so "try again tomorrow" is true. The count sits on the order (`carts.invoice_resent_on` and `invoice_resends`), and one conditional update takes each resend, so simultaneous requests cannot pass the limit. That update leaves `updated_at` alone, because it dates older deliveries for returns and ratings.
+
+The resend is queued after the commit, as every email that is the whole action. Its count is saved with the request, so if storing the job then fails, the customer sees an error and that resend is used up.
+
+Rejected for the limit: Laravel's rate limiter. It counts in the cache, which can be cleared, and its day starts at the first request rather than at midnight.
+
 ## The E2E stacks run emails inside the request
 
 `MAIL_QUEUE_CONNECTION=sync` makes the stacks run email jobs, and only those, right after the commit of the request that queued them. Other jobs keep waiting in the database queue as before.

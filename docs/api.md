@@ -248,6 +248,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
 | `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
+| `POST` | `/customers/orders/{cart}/invoice` | «إعادة إرسال الفاتورة» in order details: emails the order's invoice again. |
 | `POST` | `/customers/orders/{cart}/return-requests` | Optional customer request for selected units of a delivered order; records intent only. |
 | `GET` | `/customers/orders/{cart}/tracking` | Legacy access to the timeline shown on the order card and in order details. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
@@ -344,9 +345,9 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | Online orders with their items, allocations and outcome fields; see [Online order outcome](#online-order-outcome-deliver-and-refuse). |
 | `POST` | `/online-manager/orders/{order}/allocations/{allocation}/receive`, `…/replace`, `…/messages` | Confirm a counted receipt, approve a replacement source, or message a source about one allocation. |
-| `POST` | `/online-manager/orders/{order}/cancel` | Cancel before shipment. |
+| `POST` | `/online-manager/orders/{order}/cancel` | Cancel before shipment, and email the customer that the order is cancelled. |
 | `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
-| `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297). |
+| `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297), and email the customer a request to rate the store. |
 | `POST` | `/online-manager/orders/{order}/refuse` | Record that the customer refused the whole shipped parcel at the door (#297). |
 | `GET` | `/online-manager/refused-parcels` | Every refused parcel, pending first; only those sent back to the Online store can be received here. See [Refused parcels](#refused-parcels-receive-and-inspect). |
 | `POST` | `/online-manager/refused-parcels/{refusal}/receive` | Receive a parcel sent back to the Online store and record each piece's condition (#302). |
@@ -2658,6 +2659,18 @@ Possible errors:
 
 - `404` order not found for your account
 
+### POST `/customers/orders/{cart}/invoice`
+
+Email the invoice of the signed-in customer's own order again, to the account's current address and in the order's language ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)). No body.
+
+Success `202`: `{ "message": "The invoice is on its way.", "data": { "email": "customer@example.com" } }`. The email is queued, so the answer does not mean it was delivered.
+
+Possible errors:
+
+- `404` order not found for your account
+- `409` with `code: "order_cancelled"`: a cancelled order has no invoice to send
+- `429` with `code: "invoice_resend_limit"`: the order reached `invoice_resends_per_day` (`config/mail.php`) for this calendar day in site time
+
 ### GET `/customers/orders/{cart}/tracking`
 
 Return one order with its `tracking_steps`. The order list (`GET /customers/orders`) and one order (`GET /customers/orders/{cart}`) carry the same `tracking_steps`, so «طلباتي» reads them from there; this route stays for older callers.
@@ -2865,7 +2878,7 @@ Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": �
 
 #### POST `/customers/store-feedback`
 
-Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 characters" }`. Returns `201` with `data.review`. An order that is not the customer's, not received, or already rated returns `422` with `errors.order_id`.
+Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 characters" }`. Returns `201` with `data.review`. An order that is not the customer's, not received, or already rated returns `422` with `errors.order_id`. The email sent after a delivery links to `/orders/{id}?rate=store` on the storefront, which opens the rating window for that order.
 
 #### GET `/customers/reviews/mine`
 
@@ -3398,6 +3411,8 @@ Admin and store status updates return `409` when asked to start preparation, dis
 ```
 
 On an online order (one with allocations) the Admin records «تم التسليم» only (FR-014, #297): `{ "status": "completed" }` on a `shipped` order saves who delivered it and when, under the online manager's rule; any other change, a second delivery included, answers `409`. Refusing a parcel belongs to the online manager, so `refused` answers `409` for every order. Legacy branch orders keep their other status changes.
+
+Recording a delivery emails the customer one request to rate the store, and cancelling a legacy order emails that it is cancelled. Both also apply to the store manager's status route. Repeating a status sends nothing, and neither do refusals and returns ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)).
 
 Each order also carries `delivered_at` (the delivery date, `null` before delivery and on legacy orders), `delivered_by` (`{ "id", "name" }` or `null`), `refusal` (see [Online order outcome](#online-order-outcome-deliver-and-refuse)) and `can_deliver` (`true` on a shipped order the Admin can deliver). Each item carries `returned_ordinals`, the unit ordinals a branch accepted back; the online manager's order items carry the same field.
 
