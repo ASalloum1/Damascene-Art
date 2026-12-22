@@ -13,7 +13,7 @@ import { apiErrorMessage, serverMessageOf } from './apiErrorMessages.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import { branchDueAmount } from './reports/receivablesModel.js';
-import { isolateText } from './textDirection.js';
+import { isolateMoney } from './inlineValue.jsx';
 import styles from './DailyWorkbench.module.css';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import ShippingPriceField from './ShippingPriceField.jsx';
@@ -183,15 +183,15 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
 
       {diffCents !== null ? (
         <div className={`${styles.varianceNotice} ${diffCents === 0 ? styles.varianceMatch : styles.varianceDiff}`} role="status">
-          {diffCents === 0 ? (
+          {isolateMoney(diffCents === 0 ? (
             isEn
               ? `Matches calculated balance (${formatMoney(calculatedStr, lang)}). Saving records this count silently without alerting Admin.`
-              : `مطابق تماماً للرصيد المحسوب (${isolateText(formatMoney(calculatedStr, lang))}). يُحفظ في السجل دون إرسال إشعار لمدير المتاجر.`
+              : `مطابق تماماً للرصيد المحسوب (${formatMoney(calculatedStr, lang)}). يُحفظ في السجل دون إرسال إشعار لمدير المتاجر.`
           ) : (
             isEn
               ? `Variance detected before saving: ${diffCents < 0 ? `${formatMoney(Math.abs(diffCents) / 100, lang)} shortage` : `${formatMoney(diffCents / 100, lang)} surplus`} vs calculated ${formatMoney(calculatedStr, lang)}. You may recount, or save to notify the Stores Manager.`
               : `فرق قبل الحفظ: ${diffCents < 0 ? `نقص ${formatMoney(Math.abs(diffCents) / 100, lang)}` : `زيادة ${formatMoney(diffCents / 100, lang)}`} عن المحسوب (${formatMoney(calculatedStr, lang)}). يمكنك إعادة العدّ أو الحفظ مع إشعار مدير المتاجر.`
-          )}
+          ))}
         </div>
       ) : null}
     </div>
@@ -266,9 +266,9 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
         <div className={styles.acctSectionHead}>
           <h3>{isEn ? '1. Branch Own Daily Accounts' : '1. الحسابات اليومية للفرع نفسه'}</h3>
           <span className={`${styles.pill} ${styles.pillInfo}`}>
-            {isEn
+            {isolateMoney(isEn
               ? `Net Branch Sales: ${formatMoney(t.net_pos_sales, lang)}`
-              : `صافي مبيعات الفرع: ${isolateText(formatMoney(t.net_pos_sales, lang))}`}
+              : `صافي مبيعات الفرع: ${formatMoney(t.net_pos_sales, lang)}`)}
           </span>
         </div>
         <div className={`${styles.kvList} ${styles.kvListFlush}`}>
@@ -354,20 +354,20 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
           <span className={styles.acctFinalValue}>{formatMoney(t.calculated_balance, lang)}</span>
         </div>
         <div className={styles.acctFinalFormula}>
-          {hasManagementMovements
+          {isolateMoney(hasManagementMovements
             ? (isEn
                 ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
-                : `مجموع القسم 1 (${isolateText(formatMoney(t.branch_subtotal_before_online, lang))}) + صافي الأونلاين (${isolateText(formatSignedMoney(netOnline, lang))}) + صافي حركات الإدارة (${isolateText(formatSignedMoney(netManagement, lang))}) = ${isolateText(formatMoney(t.calculated_balance, lang))}`)
+                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي الأونلاين (${formatSignedMoney(netOnline, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)
             : (isEn
                 ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows −${formatMoney(t.total_outflows, lang)})`
-                : `مجموع القسم 1 (${isolateText(formatMoney(t.branch_subtotal_before_online, lang))}) + صافي حركات الأونلاين (${isolateText(formatSignedMoney(netOnline, lang))}) = ${isolateText(formatMoney(t.calculated_balance, lang))} · (الداخل ${isolateText(`+${formatMoney(t.total_inflows, lang)}`)} / الخارج ${isolateText(`−${formatMoney(t.total_outflows, lang)}`)})`)}
+                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج −${formatMoney(t.total_outflows, lang)})`))}
         </div>
         <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
           <span className={styles.textSmInk}>
             {isEn ? 'Latest Physical Cash Count Status' : 'حالة آخر عدّ فعلي للخزينة'}
           </span>
           <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`} data-testid="popup-cash-count-status">
-            {cashStatus.detail}
+            {isolateMoney(cashStatus.detail)}
           </span>
         </div>
       </div>
@@ -473,20 +473,20 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
           <span className={styles.acctFinalValue}>{formatMoney(t.calculated_balance, lang)}</span>
         </div>
         <div className={styles.acctFinalFormula}>
-          {hasManagementMovements
+          {isolateMoney(hasManagementMovements
             ? (isEn
                 ? `Section 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Paid to Branches (${formatMoney(t.paid_to_branches_today, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
-                : `مجموع القسم 1 (${isolateText(formatMoney(t.subtotal_before_branch_settlements, lang))}) - المدفوع للفروع (${isolateText(formatMoney(t.paid_to_branches_today, lang))}) + صافي حركات الإدارة (${isolateText(formatSignedMoney(netManagement, lang))}) = ${isolateText(formatMoney(t.calculated_balance, lang))}`)
+                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - المدفوع للفروع (${formatMoney(t.paid_to_branches_today, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)
             : (isEn
                 ? `Section 1 Subtotal (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Total Paid to Branches Today (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
-                : `مجموع القسم 1 (${isolateText(formatMoney(t.subtotal_before_branch_settlements, lang))}) - إجمالي المدفوع للفروع اليوم (${isolateText(formatMoney(t.paid_to_branches_today, lang))}) = ${isolateText(formatMoney(t.calculated_balance, lang))}`)}
+                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - إجمالي المدفوع للفروع اليوم (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`))}
         </div>
         <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
           <span className={styles.textSmInk}>
             {isEn ? 'Latest Physical Cash Count Status' : 'حالة آخر عدّ فعلي للخزينة'}
           </span>
           <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`} data-testid="popup-cash-count-status">
-            {cashStatus.detail}
+            {isolateMoney(cashStatus.detail)}
           </span>
         </div>
       </div>
@@ -737,7 +737,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                   </td>
                   <td>
                     <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>
-                      {cashStatus.pill}
+                      {isolateMoney(cashStatus.pill)}
                     </span>
                   </td>
                   <td>
@@ -1331,7 +1331,7 @@ function CenteredPopupModal({
           </div>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Latest Count Status' : 'حالة آخر عدّ فعلي'}</span>
-            <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>{cashStatus.pill}</span>
+            <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>{isolateMoney(cashStatus.pill)}</span>
           </div>
         </div>
         <CashCountForm
@@ -2341,7 +2341,7 @@ export default function DailyWorkbench({
                       <div className={styles.railRow}>
                         <span className={styles.textMuted}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
                         <span className={`${styles.pill} ${pillClass(primaryCashStatus.tone)}`} data-testid="rail-cash-count-pill">
-                          {primaryCashStatus.pill}
+                          {isolateMoney(primaryCashStatus.pill)}
                         </span>
                       </div>
                     ) : null}
@@ -2383,7 +2383,7 @@ export default function DailyWorkbench({
                       <div className={styles.railRow}>
                         <span className={styles.textMuted}>{isEn ? 'Last Cash Count' : 'آخر عدّ فعلي'}</span>
                         <span className={`${styles.pill} ${pillClass(primaryCashStatus.tone)}`} data-testid="rail-cash-count-pill">
-                          {primaryCashStatus.pill}
+                          {isolateMoney(primaryCashStatus.pill)}
                         </span>
                       </div>
                     ) : null}

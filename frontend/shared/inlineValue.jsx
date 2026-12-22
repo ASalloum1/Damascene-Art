@@ -15,3 +15,12 @@ export function isolatedList(values, separator) {
     <Fragment key={index}>{index > 0 ? separator : ''}<bdi>{value}</bdi></Fragment>
   ));
 }
+
+// For copy built as one string: each signed dollar amount ("−$5", "+$1,000.00", "$220") becomes
+// its own LTR run, so in Arabic its sign stays before the $ (ADR 0037, 0039). The text is unchanged.
+export function isolateMoney(text) {
+  if (typeof text !== 'string') return text;
+  const parts = text.split(/([+−-]?\$[\d,]+(?:\.\d+)?)/);
+  if (parts.length === 1) return text;
+  return <>{parts.map((part, index) => (index % 2 ? <bdi key={index} dir="ltr">{part}</bdi> : part))}</>;
+}
