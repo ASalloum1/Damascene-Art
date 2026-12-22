@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
+import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 import { popupLine } from '../../tests/support/staffPopupLine.mjs';
 
 test('staff popups outside the daily log draw one gold line along their rounded top', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -44,6 +45,7 @@ test('staff popups outside the daily log draw one gold line along their rounded 
       await choosePreference(screen, 'المظهر', theme);
       for (const [name, open] of popups) {
         await expect(await open()).toBeVisible({ timeout: 15_000 });
+        await popupAtRest(browser);
         const line = await browser.evaluate(popupLine);
         expect.soft(line.top, `${name} ${theme}`).toBe(line.expected);
         expect.soft(line.frame, `${name} ${theme}`).toEqual(['0px', '0px', '0px']);

@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInCustomer } from './support/customerApi.ts';
+import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 
 // One customer sign-in for the whole file: the login limiter counts every sign-in.
 let customerSession: ReturnType<typeof signInCustomer> | undefined;
@@ -140,12 +141,10 @@ test('a wrapped description starts at the side of its own language', { session: 
     await screen.getByRole('main').getByRole('table').getByRole('button', { name: `#${id}`, exact: true }).tap();
     const details = screen.getByRole('dialog', 'تفاصيل الحركة');
     await expect(details).toContainText(description);
+    await popupAtRest(browser);
     // One entry per wrapped line: how far its text starts from the start edge of its own language.
-    const gaps = await browser.evaluate(async ([text, side]: string[]) => {
-      await document.fonts.ready;
+    const gaps = await browser.evaluate(([text, side]: string[]) => {
       const dialog = document.querySelector('dialog[open]')!;
-      await Promise.all(dialog.getAnimations({ subtree: true })
-        .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity).map(animation => animation.finished));
       const value = [...dialog.querySelectorAll('dd')].find(dd => dd.textContent?.includes(text))!;
       const range = document.createRange();
       range.selectNodeContents(value);

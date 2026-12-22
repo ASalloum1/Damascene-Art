@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 
 test('daily sales count each invoice and order once, with a full-day summary while searching', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/daily-log?date=2024-06-11');
@@ -155,13 +156,9 @@ test('a warehouse deep link waits for its location before offering sections', { 
 
 // Soft assertions: a wrong button column is reported even when the names are off too.
 async function expectPhotoColumn(browser, names: string[], state: { language: string, width: number }) {
-  const lines = await browser.evaluate(async (products: string[]) => {
-    // Measure with the web font in place and after the dialog's open animation, which scales every box.
-    // An endless animation never finishes, so wait only for the dialog's own finite ones.
-    await document.fonts.ready;
+  await popupAtRest(browser);
+  const lines = await browser.evaluate((products: string[]) => {
     const dialog = document.querySelector('dialog[open]')!;
-    await Promise.all(dialog.getAnimations({ subtree: true })
-      .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity).map(animation => animation.finished));
     const terms = [...dialog.querySelectorAll('dt')];
     return products.map(product => {
       const term = terms.find(dt => dt.textContent?.includes(product))!;
@@ -221,13 +218,16 @@ test('refused-parcel photo buttons share one column beside names with a conditio
   }
 });
 
-test('a dialog without photos keeps its product names at the label edge', { session: 'admin' }, async ({ app, screen }) => {
+test('a dialog without photos keeps its product names at the label edge', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/daily-log?date=2024-06-11');
   await screen.getByRole('table', 'البيع والمرتجعات').getByRole('button', 'DA-349-SPLIT').tap();
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
-  const name = details.getByText('Wooden Box', { exact: true });
-  await expect(name).toBeVisible();
+  await expect(details.getByText('Wooden Box', { exact: true })).toBeVisible();
   await expect(details.getByRole('button', 'عرض صور المنتج')).toHaveCount(0);
-  const [label, product] = [await details.getByText('الوقت', { exact: true }).boundingBox(), await name.boundingBox()];
-  expect(Math.abs(label!.x + label!.width - product!.x - product!.width)).toBeLessThanOrEqual(0.5);
+  await popupAtRest(browser);
+  // Both start edges (the right, in Arabic) in one read. The innermost element with the text comes last.
+  const [label, product] = await browser.evaluate((texts: string[]) => texts.map(text =>
+    [...document.querySelectorAll('dialog[open] *')].filter(element => element.textContent === text).at(-1)!
+      .getBoundingClientRect().right), ['الوقت', 'Wooden Box']);
+  expect(Math.abs(label - product), JSON.stringify({ label, product })).toBeLessThanOrEqual(0.5);
 });

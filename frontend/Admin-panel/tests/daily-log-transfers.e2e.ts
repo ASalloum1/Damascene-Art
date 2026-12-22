@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 
 test('counted transfers keep both sides and each batch separate across Damascus midnight', { session: 'admin' }, async ({ app, screen }) => {
   await app.open('/daily-log?date=2024-06-10');
@@ -106,6 +107,7 @@ test('a transfer keeps its photo button at the start side of the product name', 
     const describedBy = await browser.evaluate(() => document.getElementById(
       document.querySelector('dialog[open] dd button')?.getAttribute('aria-describedby') ?? '')?.textContent ?? null);
     expect.soft(describedBy).toBe('Inlaid mirror');
+    await popupAtRest(browser);
     const [icon, name] = [await photo.boundingBox(), await details.getByText('Inlaid mirror', { exact: true }).boundingBox()];
     const boxes = JSON.stringify({ language, icon, name });
     if (language === 'ar') expect.soft(icon!.x, boxes).toBeGreaterThanOrEqual(name!.x + name!.width);

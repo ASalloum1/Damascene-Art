@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { browserApi, switchStaff } from './support/staffSignIn';
+import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 
 test('daily intake counts outside additions separately from a counted transfer receipt', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/daily-log');
@@ -110,6 +111,7 @@ test('daily intake counts outside additions separately from a counted transfer r
   await expect(details).toContainText(`المنفّذ ${reviewed.payload.data.request.reviewer.name}`);
   await expect(details.getByText('من', { exact: true })).toHaveCount(0);
   // The photo button stays at the start side of the name, the right in Arabic, as in every dialog.
+  await popupAtRest(browser);
   const photo = await details.getByRole('button', 'عرض صور المنتج').boundingBox();
   const name = await details.getByText('Copper Tray', { exact: true }).boundingBox();
   expect(photo!.x, JSON.stringify({ photo, name })).toBeGreaterThanOrEqual(name!.x + name!.width);
