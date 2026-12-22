@@ -43,6 +43,8 @@ class CustomerValidationErrorsTest extends TestCase
         yield 'not an address' => ['not-an-email'];
         yield 'empty' => [''];
         yield 'too long' => [str_repeat('a', 250).'@example.com'];
+        // Laravel's email rule lets it through.
+        yield 'NUL byte' => ["a\0b@example.com"];
     }
 
     public function test_password_update_with_short_password_returns_422(): void

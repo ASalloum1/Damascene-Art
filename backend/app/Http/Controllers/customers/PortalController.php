@@ -108,7 +108,8 @@ class PortalController extends Controller
                 'first_name' => ['sometimes', 'string', 'max:255'],
                 'last_name' => ['sometimes', 'string', 'max:255'],
                 // No uniqueness rule: the answer must not tell who has an account (ADR 0055).
-                'email' => ['sometimes', 'email', 'max:255'],
+                // Laravel's email rule lets a NUL byte through.
+                'email' => ['sometimes', 'not_regex:/\x00/', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
             ]);
