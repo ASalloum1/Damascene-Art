@@ -129,7 +129,7 @@ function Dashboard() {
   // Subscribe to browser Back/Forward navigation.
   const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
 
-  // Sync document language, direction, and title on every route/preference change.
+  // Sync the document title on every route/preference change.
   const portalTitle = isOnlineManager
     ? (english ? 'Online Store Dashboard' : 'لوحة الأونلاين')
     : (english ? 'Branch Dashboard' : 'لوحة الفرع');
@@ -141,11 +141,9 @@ function Dashboard() {
       : (english ? 'Page Not Found' : 'الصفحة غير موجودة');
 
   useEffect(() => {
-    document.documentElement.lang = english ? 'en' : 'ar';
-    document.documentElement.dir = english ? 'ltr' : 'rtl';
     document.body.dataset.authTheme = preferences.theme;
     document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
-  }, [english, preferences.language, preferences.theme, pageTitle, portalTitle]);
+  }, [preferences.language, preferences.theme, pageTitle, portalTitle]);
 
   const navigateToPage = useCallback((pageId, options = {}) => {
     const legacy = getStoreLegacyAliases(isOnlineManager)[pageId];

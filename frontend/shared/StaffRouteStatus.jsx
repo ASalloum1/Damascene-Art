@@ -1,9 +1,13 @@
+import { useEffect } from 'react';
 import { ShieldAlert, FileQuestion, Home } from 'lucide-react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import './StaffRouteStatus.css';
 
 export function StaffForbiddenPage({ homeHref, as: Main = 'main' }) {
   const { preferences: { language, theme } } = useAuthPreferences();
+  useEffect(() => {
+    document.title = language === 'en' ? 'Access Denied | Damascene Art' : 'لا تملك صلاحية الوصول لهذه الصفحة | فن دمشقي';
+  }, [language]);
   return (
     <Main
       className="staff-route-status-page auth-theme-surface"

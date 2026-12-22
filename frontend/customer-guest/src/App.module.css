@@ -1,9 +1,14 @@
-.layout {
+.layout,
+.bareLayout {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
+}
+
+.layout {
   background: var(--color-cream);
 }
+
 /* The page behind the sections follows the theme (#201). The 404 page brings its own surface. */
 .layout:not(:global(.auth-theme-surface))[data-auth-theme='dark'] {
   background: var(--color-navy-deep);

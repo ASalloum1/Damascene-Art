@@ -113,10 +113,8 @@ function AdminShell() {
   const [locationTick, setLocationTick] = useState(0);
 
   useEffect(() => {
-    document.documentElement.lang = preferences.language;
-    document.documentElement.dir = english ? 'ltr' : 'rtl';
     document.body.dataset.authTheme = preferences.theme;
-  }, [english, preferences.language, preferences.theme]);
+  }, [preferences.theme]);
 
   const routeState = useMemo(() => {
     void locationTick;
@@ -140,10 +138,8 @@ function AdminShell() {
       : (english ? 'Page Not Found' : 'الصفحة غير موجودة');
 
   useEffect(() => {
-    document.documentElement.lang = english ? 'en' : 'ar';
-    document.documentElement.dir = english ? 'ltr' : 'rtl';
     document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
-  }, [english, preferences.language, pageTitle, portalTitle]);
+  }, [preferences.language, pageTitle, portalTitle]);
 
   const navigateToPage = useCallback((pageId, options = {}) => {
     const legacy = ADMIN_LEGACY_ALIASES[pageId];
