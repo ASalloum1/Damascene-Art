@@ -59,25 +59,25 @@
 }
 
 :global(body[data-auth-theme='dark']) .pageHeader {
-  border: 1px solid rgba(212, 176, 98, 0.3);
-  border-block-start: 3px solid #D4B062;
-  background: linear-gradient(135deg, #222B50 0%, #1B2342 100%);
+  border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent);
+  border-block-start: 3px solid var(--dark-gold);
+  background: linear-gradient(135deg, var(--dark-raised) 0%, var(--dark-surface) 100%);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
 }
 
-:global(body[data-auth-theme='dark']) .headerIcon { border: 1px solid rgba(212, 176, 98, 0.3); background: rgba(212, 176, 98, 0.14); }
-:global(body[data-auth-theme='dark']) .page :is(.pageTitle, .pageSubtitle) { color: #F3EDE2; }
+:global(body[data-auth-theme='dark']) .headerIcon { border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent); background: color-mix(in srgb, var(--dark-gold) 14%, transparent); }
+:global(body[data-auth-theme='dark']) .page :is(.pageTitle, .pageSubtitle) { color: var(--dark-text); }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .pageHeader {
-    border: 1px solid rgba(212, 176, 98, 0.3);
-    border-block-start: 3px solid #D4B062;
-    background: linear-gradient(135deg, #222B50 0%, #1B2342 100%);
+    border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent);
+    border-block-start: 3px solid var(--dark-gold);
+    background: linear-gradient(135deg, var(--dark-raised) 0%, var(--dark-surface) 100%);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
   }
 
-  :global(body[data-auth-theme='system']) .headerIcon { border: 1px solid rgba(212, 176, 98, 0.3); background: rgba(212, 176, 98, 0.14); }
-  :global(body[data-auth-theme='system']) .page :is(.pageTitle, .pageSubtitle) { color: #F3EDE2; }
+  :global(body[data-auth-theme='system']) .headerIcon { border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent); background: color-mix(in srgb, var(--dark-gold) 14%, transparent); }
+  :global(body[data-auth-theme='system']) .page :is(.pageTitle, .pageSubtitle) { color: var(--dark-text); }
 }
 
 /* «اللوحة» or «السجلّ», on the navy header. */
@@ -108,7 +108,7 @@
 
 .viewSwitch button:hover:not([aria-pressed='true']) { background: rgba(255, 255, 255, 0.1); color: #FFFFFF; }
 .viewSwitch button[aria-pressed='true'] { background: var(--color-gold, #C8A45A); color: var(--color-navy, #1A1F3A); }
-.viewSwitch button:focus-visible { outline: 2px solid var(--color-gold, #C8A45A); outline-offset: 2px; }
+.viewSwitch button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .viewCount {
   min-inline-size: 20px;

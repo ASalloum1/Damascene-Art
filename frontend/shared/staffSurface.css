@@ -1,19 +1,19 @@
 /* A staff page built from the light brand tokens, in dark mode (#201). Inside
    .staff-surface the tokens a page paints with (white cards, cream bands, navy text)
    take their dark values; structures that stay navy use the --staff-dark-* names.
-   The :root names hold the brand values before the surface remaps them. */
+   Their values are the dark roles of shared/palette.css. */
 :root {
-  --staff-dark-page: var(--color-navy-deep);
-  --staff-dark-bar: var(--color-navy);
-  --staff-dark-surface: var(--color-navy-light);
-  --staff-dark-line: var(--color-navy-mid);
-  --staff-dark-text: var(--color-cream);
-  --staff-dark-muted: var(--color-cream-deep);
-  --staff-dark-gold: var(--color-gold-light);
-  --staff-dark-error: color-mix(in srgb, var(--color-red), #fff 45%);
-  --staff-dark-success: color-mix(in srgb, var(--color-green), #fff 35%);
-  --staff-dark-warning: color-mix(in srgb, var(--color-orange), #fff 25%);
-  --staff-dark-info: color-mix(in srgb, var(--color-blue), #fff 40%);
+  --staff-dark-page: var(--dark-page);
+  --staff-dark-bar: var(--dark-bar);
+  --staff-dark-surface: var(--dark-surface);
+  --staff-dark-line: var(--dark-line);
+  --staff-dark-text: var(--dark-text);
+  --staff-dark-muted: var(--dark-muted);
+  --staff-dark-gold: var(--dark-gold-text);
+  --staff-dark-error: var(--dark-danger);
+  --staff-dark-success: var(--dark-success);
+  --staff-dark-warning: var(--dark-warning);
+  --staff-dark-info: var(--dark-info);
 }
 
 [data-staff-theme='dark'] .staff-surface {

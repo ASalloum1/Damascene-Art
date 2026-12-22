@@ -35,7 +35,7 @@
 .searchInput {
   flex: 1;
   padding: var(--space-4) var(--space-5);
-  border: 2px solid var(--color-gold);
+  border: 2px solid var(--color-field-border);
   border-radius: var(--radius-md);
   font-size: var(--font-size-md);
   font-family: var(--font-arabic);

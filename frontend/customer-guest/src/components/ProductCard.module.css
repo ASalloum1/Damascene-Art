@@ -19,7 +19,7 @@
 }
 
 .card:focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -107,7 +107,7 @@
   backdrop-filter: var(--backdrop-blur);
   -webkit-backdrop-filter: var(--backdrop-blur);
   /* The glass stays light over the photo in both themes. */
-  color: var(--smart-gold-text);
+  color: var(--color-gold-dark);
   cursor: pointer;
   transition: background-color var(--transition-fast),
               color var(--transition-fast),

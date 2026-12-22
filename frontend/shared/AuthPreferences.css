@@ -19,7 +19,7 @@
   min-height: 44px;
   padding-block: var(--space-2, 8px);
   padding-inline: var(--space-3, 12px);
-  border: 1px solid var(--color-cream-deep, var(--color-cream-mid));
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md, 8px);
   background: var(--color-white);
   color: var(--color-navy);
@@ -28,12 +28,12 @@
 }
 
 .auth-preferences__field select:focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .auth-theme-surface[data-auth-theme="dark"] .auth-preferences__field select {
-  border-color: var(--color-navy-light);
+  border-color: var(--color-field-border);
   background: var(--color-navy-mid);
   color: inherit;
 }
@@ -79,14 +79,14 @@
 
 .auth-state__card button:focus-visible,
 .auth-state__card a:focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .auth-theme-surface[data-auth-theme="dark"] {
   color-scheme: dark;
-  background-color: var(--color-navy);
-  color: var(--color-cream, var(--color-white));
+  background-color: var(--dark-page);
+  color: var(--dark-text);
 }
 
 .auth-theme-surface[data-auth-theme="dark"] .auth-theme-card {
@@ -125,7 +125,7 @@
   }
 
   .auth-theme-surface[data-auth-theme="system"] .auth-preferences__field select {
-    border-color: var(--color-navy-light);
+    border-color: var(--color-field-border);
     background: var(--color-navy-mid);
     color: inherit;
   }

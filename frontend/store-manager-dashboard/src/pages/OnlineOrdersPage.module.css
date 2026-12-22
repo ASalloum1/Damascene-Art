@@ -183,7 +183,7 @@
 .replace > div,
 .messageForm > div { display: flex; gap: var(--space-2); }
 .replace select,
-.messageForm input { min-width: 0; padding: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; }
+.messageForm input { min-width: 0; padding: var(--space-3); border: 1px solid var(--color-field-border); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; }
 .replace select { flex: 1; }
 .replace select:focus-visible,
 .messageForm input:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }

@@ -392,7 +392,7 @@ button.distRow:focus-visible {
   width: 100%;
   min-height: 96px;
   padding: var(--space-3) var(--space-4);
-  border: 1.5px solid var(--color-cream-deep);
+  border: 1.5px solid var(--color-field-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-navy);
@@ -410,7 +410,7 @@ button.distRow:focus-visible {
 
 .textarea:focus-visible {
   outline: none;
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
 }
 

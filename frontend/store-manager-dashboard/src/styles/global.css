@@ -78,7 +78,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ── Links ── */
 a {
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   text-decoration: none;
 }
 
@@ -116,7 +116,7 @@ a:hover {
 
 /* ─── Focus Ring (Accessible) ────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--color-wood-mid);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

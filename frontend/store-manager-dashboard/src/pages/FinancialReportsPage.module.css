@@ -13,7 +13,7 @@
 .section[data-treasury-theme='dark'] .table thead th,
 .section[data-treasury-theme='dark'] .emptyCell { color: var(--color-cream-mid) !important; }
 .section[data-treasury-theme='dark'] .dateField input,
-.section[data-treasury-theme='dark'] .countForm input { border-color: var(--color-navy-mid); background: var(--color-navy); color: var(--color-cream); }
+.section[data-treasury-theme='dark'] .countForm input { border-color: var(--color-field-border); background: var(--color-navy); color: var(--color-cream); }
 .section[data-treasury-theme='dark'] :is(.tableWrap, .table th, .table td, .balanceLine, .countForm, .managementMovements) { border-color: var(--color-navy-mid); }
 .section[data-treasury-theme='dark'] .calculated dd { color: var(--color-gold); }
 .section[data-treasury-theme='system'] { color: var(--color-navy); }
@@ -35,7 +35,7 @@
 .countForm label { display: grid; gap: var(--space-1); color: var(--color-navy); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
 .filters input,
 .dateField input,
-.countForm input { min-block-size: 2.75rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; font-variant-numeric: tabular-nums; }
+.countForm input { min-block-size: 2.75rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-field-border); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; font-variant-numeric: tabular-nums; }
 .filters input:focus-visible,
 .dateField input:focus-visible,
 .countForm input:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
@@ -100,7 +100,7 @@
   .section[data-treasury-theme='system'] .table thead th,
   .section[data-treasury-theme='system'] .emptyCell { color: var(--color-cream-mid) !important; }
   .section[data-treasury-theme='system'] .dateField input,
-  .section[data-treasury-theme='system'] .countForm input { border-color: var(--color-navy-mid); background: var(--color-navy); color: var(--color-cream); }
+  .section[data-treasury-theme='system'] .countForm input { border-color: var(--color-field-border); background: var(--color-navy); color: var(--color-cream); }
   .section[data-treasury-theme='system'] :is(.tableWrap, .table th, .table td, .balanceLine, .countForm, .managementMovements) { border-color: var(--color-navy-mid); }
   .section[data-treasury-theme='system'] .calculated dd { color: var(--color-gold); }
 }

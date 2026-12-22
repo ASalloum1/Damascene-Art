@@ -18,13 +18,13 @@
 }
 
 .layout[data-staff-theme="dark"] .content {
-  background: #111528;
+  background: var(--dark-page);
   color: var(--color-cream);
 }
 
 @media (prefers-color-scheme: dark) {
   .layout[data-staff-theme="system"] .content {
-    background: #111528;
+    background: var(--dark-page);
     color: var(--color-cream);
   }
 }

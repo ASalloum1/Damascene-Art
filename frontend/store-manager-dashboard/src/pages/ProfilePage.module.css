@@ -83,7 +83,7 @@
 }
 
 .uploadAvatar:focus-within {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: 0 0 0 3px var(--color-gold-alpha-15);
 }
 
@@ -135,7 +135,7 @@
 }
 
 .eyeBtn:focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

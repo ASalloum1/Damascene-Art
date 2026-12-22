@@ -63,7 +63,7 @@ img {
 
 /* ─── Links ──────────────────────────────────────────────────────── */
 a {
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   text-decoration: none;
 }
 
@@ -98,7 +98,7 @@ button {
 
 /* ─── Focus Ring (Accessible) ────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

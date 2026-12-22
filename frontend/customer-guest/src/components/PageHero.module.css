@@ -1,4 +1,5 @@
 .container {
+  --color-focus: var(--color-gold);
   background: var(--color-ink);
   padding: var(--space-12) var(--space-6);
   text-align: center;

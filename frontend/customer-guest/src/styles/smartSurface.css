@@ -5,28 +5,8 @@
    .smart-portal carries the same tokens, without the page background, onto popups portalled
    to <body> (round 2: the lightbox and the catalog popup). */
 
-:root {
-  /* Text-safe tints of the semantic colours on the dark surface. */
-  --smart-error-on-dark: color-mix(in srgb, var(--color-error), var(--color-white) 45%);
-  --smart-success-on-dark: color-mix(in srgb, var(--color-success), var(--color-white) 35%);
-  --smart-warning-on-dark: color-mix(in srgb, var(--color-warning), var(--color-white) 25%);
-  /* Text-safe tints on the light surfaces: the base gold, stone and status
-     colours fall below WCAG AA (4.5:1) as small text on white and cream. */
-  --smart-gold-text: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 30%);
-  --smart-success-text: color-mix(in srgb, var(--color-success), var(--color-navy) 45%);
-  --smart-warning-text: color-mix(in srgb, var(--color-warning), var(--color-navy) 45%);
-  --smart-error-text: color-mix(in srgb, var(--color-error), var(--color-navy) 20%);
-}
-
-/* Light (and the light-only host slots): text-coloured tokens take their safe tints.
-   The dark rules below set these tokens again, so they win there. */
 .smart-surface,
 .smart-portal {
-  --color-gold-dark: var(--smart-gold-text);
-  --color-stone: var(--color-stone-mid);
-  --color-success: var(--smart-success-text);
-  --color-warning: var(--smart-warning-text);
-  --color-error: var(--smart-error-text);
   color: var(--color-navy);
 }
 
@@ -54,9 +34,9 @@
   --color-stone: var(--color-ivory-deep);
   --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
   --color-gold-dark: var(--color-gold-light);
-  --color-error: var(--smart-error-on-dark);
-  --color-success: var(--smart-success-on-dark);
-  --color-warning: var(--smart-warning-on-dark);
+  --color-error: var(--dark-danger);
+  --color-success: var(--dark-success);
+  --color-warning: var(--dark-warning);
   --color-text-on-gold: var(--color-navy-deep);
   --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -81,9 +61,9 @@
     --color-stone: var(--color-ivory-deep);
     --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
     --color-gold-dark: var(--color-gold-light);
-    --color-error: var(--smart-error-on-dark);
-    --color-success: var(--smart-success-on-dark);
-    --color-warning: var(--smart-warning-on-dark);
+    --color-error: var(--dark-danger);
+    --color-success: var(--dark-success);
+    --color-warning: var(--dark-warning);
     --color-text-on-gold: var(--color-navy-deep);
     --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
     --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -101,7 +81,7 @@
 
 .smart-surface :focus-visible,
 .smart-portal :focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

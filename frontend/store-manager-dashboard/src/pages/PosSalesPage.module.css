@@ -12,19 +12,19 @@
 
 .page[data-auth-theme='dark'] {
   color-scheme: dark;
-  --color-white: #252b4a;
+  --color-white: var(--dark-surface);
   --color-cream: var(--color-ink);
-  --color-cream-dark: #2d3460;
-  --color-cream-mid: #252b4a;
-  --color-cream-deep: #515878;
-  --color-navy: #fff8f0;
-  --color-navy-light: #e8d5a3;
-  --color-navy-mid: #2d3460;
-  --color-stone-light: #d8d4cf;
-  --color-stone-mid: #d8d4cf;
-  --color-stone-dark: #fff8f0;
-  --color-text-primary: #fff8f0;
-  --color-text-secondary: #d8d4cf;
+  --color-cream-dark: var(--dark-line);
+  --color-cream-mid: var(--dark-line);
+  --color-cream-deep: var(--dark-line-strong);
+  --color-navy: var(--dark-text);
+  --color-navy-light: var(--dark-gold-text);
+  --color-navy-mid: var(--dark-hover);
+  --color-stone-light: var(--dark-line-strong);
+  --color-stone-mid: var(--dark-muted);
+  --color-stone-dark: var(--dark-text);
+  --color-text-primary: var(--dark-text);
+  --color-text-secondary: var(--dark-muted);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,19 +34,19 @@
 
   .page[data-auth-theme='system'] {
     color-scheme: dark;
-    --color-white: #252b4a;
+    --color-white: var(--dark-surface);
     --color-cream: var(--color-ink);
-    --color-cream-dark: #2d3460;
-    --color-cream-mid: #252b4a;
-    --color-cream-deep: #515878;
-    --color-navy: #fff8f0;
-    --color-navy-light: #e8d5a3;
-    --color-navy-mid: #2d3460;
-    --color-stone-light: #d8d4cf;
-    --color-stone-mid: #d8d4cf;
-    --color-stone-dark: #fff8f0;
-    --color-text-primary: #fff8f0;
-    --color-text-secondary: #d8d4cf;
+    --color-cream-dark: var(--dark-line);
+    --color-cream-mid: var(--dark-line);
+    --color-cream-deep: var(--dark-line-strong);
+    --color-navy: var(--dark-text);
+    --color-navy-light: var(--dark-gold-text);
+    --color-navy-mid: var(--dark-hover);
+    --color-stone-light: var(--dark-line-strong);
+    --color-stone-mid: var(--dark-muted);
+    --color-stone-dark: var(--dark-text);
+    --color-text-primary: var(--dark-text);
+    --color-text-secondary: var(--dark-muted);
   }
 }
 
@@ -236,7 +236,7 @@
 
 /* R-PH (QrPosLabelsPrototype.module.css .lineHighlighted): the line a phone scan just changed. */
 .lineHighlighted {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   background: var(--color-gold-bg);
   transition: background-color 250ms ease;
 }
@@ -764,7 +764,7 @@
   min-width: 0;
   min-height: 40px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-stone-light);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-navy);

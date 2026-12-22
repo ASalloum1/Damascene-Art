@@ -4,27 +4,7 @@
    Right-hand sides use the :root aliases (--color-ink*, --color-ivory*): they hold
    their computed light values here, so a remapped token never chains into another. */
 
-:root {
-  /* Text-safe tints of the semantic colours on the dark surface. */
-  --account-error-on-dark: color-mix(in srgb, var(--color-error), var(--color-white) 45%);
-  --account-success-on-dark: color-mix(in srgb, var(--color-success), var(--color-white) 35%);
-  --account-warning-on-dark: color-mix(in srgb, var(--color-warning), var(--color-white) 25%);
-  /* Text-safe tints on the light surfaces: the base gold, stone and status
-     colours fall below WCAG AA (4.5:1) as small text on white and cream. */
-  --account-gold-text: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 30%);
-  --account-success-text: color-mix(in srgb, var(--color-success), var(--color-navy) 45%);
-  --account-warning-text: color-mix(in srgb, var(--color-warning), var(--color-navy) 45%);
-  --account-error-text: color-mix(in srgb, var(--color-error), var(--color-navy) 20%);
-}
-
-/* Light (and the light-only host slots): text-coloured tokens take their safe tints.
-   The dark rules below set these tokens again, so they win there. */
 .account-surface {
-  --color-gold-dark: var(--account-gold-text);
-  --color-stone: var(--color-stone-mid);
-  --color-success: var(--account-success-text);
-  --color-warning: var(--account-warning-text);
-  --color-error: var(--account-error-text);
   color: var(--color-navy);
 }
 
@@ -51,9 +31,9 @@
   --color-stone: var(--color-ivory-deep);
   --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
   --color-gold-dark: var(--color-gold-light);
-  --color-error: var(--account-error-on-dark);
-  --color-success: var(--account-success-on-dark);
-  --color-warning: var(--account-warning-on-dark);
+  --color-error: var(--dark-danger);
+  --color-success: var(--dark-success);
+  --color-warning: var(--dark-warning);
   --color-text-on-gold: var(--color-navy-deep);
   --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -77,9 +57,9 @@
     --color-stone: var(--color-ivory-deep);
     --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
     --color-gold-dark: var(--color-gold-light);
-    --color-error: var(--account-error-on-dark);
-    --color-success: var(--account-success-on-dark);
-    --color-warning: var(--account-warning-on-dark);
+    --color-error: var(--dark-danger);
+    --color-success: var(--dark-success);
+    --color-warning: var(--dark-warning);
     --color-text-on-gold: var(--color-navy-deep);
     --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
     --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -96,7 +76,7 @@
 }
 
 .account-surface :focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

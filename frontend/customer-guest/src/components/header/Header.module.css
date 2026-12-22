@@ -143,8 +143,8 @@
   padding-inline: 3px;
   border: 1.5px solid var(--color-navy-deep);
   border-radius: var(--radius-full);
-  background: var(--color-error);
-  color: var(--color-white);
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
   font-size: 10px;
   font-weight: var(--font-weight-bold);
   line-height: 1;

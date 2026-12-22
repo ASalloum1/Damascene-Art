@@ -31,13 +31,13 @@
   display: grid;
   place-items: center;
   background: var(--color-gold-bg, rgba(200, 164, 90, 0.15));
-  color: var(--color-gold-dark, #A07830);
+  color: var(--color-gold-dark);
 }
 
 .staff-route-status__code {
   font-size: var(--font-size-2xl, 22px);
   font-weight: var(--font-weight-black, 800);
-  color: var(--color-gold-dark, #A07830);
+  color: var(--color-gold-dark);
   font-variant-numeric: tabular-nums;
 }
 
@@ -51,7 +51,7 @@
 .staff-route-status__description {
   margin: 0;
   font-size: var(--font-size-sm, 13px);
-  color: var(--color-text-secondary, var(--color-stone-mid, #6E6660));
+  color: var(--color-text-secondary, var(--color-stone-mid, var(--color-stone)));
   line-height: 1.6;
 }
 
@@ -72,28 +72,28 @@
 }
 
 .staff-route-status__cta:focus-visible {
-  outline: 2px solid var(--color-gold-dark, #A07830);
+  outline: 2px solid var(--color-gold-dark);
   outline-offset: 2px;
 }
 
 [data-staff-theme="dark"] .staff-route-status__card {
-  background: var(--color-navy-light, #252B4A);
-  color: var(--color-cream, #FFF8F0);
-  border-color: var(--color-navy-mid, #2D3460);
+  background: var(--color-navy-light, var(--dark-surface));
+  color: var(--color-cream, var(--dark-text));
+  border-color: var(--color-navy-mid, var(--dark-hover));
 }
 
 [data-staff-theme="dark"] .staff-route-status__description {
-  color: var(--color-gold-light, #E8D5A3);
+  color: var(--color-gold-light, var(--dark-gold-text));
 }
 
 @media (prefers-color-scheme: dark) {
   [data-staff-theme="system"] .staff-route-status__card {
-    background: var(--color-navy-light, #252B4A);
-    color: var(--color-cream, #FFF8F0);
-    border-color: var(--color-navy-mid, #2D3460);
+    background: var(--color-navy-light, var(--dark-surface));
+    color: var(--color-cream, var(--dark-text));
+    border-color: var(--color-navy-mid, var(--dark-hover));
   }
 
   [data-staff-theme="system"] .staff-route-status__description {
-    color: var(--color-gold-light, #E8D5A3);
+    color: var(--color-gold-light, var(--dark-gold-text));
   }
 }

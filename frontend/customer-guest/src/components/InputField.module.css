@@ -27,7 +27,7 @@
 .field {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid var(--color-cream-mid);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-family: var(--font-arabic);
@@ -41,14 +41,14 @@
 }
 
 .field:focus {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
   background-color: var(--color-white);
 }
 
 .field:focus-visible {
   outline: none;
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
 }
 

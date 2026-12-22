@@ -1,5 +1,6 @@
 /* ── Hero ────────────────────────────────────────────── */
 .hero {
+  --color-focus: var(--color-gold);
   background: linear-gradient(135deg, var(--color-ink) 0%, var(--color-navy-deep) 100%);
   padding: var(--space-20) var(--space-6);
   display: flex;
@@ -141,6 +142,7 @@
 
 /* ── Story ───────────────────────────────────────────── */
 .story {
+  --color-focus: var(--color-gold);
   background: linear-gradient(135deg, var(--color-ink) 0%, var(--color-navy-deep) 100%);
   padding: var(--space-16) var(--space-6);
   display: flex;

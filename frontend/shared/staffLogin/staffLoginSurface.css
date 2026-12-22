@@ -10,8 +10,6 @@
   --radius-md: 10px;
   --radius-lg: 16px;
   --transition-fast: 150ms ease;
-  --color-stone-mid: #6E6660;
-  --color-navy-deep: #111528;
 
   --sl-brand-navy: var(--color-navy);
   --sl-brand-navy-soft: var(--color-navy-light);

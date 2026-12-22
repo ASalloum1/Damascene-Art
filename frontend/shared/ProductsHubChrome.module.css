@@ -124,20 +124,24 @@
   .headerActions [role='group'] { justify-content: center; }
 }
 
-:global(body[data-auth-theme='dark']) .pageHeader { background: linear-gradient(135deg, #222B50 0%, #1B2342 100%); border: 1px solid rgba(212, 176, 98, 0.3); border-block-start: 3px solid var(--color-gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32); }
-:global(body[data-auth-theme='dark']) .headerIcon { background: rgba(212, 176, 98, 0.14); border: 1px solid rgba(212, 176, 98, 0.3); }
-:global(body[data-auth-theme='dark']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: #F3EDE2; }
-:global(body[data-auth-theme='dark']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: #121628; }
-:global(body[data-auth-theme='dark']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: #F3EDE2; border-color: rgba(212, 176, 98, 0.6); }
-:global(body[data-auth-theme='dark']) .workbench button:hover { background: #232C4D; color: #F3EDE2; }
-:global(body[data-auth-theme='dark']) .workbench button[aria-selected='true'] { background: #28335C; color: #F3EDE2; border-color: rgba(212, 176, 98, 0.4); }
+:global(body[data-auth-theme='dark']) .pageHeader { background: linear-gradient(135deg, var(--dark-raised) 0%, var(--dark-surface) 100%); border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent); border-block-start: 3px solid var(--color-gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32); }
+:global(body[data-auth-theme='dark']) .headerIcon { background: color-mix(in srgb, var(--dark-gold) 14%, transparent); border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent); }
+:global(body[data-auth-theme='dark']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: var(--dark-text); }
+:global(body[data-auth-theme='dark']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: var(--dark-on-gold); }
+:global(body[data-auth-theme='dark']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 60%, transparent); }
+:global(body[data-auth-theme='dark']) .workbench { background: var(--dark-surface); border-color: var(--dark-line); }
+:global(body[data-auth-theme='dark']) .workbench button { color: var(--dark-muted); }
+:global(body[data-auth-theme='dark']) .workbench button:hover { background: var(--dark-raised); color: var(--dark-text); }
+:global(body[data-auth-theme='dark']) .workbench button[aria-selected='true'] { background: var(--dark-raised); color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent); }
 
 @media (prefers-color-scheme: dark) {
-  :global(body[data-auth-theme='system']) .pageHeader { background: linear-gradient(135deg, #222B50 0%, #1B2342 100%); border: 1px solid rgba(212, 176, 98, 0.3); border-block-start: 3px solid var(--color-gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32); }
-  :global(body[data-auth-theme='system']) .headerIcon { background: rgba(212, 176, 98, 0.14); border: 1px solid rgba(212, 176, 98, 0.3); }
-  :global(body[data-auth-theme='system']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: #F3EDE2; }
-  :global(body[data-auth-theme='system']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: #121628; }
-  :global(body[data-auth-theme='system']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: #F3EDE2; border-color: rgba(212, 176, 98, 0.6); }
-  :global(body[data-auth-theme='system']) .workbench button:hover { background: #232C4D; color: #F3EDE2; }
-  :global(body[data-auth-theme='system']) .workbench button[aria-selected='true'] { background: #28335C; color: #F3EDE2; border-color: rgba(212, 176, 98, 0.4); }
+  :global(body[data-auth-theme='system']) .pageHeader { background: linear-gradient(135deg, var(--dark-raised) 0%, var(--dark-surface) 100%); border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent); border-block-start: 3px solid var(--color-gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32); }
+  :global(body[data-auth-theme='system']) .headerIcon { background: color-mix(in srgb, var(--dark-gold) 14%, transparent); border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent); }
+  :global(body[data-auth-theme='system']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: var(--dark-text); }
+  :global(body[data-auth-theme='system']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: var(--dark-on-gold); }
+  :global(body[data-auth-theme='system']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 60%, transparent); }
+  :global(body[data-auth-theme='system']) .workbench { background: var(--dark-surface); border-color: var(--dark-line); }
+  :global(body[data-auth-theme='system']) .workbench button { color: var(--dark-muted); }
+  :global(body[data-auth-theme='system']) .workbench button:hover { background: var(--dark-raised); color: var(--dark-text); }
+  :global(body[data-auth-theme='system']) .workbench button[aria-selected='true'] { background: var(--dark-raised); color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent); }
 }

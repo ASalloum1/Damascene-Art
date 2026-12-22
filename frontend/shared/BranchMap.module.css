@@ -28,4 +28,4 @@
   border-color: var(--color-navy-deep);
   z-index: 1;
 }
-.pin:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }
+.pin:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }

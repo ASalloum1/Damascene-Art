@@ -5,10 +5,10 @@
  */
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) {
   /* #98 gallery: the deep ink darkens the «مضافة» green in light mode. */
-  --color-pill-text: #7A5616;
+  --color-pill-text: var(--color-gold-dark);
   --color-ink-deep: #0D1120;
 }
-:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) { --color-focus-ring: #85601E; --color-success-bg: #27AE6022; --color-warning-bg: #E67E2222; --color-error-bg: #C0392B22; --color-danger-text: var(--color-red); --shadow-xs: 0 1px 3px rgba(26, 31, 58, 0.08); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) { --color-focus-ring: var(--color-gold-dark); --color-success-bg: var(--color-green-bg); --color-warning-bg: var(--color-orange-bg); --color-error-bg: var(--color-red-bg); --color-danger-text: var(--color-red); --shadow-xs: 0 1px 3px rgba(26, 31, 58, 0.08); }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table { direction: inherit; }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 
@@ -17,117 +17,117 @@
 [role='dialog'][data-variant='approved-restock'] > :first-child { background: var(--color-navy); border-block-end-color: var(--color-navy); }
 [role='dialog'][data-variant='approved-restock'] > :first-child h2 { color: var(--color-white); }
 
-:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #1D6A42; border-color: rgba(39, 174, 96, 0.24); }
-:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #A52F24; border-color: rgba(192, 57, 43, 0.24); }
-:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #9A5208; border-color: rgba(230, 126, 34, 0.24); }
-:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: #1B5E8A; border-color: rgba(41, 128, 185, 0.24); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: var(--color-green); border-color: color-mix(in srgb, var(--color-green) 24%, transparent); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: var(--color-red); border-color: color-mix(in srgb, var(--color-red) 24%, transparent); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: var(--color-orange); border-color: color-mix(in srgb, var(--color-orange) 24%, transparent); }
+:is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: var(--color-blue); border-color: color-mix(in srgb, var(--color-blue) 24%, transparent); }
 
 body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) {
   color-scheme: dark;
-  --color-cream: #121628;
-  --color-cream-dark: #1A2038;
-  --color-cream-mid: #232A46;
-  --color-cream-deep: #30395C;
-  --color-white: #181E34;
-  --color-bg-primary: #121628;
-  --color-text-primary: #F3EDE2;
-  --color-text-secondary: #B8B2A6;
-  --color-stone-dark: #F3EDE2;
-  --color-stone-mid: #B8B2A6;
-  --color-stone-light: #4A5272;
-  --color-navy: #0D1120;
-  --color-navy-light: #1F2645;
-  --color-navy-mid: #283057;
-  --color-gold: #D4B062;
-  --color-gold-light: #E8D5A3;
-  --color-gold-dark: #E2BE74;
-  --color-gold-bg: rgba(212, 176, 98, 0.16);
-  --color-focus-ring: #E8D5A3;
-  --color-success-bg: rgba(39, 174, 96, 0.18);
-  --color-error-bg: rgba(192, 57, 43, 0.22);
-  --color-control-bg: #1D2440;
-  --color-control-border: #344068;
-  --color-control-hover: #273054;
-  --color-selected-bg: #252E52;
-  --color-muted-control: #A9B1C9;
-  --color-input-bg: #14192D;
-  --color-gold-solid: #C8A45A;
-  --color-on-gold: #121628;
-  --color-neutral-bg: #232B4A;
-  --color-neutral-text: #C2C8DC;
-  --color-success-text: #7BE3A5;
-  --color-warning-text: #FFC078;
-  --color-pill-text: #F3D999;
-  --color-purple-text: #DFB5FF;
-  --color-danger-text: #FF8A7A; /* #86 approval §5: WCAG AA on the dark tint. */
-  --color-restore-text: #6FE39C; /* #98: «إبقاء الصورة» on the dark card. */
+  --color-cream: var(--dark-page);
+  --color-cream-dark: var(--dark-line);
+  --color-cream-mid: var(--dark-line);
+  --color-cream-deep: var(--dark-line-strong);
+  --color-white: var(--dark-surface);
+  --color-bg-primary: var(--dark-page);
+  --color-text-primary: var(--dark-text);
+  --color-text-secondary: var(--dark-muted);
+  --color-stone-dark: var(--dark-text);
+  --color-stone-mid: var(--dark-muted);
+  --color-stone-light: var(--dark-line-strong);
+  --color-navy: var(--dark-page);
+  --color-navy-light: var(--dark-surface);
+  --color-navy-mid: var(--dark-raised);
+  --color-gold: var(--dark-gold);
+  --color-gold-light: var(--dark-gold-text);
+  --color-gold-dark: var(--dark-gold-hi);
+  --color-gold-bg: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+  --color-focus-ring: var(--dark-gold-text);
+  --color-success-bg: color-mix(in srgb, var(--dark-success) 18%, transparent);
+  --color-error-bg: color-mix(in srgb, var(--dark-danger-fill) 22%, transparent);
+  --color-control-bg: var(--dark-surface);
+  --color-control-border: var(--dark-line-strong);
+  --color-control-hover: var(--dark-raised);
+  --color-selected-bg: var(--dark-raised);
+  --color-muted-control: var(--dark-muted);
+  --color-input-bg: var(--dark-page);
+  --color-gold-solid: var(--dark-gold);
+  --color-on-gold: var(--dark-on-gold);
+  --color-neutral-bg: var(--dark-surface);
+  --color-neutral-text: var(--dark-muted);
+  --color-success-text: var(--dark-success);
+  --color-warning-text: var(--dark-warning);
+  --color-pill-text: var(--dark-gold-text);
+  --color-purple-text: var(--dark-purple);
+  --color-danger-text: var(--dark-danger); /* #86 approval §5: WCAG AA on the dark tint. */
+  --color-restore-text: var(--dark-success); /* #98: «إبقاء الصورة» on the dark card. */
   color: var(--color-text-primary);
 }
-body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: var(--dark-text); }
 /* The shared product form writes in --color-navy, which this palette makes near-black. */
 body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] form { color: var(--color-text-primary); }
-body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: #D4B062; }
-body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: #14192D; color: #F3EDE2; border-color: #30395C; }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: var(--dark-gold); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: var(--dark-page); color: var(--dark-text); border-color: var(--color-field-border); }
 /* In dark the footer band takes the title bar's own colour (owner review, 2026-12-20). */
-body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :is(:first-child, [data-staff-dialog-footer]) { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
+body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :is(:first-child, [data-staff-dialog-footer]) { background: var(--dark-bar); border-block-end-color: color-mix(in srgb, var(--dark-gold) 28%, transparent); }
 body[data-auth-theme='dark'] [role='dialog'][data-variant='approved-restock'] > :first-child h2 { color: var(--color-text-primary); }
-body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #7BE3A5; background-color: rgba(39, 174, 96, 0.22); border-color: rgba(123, 227, 165, 0.3); }
-body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #FF8A7A; background-color: rgba(192, 57, 43, 0.24); border-color: rgba(255, 138, 122, 0.32); }
-body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #FFC078; background-color: rgba(230, 126, 34, 0.22); border-color: rgba(255, 192, 120, 0.3); }
-body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: #7CC4FA; background-color: rgba(41, 128, 185, 0.24); border-color: rgba(124, 196, 250, 0.32); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: var(--dark-success); background-color: color-mix(in srgb, var(--dark-success) 22%, transparent); border-color: color-mix(in srgb, var(--dark-success) 30%, transparent); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: var(--dark-danger); background-color: color-mix(in srgb, var(--dark-danger-fill) 24%, transparent); border-color: color-mix(in srgb, var(--dark-danger) 32%, transparent); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: var(--dark-warning); background-color: color-mix(in srgb, var(--dark-warning) 22%, transparent); border-color: color-mix(in srgb, var(--dark-warning) 30%, transparent); }
+body[data-auth-theme='dark'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: var(--dark-info); background-color: color-mix(in srgb, var(--dark-info) 24%, transparent); border-color: color-mix(in srgb, var(--dark-info) 32%, transparent); }
 
 @media (prefers-color-scheme: dark) {
   body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) {
     color-scheme: dark;
-    --color-cream: #121628;
-    --color-cream-dark: #1A2038;
-    --color-cream-mid: #232A46;
-    --color-cream-deep: #30395C;
-    --color-white: #181E34;
-    --color-bg-primary: #121628;
-    --color-text-primary: #F3EDE2;
-    --color-text-secondary: #B8B2A6;
-    --color-stone-dark: #F3EDE2;
-    --color-stone-mid: #B8B2A6;
-    --color-stone-light: #4A5272;
-    --color-navy: #0D1120;
-    --color-navy-light: #1F2645;
-    --color-navy-mid: #283057;
-    --color-gold: #D4B062;
-    --color-gold-light: #E8D5A3;
-    --color-gold-dark: #E2BE74;
-    --color-gold-bg: rgba(212, 176, 98, 0.16);
-    --color-focus-ring: #E8D5A3;
-    --color-success-bg: rgba(39, 174, 96, 0.18);
-    --color-error-bg: rgba(192, 57, 43, 0.22);
-    --color-control-bg: #1D2440;
-    --color-control-border: #344068;
-    --color-control-hover: #273054;
-    --color-selected-bg: #252E52;
-    --color-muted-control: #A9B1C9;
-    --color-input-bg: #14192D;
-    --color-gold-solid: #C8A45A;
-    --color-on-gold: #121628;
-    --color-neutral-bg: #232B4A;
-    --color-neutral-text: #C2C8DC;
-    --color-success-text: #7BE3A5;
-    --color-warning-text: #FFC078;
-    --color-pill-text: #F3D999;
-    --color-purple-text: #DFB5FF;
-    --color-danger-text: #FF8A7A;
-    --color-restore-text: #6FE39C;
+    --color-cream: var(--dark-page);
+    --color-cream-dark: var(--dark-line);
+    --color-cream-mid: var(--dark-line);
+    --color-cream-deep: var(--dark-line-strong);
+    --color-white: var(--dark-surface);
+    --color-bg-primary: var(--dark-page);
+    --color-text-primary: var(--dark-text);
+    --color-text-secondary: var(--dark-muted);
+    --color-stone-dark: var(--dark-text);
+    --color-stone-mid: var(--dark-muted);
+    --color-stone-light: var(--dark-line-strong);
+    --color-navy: var(--dark-page);
+    --color-navy-light: var(--dark-surface);
+    --color-navy-mid: var(--dark-raised);
+    --color-gold: var(--dark-gold);
+    --color-gold-light: var(--dark-gold-text);
+    --color-gold-dark: var(--dark-gold-hi);
+    --color-gold-bg: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+    --color-focus-ring: var(--dark-gold-text);
+    --color-success-bg: color-mix(in srgb, var(--dark-success) 18%, transparent);
+    --color-error-bg: color-mix(in srgb, var(--dark-danger-fill) 22%, transparent);
+    --color-control-bg: var(--dark-surface);
+    --color-control-border: var(--dark-line-strong);
+    --color-control-hover: var(--dark-raised);
+    --color-selected-bg: var(--dark-raised);
+    --color-muted-control: var(--dark-muted);
+    --color-input-bg: var(--dark-page);
+    --color-gold-solid: var(--dark-gold);
+    --color-on-gold: var(--dark-on-gold);
+    --color-neutral-bg: var(--dark-surface);
+    --color-neutral-text: var(--dark-muted);
+    --color-success-text: var(--dark-success);
+    --color-warning-text: var(--dark-warning);
+    --color-pill-text: var(--dark-gold-text);
+    --color-purple-text: var(--dark-purple);
+    --color-danger-text: var(--dark-danger);
+    --color-restore-text: var(--dark-success);
     color: var(--color-text-primary);
   }
-  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: #F3EDE2; }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(strong, h1, h2, h3, h4, table td, [class*='_value_']) { color: var(--dark-text); }
   body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] form { color: var(--color-text-primary); }
-  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: #D4B062; }
-  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: #14192D; color: #F3EDE2; border-color: #30395C; }
-  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :is(:first-child, [data-staff-dialog-footer]) { background: linear-gradient(135deg, #212A4E 0%, #1B2342 100%); border-block-end-color: rgba(212, 176, 98, 0.28); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table th { color: var(--dark-gold); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) :is(input, select, textarea) { background: var(--dark-page); color: var(--dark-text); border-color: var(--color-field-border); }
+  body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :is(:first-child, [data-staff-dialog-footer]) { background: var(--dark-bar); border-block-end-color: color-mix(in srgb, var(--dark-gold) 28%, transparent); }
   body[data-auth-theme='system'] [role='dialog'][data-variant='approved-restock'] > :first-child h2 { color: var(--color-text-primary); }
-  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: #7BE3A5; background-color: rgba(39, 174, 96, 0.22); border-color: rgba(123, 227, 165, 0.3); }
-  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: #FF8A7A; background-color: rgba(192, 57, 43, 0.24); border-color: rgba(255, 138, 122, 0.32); }
-  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: #FFC078; background-color: rgba(230, 126, 34, 0.22); border-color: rgba(255, 192, 120, 0.3); }
-  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: #7CC4FA; background-color: rgba(41, 128, 185, 0.24); border-color: rgba(124, 196, 250, 0.32); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-success'] { color: var(--dark-success); background-color: color-mix(in srgb, var(--dark-success) 22%, transparent); border-color: color-mix(in srgb, var(--dark-success) 30%, transparent); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-danger']:not(button) { color: var(--dark-danger); background-color: color-mix(in srgb, var(--dark-danger-fill) 24%, transparent); border-color: color-mix(in srgb, var(--dark-danger) 32%, transparent); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-warning'] { color: var(--dark-warning); background-color: color-mix(in srgb, var(--dark-warning) 22%, transparent); border-color: color-mix(in srgb, var(--dark-warning) 30%, transparent); }
+  body[data-auth-theme='system'] :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) [class*='variant-info'] { color: var(--dark-info); background-color: color-mix(in srgb, var(--dark-info) 24%, transparent); border-color: color-mix(in srgb, var(--dark-info) 32%, transparent); }
 }
 
 /*

@@ -1,0 +1,219 @@
+/* The colours of the three apps, in light and dark (ADR 0053). The owner approved these
+   values on 2026-12-22. Change a colour here only. Every text colour passes WCAG AA
+   (4.5:1) on the backgrounds it is used on: shared/palette.test.mjs checks the pairs.
+
+   shared/colorMode.mjs sets data-color-mode on <html> from the reader's choice, or from
+   the device when the choice is "system". */
+
+:root {
+  color-scheme: light;
+
+  /* ── The dark roles. Fixed values: rules written for dark read these names. ── */
+  --dark-page: #111528;
+  --dark-field: #161B34;
+  --dark-bar: #1A1F3A;
+  --dark-surface: #252B4A;
+  --dark-raised: #2D3460;
+  --dark-hover: #343C6C;
+  --dark-line: #394276;
+  --dark-line-strong: #7A86BC;
+  --dark-text: #F3EDE2;
+  --dark-text-2: #E7E0D3;
+  --dark-muted: #BDB7AB;
+  --dark-gold: #D4B062;
+  --dark-gold-hi: #E2BE74;
+  --dark-gold-text: #E8D5A3;
+  --dark-on-gold: #121628;
+  --dark-danger: #FFA195;
+  --dark-danger-fill: #B03A2E;
+  --dark-success: #7BE3A5;
+  --dark-warning: #F5B95C;
+  --dark-info: #8CCBF9;
+  --dark-purple: #D3B4EA;
+
+  /* ── Gold ── */
+  --color-gold: #C8A45A;
+  --color-gold-light: #E8D5A3;
+  --color-gold-dark: #7F5A1A; /* gold as text */
+  --color-gold-hover: #BC9648; /* a gold button under the pointer */
+  --color-gold-bg: var(--color-gold-alpha-15);
+  --color-gold-alpha-04: color-mix(in srgb, var(--color-gold) 4%, transparent);
+  --color-gold-alpha-05: color-mix(in srgb, var(--color-gold) 5%, transparent);
+  --color-gold-alpha-06: color-mix(in srgb, var(--color-gold) 6%, transparent);
+  --color-gold-alpha-08: color-mix(in srgb, var(--color-gold) 8%, transparent);
+  --color-gold-alpha-10: color-mix(in srgb, var(--color-gold) 10%, transparent);
+  --color-gold-alpha-12: color-mix(in srgb, var(--color-gold) 12%, transparent);
+  --color-gold-alpha-15: color-mix(in srgb, var(--color-gold) 15%, transparent);
+  --color-gold-alpha-18: color-mix(in srgb, var(--color-gold) 18%, transparent);
+  --color-gold-alpha-20: color-mix(in srgb, var(--color-gold) 20%, transparent);
+  --color-gold-alpha-25: color-mix(in srgb, var(--color-gold) 25%, transparent);
+  --color-gold-alpha-30: color-mix(in srgb, var(--color-gold) 30%, transparent);
+  --color-gold-alpha-32: color-mix(in srgb, var(--color-gold) 32%, transparent);
+  --color-gold-alpha-35: color-mix(in srgb, var(--color-gold) 35%, transparent);
+  --color-gold-alpha-40: color-mix(in srgb, var(--color-gold) 40%, transparent);
+  --color-gold-alpha-45: color-mix(in srgb, var(--color-gold) 45%, transparent);
+  --color-gold-alpha-70: color-mix(in srgb, var(--color-gold) 70%, transparent);
+
+  /* ── Navy ── */
+  --color-navy: #1A1F3A;
+  --color-navy-light: #252B4A;
+  --color-navy-mid: #2D3460;
+  --color-navy-deep: #111528;
+  --color-navy-deepest: var(--color-navy-deep);
+  --color-navy-alpha-12: color-mix(in srgb, var(--color-navy) 12%, transparent);
+  --color-navy-alpha-60: color-mix(in srgb, var(--color-navy) 60%, transparent);
+
+  /* ── Cream and white ── */
+  --color-cream: #FFF8F0;
+  --color-cream-dark: #F5EDE0;
+  --color-cream-mid: #EDE3D4;
+  --color-cream-deep: #DDD0BE;
+  --color-bg-primary: var(--color-cream);
+  --color-row-alt: #F5EDE0; /* every second table row */
+  --color-white: #FFFFFF;
+  --color-white-alpha-03: rgb(255 255 255 / 3%);
+  --color-white-alpha-07: rgb(255 255 255 / 7%);
+  --color-white-alpha-15: rgb(255 255 255 / 15%);
+  --color-white-alpha-25: rgb(255 255 255 / 25%);
+  --color-white-alpha-30: rgb(255 255 255 / 30%);
+  --color-white-alpha-35: rgb(255 255 255 / 35%);
+  --color-white-alpha-65: rgb(255 255 255 / 65%);
+  --color-white-alpha-70: rgb(255 255 255 / 70%);
+  --color-white-alpha-85: rgb(255 255 255 / 85%);
+  --color-black-alpha-15: rgb(0 0 0 / 15%);
+  --color-black-alpha-40: rgb(0 0 0 / 40%);
+
+  /* ── Stone and text ── */
+  --color-stone-light: #DDD0BE;
+  --color-stone: #665E57;
+  --color-stone-mid: #665E57;
+  --color-stone-dark: #3D3830;
+  --color-text-primary: #3D3830;
+  --color-text-secondary: #665E57;
+  --color-text-on-navy: #FFFFFF;
+  --color-on-media: var(--color-text-on-navy);
+  --color-text-on-gold: #1A1F3A;
+
+  /* ── Controls ── */
+  --color-field-border: #948469; /* 3:1 on white: a field's edge */
+  --color-focus: #7F5A1A;
+
+  /* ── Status: the colour itself is safe as text; *-bg is its tint. ── */
+  --color-red: #B3261E;
+  --color-red-bg: color-mix(in srgb, var(--color-red) 13%, transparent);
+  --color-danger-fill: #B3261E; /* a red button or badge, in both modes behind a light label */
+  --color-on-danger: #FFFFFF;
+  --color-on-status: #FFFFFF; /* a label on a solid green, orange, blue or purple */
+  --color-green: #1D6A42;
+  --color-green-bg: color-mix(in srgb, var(--color-green) 13%, transparent);
+  --color-orange: #8F4B08;
+  --color-orange-bg: color-mix(in srgb, var(--color-orange) 13%, transparent);
+  --color-blue: #1E6495;
+  --color-blue-bg: color-mix(in srgb, var(--color-blue) 13%, transparent);
+  --color-purple: #7D3C98;
+  --color-purple-bg: color-mix(in srgb, var(--color-purple) 13%, transparent);
+  --color-success-alpha-25: color-mix(in srgb, var(--color-green) 25%, transparent);
+  --color-error-alpha-20: color-mix(in srgb, var(--color-red) 20%, transparent);
+  --color-error-alpha-25: color-mix(in srgb, var(--color-red) 25%, transparent);
+  --color-error-alpha-40: color-mix(in srgb, var(--color-red) 40%, transparent);
+
+  /* ── Other names for the same colours ── */
+  --color-error: var(--color-red);
+  --color-error-bg: var(--color-red-bg);
+  --color-success: var(--color-green);
+  --color-success-bg: var(--color-green-bg);
+  --color-warning: var(--color-orange);
+  --color-warning-bg: var(--color-orange-bg);
+  --color-info: var(--color-blue);
+  --color-info-bg: var(--color-blue-bg);
+  --color-wood-dark: var(--color-gold-dark);
+  --color-wood-mid: var(--color-gold);
+  --color-wood-light: var(--color-gold-light);
+  --color-wood-faint: var(--color-gold-bg);
+  /* These hold the root value where a surface remaps cream or navy. */
+  --color-ivory: var(--color-cream);
+  --color-ivory-mid: var(--color-cream-dark);
+  --color-ivory-dark: var(--color-cream-mid);
+  --color-ivory-deep: var(--color-cream-deep);
+  --color-ink: var(--color-navy);
+  --color-ink-soft: var(--color-navy-light);
+
+  /* ── Built from the colours above ── */
+  --gradient-sidebar: linear-gradient(180deg, var(--color-navy) 0%, var(--color-navy-deep) 100%);
+  --gradient-gold: linear-gradient(135deg, var(--color-gold) 0%, var(--color-gold-light) 40%, var(--color-gold) 60%, var(--color-gold-dark) 100%);
+  --gradient-gold-subtle: linear-gradient(135deg, var(--color-gold-alpha-04) 0%, var(--color-gold-alpha-08) 50%, var(--color-gold-alpha-04) 100%);
+  --glass-bg: var(--color-white-alpha-85);
+  --glass-border: var(--color-gold-alpha-15);
+  --glow-gold: 0 0 0 1px var(--color-gold-alpha-25), 0 4px 16px var(--color-gold-alpha-15);
+  --glow-error: 0 0 0 2px var(--color-error-alpha-20), 0 0 8px var(--color-error-alpha-40);
+  --backdrop-blur: blur(12px);
+  --overlay-bg: rgb(17 21 40 / 50%);
+}
+
+/* On paper every page stays light. */
+@media screen {
+  :root[data-color-mode='dark'] {
+    color-scheme: dark;
+
+    --color-gold: var(--dark-gold);
+    --color-gold-light: var(--dark-gold-text);
+    --color-gold-dark: var(--dark-gold);
+    --color-gold-hover: var(--dark-gold-hi);
+    --color-gold-bg: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+    --gradient-gold: linear-gradient(135deg, var(--dark-gold) 0%, var(--dark-gold-hi) 40%, var(--dark-gold) 60%, var(--dark-gold) 100%);
+
+    /* Navy stays the structure colour and cream the colour written on it. A page built
+       from the light names (white cards, navy text) swaps them on its own surface. */
+    --color-navy: var(--dark-bar);
+    --color-navy-light: var(--dark-surface);
+    --color-navy-mid: var(--dark-line);
+    --color-navy-deep: var(--dark-page);
+    --color-cream: var(--dark-text);
+    --color-cream-dark: var(--dark-text-2);
+    --color-cream-mid: var(--dark-text-2);
+    --color-cream-deep: var(--dark-muted);
+    --color-ivory-dark: var(--dark-muted);
+
+    --color-stone-light: var(--dark-line-strong);
+    --color-stone: var(--dark-muted);
+    --color-stone-mid: var(--dark-muted);
+    --color-stone-dark: var(--dark-text-2);
+    --color-text-primary: var(--dark-text);
+    --color-text-secondary: var(--dark-muted);
+    --color-text-on-navy: var(--dark-text);
+    --color-text-on-gold: var(--dark-on-gold);
+
+    --color-row-alt: color-mix(in srgb, var(--dark-raised) 55%, var(--dark-surface));
+    --color-field-border: var(--dark-line-strong);
+    --color-focus: var(--dark-gold-text);
+
+    --color-red: var(--dark-danger);
+    --color-red-bg: color-mix(in srgb, var(--dark-danger) 16%, transparent);
+    --color-danger-fill: var(--dark-danger-fill);
+    --color-on-danger: var(--dark-text);
+    --color-on-status: var(--dark-on-gold);
+    --color-green: var(--dark-success);
+    --color-green-bg: color-mix(in srgb, var(--dark-success) 16%, transparent);
+    --color-orange: var(--dark-warning);
+    --color-orange-bg: color-mix(in srgb, var(--dark-warning) 16%, transparent);
+    --color-blue: var(--dark-info);
+    --color-blue-bg: color-mix(in srgb, var(--dark-info) 16%, transparent);
+    --color-purple: var(--dark-purple);
+    --color-purple-bg: color-mix(in srgb, var(--dark-purple) 16%, transparent);
+
+    --overlay-bg: rgb(0 0 0 / 62%);
+  }
+
+  :root[data-color-mode='dark'] body {
+    background: var(--dark-page);
+    color: var(--dark-text);
+  }
+}
+
+/* Until the script sets the mode, a dark device does not flash a light page. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-color-mode]) body {
+    background: var(--dark-page);
+    color: var(--dark-text);
+  }
+}

@@ -33,7 +33,7 @@
 }
 
 .tabBtn:focus-visible {
-  outline: 2px solid var(--color-gold, #C8A45A);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -48,17 +48,17 @@
 }
 
 :global([data-staff-theme="dark"]) .tabBar {
-  background: var(--color-navy-light, #252B4A);
-  border-color: var(--color-navy-mid, #2D3460);
+  background: var(--color-navy-light, var(--dark-surface));
+  border-color: var(--color-navy-mid, var(--dark-hover));
 }
 
 :global([data-staff-theme="dark"]) .tabBtn {
-  color: var(--color-cream, #FFF8F0);
+  color: var(--color-cream, var(--dark-text));
 }
 
 :global([data-staff-theme="dark"]) .tabActive {
-  background: var(--color-gold, #C8A45A);
-  color: var(--color-navy, #1A1F3A);
+  background: var(--color-gold, var(--dark-gold));
+  color: var(--color-navy, var(--dark-on-gold));
 }
 
 @media (prefers-color-scheme: dark) {

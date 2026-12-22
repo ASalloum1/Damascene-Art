@@ -7,7 +7,7 @@
 }
 
 :global(body[data-theme="dark"]) {
-  --overlay-bg: rgba(7, 10, 22, 0.72);
+  --overlay-bg: color-mix(in srgb, var(--dark-page) 72%, transparent);
 }
 
 /* Ensure outline buttons inside pairing modals & phone scanner meet WCAG AA >= 4.5:1 in Light theme */
@@ -32,8 +32,8 @@
 :global(body[data-theme="dark"]) .modalFooterSpread :global([class*="variant-outline"]),
 :global(body[data-theme="dark"]) .phoneViewport :global([class*="variant-outline"]) {
   background: transparent;
-  color: #F3EDE2;
-  border-color: #4A5582;
+  color: var(--dark-text);
+  border-color: var(--dark-line-strong);
 }
 
 /* ─── Laptop POS Header Controls (Beside Branch Badge) ────────────────────── */
@@ -424,7 +424,7 @@
   padding: 3px 8px;
   border-radius: var(--radius-full);
   background: var(--color-gold-bg);
-  color: #7A5616;
+  color: var(--color-gold-dark);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   font-weight: var(--font-weight-bold);
@@ -476,7 +476,7 @@
 }
 
 .progressUrgent {
-  background: #DC2626;
+  background: var(--color-red);
 }
 
 .qrStageActions {
@@ -562,7 +562,7 @@
   padding-block: 6px;
   padding-inline: 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-field-border);
   background: var(--color-white);
   color: var(--color-text-primary);
   font: inherit;
@@ -830,7 +830,7 @@
   padding-block: 4px;
   padding-inline: 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-gold-dark);
+  border: 1px solid var(--color-field-border);
   background: var(--color-white);
   color: var(--color-text-primary);
   font: inherit;
@@ -1443,7 +1443,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   font-weight: var(--font-weight-bold);
-  color: #7A5616;
+  color: var(--color-gold-dark);
 }
 
 .scanItemQtyBadge {
@@ -1663,36 +1663,36 @@
 
 /* ─── Dark Theme WCAG AA Overrides ────────────────────────────────────────── */
 :global(body[data-theme="dark"]) .pairTriggerBtn {
-  background: rgba(212, 176, 98, 0.16);
-  border-color: #D4B062;
-  color: #F3D999;
+  background: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+  border-color: var(--dark-gold);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .pairTriggerBtn:hover {
-  background: #D4B062;
-  color: #121628;
+  background: var(--dark-gold);
+  color: var(--dark-on-gold);
 }
 
 :global(body[data-theme="dark"]) .connectedBadgeBtn {
-  background: rgba(34, 197, 94, 0.18);
-  border-color: #4ADE80;
-  color: #86EFAC;
+  background: color-mix(in srgb, var(--dark-success) 18%, transparent);
+  border-color: var(--dark-success);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .connectedBadgeBtn:hover {
-  background: rgba(34, 197, 94, 0.28);
+  background: color-mix(in srgb, var(--dark-success) 28%, transparent);
 }
 
 :global(body[data-theme="dark"]) .phoneScanToast {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: #4ADE80;
-  color: #BBF7D0;
+  background: color-mix(in srgb, var(--dark-success) 16%, transparent);
+  border-color: var(--dark-success);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .phoneScanToastWarn {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: #FBBF24;
-  color: #FDE68A;
+  background: color-mix(in srgb, var(--dark-gold) 18%, transparent);
+  border-color: var(--dark-gold-hi);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .prototypePreviewBar,
@@ -1702,46 +1702,46 @@
 :global(body[data-theme="dark"]) .recentScansBox,
 :global(body[data-theme="dark"]) .phoneFooter,
 :global(body[data-theme="dark"]) .unpairedPoints {
-  background: #181E34;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .previewModeGroup {
-  background: #121628;
-  border-color: #30395C;
+  background: var(--dark-page);
+  border-color: var(--dark-hover);
 }
 
 :global(body[data-theme="dark"]) .previewModeBtn {
-  color: #C2BCB0;
+  color: var(--dark-muted);
 }
 
 :global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] {
-  background: #D4B062 !important;
-  color: #121628 !important;
+  background: var(--dark-gold) !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] svg,
 :global(body[data-theme="dark"]) button.previewModeBtn[aria-pressed="true"] span {
-  color: #121628 !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) .simToggleChip {
-  background: #1A2038;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .simToggleChipActive,
 :global(body[data-theme="dark"]) .loggedOutBanner {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: #FBBF24;
-  color: #FDE68A;
+  background: color-mix(in srgb, var(--dark-gold) 18%, transparent);
+  border-color: var(--dark-gold-hi);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .loggedOutBannerMain strong,
 :global(body[data-theme="dark"]) .loggedOutBannerMain p {
-  color: #FDE68A;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .qrStageCard,
@@ -1750,21 +1750,21 @@
 :global(body[data-theme="dark"]) .phoneIconWrap,
 :global(body[data-theme="dark"]) .renameTriggerBtn,
 :global(body[data-theme="dark"]) .unpairedIconCircle {
-  background: #14192D;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-page);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .tokenCode,
 :global(body[data-theme="dark"]) .capacityTag {
-  background: #181E34;
-  border-color: #3C4770;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-line);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .scopePill,
 :global(body[data-theme="dark"]) .scanItemCode {
-  color: #F3D999;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .countdownClock,
@@ -1774,122 +1774,122 @@
 :global(body[data-theme="dark"]) .scanItemName,
 :global(body[data-theme="dark"]) .recentScansHeader h2,
 :global(body[data-theme="dark"]) .unpairedPhoneState h2 {
-  color: #F3EDE2;
+  color: var(--dark-text);
 }
 
 /* R-PH dark copy (`--color-text-secondary` on the prototype's dark body). */
 :global(body[data-theme="dark"]) .unpairedPhoneState p {
-  color: #B8B2A6;
+  color: var(--dark-muted);
 }
 
 :global(body[data-theme="dark"]) .countdownUrgent {
-  color: #FF8A7A;
+  color: var(--dark-danger);
 }
 
 :global(body[data-theme="dark"]) .capacityBadge {
-  background: #D4B062;
-  color: #121628;
+  background: var(--dark-gold);
+  color: var(--dark-on-gold);
 }
 
 :global(body[data-theme="dark"]) .pairedSuccessBox,
 :global(body[data-theme="dark"]) .feedbackSuccess {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: #4ADE80;
-  color: #BBF7D0;
+  background: color-mix(in srgb, var(--dark-success) 16%, transparent);
+  border-color: var(--dark-success);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .pairedSuccessHeader strong,
 :global(body[data-theme="dark"]) .pairedSuccessHeader p,
 :global(body[data-theme="dark"]) .pairedSuccessHeader svg,
 :global(body[data-theme="dark"]) .feedbackSuccess strong {
-  color: #BBF7D0;
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .scanItemQtyBadge {
-  background: rgba(34, 197, 94, 0.22);
-  color: #86EFAC;
+  background: color-mix(in srgb, var(--dark-success) 22%, transparent);
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .limitReachedBox,
 :global(body[data-theme="dark"]) .feedbackWarning {
-  background: rgba(245, 158, 11, 0.18);
-  border-color: #FBBF24;
-  color: #FDE68A;
+  background: color-mix(in srgb, var(--dark-gold) 18%, transparent);
+  border-color: var(--dark-gold-hi);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .limitReachedBox strong,
 :global(body[data-theme="dark"]) .limitReachedBox p,
 :global(body[data-theme="dark"]) .feedbackWarning strong {
-  color: #FDE68A;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackDebounce {
-  background: rgba(212, 176, 98, 0.2);
-  border-color: #D4B062;
-  color: #F3D999;
+  background: color-mix(in srgb, var(--dark-gold) 20%, transparent);
+  border-color: var(--dark-gold);
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackDebounce strong {
-  color: #F3D999;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackError {
-  background: rgba(192, 57, 43, 0.22);
-  border-color: #FF8A7A;
+  background: color-mix(in srgb, var(--dark-danger-fill) 22%, transparent);
+  border-color: var(--dark-danger);
   color: #FFD2CC;
 }
 
 :global(body[data-theme="dark"]) .feedbackError strong {
-  color: #FF8A7A;
+  color: var(--dark-danger);
 }
 
 :global(body[data-theme="dark"]) .disconnectBtn {
-  border-color: #FF8A7A !important;
-  color: #FF8A7A !important;
+  border-color: var(--dark-danger) !important;
+  color: var(--dark-danger) !important;
 }
 
 :global(body[data-theme="dark"]) .disconnectBtn:hover {
-  background: rgba(255, 138, 122, 0.14) !important;
+  background: color-mix(in srgb, var(--dark-danger) 14%, transparent) !important;
 }
 
 :global(body[data-theme="dark"]) .phoneViewport {
-  border-color: #3C4770;
-  background: #121628;
+  border-color: var(--dark-line);
+  background: var(--dark-page);
 }
 
 :global(body[data-theme="dark"]) .phoneSwitcherStrip {
-  background: #1A2038;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-surface);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .phoneSwitcherChip {
-  background: #14192D;
-  border-color: #30395C;
-  color: #F3EDE2;
+  background: var(--dark-page);
+  border-color: var(--dark-hover);
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] {
-  background: #D4B062 !important;
-  border-color: #D4B062 !important;
-  color: #121628 !important;
+  background: var(--dark-gold) !important;
+  border-color: var(--dark-gold) !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] svg,
 :global(body[data-theme="dark"]) button.phoneSwitcherChip[aria-pressed="true"] span {
-  color: #121628 !important;
+  color: var(--dark-on-gold) !important;
 }
 
 :global(body[data-theme="dark"]) .iconOk {
-  color: #86EFAC;
+  color: var(--dark-success);
 }
 
 :global(body[data-theme="dark"]) .iconWarn {
-  color: #FCD34D;
+  color: var(--dark-gold-text);
 }
 
 :global(body[data-theme="dark"]) .iconErr {
-  color: #FF8A7A;
+  color: var(--dark-danger);
 }
 
 @media (prefers-reduced-motion: reduce) {

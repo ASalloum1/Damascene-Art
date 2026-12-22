@@ -16,7 +16,7 @@
 }
 
 .search:focus-within {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
 }
 
 /* The pill shows focus (focus-within), so the field itself draws no second ring. */

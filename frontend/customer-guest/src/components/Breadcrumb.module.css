@@ -17,7 +17,7 @@
 .link {
   background: transparent;
   border: none;
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   cursor: pointer;
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
@@ -30,7 +30,7 @@
 }
 
 .link:focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

@@ -53,7 +53,7 @@
   width: 100%;
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1.5px solid var(--color-cream-deep);
+  border: 1.5px solid var(--color-field-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-navy);
@@ -68,7 +68,7 @@
 
 .note:focus-visible {
   outline: none;
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
 }
 

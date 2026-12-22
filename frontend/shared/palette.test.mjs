@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const css = readFileSync(new URL('./palette.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const block = (start) => Object.fromEntries([...css.slice(css.indexOf(start)).split('}')[0]
+  .matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
+const light = block(':root {');
+const dark = { ...light, ...block(":root[data-color-mode='dark'] {") };
+
+function hex(tokens, name) {
+  const value = tokens[name];
+  assert.ok(value, `${name} is missing`);
+  const alias = value.match(/^var\((--[a-z0-9-]+)\)$/);
+  if (alias) return hex(tokens, alias[1]);
+  assert.match(value, /^#[0-9A-F]{6}$/i, `${name}: ${value}`);
+  return value;
+}
+const channels = (colour) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+const tint = (front, back, share) => '#' + channels(front)
+  .map((value, at) => Math.round(value * share + channels(back)[at] * (1 - share)).toString(16).padStart(2, '0')).join('');
+function luminance(colour) {
+  const [r, g, b] = channels(colour).map((value) => value / 255)
+    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+function assertPairs(tokens, texts, backgrounds, least) {
+  const low = [];
+  for (const text of texts) for (const background of backgrounds) {
+    const ratio = contrast(hex(tokens, text), hex(tokens, background));
+    if (ratio < least) low.push(`${text} on ${background}: ${ratio.toFixed(2)}`);
+  }
+  assert.deepEqual(low, []);
+}
+
+test('the contrast formula matches the WCAG reference points', () => {
+  assert.equal(contrast('#000000', '#FFFFFF'), 21);
+  assert.equal(contrast('#767676', '#FFFFFF').toFixed(2), '4.54');
+});
+
+test('light: every text colour is readable on white, on cream and on the bands', () => {
+  assertPairs(light, ['--color-navy', '--color-text-primary', '--color-text-secondary', '--color-stone', '--color-stone-mid', '--color-stone-dark',
+    '--color-gold-dark', '--color-red', '--color-green', '--color-orange', '--color-blue', '--color-purple'],
+  ['--color-white', '--color-cream', '--color-cream-dark'], 4.5);
+});
+
+test('dark: every text colour is readable from the page up to a raised card', () => {
+  assertPairs(dark, ['--dark-text', '--dark-text-2', '--dark-muted', '--dark-gold', '--dark-gold-text', '--color-gold-dark',
+    '--color-red', '--color-green', '--color-orange', '--color-blue', '--color-purple'],
+  ['--dark-page', '--dark-field', '--dark-bar', '--dark-surface', '--dark-raised'], 4.5);
+});
+
+test('a status text stays readable on its own tint', () => {
+  for (const [tokens, share, backgrounds] of [[light, 0.13, ['--color-white']], [dark, 0.16, ['--dark-surface', '--dark-raised']]]) {
+    for (const name of ['--color-red', '--color-green', '--color-orange', '--color-blue', '--color-purple']) for (const background of backgrounds) {
+      const colour = hex(tokens, name);
+      const ratio = contrast(colour, tint(colour, hex(tokens, background), share));
+      assert.ok(ratio >= 4.5, `${name} on its tint over ${background}: ${ratio.toFixed(2)}`);
+    }
+  }
+});
+
+test('the main text reaches 7:1 in both modes', () => {
+  assertPairs(light, ['--color-text-primary'], ['--color-white', '--color-cream'], 7);
+  assertPairs(dark, ['--color-text-primary'], ['--dark-page', '--dark-surface'], 7);
+});
+
+test('labels stay readable on solid buttons, at rest and under the pointer', () => {
+  for (const tokens of [light, dark]) {
+    assertPairs(tokens, ['--color-text-on-gold'], ['--color-gold', '--color-gold-hover'], 4.5);
+    assertPairs(tokens, ['--color-on-danger'], ['--color-danger-fill'], 4.5);
+    assertPairs(tokens, ['--color-on-status'], ['--color-green', '--color-orange', '--color-blue', '--color-purple'], 4.5);
+    assertPairs(tokens, ['--color-text-on-navy', '--color-gold', '--color-gold-light'], ['--color-navy', '--color-navy-deep'], 4.5);
+  }
+});
+
+test('field edges and the focus ring reach 3:1 on their backgrounds', () => {
+  assertPairs(light, ['--color-field-border', '--color-focus'], ['--color-white', '--color-cream'], 3);
+  assertPairs(dark, ['--color-field-border', '--color-focus'], ['--dark-page', '--dark-surface'], 3);
+});
+
+test('the dark page is not pure black and its text is not pure white', () => {
+  assert.notEqual(hex(dark, '--dark-page').toUpperCase(), '#000000');
+  assert.notEqual(hex(dark, '--dark-text').toUpperCase(), '#FFFFFF');
+});

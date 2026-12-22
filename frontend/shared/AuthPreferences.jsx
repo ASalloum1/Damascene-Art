@@ -1,10 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { readAuthPreferences, writeAuthPreference } from './authPreferences.mjs';
+import { showColorMode } from './colorMode.mjs';
 import { AuthPreferencesContext, useAuthPreferences } from './authPreferencesContext.js';
 import './AuthPreferences.css';
 
 export function AuthPreferencesProvider({ scope, children }) {
   const [preferences, setPreferences] = useState(() => readAuthPreferences(scope));
+  // Before the first paint, so a dark page never shows light first.
+  useLayoutEffect(() => showColorMode(scope, preferences.theme), [scope, preferences.theme]);
   const setPreference = useCallback((preference, value) => {
     const savedValue = writeAuthPreference(scope, preference, value);
     setPreferences((current) => ({ ...current, [preference]: savedValue }));
