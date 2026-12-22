@@ -22,7 +22,7 @@ export default function SoldOutDetails({ english, product, name, rating, onNavig
       <div className={styles.heading}>
         <div className={styles.titleRow}>
           <h1 className={styles.productTitle}><bdi>{name}</bdi></h1>
-          <Badge text={english ? 'Out of stock' : 'غير متوفر'} variant="sale" />
+          <Badge text={copy.badge} variant="sale" />
         </div>
         {rating}
       </div>

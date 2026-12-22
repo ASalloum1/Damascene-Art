@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { categoryLabel } from '../api/catalogApi.js';
+import { soldOutCopy } from '../utils/soldOutCopy.js';
 import { Badge } from './Badge.jsx';
 import { StarRating } from './StarRating.jsx';
 import { Skeleton } from './Skeleton.jsx';
@@ -23,7 +24,7 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
   const english = useAuthPreferences().preferences.language === 'en';
   // A sold-out product shows no price and cannot be saved to the wishlist (#375).
   const soldOut = product.inStock === false;
-  const badge = soldOut ? (english ? 'Out of stock' : 'غير متوفر') : product.badge;
+  const badge = soldOut ? soldOutCopy[english ? 'en' : 'ar'].badge : product.badge;
   const name = (english && product.englishName) || product.name; // ADR 0038
   const categoryName = categoryLabel({ name: cat || category, englishName: product.catEnglish }, english); // #327
   const [imageLoaded, setImageLoaded] = useState(false);

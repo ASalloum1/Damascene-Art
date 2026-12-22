@@ -70,12 +70,12 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   useEffect(() => {
     const controller = new AbortController();
     fetchCategories(baseUrl, controller.signal, { soldOut })
-      .then((list) => setCategoryLists((lists) => ({ ...lists, [soldOut ? 'soldOut' : 'available']: list })))
+      .then((list) => setCategoryLists((lists) => ({ ...lists, [assortment]: list })))
       .catch((err) => {
         if (!controller.signal.aborted) console.error('ShopPage: categories request failed', err);
       });
     return () => controller.abort();
-  }, [baseUrl, soldOut]);
+  }, [assortment, baseUrl, soldOut]);
 
   // Customers browse a single online assortment (ADR 0041), or what is sold out of it (#375).
   useEffect(() => {

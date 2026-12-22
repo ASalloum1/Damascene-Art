@@ -27,7 +27,7 @@ const useEnglish = (browser: Browser) => browser.addInitScript(() => {
 test('the sold-out section lists only sold-out products, without prices or saving', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   // The price range and price orders do not apply to products without a price.
-  await app.open('/shop?sold_out=1&min_price=10&sort=price-asc');
+  await app.open('/shop?sold_out=1&min_price=100&sort=price-asc');
   await expect(main.getByRole('heading', 'منتجات غير متوفرة حالياً')).toBeVisible();
   const cards = main.getByRole('list', 'المنتجات').getByRole('listitem');
   await expect(cards).toHaveCount(1);
@@ -137,7 +137,15 @@ test('a guest signs in and returns to the custom order with the sold-out product
   await app.open(`/products/${id}`);
   await expect(main.getByText('This product is currently unavailable, but we can make one especially for you. Crafting it takes longer and can take up to a month.')).toBeVisible();
   await expect(main.getByText('Out of stock', { exact: true })).toBeVisible();
-  await main.getByRole('button', 'Have it made for you').tap();
+  // The longest button text stays on one line inside its box on the narrowest phone.
+  await browser.setViewport({ width: 320, height: 844 });
+  expect(await browser.evaluate(async () => {
+    await document.fonts.ready;
+    const details = document.querySelector<HTMLElement>('main [data-sold-out]')!;
+    const button = details.querySelector('button')!;
+    return { overflow: details.scrollWidth - details.clientWidth, height: button.offsetHeight, text: button.scrollWidth - button.clientWidth };
+  })).toEqual({ overflow: 0, height: 46, text: 0 });
+  await main.getByRole('button', 'Order it, made just for you').tap();
   await expect(browser).toHaveURL('/login');
   await main.getByLabel('Email address').fill(customer.username);
   await main.getByRole('textbox', 'Password').fill(customer.password);

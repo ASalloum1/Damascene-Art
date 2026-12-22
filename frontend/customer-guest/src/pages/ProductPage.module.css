@@ -404,6 +404,10 @@ main:has(> .page[data-auth-theme="dark"]) {
 }
 
 @container (width < 312px) {
+  .offer + button {
+    padding-inline: var(--space-3);
+  }
+
   .favoriteLabel {
     display: none;
   }

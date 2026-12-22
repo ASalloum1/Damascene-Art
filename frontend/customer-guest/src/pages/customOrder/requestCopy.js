@@ -5,6 +5,7 @@
 import { categoryLabel } from '../../api/catalogApi.js';
 
 import { formatCurrency } from '../../utils/currency.js';
+import { soldOutCopy } from '../../utils/soldOutCopy.js';
 
 const COPY = {
   ar: {
@@ -134,7 +135,7 @@ const COPY = {
     pickerSelected: 'المختار',
     price: formatCurrency,
     // A sold-out product has no price (#375).
-    unavailableNow: 'غير متوفر حالياً',
+    unavailableNow: soldOutCopy.ar.now,
 
     sendAsAccount: 'يُرسل الطلب من حسابك، ويظهر بعد الإرسال في «طلباتي» بحالة «بانتظار الموافقة».',
     sentStatusLabel: 'الحالة',
@@ -266,7 +267,7 @@ const COPY = {
     pickerOnLine: (n) => `Already selected (Product ${n})`,
     pickerSelected: 'Chosen',
     price: formatCurrency,
-    unavailableNow: 'Currently unavailable',
+    unavailableNow: soldOutCopy.en.now,
 
     sendAsAccount: 'The request is sent from your account and appears in My Orders as Awaiting approval.',
     sentStatusLabel: 'Status',
