@@ -6,5 +6,29 @@
       "maxFindings": 5,
       "maxChars": 8000
     }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "ai-services/review-emotion/labeling/index.html"
+        ],
+        "createdAt": "2026-12-10T16:04:02.664Z",
+        "reason": "agent decided: the project's established palette is cream in all three apps (frontend/*/src/styles/tokens.css --color-cream #FFF8F0, --color-cream-dark #F5EDE0); the labelling page follows it"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "ai-services/review-emotion/labeling/edge-check.html"
+        ],
+        "createdAt": "2026-12-12T20:22:10.969Z",
+        "reason": "coordinator brief for #120 edge check: page must use the brand palette of the existing labeling/app.css; colours come from that shared file, not chosen here"
+      }
+    ]
   }
 }

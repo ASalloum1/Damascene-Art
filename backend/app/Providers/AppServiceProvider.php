@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Auth\PortalSessionManager;
 use App\Http\Controllers\ChatbotController;
+use App\Services\reviews\JevReviewEmotionAnalyser;
+use App\Services\reviews\ReviewEmotionAnalyser;
+use App\Services\reviews\UnavailableReviewEmotionAnalyser;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,6 +22,14 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(PortalSessionManager::class);
+        $this->app->bind(ReviewEmotionAnalyser::class, function (): ReviewEmotionAnalyser {
+            $configured = config('services.typesafe.api_key');
+            $key = is_string($configured) ? trim($configured) : '';
+
+            return preg_match('/^[!-~]+$/D', $key)
+                ? new JevReviewEmotionAnalyser($key)
+                : new UnavailableReviewEmotionAnalyser;
+        });
     }
 
     /**
