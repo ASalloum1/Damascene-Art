@@ -1444,12 +1444,21 @@
   gap: 6px;
 }
 
+/* The store list and the withdraw button share a height. */
 .auditToolbar {
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.auditToolbar .auditSite {
+  max-inline-size: 280px;
+}
+
+.auditToolbar .primaryBtn {
+  min-height: 40px;
 }
 
 .movementSide {
