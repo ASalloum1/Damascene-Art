@@ -497,6 +497,23 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   })).toEqual({
     printRules: true, inks: ['rgb(0, 0, 0) on rgb(255, 255, 255)'], lines: ['rgb(0, 0, 0)'], paper: 'rgb(255, 255, 255)',
   });
+  // A till prints on an 80 mm roll: the page is as wide as the roll and as long as the receipt.
+  const paper = await browser.evaluate(() => {
+    const pageSizes = () => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule) => rule instanceof CSSPageRule).map((rule) => rule.style.getPropertyValue('size'));
+    const mm = (pixels: number) => pixels * 25.4 / 96;
+    window.dispatchEvent(new Event('beforeprint'));
+    const receipt = document.querySelector('[aria-label="فاتورة البيع المؤكد"]')!;
+    const { width, height } = receipt.getBoundingClientRect();
+    const [pageWidth, pageHeight] = (pageSizes()[0] ?? '').split(' ').map(Number.parseFloat);
+    const printed = {
+      pageWidth, receiptWidth: Math.round(mm(width)), spare: Math.floor(pageHeight - mm(height)),
+      tooWide: receipt.scrollWidth > receipt.clientWidth,
+    };
+    window.dispatchEvent(new Event('afterprint'));
+    return { ...printed, leftover: pageSizes().length };
+  });
+  expect(paper).toEqual({ pageWidth: 80, receiptWidth: 80, spare: 0, tooWide: false, leftover: 0 });
   await browser.emulateMedia({ colorScheme: 'light' });
   await main.getByRole('button', 'طباعة الفاتورة').tap();
   await main.getByRole('button', 'بيع جديد').tap();
