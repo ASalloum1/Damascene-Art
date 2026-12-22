@@ -2,6 +2,7 @@
 
 namespace App\Services\online;
 
+use App\Mail\OrderCancelledMail;
 use App\Models\Cart;
 use App\Models\OnlineWarehouseAllowance;
 use App\Models\OrderFulfillmentMessage;
@@ -21,6 +22,7 @@ use App\Support\ApiPresenter;
 use App\Support\DomesticDelivery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -289,6 +291,7 @@ class OnlineOrderFulfillmentService
                 'cancelled_by_user_id' => $actor->id,
                 'cancelled_at' => now(),
             ])->save();
+            Mail::send(new OrderCancelledMail($cart));
 
             return $this->mapOrder($this->findOnlineOrder($orderId));
         }, attempts: 3);

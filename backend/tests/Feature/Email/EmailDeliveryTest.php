@@ -20,7 +20,7 @@ use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
 
 /**
- * A staff reply to a review (#380) and an order's invoice (#381), from the API to an SMTP server,
+ * A staff reply to a review (#380) and an order's emails (#381, #382), from the API to an SMTP server,
  * through the database queue and Laravel's real worker. The other backend tests run the queue
  * inside the request.
  */
@@ -166,7 +166,7 @@ class EmailDeliveryTest extends TestCase
         $this->assertStringContainsString('Content-Type: image/jpeg', $this->receivedEmails()[0]);
     }
 
-    public function test_an_order_cancelled_before_its_invoice_left_gets_none(): void
+    public function test_an_order_cancelled_before_its_invoice_left_gets_only_the_cancellation_email(): void
     {
         Storage::fake('public');
         Storage::fake('local');
@@ -177,11 +177,14 @@ class EmailDeliveryTest extends TestCase
 
         $this->signInPortal($this->createRefusingOnlineManager())
             ->postJson('/api/online-manager/orders/'.$order->id.'/cancel')->assertOk();
+        $this->assertSame(2, DB::table('jobs')->count(), 'the cancellation waits beside it');
         unlink($this->folder.'/reject');
         $this->travel(2)->minutes();
         $this->runWorker();
+        $this->runWorker();
 
-        $this->assertSame([], $this->receivedEmails());
+        $this->assertCount(1, $this->receivedEmails());
+        $this->assertStringContainsString('لا يلزمك دفع أي مبلغ', quoted_printable_decode($this->receivedEmails()[0]));
         $this->assertSame(0, DB::table('jobs')->count());
         $this->assertSame(0, DB::table('failed_jobs')->count());
     }

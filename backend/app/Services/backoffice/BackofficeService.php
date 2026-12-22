@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Mail\OrderCancelledMail;
 use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Cart;
@@ -718,7 +719,6 @@ class BackofficeService
             throw new HttpException(404, 'Order not found.');
         }
 
-        $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
         // Only the online manager records a parcel refused at the door (#297).
@@ -727,7 +727,8 @@ class BackofficeService
         }
 
         $completedAllocatedOrder = false;
-        DB::transaction(function () use ($cart, $oldStatus, $newStatus, $actor, &$completedAllocatedOrder): void {
+        DB::transaction(function () use ($cart, $newStatus, $actor, &$completedAllocatedOrder): void {
+            // Everything below decides from this row: another click can have changed the order since $cart was read.
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
             if ($newStatus === 'processing' && $currentStatus !== 'processing') {
@@ -753,8 +754,8 @@ class BackofficeService
 
                 throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
             }
-            if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($oldStatus, ['cancelled', 'returned'], true)) {
-                foreach ($cart->productCarts as $productCart) {
+            if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($currentStatus, ['cancelled', 'returned'], true)) {
+                foreach ($lockedCart->productCarts as $productCart) {
                     $product = $productCart->product;
 
                     if (! $product) {
@@ -768,8 +769,8 @@ class BackofficeService
                 }
             }
 
-            if (! in_array($newStatus, ['cancelled', 'returned'], true) && in_array($oldStatus, ['cancelled', 'returned'], true)) {
-                foreach ($cart->productCarts as $productCart) {
+            if (! in_array($newStatus, ['cancelled', 'returned'], true) && in_array($currentStatus, ['cancelled', 'returned'], true)) {
+                foreach ($lockedCart->productCarts as $productCart) {
                     $product = $productCart->product;
 
                     if (! $product) {
@@ -787,10 +788,13 @@ class BackofficeService
                 }
             }
 
-            $cart->forceFill([
+            $lockedCart->forceFill([
                 'status' => $newStatus,
-                ...($newStatus === 'completed' && $oldStatus !== 'completed' ? ['delivered_by_user_id' => $actor?->id] : []),
+                ...($newStatus === 'completed' && $currentStatus !== 'completed' ? ['delivered_by_user_id' => $actor?->id] : []),
             ])->save();
+            if ($newStatus === 'cancelled' && ! in_array($currentStatus, ['cancelled', 'returned', 'refused'], true)) {
+                Mail::send(new OrderCancelledMail($lockedCart));
+            }
         });
 
         // 16.19: completing a shipped online order updates its open online order page.

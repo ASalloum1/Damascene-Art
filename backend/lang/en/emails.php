@@ -39,6 +39,13 @@ return [
         'view_order' => 'View order',
     ],
 
+    'order_cancelled' => [
+        'subject' => 'Your order :number was cancelled',
+        'intro' => 'Your order :number was cancelled.',
+        'nothing_owed' => 'You do not have to pay anything for it.',
+        'button' => 'View order',
+    ],
+
     'activation' => [
         'subject' => 'Activate your Damascene Art account',
         'intro' => 'One step left: press the button to activate your account, then sign in.',

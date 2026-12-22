@@ -8,6 +8,7 @@ use App\Models\OrderItemAllocation;
 use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\CreatesShippedOnlineOrders;
 use Tests\TestCase;
@@ -25,6 +26,7 @@ class OrderReturnedStatusSystemTest extends TestCase
     public function test_the_order_becomes_returned_only_when_its_last_purchased_unit_is_accepted(): void
     {
         Event::fake([FulfillmentStatusChanged::class]);
+        Mail::fake();
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('flip-first@example.com', 'Flip First Branch');
         [$secondManager] = $this->createStoreManagerWithStore('flip-second@example.com', 'Flip Second Branch');
         [$customerUser, $customer] = $this->createCustomer('flip-customer@example.com');
@@ -79,6 +81,8 @@ class OrderReturnedStatusSystemTest extends TestCase
             ->assertJsonPath('data.order.status', 'returned')
             ->assertJsonPath('data.order.return_request.reference_code', $request->json('data.request.reference_code'))
             ->assertJsonPath('data.order.return_window', null);
+        // A return emails the customer nothing (#379).
+        Mail::assertNothingOutgoing();
     }
 
     public function test_a_stale_draft_on_an_order_that_just_became_returned_accepts_nothing_more(): void

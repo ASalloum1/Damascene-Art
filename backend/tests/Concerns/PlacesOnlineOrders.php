@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\ProductCart;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -26,6 +27,22 @@ trait PlacesOnlineOrders
         $this->confirmOrder($user, $cart, $language)->assertCreated();
 
         return $cart->fresh();
+    }
+
+    /**
+     * The same order as it was kept before online allocations: only the older status route moves
+     * it, and its branch is in its saved product facts.
+     */
+    protected function placeOlderOrder(string $language = 'ar'): Cart
+    {
+        $order = $this->placeOrder(language: $language);
+        $store = Store::query()->where('name', 'Main Store')->sole();
+        foreach ($order->productCarts as $line) {
+            $line->allocations()->delete();
+            $line->update(['product_snapshot' => [...$line->product_snapshot, 'store' => ['id' => $store->id, 'name' => $store->name]]]);
+        }
+
+        return $order->fresh();
     }
 
     /** @return array{User, Cart} */
