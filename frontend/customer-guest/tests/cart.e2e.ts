@@ -716,7 +716,8 @@ test('a sold-out line shows no price in the cart or at checkout, and the order w
   });
   // The server leaves the sold-out line out of the totals (CartPriceRecalculationTest).
   const summary = cartSummary([cartLine()]);
-  summary.data.product_carts.push(soldOut);
+  // The same product twice, and one whose product was deleted.
+  summary.data.product_carts.push(soldOut, { ...soldOut, id: 9104 }, { ...soldOut, id: 9105, product_id: null, product: null });
   summary.data.price_review_required = false;
   await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: summary }));
   let orders = 0;
@@ -724,18 +725,25 @@ test('a sold-out line shows no price in the cart or at checkout, and the order w
   const main = screen.getByRole('main');
 
   await app.open('/cart');
-  await expect(main.getByText('هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.')).toHaveCount(3, { timeout: 10_000 });
   const order = main.getByRole('complementary');
-  await expect(order.getByRole('listitem').filter({ hasText: 'إبريق نحاسي' })).toContainText('غير متوفر حالياً');
+  const teapots = order.getByRole('listitem').filter({ hasText: 'إبريق نحاسي' });
+  await expect(teapots).toHaveCount(2);
+  await expect(teapots.first()).toContainText('غير متوفر حالياً');
   await expect(main).not.toContainText('$35');
   await expect(main.getByText('السعر: $60.00')).toBeVisible();
 
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
-  await expect(order.getByRole('listitem').filter({ hasText: 'إبريق نحاسي' })).toContainText('غير متوفر حالياً', { timeout: 10_000 });
+  await expect(teapots.first()).toContainText('غير متوفر حالياً', { timeout: 10_000 });
+  await expect(order.getByRole('listitem').filter({ hasText: 'منتج غير متوفر' })).toHaveCount(1);
   await expect(main).not.toContainText('$35');
   await main.getByRole('button', 'تأكيد الطلب').tap();
-  await expect(main.getByRole('alert').filter({ hasText: 'إبريق نحاسي' })).toBeVisible();
+  // The refusal names each product once and says to remove it, not to lower its quantity.
+  const refusal = main.getByRole('alert').filter({ hasText: 'إبريق نحاسي' });
+  await expect(refusal.getByRole('listitem')).toHaveText(['إبريق نحاسي', 'منتج غير متوفر']);
+  await expect(refusal).toContainText('هذه المنتجات غير متوفرة حالياً. احذفها من السلة لتأكيد الطلب.');
+  await expect(refusal).not.toContainText('الكمية');
   expect(orders).toBe(0);
 });
 
@@ -747,7 +755,8 @@ test('a cart line whose product is gone still renders', { session: 'customer' },
 
   await app.open('/cart');
   await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(2, { timeout: 10_000 });
-  await expect(main.getByText('منتج غير متوفر')).toBeVisible();
+  // Its own row and the order summary's.
+  await expect(main.getByText('منتج غير متوفر')).toHaveCount(2);
   await expect(main.getByText('السعر: $50.00')).toHaveCount(0);
 });
 

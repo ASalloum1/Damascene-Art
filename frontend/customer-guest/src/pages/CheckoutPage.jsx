@@ -1,3 +1,4 @@
+import { removeSoldOut } from '../utils/cartCopy.js';
 import { soldOutCopy } from '../utils/soldOutCopy.js';
 import { cartQuantities } from '../utils/cartQuantities.js';
 import { formatPrice } from '../utils/currency.js';
@@ -20,7 +21,7 @@ import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
 import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
 import { OrderLimitExceeded, OrderLimitHint, StockRefusal } from '../components/OrderLimitHint.jsx';
-import { ORDERS_COPY, productName } from './customerAccount/orders/orderCopy.js';
+import { cartLineName, ORDERS_COPY } from './customerAccount/orders/orderCopy.js';
 import './customerAccount/accountSurface.css';
 import receipt from './customerAccount/orders/OrdersC.module.css';
 import styles from './CheckoutPage.module.css';
@@ -92,7 +93,7 @@ function CheckoutProducts({ items, lang, refusal, onNavigate }) {
           <li key={item.id} className={receipt.line}>
             {image ? <img className={receipt.thumb} width="56" height="56" src={image} alt="" loading="lazy" /> : <span className={receipt.thumb} aria-hidden="true" />}
             <div className={receipt.lineInfo}>
-              <p className={receipt.lineName}><bdi>{productName(item, lang) || `#${item.product_id}`}</bdi></p>
+              <p className={receipt.lineName}><bdi>{cartLineName(item, lang)}</bdi></p>
               <p className={receipt.meta}>
                 {copy.quantity('')}<bdi dir="ltr">{formatNumber(item.count, lang)}</bdi>
                 {' · '}{item.in_stock === false
@@ -316,6 +317,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   const productCarts = cartSummary?.product_carts ?? [];
   const isCartEmpty = summaryState === 'ready' && productCarts.length === 0;
+  // The refused products are all sold out, so lowering a quantity cannot help.
+  const soldOutRefusal = Boolean(quantityRefusal?.items?.every(
+    (item) => productCarts.find((row) => row.product_id === item.product_id)?.in_stock === false,
+  ));
   const discount = Number(cartSummary?.discount) || 0;
   const total = Number(cartSummary?.total) || 0;
   const priceReviewRequired = Boolean(cartSummary?.price_review_required || reviewAfterConflict);
@@ -336,7 +341,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     // the server would accept and charge it, so the customer goes back to the cart first.
     const soldOut = productCarts.filter((item) => item.in_stock === false);
     if (soldOut.length) {
-      setQuantityRefusal({ items: soldOut.map((item) => ({ product_id: item.product_id, name: item.product?.name })) });
+      setQuantityRefusal({ items: [...new Map(soldOut.map((item) => [item.product_id, item])).values()] });
       return;
     }
     setIsPlacingOrder(true);
@@ -654,13 +659,13 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 />
                 {quantityRefusal && (
                   <div className={styles.stockConflict} role="alert">
-                    <h4>{english ? 'Review quantities' : 'راجع الكميات'}</h4>
+                    <h4>{soldOutRefusal ? soldOutCopy[lang].section : (english ? 'Review quantities' : 'راجع الكميات')}</h4>
                     <ul>
                       {(quantityRefusal.items ?? quantityRefusal.limits).map((item) => {
                         const line = productCarts.find((row) => row.product_id === item.product_id);
                         return (
-                          <li key={item.product_id ?? item.name}>
-                            <bdi>{(line && productName(line, lang)) || item.name}</bdi>
+                          <li key={item.product_id ?? 'deleted'}>
+                            <bdi>{line ? cartLineName(line, lang) : item.name}</bdi>
                             {item.max_quantity && <> <OrderLimitExceeded limit={item.max_quantity} english={english} /></>}
                           </li>
                         );
@@ -671,11 +676,15 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                         productId={quantityRefusal.items.length === 1 ? quantityRefusal.items[0].product_id : null}
                         english={english}
                         onNavigate={onNavigate}
-                      />
+                      >
+                        {soldOutRefusal ? <p>{removeSoldOut(quantityRefusal.items.length, english)}</p> : null}
+                      </StockRefusal>
                     )}
                     <div className={styles.stockActions}>
                       <Button variant="outline" onClick={() => onNavigate?.('cart')}>
-                        {english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية'}
+                        {soldOutRefusal
+                          ? (english ? 'Return to cart' : 'العودة للسلة')
+                          : (english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية')}
                       </Button>
                     </div>
                   </div>

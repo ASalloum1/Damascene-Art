@@ -137,6 +137,11 @@ export function productName(line, lang) {
   return (lang === 'en' && line.product?.english_name) || line.product?.name || line.product_name;
 }
 
+/** A cart line's product name, or what stands for it once the product is deleted. */
+export function cartLineName(line, lang) {
+  return productName(line, lang) || (lang === 'en' ? 'Unavailable product' : 'منتج غير متوفر');
+}
+
 /** The order's lines as { id, name, image, category, count, sum, unit }. */
 export function orderLines(order, lang) {
   return (order?.product_carts ?? []).map((line) => {

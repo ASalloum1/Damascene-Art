@@ -21,6 +21,18 @@ export const cartCopy = {
   },
 };
 
+/** What to do about sold-out lines, as the cart and checkout say it. */
+export function removeSoldOut(count, english) {
+  if (count > 1) {
+    return english
+      ? 'These products are currently unavailable. Remove them from your cart to place your order.'
+      : 'هذه المنتجات غير متوفرة حالياً. احذفها من السلة لتأكيد الطلب.';
+  }
+  return english
+    ? 'This product is currently unavailable. Remove it from your cart to place your order.'
+    : 'هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.';
+}
+
 const lineGone = { ar: 'هذا المنتج لم يعد في سلتك، حدّث الصفحة.', en: 'This product is no longer in your cart. Refresh the page.' };
 const errors = {
   load: { fallback: { ar: 'تعذّر تحميل السلة.', en: 'Could not load your cart.' } },
