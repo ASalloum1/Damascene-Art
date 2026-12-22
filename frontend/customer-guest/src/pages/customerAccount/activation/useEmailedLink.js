@@ -2,13 +2,7 @@
 // nothing: the page itself sends the token, once.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '../../../context/apiContext.js';
-import { checkCustomerSession, customerFetch, customerSessionSnapshot } from '../../../api/customerAuth.js';
-
-/** Whether a customer is signed in here, also when the page has just opened and is still checking. */
-async function isSignedIn() {
-  if (customerSessionSnapshot().status === 'checking') await checkCustomerSession();
-  return Boolean(customerSessionSnapshot().user);
-}
+import { customerFetch, isSignedIn } from '../../../api/customerAuth.js';
 
 /** Resolves to the HTTP status, 0 without an answer, and the server's result or refusal code. */
 async function sendToken(url, buildRequestInit, token) {
