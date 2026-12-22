@@ -33,16 +33,23 @@ class InvoiceResendTest extends TestCase
     {
         $order = $this->placeOrder(language: 'en');
         $order->productCarts->first()->product->update(['name' => 'Renamed', 'name_en' => 'Renamed', 'new_price' => 5]);
-        $order->customer->user->update(['email' => 'new-address@example.com']);
 
+        // A new address is not the account's own before its link is opened (ADR 0055).
+        $this->putJson('/api/customers/profile', ['email' => 'new-address@example.com'])->assertOk();
+        $this->resend($order)->assertStatus(202)->assertJsonPath('data.email', 'customer@example.com');
+        [$first, $change, $again] = $this->emails();
+        $this->assertSame('customer@example.com', $again->getTo()[0]->getAddress());
+
+        preg_match('/confirm-email#([^"]+)"/', $change->getHtmlBody(), $link);
+        $this->postJson('/api/customers/email-confirmation', ['token' => $link[1]])->assertOk();
         $this->resend($order, ['Accept-Language' => 'ar'])
             ->assertStatus(202)->assertJsonPath('data.email', 'new-address@example.com');
 
-        [$first, $again] = $this->emails();
-        $this->assertSame('new-address@example.com', $again->getTo()[0]->getAddress());
-        $this->assertSame($first->getSubject(), $again->getSubject());
-        $this->assertStringContainsString('Pearl box', $again->getHtmlBody());
-        $this->assertSame($this->textOf($first), $this->textOf($again));
+        $latest = $this->emails()->last();
+        $this->assertSame('new-address@example.com', $latest->getTo()[0]->getAddress());
+        $this->assertSame($first->getSubject(), $latest->getSubject());
+        $this->assertStringContainsString('Pearl box', $latest->getHtmlBody());
+        $this->assertSame($this->textOf($first), $this->textOf($latest));
     }
 
     public function test_only_the_customer_of_the_order_can_ask(): void
