@@ -101,3 +101,13 @@ test('the dark page is not pure black and its text is not pure white', () => {
   assert.notEqual(hex(dark, '--dark-page').toUpperCase(), '#000000');
   assert.notEqual(hex(dark, '--dark-text').toUpperCase(), '#FFFFFF');
 });
+
+// Email programs do not read CSS variables, so App\Support\EmailColors repeats the light values.
+test('the colours of the emails are the light values of the palette', () => {
+  const php = readFileSync(new URL('../../backend/app/Support/EmailColors.php', import.meta.url), 'utf8');
+  const emails = [...php.matchAll(/const (\w+) = '([^']*)'/g)].map(([, name, value]) => [name, value]);
+  const palette = { TEXT: '--color-text-primary', TEXT_SOFT: '--color-text-secondary' };
+  assert.ok(emails.length > 0);
+  assert.deepEqual(emails, emails.map(([name]) =>
+    [name, hex(light, palette[name] ?? `--color-${name.toLowerCase().replaceAll('_', '-')}`).toUpperCase()]));
+});
