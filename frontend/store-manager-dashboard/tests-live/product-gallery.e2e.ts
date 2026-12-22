@@ -11,10 +11,10 @@ test('saved photo deletion visually distinguishes the destructive action', { ses
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const gallery = screen.getByRole('region', 'إدارة صور المنتج');
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
-  const popup = screen.getByRole('dialog', 'تأكيد حذف الصورة 2');
+  const popup = screen.getByRole('group', 'تأكيد حذف الصورة 2');
   await expect(popup.getByRole('button', 'إلغاء')).toBeFocused();
   await agent.assert(
-    'The numbered photo deletion warning stands out as a centered popup over the dimmed catalog. A trash icon in a tinted circle reinforces the warning and the destructive action is visually distinct from the neutral cancel button.',
+    'The numbered warning overlays the second gallery photo inside the editor. The surrounding cards stay in place. The destructive delete button has a trash icon and stands out clearly from the neutral cancel button.',
     { vision: 'only', timeout: 120_000 },
   );
 });
