@@ -2,10 +2,16 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInCustomer } from './support/customerApi.ts';
 
+// One customer sign-in for the whole file: the login limiter counts every sign-in.
+let customerSession: ReturnType<typeof signInCustomer> | undefined;
+function customerApi(baseUrl: string) {
+  customerSession ??= signInCustomer(baseUrl, credentials.user('customer').username, process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123');
+  return customerSession;
+}
+
 test('daily requests count arrivals and open read-only details only at all locations', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
-  const customer = credentials.user('customer');
-  const api = await signInCustomer(app.baseUrl, customer.username, process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123');
+  const api = await customerApi(app.baseUrl);
   const products = (await (await api('/api/customers/products')).json()).data.products;
   const tray = products.find((item: { name: string }) => item.name === 'Copper Tray');
   const send = async (request: object) => {
@@ -116,7 +122,7 @@ test('daily requests count arrivals and open read-only details only at all locat
 
 test('a wrapped description starts at the side of its own language', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
-  const api = await signInCustomer(app.baseUrl, credentials.user('customer').username, process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123');
+  const api = await customerApi(app.baseUrl);
   const products: { id: number, name: string }[] = (await (await api('/api/customers/products')).json()).data.products;
   const arabic = products.find(item => /^\p{Script=Arabic}/u.test(item.name))!;
   const latin = products.find(item => item.name === 'Copper Tray')!;

@@ -103,6 +103,9 @@ test('a transfer keeps its photo button at the start side of the product name', 
     const details = screen.getByRole('dialog', dialog);
     const photo = details.getByRole('button', button);
     await expect(photo).toBeVisible();
+    const describedBy = await browser.evaluate(() => document.getElementById(
+      document.querySelector('dialog[open] dd button')?.getAttribute('aria-describedby') ?? '')?.textContent ?? null);
+    expect.soft(describedBy).toBe('Inlaid mirror');
     const [icon, name] = [await photo.boundingBox(), await details.getByText('Inlaid mirror', { exact: true }).boundingBox()];
     const boxes = JSON.stringify({ language, icon, name });
     if (language === 'ar') expect.soft(icon!.x, boxes).toBeGreaterThanOrEqual(name!.x + name!.width);
