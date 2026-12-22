@@ -107,6 +107,114 @@
           "star_text_conflict": 0
         }
       }
+    },
+    "test": {
+      "items": 299,
+      "frozen_at": "2026-12-22T06:51:17Z",
+      "gold_sha256": "7996fa8974b3506dd94c817c4403fd82b2adf2193379ec0afcb2186a59f22a6d",
+      "slots_sha256": "146ffbebc16d3257c1c294d443b883ad38616801bceabe5e6686e3138d05efa0",
+      "items_sha256": "1f9e327daec10d208d8cfb13353cd5a234b91e7d7594c0feaf3a422f83ee5b4b",
+      "edited_sha256": "64bc3374e394c1f7ca225f4e729dd725973f3678cf87492639b085e09afb9b51",
+      "drafts_sha256": {
+        "claude-opus-5-5": "429335377c5eacde7ed623d36c73b9fdb4e5e63a0bd231cd7e5be824dddc39e6",
+        "gemini-4-neon": "0332c5e2eaeb49deb930c8fac3887e43e91de7102110ef9889595bac504d50a8"
+      },
+      "labels_sha256": {
+        "A": "e0f0b8f994c6997b77fa48b6fa321125444c7031a4ff5c09def016341b75e703",
+        "B": "1eb4216cf4b4c573ad62fc6920b49c9ffa5cf7fecc09e0a182a6c32405195de6"
+      },
+      "edge_check_sha256": "891fb5ec3f916d833cc0c5b20b332e8f1661db48924c26347215b58576375033",
+      "edge_check_sheet_sha256": "b9c7f06b30c2e3dedbc8bc3dbf38b65d26d570e72b06da31068ab297c1d1b882",
+      "sample_sha256": "886effca1137faa29a16a6915a7195107998792b3d2b1748d6e1ddbd36d6601c",
+      "agreement_sha256": "872969f7eb6a1afa1f775cc767d8459b8fe2c50a657c87794f97457266667e91",
+      "adjudication_sha256": "1a73af29a18c2892c0a35699ca05873e9b00342b7539bc4f18d1582cb3de4f89",
+      "adjudication": {
+        "sample_items": 60,
+        "disagreements": 34,
+        "changed_from_a": 27
+      },
+      "guideline": {
+        "path": "docs/academic/review-emotion/annotation-guideline.md",
+        "sha256": "9bcc995feff84fdb70462e2653c094f357e12afc01d9a52c68770dc8b2a0a34a"
+      },
+      "questions": {
+        "path": "ai-services/review-emotion/benchmark/questions.json",
+        "sha256": "69da0888f0404ede6664cf15370dc81d3bcd3a054898beb8ecc4306ac84d9f52",
+        "version": "v1"
+      },
+      "generators": {
+        "claude-opus-5-5": {
+          "model_id": "claude-opus-5-5",
+          "executed_model": "claude-opus-5-5",
+          "route": "T3 delegate_task, claudeAgent provider (Claude Code)",
+          "route_version": "Claude Code 2.1.347",
+          "thinking_level": "effort=high",
+          "date": "2026-12-15",
+          "prompt_file": "ai-services/review-emotion/benchmark/prompts/draft-v1.md",
+          "prompt_sha256": "6e7214418c5ca25bd8e5e14ac6298a548806b9998b1b129be8209e5a69d9a0d4",
+          "composed_prompt_sha256": "37d34c9969971fb46bae97f82ef043088912adf3a889560a89455fe600674de2",
+          "fewshot_sha256": "ef3fe8b45a0d2ccdcc638109a5ff445410539c901f602297ce8d8530e458cf54",
+          "fewshot_source": "Kathrein Abu Kwaik, Motaz Saad, Stergios Chatzikyriakidis, Simon Dobnik. 2018. Shami: A Corpus of Levantine Arabic Dialects. In Proceedings of the Eleventh International Conference on Language Resources and Evaluation (LREC 2018), Miyazaki, Japan. ELRA. https://aclanthology.org/L18-1576/. Syrian part: Data/syrian.txt.",
+          "pilot_route_version": "Claude Code 2.1.339",
+          "items": 149
+        },
+        "gemini-4-neon": {
+          "model_id": "gemini-4-neon",
+          "executed_model": "gemini-4-neon-high",
+          "route": "T3 delegate_task, antigravity provider (owner's Antigravity subscription)",
+          "route_version": "Antigravity 1.5.31",
+          "thinking_level": "thought_level=high",
+          "date": "2026-12-15",
+          "prompt_file": "ai-services/review-emotion/benchmark/prompts/draft-v1.md",
+          "prompt_sha256": "6e7214418c5ca25bd8e5e14ac6298a548806b9998b1b129be8209e5a69d9a0d4",
+          "composed_prompt_sha256": "37d34c9969971fb46bae97f82ef043088912adf3a889560a89455fe600674de2",
+          "fewshot_sha256": "ef3fe8b45a0d2ccdcc638109a5ff445410539c901f602297ce8d8530e458cf54",
+          "fewshot_source": "Kathrein Abu Kwaik, Motaz Saad, Stergios Chatzikyriakidis, Simon Dobnik. 2018. Shami: A Corpus of Levantine Arabic Dialects. In Proceedings of the Eleventh International Conference on Language Resources and Evaluation (LREC 2018), Miyazaki, Japan. ELRA. https://aclanthology.org/L18-1576/. Syrian part: Data/syrian.txt.",
+          "pilot_route_version": "Antigravity 1.5.26",
+          "items": 150
+        }
+      },
+      "edit_pass": {
+        "changed": 137,
+        "changed_per_generator": {
+          "claude-opus-5-5": 49,
+          "gemini-4-neon": 88
+        },
+        "flags": {
+          "not_realistic": 17,
+          "edge_case_missing": 1
+        },
+        "flags_per_generator": {
+          "claude-opus-5-5": {
+            "not_realistic": 3
+          },
+          "gemini-4-neon": {
+            "not_realistic": 14,
+            "edge_case_missing": 1
+          }
+        }
+      },
+      "unclear_a": 10,
+      "edge_check": {
+        "intended": {
+          "sarcasm": 24,
+          "syrian_negation": 12,
+          "code_mixing": 24,
+          "star_text_conflict": 24
+        },
+        "came_through": {
+          "sarcasm": 23,
+          "syrian_negation": 11,
+          "code_mixing": 24,
+          "star_text_conflict": 22
+        },
+        "not": {
+          "sarcasm": 1,
+          "syrian_negation": 1,
+          "code_mixing": 0,
+          "star_text_conflict": 2
+        }
+      }
     }
   },
   "pilot": {
