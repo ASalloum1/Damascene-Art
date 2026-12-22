@@ -11,8 +11,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * One received refused parcel on its own business day (2024-06-05), for the daily-log photo column:
- * a long and a short line name, both with gallery photos (E2EProductGallerySeeder), one intact and
- * one damaged. Admin stack only, so the manager stack's parcel lists keep their rows.
+ * a short line name and one that wraps on a phone, both with gallery photos (E2EProductGallerySeeder),
+ * one intact and one damaged. Admin stack only, so the manager stack's parcel lists keep their rows.
  * The rows are history written directly, as in E2EDailyLogSalesSeeder: no stock, damaged unit,
  * expense or notification comes with them. Runs after E2ERefusedParcelsSeeder, whose customer it reuses.
  */
@@ -37,7 +37,7 @@ class E2EDailyLogPhotoParcelSeeder extends Seeder
         ]);
         foreach ([
             [E2EProductGallerySeeder::PRODUCT_NAME, E2EProductGallerySeeder::PRODUCT_NAME, 125, 'intact'],
-            ['Copper Tray', 'صينية نحاس', 65, 'damaged'],
+            ['Copper Tray', 'صينية نحاس دمشقية منقوشة يدوياً بزخارف نباتية وكتابات كوفية', 65, 'damaged'],
         ] as [$product, $soldAs, $price, $condition]) {
             $line = $order->productCarts()->create([
                 'product_id' => Product::where('name', $product)->firstOrFail()->id,

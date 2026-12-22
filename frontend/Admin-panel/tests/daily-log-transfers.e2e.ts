@@ -93,3 +93,19 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   await expect(details).toContainText('00:00');
   await expect(details.getByText('6', { exact: true })).toBeVisible();
 });
+
+test('a transfer keeps its photo button at the start side of the product name', { session: 'admin' }, async ({ app, browser, screen }) => {
+  for (const [language, button, dialog] of [['ar', 'عرض صور المنتج', 'تفاصيل الحركة'], ['en', 'View product photos', 'Entry details']]) {
+    await app.open('/daily-log?date=2024-06-10&section=transfers');
+    await browser.evaluate((value: string) => localStorage.setItem('damascene.auth.staff.language.v1', value), language);
+    await app.open('/daily-log?date=2024-06-10&section=transfers');
+    await screen.getByRole('main').getByRole('table').getByRole('row').filter({ hasText: 'Inlaid mirror' }).first().getByRole('button').tap();
+    const details = screen.getByRole('dialog', dialog);
+    const photo = details.getByRole('button', button);
+    await expect(photo).toBeVisible();
+    const [icon, name] = [await photo.boundingBox(), await details.getByText('Inlaid mirror', { exact: true }).boundingBox()];
+    const boxes = JSON.stringify({ language, icon, name });
+    if (language === 'ar') expect.soft(icon!.x, boxes).toBeGreaterThanOrEqual(name!.x + name!.width);
+    else expect.soft(icon!.x + icon!.width, boxes).toBeLessThanOrEqual(name!.x);
+  }
+});

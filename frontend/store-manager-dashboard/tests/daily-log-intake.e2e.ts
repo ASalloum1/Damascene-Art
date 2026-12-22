@@ -109,6 +109,10 @@ test('daily intake counts outside additions separately from a counted transfer r
   await expect(details).toContainText('الكمية 3');
   await expect(details).toContainText(`المنفّذ ${reviewed.payload.data.request.reviewer.name}`);
   await expect(details.getByText('من', { exact: true })).toHaveCount(0);
+  // The photo button stays at the start side of the name, the right in Arabic, as in every dialog.
+  const photo = await details.getByRole('button', 'عرض صور المنتج').boundingBox();
+  const name = await details.getByText('Copper Tray', { exact: true }).boundingBox();
+  expect(photo!.x, JSON.stringify({ photo, name })).toBeGreaterThanOrEqual(name!.x + name!.width);
   await browser.keyboard.press('Escape');
   await expect(reference).toBeFocused();
   await expect(search).toHaveValue(intake.number);
