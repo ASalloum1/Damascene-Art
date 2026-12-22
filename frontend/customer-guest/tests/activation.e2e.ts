@@ -102,7 +102,11 @@ test('signing up with an address that has an account looks the same and emails i
 
 test('an expired link says why and asks for the email to send a new one to', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await browser.route('**/api/customers/activation', (route) => route.fulfill({ status: 410, json: { message: 'This link has expired.', code: 'link_expired' } }));
+  let requests = 0;
+  await browser.route('**/api/customers/activation', (route) => {
+    requests += 1;
+    return route.fulfill({ status: 410, json: { message: 'This link has expired.', code: 'link_expired' } });
+  });
   await app.open('/activate#expired');
   await expect(main.getByRole('heading', 'انتهت صلاحية الرابط')).toBeVisible({ timeout: 10_000 });
 
@@ -114,6 +118,8 @@ test('an expired link says why and asks for the email to send a new one to', asy
   await email.fill(`nobody.${run}@example.com`);
   await send.tap();
   await expect(toast(screen, SENT_AGAIN)).toBeVisible({ timeout: 10_000 });
+  // One link, one request: a second would answer for a link the first has used.
+  expect(requests).toBe(1);
 });
 
 test('a failed activation can be tried again, and a failed request for a link says so', async ({ app, browser, screen }) => {
