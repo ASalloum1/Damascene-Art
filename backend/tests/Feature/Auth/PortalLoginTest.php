@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class PortalLoginTest extends TestCase
@@ -60,6 +61,24 @@ class PortalLoginTest extends TestCase
             ->assertForbidden()->assertJsonPath('code', 'wrong_portal')->assertJsonPath('login_url', '/staff/login');
         $this->postJson('/api/customers/login', ['email' => $customer->email, 'password' => 'password123'])
             ->assertOk()->assertJsonPath('data.user.id', $customer->id);
+    }
+
+    /** PHP compares a password with a NUL byte but refuses to hash one, so only an unknown address could fail on it. */
+    #[TestWith(['customers', 'customers', 'XSRF-CUSTOMER'])]
+    #[TestWith(['staff', 'admin', 'XSRF-STAFF'])]
+    public function test_a_password_with_a_nul_byte_does_not_tell_who_has_an_account(string $portal, string $type, string $csrf): void
+    {
+        User::factory()->create(['email' => 'known@example.com', 'type' => $type, 'password' => 'password123']);
+        $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        $bootstrap = $this->get("/sanctum/{$portal}/csrf-cookie")->assertNoContent();
+        $cookie = $portal === 'customers' ? 'damascene_customer_session' : 'damascene_staff_session';
+        $this->withUnencryptedCookie($cookie, $bootstrap->getCookie($cookie, false)->getValue());
+        $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie($csrf, false)->getValue());
+
+        foreach (['known@example.com', 'unknown@example.com'] as $email) {
+            $this->postJson("/api/{$portal}/login", ['email' => $email, 'password' => "a\0b"])
+                ->assertUnauthorized()->assertExactJson(['message' => 'Invalid credentials.']);
+        }
     }
 
     public function test_customer_and_staff_sessions_coexist_and_logout_is_scoped(): void

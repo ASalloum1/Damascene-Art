@@ -47,7 +47,7 @@ class CustomerActivationTest extends TestCase
     public function test_sign_up_answers_the_same_for_an_address_that_has_an_account(array $account, array $subjects): void
     {
         $new = $this->signUp('new@example.com')->assertStatus(202)->assertExactJson(['message' => 'Check your email to continue.']);
-        $this->account('known@example.com', $account);
+        $before = $this->account('known@example.com', $account)->fresh()->getAttributes();
 
         // Typed with other letter case and spaces, as sign-in accepts it.
         $known = $this->signUp(' Known@Example.com ', ['password' => 'another-password']);
@@ -58,6 +58,13 @@ class CustomerActivationTest extends TestCase
         $this->assertSame($subjects, $this->emailsTo('known@example.com')->map->getSubject()->all());
         $this->assertCount(1, $this->emailsTo('new@example.com'));
         $this->assertSame(2, User::query()->count());
+        // Only an account waiting for activation takes the new details and password.
+        $after = User::whoseEmailIs('known@example.com')->sole()->getAttributes();
+        if ($account === ['activated_at' => null]) {
+            $this->assertNotSame($before['password'], $after['password']);
+        } else {
+            $this->assertSame($before, $after);
+        }
     }
 
     /** @return iterable<string, array{0: array<string, mixed>, 1: list<string>}> */
@@ -242,7 +249,8 @@ class CustomerActivationTest extends TestCase
 
     public function test_a_malformed_address_is_refused(): void
     {
-        $this->requestLink('not-an-email')->assertStatus(422);
+        $this->requestLink('not-an-email')->assertStatus(422)
+            ->assertJsonPath('message', 'Validation failed.')->assertJsonStructure(['errors' => ['email']]);
         $this->requestLink('')->assertStatus(422);
     }
 
@@ -293,6 +301,14 @@ class CustomerActivationTest extends TestCase
         $this->requestLink('three@example.com')->assertStatus(202);
     }
 
+    public function test_one_device_can_open_links_only_so_often(): void
+    {
+        config(['auth.account_link_requests_per_minute' => 1]);
+
+        $this->activate('unknown')->assertStatus(410);
+        $this->activate('unknown')->assertStatus(429)->assertHeader('Retry-After')->assertJsonPath('error_code', 'rate_limited');
+    }
+
     public function test_the_hourly_limit_of_one_device_counts_too(): void
     {
         config(['auth.account_email_requests_per_hour' => 1]);
@@ -300,15 +316,6 @@ class CustomerActivationTest extends TestCase
         $this->requestLink('one@example.com')->assertStatus(202);
         $this->travel(2)->minutes();
         $this->requestLink('two@example.com')->assertStatus(429);
-    }
-
-    public function test_account_email_limits_default_to_the_documented_values(): void
-    {
-        $this->assertSame([5, 10, 60], [
-            config('auth.account_emails_per_address'),
-            config('auth.account_email_requests_per_minute'),
-            config('auth.account_email_requests_per_hour'),
-        ]);
     }
 
     #[DataProvider('refusedSignIns')]

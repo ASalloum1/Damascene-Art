@@ -73,9 +73,13 @@ test('an account that is not activated asks for a new link from the sign-in page
   await signIn(screen, email, 'not-the-password');
   await expect(toast(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
   await expect(newLink).toHaveCount(0);
+  // A screen reader announces the button only in a region that was there before it.
+  const announced = main.getByRole('status');
+  await expect(announced).toHaveCount(1);
 
   await signIn(screen, email);
   await expect(toast(screen, 'حسابك لم يُفعّل بعد.')).toBeVisible({ timeout: 10_000 });
+  await expect(announced.getByRole('button', 'إرسال رابط جديد')).toBeVisible();
   await expect(browser).toHaveURL('/login');
   await newLink.tap();
   await expect(toast(screen, SENT_AGAIN)).toBeVisible({ timeout: 10_000 });
@@ -135,12 +139,23 @@ test('a failed activation can be tried again, and a failed request for a link sa
   await expect(main.getByRole('heading', 'تعذّر تفعيل الحساب')).toBeVisible({ timeout: 10_000 });
   await expect(main).not.toContainText('Unable to activate');
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('heading', 'حسابك مفعّل')).toBeVisible({ timeout: 10_000 });
+  const active = main.getByRole('heading', 'حسابك مفعّل');
+  await expect(active).toBeVisible({ timeout: 10_000 });
+  // The pressed button is gone, so the keyboard goes on from the heading.
+  await expect(active).toBeFocused();
 
   await app.open('/check-email');
   await main.getByLabel('البريد الإلكتروني').fill('huda@example.com');
   await main.getByRole('button', 'إرسال رابط جديد').tap();
   await expect(toast(screen, 'طلبات كثيرة لرابط جديد، انتظر بضع دقائق ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+});
+
+test('a visitor signed in with another account is told to sign out before using the new one', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/customers/activation', (route) => route.fulfill({ status: 200, json: { data: { status: 'activated' } } }));
+  await app.open('/activate#token');
+
+  await expect(browser).toHaveURL('/account', { timeout: 10_000 });
+  await expect(toast(screen, 'تم تفعيل الحساب الجديد. أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.')).toBeVisible();
 });
 
 // languages-themes.e2e.ts opens /check-email and /activate as they are. These states need an answer first.
