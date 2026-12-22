@@ -24,6 +24,9 @@ export function popupLine() {
   const barTop = !header || trim.content === 'none' ? headerTop
     : trim.position === 'absolute' ? headerTop + parseFloat(trim.top) : NaN;
   const lineBottom = dialog.getBoundingClientRect().top + parseFloat(box.borderTopWidth);
+  // "+ 0" turns a rounded -0 into 0. A gap that cannot be measured comes back as text, because
+  // browser.evaluate rejects NaN, so the soft check fails with the reason.
+  const gap = Math.round((barTop - lineBottom) * 10) / 10 + 0;
   return {
     top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
     expected: `2px solid ${gold}`,
@@ -35,7 +38,7 @@ export function popupLine() {
       trim && trim.content !== 'none' && trim.borderTopWidth !== '0px' ? `::before ${trim.borderTopWidth} ${trim.borderTopColor}` : '',
     ].filter(Boolean).join(', ') || 'none',
     corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
-    // "+ 0" turns a rounded -0 into 0 and keeps NaN (a ::before without a position) a failure.
-    barGap: header ? Math.round((barTop - lineBottom) * 10) / 10 + 0 : null,
+    barGap: !header ? null
+      : Number.isFinite(gap) ? gap : `not measurable: ::before position ${trim.position}, top ${trim.top}`,
   };
 }
