@@ -147,8 +147,10 @@ class CustomerPasswordResetTest extends TestCase
 
     public function test_a_malformed_address_is_refused(): void
     {
-        $this->requestLink('not-an-email')->assertStatus(422);
-        $this->requestLink('')->assertStatus(422);
+        foreach (['not-an-email', '', "a\0b@example.com"] as $address) {
+            $this->requestLink($address)->assertStatus(422)
+                ->assertJsonPath('message', 'Validation failed.')->assertJsonStructure(['errors' => ['email']]);
+        }
     }
 
     #[DataProvider('refusedPasswords')]
