@@ -18,7 +18,7 @@
 - **The wishlist** keeps a saved product that sells out until the customer removes it.
 - **Staff** receive an ordinary custom order.
 
-One implementation choice is not the owner's: the storefront hides the price, and the public API still sends it. The same product objects serve available and sold-out products, and a price that was public until the last piece sold is not a secret.
+The storefront hides the price, and the public API still sends it (the owner, 2026-12-23). The same product objects serve available and sold-out products, and a price that was public until the last piece sold is not a secret.
 
 ## Alternatives rejected
 

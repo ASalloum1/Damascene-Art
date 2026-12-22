@@ -142,7 +142,7 @@ class NotificationService
     /**
      * A branch manager's product request, told to the people who review it; the link opens the
      * review page (owner, 22 Dec 2026, #375). The online manager reviews additions and edits only,
-     * so a restock request is for the admin alone.
+     * so a restock request is for the admin alone (owner, 23 Dec 2026).
      */
     public function notifyNewProductRequest(ProductRequest|RestockRequest $request): void
     {
