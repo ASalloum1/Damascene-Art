@@ -98,7 +98,7 @@ final class EmailPicture
     /** Phones save a turned photo with a note of its direction, which GD does not read. */
     private static function upright(GdImage $photo, string $bytes): GdImage
     {
-        if (! str_starts_with($bytes, "\xFF\xD8") || ! function_exists('exif_read_data')) {
+        if (! str_starts_with($bytes, "\xFF\xD8")) {
             return $photo;
         }
         $exif = @exif_read_data('data://image/jpeg;base64,'.base64_encode($bytes));
