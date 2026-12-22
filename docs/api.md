@@ -3145,6 +3145,8 @@ Reset password body for `POST /admin/users/{user}/reset-password`:
 }
 ```
 
+A new password, `disabled` and another `role` each end every session of the account, and a customer's new email that waits (`pending_email`).
+
 Success shape:
 
 ```json
