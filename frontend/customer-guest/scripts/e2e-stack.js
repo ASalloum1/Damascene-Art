@@ -113,7 +113,7 @@ await stack.startBackend({
     'E2ECustomerBranchesSeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses.
     // E2E runs never set the flag, so their data stays as above.
-    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewCustomerSeeder'] : []),
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewCustomerSeeder', 'OwnerPreviewSoldOutSeeder'] : []),
   ],
   afterSeed: indexGalleryImages,
 });

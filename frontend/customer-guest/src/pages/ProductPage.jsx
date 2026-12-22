@@ -21,8 +21,17 @@ import { cartCopy } from '../utils/cartCopy.js';
 import { galleryImages } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
 import ProductDetails from './ProductDetails.jsx';
+import SoldOutDetails from './SoldOutDetails.jsx';
+import PrototypeSwitcher from '../components/PrototypeSwitcher.jsx';
+import { usePrototypeVariant } from '../components/usePrototypeVariant.js';
 import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
+
+// PROTOTYPE (#375): the sold-out product's layout.
+const PAGE_VARIANTS = {
+  ar: { A: 'صندوق فيه الجملة والزر', B: 'جملة وزر بلا صندوق', C: 'أسطر مثل صفحة المنتج' },
+  en: { A: 'Sentence and button in the box', B: 'No box', C: 'Rows like the product page' },
+};
 
 export function ProductPage({ params, ...props }) {
   const { selectedProductId } = useApi();
@@ -33,6 +42,7 @@ export function ProductPage({ params, ...props }) {
 function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, activeProductId }) {
   const { theme, english, dir } = useAccountLanguage();
   const { baseUrl, buildRequestInit, endpoints, session } = useApi();
+  const [variant, setVariant] = usePrototypeVariant('product-variant');
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -104,6 +114,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       setProductData({
         id: product.id,
         name: product.name,
+        description: product.details?.trim() || null,
         englishName: card.englishName,
         price: card.price,
         oldPrice: card.oldPrice,
@@ -305,7 +316,10 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           </div>
         )}
 
-        <ProductDetails
+        {!productData.inStock ? (
+          <SoldOutDetails english={english} product={productData} name={name} variant={variant}
+            rating={<ProductRatingSlot reviews={reviews} />} onNavigate={onNavigate} />
+        ) : <ProductDetails
           english={english}
           product={productData}
           name={name}
@@ -368,7 +382,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
                 retryLabel={english ? 'Retry' : 'إعادة المحاولة'} onRetry={wishlist.retry} />
             )}
           </>}
-        />
+        />}
       </div>
 
       {/* ── Reviews (#96, approved variant B) ── */}
@@ -398,6 +412,8 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           </div>
         </section>
       ) : null}
+      {!productData.inStock && <PrototypeSwitcher english={english} variant={variant}
+        names={PAGE_VARIANTS[english ? 'en' : 'ar']} onChange={setVariant} />}
     </div>
   );
 }

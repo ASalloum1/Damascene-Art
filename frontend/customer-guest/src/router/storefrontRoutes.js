@@ -198,7 +198,7 @@ export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
 
 /** Whether the query contains a retired branch, stock or design parameter. */
 export function hasRetiredShopParams(query) {
-  return query?.store != null || query?.store_id != null || query?.in_stock != null || query?.variant != null;
+  return query?.store != null || query?.store_id != null || query?.in_stock != null;
 }
 
 export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', historyState = null) {

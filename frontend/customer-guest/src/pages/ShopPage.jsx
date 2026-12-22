@@ -14,11 +14,20 @@ import {
   shopSorts,
 } from '../router/storefrontRoutes.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { ShopFilters } from './ShopFilters.jsx';
+import { ShopFilters, SoldOutSectionButton } from './ShopFilters.jsx';
+import { soldOutTitle } from '../utils/soldOutCopy.js';
+import PrototypeSwitcher from '../components/PrototypeSwitcher.jsx';
+import { usePrototypeVariant } from '../components/usePrototypeVariant.js';
 import '../styles/smartSurface.css';
 import styles from './ShopPage.module.css';
 
 const PAGE_SIZE = 9;
+
+// PROTOTYPE (#375): where the sold-out section sits in the filters panel.
+const SHOP_VARIANTS = {
+  ar: { A: 'مجموعة «التوفر» بأول اللوحة', B: 'مفتاح بآخر الفلاتر', C: 'زر لقسم مستقل' },
+  en: { A: 'Availability group first', B: 'Switch after the filters', C: 'Button to its own section' },
+};
 const EMPTY_PRODUCTS = [];
 
 const SORTS = [
@@ -40,6 +49,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const [variant, setVariant] = usePrototypeVariant('shop-variant');
   const sheet = useRef(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const resultsTop = useRef(null);
@@ -108,9 +118,11 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     resultsTop.current?.scrollIntoView({ block: 'start' });
   }, [commitShopState, filters]);
 
+  // In C the section is its own place, so clearing the filters stays in it.
+  const ownSection = variant === 'C';
   const resetFilters = () => {
     setResetKey((value) => value + 1);
-    commitShopState({ ...DEFAULT_SHOP_FILTERS, sort: filters.sort }, 1);
+    commitShopState({ ...DEFAULT_SHOP_FILTERS, soldOut: ownSection && soldOut, sort: filters.sort }, 1);
   };
 
   const shown = useMemo(() => {
@@ -129,12 +141,12 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const pageItems = shown.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const hasActiveFilters =
-    soldOut ||
+  const hasNarrowedFilters =
     categoryId !== '' ||
     filters.minPrice !== '' ||
     filters.maxPrice !== '' ||
     filters.minRating !== 0;
+  const hasActiveFilters = hasNarrowedFilters || (soldOut && !ownSection);
 
   const openProduct = (productId) => {
     setSelectedProductId(productId);
@@ -147,8 +159,15 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     ? (english ? 'Selected category' : 'التصنيف المحدّد')
     : (english ? 'Unavailable category' : 'تصنيف غير متاح');
   const categoryName = categoryId ? (categoryLabel(selectedCategory, english) || unknownCategory) : null;
-  const soldOutTitle = english ? 'Products currently unavailable' : 'منتجات غير متوفرة حالياً';
-  const controls = { categories, categoryName, filters, updateFilters, english };
+  const controls = { categories, categoryName, filters, updateFilters, english, variant };
+  const sectionButton = ownSection && (
+    <div className={styles.sectionRow}>
+      <SoldOutSectionButton english={english} soldOut={soldOut} onChange={(value) => {
+        sheet.current?.close();
+        updateFilters({ soldOut: value });
+      }} />
+    </div>
+  );
   const filterTitle = english ? 'Filters' : 'الفلاتر';
   const clearText = english ? 'Clear filters' : 'مسح الفلاتر';
   const Prev = english ? ChevronLeft : ChevronRight;
@@ -252,14 +271,18 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
           <h2 className={styles.sidebarHeading}><SlidersHorizontal size={16} />{filterTitle}</h2>
           <ShopFilters key={resetKey} {...controls} mode="sidebar" />
           <div className={styles.resetRow}>{clearButton}</div>
+          {sectionButton}
         </aside>
         <div className={styles.main}>
           <div className={styles.sortRow} ref={resultsTop}>
             {filterButton}
-            <h2 className={styles.sectionTitle} data-sold-out={soldOut || undefined}>{soldOut ? soldOutTitle : categoryName
+            <h2 className={styles.sectionTitle} data-sold-out={soldOut || undefined}>{soldOut ? soldOutTitle(english) : categoryName
               ? <bdi>{categoryName}</bdi> : (english ? 'All products' : 'كل المنتجات')}</h2>
             {sort}
           </div>
+          {ownSection && soldOut && <p className={styles.sectionNote}>{english
+            ? 'These products are not available now. Open any of them to request one like it.'
+            : 'هذه المنتجات غير متوفرة الآن. افتح أي منتج منها لتطلب منتجاً مثله.'}</p>}
           {results}
         </div>
       </div>
@@ -272,6 +295,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               aria-label={english ? 'Close filters' : 'إغلاق الفلاتر'}><X size={20} /></button>
           </div>
           {sheetOpen && <ShopFilters key={resetKey} {...controls} mode="sheet" />}
+          {sectionButton}
           <div className={styles.sheetActions}>
             {clearButton}
             <Button variant="primary" className={styles.viewResults} size="sm" onClick={() => sheet.current.close()}>
@@ -280,6 +304,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
           </div>
         </div>
       </dialog>
+      <PrototypeSwitcher english={english} variant={variant} names={SHOP_VARIANTS[english ? 'en' : 'ar']} onChange={setVariant} />
     </div>
   );
 }

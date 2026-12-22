@@ -378,6 +378,30 @@ main:has(> .page[data-auth-theme="dark"]) {
   display: none;
 }
 
+/* «غير متوفر حالياً» (#375) */
+.details .description {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.offer {
+  margin: 0;
+  line-height: 1.9;
+  color: var(--color-navy);
+}
+
+.offerPlain {
+  display: grid;
+  gap: var(--space-4);
+  border-block-start: var(--detail-rule);
+  padding-block-start: var(--space-5);
+}
+
+.offerRow {
+  border-block-start: var(--detail-rule);
+  padding-block-start: var(--space-4);
+}
+
 /* Use the space left after the actual scrollbar and page gutters. */
 @container (width < 340px) {
   .purchase {
