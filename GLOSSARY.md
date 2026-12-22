@@ -123,6 +123,10 @@ _Avoid_: Special coupon
 
 ## Custom and wholesale requests
 
+**Branch submission**
+
+A **Custom order** or **Wholesale request** a branch manager submits on behalf of a walk-in customer. The admin alone decides and executes it. The submitting branch follows the decision and the admin's note about who has contacted the customer (planned intake flow, ADR 0035).
+
 **Custom order**
 
 A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo. The interface calls it طلب مخصص.
@@ -366,6 +370,12 @@ A confirmed sale made at a physical store, where the agreed invoice total is col
 The selling branch’s inspection of individual pieces from an **In-store sale** through the end of the third **Business day** after the sale day, recording the decision and cash refunded for each piece. The Arabic interface calls it إرجاع بيع الفرع.
 
 ## Store accounting
+
+**السجل اليومي** (Daily log)
+
+A record of a location’s activity on one business day, with sales and returns together and separate groups for operating expenses, transfers between locations, stock intake, and custom and wholesale requests. Supplying an online order does not make it an in-store sale at the supplying branch.
+
+On receipt, a **Refused delivery** appears as «طرد مرفوض» alongside sales and returns at the receiving location, with no sale or refund amount. The receiver records how much the location paid the courier, including zero. A positive payment counts once as a transport expense linked to the order. The parcel shows the latest corrected amount. A correction to zero voids the expense and reverses the debit. A new payment corrected from zero counts on the correction day.
 
 **Vendor**
 

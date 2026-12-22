@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Jobs\TranslateBranchText;
 use App\Services\shared\ArabicNameTranslator;
+use App\Support\ApiPresenter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,6 +44,28 @@ class Store extends Model
         ...self::VISIT_FIELDS,
         'status',
     ];
+
+    /** The one rule for an active location: the presenter's aliases, trimming and null default. */
+    public static function statusIsActive(?string $status): bool
+    {
+        return ApiPresenter::normalizeStoreStatus($status) === 'active';
+    }
+
+    public function isActive(): bool
+    {
+        return self::statusIsActive($this->status);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        // Classify each stored spelling once with statusIsActive(), so SQL needs no alias list of its own.
+        $statuses = $this->newQuery()->distinct()->whereNotNull('status')->pluck('status')
+            ->filter(fn (string $status): bool => self::statusIsActive($status));
+
+        return $query->where(fn (Builder $stores) => $stores
+            ->whereNull('stores.status')
+            ->orWhereIn('stores.status', $statuses));
+    }
 
     protected static function booted(): void
     {

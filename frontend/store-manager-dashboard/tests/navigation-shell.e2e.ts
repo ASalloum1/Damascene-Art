@@ -113,7 +113,9 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
 
   await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
-  await expect(screen.getByRole('heading', 'السجل اليومي', { level: 2 })).toBeVisible();
+  await expect(screen.getByRole('heading', 'السجل اليومي', { level: 1 })).toBeVisible();
+  await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('group', 'قسم السجل اليومي').getByRole('button')).toHaveCount(4);
   expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة الفرع — فن دمشقي');
 
   // Back 1 -> Products with ?tab=transfers preserved!
@@ -236,6 +238,10 @@ test('online manager sidebar (10 items), history sync, and 403 on POS', { sessio
 
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(/\/store\/coupons$/);
+
+  await openFromRail(screen, 'السجل اليومي');
+  await expect(screen.getByRole('main').getByText('المتجر الإلكتروني')).toBeVisible();
+  await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
 
   // Direct URL 403 check on /store/pos -> zero calls to /api/store-manager/pos/**, session preserved.
   let posCalls = 0;

@@ -77,6 +77,7 @@ export const ENDPOINTS = {
   orders: '/api/admin/orders',
   expenseVendors: '/api/admin/expenses-vendors',
   expenseCorrection: (expenseId) => `/api/admin/expenses-vendors/expenses/${expenseId}/correction`,
+  courierPayment: (refusalId) => `/api/admin/refused-parcels/${refusalId}/courier-payment`,
   vendorPaymentCorrection: (paymentId) => `/api/admin/expenses-vendors/vendor-payments/${paymentId}/correction`,
   vendorNoteCorrection: (noteId) => `/api/admin/expenses-vendors/vendor-notes/${noteId}/correction`,
   order: (orderId) => `/api/admin/orders/${orderId}`,
@@ -222,9 +223,13 @@ export function fetchDashboard(options) {
   return request(ENDPOINTS.dashboard, options);
 }
 
-/** GET /api/admin/daily-log → { date, selected_store_id, stores, movements } */
+/** GET /api/admin/daily-log → { date, timezone, selected_store_id, stores, movements, entries } */
 export function fetchDailyLog(query = {}, options = {}) {
   return request(ENDPOINTS.dailyLog, { ...options, query });
+}
+
+export function correctCourierPayment(refusalId, fields) {
+  return request(ENDPOINTS.courierPayment(refusalId), { method: 'PATCH', body: fields });
 }
 
 /** GET /api/admin/analytics → { monthly_revenue, orders_by_status, top_products, recent_activities } */

@@ -295,7 +295,6 @@ button.groupHead[aria-expanded='true'] .chevron {
   inline-size: min(560px, calc(100vw - 32px));
   max-block-size: calc(100dvh - 32px);
   padding: 0;
-  border: 1px solid var(--im-border);
   border-radius: 14px;
   background: var(--im-surface);
   color: var(--im-text);

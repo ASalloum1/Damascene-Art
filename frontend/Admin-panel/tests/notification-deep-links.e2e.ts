@@ -237,6 +237,7 @@ test('#243 failed reads of one or all notifications say so', { session: 'admin' 
 
   await popover.getByRole('button').filter({ hasText: 'إشعار أول للقراءة' }).tap();
   await expect(browser).toHaveURL(/\/daily-log$/, { timeout: 10_000 });
+  await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
   // The popover has closed on the way to the page: the app's toast says the read failed.
   await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.' })).toBeVisible();
   await expect(unreadBell).toBeVisible();

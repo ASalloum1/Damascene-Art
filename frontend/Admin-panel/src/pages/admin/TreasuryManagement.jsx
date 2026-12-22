@@ -221,7 +221,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
             <tbody>{sites.map((site) => <tr key={site.store.id} data-testid={`treasury-site-${site.store.id}`}>
               <th scope="row"><bdi>{storeDisplayName(site.store, english)}</bdi></th>
               <td>{site.store.cash_type === 'cod' ? copy.onlineCash : copy.branchCash}</td>
-              <td className={styles.number}>{money(site.balance, currency)}</td>
+              <td className={styles.number}><bdi dir="ltr">{money(site.balance, currency)}</bdi></td>
               <td><CountStatusPill site={site} copy={correctionCopy} currency={currency} /></td>
               <td><div className={styles.rowActions}>
                 <Button size="sm" variant="outline" icon={ArrowDownToLine} onClick={() => openWithdrawal(site)} disabled={cents(site.balance) <= 0}>{copy.withdraw}</Button>
@@ -244,8 +244,8 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
               <td>{ledgerLabel(movement)}
                 {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}>{correctionCopy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span></> : null}</td>
               <td><bdi>{storeDisplayName(movement.store ?? movement.source_store, english) || '—'}</bdi></td>
-              <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
-              <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
+              <td className={styles.number}><bdi dir="ltr">{money(movement.signed_amount ?? movement.amount, currency)}</bdi></td>
+              <td className={styles.number}><bdi dir="ltr">{money(movement.balance_after ?? movement.management_balance_after, currency)}</bdi></td>
               <td><bdi>{movement.recorded_by || movement.withdrawn_by || '—'}</bdi></td>
               <td dir={movement.reverses_reference || movement.type === 'movement_reversal' ? undefined : 'auto'}>{movementNote(movement, english)}</td>
               <td><time dateTime={movement.posted_at}>{formatDateTime(movement.posted_at, english)}</time></td>

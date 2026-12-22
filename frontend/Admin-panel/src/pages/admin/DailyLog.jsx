@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import DailyStockLogView from '../../../../shared/DailyStockLogView.jsx';
 import { fetchDailyLog } from '../../api/adminApi.js';
+import ExpenseCorrectionDialog from './ExpenseCorrectionDialog.jsx';
 
 export default function DailyLogPage({ navigationOptions = {}, onFilterChange }) {
   const loadDailyLog = useCallback(
@@ -12,8 +13,8 @@ export default function DailyLogPage({ navigationOptions = {}, onFilterChange })
     <DailyStockLogView
       loadDailyLog={loadDailyLog}
       showStoreFilter
-      initialDate={navigationOptions.date || ''}
-      initialStoreId={navigationOptions.store_id || ''}
+      CourierDialog={ExpenseCorrectionDialog}
+      filters={navigationOptions}
       onFilterChange={onFilterChange}
     />
   );

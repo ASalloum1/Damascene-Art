@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-20T11:03:27.500Z",
+  "createdAt": "2026-12-22T11:22:37.061Z",
   "payload": {
     "actions": [
       {
@@ -28,7 +28,7 @@
       "provider": "chatgpt.responses",
       "model": "gpt-6-luna"
     },
-    "summary": "فتحت قائمة «مبيعات آخر 3 أيام»، وتظهر فاتورة متاحة للإرجاع: POS-000001، بتاريخ 20 كانون الأول 14:03، والمدفوع $40.01.",
+    "summary": "قائمة «مبيعات آخر 3 أيام» مفتوحة وتعرض الفاتورة المتاحة للإرجاع POS-000003، المدفوعة بقيمة $40.01.",
     "startPath": "/store/returns",
     "endPath": "/store/returns",
     "endAnchors": [
@@ -43,7 +43,7 @@
         "text": "فتح الفاتورة"
       },
       {
-        "text": "POS-000001"
+        "text": "POS-000003"
       },
       {
         "text": "المدفوع"
@@ -56,7 +56,7 @@
         "name": "مبيعات آخر 3 أيام"
       }
     ],
-    "endWaitMs": 12518,
+    "endWaitMs": 10157,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

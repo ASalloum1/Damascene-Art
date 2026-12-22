@@ -80,7 +80,7 @@ class E2ERefusedParcelsSeeder extends Seeder
                     fn (string $condition, int $index): array => ['product_cart_id' => $line->id, 'unit_ordinal' => $index + 1, 'condition' => $condition],
                     $conditions,
                     array_keys($conditions),
-                ));
+                ), '0');
             }
         }
     }

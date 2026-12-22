@@ -21,21 +21,40 @@ test('branch grouping has one navigation bar and opens My Requests directly', { 
   await app.screenshot('spec127-reports-one-tab-bar');
 });
 
-test('daily log retains separate actual incoming and outgoing columns and summary', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+test('daily log separates transfers from intake and sale deductions and totals both directions', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.route('**/api/store-manager/daily-log**', async (route) => {
-    await route.fulfill({ status: 200, json: { data: { date: '2026-12-03', movements: [
+    await route.fulfill({ status: 200, json: { data: { date: '2026-12-03', timezone: 'Asia/Damascus', entries: [
+      { id: 'pos_sale:1', type: 'pos_sale', amount: '50.00', reference: 'POS-1', occurred_at: '2026-12-03T09:00:00+03:00' },
+      { id: 'pos_return:1', type: 'pos_return', amount: '12.50', reference: 'POS-RET-1', occurred_at: '2026-12-03T11:00:00+03:00' },
+    ], movements: [
+      { id: 'sent-1', type: 'transfer_out', direction: 'out', quantity_delta: -2, product_name: 'Box', counterparty: { name: 'Coast' }, reference: 'TR-2', occurred_at: '2026-12-03T11:00:00+03:00' },
+      { id: 'intake-1', type: 'stock_intake', direction: 'in', quantity_delta: 3, product_name: 'Tray', reference: 'IN-1', occurred_at: '2026-12-03T10:00:00+03:00' },
       { id: 'sale-1', type: 'pos_sale', direction: 'out', quantity_delta: -2, product_name: 'Mosaic Mirror', reference: 'SALE-1', occurred_at: '2026-12-03T09:00:00+03:00' },
       { id: 'receipt-1', type: 'transfer_in', direction: 'in', quantity_delta: 4, product_name: 'Mosaic Mirror', reference: 'TR-1', occurred_at: '2026-12-03T10:00:00+03:00' },
     ] } } });
   });
   await app.open('/store/daily-log');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('columnheader', 'الوارد الفعلي')).toBeVisible();
-  await expect(main.getByRole('columnheader', 'الصادر الفعلي')).toBeVisible();
-  await expect(main.getByLabel('ملخص حركة اليوم')).toHaveText('مبيعات: 2، وارد: 4، صادر: 2');
-  const sale = main.getByRole('row').filter({ hasText: 'SALE-1' });
-  await expect(sale.getByRole('cell').nth(3)).toHaveText('0');
-  await expect(sale.getByRole('cell').nth(4)).toHaveText('2');
+  await expect(main.getByText('المبيعات $50')).toBeVisible();
+  await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
+  await expect(main.getByRole('row')).toHaveCount(3);
+  await main.getByRole('button', 'توريد المخزون').tap();
+  await expect(main.getByRole('row')).toHaveCount(2);
+  await expect(main.getByRole('table')).toContainText('IN-1');
+  await main.getByRole('button', 'النقل بين المتاجر').tap();
+  await expect(main.getByText('الوارد 4 قطعة')).toBeVisible();
+  await expect(main.getByText('الصادر 2 قطعة')).toBeVisible();
+  const rows = main.getByRole('row');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1)).toContainText('TR-2');
+  await expect(rows.nth(1).getByRole('cell').nth(3)).toHaveText('2');
+  await expect(rows.nth(2)).toContainText('TR-1');
+  await expect(rows.nth(2).getByRole('cell').nth(3)).toHaveText('4');
+  await expect(rows.nth(2).getByRole('cell').first()).toHaveText('10:00');
+  await main.getByRole('searchbox').fill('coast');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1)).toContainText('تحويل صادر');
+  await main.getByRole('searchbox').fill('');
   await app.screenshot('spec127-daily-log-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectMobileDrawerClosed(screen);

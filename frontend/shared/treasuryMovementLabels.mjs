@@ -26,6 +26,7 @@ const SITE_MOVEMENT_LABELS = Object.freeze({
   pos_return_refund: { ar: 'ردّ بيع الفرع', en: 'In-store sale refund' },
   pos_sale: { ar: 'فاتورة بيع حضوري مؤكدة', en: 'Confirmed in-store POS invoice' },
   store_expense: { ar: 'مصروف تشغيلي للمتجر', en: 'Store operating expense' },
+  store_expense_reversal: { ar: 'عكس مصروف المتجر', en: 'Store expense reversal' },
   vendor_invoice_payment: { ar: 'دفعة فاتورة مورّد', en: 'Vendor invoice payment' },
   customer_return_refund: { ar: 'دفع مرتجع طلب أونلاين', en: 'Online order return refund' },
   branch_settlement_sent: { ar: 'دفعة تسديد مرسلة لفرع', en: 'Settlement dispatched to branch' },

@@ -2,6 +2,8 @@
 
 namespace App\Services\backoffice;
 
+use App\Models\Cart;
+use App\Models\OrderRefusal;
 use App\Models\Store;
 use App\Models\StoreExpense;
 use App\Models\TreasuryMovement;
@@ -11,9 +13,13 @@ use App\Models\VendorInvoice;
 use App\Models\VendorInvoiceDiscount;
 use App\Models\VendorInvoiceNote;
 use App\Models\VendorInvoicePayment;
+use App\Support\ApiPresenter;
+use DateTimeInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ExpensesVendorsService
@@ -27,18 +33,13 @@ class ExpensesVendorsService
             ->orderByDesc('received_at')
             ->orderByDesc('id')
             ->get();
-        $expenses = StoreExpense::query()
+        $expenses = StoreExpense::active()
             ->where('store_id', $store->id)
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
-        $movements = TreasuryMovement::query()
-            ->where('store_id', $store->id)
-            ->whereIn('movement_type', ['store_expense', 'vendor_invoice_payment'])
-            ->orderByDesc('posted_at')
-            ->orderByDesc('id')
-            ->get();
+        $movements = $this->ledgerMovements($expenses, $store->id);
         $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $this->remainingCents($invoice));
         $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount)));
         $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => $this->toCents($expense->amount));
@@ -69,18 +70,13 @@ class ExpensesVendorsService
             ->orderByDesc('received_at')
             ->orderByDesc('id')
             ->get();
-        $expenses = StoreExpense::query()
+        $expenses = StoreExpense::active()
             ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
+            ->with($this->expenseRelations())
             ->orderByDesc('paid_at')
             ->orderByDesc('id')
             ->get();
-        $movements = TreasuryMovement::query()
-            ->whereIn('movement_type', ['store_expense', 'vendor_invoice_payment'])
-            ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
-            ->orderByDesc('posted_at')
-            ->orderByDesc('id')
-            ->get();
+        $movements = $this->ledgerMovements($expenses, $storeId);
         $outstandingCents = $invoices->sum(fn (VendorInvoice $invoice): int => $this->remainingCents($invoice));
         $paidCents = $invoices->sum(fn (VendorInvoice $invoice): int => $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount)));
         $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => $this->toCents($expense->amount));
@@ -105,12 +101,7 @@ class ExpensesVendorsService
      */
     public function createExpense(Store $store, User $actor, array $data): array
     {
-        $description = trim($data['description']);
-        $fingerprint = $this->fingerprint([
-            'description' => $description,
-            'category' => $data['category'],
-            'amount' => $this->money($data['amount']),
-        ]);
+        $fingerprint = $this->expenseFingerprint($data);
         $existing = StoreExpense::query()
             ->where('store_id', $store->id)
             ->where('request_key', $data['request_key'])
@@ -123,31 +114,10 @@ class ExpensesVendorsService
         }
 
         try {
-            $expenseId = DB::transaction(function () use ($store, $actor, $data, $description, $fingerprint): int {
+            $expenseId = DB::transaction(function () use ($store, $actor, $data): int {
                 $this->lockStoreForTreasury($store->id);
-                $paidAt = now();
-                $expense = StoreExpense::query()->create([
-                    'store_id' => $store->id,
-                    'recorded_by_user_id' => $actor->id,
-                    'request_key' => $data['request_key'],
-                    'request_fingerprint' => $fingerprint,
-                    'description' => $description,
-                    'category' => $data['category'],
-                    'amount' => $this->money($data['amount']),
-                    'paid_at' => $paidAt,
-                ]);
 
-                TreasuryMovement::query()->create([
-                    'store_id' => $store->id,
-                    'movement_type' => 'store_expense',
-                    'source_type' => 'store_expense',
-                    'source_id' => $expense->id,
-                    'signed_amount' => '-'.$this->money($expense->amount),
-                    'recorded_by_user_id' => $actor->id,
-                    'posted_at' => $paidAt,
-                ]);
-
-                return $expense->id;
+                return $this->postExpense($store, $actor, $data, now())->id;
             }, attempts: 3);
         } catch (QueryException $exception) {
             $existing = StoreExpense::query()
@@ -473,66 +443,169 @@ class ExpensesVendorsService
      * @param  array{amount: int|float|string, description: string, category: string, reason: string}  $data
      * @return array<string, mixed>
      */
-    public function correctExpense(int $expenseId, User $actor, array $data): array
+    public function correctExpense(StoreExpense $record, User $actor, array $data): array
     {
-        $reason = trim($data['reason']);
+        if ($record->cart_id !== null) {
+            $refusal = OrderRefusal::where('cart_id', $record->cart_id)->firstOrFail();
 
-        if ($reason === '') {
-            throw new HttpException(422, 'A correction reason is required.');
+            return $this->correctCourierPayment($refusal, $actor, $data, $record->id);
         }
 
-        $storeId = StoreExpense::query()->whereKey($expenseId)->value('store_id');
+        return DB::transaction(function () use ($record, $actor, $data): array {
+            $this->lockStoreForTreasury($record->store_id);
+            $expense = StoreExpense::active()->lockForUpdate()->findOrFail($record->id);
 
-        if ($storeId === null) {
-            throw new HttpException(404, 'Store expense not found.');
-        }
-
-        $storeId = (int) $storeId;
-        DB::transaction(function () use ($storeId, $expenseId, $actor, $data, $reason): void {
-            $this->lockStoreForTreasury($storeId);
-            $expense = StoreExpense::query()
-                ->where('store_id', $storeId)
-                ->whereKey($expenseId)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $beforeAmount = $this->money($expense->amount);
-            $beforeDescription = $expense->description;
-            $beforeCategory = $expense->category;
-            $afterAmount = $this->money($data['amount']);
-            $correctedAt = now();
-
-            $expense->update([
-                'description' => trim($data['description']),
-                'category' => $data['category'],
-                'amount' => $afterAmount,
-            ]);
-            $expense->corrections()->create([
-                'corrected_by_user_id' => $actor->id,
-                'reason' => $reason,
-                'description_before' => $beforeDescription,
-                'description_after' => trim($data['description']),
-                'category_before' => $beforeCategory,
-                'category_after' => $data['category'],
-                'amount_before' => $beforeAmount,
-                'amount_after' => $afterAmount,
-                'corrected_at' => $correctedAt,
-                'created_at' => $correctedAt,
-            ]);
-
-            $movement = TreasuryMovement::query()
-                ->where('store_id', $expense->store_id)
-                ->where('source_type', 'store_expense')
-                ->where('source_id', $expense->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $movement->update(['signed_amount' => '-'.$afterAmount]);
+            return $this->applyExpenseCorrection($expense, $actor, $data);
         }, attempts: 3);
+    }
 
-        $expense = StoreExpense::query()
-            ->with(['store:id,name', 'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])
-            ->findOrFail($expenseId);
+    public function recordCourierExpense(Store $store, Cart $order, User $actor, string $amount, DateTimeInterface $paidAt): StoreExpense
+    {
+        return $this->postExpense($store, $actor, [
+            'request_key' => (string) Str::uuid(),
+            'description' => ApiPresenter::orderNumber($order),
+            'category' => 'transport',
+            'amount' => $amount,
+        ], $paidAt, $order->id);
+    }
 
-        return $this->mapExpense($expense);
+    /** Caller holds the store lock inside the receipt, correction or manual expense transaction. */
+    private function postExpense(Store $store, User $actor, array $data, DateTimeInterface $paidAt, ?int $cartId = null): StoreExpense
+    {
+        $expense = StoreExpense::query()->create([
+            'store_id' => $store->id,
+            'cart_id' => $cartId,
+            'recorded_by_user_id' => $actor->id,
+            'request_key' => $data['request_key'],
+            'request_fingerprint' => $this->expenseFingerprint($data),
+            'description' => trim($data['description']),
+            'category' => $data['category'],
+            'amount' => $this->money($data['amount']),
+            'paid_at' => $paidAt,
+        ]);
+
+        TreasuryMovement::query()->create([
+            'store_id' => $store->id,
+            'movement_type' => 'store_expense',
+            'source_type' => 'store_expense',
+            'source_id' => $expense->id,
+            'signed_amount' => '-'.$this->money($expense->amount),
+            'recorded_by_user_id' => $actor->id,
+            'posted_at' => $paidAt,
+        ]);
+
+        return $expense;
+    }
+
+    private function expenseFingerprint(array $data): string
+    {
+        return $this->fingerprint([
+            'description' => trim($data['description']),
+            'category' => $data['category'],
+            'amount' => $this->money($data['amount']),
+        ]);
+    }
+
+    /** These ledgers show current cash outflows. The full treasury retains voids and their reversals. */
+    private function ledgerMovements(Collection $expenses, ?int $storeId): Collection
+    {
+        return TreasuryMovement::query()
+            ->where(function ($query) use ($expenses): void {
+                $query->where('movement_type', 'vendor_invoice_payment')
+                    ->orWhere(fn ($query) => $query->where('movement_type', 'store_expense')->whereIntegerInRaw('source_id', $expenses->modelKeys()));
+            })
+            ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
+            ->orderByDesc('posted_at')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function correctCourierPayment(OrderRefusal $parcel, User $actor, array $data, ?int $expenseId = null): ?array
+    {
+        return DB::transaction(function () use ($parcel, $actor, $data, $expenseId): ?array {
+            // Same lock order as receipt. A stale expense URL must never change its replacement.
+            $store = $this->lockStoreForTreasury($parcel->destination_store_id);
+            $order = Cart::query()->lockForUpdate()->findOrFail($parcel->cart_id);
+            $refusal = OrderRefusal::where('destination_store_id', $parcel->destination_store_id)
+                ->whereNotNull('received_at')->where('courier_payment_recorded', true)
+                ->lockForUpdate()->findOrFail($parcel->id);
+            $expense = $refusal->courierExpense()->where('store_id', $refusal->destination_store_id)
+                ->lockForUpdate()->first();
+            abort_if($expenseId !== null && $expenseId !== $expense?->id, 404);
+            if (! $expense) {
+                if ($this->money($data['amount']) === '0.00') {
+                    return null;
+                }
+                $now = now();
+                $expense = $this->recordCourierExpense($store, $order, $actor, (string) $data['amount'], $now);
+                $this->auditExpenseCorrection($expense, $actor, $data, '0.00', $now);
+
+                return $this->mapExpense($expense->load($this->expenseRelations()));
+            }
+            $data += ['description' => $expense->description, 'category' => 'transport'];
+            if ($data['category'] !== 'transport') {
+                throw ValidationException::withMessages([
+                    'category' => 'A courier fee linked to a refused order must stay in Transport.',
+                ]);
+            }
+
+            if ($expense->amount === $this->money($data['amount']) && $expense->description === trim($data['description'])) {
+                return $this->mapExpense($expense->load($this->expenseRelations()));
+            }
+
+            return $this->applyExpenseCorrection($expense, $actor, $data);
+        }, attempts: 3);
+    }
+
+    private function auditExpenseCorrection(StoreExpense $expense, User $actor, array $data, string $beforeAmount, DateTimeInterface $correctedAt): void
+    {
+        $expense->corrections()->create([
+            'corrected_by_user_id' => $actor->id,
+            'reason' => trim($data['reason']),
+            'description_before' => $expense->description,
+            'description_after' => trim($data['description'] ?? $expense->description),
+            'category_before' => $expense->category,
+            'category_after' => $data['category'] ?? $expense->category,
+            'amount_before' => $beforeAmount,
+            'amount_after' => $this->money($data['amount']),
+            'corrected_at' => $correctedAt,
+            'created_at' => $correctedAt,
+        ]);
+    }
+
+    private function applyExpenseCorrection(StoreExpense $expense, User $actor, array $data): array
+    {
+        $afterAmount = $this->money($data['amount']);
+        $correctedAt = now();
+        $this->auditExpenseCorrection($expense, $actor, $data, $expense->amount, $correctedAt);
+
+        $movement = TreasuryMovement::query()
+            ->where('store_id', $expense->store_id)
+            ->where('source_type', 'store_expense')
+            ->where('movement_type', 'store_expense')
+            ->where('source_id', $expense->id)
+            ->lockForUpdate()->firstOrFail();
+        if ($afterAmount === '0.00') {
+            $expense->voided_at = $correctedAt;
+            TreasuryMovement::query()->create([
+                'store_id' => $expense->store_id,
+                'movement_type' => 'store_expense_reversal',
+                'source_type' => 'store_expense',
+                'source_id' => $expense->id,
+                'signed_amount' => $this->fromCents(-$this->toCents($movement->signed_amount)),
+                'recorded_by_user_id' => $actor->id,
+                'posted_at' => $correctedAt,
+            ]);
+        } else {
+            $movement->update(['signed_amount' => '-'.$afterAmount]);
+        }
+        $expense->update([
+            'description' => trim($data['description']),
+            'category' => $data['category'],
+            'amount' => $afterAmount,
+        ]);
+
+        return $this->mapExpense($expense->load($this->expenseRelations()));
     }
 
     /**
@@ -691,7 +764,15 @@ class ExpensesVendorsService
 
     private function loadExpense(Store $store, int $expenseId): StoreExpense
     {
-        return StoreExpense::query()->where('store_id', $store->id)->with('store:id,name')->findOrFail($expenseId);
+        return StoreExpense::query()->where('store_id', $store->id)->with($this->expenseRelations())->findOrFail($expenseId);
+    }
+
+    private function expenseRelations(): array
+    {
+        return [
+            'store:id,name', 'order:id,order_number,placed_at,created_at',
+            'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id'),
+        ];
     }
 
     /**
@@ -769,6 +850,8 @@ class ExpensesVendorsService
         return [
             'id' => $expense->id,
             'expense_number' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
+            'order_number' => $expense->orderNumber(),
+            'courier_paid_max' => $expense->cart_id === null ? null : OrderRefusal::COURIER_PAID_MAX,
             'store' => ['id' => $expense->store->id, 'name' => $expense->store->name],
             'description' => $expense->description,
             'category' => $expense->category,

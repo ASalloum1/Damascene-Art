@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { formatCurrency } from './staffCurrency.mjs';
-import { toLatinDigits } from './toLatinDigits.mjs';
+import { toLatinDecimal } from './toLatinDigits.mjs';
 import styles from './DailyWorkbench.module.css';
 
 function validPrice(text, maximum) {
@@ -30,7 +30,7 @@ export default function ShippingPriceField({ english, disabled, maximum, onPrice
         aria-describedby={invalid ? `${id}-error` : undefined}
         onBlur={() => setTouched(true)}
         onChange={(event) => {
-          const text = toLatinDigits(event.target.value).replace(/\u066b/g, '.');
+          const text = toLatinDecimal(event.target.value);
           setValue(text);
           onPrice(validPrice(text, maximum) ? text : null);
         }}

@@ -29,8 +29,9 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
   }
 }
 
-/* Native dialogs have no gold border. Paint into their existing insets
-   without moving the title, the close control or the first body row. */
+/* An accent title bar paints its navy into the dialog's existing insets, out to the popup's edges,
+   without moving the title, the close control or the first body row. The gold line above it is
+   the popup's own top border (data-staff-popup below, or desk.css), so it follows the rounded corners. */
 :where([data-staff-dialog-header='accent']) {
   position: relative;
   isolation: isolate;
@@ -43,7 +44,6 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
   inset-inline: calc(-1 * var(--dialog-inline-inset, 0px));
   inset-block-start: calc(-1 * var(--dialog-start-inset, 0px));
   inset-block-end: calc(-1 * var(--dialog-end-inset, 0px));
-  border-block-start: 2px solid var(--color-gold);
   background: var(--color-navy);
   pointer-events: none;
 }
@@ -102,9 +102,17 @@ body[data-auth-theme='dark'] {
     --staff-popup-line: var(--color-navy-mid);
   }
 }
-/* body raises it above the popup's own single-class background. */
+/* body raises it above the popup's own single-class background and border. The gold line is the
+   popup's top border, so it follows the rounded corners, with no frame on the sides or below
+   (owner review, 2026-12-22). */
 body [data-staff-popup] {
   background: var(--staff-popup-body);
+  border: 0;
+  border-block-start: 2px solid var(--staff-popup-trim);
+}
+/* Invisible normally; contrast themes draw it as the popup's edge. A focus ring still wins. */
+body [data-staff-popup]:not(:focus-visible) {
+  outline: 1px solid transparent;
 }
 [data-staff-popup] [data-staff-dialog-header] {
   --staff-dialog-trim: '';
@@ -145,7 +153,6 @@ body :is([role='dialog'], dialog) button[data-staff-dialog-close] {
   }
 }
 [data-staff-popup] [data-staff-dialog-header='accent']::before {
-  border-block-start-color: var(--staff-popup-trim);
   background: var(--staff-popup-bar);
 }
 [data-staff-popup] [data-staff-dialog-footer] {

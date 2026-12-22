@@ -73,6 +73,10 @@ await stack.startBackend({
     'E2ERefusedOrderSeeder',
     // Refused parcels awaiting the online store and Downtown, plus one inspected (#302).
     'E2ERefusedParcelsSeeder',
+    // An invoice and split online orders straddling Damascus midnight for the daily log.
+    'E2EDailyLogSalesSeeder',
+    // A three-line invoice on its own day: two products with gallery photos and one without.
+    'E2EDailyLogPhotoLinesSeeder',
     // Owner comparison previews only: orders, returns, payouts, damage and analysed reviews in every state. E2E runs leave it out.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder', 'OwnerPreviewReviewAnalysisSeeder'] : []),
   ],

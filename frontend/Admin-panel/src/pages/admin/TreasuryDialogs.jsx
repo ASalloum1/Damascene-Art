@@ -20,6 +20,7 @@ import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { describeCashCountStatus, formatMoney, formatSignedMoney, resolveEffectiveTheme } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { isolateText } from '../../../../shared/textDirection.js';
+import { isolateMoney } from '../../../../shared/inlineValue.jsx';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import withdraw from './WithdrawalDialog.module.css';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
@@ -265,7 +266,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                   >
                     {sites.map((s) => (
                       <option key={s.store.id} value={s.store.id}>
-                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance)})
+                        {isolateText(storeDisplayName(s.store, isEn))} ({isolateText(formatMoney(s.balance))})
                       </option>
                     ))}
                   </select>
@@ -279,10 +280,10 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                     {isEn ? 'Cash Available in Store' : 'النقد المتاح في المتجر'}
                   </div>
                   <strong className={withdraw.balanceStripNum} data-testid="withdraw-site-calculated">
-                    {cash(expectedCents)}
+                    <bdi dir="ltr">{cash(expectedCents)}</bdi>
                   </strong>
                 </div>
-                <span className={`${wb.pill} ${tone}`}>{adjustment ? <>{correctionCopy.closedLabel} · <bdi dir="ltr">{adjustment}</bdi></> : cashStatus.pill}</span>
+                <span className={`${wb.pill} ${tone}`}>{adjustment ? <>{correctionCopy.closedLabel} · <bdi dir="ltr">{adjustment}</bdi></> : isolateMoney(cashStatus.pill)}</span>
               </div>
 
               <div role="group" aria-label={isEn ? 'Withdrawal amount' : 'مقدار السحب'} className={withdraw.presetModeGrid} data-testid="withdraw-preset-cards">
@@ -395,7 +396,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                       disabled={Boolean(savedCount)}
                       step="0.01"
                       className={wb.input}
-                      placeholder={isEn ? `Expected: ${cash(expectedCents)}` : `المتوقع في الدفتر: ${cash(expectedCents)}`}
+                      placeholder={isEn ? `Expected: ${cash(expectedCents)}` : `المتوقع في الدفتر: ${isolateText(cash(expectedCents))}`}
                       value={actualAmount}
                       onChange={(e) => changeCount(e.target.value)}
                     />
@@ -418,7 +419,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                               : `فرق نقص ${cash(Math.abs(diff))} عن المحسوب (${cash(expectedCents)}). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.`)
                           : (isEn
                               ? `Surplus of ${cash(diff)} vs calculated (${cash(expectedCents)}).`
-                              : `فرق زيادة ${cash(diff)} عن المحسوب (${cash(expectedCents)}).`)}
+                              : isolateMoney(`فرق زيادة ${cash(diff)} عن المحسوب (${cash(expectedCents)}).`))}
                       </div>
 
                       <label className={withdraw.checkboxRow}>
@@ -435,7 +436,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                           <span className={withdraw.checkboxTitle}>
                             {isEn
                               ? `Close difference on store (${formatSignedMoney(diff / 100)})`
-                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100)})`}
+                              : <>إغلاق الفرق بتسوية رصيد المتجر (<bdi dir="ltr">{formatSignedMoney(diff / 100)}</bdi>)</>}
                           </span>
                           <span className={withdraw.checkboxHint}>
                             {isEn
@@ -636,16 +637,16 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
       )}
     >
       {operation ? <form id="management-treasury-operation-form" className={styles.operationForm} onSubmit={submit}>
-        <p className={styles.currentBalance}><span>{copy.managementBalance}</span><strong>{money(operation.managementBalance, currency)}</strong></p>
+        <p className={styles.currentBalance}><span>{copy.managementBalance}</span><strong><bdi dir="ltr">{money(operation.managementBalance, currency)}</bdi></strong></p>
         {operation.type === 'funding' ? <>
           <label className={styles.field}>
             <span>{copy.store}</span>
             <select aria-label={copy.store} value={operation.site?.store.id ?? ''} onChange={(event) => selectFundingSite(event.target.value)}>
               <option value="">{copy.chooseStore}</option>
-              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
+              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({isolateText(money(site.balance, currency))})</option>)}
             </select>
           </label>
-          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}
+          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong><bdi dir="ltr">{money(operation.siteBalance, currency)}</bdi></strong></p> : null}
         </> : null}
 
         {operation.type === 'spending' ? <label className={styles.field}>
@@ -675,7 +676,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
 
         <dl className={styles.preview}>
           <div><dt>{copy.operationAmount}</dt><dd>{money(amountCents / 100, currency)}</dd></div>
-          {operation.type !== 'deposit' ? <div><dt>{copy.managementAfterOperation}</dt><dd>{money((managementCents - amountCents) / 100, currency)}</dd></div> : null}
+          {operation.type !== 'deposit' ? <div><dt>{copy.managementAfterOperation}</dt><dd><bdi dir="ltr">{money((managementCents - amountCents) / 100, currency)}</bdi></dd></div> : null}
         </dl>
         {draft.amount && amountCents <= 0 ? <p className={styles.validation} role="alert">{copy.amountMustBePositive}</p> : null}
         {exceedsBalance ? <p className={styles.validation} role="alert">{copy.operationOverBalance}</p> : null}
