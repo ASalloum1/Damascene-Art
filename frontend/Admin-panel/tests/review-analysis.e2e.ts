@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 // Review emotion analysis on the Admin's review screen (#122, design A approved on #238).
-// No model is wired, so the real server reports the analysis unavailable: that is the
+// The stack holds no Jev key, so the real server reports the analysis unavailable: that is the
 // state these tests see unless a test says it stands in for the server.
 // Stored results come from backend/database/seeders/E2EReviewAnalysisSeeder.php:
 // - Wooden Box sample (product): anger 91% and disgust 58%, needs follow-up;
@@ -36,7 +36,7 @@ async function openReviews(app, screen) {
 
 const row = (queue, text) => queue.getByRole('button').filter({ hasText: text });
 
-test('with no model wired, stored results stay visible beside each review and the status is untouched', { session: 'admin' }, async ({ app, screen, browser }) => {
+test('with no Jev key, stored results stay visible beside each review and the status is untouched', { session: 'admin' }, async ({ app, screen, browser }) => {
   const { main, queue, panel } = await openReviews(app, screen);
 
   // Owner's rule 3: a page notice, the stored results, and «بانتظار التحليل» for the rest.
@@ -54,6 +54,10 @@ test('with no model wired, stored results stay visible beside each review and th
   const card = panel.getByRole('region', 'تحليل المشاعر');
   await expect(card).toContainText('91%');
   await expect(card).toContainText('58%');
+  // Each bar is as long as its probability: the text alone would not show a wrong bar.
+  expect(await browser.evaluate(() => [...document.querySelectorAll('main article dl dd[aria-hidden="true"]')].map((bar) => (
+    Math.round((bar.firstElementChild.getBoundingClientRect().width / bar.getBoundingClientRect().width) * 100)
+  )))).toEqual([91, 58]);
   await expect(card).toContainText('e2e-fixture-model');
   await expect(card).toContainText('تحتاج متابعة');
   // The analysis never decides: the review still awaits staff.
@@ -209,4 +213,15 @@ test('in English, dark, on a phone: the analysis reads in English with 0-9, and 
     localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
   });
+});
+
+test('each emotion keeps its own colour in the queue and in the analysis card', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  const { queue, panel } = await openReviews(app, screen);
+  await row(queue, SEED.angry).tap();
+  await expect(panel.getByRole('region', 'تحليل المشاعر')).toContainText('91%');
+  await agent.assert(
+    'The open review panel has a card titled تحليل المشاعر between the review text and the decision card titled القرار. Inside it, the غضب row (its label, icon and bar) is red and the نفور row (its label, icon and bar) is purple. In the review queue, the غضب pill is red, the نفور pill is purple and the سعادة pill is green.',
+    { vision: 'only', timeout: 120_000 },
+  );
 });

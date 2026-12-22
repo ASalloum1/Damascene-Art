@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Stored emotion analysis for the staff review screens' E2E tests (#122, ADR 0033).
- * No model is wired yet, so the dev and production data never hold a result; this
+ * The E2E stacks hold no Jev key, so the server never analyses a review there; this
  * fixture gives a few seeded reviews one, labelled as the E2E fixture model, and adds
  * a stars-only store rating. The rest stay pending analysis.
  * This seeder is invoked only by the Admin-panel and store-manager E2E stacks.
