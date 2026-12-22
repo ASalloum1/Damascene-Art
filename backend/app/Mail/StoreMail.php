@@ -60,6 +60,9 @@ abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQu
     public function send($mailer)
     {
         $this->locale ??= 'ar';
+        // Laravel fixes the mailer when the email is queued. The setting at this moment decides
+        // instead, so turning Gmail off also stops the emails still waiting.
+        $this->mailer = null;
 
         try {
             return $this->stillApplies() ? parent::send($mailer) : null;

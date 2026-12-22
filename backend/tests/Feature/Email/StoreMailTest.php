@@ -124,6 +124,24 @@ class StoreMailTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->count() + DB::table('failed_jobs')->count());
     }
 
+    public function test_turning_gmail_off_also_stops_the_emails_already_waiting(): void
+    {
+        config([
+            'queue.default' => 'database',
+            'mail.default' => 'gmail',
+            'mail.mailers.gmail.transport' => 'array',
+            'mail.mailers.gmail.from.address' => 'store@shop.internal',
+        ]);
+        Mail::to('buyer@shop.internal')->send(new SampleMail);
+        $this->assertSame(1, DB::table('jobs')->count());
+
+        config(['mail.default' => 'array']);
+        $this->artisan('queue:work', ['--once' => true]);
+
+        $this->assertCount(0, Mail::mailer('gmail')->getSymfonyTransport()->messages());
+        $this->assertCount(1, $this->sentEmails());
+    }
+
     private function sentEmail(): Email
     {
         $this->assertCount(1, $this->sentEmails());
