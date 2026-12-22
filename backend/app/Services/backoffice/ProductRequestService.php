@@ -49,7 +49,7 @@ class ProductRequestService
             ->where(function ($query): void {
                 $query->where('kind', 'physical')->orWhere('system_key', 'central-warehouse');
             })
-            ->where('status', 'active')
+            ->active()
             ->orderBy('id')
             ->get(['id', 'name', 'kind'])
             ->map(fn (Store $store): array => [

@@ -221,7 +221,7 @@ class FinancialReportService
             return [
                 'date' => $date,
                 'timezone' => BusinessDay::timezone(),
-                'sites' => Store::query()->where('status', 'active')->orderBy('id')->get()
+                'sites' => Store::query()->active()->orderBy('id')->get()
                     ->map(fn (Store $store): array => $this->dailyTreasury($store, $day, $asOf))
                     ->all(),
             ];

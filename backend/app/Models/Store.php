@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\ApiPresenter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +24,17 @@ class Store extends Model
         'address',
         'status',
     ];
+
+    public function scopeActive(Builder $query): Builder
+    {
+        // Classify each spelling once with the presenter's Unicode trimming and alias rules.
+        $statuses = $this->newQuery()->distinct()->whereNotNull('status')->pluck('status')
+            ->filter(fn (string $status): bool => ApiPresenter::normalizeStoreStatus($status) === 'active');
+
+        return $query->where(fn (Builder $stores) => $stores
+            ->whereNull('stores.status')
+            ->orWhereIn('stores.status', $statuses));
+    }
 
     public function manager(): BelongsTo
     {
