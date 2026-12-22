@@ -75,12 +75,33 @@ test('new report record tabs follow the English preference', { session: 'admin' 
   await choosePreference(screen, 'Language', 'العربية');
 });
 
-test('admin sees all four site treasuries without selecting a branch', { session: 'admin' }, async ({ app, screen }) => {
+test('admin sees all four site treasuries without selecting a branch', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports?tab=treasury');
   const main = screen.getByRole('main');
   for (const name of ['المستودع المركزي', 'المتجر الإلكتروني', 'Damascene Art Downtown', 'Damascene Art Coast']) {
     await expect(main.getByRole('region', `خزينة ${name}`, { exact: true })).toBeVisible();
   }
+  // The seeded Downtown balance is negative. In Arabic its minus is still drawn before the $, on the
+  // left (ADR 0037), measured on screen rather than read from the text.
+  const balance = await browser.evaluate(() => {
+    const heading = document.querySelector('section[aria-label="خزينة Damascene Art Downtown"] h3')!.parentElement!.parentElement!;
+    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const dollar = node.nodeValue!.indexOf('$');
+      if (dollar < 1 || node.nodeValue![dollar - 1] !== '−') continue;
+      const x = (at: number) => {
+        const range = document.createRange();
+        range.setStart(node!, at);
+        range.setEnd(node!, at + 1);
+        const box = range.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      return { text: node.nodeValue, minusLeftOfDollar: x(dollar - 1) < x(dollar) };
+    }
+    return null;
+  });
+  expect(balance, 'a negative Downtown balance').not.toBeNull();
+  expect(balance!.minusLeftOfDollar, `minus of ${balance!.text} drawn left of its $`).toBe(true);
 });
 
 test('admin drills from a daily treasury site into the saved cash-count detail', { session: 'admin' }, async ({ app, browser, screen }) => {
