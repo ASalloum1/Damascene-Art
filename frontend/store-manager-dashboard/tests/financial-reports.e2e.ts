@@ -97,6 +97,27 @@ test('store manager previews a cash-count variance and keeps the count in the tr
 
   await main.getByLabel('المبلغ الفعلي').fill('128.75');
   await expect(main.getByText(/الفرق المتوقع: −\$1\.25/)).toBeVisible();
+  // In Arabic the minus of the negative difference is still drawn before the $, on the left (ADR 0037),
+  // measured on screen rather than read from the text.
+  const variance = await browser.evaluate(() => {
+    const line = [...document.querySelectorAll('main p')].find((p) => p.textContent!.startsWith('الفرق المتوقع'))!;
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const dollar = node.nodeValue!.indexOf('$');
+      if (dollar < 1 || node.nodeValue![dollar - 1] !== '−') continue;
+      const x = (at: number) => {
+        const range = document.createRange();
+        range.setStart(node!, at);
+        range.setEnd(node!, at + 1);
+        const box = range.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      return { text: node.nodeValue, minusLeftOfDollar: x(dollar - 1) < x(dollar) };
+    }
+    return null;
+  });
+  expect(variance, 'a negative expected difference').not.toBeNull();
+  expect(variance!.minusLeftOfDollar, `minus of ${variance!.text} drawn left of its $`).toBe(true);
   await main.getByRole('button', 'حفظ العدّ').tap();
   await expect(main.getByRole('region', 'سجل العدّ الفعلي')).toContainText('$128.75');
   await expect(screen.getByRole('alert')).toContainText('تم حفظ العدّ وإشعار مدير المتاجر بالفرق.');
