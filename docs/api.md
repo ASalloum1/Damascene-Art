@@ -2497,7 +2497,7 @@ hint shows that limit and links only to the contact page. Stock refusals replace
 the hint with a number-free explanation and an inline contact link.
 `total` is the merchandise after discounts. `subtotal`, `discount` and `total` leave out
 lines with `in_stock: false`: the cart and checkout show no price for them, and
-the order is refused until they are removed ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)). `shipping_cost` and `wrapping_cost`
+the order is refused while a line is sold out ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)). `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.

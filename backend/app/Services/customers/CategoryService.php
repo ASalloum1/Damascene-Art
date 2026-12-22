@@ -25,9 +25,7 @@ class CategoryService
             ->whereNotNull('category_id')
             ->with('category:id,is_active')
             ->get(['id', 'category_id', 'amount', 'online_hidden']);
-        $counts = ($soldOut
-            ? $this->productService->soldOutForShop($products)
-            : $this->productService->availableForShop($products))->countBy('category_id');
+        $counts = $this->productService->forShop($products, $soldOut)->countBy('category_id');
 
         return Category::query()
             ->where('is_active', true)

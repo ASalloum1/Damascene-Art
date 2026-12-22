@@ -138,7 +138,7 @@ class ProductService
      */
     public function byCategory(Category $category)
     {
-        return $this->availableForShop(Product::query()
+        return $this->forShop(Product::query()
             ->customerVisible()
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])
@@ -147,29 +147,17 @@ class ProductService
     }
 
     /**
-     * Apply the shop rule to visible products before counting or paging (ADR 0041).
+     * Apply the shop rule to visible products before counting or paging (ADR 0041), or with
+     * `$soldOut` keep only the products it leaves out, which the shop lists apart (ADR 0056).
      * Details, request pickers and visual search may still show sold-out products.
      *
      * @param  Collection<int, Product>  $products
      * @return Collection<int, Product>
      */
-    public function availableForShop(Collection $products): Collection
+    public function forShop(Collection $products, bool $soldOut = false): Collection
     {
         return $this->forCustomers($products)
-            ->filter(fn (Product $product): bool => $product->amount > 0)
-            ->values();
-    }
-
-    /**
-     * «غير متوفر حالياً»: the visible products the shop's default assortment leaves out (#375).
-     *
-     * @param  Collection<int, Product>  $products
-     * @return Collection<int, Product>
-     */
-    public function soldOutForShop(Collection $products): Collection
-    {
-        return $this->forCustomers($products)
-            ->filter(fn (Product $product): bool => $product->amount <= 0)
+            ->filter(fn (Product $product): bool => ($product->amount <= 0) === $soldOut)
             ->values();
     }
 

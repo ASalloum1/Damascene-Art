@@ -117,13 +117,8 @@ class CustomerPortalService
             ->latest('id')
             ->first();
 
-        if ($cart) {
-            $this->cartPricingService->presentCartQuote($cart, $customer);
-        }
-
+        $charges = $this->presentedCharges($cart, $customer);
         $productCarts = $cart?->productCarts ?? collect();
-        $subtotal = (float) $cart?->total_price_before_coupon;
-        $total = (float) $cart?->total_price_after_coupon;
         $itemsCount = (int) $productCarts->sum('count');
 
         return [
@@ -132,13 +127,7 @@ class CustomerPortalService
             'count' => $itemsCount,
             'items_count' => $itemsCount,
             'products_count' => $productCarts->count(),
-            'subtotal' => $subtotal,
-            'discount' => round($subtotal - $total, 2),
-            'price_review_required' => (bool) $cart?->price_review_required,
-            'price_review_token' => $cart?->price_review_token,
-            'shipping_cost' => 0,
-            'wrapping_cost' => 0,
-            'total' => $total,
+            ...$charges,
             'product_carts' => $productCarts
                 ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                 ->values()
@@ -164,11 +153,6 @@ class CustomerPortalService
             ->with('productCarts.product')
             ->latest('id')
             ->first();
-        if ($cart) {
-            $this->cartPricingService->presentCartQuote($cart, $customer);
-        }
-        $subtotal = (float) $cart?->total_price_before_coupon;
-        $total = (float) $cart?->total_price_after_coupon;
 
         return [
             'destination' => [
@@ -176,6 +160,24 @@ class CustomerPortalService
                 'city' => $address->city,
             ],
             'shipping_type' => 'standard',
+            ...$this->presentedCharges($cart, $customer),
+        ];
+    }
+
+    /**
+     * The totals and price review the cart and checkout show, zero for a customer without a cart.
+     *
+     * @return array<string, mixed>
+     */
+    private function presentedCharges(?Cart $cart, Customer $customer): array
+    {
+        if ($cart) {
+            $this->cartPricingService->presentCartQuote($cart, $customer);
+        }
+        $subtotal = (float) $cart?->total_price_before_coupon;
+        $total = (float) $cart?->total_price_after_coupon;
+
+        return [
             'subtotal' => $subtotal,
             'discount' => round($subtotal - $total, 2),
             'shipping_cost' => 0,
@@ -217,9 +219,7 @@ class CustomerPortalService
 
         return [
             'query' => $query,
-            'products' => ($soldOut
-                ? $this->productService->soldOutForShop($products)
-                : $this->productService->availableForShop($products))
+            'products' => $this->productService->forShop($products, $soldOut)
                 ->map(fn (Product $product): array => $this->mapShopProduct($product))
                 ->all(),
         ];
@@ -270,7 +270,7 @@ class CustomerPortalService
             })
             ->get();
 
-        return $this->productService->availableForShop($candidates)
+        return $this->productService->forShop($candidates)
             ->sortBy([
                 fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
                 fn (Product $a, Product $b): int => $this->sharesCategory($b, $product) <=> $this->sharesCategory($a, $product),

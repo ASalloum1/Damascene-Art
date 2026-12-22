@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\customers;
 
+use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Coupon;
@@ -271,7 +272,7 @@ class CartPriceRecalculationTest extends TestCase
     /** The customer sees no price on a sold-out line (#375), so no total may count it. */
     public function test_a_sold_out_line_is_left_out_of_every_total_the_customer_sees(): void
     {
-        [$customerUser] = $this->createCustomer();
+        [$customerUser, $customer] = $this->createCustomer();
         $soldOut = $this->createProduct();
         $available = Product::query()->create([
             'category_id' => $soldOut->category_id,
@@ -296,6 +297,9 @@ class CartPriceRecalculationTest extends TestCase
             (float) $summary->json('data.total'),
         ]);
         $this->assertCartTotals(50, 45, $summary);
+        $address = Address::query()->create(['customer_id' => $customer->id, 'country' => 'SY', 'city' => 'Damascus', 'street' => 'Bab Touma']);
+        $quote = $this->postJson('/api/customers/checkout/quote', ['address_id' => $address->id, 'shipping_type' => 'standard'])->assertOk();
+        $this->assertSame([50.0, 5.0, 45.0], [(float) $quote->json('data.subtotal'), (float) $quote->json('data.discount'), (float) $quote->json('data.total')]);
         $this->assertCartTotals(50, 45, $this->getJson('/api/customers/carts/in-progres')->assertOk());
         $this->assertCartTotals(100, 90, $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])->assertOk());
 
