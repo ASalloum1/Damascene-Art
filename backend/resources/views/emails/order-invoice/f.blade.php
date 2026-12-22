@@ -68,6 +68,7 @@
         </tr>
     </table>
 
-    <span style="{{ $soft }}">{{ __('emails.invoice.deliver_to') }}</span><br>
+    <span style="{{ $soft }}">{{ __('emails.invoice.deliver_to') }}</span>
     <x-email.address :recipient="$recipient" :address="$address" :phone="$phone" />
+    <div style="padding-top:8px;{{ $soft }}">{{ __('emails.invoice.check_address') }}</div>
 </x-email.f.layout>

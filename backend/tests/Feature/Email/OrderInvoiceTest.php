@@ -169,16 +169,19 @@ class OrderInvoiceTest extends TestCase
     }
 
     #[DataProvider('storeDesigns')]
-    public function test_a_store_design_writes_the_address_on_two_lines_with_the_phone(string $design): void
+    public function test_a_store_design_writes_the_delivery_on_three_lines_and_asks_to_check_it(string $design): void
     {
         config(['mail.invoice_design' => $design]);
         $this->placeOrder('SY', 'ar');
 
-        $lines = preg_split('/<br>|<\/?div|<\/td>/', $this->lastInvoice()[0]->getOriginalMessage()->getHtmlBody());
+        [$message, $text] = $this->lastInvoice();
+        $lines = preg_split('/<br>|<\/?div[^>]*>|<\/td>/', $message->getOriginalMessage()->getHtmlBody());
         $lines = array_map(fn (string $line): string => trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($line)))), $lines);
 
         $this->assertContains('Bab Touma Street', $lines);
         $this->assertContains('Damascus، سوريا 0999000111', $lines);
+        $this->assertCount(1, preg_grep('/^التوصيل إلى \S/u', $lines), 'the name stands beside its label');
+        $this->assertSame(1, substr_count($text, __('emails.invoice.check_address', locale: 'ar')));
     }
 
     public function test_design_d_keeps_the_parts_of_design_a(): void
@@ -191,7 +194,6 @@ class OrderInvoiceTest extends TestCase
         foreach (['رقم الطلب', 'تاريخ الطلب', 'المنتج', 'الكمية', 'المجموع'] as $label) {
             $this->assertStringContainsString($label, $text);
         }
-        $this->assertSame(1, substr_count($text, __('emails.invoice.check_address', locale: 'ar')));
     }
 
     #[DataProvider('storeDesigns')]
