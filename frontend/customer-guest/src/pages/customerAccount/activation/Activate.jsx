@@ -1,6 +1,5 @@
 // The page behind the emailed activation link, /activate#<token> (#383, ADR 0055). Loading the
-// address changes nothing: the page itself sends the token, once. The part after # never reaches
-// a server log or the Referer header.
+// address changes nothing: the page itself sends the token, once.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/Button.jsx';
 import { useToast } from '../../../components/toastContext.js';
@@ -9,13 +8,12 @@ import { customerFetch } from '../../../api/customerAuth.js';
 import { API_CONFIG } from '../../../config/api.config.js';
 import { apiErrorMessage } from '../../../../../shared/apiErrorMessages.mjs';
 import { useAccountLanguage } from '../format.js';
+import { useAddressToken } from '../useAddressToken.js';
 import { AUTH_COPY } from '../login/authCopy.js';
 import { AuthSplitFrame } from '../login/AuthSplitFrame.jsx';
 import { ACTIVATION_COPY } from './activationCopy.js';
 import { NewLinkForm } from './NewLink.jsx';
 import styles from '../login/authForm.module.css';
-
-const tokenInAddress = () => window.location.hash.slice(1);
 
 /** Resolves to the HTTP status, 0 without an answer, and the server's result or refusal code. */
 async function requestActivation(baseUrl, buildRequestInit, token) {
@@ -35,13 +33,7 @@ async function requestActivation(baseUrl, buildRequestInit, token) {
 }
 
 export default function Activate({ onNavigate }) {
-  const [token, setToken] = useState(tokenInAddress);
-  // Another link opened in this tab changes only the part after #, and the page does not reload.
-  useEffect(() => {
-    const onHashChange = () => setToken(tokenInAddress());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  const token = useAddressToken();
   return <Activation key={token} token={token} onNavigate={onNavigate} />;
 }
 
