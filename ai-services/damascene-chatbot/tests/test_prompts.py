@@ -32,11 +32,12 @@ def test_prompts_guard_the_instructions():
 
 
 # Decision #193, rule 18: the prompt may name these only on a line that tells the
-# model not to state them.
+# model not to state them. Spec #379 took the invoice out, because the site now emails it,
+# and left out a PDF of it and a newsletter.
 RULE_18_TERMS = {
-    "en": ("express", "card", "paypal", "wallet", "tracking number", "sms", "certificate", "invoice", "gdpr",
+    "en": ("express", "card", "paypal", "wallet", "tracking number", "sms", "certificate", "pdf", "newsletter", "gdpr",
            "exchange", "store credit", "currenc", "phone", "whatsapp", "fee amount", "delivery time"),
-    "ar": ("السريع", "بطاق", "باي بال", "PayPal", "محافظ", "رقم تتبع", "SMS", "شهادة", "فاتورة", "الفاتورة",
+    "ar": ("السريع", "بطاق", "باي بال", "PayPal", "محافظ", "رقم تتبع", "SMS", "شهادة", "PDF", "نشرة",
            "GDPR", "استبدال", "رصيد", "عملات", "هاتف", "واتساب", "مبالغ رسوم الشحن", "مدد التوصيل"),
 }
 DENIAL = {
@@ -56,6 +57,32 @@ def test_prompts_name_rule_18_terms_only_to_forbid_them():
         for term in RULE_18_TERMS[language]:
             for line in lines_naming(prompt, term):
                 assert any(marker in line.lower() for marker in DENIAL[language]), (language, term, line)
+
+
+# Spec #379: the store emails nothing when an order ships or moves on, so a sentence that names an
+# email beside one of these has to deny it. The email after delivery asks for a rating.
+EMAIL = {"en": "email", "ar": "بريد"}
+ORDER_PROGRESS = {
+    "en": ("ships", "shipping", "stage", "status", "tracking"),
+    "ar": ("الشحن", "شحن", "مرحلة", "مراحل", "حالة", "تتبع"),
+}
+
+
+def test_prompts_name_an_email_about_the_order_progress_only_to_deny_it():
+    for language in ("ar", "en"):
+        named = [
+            line
+            for line in lines_naming(get_system_prompt(language), EMAIL[language])
+            if any(word in line.lower() for word in ORDER_PROGRESS[language])
+        ]
+        assert named, language
+        for line in named:
+            assert any(marker in line.lower() for marker in DENIAL[language]), (language, line)
+
+
+def test_prompts_do_not_forbid_the_emails_the_store_sends():
+    assert "الإشعارات بالبريد" not in get_system_prompt("ar")
+    assert "e-mail notifications" not in get_system_prompt("en")
 
 
 def test_prompts_drop_the_policy_before_decision_193():

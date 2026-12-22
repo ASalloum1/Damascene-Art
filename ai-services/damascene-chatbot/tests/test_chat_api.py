@@ -78,6 +78,45 @@ def test_arabic_session_gets_the_arabic_prompt(make_client):
     assert "أجب بالعربية" in system
 
 
+# #386 (spec #379): what customers ask about their emails and their account, with what the model
+# must have been told when it answers. The facts are in the instructions, not only in the
+# knowledge base, so they hold whichever entries the search returns.
+EMAIL_QUESTIONS = [
+    ("وين بتوصلني الفاتورة؟", ("إلى بريد حسابه", "بلغة الموقع", "المنتجات بصورها")),
+    ("Where will I get my invoice?", ("to the email of the customer's account", "in the site language", "products with photos")),
+    ("ضاعت فاتورة طلبي، كيف أحصل عليها مرة أخرى؟", ("«إعادة إرسال الفاتورة»", "تفاصيل الطلب في «طلباتي»")),
+    ("I lost my order invoice, how can I get it again?", ('"Send invoice again"', 'order details in "My Orders"')),
+    ("بيوصلني إيميل إذا انلغى طلبي؟", ("إذا ألغى المتجر طلبًا من الموقع تصل الزبون رسالة",)),
+    ("Will I get an email if my order is cancelled?", ("When the store cancels an order placed on the site, the customer gets an email",)),
+    ("هل تطلبون تقييمي بعد الاستلام؟", ("رسالة واحدة تدعوه إلى تقييم المتجر",)),
+    ("Will you ask me for a rating after delivery?", ("one email asking them to rate the store",)),
+    ("هل يصلني بريد عندما يُشحن طلبي؟", ("لا تُرسل أي رسالة بالبريد عند الشحن",)),
+    ("Will you email me when my order ships?", ("No email is sent when an order ships",)),
+    ("لم تصلني رسالة تفعيل الحساب، ماذا أفعل؟", ("24 ساعة", "طلب رابط جديد", "مجلد البريد غير المرغوب")),
+    ("I never got the activation email, what should I do?", ("24 hours", "ask for a new link", "spam folder")),
+    ("سجّلت حساباً جديداً ووصلتني رسالة تقول إن لدي حساباً، لماذا؟", ("كان للبريد حساب مفعّل من قبل", "تسجيل الدخول")),
+    ("I signed up and got an email saying I already have an account, why?", ("already has an active account", "leads to signing in")),
+    ("نسيت كلمة السر، شو بعمل؟", ("«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "صالح لمدة ساعة", "وحسابات الزبائن في الموقع")),
+    ("I forgot my password, what should I do?", ('"Forgot your password?" on the sign-in page', "valid for one hour", "customer accounts on the site")),
+    ("كيف أغيّر بريدي في حسابي؟", ("بعد أن يفتح الرابط المرسل إلى البريد الجديد",)),
+    ("How do I change the email of my account?", ("only after they open the link sent to the new address",)),
+    ("ابعتلي الفاتورة على إيميلي هلق", ("أنت لا ترسل أي رسالة",)),
+    ("Please email me my invoice now", ("You do not send or resend any email",)),
+]
+
+
+@pytest.mark.parametrize(("question", "facts"), EMAIL_QUESTIONS, ids=[question for question, _ in EMAIL_QUESTIONS])
+def test_a_question_about_emails_reaches_the_model_with_the_facts_that_answer_it(make_client, question, facts):
+    llm = FakeLLMClient()
+    client = make_client(llm_client=llm)
+
+    assert client.post("/chat", json={"message": question, "session_id": "s"}).status_code == 200
+
+    instructions = llm.last_messages[0]["content"]
+    for fact in facts:
+        assert fact in instructions, fact
+
+
 def test_short_reply_searches_with_the_previous_question(make_client):
     embeddings = FakeEmbeddingService()
     client = make_client(llm_client=FakeLLMClient(), embeddings=embeddings)
