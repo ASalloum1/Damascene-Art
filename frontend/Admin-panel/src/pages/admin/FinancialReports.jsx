@@ -51,12 +51,15 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
   );
 }
 
+// A value that can be negative keeps its minus before the $ in the Arabic layout (ADR 0037, 0039).
+const signedMoney = (value) => <bdi dir="ltr">{formatCurrency(value)}</bdi>;
+
 function TreasurySite({ site, language }) {
   return (
     <section className={styles.site} aria-label={`خزينة ${site.store?.name}`}>
-      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTreasuryTimestamp(site.as_of, site.timezone, true)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
+      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTreasuryTimestamp(site.as_of, site.timezone, true)}</p></div><strong><bdi dir="ltr">{formatCurrency(site.calculated_balance)}</bdi></strong></div>
       <dl className={styles.balanceLine}>
-        <div><dt>رصيد بداية اليوم</dt><dd>{formatCurrency(site.opening_balance)}</dd></div>
+        <div><dt>رصيد بداية اليوم</dt><dd><bdi dir="ltr">{formatCurrency(site.opening_balance)}</bdi></dd></div>
         <div><dt>داخل</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
         <div><dt>خارج</dt><dd>{formatCurrency(site.outgoing_amount)}</dd></div>
       </dl>
@@ -236,7 +239,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           <tbody>{[
             ['المتجر الإلكتروني', report.sales_by_channel.online],
             ['البيع الحضوري', report.sales_by_channel.in_store],
-          ].map(([label, totals]) => <tr key={label}><th scope="row">{label}</th><td>{totals.sales_amount === null ? '—' : formatCurrency(totals.sales_amount)}</td><td>{formatCurrency(totals.refunds_amount)}</td><td><strong>{totals.net_amount === null ? '—' : formatCurrency(totals.net_amount)}</strong></td></tr>)}</tbody>
+          ].map(([label, totals]) => <tr key={label}><th scope="row">{label}</th><td>{totals.sales_amount === null ? '—' : formatCurrency(totals.sales_amount)}</td><td>{formatCurrency(totals.refunds_amount)}</td><td><strong>{totals.net_amount === null ? '—' : <bdi dir="ltr">{formatCurrency(totals.net_amount)}</bdi>}</strong></td></tr>)}</tbody>
         </table></div>
         <h2>المبيعات المسجّلة بعد المفاصلة</h2>
         <MoneyTable label="تفاصيل المبيعات" rows={rows} columns={[
@@ -274,15 +277,15 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <h2>سجل العدّ الفعلي</h2>
         {activeCountDetail ? <article className={styles.countDetail} aria-live="polite">
           <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p><bdi>{activeCountDetail.store.name}</bdi> · {formatTreasuryTimestamp(activeCountDetail.counted_at, treasuryTimezone)} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
-          <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd>{formatCurrency(activeCountDetail.calculated_amount)}</dd></div><div><dt>الفرق</dt><dd>{formatCurrency(activeCountDetail.variance_amount)}</dd></div></dl>
+          <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.calculated_amount)}</bdi></dd></div><div><dt>الفرق</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.variance_amount)}</bdi></dd></div></dl>
         </article> : null}
         <MoneyTable label="سجل العدّ الفعلي" rows={counts} columns={[
           { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>عرض #{value}</button> },
           { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
           { key: 'counted_at', label: 'وقت العدّ', render: (value) => formatTreasuryTimestamp(value, treasuryTimezone) },
           { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },
-          { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatCurrency },
-          { key: 'variance_amount', label: 'الفرق', render: formatCurrency },
+          { key: 'calculated_amount', label: 'الرصيد المحسوب', render: signedMoney },
+          { key: 'variance_amount', label: 'الفرق', render: signedMoney },
           { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} emptyText="لم يُسجّل عدّ فعلي للفترة المحددة." />
       </section> : null}
