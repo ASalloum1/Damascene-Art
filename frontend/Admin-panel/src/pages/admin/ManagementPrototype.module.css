@@ -117,6 +117,11 @@
   --color-cream: var(--staff-popup-bar);
 }
 
+/* In dark the bar is the same navy, so the title (--color-navy) takes the bar's light text. */
+.overlay[data-theme="dark"] [data-staff-dialog-header] {
+  --color-navy: var(--staff-popup-on-bar);
+}
+
 .overlay [data-staff-dialog-footer] {
   --color-cream: var(--staff-popup-footer);
   --color-red: var(--staff-popup-danger);

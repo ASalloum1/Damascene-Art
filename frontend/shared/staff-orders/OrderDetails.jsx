@@ -17,6 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
+import { countryName } from '../countries.mjs';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { contact, label, locationLabel } from './labels.js';
@@ -349,11 +350,12 @@ export function PieceActions({ piece, order, run, pending }) {
 }
 
 export function Customer({ order, open }) {
-  const { t } = useDesk();
+  const { t, english } = useDesk();
   const { name, email, phone } = contact(order);
   const delivery = order.shipping;
   const phoneValue = delivery?.recipient_phone || phone;
-  const address = [delivery?.street, delivery?.city, delivery?.country].filter(Boolean).join(t('، ', ', '));
+  const country = countryName(delivery?.country, english ? 'en' : 'ar');
+  const address = [delivery?.street, delivery?.city, country].filter(Boolean).join(t('، ', ', '));
   const distinctRecipient = delivery?.recipient_name && delivery.recipient_name !== name;
 
   return (

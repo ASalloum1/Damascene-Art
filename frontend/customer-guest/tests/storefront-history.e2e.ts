@@ -21,9 +21,9 @@ test('Contact keeps guest preferences in the store header and its controls insid
     await expect(header.getByRole('radiogroup', arabic ? 'المظهر' : 'Appearance')).toBeVisible();
     await browser.keyboard.press('Escape');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
-    for (const width of [1440, 1280, 1024, 768, 390, 320]) {
+    for (const width of [1440, 1280, 1100, 1099, 1024, 768, 390, 320]) {
       await browser.setViewport({ width, height: 900 });
-      if (width >= 1024) {
+      if (width >= 1100) {
         await expect(header.getByRole('searchbox', arabic ? 'البحث' : 'Search')).toBeVisible();
         const search = browser.locator('header[role="banner"] form[role="search"]');
         await expect(search.getByRole('button', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
@@ -45,7 +45,7 @@ test('Contact keeps guest preferences in the store header and its controls insid
       await screen.getByRole('dialog', 'Menu').getByRole('button', 'Close menu').tap();
     }
   }
-  await browser.setViewport({ width: 1024, height: 900 });
+  await browser.setViewport({ width: 1100, height: 900 });
   await header.getByRole('button', 'Search by photo').tap();
   await expect(browser).toHaveURL('/visual-search');
 });

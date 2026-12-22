@@ -1,0 +1,1551 @@
+{
+  "countries": {
+    "AD": {
+      "ar": "أندورا",
+      "en": "Andorra"
+    },
+    "AE": {
+      "ar": "الإمارات العربية المتحدة",
+      "en": "United Arab Emirates"
+    },
+    "AF": {
+      "ar": "أفغانستان",
+      "en": "Afghanistan"
+    },
+    "AG": {
+      "ar": "أنتيغوا وبربودا",
+      "en": "Antigua & Barbuda"
+    },
+    "AI": {
+      "ar": "أنغويلا",
+      "en": "Anguilla"
+    },
+    "AL": {
+      "ar": "ألبانيا",
+      "en": "Albania"
+    },
+    "AM": {
+      "ar": "أرمينيا",
+      "en": "Armenia"
+    },
+    "AO": {
+      "ar": "أنغولا",
+      "en": "Angola"
+    },
+    "AQ": {
+      "ar": "أنتاركتيكا",
+      "en": "Antarctica"
+    },
+    "AR": {
+      "ar": "الأرجنتين",
+      "en": "Argentina"
+    },
+    "AS": {
+      "ar": "ساموا الأمريكية",
+      "en": "American Samoa"
+    },
+    "AT": {
+      "ar": "النمسا",
+      "en": "Austria"
+    },
+    "AU": {
+      "ar": "أستراليا",
+      "en": "Australia"
+    },
+    "AW": {
+      "ar": "أروبا",
+      "en": "Aruba"
+    },
+    "AX": {
+      "ar": "جزر آلاند",
+      "en": "Åland Islands"
+    },
+    "AZ": {
+      "ar": "أذربيجان",
+      "en": "Azerbaijan"
+    },
+    "BA": {
+      "ar": "البوسنة والهرسك",
+      "en": "Bosnia & Herzegovina"
+    },
+    "BB": {
+      "ar": "بربادوس",
+      "en": "Barbados"
+    },
+    "BD": {
+      "ar": "بنغلاديش",
+      "en": "Bangladesh"
+    },
+    "BE": {
+      "ar": "بلجيكا",
+      "en": "Belgium"
+    },
+    "BF": {
+      "ar": "بوركينا فاسو",
+      "en": "Burkina Faso"
+    },
+    "BG": {
+      "ar": "بلغاريا",
+      "en": "Bulgaria"
+    },
+    "BH": {
+      "ar": "البحرين",
+      "en": "Bahrain"
+    },
+    "BI": {
+      "ar": "بوروندي",
+      "en": "Burundi"
+    },
+    "BJ": {
+      "ar": "بنين",
+      "en": "Benin"
+    },
+    "BL": {
+      "ar": "سان بارتليمي",
+      "en": "St. Barthélemy"
+    },
+    "BM": {
+      "ar": "برمودا",
+      "en": "Bermuda"
+    },
+    "BN": {
+      "ar": "بروناي",
+      "en": "Brunei"
+    },
+    "BO": {
+      "ar": "بوليفيا",
+      "en": "Bolivia"
+    },
+    "BQ": {
+      "ar": "هولندا الكاريبية",
+      "en": "Caribbean Netherlands"
+    },
+    "BR": {
+      "ar": "البرازيل",
+      "en": "Brazil"
+    },
+    "BS": {
+      "ar": "جزر البهاما",
+      "en": "Bahamas"
+    },
+    "BT": {
+      "ar": "بوتان",
+      "en": "Bhutan"
+    },
+    "BV": {
+      "ar": "جزيرة بوفيه",
+      "en": "Bouvet Island"
+    },
+    "BW": {
+      "ar": "بوتسوانا",
+      "en": "Botswana"
+    },
+    "BY": {
+      "ar": "بيلاروس",
+      "en": "Belarus"
+    },
+    "BZ": {
+      "ar": "بليز",
+      "en": "Belize"
+    },
+    "CA": {
+      "ar": "كندا",
+      "en": "Canada"
+    },
+    "CC": {
+      "ar": "جزر كوكوس (كيلينغ)",
+      "en": "Cocos (Keeling) Islands"
+    },
+    "CD": {
+      "ar": "الكونغو - كينشاسا",
+      "en": "Congo - Kinshasa"
+    },
+    "CF": {
+      "ar": "جمهورية أفريقيا الوسطى",
+      "en": "Central African Republic"
+    },
+    "CG": {
+      "ar": "الكونغو - برازافيل",
+      "en": "Congo - Brazzaville"
+    },
+    "CH": {
+      "ar": "سويسرا",
+      "en": "Switzerland"
+    },
+    "CI": {
+      "ar": "ساحل العاج",
+      "en": "Côte d’Ivoire"
+    },
+    "CK": {
+      "ar": "جزر كوك",
+      "en": "Cook Islands"
+    },
+    "CL": {
+      "ar": "تشيلي",
+      "en": "Chile"
+    },
+    "CM": {
+      "ar": "الكاميرون",
+      "en": "Cameroon"
+    },
+    "CN": {
+      "ar": "الصين",
+      "en": "China"
+    },
+    "CO": {
+      "ar": "كولومبيا",
+      "en": "Colombia"
+    },
+    "CR": {
+      "ar": "كوستاريكا",
+      "en": "Costa Rica"
+    },
+    "CU": {
+      "ar": "كوبا",
+      "en": "Cuba"
+    },
+    "CV": {
+      "ar": "الرأس الأخضر",
+      "en": "Cape Verde"
+    },
+    "CW": {
+      "ar": "كوراساو",
+      "en": "Curaçao"
+    },
+    "CX": {
+      "ar": "جزيرة كريسماس",
+      "en": "Christmas Island"
+    },
+    "CY": {
+      "ar": "قبرص",
+      "en": "Cyprus"
+    },
+    "CZ": {
+      "ar": "التشيك",
+      "en": "Czechia"
+    },
+    "DE": {
+      "ar": "ألمانيا",
+      "en": "Germany"
+    },
+    "DJ": {
+      "ar": "جيبوتي",
+      "en": "Djibouti"
+    },
+    "DK": {
+      "ar": "الدانمرك",
+      "en": "Denmark"
+    },
+    "DM": {
+      "ar": "دومينيكا",
+      "en": "Dominica"
+    },
+    "DO": {
+      "ar": "جمهورية الدومينيكان",
+      "en": "Dominican Republic"
+    },
+    "DZ": {
+      "ar": "الجزائر",
+      "en": "Algeria"
+    },
+    "EC": {
+      "ar": "الإكوادور",
+      "en": "Ecuador"
+    },
+    "EE": {
+      "ar": "إستونيا",
+      "en": "Estonia"
+    },
+    "EG": {
+      "ar": "مصر",
+      "en": "Egypt"
+    },
+    "EH": {
+      "ar": "الصحراء الغربية",
+      "en": "Western Sahara"
+    },
+    "ER": {
+      "ar": "إريتريا",
+      "en": "Eritrea"
+    },
+    "ES": {
+      "ar": "إسبانيا",
+      "en": "Spain"
+    },
+    "ET": {
+      "ar": "إثيوبيا",
+      "en": "Ethiopia"
+    },
+    "FI": {
+      "ar": "فنلندا",
+      "en": "Finland"
+    },
+    "FJ": {
+      "ar": "فيجي",
+      "en": "Fiji"
+    },
+    "FK": {
+      "ar": "جزر فوكلاند",
+      "en": "Falkland Islands"
+    },
+    "FM": {
+      "ar": "ميكرونيزيا",
+      "en": "Micronesia"
+    },
+    "FO": {
+      "ar": "جزر فارو",
+      "en": "Faroe Islands"
+    },
+    "FR": {
+      "ar": "فرنسا",
+      "en": "France"
+    },
+    "GA": {
+      "ar": "الغابون",
+      "en": "Gabon"
+    },
+    "GB": {
+      "ar": "المملكة المتحدة",
+      "en": "United Kingdom"
+    },
+    "GD": {
+      "ar": "غرينادا",
+      "en": "Grenada"
+    },
+    "GE": {
+      "ar": "جورجيا",
+      "en": "Georgia"
+    },
+    "GF": {
+      "ar": "غويانا الفرنسية",
+      "en": "French Guiana"
+    },
+    "GG": {
+      "ar": "غيرنزي",
+      "en": "Guernsey"
+    },
+    "GH": {
+      "ar": "غانا",
+      "en": "Ghana"
+    },
+    "GI": {
+      "ar": "جبل طارق",
+      "en": "Gibraltar"
+    },
+    "GL": {
+      "ar": "غرينلاند",
+      "en": "Greenland"
+    },
+    "GM": {
+      "ar": "غامبيا",
+      "en": "Gambia"
+    },
+    "GN": {
+      "ar": "غينيا",
+      "en": "Guinea"
+    },
+    "GP": {
+      "ar": "غوادلوب",
+      "en": "Guadeloupe"
+    },
+    "GQ": {
+      "ar": "غينيا الاستوائية",
+      "en": "Equatorial Guinea"
+    },
+    "GR": {
+      "ar": "اليونان",
+      "en": "Greece"
+    },
+    "GS": {
+      "ar": "جورجيا الجنوبية وجزر ساندويتش الجنوبية",
+      "en": "South Georgia & South Sandwich Islands"
+    },
+    "GT": {
+      "ar": "غواتيمالا",
+      "en": "Guatemala"
+    },
+    "GU": {
+      "ar": "غوام",
+      "en": "Guam"
+    },
+    "GW": {
+      "ar": "غينيا بيساو",
+      "en": "Guinea-Bissau"
+    },
+    "GY": {
+      "ar": "غيانا",
+      "en": "Guyana"
+    },
+    "HK": {
+      "ar": "هونغ كونغ الصينية (منطقة إدارية خاصة)",
+      "en": "Hong Kong SAR China"
+    },
+    "HM": {
+      "ar": "جزيرة هيرد وجزر ماكدونالد",
+      "en": "Heard & McDonald Islands"
+    },
+    "HN": {
+      "ar": "هندوراس",
+      "en": "Honduras"
+    },
+    "HR": {
+      "ar": "كرواتيا",
+      "en": "Croatia"
+    },
+    "HT": {
+      "ar": "هايتي",
+      "en": "Haiti"
+    },
+    "HU": {
+      "ar": "هنغاريا",
+      "en": "Hungary"
+    },
+    "ID": {
+      "ar": "إندونيسيا",
+      "en": "Indonesia"
+    },
+    "IE": {
+      "ar": "أيرلندا",
+      "en": "Ireland"
+    },
+    "IM": {
+      "ar": "جزيرة مان",
+      "en": "Isle of Man"
+    },
+    "IN": {
+      "ar": "الهند",
+      "en": "India"
+    },
+    "IO": {
+      "ar": "الإقليم البريطاني في المحيط الهندي",
+      "en": "British Indian Ocean Territory"
+    },
+    "IQ": {
+      "ar": "العراق",
+      "en": "Iraq"
+    },
+    "IR": {
+      "ar": "إيران",
+      "en": "Iran"
+    },
+    "IS": {
+      "ar": "آيسلندا",
+      "en": "Iceland"
+    },
+    "IT": {
+      "ar": "إيطاليا",
+      "en": "Italy"
+    },
+    "JE": {
+      "ar": "جيرسي",
+      "en": "Jersey"
+    },
+    "JM": {
+      "ar": "جامايكا",
+      "en": "Jamaica"
+    },
+    "JO": {
+      "ar": "الأردن",
+      "en": "Jordan"
+    },
+    "JP": {
+      "ar": "اليابان",
+      "en": "Japan"
+    },
+    "KE": {
+      "ar": "كينيا",
+      "en": "Kenya"
+    },
+    "KG": {
+      "ar": "قيرغيزستان",
+      "en": "Kyrgyzstan"
+    },
+    "KH": {
+      "ar": "كمبوديا",
+      "en": "Cambodia"
+    },
+    "KI": {
+      "ar": "كيريباتي",
+      "en": "Kiribati"
+    },
+    "KM": {
+      "ar": "جزر القمر",
+      "en": "Comoros"
+    },
+    "KN": {
+      "ar": "سانت كيتس ونيفيس",
+      "en": "St. Kitts & Nevis"
+    },
+    "KP": {
+      "ar": "كوريا الشمالية",
+      "en": "North Korea"
+    },
+    "KR": {
+      "ar": "كوريا الجنوبية",
+      "en": "South Korea"
+    },
+    "KW": {
+      "ar": "الكويت",
+      "en": "Kuwait"
+    },
+    "KY": {
+      "ar": "جزر كايمان",
+      "en": "Cayman Islands"
+    },
+    "KZ": {
+      "ar": "كازاخستان",
+      "en": "Kazakhstan"
+    },
+    "LA": {
+      "ar": "لاوس",
+      "en": "Laos"
+    },
+    "LB": {
+      "ar": "لبنان",
+      "en": "Lebanon"
+    },
+    "LC": {
+      "ar": "سانت لوسيا",
+      "en": "St. Lucia"
+    },
+    "LI": {
+      "ar": "ليختنشتاين",
+      "en": "Liechtenstein"
+    },
+    "LK": {
+      "ar": "سريلانكا",
+      "en": "Sri Lanka"
+    },
+    "LR": {
+      "ar": "ليبيريا",
+      "en": "Liberia"
+    },
+    "LS": {
+      "ar": "ليسوتو",
+      "en": "Lesotho"
+    },
+    "LT": {
+      "ar": "ليتوانيا",
+      "en": "Lithuania"
+    },
+    "LU": {
+      "ar": "لوكسمبورغ",
+      "en": "Luxembourg"
+    },
+    "LV": {
+      "ar": "لاتفيا",
+      "en": "Latvia"
+    },
+    "LY": {
+      "ar": "ليبيا",
+      "en": "Libya"
+    },
+    "MA": {
+      "ar": "المغرب",
+      "en": "Morocco"
+    },
+    "MC": {
+      "ar": "موناكو",
+      "en": "Monaco"
+    },
+    "MD": {
+      "ar": "مولدوفا",
+      "en": "Moldova"
+    },
+    "ME": {
+      "ar": "الجبل الأسود",
+      "en": "Montenegro"
+    },
+    "MF": {
+      "ar": "سان مارتن",
+      "en": "St. Martin"
+    },
+    "MG": {
+      "ar": "مدغشقر",
+      "en": "Madagascar"
+    },
+    "MH": {
+      "ar": "جزر مارشال",
+      "en": "Marshall Islands"
+    },
+    "MK": {
+      "ar": "مقدونيا الشمالية",
+      "en": "North Macedonia"
+    },
+    "ML": {
+      "ar": "مالي",
+      "en": "Mali"
+    },
+    "MM": {
+      "ar": "ميانمار (بورما)",
+      "en": "Myanmar (Burma)"
+    },
+    "MN": {
+      "ar": "منغوليا",
+      "en": "Mongolia"
+    },
+    "MO": {
+      "ar": "منطقة ماكاو الإدارية الخاصة",
+      "en": "Macao SAR China"
+    },
+    "MP": {
+      "ar": "جزر ماريانا الشمالية",
+      "en": "Northern Mariana Islands"
+    },
+    "MQ": {
+      "ar": "جزر المارتينيك",
+      "en": "Martinique"
+    },
+    "MR": {
+      "ar": "موريتانيا",
+      "en": "Mauritania"
+    },
+    "MS": {
+      "ar": "مونتسرات",
+      "en": "Montserrat"
+    },
+    "MT": {
+      "ar": "مالطا",
+      "en": "Malta"
+    },
+    "MU": {
+      "ar": "موريشيوس",
+      "en": "Mauritius"
+    },
+    "MV": {
+      "ar": "جزر المالديف",
+      "en": "Maldives"
+    },
+    "MW": {
+      "ar": "ملاوي",
+      "en": "Malawi"
+    },
+    "MX": {
+      "ar": "المكسيك",
+      "en": "Mexico"
+    },
+    "MY": {
+      "ar": "ماليزيا",
+      "en": "Malaysia"
+    },
+    "MZ": {
+      "ar": "موزمبيق",
+      "en": "Mozambique"
+    },
+    "NA": {
+      "ar": "ناميبيا",
+      "en": "Namibia"
+    },
+    "NC": {
+      "ar": "كاليدونيا الجديدة",
+      "en": "New Caledonia"
+    },
+    "NE": {
+      "ar": "النيجر",
+      "en": "Niger"
+    },
+    "NF": {
+      "ar": "جزيرة نورفولك",
+      "en": "Norfolk Island"
+    },
+    "NG": {
+      "ar": "نيجيريا",
+      "en": "Nigeria"
+    },
+    "NI": {
+      "ar": "نيكاراغوا",
+      "en": "Nicaragua"
+    },
+    "NL": {
+      "ar": "هولندا",
+      "en": "Netherlands"
+    },
+    "NO": {
+      "ar": "النرويج",
+      "en": "Norway"
+    },
+    "NP": {
+      "ar": "نيبال",
+      "en": "Nepal"
+    },
+    "NR": {
+      "ar": "ناورو",
+      "en": "Nauru"
+    },
+    "NU": {
+      "ar": "نيوي",
+      "en": "Niue"
+    },
+    "NZ": {
+      "ar": "نيوزيلندا",
+      "en": "New Zealand"
+    },
+    "OM": {
+      "ar": "عُمان",
+      "en": "Oman"
+    },
+    "PA": {
+      "ar": "بنما",
+      "en": "Panama"
+    },
+    "PE": {
+      "ar": "بيرو",
+      "en": "Peru"
+    },
+    "PF": {
+      "ar": "بولينيزيا الفرنسية",
+      "en": "French Polynesia"
+    },
+    "PG": {
+      "ar": "بابوا غينيا الجديدة",
+      "en": "Papua New Guinea"
+    },
+    "PH": {
+      "ar": "الفلبين",
+      "en": "Philippines"
+    },
+    "PK": {
+      "ar": "باكستان",
+      "en": "Pakistan"
+    },
+    "PL": {
+      "ar": "بولندا",
+      "en": "Poland"
+    },
+    "PM": {
+      "ar": "سان بيير ومكويلون",
+      "en": "St. Pierre & Miquelon"
+    },
+    "PN": {
+      "ar": "جزر بيتكيرن",
+      "en": "Pitcairn Islands"
+    },
+    "PR": {
+      "ar": "بورتوريكو",
+      "en": "Puerto Rico"
+    },
+    "PS": {
+      "ar": "فلسطين",
+      "en": "Palestine"
+    },
+    "PT": {
+      "ar": "البرتغال",
+      "en": "Portugal"
+    },
+    "PW": {
+      "ar": "بالاو",
+      "en": "Palau"
+    },
+    "PY": {
+      "ar": "باراغواي",
+      "en": "Paraguay"
+    },
+    "QA": {
+      "ar": "قطر",
+      "en": "Qatar"
+    },
+    "RE": {
+      "ar": "روينيون",
+      "en": "Réunion"
+    },
+    "RO": {
+      "ar": "رومانيا",
+      "en": "Romania"
+    },
+    "RS": {
+      "ar": "صربيا",
+      "en": "Serbia"
+    },
+    "RU": {
+      "ar": "روسيا",
+      "en": "Russia"
+    },
+    "RW": {
+      "ar": "رواندا",
+      "en": "Rwanda"
+    },
+    "SA": {
+      "ar": "المملكة العربية السعودية",
+      "en": "Saudi Arabia"
+    },
+    "SB": {
+      "ar": "جزر سليمان",
+      "en": "Solomon Islands"
+    },
+    "SC": {
+      "ar": "سيشل",
+      "en": "Seychelles"
+    },
+    "SD": {
+      "ar": "السودان",
+      "en": "Sudan"
+    },
+    "SE": {
+      "ar": "السويد",
+      "en": "Sweden"
+    },
+    "SG": {
+      "ar": "سنغافورة",
+      "en": "Singapore"
+    },
+    "SH": {
+      "ar": "سانت هيلينا",
+      "en": "St. Helena"
+    },
+    "SI": {
+      "ar": "سلوفينيا",
+      "en": "Slovenia"
+    },
+    "SJ": {
+      "ar": "سفالبارد وجان ماين",
+      "en": "Svalbard & Jan Mayen"
+    },
+    "SK": {
+      "ar": "سلوفاكيا",
+      "en": "Slovakia"
+    },
+    "SL": {
+      "ar": "سيراليون",
+      "en": "Sierra Leone"
+    },
+    "SM": {
+      "ar": "سان مارينو",
+      "en": "San Marino"
+    },
+    "SN": {
+      "ar": "السنغال",
+      "en": "Senegal"
+    },
+    "SO": {
+      "ar": "الصومال",
+      "en": "Somalia"
+    },
+    "SR": {
+      "ar": "سورينام",
+      "en": "Suriname"
+    },
+    "SS": {
+      "ar": "جنوب السودان",
+      "en": "South Sudan"
+    },
+    "ST": {
+      "ar": "ساو تومي وبرينسيبي",
+      "en": "São Tomé & Príncipe"
+    },
+    "SV": {
+      "ar": "السلفادور",
+      "en": "El Salvador"
+    },
+    "SX": {
+      "ar": "سانت مارتن",
+      "en": "Sint Maarten"
+    },
+    "SY": {
+      "ar": "سوريا",
+      "en": "Syria"
+    },
+    "SZ": {
+      "ar": "إسواتيني",
+      "en": "Eswatini"
+    },
+    "TC": {
+      "ar": "جزر توركس وكايكوس",
+      "en": "Turks & Caicos Islands"
+    },
+    "TD": {
+      "ar": "تشاد",
+      "en": "Chad"
+    },
+    "TF": {
+      "ar": "الأقاليم الجنوبية الفرنسية",
+      "en": "French Southern Territories"
+    },
+    "TG": {
+      "ar": "توغو",
+      "en": "Togo"
+    },
+    "TH": {
+      "ar": "تايلاند",
+      "en": "Thailand"
+    },
+    "TJ": {
+      "ar": "طاجيكستان",
+      "en": "Tajikistan"
+    },
+    "TK": {
+      "ar": "توكيلاو",
+      "en": "Tokelau"
+    },
+    "TL": {
+      "ar": "تيمور - ليشتي",
+      "en": "Timor-Leste"
+    },
+    "TM": {
+      "ar": "تركمانستان",
+      "en": "Turkmenistan"
+    },
+    "TN": {
+      "ar": "تونس",
+      "en": "Tunisia"
+    },
+    "TO": {
+      "ar": "تونغا",
+      "en": "Tonga"
+    },
+    "TR": {
+      "ar": "تركيا",
+      "en": "Türkiye"
+    },
+    "TT": {
+      "ar": "ترينيداد وتوباغو",
+      "en": "Trinidad & Tobago"
+    },
+    "TV": {
+      "ar": "توفالو",
+      "en": "Tuvalu"
+    },
+    "TW": {
+      "ar": "تايوان",
+      "en": "Taiwan"
+    },
+    "TZ": {
+      "ar": "تنزانيا",
+      "en": "Tanzania"
+    },
+    "UA": {
+      "ar": "أوكرانيا",
+      "en": "Ukraine"
+    },
+    "UG": {
+      "ar": "أوغندا",
+      "en": "Uganda"
+    },
+    "UM": {
+      "ar": "جزر الولايات المتحدة النائية",
+      "en": "U.S. Outlying Islands"
+    },
+    "US": {
+      "ar": "الولايات المتحدة",
+      "en": "United States"
+    },
+    "UY": {
+      "ar": "أورغواي",
+      "en": "Uruguay"
+    },
+    "UZ": {
+      "ar": "أوزبكستان",
+      "en": "Uzbekistan"
+    },
+    "VA": {
+      "ar": "الفاتيكان",
+      "en": "Vatican City"
+    },
+    "VC": {
+      "ar": "سانت فنسنت وجزر غرينادين",
+      "en": "St. Vincent & Grenadines"
+    },
+    "VE": {
+      "ar": "فنزويلا",
+      "en": "Venezuela"
+    },
+    "VG": {
+      "ar": "جزر فيرجن البريطانية",
+      "en": "British Virgin Islands"
+    },
+    "VI": {
+      "ar": "جزر فيرجن الأمريكية",
+      "en": "U.S. Virgin Islands"
+    },
+    "VN": {
+      "ar": "فيتنام",
+      "en": "Vietnam"
+    },
+    "VU": {
+      "ar": "فانواتو",
+      "en": "Vanuatu"
+    },
+    "WF": {
+      "ar": "جزر والس وفوتونا",
+      "en": "Wallis & Futuna"
+    },
+    "WS": {
+      "ar": "ساموا",
+      "en": "Samoa"
+    },
+    "YE": {
+      "ar": "اليمن",
+      "en": "Yemen"
+    },
+    "YT": {
+      "ar": "مايوت",
+      "en": "Mayotte"
+    },
+    "ZA": {
+      "ar": "جنوب أفريقيا",
+      "en": "South Africa"
+    },
+    "ZM": {
+      "ar": "زامبيا",
+      "en": "Zambia"
+    },
+    "ZW": {
+      "ar": "زيمبابوي",
+      "en": "Zimbabwe"
+    }
+  },
+  "zones": {
+    "Europe/Andorra": "AD",
+    "Asia/Dubai": "AE",
+    "Asia/Kabul": "AF",
+    "America/Antigua": "AG",
+    "America/Anguilla": "AI",
+    "Europe/Tirane": "AL",
+    "Asia/Yerevan": "AM",
+    "Africa/Luanda": "AO",
+    "Antarctica/McMurdo": "AQ",
+    "Antarctica/Casey": "AQ",
+    "Antarctica/Davis": "AQ",
+    "Antarctica/DumontDUrville": "AQ",
+    "Antarctica/Mawson": "AQ",
+    "Antarctica/Palmer": "AQ",
+    "Antarctica/Rothera": "AQ",
+    "Antarctica/Syowa": "AQ",
+    "Antarctica/Troll": "AQ",
+    "Antarctica/Vostok": "AQ",
+    "America/Argentina/Buenos_Aires": "AR",
+    "America/Argentina/Cordoba": "AR",
+    "America/Argentina/Salta": "AR",
+    "America/Argentina/Jujuy": "AR",
+    "America/Argentina/Tucuman": "AR",
+    "America/Argentina/Catamarca": "AR",
+    "America/Argentina/La_Rioja": "AR",
+    "America/Argentina/San_Juan": "AR",
+    "America/Argentina/Mendoza": "AR",
+    "America/Argentina/San_Luis": "AR",
+    "America/Argentina/Rio_Gallegos": "AR",
+    "America/Argentina/Ushuaia": "AR",
+    "Pacific/Pago_Pago": "AS",
+    "Europe/Vienna": "AT",
+    "Australia/Lord_Howe": "AU",
+    "Antarctica/Macquarie": "AU",
+    "Australia/Hobart": "AU",
+    "Australia/Melbourne": "AU",
+    "Australia/Sydney": "AU",
+    "Australia/Broken_Hill": "AU",
+    "Australia/Brisbane": "AU",
+    "Australia/Lindeman": "AU",
+    "Australia/Adelaide": "AU",
+    "Australia/Darwin": "AU",
+    "Australia/Perth": "AU",
+    "Australia/Eucla": "AU",
+    "America/Aruba": "AW",
+    "Europe/Mariehamn": "AX",
+    "Asia/Baku": "AZ",
+    "Europe/Sarajevo": "BA",
+    "America/Barbados": "BB",
+    "Asia/Dhaka": "BD",
+    "Europe/Brussels": "BE",
+    "Africa/Ouagadougou": "BF",
+    "Europe/Sofia": "BG",
+    "Asia/Bahrain": "BH",
+    "Africa/Bujumbura": "BI",
+    "Africa/Porto-Novo": "BJ",
+    "America/St_Barthelemy": "BL",
+    "Atlantic/Bermuda": "BM",
+    "Asia/Brunei": "BN",
+    "America/La_Paz": "BO",
+    "America/Kralendijk": "BQ",
+    "America/Noronha": "BR",
+    "America/Belem": "BR",
+    "America/Fortaleza": "BR",
+    "America/Recife": "BR",
+    "America/Araguaina": "BR",
+    "America/Maceio": "BR",
+    "America/Bahia": "BR",
+    "America/Sao_Paulo": "BR",
+    "America/Campo_Grande": "BR",
+    "America/Cuiaba": "BR",
+    "America/Santarem": "BR",
+    "America/Porto_Velho": "BR",
+    "America/Boa_Vista": "BR",
+    "America/Manaus": "BR",
+    "America/Eirunepe": "BR",
+    "America/Rio_Branco": "BR",
+    "America/Nassau": "BS",
+    "Asia/Thimphu": "BT",
+    "Africa/Gaborone": "BW",
+    "Europe/Minsk": "BY",
+    "America/Belize": "BZ",
+    "America/St_Johns": "CA",
+    "America/Halifax": "CA",
+    "America/Glace_Bay": "CA",
+    "America/Moncton": "CA",
+    "America/Goose_Bay": "CA",
+    "America/Blanc-Sablon": "CA",
+    "America/Toronto": "CA",
+    "America/Iqaluit": "CA",
+    "America/Atikokan": "CA",
+    "America/Winnipeg": "CA",
+    "America/Resolute": "CA",
+    "America/Rankin_Inlet": "CA",
+    "America/Regina": "CA",
+    "America/Swift_Current": "CA",
+    "America/Edmonton": "CA",
+    "America/Cambridge_Bay": "CA",
+    "America/Inuvik": "CA",
+    "America/Vancouver": "CA",
+    "America/Creston": "CA",
+    "America/Dawson_Creek": "CA",
+    "America/Fort_Nelson": "CA",
+    "America/Whitehorse": "CA",
+    "America/Dawson": "CA",
+    "Indian/Cocos": "CC",
+    "Africa/Kinshasa": "CD",
+    "Africa/Lubumbashi": "CD",
+    "Africa/Bangui": "CF",
+    "Africa/Brazzaville": "CG",
+    "Europe/Zurich": "CH",
+    "Africa/Abidjan": "CI",
+    "Pacific/Rarotonga": "CK",
+    "America/Santiago": "CL",
+    "America/Coyhaique": "CL",
+    "America/Punta_Arenas": "CL",
+    "Pacific/Easter": "CL",
+    "Africa/Douala": "CM",
+    "Asia/Shanghai": "CN",
+    "Asia/Urumqi": "CN",
+    "America/Bogota": "CO",
+    "America/Costa_Rica": "CR",
+    "America/Havana": "CU",
+    "Atlantic/Cape_Verde": "CV",
+    "America/Curacao": "CW",
+    "Indian/Christmas": "CX",
+    "Asia/Nicosia": "CY",
+    "Asia/Famagusta": "CY",
+    "Europe/Prague": "CZ",
+    "Europe/Berlin": "DE",
+    "Europe/Busingen": "DE",
+    "Africa/Djibouti": "DJ",
+    "Europe/Copenhagen": "DK",
+    "America/Dominica": "DM",
+    "America/Santo_Domingo": "DO",
+    "Africa/Algiers": "DZ",
+    "America/Guayaquil": "EC",
+    "Pacific/Galapagos": "EC",
+    "Europe/Tallinn": "EE",
+    "Africa/Cairo": "EG",
+    "Africa/El_Aaiun": "EH",
+    "Africa/Asmara": "ER",
+    "Europe/Madrid": "ES",
+    "Africa/Ceuta": "ES",
+    "Atlantic/Canary": "ES",
+    "Africa/Addis_Ababa": "ET",
+    "Europe/Helsinki": "FI",
+    "Pacific/Fiji": "FJ",
+    "Atlantic/Stanley": "FK",
+    "Pacific/Chuuk": "FM",
+    "Pacific/Pohnpei": "FM",
+    "Pacific/Kosrae": "FM",
+    "Atlantic/Faroe": "FO",
+    "Europe/Paris": "FR",
+    "Africa/Libreville": "GA",
+    "Europe/London": "GB",
+    "America/Grenada": "GD",
+    "Asia/Tbilisi": "GE",
+    "America/Cayenne": "GF",
+    "Europe/Guernsey": "GG",
+    "Africa/Accra": "GH",
+    "Europe/Gibraltar": "GI",
+    "America/Nuuk": "GL",
+    "America/Danmarkshavn": "GL",
+    "America/Scoresbysund": "GL",
+    "America/Thule": "GL",
+    "Africa/Banjul": "GM",
+    "Africa/Conakry": "GN",
+    "America/Guadeloupe": "GP",
+    "Africa/Malabo": "GQ",
+    "Europe/Athens": "GR",
+    "Atlantic/South_Georgia": "GS",
+    "America/Guatemala": "GT",
+    "Pacific/Guam": "GU",
+    "Africa/Bissau": "GW",
+    "America/Guyana": "GY",
+    "Asia/Hong_Kong": "HK",
+    "America/Tegucigalpa": "HN",
+    "Europe/Zagreb": "HR",
+    "America/Port-au-Prince": "HT",
+    "Europe/Budapest": "HU",
+    "Asia/Jakarta": "ID",
+    "Asia/Pontianak": "ID",
+    "Asia/Makassar": "ID",
+    "Asia/Jayapura": "ID",
+    "Europe/Dublin": "IE",
+    "Asia/Jerusalem": "PS",
+    "Europe/Isle_of_Man": "IM",
+    "Asia/Kolkata": "IN",
+    "Indian/Chagos": "IO",
+    "Asia/Baghdad": "IQ",
+    "Asia/Tehran": "IR",
+    "Atlantic/Reykjavik": "IS",
+    "Europe/Rome": "IT",
+    "Europe/Jersey": "JE",
+    "America/Jamaica": "JM",
+    "Asia/Amman": "JO",
+    "Asia/Tokyo": "JP",
+    "Africa/Nairobi": "KE",
+    "Asia/Bishkek": "KG",
+    "Asia/Phnom_Penh": "KH",
+    "Pacific/Tarawa": "KI",
+    "Pacific/Kanton": "KI",
+    "Pacific/Kiritimati": "KI",
+    "Indian/Comoro": "KM",
+    "America/St_Kitts": "KN",
+    "Asia/Pyongyang": "KP",
+    "Asia/Seoul": "KR",
+    "Asia/Kuwait": "KW",
+    "America/Cayman": "KY",
+    "Asia/Almaty": "KZ",
+    "Asia/Qyzylorda": "KZ",
+    "Asia/Qostanay": "KZ",
+    "Asia/Aqtobe": "KZ",
+    "Asia/Aqtau": "KZ",
+    "Asia/Atyrau": "KZ",
+    "Asia/Oral": "KZ",
+    "Asia/Vientiane": "LA",
+    "Asia/Beirut": "LB",
+    "America/St_Lucia": "LC",
+    "Europe/Vaduz": "LI",
+    "Asia/Colombo": "LK",
+    "Africa/Monrovia": "LR",
+    "Africa/Maseru": "LS",
+    "Europe/Vilnius": "LT",
+    "Europe/Luxembourg": "LU",
+    "Europe/Riga": "LV",
+    "Africa/Tripoli": "LY",
+    "Africa/Casablanca": "MA",
+    "Europe/Monaco": "MC",
+    "Europe/Chisinau": "MD",
+    "Europe/Podgorica": "ME",
+    "America/Marigot": "MF",
+    "Indian/Antananarivo": "MG",
+    "Pacific/Majuro": "MH",
+    "Pacific/Kwajalein": "MH",
+    "Europe/Skopje": "MK",
+    "Africa/Bamako": "ML",
+    "Asia/Yangon": "MM",
+    "Asia/Ulaanbaatar": "MN",
+    "Asia/Hovd": "MN",
+    "Asia/Macau": "MO",
+    "Pacific/Saipan": "MP",
+    "America/Martinique": "MQ",
+    "Africa/Nouakchott": "MR",
+    "America/Montserrat": "MS",
+    "Europe/Malta": "MT",
+    "Indian/Mauritius": "MU",
+    "Indian/Maldives": "MV",
+    "Africa/Blantyre": "MW",
+    "America/Mexico_City": "MX",
+    "America/Cancun": "MX",
+    "America/Merida": "MX",
+    "America/Monterrey": "MX",
+    "America/Matamoros": "MX",
+    "America/Chihuahua": "MX",
+    "America/Ciudad_Juarez": "MX",
+    "America/Ojinaga": "MX",
+    "America/Mazatlan": "MX",
+    "America/Bahia_Banderas": "MX",
+    "America/Hermosillo": "MX",
+    "America/Tijuana": "MX",
+    "Asia/Kuala_Lumpur": "MY",
+    "Asia/Kuching": "MY",
+    "Africa/Maputo": "MZ",
+    "Africa/Windhoek": "NA",
+    "Pacific/Noumea": "NC",
+    "Africa/Niamey": "NE",
+    "Pacific/Norfolk": "NF",
+    "Africa/Lagos": "NG",
+    "America/Managua": "NI",
+    "Europe/Amsterdam": "NL",
+    "Europe/Oslo": "NO",
+    "Asia/Kathmandu": "NP",
+    "Pacific/Nauru": "NR",
+    "Pacific/Niue": "NU",
+    "Pacific/Auckland": "NZ",
+    "Pacific/Chatham": "NZ",
+    "Asia/Muscat": "OM",
+    "America/Panama": "PA",
+    "America/Lima": "PE",
+    "Pacific/Tahiti": "PF",
+    "Pacific/Marquesas": "PF",
+    "Pacific/Gambier": "PF",
+    "Pacific/Port_Moresby": "PG",
+    "Pacific/Bougainville": "PG",
+    "Asia/Manila": "PH",
+    "Asia/Karachi": "PK",
+    "Europe/Warsaw": "PL",
+    "America/Miquelon": "PM",
+    "Pacific/Pitcairn": "PN",
+    "America/Puerto_Rico": "PR",
+    "Asia/Gaza": "PS",
+    "Asia/Hebron": "PS",
+    "Europe/Lisbon": "PT",
+    "Atlantic/Madeira": "PT",
+    "Atlantic/Azores": "PT",
+    "Pacific/Palau": "PW",
+    "America/Asuncion": "PY",
+    "Asia/Qatar": "QA",
+    "Indian/Reunion": "RE",
+    "Europe/Bucharest": "RO",
+    "Europe/Belgrade": "RS",
+    "Europe/Kaliningrad": "RU",
+    "Europe/Moscow": "RU",
+    "Europe/Simferopol": "UA",
+    "Europe/Kirov": "RU",
+    "Europe/Volgograd": "RU",
+    "Europe/Astrakhan": "RU",
+    "Europe/Saratov": "RU",
+    "Europe/Ulyanovsk": "RU",
+    "Europe/Samara": "RU",
+    "Asia/Yekaterinburg": "RU",
+    "Asia/Omsk": "RU",
+    "Asia/Novosibirsk": "RU",
+    "Asia/Barnaul": "RU",
+    "Asia/Tomsk": "RU",
+    "Asia/Novokuznetsk": "RU",
+    "Asia/Krasnoyarsk": "RU",
+    "Asia/Irkutsk": "RU",
+    "Asia/Chita": "RU",
+    "Asia/Yakutsk": "RU",
+    "Asia/Khandyga": "RU",
+    "Asia/Vladivostok": "RU",
+    "Asia/Ust-Nera": "RU",
+    "Asia/Magadan": "RU",
+    "Asia/Sakhalin": "RU",
+    "Asia/Srednekolymsk": "RU",
+    "Asia/Kamchatka": "RU",
+    "Asia/Anadyr": "RU",
+    "Africa/Kigali": "RW",
+    "Asia/Riyadh": "SA",
+    "Pacific/Guadalcanal": "SB",
+    "Indian/Mahe": "SC",
+    "Africa/Khartoum": "SD",
+    "Europe/Stockholm": "SE",
+    "Asia/Singapore": "SG",
+    "Atlantic/St_Helena": "SH",
+    "Europe/Ljubljana": "SI",
+    "Arctic/Longyearbyen": "SJ",
+    "Europe/Bratislava": "SK",
+    "Africa/Freetown": "SL",
+    "Europe/San_Marino": "SM",
+    "Africa/Dakar": "SN",
+    "Africa/Mogadishu": "SO",
+    "America/Paramaribo": "SR",
+    "Africa/Juba": "SS",
+    "Africa/Sao_Tome": "ST",
+    "America/El_Salvador": "SV",
+    "America/Lower_Princes": "SX",
+    "Asia/Damascus": "SY",
+    "Africa/Mbabane": "SZ",
+    "America/Grand_Turk": "TC",
+    "Africa/Ndjamena": "TD",
+    "Indian/Kerguelen": "TF",
+    "Africa/Lome": "TG",
+    "Asia/Bangkok": "TH",
+    "Asia/Dushanbe": "TJ",
+    "Pacific/Fakaofo": "TK",
+    "Asia/Dili": "TL",
+    "Asia/Ashgabat": "TM",
+    "Africa/Tunis": "TN",
+    "Pacific/Tongatapu": "TO",
+    "Europe/Istanbul": "TR",
+    "America/Port_of_Spain": "TT",
+    "Pacific/Funafuti": "TV",
+    "Asia/Taipei": "TW",
+    "Africa/Dar_es_Salaam": "TZ",
+    "Europe/Kyiv": "UA",
+    "Africa/Kampala": "UG",
+    "Pacific/Midway": "UM",
+    "Pacific/Wake": "UM",
+    "America/New_York": "US",
+    "America/Detroit": "US",
+    "America/Kentucky/Louisville": "US",
+    "America/Kentucky/Monticello": "US",
+    "America/Indiana/Indianapolis": "US",
+    "America/Indiana/Vincennes": "US",
+    "America/Indiana/Winamac": "US",
+    "America/Indiana/Marengo": "US",
+    "America/Indiana/Petersburg": "US",
+    "America/Indiana/Vevay": "US",
+    "America/Chicago": "US",
+    "America/Indiana/Tell_City": "US",
+    "America/Indiana/Knox": "US",
+    "America/Menominee": "US",
+    "America/North_Dakota/Center": "US",
+    "America/North_Dakota/New_Salem": "US",
+    "America/North_Dakota/Beulah": "US",
+    "America/Denver": "US",
+    "America/Boise": "US",
+    "America/Phoenix": "US",
+    "America/Los_Angeles": "US",
+    "America/Anchorage": "US",
+    "America/Juneau": "US",
+    "America/Sitka": "US",
+    "America/Metlakatla": "US",
+    "America/Yakutat": "US",
+    "America/Nome": "US",
+    "America/Adak": "US",
+    "Pacific/Honolulu": "US",
+    "America/Montevideo": "UY",
+    "Asia/Samarkand": "UZ",
+    "Asia/Tashkent": "UZ",
+    "Europe/Vatican": "VA",
+    "America/St_Vincent": "VC",
+    "America/Caracas": "VE",
+    "America/Tortola": "VG",
+    "America/St_Thomas": "VI",
+    "Asia/Ho_Chi_Minh": "VN",
+    "Pacific/Efate": "VU",
+    "Pacific/Wallis": "WF",
+    "Pacific/Apia": "WS",
+    "Asia/Aden": "YE",
+    "Indian/Mayotte": "YT",
+    "Africa/Johannesburg": "ZA",
+    "Africa/Lusaka": "ZM",
+    "Africa/Harare": "ZW",
+    "Australia/ACT": "AU",
+    "Australia/LHI": "AU",
+    "Australia/NSW": "AU",
+    "Australia/North": "AU",
+    "Australia/Queensland": "AU",
+    "Australia/South": "AU",
+    "Australia/Tasmania": "AU",
+    "Australia/Victoria": "AU",
+    "Australia/West": "AU",
+    "Australia/Yancowinna": "AU",
+    "Brazil/Acre": "BR",
+    "Brazil/DeNoronha": "BR",
+    "Brazil/East": "BR",
+    "Brazil/West": "BR",
+    "CET": "BE",
+    "CST6CDT": "US",
+    "Canada/Atlantic": "CA",
+    "Canada/Central": "CA",
+    "Canada/Eastern": "CA",
+    "Canada/Mountain": "CA",
+    "Canada/Newfoundland": "CA",
+    "Canada/Pacific": "CA",
+    "Canada/Saskatchewan": "CA",
+    "Canada/Yukon": "CA",
+    "Chile/Continental": "CL",
+    "Chile/EasterIsland": "CL",
+    "Cuba": "CU",
+    "EET": "GR",
+    "EST": "PA",
+    "EST5EDT": "US",
+    "Egypt": "EG",
+    "Eire": "IE",
+    "GB": "GB",
+    "GB-Eire": "GB",
+    "Hongkong": "HK",
+    "Iran": "IR",
+    "Israel": "PS",
+    "Jamaica": "JM",
+    "Japan": "JP",
+    "Kwajalein": "MH",
+    "Libya": "LY",
+    "MET": "BE",
+    "MST": "US",
+    "MST7MDT": "US",
+    "Mexico/BajaNorte": "MX",
+    "Mexico/BajaSur": "MX",
+    "Mexico/General": "MX",
+    "NZ": "NZ",
+    "NZ-CHAT": "NZ",
+    "Navajo": "US",
+    "PRC": "CN",
+    "Poland": "PL",
+    "Portugal": "PT",
+    "ROC": "TW",
+    "ROK": "KR",
+    "Singapore": "SG",
+    "Turkey": "TR",
+    "US/Alaska": "US",
+    "US/Aleutian": "US",
+    "US/Arizona": "US",
+    "US/Central": "US",
+    "US/East-Indiana": "US",
+    "US/Eastern": "US",
+    "US/Hawaii": "US",
+    "US/Indiana-Starke": "US",
+    "US/Michigan": "US",
+    "US/Mountain": "US",
+    "US/Pacific": "US",
+    "US/Samoa": "AS",
+    "W-SU": "RU",
+    "America/Buenos_Aires": "AR",
+    "America/Catamarca": "AR",
+    "America/Cordoba": "AR",
+    "America/Indianapolis": "US",
+    "America/Jujuy": "AR",
+    "America/Knox_IN": "US",
+    "America/Louisville": "US",
+    "America/Mendoza": "AR",
+    "Pacific/Samoa": "AS",
+    "America/Argentina/ComodRivadavia": "AR",
+    "America/Atka": "US",
+    "America/Ensenada": "MX",
+    "America/Fort_Wayne": "US",
+    "America/Montreal": "CA",
+    "America/Nipigon": "CA",
+    "America/Pangnirtung": "CA",
+    "America/Porto_Acre": "BR",
+    "America/Rainy_River": "CA",
+    "America/Rosario": "AR",
+    "America/Santa_Isabel": "MX",
+    "America/Shiprock": "US",
+    "America/Thunder_Bay": "CA",
+    "America/Yellowknife": "CA",
+    "Asia/Choibalsan": "MN",
+    "Asia/Chongqing": "CN",
+    "Asia/Harbin": "CN",
+    "Asia/Kashgar": "CN",
+    "Asia/Tel_Aviv": "PS",
+    "Australia/Canberra": "AU",
+    "Australia/Currie": "AU",
+    "Europe/Belfast": "GB",
+    "Europe/Tiraspol": "MD",
+    "Europe/Uzhgorod": "UA",
+    "Europe/Zaporozhye": "UA",
+    "Pacific/Enderbury": "KI",
+    "Pacific/Johnston": "US",
+    "WET": "PT",
+    "America/Godthab": "GL",
+    "Asia/Ashkhabad": "TM",
+    "Asia/Calcutta": "IN",
+    "Asia/Chungking": "CN",
+    "Asia/Dacca": "BD",
+    "Asia/Istanbul": "TR",
+    "Asia/Katmandu": "NP",
+    "Asia/Macao": "MO",
+    "Asia/Rangoon": "MM",
+    "Asia/Saigon": "VN",
+    "Asia/Thimbu": "BT",
+    "Asia/Ujung_Pandang": "ID",
+    "Asia/Ulan_Bator": "MN",
+    "Atlantic/Faeroe": "FO",
+    "Europe/Kiev": "UA",
+    "Europe/Nicosia": "CY",
+    "HST": "US",
+    "PST8PDT": "US",
+    "Africa/Asmera": "ER",
+    "Africa/Timbuktu": "ML",
+    "America/Coral_Harbour": "CA",
+    "America/Virgin": "VI",
+    "Antarctica/South_Pole": "AQ",
+    "Iceland": "IS",
+    "Atlantic/Jan_Mayen": "NO",
+    "Pacific/Truk": "FM",
+    "Pacific/Yap": "FM",
+    "Pacific/Ponape": "FM"
+  }
+}

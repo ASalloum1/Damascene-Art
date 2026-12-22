@@ -30,6 +30,8 @@ class CatalogSeeder extends Seeder
                 'manager_email' => 'manager1@example.com',
                 'name' => 'Damascene Art Downtown',
                 'address' => 'Downtown Damascus',
+                'lat' => 33.5128,
+                'lng' => 36.298,
                 'status' => 'open',
                 'categories' => [
                     [
@@ -54,6 +56,8 @@ class CatalogSeeder extends Seeder
                 'manager_email' => 'manager2@example.com',
                 'name' => 'Damascene Art Coast',
                 'address' => 'Latakia Seaside Road',
+                'lat' => 35.5001,
+                'lng' => 35.778,
                 'status' => 'open',
                 'categories' => [
                     [
@@ -81,14 +85,19 @@ class CatalogSeeder extends Seeder
                 ->whereHas('user', fn ($query) => $query->where('email', $storeData['manager_email']))
                 ->firstOrFail();
 
-            $store = Store::updateOrCreate(
-                ['name' => $storeData['name']],
-                [
-                    'store_manager_id' => $manager->id,
-                    'address' => $storeData['address'],
-                    'status' => $storeData['status'],
-                ]
-            );
+            $store = Store::firstOrNew(['name' => $storeData['name']]);
+            if (! $store->exists) {
+                $store->fill([
+                    ...Store::DEFAULT_HOURS,
+                    'lat' => $storeData['lat'],
+                    'lng' => $storeData['lng'],
+                ]);
+            }
+            $store->fill([
+                'store_manager_id' => $manager->id,
+                'address' => $storeData['address'],
+                'status' => $storeData['status'],
+            ])->save();
 
             foreach ($storeData['categories'] as $categoryData) {
                 // Categories are catalog-wide; the branch holds the stock (ADR 0043).

@@ -27,6 +27,32 @@ class AdminStoreManagerIdTest extends TestCase
     use ReadsManagerAssignments;
     use RefreshDatabase;
 
+    public function test_branch_visit_details_follow_the_new_branch_when_assigning_a_manager(): void
+    {
+        $admin = $this->createAdmin();
+        [, $manager, $previous] = $this->createStoreManagerWithStore();
+        $this->signInPortal($admin);
+        $visit = [
+            'lat' => 33.512345, 'lng' => 36.301234, 'opens' => '08:30', 'closes' => '17:45',
+            'off' => [6, 0], 'name_en' => 'Souq', 'address_en' => 'Old City', 'description_en' => "Brass\nand wood",
+        ];
+
+        $id = $this->postJson('/api/admin/stores', [
+            'name' => 'السوق', 'manager_id' => $manager->id, 'status' => 'active', 'visit' => $visit,
+        ])->assertCreated()->assertJsonPath('data.store.visit', $visit)->json('data.store.id');
+
+        $this->getJson('/api/admin/stores/'.$id)->assertOk()
+            ->assertJsonPath('data.store.visit', $visit)
+            ->assertJsonPath('data.store.manager.store_manager_id', $manager->id);
+        $this->getJson('/api/admin/stores')->assertOk()
+            ->assertJsonPath('data.stores.0.id', $id)
+            ->assertJsonPath('data.stores.0.has_location', true)
+            ->assertJsonPath('data.stores.0.visit', $visit);
+        $this->getJson('/api/admin/stores/'.$previous->id)->assertOk()
+            ->assertJsonPath('data.store.manager', null)
+            ->assertJsonPath('data.store.has_location', false);
+    }
+
     public function test_user_and_store_lists_expose_the_store_manager_id_used_to_create_stores(): void
     {
         $adminUser = User::query()->create([

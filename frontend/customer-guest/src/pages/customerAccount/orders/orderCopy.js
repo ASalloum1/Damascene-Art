@@ -1,6 +1,7 @@
 // Copy and small helpers for the «طلباتي» list and order pages (#250 C).
 import { formatNumber, orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
+import { countryName } from '../../../../../shared/countries.mjs';
 
 export const ORDERS_COPY = {
   ar: {
@@ -128,7 +129,7 @@ const ARABIC = /[\u0600-\u06FF]/;
 
 /** Street, city and country; the Arabic comma only when the address itself is Arabic. */
 export function addressLine(shipping, lang) {
-  const parts = [shipping?.street, shipping?.city, shipping?.country].filter(Boolean);
+  const parts = [shipping?.street, shipping?.city, countryName(shipping?.country, lang)].filter(Boolean);
   return parts.join(lang === 'ar' && parts.some((part) => ARABIC.test(part)) ? '، ' : ', ');
 }
 

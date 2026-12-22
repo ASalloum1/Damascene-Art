@@ -27,6 +27,11 @@ Schedule::command('categories:translate-names')
     ->hourly()
     ->when(fn (): bool => ArabicNameTranslator::enabled());
 
+// The same for branch names, addresses and descriptions (#366); also queues the existing branches after a deploy.
+Schedule::command('branches:translate-texts')
+    ->hourly()
+    ->when(fn (): bool => ArabicNameTranslator::enabled());
+
 // Analyses the reviews Jev could not answer for (ADR 0052). `npm run dev` runs no
 // scheduler: run the command by hand there after an outage.
 Schedule::command('reviews:analyse-pending')
