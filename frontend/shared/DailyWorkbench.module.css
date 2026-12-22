@@ -969,13 +969,20 @@
   width: min(680px, calc(100vw - 24px));
   max-height: min(88vh, 840px);
   background: var(--wb-surface);
-  border: 1px solid var(--wb-border-strong);
+  /* One gold line on the dialog itself, as on the shared Modal, so it follows the rounded corners (ADR 0049). */
+  border: 0;
+  border-block-start: 2px solid var(--staff-popup-trim);
   border-radius: 16px;
   box-shadow: var(--wb-shadow-overlay);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   animation: modalIn 160ms ease-out;
+}
+
+/* The dialog draws the line, so the title bar paints no second one. */
+.modal > .modalHead::before {
+  content: none;
 }
 
 .modalCompact {
