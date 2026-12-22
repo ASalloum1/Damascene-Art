@@ -243,7 +243,7 @@ class OrderInvoiceTest extends TestCase
             $this->assertStringContainsString("<span dir=\"rtl\">{$value}</span>", $html);
         }
         // The inbox shows this line as plain text.
-        $this->assertStringContainsString("إجمالي الطلب \u{2066}\$1,066.95\u{2069}</div>", $html);
+        $this->assertStringContainsString("إجمالي الطلب \u{2066}\$1,066.95\u{2069}. إليك تفاصيل المنتجات", $html);
     }
 
     /** The store can replace or delete a photo; the customer's next invoice (#382) still shows what they bought. */

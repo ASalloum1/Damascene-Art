@@ -46,9 +46,9 @@ class OrderCancelledEmailTest extends TestCase
 
         $email = $this->cancellationEmails()->sole();
         $this->assertSame('customer@example.com', $email->getTo()[0]->getAddress());
-        $this->assertSame("أُلغي طلبك {$order->order_number}", $email->getSubject());
+        $this->assertSame("إلغاء طلبك رقم {$order->order_number}", $email->getSubject());
         $html = $email->getHtmlBody();
-        foreach (['dir="rtl"', $order->order_number, 'لا يلزمك دفع أي مبلغ', 'href="https://shop.test/orders/'.$order->id.'"', 'عرض الطلب'] as $fact) {
+        foreach (['dir="rtl"', $order->order_number, 'ليس عليك دفع أي مبلغ', 'href="https://shop.test/orders/'.$order->id.'"', 'عرض الطلب'] as $fact) {
             $this->assertStringContainsString($fact, $html);
         }
         $this->assertStringNotContainsString('Online Manager', $html, 'the email names nobody from the store');
@@ -71,7 +71,7 @@ class OrderCancelledEmailTest extends TestCase
 
         $email = $this->cancellationEmails()->sole();
         $this->assertSame("Your order {$order->order_number} was cancelled", $email->getSubject());
-        foreach (['dir="ltr"', 'You do not have to pay anything', 'View order'] as $fact) {
+        foreach (['dir="ltr"', 'There is nothing to pay for this order.', 'View order'] as $fact) {
             $this->assertStringContainsString($fact, $email->getHtmlBody());
         }
     }

@@ -10,7 +10,7 @@ import { toast } from './support/toast.ts';
 // today, through the services the apps call. So each order has already sent its invoice and its
 // rating request, and the older one is not the order the site asks about by itself.
 const CUSTOMER = credentials.user('returnWindow').username;
-const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك ';
+const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك رقم ';
 const LOOKS = [['ar', 'light'], ['ar', 'dark'], ['en', 'light'], ['en', 'dark']] as const;
 const RATING_WINDOW = { ar: 'تقييم المتجر لهذا الطلب', en: 'Store rating for this order' };
 

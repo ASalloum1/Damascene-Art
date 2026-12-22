@@ -1,4 +1,4 @@
-{{-- PROTOTYPE: the activation email. D, E and F have its shortened text; the subject is their title. --}}
+{{-- PROTOTYPE: the activation email. In D, E and F the subject is the title, and the button follows it. --}}
 @use('App\Support\Storefront')
 @php
     $design = config('mail.invoice_design');
@@ -14,6 +14,7 @@
 @else
     <x-dynamic-component :component="'email.'.$design.'.layout'" :message="$message" :title="$title">
         <x-dynamic-component :component="'email.'.$design.'.button'" :href="Storefront::url('activate')">{{ __('emails.activation.button') }}</x-dynamic-component>
-        @foreach (__('emails.activation.short') as $sentence)<p style="margin:0 0 8px;">{{ $sentence }}</p>@endforeach
+        <p style="margin:0 0 8px;">{{ __('emails.activation.validity') }}</p>
+        <p style="margin:0 0 8px;">{{ __('emails.activation.not_you') }}</p>
     </x-dynamic-component>
 @endif

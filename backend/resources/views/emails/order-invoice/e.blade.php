@@ -5,7 +5,7 @@
     $soft = 'font-size:15px;color:'.Color::TEXT_SOFT.';';
     $line = 'border-top:1px solid '.Color::LINE.';';
 @endphp
-<x-email.e.layout :message="$message" :title="__('emails.invoice.title')" :preview="__('emails.invoice.order_total').' '.Text::plain($total)">
+<x-email.e.layout :message="$message" :title="__('emails.invoice.title')" :preview="__('emails.invoice.preview', ['total' => Text::plain($total)])">
     <x-slot:panel>
         {{-- What the customer owes and how it is paid, before anything else. --}}
         <div style="margin-top:12px;color:{{ Color::GOLD_LIGHT }};">{{ __('emails.invoice.order_total') }}</div>

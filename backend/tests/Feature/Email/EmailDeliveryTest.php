@@ -184,7 +184,7 @@ class EmailDeliveryTest extends TestCase
         $this->runWorker();
 
         $this->assertCount(1, $this->receivedEmails());
-        $this->assertStringContainsString('لا يلزمك دفع أي مبلغ', quoted_printable_decode($this->receivedEmails()[0]));
+        $this->assertStringContainsString('ليس عليك دفع أي مبلغ', quoted_printable_decode($this->receivedEmails()[0]));
         $this->assertSame(0, DB::table('jobs')->count());
         $this->assertSame(0, DB::table('failed_jobs')->count());
     }

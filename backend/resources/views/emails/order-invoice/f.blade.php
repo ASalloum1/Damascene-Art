@@ -10,7 +10,7 @@
     $line = 'border-top:1px solid '.Color::LINE.';';
     $price = 'font-size:17px;font-weight:bold;color:'.Color::GOLD_DARK.';';
 @endphp
-<x-email.f.layout :message="$message" :title="__('emails.invoice.title')" :preview="__('emails.invoice.order_total').' '.Text::plain($total)">
+<x-email.f.layout :message="$message" :title="__('emails.invoice.title')" :preview="__('emails.invoice.preview', ['total' => Text::plain($total)])">
     <div style="padding:2px 0 16px;color:{{ Color::TEXT_SOFT }};">
         {{ __('emails.invoice.invoice') }} <strong style="color:{{ Color::NAVY }};">{{ Text::value($number) }}</strong><br>{{ Text::value($date) }}
     </div>

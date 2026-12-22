@@ -6,7 +6,7 @@
     $line = 'border-top:1px solid '.Color::LINE.';';
     $head = 'padding:9px 6px;font-size:15px;font-weight:bold;color:'.Color::NAVY.';';
 @endphp
-<x-email.d.layout :message="$message" :title="__('emails.invoice.invoice')" :preview="__('emails.invoice.order_total').' '.Text::plain($total)">
+<x-email.d.layout :message="$message" :title="__('emails.invoice.invoice')" :preview="__('emails.invoice.preview', ['total' => Text::plain($total)])">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
             <td width="56%" valign="top" style="padding:12px 0;{{ $line }}">

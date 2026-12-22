@@ -5,8 +5,8 @@ return [
     'contact' => 'Contact us',
     'invoice' => [
         'subject' => 'Invoice for your order :number',
-        'title' => 'Thank you! We have your order',
-        'preview' => 'Order total :total. Your products, delivery address and payment are in this email.',
+        'title' => 'Thank you. We have received your order',
+        'preview' => 'Order total :total. Here are your products, delivery address and payment method.',
         'invoice' => 'Order invoice',
         'number' => 'Order number',
         'date' => 'Order date',
@@ -27,7 +27,7 @@ return [
         'without_shipping' => 'Shipping is not included',
         'with_shipping' => 'The order total includes shipping.',
         'payment' => 'Payment',
-        'check_address' => 'If the address or phone number is wrong, contact us before we ship.',
+        'check_address' => 'Please check your address and phone number, and contact us before we ship if anything is wrong.',
         'inside_syria' => [
             'title' => 'Cash on delivery',
             'text' => 'You pay the courier the order total on delivery, and the shipping cost separately.',
@@ -42,15 +42,15 @@ return [
 
     'order_cancelled' => [
         'subject' => 'Your order :number was cancelled',
-        'intro' => 'Your order :number was cancelled.',
-        'nothing_owed' => 'You do not have to pay anything for it.',
+        'intro' => 'Your order :number has been cancelled.',
+        'nothing_owed' => 'There is nothing to pay for this order.',
         'button' => 'View order',
     ],
 
     'store_rating' => [
         'subject' => 'How was our service on order :number?',
-        'intro' => 'Your order :number was delivered. Thank you for choosing us.',
-        'ask' => 'How was our service: contact, packing and delivery? Your rating takes a moment.',
+        'intro' => 'Your order :number has been delivered. Thank you for choosing us.',
+        'ask' => 'How was our service: communication, packaging and delivery? Your rating takes just a moment.',
         'button' => 'Rate the store',
     ],
 
@@ -58,32 +58,31 @@ return [
         'subject' => 'Activate your Damascene Art account',
         'intro' => 'One step left: press the button to activate your account, then sign in.',
         'button' => 'Activate account',
-        'validity' => 'The link is valid for 24 hours and works once.',
-        'not_you' => 'If you did not ask for an account at our store, ignore this email and no account will be activated with your address.',
-        'short' => ['The link is valid for 24 hours and works once.', 'If you did not ask for an account, ignore this email.'],
+        'validity' => 'This link is valid for 24 hours and can be used once.',
+        'not_you' => 'If you did not request an account, ignore this email.',
     ],
 
     'account_exists' => [
         'subject' => 'You already have a Damascene Art account',
-        'intro' => 'Someone asked for an account with this email, and you already have an active one. Sign in with your current password.',
+        'intro' => 'We received a request for an account with this email, but you already have an active one. Sign in with your current password.',
         'button' => 'Sign in',
         'forgot_password' => 'Forgot your password? Choose a new one.',
-        'not_you' => 'Nothing changed in your account. If it was not you who asked, ignore this email.',
+        'not_you' => 'Nothing has changed in your account. If you did not request this, ignore this email.',
     ],
 
     'password_reset' => [
         'subject' => 'Choose a new password for your Damascene Art account',
-        'intro' => 'Someone asked for a new password for your account. Press the button to choose one, then sign in with it.',
+        'intro' => 'We received a request for a new password for your account. Press the button to choose one, then sign in with it.',
         'button' => 'Choose a new password',
-        'validity' => 'The link is valid for one hour and works once.',
-        'not_you' => 'If it was not you who asked, ignore this email and your password stays as it is.',
+        'validity' => 'This link is valid for one hour and can be used once.',
+        'not_you' => 'If you did not request this, ignore this email and your password will not change.',
     ],
 
     'email_change' => [
         'subject' => 'Confirm your new Damascene Art email',
-        'intro' => 'Someone asked to use this email for an account at our store. Press the button to confirm it, then sign in with it.',
+        'intro' => 'We received a request to use this email for an account at our store. Press the button to confirm it, then sign in with it.',
         'button' => 'Confirm email',
-        'validity' => 'The link is valid for 24 hours and works once.',
-        'not_you' => 'If you did not ask for this, ignore this email and your address will not be used for any account.',
+        'validity' => 'This link is valid for 24 hours and can be used once.',
+        'not_you' => 'If you did not request this, ignore this email and your address will not be used for any account.',
     ],
 ];
