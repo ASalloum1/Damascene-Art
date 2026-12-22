@@ -775,7 +775,7 @@ export default function PosSalesPage({ onNavigate }) {
                     <div className={styles.productInfo}>
                       <strong><bdi>{product.name}</bdi></strong>
                       <span>
-                        {product.category ? <>{product.category} · </> : null}
+                        {product.category ? <><bdi>{product.category}</bdi> · </> : null}
                         <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
                         {product.qr_code ? <> · <code><bdi dir="ltr">{product.qr_code}</bdi></code></> : null}
                       </span>
