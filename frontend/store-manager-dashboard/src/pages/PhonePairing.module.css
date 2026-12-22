@@ -7,7 +7,7 @@
 }
 
 :global(body[data-theme="dark"]) {
-  --overlay-bg: color-mix(in srgb, var(--dark-page) 72%, transparent);
+  --overlay-bg: rgba(7, 10, 22, 0.72);
 }
 
 /* Ensure outline buttons inside pairing modals & phone scanner meet WCAG AA >= 4.5:1 in Light theme */

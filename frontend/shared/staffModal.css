@@ -14,7 +14,7 @@
   --color-stone-dark: var(--dark-text);
   --color-text-primary: var(--dark-text);
   --color-text-secondary: var(--dark-muted);
-  --overlay-bg: color-mix(in srgb, var(--dark-page) 78%, transparent);
+  --overlay-bg: rgb(8 11 27 / 78%); /* darker than the page, so the page steps back behind the popup */
 }
 
 @media (prefers-reduced-motion: reduce) {
