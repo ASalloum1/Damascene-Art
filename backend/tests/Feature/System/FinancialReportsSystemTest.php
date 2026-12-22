@@ -201,6 +201,8 @@ class FinancialReportsSystemTest extends TestCase
         $sites = $this->signInPortal($admin)->getJson($url)->assertOk()->json('data.sites');
         $this->assertEqualsCanonicalizing(array_column($expected, 'id'), data_get($sites, '*.store.id'));
         foreach ($sites as $site) {
+            // Each site holds only its own fixture movement: its id plus 50 cents.
+            $this->assertSame($site['store']['id'].'.50', $site['calculated_balance']);
             $this->getJson($url.'&store_id='.$site['store']['id'])->assertOk()
                 ->assertJsonPath('data.calculated_balance', $site['calculated_balance']);
         }
