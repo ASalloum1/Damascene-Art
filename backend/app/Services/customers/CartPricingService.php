@@ -96,8 +96,9 @@ class CartPricingService
             return;
         }
 
-        // An order charges every line, so only a review that showed every price can approve it.
-        if (! hash_equals($quote['order_token'], $reviewToken)) {
+        // An order charges every line, so only a review that showed every price can approve it. The current
+        // token of a cart with a sold-out line passes on to the stock check, which refuses it and names the product.
+        if (! hash_equals($quote['order_token'], $reviewToken) && ! hash_equals($quote['price_review_token'], $reviewToken)) {
             throw new HttpException(409, 'Cart prices changed. Review the current prices before confirming.');
         }
     }

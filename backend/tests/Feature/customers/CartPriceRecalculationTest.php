@@ -330,8 +330,10 @@ class CartPriceRecalculationTest extends TestCase
 
         $shown = $this->getJson('/api/customers/cart-summary')->assertOk()
             ->assertJsonPath('data.price_review_required', false);
-        $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))
-            ->assertStatus(409)->assertJsonPath('data.unavailable_items.0.product_id', $soldOut->id);
+        foreach ([null, $shown->json('data.price_review_token')] as $token) {
+            $this->postJson('/api/customers/checkout', $this->checkoutPayload($token))
+                ->assertStatus(409)->assertJsonPath('data.unavailable_items.0.product_id', $soldOut->id);
+        }
 
         $soldOut->forceFill(['amount' => 5])->save();
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($shown->json('data.price_review_token')))
