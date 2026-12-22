@@ -53,6 +53,11 @@ The requested quantity exceeds **Available online stock**. The customer can redu
 
 The point at which the customer secures all the requested quantities together and those quantities leave available stock.
 
+**Order invoice**
+
+The email a customer gets after confirming an online order: what they bought and at what price, the **Order total**, where it goes and how it is paid. It repeats what was accepted at **Order confirmation**, in the language the customer used then, so a second copy says the same. Custom orders, wholesale requests and in-store sales have none. The Arabic interface calls it فاتورة الطلب.
+_Avoid_: Receipt, vendor invoice, confirmation email
+
 **Agreed shipping price**
 
 The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products. On a **Refused delivery**, the customer owes only the courier charge if there is no defect and owes nothing if there is a defect.
