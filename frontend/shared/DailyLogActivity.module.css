@@ -225,8 +225,13 @@
   max-inline-size: 100%;
 }
 
-.productLabel > span {
+.productName {
   min-inline-size: 0;
+}
+
+.photoSlot {
+  flex: none;
+  inline-size: 32px;
 }
 
 .productLabel .photoIcon {

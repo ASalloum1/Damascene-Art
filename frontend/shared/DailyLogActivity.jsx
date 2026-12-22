@@ -213,10 +213,12 @@ function ByTime({ search, ...table }) {
   );
 }
 
-function ProductLabel({ item, name, en, onPreview }) {
+// In a list of lines (`column`), the photo button takes a fixed slot at the start edge, kept
+// empty for a line without photos, so the buttons share one column and the names one edge.
+function ProductLabel({ item, name, en, onPreview, column }) {
   const condition = item.condition && <> · {parcelConditions[item.condition]?.[+en]}</>;
-  const label = <bdi>{name}</bdi>;
-  if (!item.image_urls?.length) return <>{label}{condition}</>;
+  const photos = item.image_urls?.length > 0;
+  if (!photos && !column) return <><bdi>{name}</bdi>{condition}</>;
 
   function open(event) {
     event.currentTarget.focus();
@@ -225,11 +227,13 @@ function ProductLabel({ item, name, en, onPreview }) {
   const tooltip = en ? 'View product photos' : 'عرض صور المنتج';
   return (
     <span className={s.productLabel}>
-      <span>{label}{condition}</span>
-      <button type="button" className={`${w.secondaryBtn} ${s.photoIcon}`}
-        aria-haspopup="dialog" aria-label={tooltip} title={tooltip} onClick={open}>
-        <ImageIcon size={16} aria-hidden="true" />
-      </button>
+      {photos ? (
+        <button type="button" className={`${w.secondaryBtn} ${s.photoIcon}`}
+          aria-haspopup="dialog" aria-label={tooltip} title={tooltip} onClick={open}>
+          <ImageIcon size={16} aria-hidden="true" />
+        </button>
+      ) : <span className={s.photoSlot} />}
+      <span className={s.productName}><bdi>{name}</bdi>{condition}</span>
     </span>
   );
 }
@@ -250,15 +254,15 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
   function showPhotos(name, urls) {
     setPreview({ name, gallery: urls.map(url => ({ url, alt: name })), index: 0, target: ref.current });
   }
-  function productLabel(item, name) {
-    return <ProductLabel item={item} name={name} en={en} onPreview={showPhotos} />;
+  function productLabel(item, name, column = false) {
+    return <ProductLabel item={item} name={name} en={en} onPreview={showPhotos} column={column} />;
   }
   const details = row ? [
     [en ? 'Time' : 'الوقت', row.time, 'ltr'],
     [en ? 'Type' : 'النوع', row.kind],
     [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && productLabel(row, row.detail)), 'auto'],
     ...(row.lines || []).map(line => [
-      productLabel(line, line.name || '—'),
+      productLabel(line, line.name || '—', true),
       formatNum(line.quantity),
     ]),
     [en ? 'Units' : 'الكمية', row.quantity_delta && formatNum(Math.abs(row.quantity_delta))],
@@ -284,7 +288,8 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
           <dl className={s.details}>
             {details.map(([title, value, dir], i) => (
               <div key={i}>
-                <dt><bdi>{title}</bdi></dt>
+                {/* A product line keeps the dialog's direction, so its photo slot stays at the start edge. */}
+                <dt>{typeof title === 'string' ? <bdi>{title}</bdi> : title}</dt>
                 <dd dir={dir === 'auto' ? 'auto' : undefined}><bdi dir={dir}>{value}</bdi></dd>
               </div>
             ))}
