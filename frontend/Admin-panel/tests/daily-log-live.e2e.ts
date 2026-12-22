@@ -72,7 +72,7 @@ test('a sale opens the product gallery from the gold image button beside the ite
   const lines = screen.getByRole('dialog', 'Entry details');
   await expect(lines.getByRole('button', 'View product photos')).toHaveCount(2);
   await agent.assert(
-    'In the Entry details dialog, E2E Scene Gallery Product, Damascus Lantern and صينية نحاس are on separate rows. The two gold picture buttons stand in one vertical column, one exactly above the other at the same horizontal position, each to the left of its product name. Damascus Lantern has no button, and the left edges of all three product names line up on one vertical line.',
+    'In the Entry details dialog, E2E Scene Gallery Product, Damascus Lantern and صينية نحاس are on separate rows. The two gold picture buttons stand in one vertical column, one exactly above the other at the same horizontal position, each to the left of its product name. Damascus Lantern has no button; an empty space of the same width stands in its place, so the left edges of these three product names line up on one vertical line, indented from the Time and Amount labels.',
     { vision: 'only', timeout: 120_000 },
   );
 });
