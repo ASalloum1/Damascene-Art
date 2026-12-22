@@ -60,7 +60,7 @@ export function syncSecrets(layout, out = console.log) {
   // Optional: without it the backend leaves reviews pending analysis, so it never fails the sync.
   const jevKey = readEnvFile(layout.jevSecretsFile).values.get(JEV_KEY);
   if (jevKey) pairs.add(layout.backend.envFile, JEV_KEY, jevKey, layout.backend.exampleFile);
-  else out(`- ${JEV_KEY} is missing or empty in ${layout.jevSecretsFile}; review emotion analysis stays off.`);
+  else out(`- ${JEV_KEY} is missing or empty in ${layout.jevSecretsFile}; ${displayPath(layout, layout.backend.envFile)} was left unchanged for it.`);
   write(layout, pairs.updates, out);
 
   // The Reverb pair: backend/.env holds the key (it is not in the secrets file), and each
