@@ -2418,8 +2418,11 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(coords).toHaveAttribute('dir', 'ltr');
   const warning = dialog.getByText(noLocationWarning);
   await expect(warning).toBeVisible();
+  // The warning sits between the coordinates row and the hours (a locator check: the model misjudged placement).
   const inputBox = await coords.boundingBox();
-  expect((await warning.boundingBox()).y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+  const warningBox = await warning.boundingBox();
+  expect(warningBox.y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+  expect(warningBox.y + warningBox.height).toBeLessThanOrEqual((await dialog.getByRole('heading', 'ساعات الدوام').boundingBox()).y);
   await expect(dialog.getByLabel('الفتح')).toHaveValue('10:00');
   await expect(dialog.getByLabel('الإغلاق')).toHaveValue('22:00');
   const days = dialog.getByRole('group', 'أيام العطلة الأسبوعية').getByRole('button');
@@ -2724,7 +2727,7 @@ test('the store dialog groups the location warning with the empty coordinates ab
   const [clear, cancel] = [await dialog.getByRole('button', 'مسح الموقع').boundingBox(), await dialog.getByRole('button', 'إلغاء').boundingBox()];
   expect(Math.abs(clear.height - cancel.height)).toBeLessThan(1);
   await agent.assert(
-    'In the Arabic store dialog the location and hours tab is visibly the selected one of two tabs in a tab bar above the form, clearly not a form field. The coordinates field has no value: it shows only its pale placeholder example "33.513, 36.301", which is not a value. That field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon. A readable warning about the branch being absent from the branches page sits directly under that row, clearly separate from the opening hours and weekday controls below. Nothing overlaps or clips the warning.',
+    'In the Arabic store dialog the location and hours tab is visibly the selected one of two tabs in a tab bar above the form, clearly not a form field. The coordinates field has no value: it shows only its pale placeholder example "33.513, 36.301", which is not a value. That field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon. A warning about the branch being absent from the branches page is clearly readable, and nothing overlaps or clips it.',
     { vision: true, timeout: 120_000 },
   );
 });
