@@ -41,9 +41,16 @@ export function liveLayout(env = process.env) {
 }
 
 // The environment that points Laravel and the visual-search service at one dataset copy. A live
-// round is a test, so it sends no email even where backend/.env selects Gmail.
+// round is a test, so it sends no email even where backend/.env selects Gmail. A configuration
+// cached on this machine would win over all of it, so its path is one where no file can exist.
 export function datasetEnv({ database, index }, env = process.env) {
-  return { ...env, MAIL_MAILER: 'log', DB_DATABASE: database, FAISS_INDEX_PATH: path.join(index, 'products.faiss') };
+  return {
+    ...env,
+    APP_CONFIG_CACHE: '/dev/null/config.php',
+    MAIL_MAILER: 'log',
+    DB_DATABASE: database,
+    FAISS_INDEX_PATH: path.join(index, 'products.faiss'),
+  };
 }
 
 function insideStorage(storage, relative) {

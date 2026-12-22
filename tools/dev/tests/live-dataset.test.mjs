@@ -15,7 +15,9 @@ function put(root, relative, text) {
 }
 
 test('a live round never sends email, whatever the machine selects', () => {
-  assert.equal(datasetEnv({ database: '/x.sqlite', index: '/index' }, { MAIL_MAILER: 'gmail' }).MAIL_MAILER, 'log');
+  const env = datasetEnv({ database: '/x.sqlite', index: '/index' }, { MAIL_MAILER: 'gmail', APP_CONFIG_CACHE: '/machine/config.php' });
+  assert.equal(env.MAIL_MAILER, 'log');
+  assert.equal(env.APP_CONFIG_CACHE, '/dev/null/config.php'); // No file can exist there.
 });
 
 test('a round copies only the dataset photos missing from storage and never replaces or deletes a file', () => {

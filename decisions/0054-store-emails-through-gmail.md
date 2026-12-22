@@ -15,7 +15,7 @@ On 2026-12-22 the owner chose the store's own Gmail account with an app password
 - **Credentials** live in `~/.config/damascene-art/gmail.env`, as the Jev key does in its own file ([ADR 0052](0052-laravel-calls-jev-for-review-emotions.md)). `npm run secrets:sync` copies them into `backend/.env` and never writes `MAIL_MAILER`.
 - **Addresses reserved for tests** (RFC 2606 and RFC 6761: `example.com`, `.net` and `.org` with their subdomains, `.test`, `.example`, `.invalid`, `.localhost`) get nothing from Gmail. All demo accounts use `example.com`, and Gmail can stop an account from sending for about a day when many of its emails cannot be delivered.
 - **Links** start with `STOREFRONT_URL`, or `APP_URL` when it is empty, never with the host of the request. `APP_URL` could not serve both: the E2E stacks need it for the backend's own image addresses.
-- **Tests never reach Gmail.** `phpunit.xml` forces the in-memory mailer, the E2E stacks force a mailer that writes each email to a folder beside the run's database, and a live round forces `log`. The backend tests and the E2E stacks also ignore a configuration cached with `php artisan config:cache`, which would win over those settings.
+- **Tests never reach Gmail.** `phpunit.xml` forces the in-memory mailer, the E2E stacks force a mailer that writes each email to a folder beside the run's database, and a live round forces `log`. All three also ignore a configuration cached with `php artisan config:cache`, which would win over those settings.
 
 ## The E2E stacks run emails inside the request
 
