@@ -149,6 +149,14 @@ const TEXT = {
   en: { expired: 'This link has expired', active: 'Your account is active', email: 'Email address', password: 'Password', signIn: 'Sign in', newLink: 'Send a new link' },
 };
 
+test('a visitor signed in with another account is told to sign out before using the new one', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/customers/activation', (route) => route.fulfill({ status: 200, json: { data: { status: 'activated' } } }));
+  await app.open('/activate#token');
+
+  await expect(browser).toHaveURL('/account', { timeout: 10_000 });
+  await expect(toast(screen, 'تم تفعيل الحساب الجديد. أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.')).toBeVisible();
+});
+
 async function problemsAtBothSizes(browser: Browser, where: string, language: 'ar' | 'en', theme: 'light' | 'dark') {
   const problems: string[] = [];
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {

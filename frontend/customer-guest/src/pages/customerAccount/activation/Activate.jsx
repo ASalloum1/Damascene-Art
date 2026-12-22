@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/Button.jsx';
 import { useToast } from '../../../components/toastContext.js';
 import { useApi } from '../../../context/apiContext.js';
-import { customerFetch } from '../../../api/customerAuth.js';
+import { checkCustomerSession, customerFetch, customerSessionSnapshot } from '../../../api/customerAuth.js';
 import { API_CONFIG } from '../../../config/api.config.js';
 import { apiErrorMessage } from '../../../../../shared/apiErrorMessages.mjs';
 import { useAccountLanguage } from '../format.js';
@@ -16,6 +16,12 @@ import { NewLinkForm } from './NewLink.jsx';
 import styles from '../login/authForm.module.css';
 
 const tokenInAddress = () => window.location.hash.slice(1);
+
+/** Whether a customer is signed in here, also when the page has just opened and is still checking. */
+async function isSignedIn() {
+  if (customerSessionSnapshot().status === 'checking') await checkCustomerSession();
+  return Boolean(customerSessionSnapshot().user);
+}
 
 /** Resolves to the HTTP status, 0 without an answer, and the server's result or refusal code. */
 async function requestActivation(baseUrl, buildRequestInit, token) {
@@ -57,11 +63,13 @@ function Activation({ token, onNavigate }) {
   const shown = useRef(false);
 
   const send = useCallback(() => {
-    void requestActivation(baseUrl, buildRequestInit, token).then(({ status, result }) => {
+    void requestActivation(baseUrl, buildRequestInit, token).then(async ({ status, result }) => {
+      // An account that waits for its link has no session: a signed-in visitor is in another account.
+      const elsewhere = result === 'activated' && await isSignedIn();
       // The visitor went elsewhere meanwhile: leave them there.
       if (!shown.current) return;
       if (result === 'activated') {
-        showToast({ type: 'success', message: copy.activated, lang, duration: 8000 });
+        showToast({ type: 'success', message: elsewhere ? copy.activatedElsewhere : copy.activated, lang, duration: 8000 });
         onNavigate('login', null, { replace: true });
       } else if (['already_active', 'link_expired', 'link_invalid'].includes(result)) {
         setState(result);
@@ -70,7 +78,7 @@ function Activation({ token, onNavigate }) {
         setState('failed');
       }
     });
-  }, [baseUrl, buildRequestInit, copy.activated, lang, onNavigate, showToast, token]);
+  }, [baseUrl, buildRequestInit, copy.activated, copy.activatedElsewhere, lang, onNavigate, showToast, token]);
 
   useEffect(() => {
     shown.current = true;
