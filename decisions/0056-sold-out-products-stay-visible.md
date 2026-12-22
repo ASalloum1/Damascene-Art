@@ -21,7 +21,7 @@ One implementation choice is not the owner's: the storefront hides the price, an
 
 ## Alternatives rejected
 
-- **An «availability» choice at the top of the filters, or a switch after them.** The owner compared both with the button and picked the button: the sold-out products are a place of their own, not one more filter.
+- **An «availability» choice at the top of the filters, or a switch after them.** The owner saw all three as prototypes and picked the button.
 - **List sold-out products among the available ones with a label.** Customers would meet products they cannot buy while looking for ones they can. This was the FR-001 rule that ADR 0041 ended.
 - **A back-in-stock alert.** Out of scope: many pieces never come back, and the custom order answers the customer now.
 - **Show the last price as a guide.** The customer would read it as a quote.

@@ -63,7 +63,7 @@ test('design C result rows show the sold-out badge, show a new search\'s details
   await soldOutRow.tap();
   await expect(main.getByRole('heading', soldOutName, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL(new RegExp(`/products/${soldOutResult.product.id}$`));
-  await expect(main.getByRole('button', 'اطلب منتجاً مثله')).toBeVisible();
+  await expect(main.getByRole('button', 'اطلب صنعه لأجلك')).toBeVisible();
   expect(clickLogs).toEqual([{
     query_id: updated.query_id,
     product_id: soldOutResult.product.id,

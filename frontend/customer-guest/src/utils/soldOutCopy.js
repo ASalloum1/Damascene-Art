@@ -2,18 +2,18 @@
 export const soldOutCopy = {
   ar: {
     section: 'منتجات غير متوفرة حالياً',
-    sectionNote: 'هذه المنتجات غير متوفرة الآن. افتح أي منتج منها لتطلب منتجاً مثله.',
+    sectionNote: 'يمكنك اختيار أحد هذه المنتجات لنصنعه خصيصاً لك.',
     noneTitle: 'لا توجد منتجات غير متوفرة',
     noneHint: 'كل منتجات المتجر متوفرة الآن',
-    offer: 'هذا المنتج غير متوفر حالياً، ويمكننا صنع منتج مثله لك. يستغرق الصنع وقتاً أطول، وقد يصل إلى شهر.',
-    request: 'اطلب منتجاً مثله',
+    offer: 'هذا المنتج غير متوفر حالياً، ولكن يمكننا صنعه خصيصاً لك. يستغرق ذلك وقتاً أطول، وقد تصل المدة إلى شهر.',
+    request: 'اطلب صنعه لأجلك',
   },
   en: {
     section: 'Products currently unavailable',
-    sectionNote: 'These products are not available now. Open any of them to request one like it.',
+    sectionNote: 'Choose any product here to request one made especially for you.',
     noneTitle: 'No unavailable products',
     noneHint: 'Every product in the shop is available now.',
-    offer: 'This product is currently unavailable, but we can make one like it for you. Making it takes longer, up to a month.',
-    request: 'Request one like it',
+    offer: 'This product is currently unavailable, but we can make one especially for you. Crafting it takes longer and can take up to a month.',
+    request: 'Request a custom one',
   },
 };

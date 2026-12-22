@@ -7,9 +7,9 @@ import { next, requestLine, stepHeading } from './support/customOrderForm.ts';
 // has its own shop section and page, stays in the wishlist, and is asked for as a custom order.
 const TEAPOT = 'E2E Sold Out Teapot';
 const DETAILS = 'An engraved brass teapot with a wooden handle.';
-const OFFER = 'هذا المنتج غير متوفر حالياً، ويمكننا صنع منتج مثله لك. يستغرق الصنع وقتاً أطول، وقد يصل إلى شهر.';
-const ASK = 'اطلب منتجاً مثله';
-const NOTE = 'هذه المنتجات غير متوفرة الآن. افتح أي منتج منها لتطلب منتجاً مثله.';
+const OFFER = 'هذا المنتج غير متوفر حالياً، ولكن يمكننا صنعه خصيصاً لك. يستغرق ذلك وقتاً أطول، وقد تصل المدة إلى شهر.';
+const ASK = 'اطلب صنعه لأجلك';
+const NOTE = 'يمكنك اختيار أحد هذه المنتجات لنصنعه خصيصاً لك.';
 const PRICE = /\$\s?\d/;
 
 async function teapotId(baseUrl: string): Promise<number> {
@@ -135,9 +135,9 @@ test('a guest signs in and returns to the custom order with the sold-out product
   const main = screen.getByRole('main');
   const id = await teapotId(app.baseUrl);
   await app.open(`/products/${id}`);
-  await expect(main.getByText('This product is currently unavailable, but we can make one like it for you. Making it takes longer, up to a month.')).toBeVisible();
+  await expect(main.getByText('This product is currently unavailable, but we can make one especially for you. Crafting it takes longer and can take up to a month.')).toBeVisible();
   await expect(main.getByText('Out of stock', { exact: true })).toBeVisible();
-  await main.getByRole('button', 'Request one like it').tap();
+  await main.getByRole('button', 'Request a custom one').tap();
   await expect(browser).toHaveURL('/login');
   await main.getByLabel('Email address').fill(customer.username);
   await main.getByRole('textbox', 'Password').fill(customer.password);
