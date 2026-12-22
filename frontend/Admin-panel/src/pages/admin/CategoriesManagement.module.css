@@ -274,9 +274,9 @@
   min-height: 38px;
   padding: 0 14px;
   border-radius: 10px;
-  background: var(--wb-danger);
-  color: var(--color-white);
-  border: 1px solid var(--wb-danger);
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
+  border: 1px solid var(--color-danger-fill);
   font-size: 13px;
   font-weight: 700;
   display: inline-flex;

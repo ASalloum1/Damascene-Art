@@ -88,7 +88,7 @@ body {
   --staff-popup-body: var(--color-white);
   --staff-popup-footer: var(--color-cream);
   --staff-popup-line: var(--color-cream-dark);
-  --staff-popup-danger: var(--color-red);
+  --staff-popup-danger: var(--color-danger-fill);
 }
 body[data-auth-theme='dark'] {
   --staff-popup-body: var(--color-navy-light);

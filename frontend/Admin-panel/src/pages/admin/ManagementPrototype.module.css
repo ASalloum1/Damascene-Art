@@ -124,7 +124,6 @@
 
 .overlay [data-staff-dialog-footer] {
   --color-cream: var(--staff-popup-footer);
-  --color-red: var(--staff-popup-danger);
 }
 
 .overlay [data-staff-dialog-footer] button[data-danger] {
