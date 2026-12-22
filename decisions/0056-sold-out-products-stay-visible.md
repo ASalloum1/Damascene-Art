@@ -14,6 +14,7 @@
 - **The shop's default does not change:** available products only, also after clearing the filters. A button under the filters opens the sold-out products as their own section, never mixed with the available ones. Clearing the filters inside the section stays in it, and the same button leads back. This replaces the #336 rule above. The branch and stock parameters of old links are still dropped (ADR 0041).
 - **No price anywhere.** The price of a sold-out product promises nothing about one made later, so its card, page, wishlist entry, visual search result and custom order line show none. The price range and the price orders do not apply to the section.
 - **Its page** keeps the images, name, description and reviews, says «غير متوفر», and offers one action in one box with the sentence that explains it: a custom order with the product already on the first line. It offers no quantity, cart or wishlist. The custom order's sign-in rules do not change.
+- **The cart and checkout** keep a line that sells out, without its price (the owner's choice, 2026-12-23), and say it is «غير متوفر حالياً». Because the customer cannot see the price, the subtotal, discount and total leave the line out. The order still waits until the customer removes it.
 - **The wishlist** keeps a saved product that sells out until the customer removes it.
 - **Staff** receive an ordinary custom order.
 
@@ -29,4 +30,5 @@ One implementation choice is not the owner's: the storefront hides the price, an
 ## Consequences
 
 - `GET /customers/search` and `GET /customers/categories` take `sold_out=1` ([API](../docs/api.md#get-customerssearch)); without it both answer as before.
+- The cart totals the API returns leave sold-out lines out. The price review token still covers every line, and the storefront does not send an order whose summary shows a sold-out line: if its stock came back in between, the customer would be charged a price the page never showed.
 - The home page, similar products and the chatbot's recommendations keep to available products.

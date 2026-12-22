@@ -696,16 +696,46 @@ test('a cart line shows the current unit price, as the order summary does', { se
   await expect(main).not.toContainText('صندوق خشبي');
 });
 
+test('a sold-out line shows no price in the cart or at checkout, and the order waits for its removal', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const soldOut = cartLine({
+    id: 9103, product_id: 78, current_unit_price: 35, current_sum_price: 35, in_stock: false, quantity_available: false,
+    product: { id: 78, name: 'إبريق نحاسي', english_name: 'Copper Teapot', image: null, price: 35 },
+  });
+  // The server leaves the sold-out line out of the totals (CartPriceRecalculationTest).
+  const summary = cartSummary([cartLine()]);
+  summary.data.product_carts.push(soldOut);
+  summary.data.price_review_required = false;
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: summary }));
+  let orders = 0;
+  await browser.route('**/api/customers/checkout', (route) => { orders += 1; return route.fulfill({ status: 500, json: {} }); });
+  const main = screen.getByRole('main');
+
+  await app.open('/cart');
+  await expect(main.getByText('هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.')).toBeVisible({ timeout: 10_000 });
+  const order = main.getByRole('complementary');
+  await expect(order.getByRole('listitem').filter({ hasText: 'إبريق نحاسي' })).toContainText('غير متوفر حالياً');
+  await expect(main).not.toContainText('$35');
+  await expect(main.getByText('السعر: $60.00')).toBeVisible();
+
+  await main.getByRole('button', 'متابعة الشراء').tap();
+  await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
+  await expect(order.getByRole('listitem').filter({ hasText: 'إبريق نحاسي' })).toContainText('غير متوفر حالياً', { timeout: 10_000 });
+  await expect(main).not.toContainText('$35');
+  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await expect(main.getByRole('alert').filter({ hasText: 'إبريق نحاسي' })).toBeVisible();
+  expect(orders).toBe(0);
+});
+
 test('a cart line whose product is gone still renders', { session: 'customer' }, async ({ app, browser, screen }) => {
   // The server sends product: null for a line whose product was deleted.
-  const goneLine = cartLine({ id: 9102, product_id: 77, product: null, sum_price: 50, current_unit_price: 50, current_sum_price: 50 });
+  const goneLine = cartLine({ id: 9102, product_id: 77, product: null, sum_price: 50, current_unit_price: 50, current_sum_price: 50, in_stock: false, quantity_available: false });
   await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cartSummary([cartLine(), goneLine]) }));
   const main = screen.getByRole('main');
 
   await app.open('/cart');
   await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(2, { timeout: 10_000 });
   await expect(main.getByText('منتج غير متوفر')).toBeVisible();
-  await expect(main.getByText('السعر: $50.00')).toBeVisible();
+  await expect(main.getByText('السعر: $50.00')).toHaveCount(0);
 });
 
 test('cart images resolve their path as the catalogue does', { session: 'customer' }, async ({ app, browser, screen }) => {

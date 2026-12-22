@@ -1,6 +1,7 @@
 /** The words for products that are «غير متوفر حالياً» (GLOSSARY, #375). */
 export const soldOutCopy = {
   ar: {
+    now: 'غير متوفر حالياً',
     section: 'منتجات غير متوفرة حالياً',
     sectionNote: 'يمكنك اختيار أحد هذه المنتجات لنصنعه خصيصاً لك.',
     noneTitle: 'لا توجد منتجات غير متوفرة',
@@ -9,6 +10,7 @@ export const soldOutCopy = {
     request: 'اطلبه لنصنعه من أجلك',
   },
   en: {
+    now: 'Currently unavailable',
     section: 'Products currently unavailable',
     sectionNote: 'Choose any product here to request one made especially for you.',
     noneTitle: 'No unavailable products',

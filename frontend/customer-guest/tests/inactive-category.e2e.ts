@@ -124,6 +124,9 @@ test('a saved product of a paused category is unavailable in the cart and back i
     await app.open('/cart');
     await expect(main.getByText(PRODUCT).first()).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText(UNAVAILABLE)).toBeVisible();
+    // The unavailable line shows no price, and the server leaves it out of the totals (#375).
+    await expect(main).not.toContainText('السعر');
+    await expect(main.getByRole('complementary').getByText('$0.00', { exact: true })).toHaveCount(2);
     await app.open('/wishlist');
     await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText(PRODUCT)).toHaveCount(0);

@@ -4,6 +4,7 @@ namespace Tests\Feature\customers;
 
 use App\Models\Cart;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Store;
@@ -11,6 +12,7 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class CartPriceRecalculationTest extends TestCase
@@ -263,6 +265,56 @@ class CartPriceRecalculationTest extends TestCase
             'id' => $cartId,
             'total_price_before_coupon' => 0,
             'total_price_after_coupon' => 0,
+        ]);
+    }
+
+    /** The customer sees no price on a sold-out line (#375), so no total may count it. */
+    public function test_a_sold_out_line_is_left_out_of_every_total_the_customer_sees(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $soldOut = $this->createProduct();
+        $available = Product::query()->create([
+            'category_id' => $soldOut->category_id,
+            'name' => 'Copper Tray',
+            'old_price' => 50,
+            'amount' => 5,
+            'status' => 'available',
+        ]);
+        Coupon::query()->create(['name' => 'Ten', 'code' => 'TEN', 'type' => 'percentage', 'value' => 10, 'is_active' => true]);
+
+        $this->signInPortal($customerUser);
+        $this->postJson('/api/customers/product-carts', ['product_id' => $soldOut->id, 'count' => 1])->assertCreated();
+        $line = $this->postJson('/api/customers/product-carts', ['product_id' => $available->id, 'count' => 1])
+            ->assertCreated()->json('data.product_cart.id');
+        $this->postJson('/api/customers/carts/apply-coupon', ['code' => 'TEN'])->assertOk();
+        $soldOut->forceFill(['amount' => 0])->save();
+
+        $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $this->assertSame([50.0, 5.0, 45.0], [
+            (float) $summary->json('data.subtotal'),
+            (float) $summary->json('data.discount'),
+            (float) $summary->json('data.total'),
+        ]);
+        $this->assertCartTotals(50, 45, $summary);
+        $this->assertCartTotals(50, 45, $this->getJson('/api/customers/carts/in-progres')->assertOk());
+        $this->assertCartTotals(100, 90, $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])->assertOk());
+
+        // Checkout still refuses the cart, and an order never leaves a line uncharged.
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))->assertStatus(409);
+
+        $soldOut->forceFill(['amount' => 5])->save();
+        $this->assertCartTotals(180, 162, $this->getJson('/api/customers/cart-summary')->assertOk());
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))->assertSuccessful();
+        $this->assertDatabaseHas('carts', [
+            'status' => 'new', 'total_price_before_coupon' => 180, 'total_price_after_coupon' => 162,
+        ]);
+    }
+
+    private function assertCartTotals(float $before, float $after, TestResponse $response): void
+    {
+        $this->assertSame([$before, $after], [
+            (float) $response->json('data.cart.total_price_before_coupon'),
+            (float) $response->json('data.cart.total_price_after_coupon'),
         ]);
     }
 

@@ -1,3 +1,4 @@
+import { soldOutCopy } from '../utils/soldOutCopy.js';
 import { cartQuantities } from '../utils/cartQuantities.js';
 import { formatPrice } from '../utils/currency.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
@@ -94,12 +95,16 @@ function CheckoutProducts({ items, lang, refusal, onNavigate }) {
               <p className={receipt.lineName}><bdi>{productName(item, lang) || `#${item.product_id}`}</bdi></p>
               <p className={receipt.meta}>
                 {copy.quantity('')}<bdi dir="ltr">{formatNumber(item.count, lang)}</bdi>
-                {' · '}<span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>
+                {' · '}{item.in_stock === false
+                  ? soldOutCopy[lang].now
+                  : <span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>}
               </p>
               {count > limit && <p className={styles.errorMsg}><OrderLimitExceeded limit={limit} english={lang === 'en'} /></p>}
               {showHint && <OrderLimitHint productId={item.product_id} limit={limit} english={lang === 'en'} onNavigate={onNavigate} />}
             </div>
-            <span className={receipt.amount}><bdi dir="ltr" className="tabular">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi></span>
+            {item.in_stock === false
+              ? null
+              : <span className={receipt.amount}><bdi dir="ltr" className="tabular">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi></span>}
           </li>
         );
       })}
@@ -327,6 +332,13 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     }
 
     setCheckoutErrors({});
+    // The summary shows no price for a sold-out line. If its stock returns after the summary loads,
+    // the server would accept and charge it, so the customer goes back to the cart first.
+    const soldOut = productCarts.filter((item) => item.in_stock === false);
+    if (soldOut.length) {
+      setQuantityRefusal({ items: soldOut.map((item) => ({ product_id: item.product_id, name: item.product?.name })) });
+      return;
+    }
     setIsPlacingOrder(true);
     try {
       const res = await customerFetch(

@@ -28,13 +28,19 @@ class CartPricingService
         return $this->buildQuote($cart, $customer);
     }
 
+    /**
+     * The cart as the customer sees it. A sold-out line shows no price, so the totals leave it out (ADR 0056).
+     * The review token still covers every line, and checkout refuses the cart until that line is removed.
+     */
     public function presentCartQuote(Cart $cart, Customer $customer): Cart
     {
         $quote = $this->buildQuote($cart, $customer);
         $this->productService->presentCartLines($cart->productCarts);
+        $subtotal = round((float) $cart->productCarts->where('in_stock', true)->sum('current_sum_price'), 2);
+        $coupon = $this->findStoredCouponForCustomer($customer, $cart->coupon_name);
         $cart->forceFill([
-            'total_price_before_coupon' => $quote['subtotal'],
-            'total_price_after_coupon' => $quote['discounted_total'],
+            'total_price_before_coupon' => $subtotal,
+            'total_price_after_coupon' => $this->calculateDiscountedTotalFromCoupon($subtotal, $coupon),
         ]);
         $cart->setAttribute('price_review_required', $quote['price_review_required']);
         $cart->setAttribute('price_review_token', $quote['price_review_token']);

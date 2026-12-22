@@ -1260,6 +1260,8 @@ line retains `sum_price` as its recorded line amount;
 `current_unit_price`, `current_sum_price`, and `price_changed` show the current
 catalog price and whether it differs from that recorded amount. The cart also
 includes `price_review_required` and the current `price_review_token`.
+The totals leave out lines with `in_stock: false`, whose price the cart does not
+show ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)).
 
 Auth: customer cookie session
 
@@ -2493,7 +2495,9 @@ If the limit drops below a saved quantity, keep the line visible with the curren
 limit and allow reductions. At the effective limit or after a limit refusal, the
 hint shows that limit and links only to the contact page. Stock refusals replace
 the hint with a number-free explanation and an inline contact link.
-`total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
+`total` is the merchandise after discounts. `subtotal`, `discount` and `total` leave out
+lines with `in_stock: false`: the cart and checkout show no price for them, and
+the order is refused until they are removed ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)). `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
