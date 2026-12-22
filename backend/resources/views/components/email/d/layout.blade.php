@@ -12,7 +12,7 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
                 <tr>
                     <td bgcolor="{{ Color::NAVY }}" style="background:{{ Color::NAVY }};border-radius:16px 16px 0 0;">
-                        <div style="padding:16px 20px 14px;"><x-email.brand :size="26" /></div>
+                        <div style="padding:16px 20px 14px;"><x-email.brand /></div>
                         <img src="{{ $message->embed(resource_path('email/pattern-d.png')) }}" alt="" width="600" style="display:block;width:100%;height:auto;border:0;">
                     </td>
                 </tr>

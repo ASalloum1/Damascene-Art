@@ -168,20 +168,36 @@ class OrderInvoiceTest extends TestCase
         $this->assertMatchesRegularExpression('/إجمالي الطلب.*لا يشمل تكلفة الشحن.*الدفع عند الاستلام\s*عرض الطلب/su', $text);
     }
 
-    #[DataProvider('storeDesigns')]
-    public function test_a_store_design_writes_the_delivery_on_three_lines_and_asks_to_check_it(string $design): void
+    /** The owner's layout of 2026-12-23: name and phone in one row, the whole address in the next. */
+    public function test_the_delivery_stands_in_labelled_fields(): void
     {
-        config(['mail.invoice_design' => $design]);
+        config(['mail.invoice_design' => 'd']);
         $this->placeOrder('SY', 'ar');
 
         [$message, $text] = $this->lastInvoice();
-        $lines = preg_split('/<br>|<\/?div[^>]*>|<\/td>/', $message->getOriginalMessage()->getHtmlBody());
-        $lines = array_map(fn (string $line): string => trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($line)))), $lines);
 
-        $this->assertContains('Bab Touma Street', $lines);
-        $this->assertContains('Damascus، سوريا 0999000111', $lines);
-        $this->assertCount(1, preg_grep('/^التوصيل إلى \S/u', $lines), 'the name stands beside its label');
+        $this->assertMatchesRegularExpression('/اسم العميل\s+\S[^\n]*\s+رقم الهاتف\s+0999000111\s+العنوان\s+Bab Touma Street، Damascus، سوريا/u', $text);
+        $this->assertStringNotContainsString('التوصيل إلى', $text);
         $this->assertSame(1, substr_count($text, __('emails.invoice.check_address', locale: 'ar')));
+        $this->assertMatchesRegularExpression('/white-space:nowrap;[^>]*>\s*<span dir="ltr">0999000111/', $message->getOriginalMessage()->getHtmlBody(), 'a phone number never breaks');
+    }
+
+    #[DataProvider('languages')]
+    public function test_the_store_is_named_damascene_art_with_its_arabic_name_under_it(string $language, string $start): void
+    {
+        config(['mail.invoice_design' => 'd']);
+        $this->placeOrder('SY', $language);
+
+        [$message, $text] = $this->lastInvoice();
+
+        $this->assertMatchesRegularExpression('/Damascene Art\s+الفن الدمشقي/u', $text);
+        $this->assertMatchesRegularExpression('/<a [^>]*text-align:'.$start.';[^>]*>\s*<span lang="en"/', $message->getOriginalMessage()->getHtmlBody());
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function languages(): array
+    {
+        return ['Arabic' => ['ar', 'right'], 'English' => ['en', 'left']];
     }
 
     public function test_design_d_keeps_the_parts_of_design_a(): void

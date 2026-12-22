@@ -9,19 +9,29 @@
 <x-email.d.layout :message="$message" :title="__('emails.invoice.invoice')" :preview="__('emails.invoice.preview', ['total' => Text::plain($total)])">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
-            <td width="56%" valign="top" style="padding:12px 0;{{ $line }}">
+            <td width="52%" valign="top" style="padding:12px 0;{{ $line }}">
                 <div style="{{ $soft }}">{{ __('emails.invoice.number') }}</div>
-                <strong style="color:{{ Color::GOLD_DARK }};">{{ Text::value($number) }}</strong>
+                <strong style="white-space:nowrap;color:{{ Color::GOLD_DARK }};">{{ Text::value($number) }}</strong>
             </td>
-            <td width="44%" valign="top" style="padding:12px 0;{{ $line }}">
+            <td width="48%" valign="top" style="padding:12px 0;padding-{{ $start }}:10px;{{ $line }}">
                 <div style="{{ $soft }}">{{ __('emails.invoice.date') }}</div>
                 <strong style="color:{{ Color::NAVY }};">{{ Text::value($date) }}</strong>
             </td>
         </tr>
         <tr>
-            <td colspan="2" style="padding:12px 0 18px;{{ $line }}">
-                <span style="{{ $soft }}">{{ __('emails.invoice.deliver_to') }}</span>
-                <x-email.address :recipient="$recipient" :address="$address" :phone="$phone" />
+            <td valign="top" style="padding:12px 0 8px;{{ $line }}">
+                <div style="{{ $soft }}">{{ __('emails.invoice.customer_name') }}</div>
+                <strong style="color:{{ Color::NAVY }};">{{ Text::value($recipient) }}</strong>
+            </td>
+            <td valign="top" style="padding:12px 0 8px;padding-{{ $start }}:10px;{{ $line }}">
+                <div style="{{ $soft }}">{{ __('emails.invoice.phone') }}</div>
+                <strong style="white-space:nowrap;color:{{ Color::NAVY }};">{{ Text::value($phone) }}</strong>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" style="padding:0 0 18px;">
+                <div style="{{ $soft }}">{{ __('emails.invoice.address') }}</div>
+                <strong style="color:{{ Color::NAVY }};">{!! implode(__('emails.invoice.comma'), array_map(Text::value(...), $address)) !!}</strong>
             </td>
         </tr>
     </table>
