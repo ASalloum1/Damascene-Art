@@ -1,6 +1,6 @@
 .page[aria-labelledby] {
   container-type: inline-size;
-  padding: 20px 24px 56px;
+  padding-block-end: 56px;
   gap: 20px;
   min-inline-size: 0;
   font-size: 13px;

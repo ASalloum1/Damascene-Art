@@ -10,8 +10,6 @@
   display: grid;
   gap: var(--space-5);
   inline-size: 100%;
-  max-inline-size: 1180px;
-  margin-inline: auto;
   font-family: var(--font-arabic);
   color: var(--color-text-primary);
 }

@@ -2,9 +2,7 @@
 
 .page {
   width: 100%;
-  max-width: 1360px;
-  margin-inline: auto;
-  padding: 20px 24px 56px;
+  padding-block-end: 56px;
   display: flex;
   flex-direction: column;
   gap: 20px;
