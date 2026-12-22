@@ -36,6 +36,15 @@ test('the public branches directory has its own URL, navigation entry and biling
   assert.equal(formatStorefrontTitle('branches', { language: 'en' }), 'Our branches | Customer Storefront: Damascene Art');
 });
 
+test('the page after sign-up knows the address from the tab history, never from the URL', () => {
+  assert.deepEqual(parseStorefrontLocation('/check-email', '', { email: 'huda@example.com' }).params, { email: 'huda@example.com' });
+  assert.equal(parseStorefrontLocation('/check-email', '?email=huda@example.com').params, null);
+  assert.equal(parseStorefrontLocation('/check-email', '', { email: 42 }).params, null);
+  assert.equal(buildStorefrontUrl('check-email', { email: 'huda@example.com' }), '/check-email');
+  assert.equal(buildStorefrontUrl('activate'), '/activate');
+  assert.equal(formatStorefrontTitle('activate'), 'تفعيل الحساب | متجر الزبائن: فن دمشقي');
+});
+
 test('parses clean static storefront paths and dynamic detail paths', () => {
   assert.deepEqual(parseStorefrontLocation('/', ''), { pageId: 'home', params: null, query: {} });
   assert.deepEqual(parseStorefrontLocation('/shop', ''), { pageId: 'shop', params: null, query: {} });

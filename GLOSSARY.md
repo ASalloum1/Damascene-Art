@@ -448,6 +448,13 @@ _Avoid_: shop, outlet, showroom
 The time a **Branch** opens and the time it closes, the same on every day it works, plus its weekly days off, on the Damascus clock. A branch is open now when today is not a day off and the current Damascus time falls between the two. The Arabic interface calls them ساعات الدوام.
 _Avoid_: working hours, business hours (the **Business day** is a different idea)
 
+## Customer accounts
+
+**Account activation**
+
+The step that opens a new customer account: the customer opens the link sent to their email, which proves the address is theirs. Until then the account cannot sign in. Staff accounts and customers an Admin creates need none. The Arabic interface calls it تفعيل الحساب.
+_Avoid_: Email verification, confirmation, توثيق الحساب
+
 ## Staff roles
 
 **Store manager**

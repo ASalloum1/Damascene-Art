@@ -39,8 +39,8 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute((int) config('auth.portal_login_per_minute', 10))
             ->by($request->ip().'|'.$request->path()));
-        // POST /api/customers/register: a taken email answers 422 `taken`, so attempts are
-        // capped per IP, failed ones included (#243). RegisterPage.jsx shows the 429 as a Toast.
+        // POST /api/customers/register: each attempt costs a password hash and can send an email, so
+        // attempts are capped per IP, failed ones included (#243). RegisterB.jsx shows the 429 as a Toast.
         RateLimiter::for('customer-register', function (Request $request): array {
             $tooMany = fn (Request $request, array $headers) => response()->json([
                 'error_code' => 'rate_limited',
@@ -56,6 +56,30 @@ class AppServiceProvider extends ServiceProvider
                     ->response($tooMany),
             ];
         });
+        // Pages that ask for an account email (a new activation link, #383): per IP. The limit per
+        // address is AccountEmailLimit, which must not show in the answer.
+        RateLimiter::for('account-email', function (Request $request): array {
+            $tooMany = fn (Request $request, array $headers) => response()->json([
+                'error_code' => 'rate_limited',
+                'message' => 'Too many requests for an email. Try again later.',
+            ], 429, $headers);
+
+            return [
+                Limit::perMinute((int) config('auth.account_email_requests_per_minute'))
+                    ->by('account-email:minute:'.$request->ip())
+                    ->response($tooMany),
+                Limit::perHour((int) config('auth.account_email_requests_per_hour'))
+                    ->by('account-email:hour:'.$request->ip())
+                    ->response($tooMany),
+            ];
+        });
+        // Pages that open an emailed one-time link. The token cannot be guessed; this only bounds the work.
+        RateLimiter::for('account-link', fn (Request $request): Limit => Limit::perMinute(30)
+            ->by('account-link:'.$request->ip())
+            ->response(fn (Request $request, array $headers) => response()->json([
+                'error_code' => 'rate_limited',
+                'message' => 'Too many attempts. Try again later.',
+            ], 429, $headers)));
         Auth::extend('portal_session', function ($app, string $name, array $config): SessionGuard {
             $guard = new SessionGuard(
                 $name,

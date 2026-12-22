@@ -16,6 +16,9 @@ export const API_CONFIG = {
     productDetails: '/api/customers/products/details',
     login: '/api/customers/login',
     register: '/api/customers/register',
+    // Account activation (#383, ADR 0055)
+    activation: '/api/customers/activation',
+    activationLink: '/api/customers/activation-link',
     visualSearch: '/api/visual-search',
     visualSearchClick: '/api/visual-search/click',
     chat: '/api/chat',

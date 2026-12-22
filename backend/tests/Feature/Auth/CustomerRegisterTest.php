@@ -27,10 +27,8 @@ class CustomerRegisterTest extends TestCase
         ]);
 
         $response
-            ->assertCreated()
-            ->assertJsonFragment([
-                'message' => 'Customer registered successfully.',
-            ]);
+            ->assertStatus(202)
+            ->assertExactJson(['message' => 'Check your email to continue.']);
 
         $this->assertDatabaseHas('users', [
             'first_name' => 'Test',
@@ -78,18 +76,9 @@ class CustomerRegisterTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'legacy@example.com']);
     }
 
-    // #243 (16.4): each refused field carries one rule code, so the page tells a taken,
-    // a too long and an invalid email apart without reading the English text.
-    public function test_a_taken_email_answers_the_taken_code(): void
-    {
-        $this->postJson('/api/customers/register', $this->registration('customer@example.com'))->assertCreated();
-
-        $this->postJson('/api/customers/register', $this->registration('customer@example.com'))
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonPath('error_codes', ['email' => 'taken']);
-    }
-
+    // #243 (16.4): each refused field carries one rule code, so the page tells a too long and an
+    // invalid email apart without reading the English text. An address that has an account is
+    // no error since #383 (CustomerActivationTest).
     public function test_an_email_over_the_length_rule_answers_too_long_even_when_also_malformed(): void
     {
         $long = str_repeat('a', 250).'@example.com';

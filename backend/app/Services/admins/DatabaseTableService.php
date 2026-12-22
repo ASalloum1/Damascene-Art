@@ -21,6 +21,7 @@ class DatabaseTableService
         'job_batches',
         'jobs',
         'migrations',
+        'one_time_links',
         'password_reset_tokens',
         'personal_access_tokens',
         'users',
@@ -157,7 +158,7 @@ class DatabaseTableService
     }
 
     /**
-     * Password and token columns (password, remember_token, token, api_token, ...)
+     * Password and token columns (password, remember_token, token, token_hash, ...)
      * are never returned, whatever the table.
      */
     private function isSecretColumn(string $columnName): bool
@@ -165,7 +166,7 @@ class DatabaseTableService
         $columnName = strtolower($columnName);
 
         return str_contains($columnName, 'password')
-            || $columnName === 'token'
+            || in_array($columnName, ['token', 'token_hash'], true)
             || str_ends_with($columnName, '_token');
     }
 

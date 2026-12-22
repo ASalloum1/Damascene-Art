@@ -124,11 +124,19 @@ return [
     'portal_login_per_minute' => (int) env('PORTAL_LOGIN_PER_MINUTE', 10),
 
     /*
-    | Customer registration attempts for each IP, failed ones included (#243):
-    | a taken email answers differently, so the cap slows account enumeration
-    | (OWASP Authentication Cheat Sheet). The E2E stacks keep these values.
+    | Customer registration attempts for each IP, failed ones included (#243).
+    | The E2E stacks keep these values.
     */
     'customer_register_per_minute' => (int) env('CUSTOMER_REGISTER_PER_MINUTE', 10),
     'customer_register_per_hour' => (int) env('CUSTOMER_REGISTER_PER_HOUR', 60),
+
+    /*
+    | Account emails (#383, ADR 0055): how many of each kind one address gets
+    | in an hour, and how often one IP can ask for them. Past the first limit
+    | the answer stays the same and nothing is sent.
+    */
+    'account_emails_per_address' => (int) env('ACCOUNT_EMAILS_PER_ADDRESS', 5),
+    'account_email_requests_per_minute' => (int) env('ACCOUNT_EMAIL_REQUESTS_PER_MINUTE', 10),
+    'account_email_requests_per_hour' => (int) env('ACCOUNT_EMAIL_REQUESTS_PER_HOUR', 60),
 
 ];

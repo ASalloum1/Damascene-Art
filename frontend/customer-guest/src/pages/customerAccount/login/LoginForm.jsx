@@ -4,6 +4,8 @@ import { InputField } from '../../../components/InputField.jsx';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY, requiredForHint } from './authCopy.js';
 import { AuthNotice } from './AuthNotice.jsx';
+import { ACTIVATION_COPY } from '../activation/activationCopy.js';
+import { NewLinkButton } from '../activation/NewLink.jsx';
 import { useCustomerLogin } from './useCustomerLogin.js';
 import styles from './authForm.module.css';
 
@@ -54,6 +56,12 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
       <Button type="submit" variant="primary" full loading={login.submitting} className={styles.submit}>
         {login.submitting ? copy.submitting : copy.submit}
       </Button>
+      {login.error?.code === 'not_activated' ? (
+        <>
+          <p className={styles.lede}>{ACTIVATION_COPY[lang].newLink.afterSignIn}</p>
+          <NewLinkButton email={login.error.email} />
+        </>
+      ) : null}
       <p className={styles.links}>
         <span>
           {copy.noAccount}{' '}

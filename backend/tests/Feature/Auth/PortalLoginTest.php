@@ -276,7 +276,7 @@ class PortalLoginTest extends TestCase
         ];
         $this->postJson('/api/customers/register', $data)->assertStatus(419);
         $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue());
-        $this->postJson('/api/customers/register', $data)->assertCreated();
+        $this->postJson('/api/customers/register', $data)->assertStatus(202);
         $this->getJson('/api/customers/me')->assertUnauthorized();
     }
 }

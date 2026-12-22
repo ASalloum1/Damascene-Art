@@ -13,7 +13,6 @@ export function AuthNotice({ lang, error, errors, hint }) {
     if (!message) return;
     const id = showToast({
       message, type: error ? 'error' : 'info', lang,
-      duration: error?.code === 'taken' ? 8000 : undefined,
       dismissLabel: lang === 'en' ? 'Close' : 'إغلاق الإشعار',
     });
     return () => dismissToast(id);

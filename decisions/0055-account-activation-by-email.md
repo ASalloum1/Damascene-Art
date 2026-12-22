@@ -1,0 +1,36 @@
+# 0055. A customer account opens from an emailed link, and sign-up answers the same for every address
+
+On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec [#379](https://github.com/ASalloum1/Damascene-Art/issues/379)): prove the address by email before the account opens, and never tell a visitor who has an account. [#383](https://github.com/ASalloum1/Damascene-Art/issues/383) builds it on the emails of [ADR 0054](0054-store-emails-through-gmail.md). It ends the sign-up exception in [ADR 0034](0034-error-display-toast-field-card.md): there is no "already registered" error any more.
+
+## Decision
+
+- **One answer at sign-up.** `POST /customers/register` answers `202` with the same message for every well-formed address. Only the email differs, and only the owner of the address reads it:
+
+  | The address belongs to | What happens |
+  | --- | --- |
+  | nobody | A new account waiting for activation, and an email with a link. |
+  | an account waiting for activation | The new details and password replace the earlier ones, the earlier link stops working, and a new one is sent. |
+  | an active customer | Nothing changes. An email says "you have an account" and leads to sign-in. |
+  | staff, or a disabled account | Nothing changes and no email goes out. |
+
+- **The same time as well.** Every address costs one password hash and one queued email. An address that must get no email still queues one: its token belongs to no link, so the email is dropped when its turn comes. Sign-in does one hash for an unknown address too.
+- **These emails are saved inside the transaction,** also "you have an account", which changes nothing and could wait for the commit under ADR 0054. If one kind of address skipped the transaction's write, a busy SQLite database would refuse only the others, and the errors would tell them apart.
+- **The link** carries a random token, works once, for 24 hours, and a new link replaces the earlier one. Only the token's SHA-256 hash is stored (`one_time_links`). A slow password hash would add nothing: nobody can guess 64 random characters.
+- **The token sits after `#`** (`/activate#<token>`), a part browsers send neither to servers nor in the Referer header. Opening the link therefore changes nothing. The page sends the token itself, so a mail scanner that only loads addresses does not use it up.
+- **After activation the customer signs in.** The link opens no session: whoever holds the email does not get in without the password.
+- **Sign-in names the reason only after the correct password:** `403 not_activated`, no session, and a button for a new link. A wrong password gets the general `401`.
+- **Limits.** One address gets at most 5 emails an hour from sign-up and 5 from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
+- **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
+
+## What this does not hide
+
+- Someone who signs up with an address and then signs in with the same password sees `not_activated` for a new address and `401` for one that has an active account. The clear message at sign-in, which the spec asks for, makes this possible. Only the limits slow it down.
+- The latest sign-up wins. When a stranger signs up with the same address after its owner did, the owner's earlier link stops working, and the newest link opens an account with the stranger's password. The email therefore says to ignore it when the reader did not sign up.
+
+## Rejected
+
+- **Laravel's signed verification links:** the token stays valid until it expires even after a newer one, and it sits in the part of the address that servers log.
+- **Laravel's password broker for activation:** it deletes a token once it is used, so opening the link again could not say that the account is already active.
+- **Signing the customer in from the link:** see above.
+- **Activating when the link loads:** mail scanners open links before the reader does.
+- **Queueing no email for staff and disabled accounts:** the faster answer would give them away.
