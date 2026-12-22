@@ -2,7 +2,7 @@
 [data-staff-modal='dark'] {
   color-scheme: dark;
   --color-white: var(--dark-surface);
-  --color-cream: var(--dark-page);
+  --color-cream: var(--dark-bar); /* the title and buttons bands, as in the popups built outside Modal */
   --color-cream-dark: var(--dark-line);
   --color-cream-mid: var(--dark-line);
   --color-cream-deep: var(--dark-line-strong);
