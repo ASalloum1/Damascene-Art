@@ -19,8 +19,8 @@ test('a staff reply to a review reaches the customer by email', { session: 'admi
   await dialog.getByRole('button', 'إرسال الرد').tap();
   await expect(screen.getByText('تم إرسال الرد إلى العميل')).toBeVisible();
 
-  const email = await waitForEmail({ to: 'customer2@example.com', subject: 'شكراً من فريق المتجر #380' });
-  expect(email.to).toEqual(['customer2@example.com']);
+  const email = await waitForEmail({ to: 'customer3@example.com', subject: 'شكراً من فريق المتجر #380' });
+  expect(email.to).toEqual(['customer3@example.com']);
   expect(email.from_name).toBe('Damascene Art');
   expect(email.html).toContain('dir="rtl"');
   expect(email.html).toContain('شكراً على تقييمك، يسعدنا أن الخدمة نالت رضاك.');
@@ -28,5 +28,5 @@ test('a staff reply to a review reaches the customer by email', { session: 'admi
   // The email's link opens the customer site, not the backend or this panel.
   expect(email.links).toHaveLength(1);
   await browser.goto(email.links[0]);
-  await expect(screen.getByRole('link', 'الرئيسية: الفن الدمشقي')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('button', 'الرئيسية: الفن الدمشقي')).toBeVisible({ timeout: 15_000 });
 });
