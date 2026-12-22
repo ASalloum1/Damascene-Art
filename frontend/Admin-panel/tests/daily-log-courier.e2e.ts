@@ -161,4 +161,14 @@ test('a zero correction shows an unpaid parcel and removes its cost from daily e
   );
   await checkExpense('0');
   await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
+
+  // The approved details look (#348, owner 2026-12-22): one gold line on top and a cream buttons band.
+  await app.open(`/daily-log?date=${day}`);
+  await parcel.getByRole('button').tap();
+  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  await expect(details.getByRole('button', 'تصحيح مبلغ المندوب')).toBeVisible();
+  await agent.assert(
+    'The open تفاصيل الحركة dialog ends in a full-width footer band holding the تصحيح مبلغ المندوب button. That band has a cream, warm off-white background that is visibly different from the pure white details area above it, with a thin line between them. The dialog\'s only edge line is one thin gold line along its top, directly above the dark navy title bar; its left, right and bottom edges show no border line.',
+    { vision: 'only', timeout: 120_000 },
+  );
 });
