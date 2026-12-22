@@ -95,9 +95,9 @@ class GmailSwitchTest extends TestCase
     public function test_the_test_suite_ignores_gmail_settings_of_the_machine(): void
     {
         if (getenv('EMAIL_ISOLATION_PROBE')) {
+            $this->assertSame(':memory:', config('database.connections.sqlite.database'));
             $this->assertSame('array', config('mail.default'));
             $this->assertSame('', (string) config('mail.mailers.gmail.username').config('mail.mailers.gmail.password'));
-            $this->assertSame(':memory:', config('database.connections.sqlite.database'));
 
             return;
         }
@@ -106,7 +106,7 @@ class GmailSwitchTest extends TestCase
         $cached = sys_get_temp_dir().'/damascene-config-'.bin2hex(random_bytes(6)).'.php';
         $hostile = ['APP_CONFIG_CACHE' => $cached] + self::HOSTILE;
         try {
-            $this->assertSame(0, $this->runPhp(['artisan', 'config:cache'], $hostile)->getExitCode());
+            $this->assertSame(0, $this->runPhp(['artisan', 'config:cache'], $hostile + ['DB_DATABASE' => '/sentinel/store.sqlite'])->getExitCode());
             $this->assertStringContainsString('sentinel-password', file_get_contents($cached));
 
             $probe = $this->runPhp(
