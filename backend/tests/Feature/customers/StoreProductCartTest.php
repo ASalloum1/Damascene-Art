@@ -211,8 +211,7 @@ class StoreProductCartTest extends TestCase
             'status' => 'open',
         ]);
 
-        $category = Category::create([
-            'store_id' => $store->id,
+        $category = Category::firstOrCreate([
             'name' => 'Decor',
         ]);
 

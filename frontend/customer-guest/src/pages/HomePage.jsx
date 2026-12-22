@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Layers, Diamond, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -10,7 +10,7 @@ import { TestimonialCard } from '../components/TestimonialCard.jsx';
 import '../components/reviews/reviewsTheme.css';
 import { Ornament } from '../components/Ornament.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
+import { categoryLabel, fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
 import styles from './HomePage.module.css';
 
 const FEATURED_COUNT = 4;
@@ -29,16 +29,8 @@ export function HomePage({ onNavigate }) {
   const categories = current ? loaded.categories : [];
   const products = current ? loaded.products : EMPTY_PRODUCTS;
 
-  const productCountsByCategory = useMemo(() => {
-    const counts = new Map();
-    products.forEach((product) => {
-      counts.set(product.categoryId, (counts.get(product.categoryId) ?? 0) + 1);
-    });
-    return counts;
-  }, [products]);
-
-  // Categories from GET categories; their counts and the featured pieces from
-  // GET search with no filters, which lists every product.
+  // Categories and their visible-product counts from GET categories; the
+  // featured pieces from GET search with no filters, which lists every product.
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -74,8 +66,6 @@ export function HomePage({ onNavigate }) {
       });
     return () => controller.abort();
   }, [baseUrl]);
-
-  const countFor = (categoryId) => formatCount(productCountsByCategory.get(categoryId) ?? 0);
 
   const featured = [...products]
     .sort((a, b) => b.rating - a.rating)
@@ -145,11 +135,11 @@ export function HomePage({ onNavigate }) {
                 categories.map((cat) => (
                   <CategoryCard
                     key={cat.id}
-                    name={cat.name}
-                    count={countFor(cat.id)}
+                    name={categoryLabel(cat, english)}
+                    count={formatCount(cat.productCount)}
                     icon={Layers}
                     onClick={() =>
-                      onNavigate?.('category', { categoryId: cat.id, categoryName: cat.name })
+                      onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })
                     }
                   />
                 ))

@@ -5,14 +5,18 @@ namespace App\Services\shared;
 use App\Models\Cart;
 use App\Models\ContactUs;
 use App\Models\OrderItemAllocation;
+use App\Models\OrderRefusal;
 use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Models\Store;
+use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Support\ApiPresenter;
 
 class NotificationService
 {
+    private const LOW_STOCK = 5;
+
     public function notifyNewOrder(Cart $cart): void
     {
         $cart->loadMissing('customer.user', 'productCarts.allocations.store');
@@ -24,7 +28,7 @@ class NotificationService
 
         $title = 'طلب جديد '.ApiPresenter::orderNumber($cart);
         $description = trim(sprintf(
-            'تم استلام طلب جديد من %s بقيمة %s$.',
+            'تم استلام طلب جديد من %s بقيمة $%s.',
             $customerName ?: 'عميل',
             number_format((float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0), 2, '.', ''),
         ));
@@ -59,6 +63,31 @@ class NotificationService
             $title ?? trim('مهمة تجهيز للطلب '.$orderNumber),
             $description ?? 'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
             '/store/fulfillment-tasks?allocation='.$task->id,
+        );
+    }
+
+    /**
+     * Tells the manager of the branch a refused parcel comes back to (#194, #301). A parcel the
+     * courier returns to the online store notifies no one: the online manager recorded it.
+     */
+    public function notifyRefusedParcel(OrderRefusal $refusal): void
+    {
+        $refusal->loadMissing('destinationStore', 'cart');
+        if ($refusal->destinationStore?->kind !== 'physical' || ! $refusal->cart) {
+            return;
+        }
+
+        // ADR 0039: plain text, so the LTR order number sits in a Unicode isolate.
+        $number = ApiPresenter::orderNumber($refusal->cart);
+        $orderNumber = "\u{2066}".$number."\u{2069}";
+        $this->createNotification(
+            'store-manager',
+            (int) $refusal->destination_store_id,
+            'order',
+            'طرد مرفوض عند الاستلام '.$orderNumber,
+            'رفض الزبون الطلب '.$orderNumber.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
+            '/store/returns?section=parcels&open='.$refusal->id,
+            translation: ['key' => 'refused_parcel', 'order_number' => $number],
         );
     }
 
@@ -105,32 +134,41 @@ class NotificationService
         );
     }
 
-    public function notifyLowStock(Product $product): void
+    /**
+     * Low stock reads where the product's stock lives (ADR 0043). A product with no balance rows
+     * keeps the legacy products.amount and alerts the admin. Otherwise a physical branch hears of
+     * its own available quantity, and the admin of the total across all locations.
+     */
+    public function notifyLowStock(Product $product, ?Store $onlyBranch = null): void
     {
-        $product->loadMissing('category.store');
+        $balances = $product->stockBalances()->with('store')->orderBy('store_id')->get();
+        $total = $balances->isEmpty()
+            ? (int) $product->amount
+            : $balances->sum(fn (StoreStockBalance $balance): int => $balance->availableQuantity());
 
-        if ((int) $product->amount > 5) {
-            return;
+        if (! $onlyBranch && $total <= self::LOW_STOCK) {
+            $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $this->lowStockText($product, $total), '/admin/products?tab=warehouse&product='.$product->id);
         }
 
-        $description = sprintf(
-            'المنتج "%s" انخفض مخزونه إلى %d قطعة.',
-            $product->name,
-            (int) $product->amount,
-        );
-
-        $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $description, '/admin/products?tab=warehouse&product='.$product->id);
-
-        if ($product->category?->store_id) {
+        foreach ($balances as $balance) {
+            if ($balance->store?->kind !== 'physical' || $balance->availableQuantity() > self::LOW_STOCK
+                || ($onlyBranch && (int) $balance->store_id !== (int) $onlyBranch->id)) {
+                continue;
+            }
             $this->createNotification(
                 'store-manager',
-                (int) $product->category->store_id,
+                (int) $balance->store_id,
                 'alert',
                 'تنبيه مخزون منخفض',
-                $description,
+                $this->lowStockText($product, $balance->availableQuantity()),
                 '/store/products?tab=inventory&product='.$product->id,
             );
         }
+    }
+
+    private function lowStockText(Product $product, int $quantity): string
+    {
+        return sprintf('المنتج "%s" انخفض مخزونه إلى %d قطعة.', $product->name, $quantity);
     }
 
     public function ensureAdminNotifications(): void
@@ -159,8 +197,12 @@ class NotificationService
             ->get()
             ->each(fn (SpecialOrder $specialOrder) => $this->notifyNewSpecialOrder($specialOrder));
 
+        // The query applies notifyLowStock's admin rule, so well-stocked rows never fill the five slots.
+        $available = 'CASE WHEN quantity > reserved_quantity THEN quantity - reserved_quantity ELSE 0 END';
         Product::query()
-            ->where('amount', '<=', 5)
+            ->where(fn ($query) => $query
+                ->where(fn ($legacy) => $legacy->whereDoesntHave('stockBalances')->where('amount', '<=', self::LOW_STOCK))
+                ->orWhereRaw("(SELECT SUM({$available}) FROM store_stock_balances WHERE store_stock_balances.product_id = products.id) <= ?", [self::LOW_STOCK]))
             ->latest('id')
             ->limit(5)
             ->get()
@@ -177,7 +219,7 @@ class NotificationService
         }
 
         Cart::query()
-            ->whereHas('productCarts.product.category', fn ($query) => $query->where('store_id', $store->id))
+            ->whereHas('productCarts.allocations', fn ($query) => $query->where('store_id', $store->id))
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
             ->latest('id')
@@ -185,13 +227,14 @@ class NotificationService
             ->get()
             ->each(fn (Cart $cart) => $this->notifyNewOrder($cart));
 
+        // A branch's first alerts come from its own rows only (ADR 0043).
         Product::query()
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
-            ->where('amount', '<=', 5)
+            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id)
+                ->whereRaw('quantity <= reserved_quantity + ?', [self::LOW_STOCK]))
             ->latest('id')
             ->limit(5)
             ->get()
-            ->each(fn (Product $product) => $this->notifyLowStock($product));
+            ->each(fn (Product $product) => $this->notifyLowStock($product, $store));
     }
 
     public function markAllRead(string $audience, ?int $storeId = null, ?int $userId = null): void
@@ -218,6 +261,7 @@ class NotificationService
         string $title,
         string $description,
         ?string $link = null,
+        ?array $translation = null,
     ): void {
         $exists = SystemNotification::query()
             ->where('audience', $audience)
@@ -238,6 +282,7 @@ class NotificationService
             'type' => $type,
             'title' => $title,
             'description' => $description,
+            'translation' => $translation,
             'link' => $link,
             'is_read' => false,
         ]);

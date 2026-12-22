@@ -1,7 +1,69 @@
 import { openFromRail } from './support/navigation.ts';
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
+import { signInStaff, staffXsrfToken } from './support/staffSignIn';
+
+test('admin filters sales to the branch that paid an online refund', { session: 'admin' }, async ({ app, agent, browser, screen }) => {
+  await app.open('/reports?tab=sales');
+  const main = screen.getByRole('main');
+  const downtown = await main.getByRole('option', /Damascene Art Downtown/).getAttribute('value');
+  if (!downtown) throw new Error('Missing Downtown store ID');
+  await agent.act('Filter the sales report to the {branch} store', { params: { branch: 'Damascene Art Downtown' } });
+  await expect(browser).toHaveURL(new RegExp(`storeId=${downtown}(&|$)`));
+  await expect(main.getByRole('region', 'ملخص الفترة')).toContainText('مستحق على الأونلاين، لا يُخصم');
+});
+
+test('admin can distinguish an in-store refund from an online payout in the branch summary', {
+  session: 'admin', tags: ['live-model'],
+}, async ({ app, agent, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/api/staff/me');
+  await signInStaff(browser, credentials.user('coast'));
+  const invoice = await browser.evaluate(async (token: string) => {
+    const pos = async (path: string, method = 'GET', body?: object) => {
+      const response = await fetch('/api/store-manager/pos/' + path, {
+        method, headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`POS ${path} failed (${response.status})`);
+      return response.json();
+    };
+    const tab_id = crypto.randomUUID();
+    await pos('draft/lease', 'POST', { tab_id });
+    const [product] = (await pos('products?search=Mosaic%20Mirror')).data.products;
+    const { revision } = await pos('draft/line', 'PUT', { tab_id, revision: 0, product_id: product.id, quantity: 1 });
+    await pos('draft/review', 'POST', { tab_id, revision });
+    const { sale } = await pos('draft/sale', 'POST', {
+      tab_id, revision, confirmation_key: crypto.randomUUID(), prices: [], final_total: '40.00',
+    });
+    const { items } = (await pos('return-sales?invoice=' + sale.sale_number)).data;
+    const draft = (await pos('returns', 'POST', {
+      sale_id: sale.id, items: [{ sale_item_id: items[0].id, unit_ordinal: 1, outcome: 'sellable', amount: '12.50' }],
+    })).data;
+    return (await pos(`returns/${draft.id}/confirm`, 'POST', { revision: draft.revision })).data.sale_number;
+  }, await staffXsrfToken(browser));
+  await signInStaff(browser, credentials.user('admin'));
+  await app.open('/reports?tab=sales&section=returns');
+  const main = screen.getByRole('main');
+  const store = main.getByLabel('المتجر', { exact: true });
+  const coast = await store.getByRole('option', /Damascene Art Coast/).getAttribute('value');
+  if (!coast) throw new Error('Missing Coast store ID');
+  await store.selectOption({ value: coast });
+  const summary = main.getByRole('region', 'ملخص الفترة');
+  await expect(summary).toContainText('المبيعات الحضورية بعد المفاصلة');
+  await expect(main.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
+  await agent.assert(
+    'في ملخص الفترة، تسمية مبلغ $12.50 وإشارته توضحان أنه ردّ بيع يُخصم من المبيعات الحضورية، بينما مبلغ $20 المدفوع عن مرتجعات الأونلاين مستحقّ للفرع. اعتبر عرض $12.50 كبيع جديد أو عرض $20 كخصم خطأً.',
+    { vision: true, timeout: 120_000 },
+  );
+  await expect(summary).toContainText('صافي المبيعات \u2066$27.50\u2069');
+  await choosePreference(screen, 'اللغة', 'English');
+  const english = main.getByRole('region', 'Period summary');
+  await expect(english).toContainText('In-store sale refunds −$12.50');
+  await expect(english).toContainText('Net sales $27.50');
+  await choosePreference(screen, 'Language', 'العربية');
+});
 
 test('new report record tabs follow the English preference', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports');
@@ -85,7 +147,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await main.getByRole('button', 'عرض #52').tap();
   const detail = main.getByRole('article');
   await expect(detail.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible();
-  await expect(detail.getByText('138.75 $', { exact: true })).toBeVisible();
+  await expect(detail.getByText('$138.75', { exact: true })).toBeVisible();
   await expect(detail).toContainText('Store Manager One');
   await expect(main.getByRole('status')).toBeHidden();
   expect(treasuryRequests.slice(loadedTreasuryRequests.length).map((url) => new URL(url).searchParams.get('date'))).toEqual(['2026-11-18']);
@@ -326,10 +388,11 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   });
   const dayTreasury = {
     store, date: '2026-11-18', timezone: 'Asia/Damascus', as_of: '2026-11-18T12:00:00+03:00',
-    opening_balance: '100.00', incoming_amount: '25.00', outgoing_amount: '25.00', calculated_balance: '100.00',
+    opening_balance: '100.00', incoming_amount: '25.00', outgoing_amount: '50.00', calculated_balance: '75.00',
     movements: [
       movement(1, 'treasury_withdrawal', 'outgoing', 'treasury_withdrawal'),
       movement(2, 'site_cash_funding', 'incoming', 'site_cash_funding'),
+      { ...movement(3, 'pos_return_refund', 'outgoing', 'in_store_sale_return'), signed_amount: '-25.00' },
     ],
     counts: [], latest_count: null,
   };
@@ -366,4 +429,11 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   await expect(movements).toContainText('خزينة الإدارة');
   await expect(site).not.toContainText(/treasury_withdrawal|site_cash_funding/);
   await expect(site).not.toContainText('Asia/Damascus');
+  await expect(movements).toContainText('ردّ بيع الفرع');
+  await expect(movements).toContainText('إرجاع بيع الفرع');
+  await choosePreference(screen, 'اللغة', 'English');
+  const refund = main.getByRole('row').filter({ hasText: 'In-store sale refund' });
+  await expect(refund).toContainText('In-store sale return');
+  await expect(refund).toContainText('−$25');
+  await choosePreference(screen, 'Language', 'العربية');
 });

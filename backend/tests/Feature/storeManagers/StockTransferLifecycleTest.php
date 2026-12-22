@@ -18,7 +18,7 @@ class StockTransferLifecycleTest extends TestCase
         [$receiver] = $this->createStoreManagerWithStore('receiver@example.com', 'Receiver Branch');
         $source = $sender->storeManager->store;
         $destination = $receiver->storeManager->store;
-        $product = $this->createProduct($source, 'Transfer Box', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Transfer Box', amount: 0);
 
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
@@ -109,7 +109,7 @@ class StockTransferLifecycleTest extends TestCase
         [, , $destination] = $this->createStoreManagerWithStore('delete-guard-receiver@example.com', 'Delete Guard Receiver');
         $admin = $this->createAdmin();
         $source = $sender->storeManager->store;
-        $product = $this->createProduct($source, 'Open Transfer Product', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Open Transfer Product', amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $source->id,

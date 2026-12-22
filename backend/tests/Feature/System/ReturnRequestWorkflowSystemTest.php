@@ -10,6 +10,7 @@ use App\Models\TreasuryMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -24,7 +25,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         [$user, $customer] = $this->createCustomer();
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
-        $product = $this->createProduct($branch);
+        $product = $this->createLegacyProduct($branch);
         $saved = $this->deliveredOrder($customer->id, 'ORD-20261215-9876', $product->id, $product->name, 1, 120);
         $legacy = $this->deliveredOrder($customer->id, null, $product->id, $product->name, 1, 120);
 
@@ -47,7 +48,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
     {
         [$customerUser, $customer] = $this->createCustomer('optional-return@example.com');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('optional-return-branch@example.com', 'Optional Return Branch');
-        $product = $this->createProduct($branch, 'Requested Return Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Requested Return Vase', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -103,11 +104,41 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'retained']);
     }
 
+    #[TestWith([1, 'returned', 'closed'])]
+    #[TestWith([2, 'completed', 'open'])]
+    public function test_confirmation_receives_only_matching_units_requested_after_the_draft(int $quantity, string $orderStatus, string $requestStatus): void
+    {
+        [$user, $customer] = $this->createCustomer('late-request@example.com');
+        [$manager, , $branch] = $this->createStoreManagerWithStore('late-branch@example.com', 'Return Branch');
+        $product = $this->createLegacyProduct($branch, 'Return Cup', oldPrice: 80, newPrice: 80, amount: 0);
+        $order = $this->deliveredOrder($customer->id, 'ORD-LATE-REQUEST', $product->id, 'Return Cup', $quantity, 80 * $quantity);
+        $line = $order->productCarts()->firstOrFail();
+        $units = array_map(fn (int $ordinal) => [
+            'product_cart_id' => $line->id, 'unit_ordinal' => $ordinal, 'reason' => 'customer_preference',
+        ], range(1, $quantity));
+
+        $visit = $this->signInPortal($manager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [$units[0] + ['decision' => 'accepted_sellable', 'refund_amount' => 0]],
+        ])->assertCreated()->json('data.visit.id');
+        $path = '/api/customers/orders/'.$order->id;
+        $this->signInPortal($user)->postJson($path.'/return-requests', ['items' => $units])->assertCreated();
+        $this->signInPortal($manager)->postJson('/api/store-manager/return-visits/'.$visit.'/confirm')->assertOk();
+
+        $response = $this->signInPortal($user)->getJson($path)->assertOk()
+            ->assertJsonPath('data.order.status', $orderStatus)
+            ->assertJsonPath('data.order.return_request.items.0.status', 'received')
+            ->assertJsonPath('data.order.return_request.status', $requestStatus);
+        if ($quantity === 2) {
+            $response->assertJsonPath('data.order.return_request.items.1.status', 'requested');
+        }
+    }
+
     public function test_online_manager_can_find_request_by_order_number_and_close_a_retained_promised_unit(): void
     {
         [$customerUser, $customer] = $this->createCustomer('promise-return@example.com');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('promise-return-branch@example.com', 'Promise Return Branch');
-        $product = $this->createProduct($branch, 'Promised Return Cup', oldPrice: 80, newPrice: 80, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Promised Return Cup', oldPrice: 80, newPrice: 80, amount: 0);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -145,11 +176,13 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'promised']);
         $this->assertSame(0, TreasuryMovement::query()->count());
 
+        $product->update(['new_price' => 60]);
         $this->signInPortal($onlineManager)->getJson('/api/online-manager/return-requests?q='.$order->order_number)
             ->assertOk()
             ->assertJsonPath('data.requests.0.reference_code', $draft->json('data.visit.return_request.reference_code'))
             ->assertJsonPath('data.requests.0.order.order_number', $order->order_number)
             ->assertJsonPath('data.open_promises.0.id', $promiseItemId)
+            ->assertJsonPath('data.open_promises.0.gross_unit_amount', 80)
             ->assertJsonPath('data.total_actual_paid', 0);
 
         $this->postJson('/api/online-manager/return-followups/'.$promiseItemId.'/close', ['note' => 'Customer confirmed they are keeping it.'])
@@ -174,14 +207,15 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer('fulfilled-promise-customer@example.com');
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('fulfilled-promise-first@example.com', 'Promise First Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('fulfilled-promise-second@example.com', 'Promise Second Branch');
-        $product = $this->createProduct($firstBranch, 'Promised Return Bowl', oldPrice: 80, newPrice: 80, amount: 0);
+        $product = $this->createLegacyProduct($firstBranch, 'Promised Return Bowl', oldPrice: 80, newPrice: 80, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $secondBranch->id,
             'quantity' => 0,
             'reserved_quantity' => 0,
         ]);
-        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-FULFILLED', $product->id, 'Promised Return Bowl', 1, 80);
+        // Two units, so receiving the promised one leaves the order delivered (#297 decision 2) and the stale draft below meets the promise checks.
+        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-FULFILLED', $product->id, 'Promised Return Bowl', 2, 160);
         $line = $order->productCarts()->firstOrFail();
         $request = $this->signInPortal($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
             'items' => [[
@@ -214,6 +248,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
                 'product_cart_id' => $line->id,
                 'unit_ordinal' => 1,
                 'decision' => 'accepted_sellable',
+                'refund_amount' => 0,
                 'reason' => 'customer_preference',
                 'fulfills_visit_item_id' => $promiseItemId,
                 'return_request_item_id' => $requestItemId,
@@ -230,7 +265,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference', 'fulfills_visit_item_id' => $promiseItemId, 'return_request_item_id' => $requestItemId]],
         ])->assertCreated();
         $this->signInPortal($secondManager);
-        $this->postJson('/api/store-manager/return-visits/'.$receiptVisitId.'/confirm', ['actual_paid' => 0])->assertOk();
+        $this->postJson('/api/store-manager/return-visits/'.$receiptVisitId.'/confirm')->assertOk()->assertJsonPath('data.visit.actual_paid', 0);
         $this->signInPortal($firstManager)->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.preview_valid', false);
         $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits/'.$secondDraft->json('data.visit.id').'/confirm', ['preview_fingerprint' => $secondDraft->json('data.visit.preview_fingerprint')])->assertStatus(409);
         $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits/'.$secondDraft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertStatus(422);

@@ -70,11 +70,16 @@ class FulfillmentStatusBroadcastTest extends TestCase
 
         // Shipping an order whose every piece arrived.
         $shipped = $this->createOrder($fixture['customerId'], 'DA-1044', [[$fixture['onlineProduct'], $fixture['onlineStore'], 'received']]);
-        $this->postJson('/api/online-manager/orders/'.$shipped['order']->id.'/ship')->assertOk();
+        $ship = '/api/online-manager/orders/'.$shipped['order']->id.'/ship';
+        $this->postJson($ship, ['agreed_shipping_price' => '9999.99'])->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 9999.99);
+        $this->postJson($ship, ['agreed_shipping_price' => '0.01'])->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 9999.99);
+        Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 5);
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $shipped['order']->id);
 
         // A refused action changes nothing and announces nothing.
-        $this->postJson($orderPath.'/ship')->assertStatus(409);
+        $this->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])->assertStatus(409);
         $this->assertSame(4, $announced());
 
         $event = new FulfillmentStatusChanged($order->id);
@@ -183,9 +188,9 @@ class FulfillmentStatusBroadcastTest extends TestCase
         [$otherBranch] = $this->createStoreManagerWithStore('status-branch-b@example.com', 'Branch B');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $branchProduct = $this->createProduct($branchStore, 'Status Bowl', amount: 0);
-        $warehouseProduct = $this->createProduct($branchStore, 'Status Plate', amount: 0);
-        $onlineProduct = $this->createProduct($branchStore, 'Status Tray', amount: 0);
+        $branchProduct = $this->createLegacyProduct($branchStore, 'Status Bowl', amount: 0);
+        $warehouseProduct = $this->createLegacyProduct($branchStore, 'Status Plate', amount: 0);
+        $onlineProduct = $this->createLegacyProduct($branchStore, 'Status Tray', amount: 0);
         foreach ([[$branchProduct, $branchStore], [$warehouseProduct, $warehouse], [$onlineProduct, $onlineStore]] as [$product, $store]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 0]);
         }

@@ -9,7 +9,7 @@ import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
+import { formatCurrency as displayCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PosCouponPanel from './PosCouponPanel.jsx';
@@ -35,11 +35,6 @@ function confirmationKey() {
 function lineSubtotal(line) {
   const unitPrice = line.unitPrice === '' ? Number(line.product.price) : Number(line.unitPrice);
   return Math.round(unitPrice * line.quantity * 100) / 100;
-}
-
-function displayCurrency(amount) {
-  if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '—';
-  return `${Number(amount).toLocaleString('en-US')} $`;
 }
 
 function discountPercentLabel(basePrice, currentPrice, precision = 1) {
@@ -101,7 +96,7 @@ function ReviewDialog({
             <div className={styles.reviewLine} key={line.product.id}>
               <div className={styles.reviewProduct}>
                 <h3><bdi>{line.product.name}</bdi></h3>
-                <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
+                <span>{english ? 'Catalog price' : 'سعر الكتالوج'} <bdi dir="ltr">{displayCurrency(line.product.price)}</bdi></span>
               </div>
               {!appliedCoupon ? <label className={styles.moneyField}>
                 <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
@@ -236,6 +231,11 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <span>{english ? 'Collected total' : 'المبلغ المقبوض'}</span>
           <strong>{displayCurrency(sale.total)}</strong>
         </div>
+        <p className={styles.receiptThanks}>
+          {english
+            ? 'Products can be returned within 3 days at the same branch with this invoice.'
+            : 'يمكن إرجاع المنتجات خلال 3 أيام في الفرع نفسه مع هذه الفاتورة'}
+        </p>
         <p className={styles.receiptThanks}>{english ? 'Thank you for visiting' : 'شكراً لزيارتكم'}</p>
       </article>
     </section>

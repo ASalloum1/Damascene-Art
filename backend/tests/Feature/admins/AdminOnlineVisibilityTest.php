@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\admins;
 
+use App\Models\Category;
 use App\Models\OnlineProductSourcePreference;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -55,29 +57,60 @@ class AdminOnlineVisibilityTest extends TestCase
         $this->assertSame('Brass, 30 cm', $product->fresh()->details);
     }
 
-    public function test_admin_can_edit_an_uncategorized_card_without_bypassing_store_rules(): void
+    public function test_admin_edits_a_card_with_catalog_wide_categories_and_never_a_store(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($branch, 'Warehouse tray', amount: 0);
-        $categoryId = $product->category_id;
-        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $catalogWide = Category::query()->create(['name' => 'صواني', 'name_en' => 'Trays']);
         $url = '/api/admin/products/'.$product->id;
         $this->signInPortal($this->createAdmin());
 
-        $this->putJson($url, ['store_id' => $warehouse->id, 'category_id' => $categoryId])->assertUnprocessable();
-        $this->assertSame($categoryId, $product->fresh()->category_id);
+        // A product's location comes from its stock (ADR 0043): an edit cannot place it.
+        $this->putJson($url, ['store_id' => $branch->id])->assertUnprocessable();
 
-        $product->forceFill(['category_id' => null])->save();
-        $this->putJson($url, ['category_name' => 'No store'])->assertUnprocessable();
+        $this->putJson($url, ['category_id' => $catalogWide->id])
+            ->assertOk()
+            ->assertJsonPath('data.product.category.id', $catalogWide->id)
+            ->assertJsonMissingPath('data.product.store')
+            ->assertJsonPath('data.product.status', 'active');
+
         $this->putJson($url, ['price' => 235])
             ->assertOk()
             ->assertJsonPath('data.product.price', 235)
-            ->assertJsonPath('data.product.category', null)
-            ->assertJsonPath('data.product.store', null)
+            ->assertJsonPath('data.product.category.id', $catalogWide->id)
             ->assertJsonPath('data.product.status', 'active');
 
-        $this->putJson($url, ['store_id' => $branch->id, 'category_id' => $categoryId])->assertOk();
-        $this->assertSame($categoryId, $product->fresh()->category_id);
+        $this->putJson($url, ['category_name' => 'صواني'])->assertOk()->assertJsonPath('data.product.category.id', $catalogWide->id);
+        $this->putJson($url, ['category_name' => 'No store'])->assertOk()->assertJsonPath('data.product.category.name', 'No store');
+
+        $this->putJson($url, ['category_id' => null])->assertOk()->assertJsonPath('data.product.category', null);
+        $this->assertSame(1, StoreStockBalance::query()->where('product_id', $product->id)->count());
+    }
+
+    public function test_admin_creates_a_product_without_inferring_a_location_from_its_category(): void
+    {
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $linked = Category::query()->create(['name' => 'Old Branch Category']);
+        $this->signInPortal($this->createAdmin());
+
+        $legacyId = $this->postJson('/api/admin/products', ['name' => 'Legacy Bowl', 'category_id' => $linked->id, 'price' => 20, 'quantity' => 4])
+            ->assertCreated()
+            ->assertJsonPath('data.product.category.id', $linked->id)
+            ->assertJsonMissingPath('data.product.store')
+            ->json('data.product.id');
+        $this->assertSame(4, (int) Product::query()->whereKey($legacyId)->value('amount'));
+        $this->assertSame(0, StoreStockBalance::query()->where('product_id', $legacyId)->count());
+
+        $placedId = $this->postJson('/api/admin/products', ['name' => 'Placed Bowl', 'store_id' => $branch->id, 'category_name' => 'Old Branch Category', 'price' => 20, 'quantity' => 3])
+            ->assertCreated()
+            ->assertJsonPath('data.product.category.id', $linked->id)
+            ->json('data.product.id');
+        $this->assertSame(0, (int) Product::query()->whereKey($placedId)->value('amount'));
+        $this->assertSame(3, (int) StoreStockBalance::query()->where('product_id', $placedId)->where('store_id', $branch->id)->value('quantity'));
+
+        $this->postJson('/api/admin/products', ['name' => 'Loose Bowl', 'price' => 20])
+            ->assertCreated()
+            ->assertJsonPath('data.product.category', null);
     }
 
     /** #59 (comment 7133833478): the online manager adds and edits catalog cards directly. */

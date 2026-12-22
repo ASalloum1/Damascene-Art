@@ -1,0 +1,155 @@
+// Balanced Studio layout (chosen design for #280 «توليد المشهد التسويقي»):
+// - Top row: equal-height 2-card split (Source card with upload/catalog + generate dock
+//   beside the single preview image stage with pinned corner controls).
+// - Bottom band: full-width 7-style grid in the «توليداتي السابقة» slot.
+import { ImageIcon, Loader2, Sparkles } from 'lucide-react';
+import {
+  SingleSceneStage,
+  SourcePhotoBox,
+  StylesDeck,
+} from './MarketingScenePrimitives.jsx';
+import { MAX_GALLERY_PHOTOS, displayProductName } from './marketingSceneModel.mjs';
+import styles from './MarketingScene.module.css';
+
+export default function MarketingSceneVariantA({
+  ws,
+  onOpenCatalog,
+  onZoom,
+  english,
+}) {
+  const { t, selectedProduct } = ws;
+
+  return (
+    <>
+      <div className={styles.variantAGrid}>
+        <section className={styles.panel} aria-label={t.sourceTitle}>
+          <div className={styles.panelHead}>
+            <div className={styles.panelHeadText}>
+              <h2 className={styles.panelTitle}>{t.sourceTitle}</h2>
+              <p className={styles.panelHint}>{t.sourceHint}</p>
+            </div>
+          </div>
+
+          <div className={styles.panelBody}>
+            <SourcePhotoBox
+              sourceUrl={ws.activeSourceUrl}
+              uploadedFile={ws.uploadedFile}
+              uploadedPreviewUrl={ws.uploadedPreviewUrl}
+              useUploadedSource={ws.useUploadedSource}
+              selectedProduct={selectedProduct}
+              galleryImages={ws.gallery.images}
+              activeGalleryId={ws.gallerySource?.id ?? null}
+              fileError={ws.fileError}
+              disabled={ws.generating}
+              onPickFile={ws.pickFile}
+              onClearPhoto={ws.clearSourcePhoto}
+              onSelectGalleryImage={ws.selectGalleryImage}
+              onSelectUploadedSource={ws.selectUploadedSource}
+              english={english}
+              t={t}
+            />
+
+            <button
+              type="button"
+              className={`${styles.secondaryBtn} ${styles.fullWidthBtn}`}
+              onClick={onOpenCatalog}
+              disabled={ws.generating}
+              data-testid="open-catalog-btn"
+            >
+              <ImageIcon size={16} aria-hidden="true" />
+              <span>{selectedProduct ? t.changeFromCatalog : t.catalogButton}</span>
+            </button>
+          </div>
+
+          <div className={styles.controlsDock}>
+            <button
+              type="button"
+              className={`${styles.primaryBtn} ${styles.fullWidthBtn}`}
+              onClick={ws.handleGenerate}
+              disabled={!ws.canGenerate}
+              aria-busy={ws.generating || undefined}
+              data-testid="generate-scene-btn"
+            >
+              {ws.generating ? (
+                <>
+                  <Loader2 size={16} className={styles.spinIcon} aria-hidden="true" />
+                  <span>{t.generating}</span>
+                </>
+              ) : ws.throttleRemaining > 0 ? (
+                <>
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>{t.waitButton(ws.throttleRemaining)}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>{t.generate}</span>
+                </>
+              )}
+            </button>
+
+            <p className={styles.dockHint}>
+              {selectedProduct && ws.gallery.images.length >= MAX_GALLERY_PHOTOS
+                ? t.galleryTableFullNote
+                : ws.missingStepHint}
+            </p>
+          </div>
+        </section>
+
+        <section className={styles.panel} aria-label={t.previewTitle}>
+          <div className={styles.panelHead}>
+            <div className={styles.panelHeadText}>
+              <h2 className={styles.panelTitle}>{t.previewTitle}</h2>
+              <p className={styles.panelHint}>
+                {selectedProduct
+                  ? <bdi>{displayProductName(selectedProduct, english)}</bdi>
+                  : t.workspaceHint}
+              </p>
+            </div>
+          </div>
+
+          <SingleSceneStage
+            sourceUrl={ws.activeSourceUrl}
+            result={ws.currentResult}
+            previewMode={ws.previewMode}
+            onPreviewModeChange={ws.setPreviewMode}
+            generating={ws.generating}
+            saving={ws.saving}
+            publicationPending={ws.publicationPending}
+            onSave={ws.handleSave}
+            onDownload={ws.handleDownload}
+            onDiscard={ws.handleDiscard}
+            onZoom={onZoom}
+            t={t}
+          />
+        </section>
+      </div>
+
+      <section className={styles.panel} aria-label={t.stylesTitle}>
+        <div className={styles.panelHead}>
+          <div className={styles.panelHeadText}>
+            <div className={styles.panelTitleRow}>
+              <h2 className={styles.panelTitle}>{t.stylesTitle}</h2>
+              {ws.themes.length > 0 ? (
+                <span className={`${styles.pill} ${styles.pillNeutral} ${styles.num}`}>{ws.themes.length}</span>
+              ) : null}
+            </div>
+            <p className={styles.panelHint}>{t.stylesHint}</p>
+          </div>
+        </div>
+        <div className={styles.panelBody}>
+          <StylesDeck
+            themes={ws.themes}
+            loading={ws.themesLoading}
+            error={ws.themesError}
+            selectedThemeId={ws.selectedThemeId}
+            onSelect={ws.setSelectedThemeId}
+            onRetry={ws.reloadThemes}
+            english={english}
+            t={t}
+          />
+        </div>
+      </section>
+    </>
+  );
+}

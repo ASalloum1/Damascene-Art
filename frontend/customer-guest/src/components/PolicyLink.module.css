@@ -1,0 +1,9 @@
+a.link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a.link:hover {
+  text-decoration-thickness: 2px;
+}

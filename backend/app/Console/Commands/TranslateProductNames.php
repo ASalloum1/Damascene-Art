@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\TranslateProductName;
 use App\Models\Product;
-use App\Services\shared\ProductNameTranslator;
+use App\Services\shared\ArabicNameTranslator;
 use Illuminate\Console\Command;
 
 /**
@@ -19,7 +19,7 @@ class TranslateProductNames extends Command
 
     public function handle(): int
     {
-        if (! ProductNameTranslator::enabled()) {
+        if (! ArabicNameTranslator::enabled()) {
             $this->error('The chatbot service is not configured (CHATBOT_URL), so product names cannot be translated.');
 
             return self::FAILURE;

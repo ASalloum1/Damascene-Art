@@ -212,7 +212,7 @@ class SimilarProductsByShapeTest extends TestCase
 
     private function product(Store $store, string $name, float $price, string $categoryName): Product
     {
-        return $this->createProduct($store, $name, $price, $price, 5, $categoryName);
+        return $this->createLegacyProduct($store, $name, $price, $price, 5, $categoryName);
     }
 
     private function slug(string $text): string

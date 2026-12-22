@@ -1,0 +1,401 @@
+.page {
+  max-width: 880px;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-6) var(--space-16);
+}
+
+.column {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.head {
+  margin-block-end: var(--space-8);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: var(--space-2) 0 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.groups {
+  display: grid;
+  gap: var(--space-10);
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  color: var(--color-navy);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.groupCount {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 24px;
+  block-size: 24px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-gold-alpha-15);
+  color: var(--color-gold-dark);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  margin: 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.number {
+  margin: 0;
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta {
+  margin: var(--space-1) 0 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.amount {
+  margin: 0;
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+/* ── Current orders: one surface, a row per order with its progress ── */
+.currentList,
+.pastList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.current {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.current + .current,
+.past + .past {
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
+.currentTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.currentTop .amount {
+  font-size: var(--font-size-md);
+}
+
+.total {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.courierPrice {
+  margin: 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.actions {
+  justify-content: flex-end;
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* ── Past orders: compact rows ── */
+.past {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-4) var(--space-6);
+}
+
+.pastSlot {
+  grid-column: 1 / -1;
+}
+
+.pastSlot:empty {
+  display: none;
+}
+
+/* #250 round 4: no dashed line above the store rating, on delivered and returned orders alike. */
+.pastSlot > :global(.reviews-surface) {
+  border-block-start: 0;
+}
+
+/* ── The order page ── */
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-gold-dark);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.back:hover {
+  color: var(--color-navy);
+}
+
+.hero {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.heroTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.stopped {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.stoppedTitle {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.stoppedText {
+  margin: var(--space-1) 0 0;
+  color: var(--color-navy-light);
+  font-size: var(--font-size-sm);
+}
+
+.section {
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--color-cream-deep);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-4);
+  color: var(--color-navy);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.thumb {
+  display: block;
+  inline-size: 72px;
+  block-size: 72px;
+  border-radius: var(--radius-md);
+  background: var(--color-cream-dark);
+  object-fit: cover;
+}
+
+.lineInfo {
+  min-inline-size: 0;
+}
+
+.lineName {
+  margin: 0;
+  color: var(--color-navy);
+  font-weight: var(--font-weight-semibold);
+}
+
+.summary .sectionTitle {
+  text-align: end;
+}
+
+.receipt {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.receiptRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: var(--color-navy-light);
+  font-size: var(--font-size-sm);
+}
+
+.receiptRow dt,
+.receiptRow dd {
+  margin: 0;
+}
+
+.receiptTotal {
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-cream-mid);
+  color: var(--color-navy);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.facts dt {
+  color: var(--color-stone);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: var(--space-8) var(--space-4) var(--space-12);
+  }
+
+  .current {
+    padding: var(--space-4);
+  }
+
+  .past {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'main badge'
+      'amount action'
+      'slot slot';
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .pastMain { grid-area: main; }
+  .past > :global(span) { grid-area: badge; justify-self: end; }
+  .past > :is(.amount, .total) { grid-area: amount; justify-self: start; justify-items: start; }
+  .past .pastAction { grid-area: action; justify-self: end; }
+  .pastSlot { grid-area: slot; }
+
+  .hero {
+    padding: var(--space-5);
+    gap: var(--space-6);
+  }
+
+  .line {
+    gap: var(--space-3);
+  }
+
+  .thumb {
+    inline-size: 56px;
+    block-size: 56px;
+  }
+
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The shared EmptyState draws its icon in cream, which disappears on white and on dark. */
+.empty svg {
+  color: var(--color-gold);
+}
+
+.productName {
+  color: var(--color-navy);
+  overflow-wrap: anywhere;
+}
+
+.requestsGroup {
+  --sr-accent-text: var(--color-gold-dark);
+}
+
+.currentTop > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.requestsGroup .amount {
+  white-space: normal;
+  text-align: end;
+}
+
+@media (max-width: 640px) {
+  .actions {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+}

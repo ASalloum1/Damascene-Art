@@ -10,6 +10,11 @@ class Shipping extends Model
 {
     use HasFactory;
 
+    // Same USD capacity as the original checkout fee.
+    public const PRICE_PRECISION = 12;
+
+    public const MAX_AGREED_SHIPPING_PRICE = (10 ** self::PRICE_PRECISION - 1) / 100;
+
     protected $fillable = [
         'cart_id',
         'recipient_name',
@@ -21,6 +26,7 @@ class Shipping extends Model
         'shipping_type',
         'wrapping_type',
         'shipping_fee',
+        'agreed_shipping_price',
     ];
 
     public function cart(): BelongsTo

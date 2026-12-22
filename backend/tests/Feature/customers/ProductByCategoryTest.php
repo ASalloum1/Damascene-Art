@@ -39,7 +39,6 @@ class ProductByCategoryTest extends TestCase
         ]);
 
         $category = Category::create([
-            'store_id' => $store->id,
             'name' => 'Decor',
         ]);
 
@@ -76,10 +75,13 @@ class ProductByCategoryTest extends TestCase
                 'name' => 'Decor',
             ])
             ->assertJsonCount(2, 'data.products')
+            // Customers never see the supplying branch (ADR 0041).
+            ->assertJsonMissingPath('data.category.store_id')
+            ->assertJsonMissingPath('data.products.0.category.store_id')
             ->assertJsonStructure([
                 'message',
                 'data' => [
-                    'category' => ['id', 'store_id', 'name', 'created_at', 'updated_at'],
+                    'category' => ['id', 'name', 'created_at', 'updated_at'],
                     'products' => [
                         ['id', 'category_id', 'name', 'old_price', 'new_price', 'amount', 'image', 'status', 'average_rate', 'created_at', 'updated_at'],
                     ],

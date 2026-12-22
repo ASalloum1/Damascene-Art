@@ -23,7 +23,7 @@ class PointOfSaleService
     }
 
     /**
-     * @return array<int, array{id:int,name:string,category:string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>
+     * @return array<int, array{id:int,name:string,category:?string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>
      */
     public function searchProducts(Store $store, ?string $search): array
     {
@@ -31,7 +31,7 @@ class PointOfSaleService
 
         return Product::query()
             ->with(['category:id,name', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
             ->where(function ($query): void {
                 $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
             })
@@ -52,7 +52,7 @@ class PointOfSaleService
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
-                'category' => $product->category->name,
+                'category' => $product->category?->name,
                 'qr_enabled' => (bool) $product->qr_enabled,
                 'qr_code' => $product->qr_code,
                 'image' => $product->image,
@@ -94,7 +94,7 @@ class PointOfSaleService
                 $products = Product::query()
                     ->with('category')
                     ->whereIn('id', $productIds)
-                    ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+                    ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
                     ->where(function ($query): void {
                         $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
                     })
@@ -272,7 +272,7 @@ class PointOfSaleService
     {
         return [
             'id' => $sale->id,
-            'sale_number' => 'POS-'.str_pad((string) $sale->id, 6, '0', STR_PAD_LEFT),
+            'sale_number' => $sale->invoiceNumber(),
             'store' => [
                 'id' => $sale->store->id,
                 'name' => $sale->store->name,

@@ -57,7 +57,8 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('navigation').getByRole('link', 'إدارة الخزائن').tap();
   await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
-  await expect(main.getByText('0.00 $', { exact: true })).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: online.name })).toContainText('نقد الدفع عند الاستلام (COD)');
+  await expect(main.getByText('$0.00', { exact: true })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(255, 248, 240)');
 
   const branchRow = main.getByRole('row').filter({ hasText: branch.name });
@@ -71,27 +72,27 @@ test('admin records counted cash before withdrawing and can record a zero count 
     const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
     return cards.length >= 2 && Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 1;
   })).toBe(true);
-  await expect(dialog.getByTestId('withdraw-site-calculated')).toHaveText('100 $');
+  await expect(dialog.getByTestId('withdraw-site-calculated')).toHaveText('$100');
   await dialog.getByRole('button', /سحب جزئي/).tap();
-  const partial = dialog.getByLabel('المبلغ المسحوب (الحد الأقصى 100 $)');
+  const partial = dialog.getByLabel('المبلغ المسحوب (الحد الأقصى $100)');
   await partial.fill('100.01');
   await expect(dialog.getByTestId('confirm-withdraw-btn')).toBeDisabled();
   await partial.fill('17.25');
-  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('82.75 $');
-  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('17.25 $');
+  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('$82.75');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$17.25');
   await dialog.getByTestId('full-reset-btn').tap();
   await expect(dialog.getByRole('button', /أقر باستلام المبلغ المعروض/)).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-arabic-light-modal');
   await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
   await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('80');
-  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('0 $');
-  await expect(dialog.getByRole('status')).toContainText('فرق نقص 20 $ عن المحسوب (100 $)');
-  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('80 $');
-  await dialog.getByRole('button', 'تأكيد سحب 80 $').tap();
+  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('$0');
+  await expect(dialog.getByRole('status')).toContainText('فرق نقص $20 عن المحسوب ($100)');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$80');
+  await dialog.getByRole('button', 'تأكيد سحب $80').tap();
 
   await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
-  await expect(main.getByText('80.00 $', { exact: true })).toBeVisible();
+  await expect(main.getByText('$80.00', { exact: true })).toBeVisible();
   expect(counts).toHaveLength(1);
   expect(counts[0]).toMatchObject({ store_id: branch.id, actual_amount: '80.00', expected_balance: '100.00' });
   expect(withdrawals).toHaveLength(1);
@@ -223,7 +224,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await dialog.getByRole('button', 'تأكيد الإيداع').tap();
   await expect(main.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
   expect(posted[1]).toMatchObject({ pathname: '/api/admin/treasury/deposits', payload: { amount: '5.00', note: 'Cash added after office close', expected_balance: '90.00' } });
-  await expect(treasuryCard).toContainText('95.00 $');
+  await expect(treasuryCard).toContainText('$95.00');
 
   await treasuryCard.getByRole('button', 'تغذية متجر').tap();
   dialog = screen.getByRole('dialog');
@@ -240,7 +241,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await expect(managementLedger.getByText('MD-00000002')).toBeVisible();
   await expect(managementLedger.getByText('SF-00000003')).toBeVisible();
   await main.getByRole('tab', 'ملخص الصرف').tap();
-  await expect(main.getByRole('tabpanel', 'ملخص الصرف')).toContainText('10.00 $');
+  await expect(main.getByRole('tabpanel', 'ملخص الصرف')).toContainText('$10.00');
 
   await treasuryCard.getByRole('button', 'سحب من متجر').tap();
   let withdrawalDialog = screen.getByRole('dialog');
@@ -248,7 +249,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   expect(await withdrawalDialog.getAttribute('dir')).toBe('rtl');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
   await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
-  await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('145 $');
+  await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$145');
   await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
   await browser.evaluate(() => {
@@ -261,7 +262,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await screen.getByRole('navigation').getByRole('link', 'Treasury Management').tap();
   await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'Spending Summary').tap();
-  await expect(main.getByRole('tabpanel', 'Spending Summary')).toContainText('10.00 $');
+  await expect(main.getByRole('tabpanel', 'Spending Summary')).toContainText('$10.00');
 
   const englishTreasuryCard = main.getByRole('region', 'Treasury Management');
   await englishTreasuryCard.getByRole('button', 'Withdraw from Store').tap();

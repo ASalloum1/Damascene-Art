@@ -13,6 +13,7 @@ class DamagedInventoryUnit extends Model
         'customer_return_visit_item_id',
         'product_name',
         'product_image',
+        'unit_amount',
         'classification_reason',
         'classified_by_user_id',
         'classified_store_id',
@@ -23,11 +24,13 @@ class DamagedInventoryUnit extends Model
         'repair_received_at',
         'repair_note',
         'released_to_stock_at',
+        'order_refusal_unit_id',
     ];
 
     protected function casts(): array
     {
         return [
+            'unit_amount' => 'decimal:2',
             'repair_received_at' => 'datetime',
             'released_to_stock_at' => 'datetime',
         ];

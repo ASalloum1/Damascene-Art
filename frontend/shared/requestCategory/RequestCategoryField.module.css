@@ -1,0 +1,49 @@
+/* The review's category field (#326): a full-width row of the card details grid. */
+.field {
+  /* The picker label takes the colour of the card's other field labels. */
+  --category-picker-label: var(--ink-muted);
+  grid-column: 1 / -1;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.origin {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.restore:hover {
+  background: var(--color-cream);
+}
+
+.readLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 760px) {
+  .field { grid-column: auto; }
+}

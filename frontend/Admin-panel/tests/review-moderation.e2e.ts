@@ -98,7 +98,7 @@ test('an admin adds, edits and removes a public reply, and the log keeps each st
   await expect(log).toContainText('عُدّل الرد العلني');
 
   await reply.getByRole('button', 'حذف الرد').tap();
-  const dialog = screen.getByRole('dialog');
+  const dialog = screen.getByRole('dialog', 'حذف الرد العلني');
   await expect(dialog.getByRole('heading', 'حذف الرد العلني')).toBeVisible();
   await dialog.getByRole('button', 'حذف الرد').tap();
   await expect(dialog).toHaveCount(0, { timeout: 10_000 });

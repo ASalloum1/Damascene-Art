@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\shared\ProductNameTranslator;
+use App\Services\shared\ArabicNameTranslator;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,4 +19,15 @@ Schedule::command('product-images:cleanup')
 // was down (ADR 0038). Each queued job calls the model once.
 Schedule::command('products:translate-names')
     ->hourly()
-    ->when(fn (): bool => ProductNameTranslator::enabled());
+    ->when(fn (): bool => ArabicNameTranslator::enabled());
+
+// The same for category names (#327).
+Schedule::command('categories:translate-names')
+    ->hourly()
+    ->when(fn (): bool => ArabicNameTranslator::enabled());
+
+// Deletes product-less pending marketing scene drafts (from the staff page or the add window) that
+// no product request or direct addition took within a day
+// (ADR 0011). `npm run dev` runs no scheduler: run the command by hand there.
+Schedule::command('marketing-scenes:prune-drafts')
+    ->hourly();

@@ -80,7 +80,7 @@ test('an admin opens a new wholesale request from its notification and sees the 
   await expect(details.getByText(CUSTOMER_NAME)).toBeVisible();
   await expect(details.getByRole('link', PHONE)).toHaveAttribute('href', 'tel:+963944123456');
   await expect(details.getByText('حلب')).toBeVisible();
-  await expect(details.getByText('35 $ للمنتج')).toBeVisible();
+  await expect(details.getByText('$35 للمنتج')).toBeVisible();
   await expect(details.getByText('شعار الجهة على المنتجات')).toBeVisible();
   await expect(details.getByText('بطاقة إهداء مطبوعة')).toBeVisible();
 

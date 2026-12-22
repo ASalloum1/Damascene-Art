@@ -12,6 +12,7 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -20,7 +21,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
-    public function test_destination_quote_is_persisted_and_order_lines_keep_the_confirmed_product_snapshot(): void
+    public function test_cart_quote_and_confirmed_order_charge_only_products_and_keep_the_product_snapshot(): void
     {
         [$customerUser, $customer] = $this->createCustomer();
         [$storeManagerUser, , $store] = $this->createStoreManagerWithStore();
@@ -57,22 +58,18 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         ]]);
         $this->signInPortal($customerUser);
 
-        $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $summary = $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.shipping_cost', 0)
+            ->assertJsonPath('data.wrapping_cost', 0)
+            ->assertJsonPath('data.total', 240);
         $this->postJson('/api/customers/checkout/quote', [
             'address_id' => $address->id,
             'shipping_type' => 'standard',
         ])
             ->assertOk()
-            ->assertJsonPath('data.shipping_cost', 12.5)
-            ->assertJsonPath('data.total', 252.5);
-
-        $this->postJson('/api/customers/checkout/quote', [
-            'address_id' => $address->id,
-            'shipping_type' => 'express',
-        ])
-            ->assertOk()
-            ->assertJsonPath('data.shipping_cost', 22)
-            ->assertJsonPath('data.total', 262);
+            ->assertJsonPath('data.shipping_cost', 0)
+            ->assertJsonPath('data.wrapping_cost', 0)
+            ->assertJsonPath('data.total', 240);
 
         $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama',
@@ -84,19 +81,16 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             'price_review_token' => $summary->json('data.price_review_token'),
         ])
             ->assertCreated()
-            ->assertJsonPath('data.order.shipping_cost', 12.5)
-            ->assertJsonPath('data.order.total_price', 252.5)
-            ->assertJsonPath('data.order.shipping.shipping_fee', 12.5)
+            ->assertJsonPath('data.order.shipping_cost', 0)
+            ->assertJsonPath('data.order.wrapping_cost', 0)
+            ->assertJsonPath('data.order.total_price', 240)
+            ->assertJsonPath('data.order.shipping.shipping_fee', null)
+            ->assertJsonPath('data.order.shipping.wrapping_type', null)
             ->assertJsonPath('data.order.product_carts.0.product.name', 'Damascus Mosaic Bowl')
             ->assertJsonPath('data.order.product_carts.0.product.code', (string) $product->id)
             ->assertJsonPath('data.order.product_carts.0.product.price', 120)
             ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
             ->assertJsonPath('data.order.product_carts.0.product.specifications', $productDetails);
-
-        $this->assertDatabaseHas('shippings', [
-            'cart_id' => $cart->id,
-            'shipping_fee' => 12.5,
-        ]);
 
         $product->forceFill([
             'name' => 'Renamed Bowl',
@@ -110,30 +104,63 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertJsonPath('data.order.product_carts.0.product.price', 120)
             ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
             ->assertJsonPath('data.order.product_carts.0.product.specifications', $productDetails)
-            ->assertJsonPath('data.order.shipping_cost', 12.5)
-            ->assertJsonPath('data.order.total_price', 252.5);
+            ->assertJsonPath('data.order.shipping.shipping_fee', null)
+            ->assertJsonPath('data.order.shipping_cost', 0)
+            ->assertJsonPath('data.order.total_price', 240);
+
+        $this->signInPortal($this->createAdmin());
+        $this->getJson('/api/admin/orders/'.$cart->id)->assertOk()
+            ->assertJsonPath('data.order.amount', 240)
+            ->assertJsonPath('data.order.order_total', 240);
 
         $this->signInPortal($storeManagerUser);
         $this->getJson('/api/store-manager/orders')
             ->assertOk()
             ->assertJsonCount(0, 'data.orders');
 
-        $this->getJson('/api/store-manager/order-fulfillment-tasks')
+        $allocationId = $this->getJson('/api/store-manager/order-fulfillment-tasks')
             ->assertOk()
             ->assertJsonPath('data.tasks.0.order_number', $cart->fresh()->order_number)
             ->assertJsonPath('data.tasks.0.product_name', 'Damascus Mosaic Bowl')
-            ->assertJsonPath('data.tasks.0.quantity', 2);
+            ->assertJsonPath('data.tasks.0.quantity', 2)
+            ->json('data.tasks.0.id');
+        $this->postJson("/api/store-manager/order-fulfillment-tasks/$allocationId/handoff")->assertOk();
 
         $this->signInPortal($this->createOnlineManager());
         $this->getJson('/api/online-manager/orders')
             ->assertOk()
             ->assertJsonPath('data.orders.0.item_total', 240)
-            ->assertJsonPath('data.orders.0.shipping_fee', 12.5)
-            ->assertJsonPath('data.orders.0.total', 252.5)
+            ->assertJsonPath('data.orders.0.shipping_fee', 0)
+            ->assertJsonPath('data.orders.0.total', 240)
             ->assertJsonPath('data.orders.0.items.0.product_name', 'Damascus Mosaic Bowl');
+
+        // Dispatch must never fill in a missing checkout charge from a tariff.
+        $path = '/api/online-manager/orders/'.$cart->id;
+        $this->postJson("$path/allocations/$allocationId/receive")->assertOk();
+        $this->postJson("$path/ship", ['agreed_shipping_price' => '8.25'])->assertOk()
+            ->assertJsonPath('data.order.total', 240);
+        $this->signInPortal($customerUser);
+        $this->getJson('/api/customers/orders/'.$cart->id)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 8.25)
+            ->assertJsonPath('data.order.shipping.shipping_fee', null)
+            ->assertJsonPath('data.order.shipping_cost', 0)
+            ->assertJsonPath('data.order.total_price', 240);
     }
 
-    public function test_unmatched_destination_uses_the_existing_server_default_rate(): void
+    public static function unsupportedOptions(): iterable
+    {
+        foreach (['checkout/quote', 'checkout'] as $path) {
+            foreach (['express', 'سريع', 'economy', 'unknown'] as $type) {
+                yield "$path shipping $type" => [$path, 'shipping_type', $type];
+            }
+            foreach (['gift', 'wooden_box', 'standard', null] as $type) {
+                yield "$path wrapping $type" => [$path, 'wrapping_type', $type];
+            }
+        }
+    }
+
+    #[DataProvider('unsupportedOptions')]
+    public function test_only_standard_shipping_without_wrapping_is_accepted(string $path, string $field, ?string $value): void
     {
         [$customerUser, $customer] = $this->createCustomer();
         $address = Address::query()->create([
@@ -144,16 +171,19 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             'zip_code' => '10011',
         ]);
 
-        config(['shipping.destination_rates' => []]);
         $this->signInPortal($customerUser);
 
-        $this->postJson('/api/customers/checkout/quote', [
+        $this->postJson("/api/customers/$path", [
             'address_id' => $address->id,
-            'shipping_type' => 'express',
+            'first_name' => 'Rama',
+            'last_name' => 'Ali',
+            'phone' => '0999555555',
+            'payment_method' => 'cash_on_delivery',
+            'shipping_type' => 'standard',
+            $field => $value,
         ])
-            ->assertOk()
-            ->assertJsonPath('data.shipping_cost', 65)
-            ->assertJsonPath('data.total', 65);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($field);
     }
 
     public function test_checkout_snapshot_saves_coupon_adjusted_unit_refund_values_with_stable_cent_rounding(): void

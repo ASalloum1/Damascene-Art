@@ -4,8 +4,18 @@
 
 **Category**
 
-A named group of related **Products**, such as copperware. The Arabic interface calls it التصنيف.
-_Avoid_: الصنف (the interface uses it for a **Product**)
+A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is active or inactive; an inactive one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
+_Avoid_: الصنف (the interface uses it for a **Product**), branch category
+
+**Category status**
+
+Whether customers see a **Category**: active or inactive. An inactive category and its **Products** leave the online store until it is active again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. The Arabic interface calls the states مفعّل and موقف.
+_Avoid_: Disabled, archived, hidden category
+
+**Uncategorized**
+
+The **Products** that belong to no **Category**. It is not a **Category**: staff cannot rename, delete or reorder it, no **Category** may take its name, and customers never see it as one, only its **Products** among all products. The Arabic interface calls it غير مصنف.
+_Avoid_: Default category, Other
 
 **Product**
 
@@ -18,7 +28,7 @@ _Avoid_: Translated name
 
 **Similar products**
 
-Up to four other in-stock **Products** shown on a product page: first those whose photos look most like this one, then others from the same **Category**, then others close in price. The Arabic interface calls them منتجات مشابهة.
+Up to four other in-stock **Products** shown on a product page: first those whose photos look most like this one, then others from the same **Category** (a **Product** in none skips this step), then others close in price. The Arabic interface calls them منتجات مشابهة.
 _Avoid_: Related products, recommendations
 
 ## Ordering
@@ -31,6 +41,20 @@ A customer's selection of products and quantities for a potential order. Items i
 
 The point at which the customer secures all the requested quantities together and those quantities leave available stock.
 
+**Agreed shipping price**
+
+The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products. On a **Refused delivery**, the customer owes only the courier charge if there is no defect and owes nothing if there is a defect.
+
+**Order total**
+
+The price of an online order's products after any coupon, as accepted at checkout. For orders placed under the shipping policy it excludes shipping; older orders also include the fees saved with them.
+_Avoid_: Grand total
+
+**Grand total**
+
+The **Order total** plus the **Agreed shipping price**, shown to the customer once the order ships as the amount handed over on delivery. A **Refused delivery** has no combined amount to hand over. The store never collects or stores the grand total.
+_Avoid_: Order total, amount due
+
 **Available stock**
 
 The quantity that can still be sold or held for a confirmed outgoing shipment. For location-managed stock, this is physical stock minus reserved stock. A transfer awaiting shipment does not reduce available stock.
@@ -41,11 +65,16 @@ The available stock at a location minus quantities on outgoing transfers awaitin
 
 **Cancellation**
 
-The reversal of a confirmed order before shipment. The online store manager handles this reversal for online orders. The location holding the goods determines where they become available.
+The reversal of a confirmed order before shipment. The online store manager handles this reversal for online orders. The location holding the goods determines where they become available. A shipped order the customer refuses at the door is a **Refused delivery**, not a cancellation.
+
+**Refused delivery** («مرفوض عند الاستلام»)
+
+A shipped online order whose customer refuses the whole parcel at the door, for a defect or for no defect. The parcel goes back to the **Online store** or a branch, which receives it and inspects each unit. It is not a sale, a **Cancellation** or a **Customer return**, and it is not a **Received order**.
+_Avoid_: Cancelled after shipping, returned at the door, failed delivery
 
 **Customer return**
 
-The handover of purchased items by a customer who received them. Any store can receive and inspect them, regardless of which store supplied the order.
+The handover of items received from an online order. Any store can receive and inspect them, regardless of which store supplied the order.
 
 **Return inspection**
 
@@ -61,7 +90,7 @@ A branch's record of the units the customer physically presents for inspection. 
 
 **Return promise**
 
-A follow-up for one purchased unit the customer will bring later. It remains eligible for receipt at any branch and creates no current stock or payout.
+A follow-up for one purchased unit the customer will bring later. Its condition is unknown until a branch receives and inspects it. It remains eligible for receipt at any branch and creates no current stock or payout.
 
 **Refundable unit value**
 
@@ -153,7 +182,7 @@ _Avoid_: General review, تقييم عام
 
 **Received order**
 
-An order that was delivered, including one later returned. Only a received order allows a **Product review** or a **Store rating**.
+An order that was delivered, including one later returned. A **Refused delivery** was never received. Only a received order allows a **Product review** or a **Store rating**, and only a delivered one a **Return request**.
 
 **Hidden review**
 
@@ -245,6 +274,10 @@ The online store's own stock plus the stock of enabled, product-visible sources.
 
 The shared count of damaged goods across stores, excluded from available stock until repaired, inspected and released by the receiving manager.
 
+**Damaged unit amount**
+
+The price recorded for one damaged piece. A returned piece carries its gross purchase price. A piece damaged in a store carries its selling price when staff recorded the damage.
+
 ## Catalog imagery
 
 **Product image gallery**
@@ -317,6 +350,9 @@ The total actual cash paid by branches for confirmed online returns, before bran
 
 A confirmed sale made at a physical store, where the agreed invoice total is collected there and the sold quantities leave that store's available stock.
 
+**In-store sale return**
+The selling branch’s inspection of individual pieces from an **In-store sale** through the end of the third **Business day** after the sale day, recording the decision and cash refunded for each piece. The Arabic interface calls it إرجاع بيع الفرع.
+
 ## Store accounting
 
 **Vendor**
@@ -374,6 +410,10 @@ An employee phone authorized to scan product labels and enter or remove a coupon
 A **Paired phone** that has recently reported its presence. The POS badge counts connected phones even while the laptop is temporarily unable to accept scans.
 
 ## Staff roles
+
+**Store manager**
+
+The staff role eligible to manage one physical branch at a time (مدير متجر). A store manager can have no branch, and a disabled account can remain a branch's assigned manager.
 
 **Stores Manager**
 

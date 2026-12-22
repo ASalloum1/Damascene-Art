@@ -7,8 +7,16 @@ use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
+use App\Models\User;
+use App\Services\returns\CustomerReturnService;
+use App\Support\ApiPresenter;
+use Database\Seeders\E2EBranchSettlementSeeder;
+use Database\Seeders\E2EOnlineManagerSeeder;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -21,7 +29,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('returns-branch@example.com', 'Return Branch');
         [, $customer] = $this->createCustomer('returns-customer@example.com');
-        $product = $this->createProduct($branch, 'Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -140,7 +148,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('lookup-branch@example.com', 'Lookup Branch');
         [, $customer] = $this->createCustomer('lookup-customer@example.com');
-        $product = $this->createProduct($branch, 'Snapshot Tray', oldPrice: 120, newPrice: 90, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Snapshot Tray', oldPrice: 120, newPrice: 90, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',
@@ -196,7 +204,7 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('legacy-return-branch@example.com', 'Legacy Return Branch');
         [, $customer] = $this->createCustomer('legacy-return-customer@example.com');
-        $product = $this->createProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',
@@ -223,11 +231,157 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->assertDatabaseHas('carts', ['id' => $order->id, 'order_number' => $orderNumber]);
     }
 
+    public function test_online_piece_refunds_are_limited_to_the_accepted_units_own_share_on_create_and_update(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('cap@example.com', 'Cap');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'cap-buyer@example.com', 'ORD-RET-CAP');
+        $order->update(['total_price_after_coupon' => '150.01']);
+        $url = '/api/store-manager/return-visits';
+        $piece = ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'accepted_sellable', 'reason' => 'other'];
+        $this->signInPortal($manager);
+        $create = fn (array $item) => $this->postJson($url, ['order_number' => $order->order_number, 'items' => [$item]]);
+        $create($piece + ['refund_amount' => '75.01'])->assertUnprocessable()->assertJsonPath('code', 'pos_share');
+        foreach (['-1', '0.001', '1e1'] as $amount) {
+            $create($piece + ['refund_amount' => $amount])->assertUnprocessable();
+        }
+        foreach (['promised', 'rejected'] as $decision) {
+            $create(['decision' => $decision, 'refund_amount' => 0] + $piece)->assertUnprocessable();
+        }
+        $draft = $create($piece + ['refund_amount' => '75.00'])->assertCreated()->json('data.visit');
+        $this->patchJson($url.'/'.$draft['id'], [
+            'preview_fingerprint' => $draft['preview_fingerprint'],
+            'items' => [$piece + ['refund_amount' => '75.01']],
+        ])->assertUnprocessable()->assertJsonPath('code', 'pos_share');
+        $this->patchJson($url.'/'.$draft['id'], [
+            'preview_fingerprint' => $draft['preview_fingerprint'],
+            'items' => [['decision' => 'rejected'] + $piece],
+        ])->assertOk()->assertJsonPath('data.visit.items.0.refund_amount', null);
+    }
+
+    public function test_online_piece_refunds_survive_reopening_and_editing_a_draft(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('pieces@example.com', 'Pieces');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'pieces-buyer@example.com', 'ORD-RET-PIECES');
+        $items = [
+            ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'other', 'refund_amount' => '12.35'],
+            ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'accepted_damaged', 'reason' => 'other'],
+        ];
+        $url = '/api/store-manager/return-visits';
+        $draft = $this->signInPortal($manager)->postJson($url, ['order_number' => $order->order_number, 'items' => $items])
+            ->assertCreated()->assertJsonPath('data.visit.items.0.refundable_amount', 100)
+            ->assertJsonPath('data.visit.items.0.refund_amount', 12.35)
+            ->assertJsonPath('data.visit.items.1.refund_amount', null)->json('data.visit');
+
+        $items[0]['refund_amount'] = 0;
+        $items[1]['refund_amount'] = '8.50';
+        $this->patchJson($url.'/'.$draft['id'], ['preview_fingerprint' => $draft['preview_fingerprint'], 'items' => $items])->assertOk();
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('data.drafts.0.items.0.refund_amount', 0)
+            ->assertJsonPath('data.drafts.0.items.1.refund_amount', 8.5);
+        $this->postJson($url.'/'.$draft['id'].'/confirm', ['preview_fingerprint' => $draft['preview_fingerprint']])->assertStatus(409);
+    }
+
+    public function test_sqlite_confirmation_takes_the_branch_write_lock_before_transactional_reads(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('SQLite deferred transactions only.');
+        }
+
+        [$manager, , $branch] = $this->createStoreManagerWithStore('lock@example.com', 'Receiving branch');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'lock-buyer@example.com', 'ORD-RET-LOCK');
+        $visit = $this->createReturnDraft($manager, $order, $line);
+        $level = DB::transactionLevel();
+        $first = null;
+        DB::listen(function (QueryExecuted $query) use ($level, &$first) {
+            if ($query->connection->transactionLevel() > $level) {
+                $first ??= $query;
+            }
+        });
+
+        app(CustomerReturnService::class)->confirmVisit($branch, $manager, $visit, []);
+
+        $this->assertStringStartsWith('update "stores"', $first->sql);
+        $this->assertSame([$branch->id], $first->bindings);
+    }
+
+    public function test_seeded_cod_return_reprices_shipping_before_paying_the_reviewed_piece_total(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $this->seed();
+        $this->seed([E2EOnlineManagerSeeder::class, E2EBranchSettlementSeeder::class]);
+        $order = Cart::where('status', 'completed')->whereHas('shipping')->sole();
+        $number = ApiPresenter::orderNumber($order);
+        $this->signInPortal(User::whereEmail('manager1@example.com')->firstOrFail());
+        $lookup = $this->getJson('/api/store-manager/return-orders?order_number='.$number)
+            ->assertOk()->assertJsonPath('data.order.payment_method', 'cash_on_delivery')->json('data.order');
+        $this->assertGreaterThan(0, $lookup['shipping_fee']);
+        $items = [];
+        foreach (['18.75', '22.50', '85.50'] as $index => $refund) {
+            $items[] = [
+                'product_cart_id' => $lookup['items'][0]['product_cart_id'], 'unit_ordinal' => $index + 1,
+                'decision' => 'accepted_sellable', 'reason' => 'customer_preference', 'refund_amount' => $refund,
+            ];
+        }
+        $url = '/api/store-manager/return-visits';
+        $draft = $this->postJson($url, ['order_number' => $number, 'items' => $items])
+            ->assertCreated()->assertJsonPath('data.visit.shipping_due_amount', 0)->json('data.visit');
+        $url .= '/'.$draft['id'];
+        $revised = $this->patchJson($url, [
+            'preview_fingerprint' => $draft['preview_fingerprint'],
+            'items' => array_map(fn ($item) => ['reason' => 'store_error'] + $item, $items),
+        ])->assertOk()->assertJsonPath('data.visit.shipping_due_amount', $lookup['shipping_fee'])->json('data.visit');
+        $this->postJson($url.'/confirm', ['preview_fingerprint' => $draft['preview_fingerprint']])->assertConflict();
+        $payout = 126.75 + $lookup['shipping_fee'];
+        $this->postJson($url.'/confirm', ['preview_fingerprint' => $revised['preview_fingerprint'], 'actual_paid' => $payout])
+            ->assertOk()->assertJsonPath('data.visit.actual_paid', $payout);
+        $this->getJson('/api/store-manager/reports/financial')->assertOk()
+            ->assertJsonFragment(['order_number' => $number, 'amount' => number_format($payout, 2, '.', '')]);
+    }
+
+    public function test_online_payout_adds_shipping_once_to_reduced_and_legacy_full_share_pieces(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('refund@example.com', 'Refund');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'refund-buyer@example.com', 'ORD-RET-SUM');
+        Shipping::query()->create([
+            'cart_id' => $order->id, 'recipient_name' => 'Buyer', 'recipient_phone' => '0999000003',
+            'country' => 'Syria', 'street' => 'Main Road', 'city' => 'Damascus',
+            'shipping_type' => 'standard', 'wrapping_type' => 'standard', 'shipping_fee' => '30.25',
+        ]);
+        TreasuryMovement::query()->create([
+            'store_id' => $branch->id, 'recorded_by_user_id' => $manager->id, 'posted_at' => now(),
+            'movement_type' => 'opening_balance', 'source_type' => 'test_fixture', 'source_id' => $branch->id,
+            'signed_amount' => '142.60',
+        ]);
+        $url = '/api/store-manager/return-visits';
+        $draft = $this->signInPortal($manager)->postJson($url, [
+            'order_number' => $order->order_number,
+            'items' => [
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_damaged', 'reason' => 'arrival_damage', 'refund_amount' => '12.35'],
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'accepted_sellable', 'reason' => 'store_error'],
+            ],
+        ])->assertCreated()->assertJsonPath('data.visit.shipping_due_amount', 30.25)
+            ->assertJsonPath('data.visit.due_amount', 230.25)->json('data.visit');
+        $this->assertDatabaseHas('customer_return_visit_items', ['id' => $draft['items'][1]['id'], 'refund_amount' => null]);
+        $confirm = $url.'/'.$draft['id'].'/confirm';
+        $this->postJson($confirm, ['actual_paid' => '1000000000000000000'])->assertUnprocessable();
+        $this->postJson($confirm, ['actual_paid' => '112.35'])->assertUnprocessable();
+        $this->postJson($confirm, ['actual_paid' => '230.25'])->assertUnprocessable();
+        $this->postJson($confirm, ['preview_fingerprint' => $draft['preview_fingerprint']])
+            ->assertOk()->assertJsonPath('data.visit.actual_paid', 142.6)
+            ->assertJsonPath('data.visit.shipping_due_amount', 30.25)
+            ->assertJsonPath('data.visit.merchandise_due_amount', 200);
+        $this->assertDatabaseHas('damaged_inventory_units', ['customer_return_visit_item_id' => $draft['items'][0]['id'], 'unit_amount' => 100]);
+        $this->assertDatabaseHas('treasury_movements', [
+            'movement_type' => 'customer_return_refund', 'source_id' => $draft['id'], 'signed_amount' => '-142.60',
+        ]);
+    }
+
     public function test_confirmation_receives_sellable_units_pays_actual_cash_once_and_creates_the_branch_receivable(): void
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('confirm-branch@example.com', 'Confirm Branch');
         [, $customer] = $this->createCustomer('confirm-customer@example.com');
-        $product = $this->createProduct($branch, 'Returnable Tray', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Returnable Tray', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -327,7 +481,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('zero-branch@example.com', 'Zero Branch');
         [, $customer] = $this->createCustomer('zero-customer@example.com');
-        $product = $this->createProduct($branch, 'Zero Payout Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Zero Payout Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -368,16 +522,28 @@ class ReturnWorkflowSystemTest extends TestCase
                 'unit_ordinal' => 1,
                 'decision' => 'accepted_sellable',
                 'reason' => 'customer_preference',
+                'refund_amount' => 26,
             ]],
         ])->assertCreated();
         $visitId = $draft->json('data.visit.id');
 
         $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 101])->assertStatus(422);
+        $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 25])->assertStatus(422);
         $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 26])->assertStatus(409);
         $this->assertSame('draft', DB::table('customer_return_visits')->where('id', $visitId)->value('status'));
         $this->assertSame(0, (int) $balance->fresh()->quantity);
         $this->assertSame(1, TreasuryMovement::query()->where('store_id', $branch->id)->count());
 
+        $this->patchJson('/api/store-manager/return-visits/'.$visitId, [
+            'preview_fingerprint' => $draft->json('data.visit.preview_fingerprint'),
+            'items' => [[
+                'product_cart_id' => $line->id,
+                'unit_ordinal' => 1,
+                'decision' => 'accepted_sellable',
+                'reason' => 'customer_preference',
+                'refund_amount' => 0,
+            ]],
+        ])->assertOk();
         $this->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 0])
             ->assertOk()
             ->assertJsonPath('data.visit.due_amount', 100)
@@ -394,12 +560,28 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->assertSame(1, TreasuryMovement::query()->where('store_id', $branch->id)->count());
     }
 
-    public function test_two_units_returned_at_different_branches_claim_cod_shipping_once_on_the_second_visit(): void
+    public static function shippingRefunds(): array
     {
+        return [
+            'legacy fee' => [30, null, 30, 130, 130],
+            'legacy fee takes precedence on an order dispatched later' => [30, 12.50, 30, 130, 130],
+            'agreed shipping price' => [null, 12.50, 12.50, 112.50, 112.50],
+            'zero piece refund still pays and consumes shipping' => [null, 12.50, 12.50, 112.50, 12.50, 'store_error', 'cash_on_delivery', 0],
+            'first visit was for customer preference' => [null, 12.50, 0, 100, 100, 'customer_preference'],
+            'historical non-COD order' => [30, null, 0, 100, 100, 'store_error', 'card'],
+            'historical Arabic cash-on-delivery value' => [30, null, 30, 130, 130, 'store_error', 'دفع عند التسليم'],
+        ];
+    }
+
+    #[DataProvider('shippingRefunds')]
+    public function test_two_branches_refund_shipping_once_only_when_both_visits_and_payment_qualify(
+        ?int $legacyFee, ?float $price, int|float $shipping, int|float $due, int|float $paid,
+        string $firstReason = 'store_error', string $paymentMethod = 'cash_on_delivery', ?int $pieceRefund = null,
+    ): void {
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('two-visits-one@example.com', 'First Return Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('two-visits-two@example.com', 'Second Return Branch');
         [, $customer] = $this->createCustomer('two-visits-customer@example.com');
-        $product = $this->createProduct($firstBranch, 'Two Visit Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($firstBranch, 'Two Visit Vase', oldPrice: 100, newPrice: 100, amount: 0);
         $firstBalance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $firstBranch->id,
@@ -416,7 +598,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'customer_id' => $customer->id,
             'status' => 'completed',
             'order_number' => 'ORD-RET-TWO-VISITS',
-            'payment_method' => 'cash_on_delivery',
+            'payment_method' => $paymentMethod,
             'placed_at' => now(),
             'shipped_at' => now(),
             'total_price_before_coupon' => 200,
@@ -438,7 +620,8 @@ class ReturnWorkflowSystemTest extends TestCase
             'city' => 'Damascus',
             'shipping_type' => 'standard',
             'wrapping_type' => 'standard',
-            'shipping_fee' => 30,
+            'shipping_fee' => $legacyFee,
+            'agreed_shipping_price' => $price,
         ]);
         foreach ([[$firstManager, $firstBranch], [$secondManager, $secondBranch]] as [$manager, $branch]) {
             TreasuryMovement::query()->create([
@@ -452,17 +635,23 @@ class ReturnWorkflowSystemTest extends TestCase
             ]);
         }
 
-        $firstDraft = $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits', [
+        $this->signInPortal($firstManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
+            ->assertOk()->assertJsonPath('data.order.shipping_fee', $legacyFee)
+            ->assertJsonPath('data.order.agreed_shipping_price', $price);
+        $firstDraft = $this->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
                 'unit_ordinal' => 1,
                 'decision' => 'accepted_sellable',
-                'reason' => 'store_error',
+                'reason' => $firstReason,
+                'refund_amount' => 50,
             ]],
         ])->assertCreated();
+        $firstDraft->assertJsonPath('data.visit.due_amount', 100)
+            ->assertJsonPath('data.visit.shipping_refund_by_reason', []);
         $firstVisitId = $firstDraft->json('data.visit.id');
-        $this->postJson('/api/store-manager/return-visits/'.$firstVisitId.'/confirm', ['actual_paid' => 50])
+        $this->postJson('/api/store-manager/return-visits/'.$firstVisitId.'/confirm')
             ->assertOk()
             ->assertJsonPath('data.visit.merchandise_due_amount', 100)
             ->assertJsonPath('data.visit.shipping_due_amount', 0)
@@ -475,25 +664,39 @@ class ReturnWorkflowSystemTest extends TestCase
                 'unit_ordinal' => 2,
                 'decision' => 'accepted_sellable',
                 'reason' => 'arrival_damage',
+                'refund_amount' => $pieceRefund,
             ]],
         ])->assertCreated();
+        $secondDraft->assertJsonPath('data.visit.due_amount', $due)
+            ->assertJsonPath('data.visit.shipping_refund_by_reason', $shipping > 0
+                ? ['store_error' => $shipping, 'arrival_damage' => $shipping]
+                : [])
+            ->assertJsonPath('data.visit.shipping_due_amount', $shipping);
         $secondVisitId = $secondDraft->json('data.visit.id');
-        $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm')
+        $this->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.due_amount', $due);
+        if ($pieceRefund === 0) {
+            $this->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', ['actual_paid' => 0])->assertUnprocessable();
+        }
+        $this->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', [
+            'preview_fingerprint' => $secondDraft->json('data.visit.preview_fingerprint'),
+            ...($pieceRefund === 0 ? ['actual_paid' => $paid] : []),
+        ])
             ->assertOk()
             ->assertJsonPath('data.visit.merchandise_due_amount', 100)
-            ->assertJsonPath('data.visit.shipping_due_amount', 30)
-            ->assertJsonPath('data.visit.due_amount', 130)
-            ->assertJsonPath('data.visit.actual_paid', 130);
+            ->assertJsonPath('data.visit.shipping_due_amount', $shipping)
+            ->assertJsonPath('data.visit.shipping_refund_by_reason', [])
+            ->assertJsonPath('data.visit.due_amount', $due)
+            ->assertJsonPath('data.visit.actual_paid', $paid);
 
         $this->assertSame(1, (int) $firstBalance->fresh()->quantity);
         $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
-        $this->assertSame(1, DB::table('customer_return_visits')->where('id', $secondVisitId)->whereNotNull('shipping_claimed_at')->count());
-        $this->assertSame(180.0, (float) DB::table('customer_return_visits')->where('cart_id', $order->id)->where('status', 'confirmed')->sum('actual_paid'));
+        $this->assertSame($shipping > 0, DB::table('customer_return_visits')->where('id', $secondVisitId)->whereNotNull('shipping_claimed_at')->exists());
+        $this->assertSame(50.0 + $paid, (float) DB::table('customer_return_visits')->where('cart_id', $order->id)->where('status', 'confirmed')->sum('actual_paid'));
         $this->assertSame(2, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->count());
 
         $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', ['actual_paid' => 0])
             ->assertOk()
-            ->assertJsonPath('data.visit.actual_paid', 130);
+            ->assertJsonPath('data.visit.actual_paid', $paid);
         $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
         $this->assertSame(1, TreasuryMovement::query()->where('store_id', $secondBranch->id)->where('source_type', 'customer_return')->count());
     }
@@ -503,7 +706,7 @@ class ReturnWorkflowSystemTest extends TestCase
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('cents-first-branch@example.com', 'Cents First Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('cents-second-branch@example.com', 'Cents Second Branch');
         [, $customer] = $this->createCustomer('cents-return-customer@example.com');
-        $product = $this->createProduct($firstBranch, 'Discounted Unit Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($firstBranch, 'Discounted Unit Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $firstBalance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $firstBranch->id,
@@ -600,7 +803,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore('inconsistent-allocation-branch@example.com', 'Inconsistent Allocation Branch');
         [, $customer] = $this->createCustomer('inconsistent-allocation-customer@example.com');
-        $product = $this->createProduct($branch, 'Inconsistent Allocation Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Inconsistent Allocation Vase', oldPrice: 100, newPrice: 100, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',
@@ -683,7 +886,7 @@ class ReturnWorkflowSystemTest extends TestCase
     private function createDeliveredReturnOrder($branch, string $customerEmail, string $orderNumber): array
     {
         [, $customer] = $this->createCustomer($customerEmail);
-        $product = $this->createProduct($branch, 'Draft Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Draft Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',

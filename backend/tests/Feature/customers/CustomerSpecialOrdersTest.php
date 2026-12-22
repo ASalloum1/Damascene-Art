@@ -4,6 +4,7 @@ namespace Tests\Feature\customers;
 
 use App\Models\Customer;
 use App\Models\SpecialOrder;
+use App\Services\admins\SpecialRequestStageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -36,6 +37,27 @@ class CustomerSpecialOrdersTest extends TestCase
             ->assertJsonPath('data.special_orders.1.type', 'custom')
             ->assertJsonPath('data.special_orders.1.items.0.description', 'Inlaid jewelry box')
             ->assertJsonPath('data.special_orders.1.budget', 450);
+    }
+
+    public function test_customer_tracking_retains_the_dates_of_acceptance_shipping_and_delivery(): void
+    {
+        [$user, $customer] = $this->createCustomer('stage-dates@example.com');
+        $admin = $this->createAdmin();
+        $order = $this->request($customer, ['status' => 'processing', 'agreed_price' => 80, 'decided_at' => now()]);
+        $stages = app(SpecialRequestStageService::class);
+        $shipped = now()->addDay()->startOfSecond();
+        $this->travelTo($shipped);
+        $stages->advance($order, 'shipped', $admin);
+        $this->travel(2)->days();
+        $stages->advance($order, 'completed', $admin, 80);
+        $order->refresh();
+        $this->signInPortal($user);
+
+        $this->getJson('/api/customers/special-orders')
+            ->assertOk()
+            ->assertJsonPath('data.special_orders.0.stage_dates.processing', $order->decided_at->toISOString())
+            ->assertJsonPath('data.special_orders.0.stage_dates.shipped', $shipped->toISOString())
+            ->assertJsonPath('data.special_orders.0.stage_dates.completed', $order->collected_at->toISOString());
     }
 
     public function test_customer_opens_their_own_request(): void

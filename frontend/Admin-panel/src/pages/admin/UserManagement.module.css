@@ -1,102 +1,11 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding-bottom: var(--space-10);
-}
-
-.pageHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.pageHeader:hover .pageTitle::after{
-  width: 155px;
-}
-
-/* P7 — Icon tile + title block (admin parity) */
-.headerTitleGroup {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.headerIcon {
-  width: 60px;
-  height: 60px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-gold-bg);
-  color: var(--color-gold);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
-}
-
-.pageHeader:hover .headerIcon {
-  transform: translateY(-2px);
-  box-shadow: var(--glow-gold);
-}
-
-.headerTitle {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.pageTitle {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-black);
-  color: var(--color-navy);
-  margin: 0;
-  line-height: 1.2;
-}
-
-.pageSubtitle {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
-  max-width: 500px;
-}
-
-.pageTitle::after {
-  content: '';
-  display: block;
-  width: 55px;
-  height: 4px;
-  background: var(--gradient-gold);
-  border-radius: var(--radius-full);
-  margin-block-start: var(--space-2);
-  transition: width var(--transition-base);
-}
-
-/* Stats Row — staggered entrance */
-.statsRow {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-4);
-}
-
-.statsRow > * {
-  animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.statsRow > *:nth-child(1) { animation-delay: 0.1s; }
-.statsRow > *:nth-child(2) { animation-delay: 0.2s; }
-.statsRow > *:nth-child(3) { animation-delay: 0.3s; }
-.statsRow > *:nth-child(4) { animation-delay: 0.4s; }
-
 /* Bulk Actions Bar */
 .bulkActions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-5);
-  background: var(--color-navy);
-  color: var(--color-white);
+  background: var(--wb-header-bg);
+  color: var(--color-text-on-navy);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-elevated);
   animation: slideInDown 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -132,7 +41,7 @@
   height: 24px;
   padding: 0 var(--space-1);
   background: var(--color-gold);
-  color: var(--color-navy);
+  color: var(--wb-on-gold);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
@@ -142,6 +51,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-wrap: wrap;
+  --color-text-secondary: var(--color-text-on-navy);
+  --color-text-primary: var(--color-text-on-navy);
+  --color-cream-dark: var(--wb-header-icon-bg);
+  --color-navy: var(--color-text-on-navy);
 }
 
 .bulkDivider {
@@ -149,22 +63,6 @@
   height: 24px;
   background: rgba(255, 255, 255, 0.15);
   margin: 0 var(--space-2);
-}
-
-/* Table Card — gold top border */
-.tableCard {
-  background: var(--color-white);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  overflow: visible; /* Allow dropdowns to show */
-  border-block-start: 3px solid transparent;
-  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
-}
-
-.tableCard:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-card-hover);
-  border-block-start-color: var(--color-gold);
 }
 
 /* User Cell */
@@ -179,7 +77,7 @@
   height: 40px;
   border-radius: var(--radius-full);
   background: var(--color-gold-bg);
-  color: var(--color-gold);
+  color: var(--wb-gold-text);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
   display: flex;
@@ -188,6 +86,10 @@
   flex-shrink: 0;
   border: 2px solid var(--glass-border);
   box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.userName, .userEmail {
+  display: block;
 }
 
 .userName {
@@ -234,6 +136,11 @@
   border: 1px solid var(--color-cream-dark);
 }
 
+/* The role and status badges keep their own width instead of filling the cell. */
+.viewUserItem > :not(.viewUserLabel, .viewUserValue) {
+  align-self: flex-start;
+}
+
 .viewUserLabel {
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
@@ -261,7 +168,7 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   background: var(--color-cream);
-  border-right: 3px solid var(--color-gold);
+  box-shadow: inset 0 0 0 1px var(--wb-gold-border);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
   color: var(--color-navy);
@@ -275,40 +182,17 @@
   line-height: 1.6;
 }
 
-.resetCheckbox {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--color-navy);
-  cursor: pointer;
-  user-select: none;
+.viewUserHeader, .userCell {
+  overflow-wrap: anywhere;
 }
 
-.resetCheckbox input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-gold);
-  cursor: pointer;
+.userCell > span:last-child {
+  min-inline-size: 140px;
 }
+
 
 /* Responsive */
-@media (max-width: 1200px) {
-  .statsRow {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
 @media (max-width: 768px) {
-  .pageHeader {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .statsRow {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .bulkActions {
     flex-direction: column;
     gap: var(--space-3);
@@ -322,10 +206,6 @@
 }
 
 @media (max-width: 640px) {
-  .statsRow {
-    grid-template-columns: 1fr;
-  }
-
   .formGrid {
     grid-template-columns: 1fr;
   }
@@ -335,3 +215,54 @@
   }
 }
 
+
+/* Filter reset: a square gold icon button matching the 40px filter selects. */
+.resetFilters {
+  flex: 0 0 auto;
+  inline-size: 40px;
+  block-size: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+/* Add / edit user form: titled groups, each a two-column grid. */
+.userForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block: var(--space-2);
+}
+
+.formSection {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formLegend {
+  padding: 0;
+  color: var(--wb-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The divider lives on the legend: a fieldset border would be cut by its legend. */
+.formSection + .formSection > .formLegend {
+  inline-size: 100%;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--wb-border);
+}
+
+.sectionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block-start: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .sectionGrid {
+    grid-template-columns: 1fr;
+  }
+}

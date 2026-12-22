@@ -1,0 +1,32 @@
+/* Staff confirmations retain the desk's type and minimum hit targets in the portal. */
+[data-variant='staff-confirm'] button {
+  min-block-size: 38px;
+  min-inline-size: 38px;
+  font-size: max(var(--font-size-sm), 13px);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: var(--color-gold-bg);
+}
+[data-variant='staff-confirm'] {
+  color: var(--color-text-primary);
+}
+[data-variant='staff-confirm'] > div {
+  overscroll-behavior: contain;
+}
+[data-variant='staff-confirm'] p {
+  margin: 0;
+  overflow-wrap: break-word;
+  font-size: max(var(--font-size-sm), 14px);
+}
+[data-variant='staff-confirm'] > :last-child {
+  flex-wrap: wrap;
+  max-block-size: 40svh;
+  overflow-y: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  div:has(> [data-variant='staff-confirm']),
+  [data-variant='staff-confirm'],
+  [data-variant='staff-confirm'] * {
+    animation-duration: 0s;
+    transition-duration: 0s;
+  }
+}

@@ -16,23 +16,28 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   await openFromRail(screen, 'طلبات الزبائن');
-  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible();
   const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(task).toContainText('Fulfillment Test Bowl');
-  await expect(task).toContainText('المتجر الإلكتروني');
+  await expect(task).toContainText('المستودع المركزي');
+  await expect(task).toContainText('الأونلاين');
+  await expect(task).toContainText('$95');
   await expect(main.getByText('customer1@example.com')).toHaveCount(0);
   await expect(main.getByText('Damascene Art Downtown')).toHaveCount(0);
 
-  await task.getByRole('button', 'تسجيل التسليم إلى الأونلاين').tap();
-  await expect(task.getByText('بالطريق إلى الأونلاين')).toBeVisible({ timeout: 10_000 });
+  await task.getByRole('button', /^رسائل التجهيز/).tap();
+  await task.getByLabel('نص الرسالة').fill('الحصة جاهزة للنقل');
+  await task.getByRole('button', 'إرسال').tap();
+  await expect(task.getByText('الحصة جاهزة للنقل')).toBeVisible();
+  await task.getByRole('button', 'تأكيد التسليم للنقل').tap();
+  await expect(task.getByText('بانتظار تأكيد استلام الأونلاين')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
 
   // Open Messages -> Fulfillment tasks -> Open task card must navigate directly to and focus this exact allocation card!
   await openFromRail(screen, /الرسائل/);
   await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
   await screen.getByRole('button', /DA-E2E-70-001/).first().tap();
-  // The page shows its heading before the task list arrives, and marks and focuses the card
-  // only once the list is in. Hold the list, as a slow server would, so the check waits for it.
+  // Hold the list so we see the loading state before the linked sheet takes focus.
   const releaseList = deferred();
   await browser.route('**/api/admin/order-fulfillment-tasks', async (route) => {
     await releaseList.promise;
@@ -40,8 +45,7 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   });
   try {
     await screen.getByRole('button', 'فتح بطاقة المهمة').tap();
-    await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 10_000 });
-    await expect(main.getByText('جارٍ تحميل حصص المستودع...')).toBeVisible();
+    await expect(main.getByText('جارٍ تحميل السجل…')).toBeVisible({ timeout: 10_000 });
   } finally {
     releaseList.resolve();
   }
@@ -49,11 +53,13 @@ test('an admin hands off only the warehouse allocation for an online order', { s
     const focused = document.querySelector<HTMLElement>('article[data-focused="true"]');
     return Boolean(focused && focused.id.startsWith('dashboard-allocation-') && focused.textContent?.includes('DA-E2E-70-001'));
   }), { message: 'the task card opened from Messages was not marked as focused' }).toBe(true);
+  await task.getByRole('button', /^رسائل التجهيز/).tap();
+  await expect(task.getByText('الحصة جاهزة للنقل')).toBeVisible();
+  await expect(task).toContainText('بالطريق إلى الأونلاين');
 });
 
-// #243: allocations the online store received, or that were cancelled after it, show the server's
-// Arabic `status_label`, never the raw status key.
-test('warehouse fulfillment shows the server status label instead of a raw status key', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+// #243 and #272 D: Arabic badges in the queue, never raw status keys.
+test('warehouse fulfillment shows translated status labels instead of raw status keys', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const task = (id: number, orderNumber: string, status: string, statusLabel: string) => ({
     id, order_number: orderNumber, order_status: status === 'received' ? 'shipped' : 'cancelled', order_cancelled: status !== 'received',
@@ -73,12 +79,13 @@ test('warehouse fulfillment shows the server status label instead of a raw statu
   });
 
   await app.open('/orders');
-  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const card = (orderNumber: string) => main.getByRole('article').filter({ hasText: orderNumber });
+  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const queue = main.getByRole('navigation', 'قائمة الطلبات');
+  const card = (orderNumber: string) => queue.getByRole('button').filter({ hasText: orderNumber });
   await expect(card('DA-E2E-243-RCV')).toContainText('مستلم لدى الأونلاين');
-  await expect(card('DA-E2E-243-CRV')).toContainText('أُلغي وأعيد إلى رصيد الأونلاين');
-  await expect(card('DA-E2E-243-CSH')).toContainText('أُلغي بعد الإبلاغ عن النقص');
-  await expect(main.getByRole('region', 'حصص تجهيز المستودع')).not.toContainText(/received|cancelled_/);
+  await expect(card('DA-E2E-243-CRV')).toContainText('أُعيد إلى رصيد الأونلاين');
+  await expect(card('DA-E2E-243-CSH')).toContainText('ملغي، النقص قيد التحقق');
+  await expect(queue).not.toContainText(/received|cancelled_/);
 });
 
 // #243 (16.19): a change made in another session reaches the open page over Reverb, without a reload.
@@ -89,7 +96,7 @@ test('a warehouse task changed in another session updates the open page without 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders');
-  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(task).toContainText('Fulfillment Test Bowl', { timeout: 10_000 });
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });
@@ -112,8 +119,45 @@ test('a warehouse task changed in another session updates the open page without 
     expected = 'مستلم لدى الأونلاين';
   }
 
-  await expect(task).toContainText(expected, { timeout: 10_000 });
+  await expect(main.getByRole('navigation', 'قائمة الطلبات').getByRole('button')
+    .filter({ hasText: 'DA-E2E-70-001' })).toContainText(expected, { timeout: 10_000 });
   expect(await browser.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
+});
+
+// #297: the first accepted unit leaves a multi-unit order delivered. The open Admin
+// window must show it even when the cart timestamp and status have not changed.
+test('a partial branch return updates the open admin order without a reload', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  await app.open('/orders?tab=all-orders');
+  const order = await browser.evaluate(async () => {
+    const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
+    return orders.find(row => row.status === 'completed' && row.items.some(item => item.product_name === 'Mosaic Mirror' && item.quantity === 3));
+  });
+  await app.open(`/orders?tab=all-orders&order=${order.id}`);
+  const dialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
+  await expect(dialog.getByText('تم التسليم', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByText('مرتجع 1')).toHaveCount(0);
+  expect(await waitForChannel(browser, 'private-fulfillment-status.')).toBe(true);
+
+  const branch = await signInStaffApi(app.baseUrl, credentials.user('manager').username, process.env.E2E_USER_MANAGER_PASSWORD || 'password123');
+  const lookup = await branch('/api/store-manager/return-orders?order_number=' + encodeURIComponent(order.order_number));
+  expect(lookup.status).toBe(200);
+  const line = (await lookup.json()).data.order.items[0];
+  const draft = await branch('/api/store-manager/return-visits', {
+    method: 'POST',
+    body: JSON.stringify({
+      order_number: order.order_number,
+      items: [{ product_cart_id: line.product_cart_id, unit_ordinal: 2, decision: 'accepted_damaged', reason: 'arrival_damage', refund_amount: 0 }],
+    }),
+  });
+  expect(draft.status).toBe(201);
+  const visit = (await draft.json()).data.visit;
+  const confirmed = await branch(`/api/store-manager/return-visits/${visit.id}/confirm`, {
+    method: 'POST', body: JSON.stringify({ actual_paid: 0, preview_fingerprint: visit.preview_fingerprint }),
+  });
+  expect(confirmed.status).toBe(200);
+  await expect(dialog.getByText('مرتجع 1')).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByText('تم التسليم', { exact: true })).toBeVisible();
 });
 
 /** Waits until this page has joined a private channel whose name starts with `prefix`. */

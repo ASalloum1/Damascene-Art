@@ -1,6 +1,9 @@
+import { formatCurrency } from '../utils/currency.js';
 import { Heart, Eye, ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { categoryLabel } from '../api/catalogApi.js';
 import { Badge } from './Badge.jsx';
 import { StarRating } from './StarRating.jsx';
 import { Skeleton } from './Skeleton.jsx';
@@ -15,8 +18,9 @@ function getBadgeVariant(badgeText) {
 
 // TODO(routing): convert article[role="button"] to <a href> once a URL contract
 // for product detail pages exists. Tracks audit 2.4 row 4.
-export function ProductCard({ product, onNavigate, onQuickView }) {
+export function ProductCard({ product, onNavigate, onQuickView, english = false }) {
   const { id, name, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
+  const categoryName = categoryLabel({ name: cat || category, englishName: product.catEnglish }, useAuthPreferences().preferences.language === 'en'); // #327
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const wishlist = useWishlistToggle(id);
@@ -24,6 +28,7 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
   const handleNavigate = () => onNavigate?.(id);
 
   const handleKeyDown = (e) => {
+    if (e.target !== e.currentTarget) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onNavigate?.(id);
@@ -75,7 +80,7 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
           <button
             type="button"
             className={styles.quickBtn}
-            aria-label="إضافة للمفضلة"
+            aria-label={english ? 'Add to wishlist' : 'إضافة للمفضلة'}
             aria-pressed={wishlist.saved}
             disabled={wishlist.busy}
             onClick={(e) => {
@@ -88,7 +93,7 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
           <button
             type="button"
             className={styles.quickBtn}
-            aria-label="معاينة سريعة"
+            aria-label={english ? 'Quick view' : 'معاينة سريعة'}
             onClick={(e) => {
               stop(e);
               if (onQuickView) onQuickView(id);
@@ -101,18 +106,18 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
       </div>
 
       <div className={styles.body}>
-        <p className={styles.category}><bdi>{cat || category}</bdi></p>
+        <p className={styles.category}><bdi>{categoryName}</bdi></p>
         <h3 className={styles.name}><bdi>{name}</bdi></h3>
 
         <div className={styles.stars}>
-          <StarRating rating={rating} reviewCount={reviews} size="sm" />
+          <StarRating language={english ? 'en' : 'ar'} rating={rating} reviewCount={reviews} size="sm" />
         </div>
 
         <div className={styles.priceRow}>
           <div className={styles.priceGroup}>
-            <span className={styles.price}>{price} $</span>
+            <span className={styles.price}><bdi dir="ltr">{formatCurrency(price)}</bdi></span>
             {oldPrice || originalPrice ? (
-              <span className={styles.oldPrice}>{oldPrice || originalPrice} $</span>
+              <span className={styles.oldPrice}><bdi dir="ltr">{formatCurrency(oldPrice || originalPrice)}</bdi></span>
             ) : null}
           </div>
         </div>

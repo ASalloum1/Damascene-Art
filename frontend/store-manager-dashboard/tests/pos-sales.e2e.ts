@@ -406,7 +406,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await main.getByRole('button', 'مسح بالكاميرا').tap();
   const camera = screen.getByRole('dialog', 'مسح QR المتتالي بكاميرا الهاتف');
   await expect(camera.getByText('الفاتورة الحالية: 1 قطعة', { exact: true })).toBeVisible();
-  await expect(camera.getByText('95 $', { exact: true })).toBeVisible();
+  await expect(camera.getByText('$95', { exact: true })).toBeVisible();
   await app.screenshot('pos-camera-footer-ar-light-mobile-western-digits');
   await browser.setViewport({ width: 1280, height: 800 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
@@ -445,7 +445,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   const mosaicResult = catalogResults.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' });
   await expect(mosaicResult).toHaveCount(1);
   await expect(mosaicResult.getByText('المتاح في الفرع 3', { exact: true })).toBeVisible();
-  await expect(mosaicResult).toContainText('Handmade Decor');
+  await expect(mosaicResult).toContainText('ديكور يدوي');
   await expect(mosaicResult).toContainText('QR-DA-001');
   await addMirror.tap();
   await addMirror.tap();
@@ -463,7 +463,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror')).toBeVisible();
   await dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await dialog.getByLabel('الإجمالي المتفق عليه').fill('150');
-  await expect(dialog.getByText('150 $', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('$150', { exact: true })).toBeVisible();
   let catalogRequestsAfterConfirm = 0;
   await browser.route('**/api/store-manager/pos/products**', async (route) => {
     catalogRequestsAfterConfirm += 1;
@@ -474,8 +474,8 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(main.getByText('تم تثبيت البيع', { exact: false })).toBeVisible({ timeout: 10_000 });
   expect(catalogRequestsAfterConfirm).toBe(0);
   await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
-  await expect(main.getByText('2 × 80 $', { exact: true })).toBeVisible();
-  await expect(main.getByText('150 $', { exact: true })).toBeVisible();
+  await expect(main.getByText('2 × $80', { exact: true })).toBeVisible();
+  await expect(main.getByText('$150', { exact: true })).toBeVisible();
   await expect(main.getByText('فاتورة بيع حضوري', { exact: true })).toBeVisible();
   await app.screenshot('pos-mobile-receipt');
   await main.getByRole('button', 'طباعة الفاتورة').tap();

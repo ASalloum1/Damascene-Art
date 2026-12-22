@@ -57,14 +57,17 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(detail).toHaveCount(0);
   await expect(browser).not.toHaveURL(/settlement=/);
   await card.tap();
-  await expect(detail).toContainText(/استُلم \u2066?0 \$\u2069? بعد العدّ/);
+  await expect(detail).toContainText(/استُلم \u2066?\$0\u2069? بعد العدّ/);
 
   await detail.getByLabel('نقص لن يصل').fill('20');
   await detail.getByLabel('سبب الحسم الموثّق').fill('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   const failedReleaseResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements\/\d+\/shortfall-release(?:\?|$)/);
   await detail.getByRole('button', 'تحرير النقص').tap();
   expect((await failedReleaseResponse).status).toBe(503);
-  await expect(detail.getByRole('alert')).toContainText('تعذّر الحفظ.');
+  // The earlier receipt's success toast can still be inside the reopened dialog.
+  const releaseError = detail.getByRole('alert').filter({ hasNot: screen.getByRole('button', 'إغلاق الإشعار') });
+  await expect(releaseError).toContainText('تعذّر الحفظ.');
+  await expect(releaseError).toContainText('سيبقى رقم العملية نفسه');
   await expect(detail.getByLabel('نقص لن يصل')).toHaveValue('20');
   await expect(detail.getByLabel('سبب الحسم الموثّق')).toHaveValue('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   failures.release = false;
@@ -85,7 +88,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(detail).toHaveCount(0);
   // The released amount is owed again and available to send: 120 in both columns.
   const downtown = balances.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
-  await expect(downtown.getByText(/^\u2066?120 \$\u2069?$/)).toHaveCount(2);
+  await expect(downtown.getByText(/^\u2066?\$120\u2069?$/)).toHaveCount(2);
   await expectRtlViewport(browser, 1440);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-desktop');
@@ -100,7 +103,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(notificationsDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.notifications = false;
   await notificationsDialog.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(notificationsDialog.getByText(/الفرق البالغ 20\.00 قيد التحقق/)).toBeVisible();
+  await expect(notificationsDialog.getByText(/الفرق البالغ \$20\.00 قيد التحقق/)).toBeVisible();
   await notificationsButton.tap();
   await expect(notificationsDialog).toHaveCount(0);
 

@@ -14,7 +14,7 @@ from app.errors import (
     ProviderUnavailableError,
     TranslationUnusableError,
 )
-from app.prompts import PRODUCT_NAME_TRANSLATION_PROMPT, get_system_prompt
+from app.prompts import CATEGORY_NAME_TRANSLATION_PROMPT, PRODUCT_NAME_TRANSLATION_PROMPT, get_system_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -98,17 +98,28 @@ class LLMService:
         Synchronous, like the provider client: the route runs it in FastAPI's thread pool,
         so a translation never holds up /chat.
         """
+        return self._translate_name(PRODUCT_NAME_TRANSLATION_PROMPT, name, "translate_product_name")
+
+    def translate_category_name(self, name: str) -> str:
+        """The English name of a store category from its Arabic one (#327, ADR 0038).
+
+        The same contract as product names, with the rule for short category labels.
+        """
+        return self._translate_name(CATEGORY_NAME_TRANSLATION_PROMPT, name, "translate_category_name")
+
+    def _translate_name(self, prompt: str, name: str, caller: str) -> str:
+        """One name translated under `prompt`, at temperature 0."""
         messages = [
-            {"role": "system", "content": PRODUCT_NAME_TRANSLATION_PROMPT},
+            {"role": "system", "content": prompt},
             {"role": "user", "content": name},
         ]
-        answer = self._complete(messages, 0.0, "translate_product_name")
+        answer = self._complete(messages, 0.0, caller)
         # One line, without the quotes a model sometimes adds. Any other line ("Here is the
         # name:") means the answer is not a name. Laravel checks the rest.
         lines = [line.strip() for line in answer.splitlines() if line.strip()]
         english = lines[0].strip('"\'“”').strip() if len(lines) == 1 else ""
         if not english:
-            raise self._logged(TranslationUnusableError(), None, "translate_product_name")
+            raise self._logged(TranslationUnusableError(), None, caller)
         return english
 
     def _complete(self, messages: list[dict], temperature: float, caller: str) -> str:

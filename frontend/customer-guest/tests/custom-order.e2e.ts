@@ -17,7 +17,7 @@ test('a signed-in customer sends a custom order with a catalog line, an «أخر
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
 
@@ -49,7 +49,7 @@ test('a signed-in customer sends a custom order with a catalog line, an «أخر
   await expect(main.getByText('Mosaic Mirror')).toBeVisible();
   await expect(main.getByText('علبة مجوهرات خشبية مطعّمة بالصدف، 25×15 سم')).toBeVisible();
   await expect(main.getByText('مجموع الكميات: 3')).toBeVisible();
-  await expect(main.getByText('450 $')).toBeVisible();
+  await expect(main.getByText('$450')).toBeVisible();
   await expect(main.getByRole('button', 'تعديل: المنتج')).toBeVisible();
 
   const [response] = await Promise.all([
@@ -109,7 +109,12 @@ test('a line description is optional for a catalog product and required for «أ
     await expect(main.getByRole('heading', /Product$/)).toBeVisible({ timeout: 10_000 });
     const line = main.getByRole('listitem').filter({ hasText: 'Line 1' });
     await line.getByRole('button', /^Product/).tap();
-    await screen.getByRole('dialog', 'Choose a product').getByRole('button', /^Other/).tap();
+    const picker = screen.getByRole('dialog', 'Choose a product');
+    // Each product names its category in English too (#327, spec #320 story 29).
+    const mirror = picker.getByRole('button', /^Mosaic Mirror/).first();
+    await expect(mirror).toContainText('Handmade Decor', { timeout: 10_000 });
+    await expect(mirror).not.toContainText('ديكور يدوي');
+    await picker.getByRole('button', /^Other/).tap();
     await main.getByRole('button', 'Next').tap();
     await expect(line.getByText('Describe the product you want')).toBeVisible();
     await expect(main.getByRole('heading', /Product$/)).toBeVisible();
@@ -140,7 +145,7 @@ test('a custom order that cannot reach the server says so in a Toast and sends a
   await expect(main.getByRole('button', 'أعد المحاولة')).toHaveCount(0);
   await expect(screen.getByText('Failed to fetch')).toHaveCount(0);
   await expect(main.getByText('صندوق مجوهرات صغير مطعّم بالصدف')).toBeVisible();
-  await expect(main.getByText('500 $')).toBeVisible();
+  await expect(main.getByText('$500')).toBeVisible();
 
   offline = false;
   const [response] = await Promise.all([

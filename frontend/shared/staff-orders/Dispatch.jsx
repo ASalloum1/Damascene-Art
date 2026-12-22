@@ -1,0 +1,98 @@
+import { ClipboardList, ArrowLeft, UserRound } from 'lucide-react';
+import { useDesk } from './deskContext.js';
+import { contact, label } from './labels.js';
+import ProductLine, { ProductPhoto } from './ProductLine.jsx';
+
+function Status({ row }) {
+  const { t } = useDesk();
+  return (
+    <span className="od-status" data-status={row.status}>
+      {row.can_ship && row.can_cancel ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status)}
+    </span>
+  );
+}
+
+function Summary({ row, select }) {
+  const { t, money } = useDesk();
+  return (
+    <section className="dispatch-preview">
+      <header className="od-line">
+        <h2>
+          <bdi dir="ltr">{row.order_number}</bdi>
+        </h2>
+        <Status row={row} />
+      </header>
+      <div className="od-actions">
+        <UserRound size={18} aria-hidden="true" />
+        <bdi>{contact(row).name}</bdi>
+      </div>
+      {row.items.map((item, i) => (
+        <ProductLine item={item} key={i} />
+      ))}
+      <div className="od-line">
+        <strong>{t('الإجمالي', 'Total')}</strong>
+        <strong>
+          <bdi dir="ltr">{money(row.amount)}</bdi>
+        </strong>
+      </div>
+      <button className="dispatch-open" onClick={() => select(row)}>
+        <ClipboardList size={18} aria-hidden="true" />
+        {t('تفاصيل الطلب', 'Order details')}
+      </button>
+    </section>
+  );
+}
+
+function Back({ close }) {
+  const { t } = useDesk();
+  return (
+    <button className="dispatch-back" onClick={close}>
+      <ArrowLeft size={18} aria-hidden="true" />
+      {t('العودة إلى القائمة', 'Back to list')}
+    </button>
+  );
+}
+
+// D keeps a work queue beside the active order. On a phone the two panes are sequential.
+export function Queue({ rows, role, selected, select, close, details }) {
+  const { t, date, money } = useDesk();
+  const task = role === 'task',
+    admin = role === 'admin';
+  const active = selected ?? rows[0];
+  return (
+    <div className="dispatch-desk" data-open={Boolean(selected && !admin)}>
+      <nav className="dispatch-queue" aria-label={t('قائمة الطلبات', 'Order queue')}>
+        {rows.map((row) => (
+          <div key={row.id} className="queue-entry" data-current={row === active}>
+            {task && <ProductPhoto item={row} />}
+            <button className="queue-select" aria-current={row === active} onClick={() => select(row)}>
+              <span className="queue-top">
+                <bdi dir="ltr">{row.order_number}</bdi>
+                {!task ? (
+                  <time>
+                    <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
+                  </time>
+                ) : null}
+              </span>
+              <strong>
+                <bdi>{task ? row.product_name : contact(row).name}</bdi>
+                {task && row.unit_price != null ? (
+                  <bdi dir="ltr">{money(row.quantity * row.unit_price)}</bdi>
+                ) : !task ? (
+                  <bdi dir="ltr">{money(row.amount)}</bdi>
+                ) : null}
+              </strong>
+              <span className="queue-foot">
+                <Status row={row} />
+              </span>
+            </button>
+          </div>
+        ))}
+      </nav>
+      <div className="dispatch-sheet">
+        {!admin && <Back close={close} />}
+        {admin ? <Summary row={active} select={select} /> : details(active)}
+      </div>
+    </div>
+  );
+}

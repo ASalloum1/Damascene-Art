@@ -1,64 +1,169 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
-// customer has one completed order (3 × Mosaic Mirror, express shipping).
+// customer has one completed order (3 × Mosaic Mirror, cash on delivery, standard
+// shipping), with a date on each recorded stage, delivery included.
 // Its number is ORD-<placed date>-<id>, so match the pattern, not the date.
 // tests/checkout.e2e.ts places a second order (status "new") for the same
 // customer, so this test picks the seeded order by its "delivered" status.
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const DELIVERED = 'تم التسليم';
 
-test('a signed-in customer opens an order, its details and its tracking', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
-  const main = screen.getByRole('main');
+const PAST = /^طلبات سابقة/;
+const VIEW = /^عرض الطلب ORD-/;
 
-  await app.open('/');
-  await header.getByRole('button', 'حسابي').tap();
-  // The account count includes orders created by earlier tests in this suite.
-  // The seeded delivered order below is the stable contract for this journey.
-  const ordersStat = main.getByRole('button', /^طلباتي\s*[0-9]+$/);
-  await expect(ordersStat).toBeVisible({ timeout: 10_000 });
-  await ordersStat.tap();
-
-  // My orders lists the seeded order from GET /api/customers/orders.
-  await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
-  const seededOrder = main.getByRole('listitem').filter({ hasText: DELIVERED });
-  await expect(seededOrder).toHaveCount(1, { timeout: 10_000 });
-  await expect(seededOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
-  await expect(main.getByText('لم تقم بأي طلب بعد')).toHaveCount(0);
-
-  // Details come from GET /api/customers/orders/{cart}.
-  await seededOrder.getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
-  await expect(main.getByRole('heading', /^تفاصيل الطلب ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('list', 'منتجات الطلب').getByText('Mosaic Mirror')).toBeVisible();
-  await expect(main.getByText(DELIVERED).first()).toBeVisible();
-  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toBeVisible();
-
-  await main.getByRole('button', 'العودة إلى الطلبات').tap();
-  await browser.route(/\/api\/customers\/orders\/\d+$/, async (route) => {
-    const id = Number(new URL(route.request.url).pathname.split('/').pop());
-    await route.fulfill({ status: 200, json: { data: { order: {
-      id, order_number: 'ORD-SHIPPED', status: 'shipped', status_label: 'تم الشحن',
-      shipped_at: '2026-11-21T00:00:00Z', product_carts: [], total_price: 0,
-    } } } });
+test('a past order pairs its labelled delivery date with an outlined view button', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders');
+  const row = screen.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED });
+  await expect(row.getByText('Mosaic Mirror')).toBeVisible({ timeout: 10_000 });
+  await expect(row).toContainText(/تاريخ التسليم:\s*[0-9]/);
+  await expect(row.getByRole('button', VIEW)).toBeVisible();
+  await browser.evaluate(() => {
+    const orders = document.querySelectorAll('main li');
+    const delivered = [...orders].find((item) => item.textContent?.includes('تاريخ التسليم'));
+    delivered?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
-  await seededOrder.getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
-  await expect(main.getByRole('heading', 'تفاصيل الطلب ORD-SHIPPED')).toBeVisible();
-  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toHaveCount(0);
-
-  // Tracking comes from GET /api/customers/orders/{cart}/tracking.
-  await main.getByRole('button', 'تتبّع الطلب').tap();
-  await expect(main.getByRole('heading', 'تتبع الطلب')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(/^رقم الطلب: ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
-  const steps = main.getByRole('list', 'مراحل الطلب');
-  await expect(steps.getByRole('listitem')).toHaveCount(4);
-  await expect(steps.getByText('تم استلام الطلب')).toBeVisible();
-  await expect(steps.getByText('تم التسليم')).toBeVisible();
+  await agent.assert(
+    'In the Mosaic Mirror past-order row, the delivery date and its تاريخ التسليم label read together beneath the product name. The عرض الطلب action on the other side of that row looks like a compact outlined button with a light interior and a visible border.',
+    { vision: 'only', timeout: 120_000 },
+  );
 });
 
-// #243: the seeded delivered order's return section, opened from My orders.
+test('a customer opens a regular order with its products, return form and inline stages', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/account');
+  await main.getByRole('button', /^طلباتي\s*[0-9]+$/).tap();
+  await expect(browser).toHaveURL('/orders');
+  await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
+  const seededOrder = main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED });
+  await expect(seededOrder).toHaveCount(1, { timeout: 10_000 });
+  await expect(seededOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
+  await expect(seededOrder.getByText('Mosaic Mirror')).toBeVisible();
+  // E2ECheckoutInventorySeeder adds the fees accepted with this older order.
+  await expect(seededOrder.getByText('$299.00')).toBeVisible();
+  await expect(main.getByRole('heading', 'لا طلبات بعد')).toHaveCount(0);
+  await expect(main.getByRole('button', /تتبّع الطلب/)).toHaveCount(0);
+
+  await seededOrder.getByRole('button', VIEW).tap();
+  await expect(main.getByRole('heading', /^الطلب ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('region', 'المنتجات').getByText('Mosaic Mirror')).toBeVisible();
+  const receipt = main.getByRole('region', 'الملخص');
+  await expect(receipt).toContainText(/الشحن\s*\$12\.50/);
+  await expect(receipt).toContainText(/التغليف\s*\$30\.00/);
+  await expect(receipt.getByText('$299.00')).toBeVisible();
+  // The courier price shows in the receipt only; this older order's saved fee is already its shipping row.
+  await expect(main.getByRole('region', 'التوصيل والدفع')).toBeVisible();
+  await expect(main.getByText('$8.25')).toHaveCount(0);
+  await expect(receipt).not.toContainText('المبلغ الكلي');
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByRole('region', 'Delivery and payment')).toBeVisible();
+  await expect(main.getByText('$8.25')).toHaveCount(0);
+  const summary = main.getByRole('region', 'Summary');
+  await expect(summary.getByText('$299.00')).toBeVisible();
+  await expect(summary.getByText('$12.50')).toBeVisible();
+  await expect(summary.getByText('$8.25')).toHaveCount(0);
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
+  const steps = main.getByRole('list', 'مراحل الطلب: تم التسليم').getByRole('listitem');
+  await expect(steps).toHaveCount(4);
+  await expect(steps.nth(3)).toContainText(DELIVERED);
+  await expect(steps.nth(3)).not.toHaveAttribute('aria-current', 'step');
+  await expect(steps.nth(3)).not.toContainText('هنا الآن');
+  // The seeded order records its delivery, so the last step shows that date.
+  await expect(steps.nth(3)).toContainText(/[0-9]/);
+  const trigger = main.getByRole('button', RETURNS);
+  await trigger.tap();
+  const dialog = screen.getByRole('dialog', RETURNS);
+  await expect(dialog.getByRole('checkbox').first()).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await main.getByRole('button', 'العودة إلى الطلبات').tap();
+  await expect(seededOrder).toBeVisible();
+});
+
+test('recorded dates stay on their own stage in both the current card and legacy tracking destination', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const order = {
+    id: 71, order_number: 'ORD-SHIPPED', status: 'shipped', items_count: 1, total_price: 40,
+    placed_at: '2026-11-18T12:00:00Z',
+    product_carts: [{ id: 12, product: { name: 'Copper Tray' }, count: 1, sum_price: 40 }],
+    tracking_steps: [
+      { key: 'new', date: '2026-11-18T12:00:00Z' },
+      { key: 'processing', date: null },
+      { key: 'shipped', date: '2026-11-21T12:00:00Z' },
+      { key: 'completed', date: null },
+    ],
+  };
+  await browser.route('**/api/customers/orders', (route) => route.fulfill({ json: { data: { orders: [order] } } }));
+  await browser.route('**/api/customers/orders/71', (route) => route.fulfill({ json: { data: { order } } }));
+  await app.open('/tracking');
+  await expect(browser).toHaveURL('/orders');
+  const card = main.getByRole('region', /^طلبات جارية/);
+  await expect(card.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByRole('button', 'عرض الطلب ORD-SHIPPED')).toBeVisible();
+  const stages = main.getByRole('list', 'مراحل الطلب: تم الشحن');
+  await expect(stages.getByRole('listitem')).toHaveCount(4);
+  await expect(stages.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step');
+  await expect(stages.getByRole('listitem').nth(0)).toContainText('18');
+  await expect(stages.getByRole('listitem').nth(1)).not.toContainText(/[0-9]/);
+  await expect(stages.getByRole('listitem').nth(2)).toContainText('21');
+  await expect(card.getByRole('button', /تتبّع/)).toHaveCount(0);
+
+  await app.open('/tracking/71');
+  await expect(browser).toHaveURL('/orders/71');
+  await expect(main.getByRole('heading', 'الطلب ORD-SHIPPED')).toBeVisible({ timeout: 10_000 });
+  await expect(stages.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step');
+  await expect(stages.getByText('21 نوفمبر 2026')).toBeVisible();
+  await expect(main.getByRole('button', RETURNS)).toHaveCount(0);
+  await expect(main.getByRole('button', /تتبّع/)).toHaveCount(0);
+});
+
+// ADR 0027: whether the courier price reads as a note under the card's total, and whether the receipt
+// builds up to «المبلغ الكلي» as the final amount, is in the pixels. CI has no model, so it runs with
+// --exclude-tag live-model. The row texts and amounts stay locator checks in the store-manager
+// order-fulfillment test, which ships a real order.
+test('a shipped order shows the courier price as a note and ends its receipt on the grand total', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  const main = screen.getByRole('main');
+  const order = {
+    id: 72, order_number: 'ORD-COURIER', status: 'shipped', items_count: 2, products_count: 1,
+    subtotal: 190, discount: 0, shipping_cost: 0, wrapping_cost: 0, total_price: 190,
+    payment_method: 'cash_on_delivery', placed_at: '2026-12-12T12:00:00Z', shipped_at: '2026-12-14T12:00:00Z',
+    shipping: { pay_courier_separately: true, agreed_shipping_price: 12.5, country: 'Syria', city: 'Damascus', address: 'Al-Hamidiyah Street 12' },
+    product_carts: [{ id: 21, product: { name: 'Damascus Lantern' }, count: 2, sum_price: 190 }],
+    tracking_steps: [
+      { key: 'new', date: '2026-12-12T12:00:00Z' },
+      { key: 'processing', date: '2026-12-13T12:00:00Z' },
+      { key: 'shipped', date: '2026-12-14T12:00:00Z' },
+      { key: 'completed', date: null },
+    ],
+  };
+  await browser.route('**/api/customers/orders', (route) => route.fulfill({ json: { data: { orders: [order] } } }));
+  await browser.route('**/api/customers/orders/72', (route) => route.fulfill({ json: { data: { order } } }));
+  await browser.setViewport({ width: 1440, height: 900 });
+
+  await app.open('/orders');
+  const card = main.getByRole('region', /^طلبات جارية/);
+  await expect(card.getByText('$12.50 للمندوب عند الاستلام')).toBeVisible({ timeout: 10_000 });
+  await agent.assert(
+    'In the current order card, the line "$12.50 للمندوب عند الاستلام" under the order amount $190.00 is set in visibly smaller, lighter grey text than $190.00, not in the same bold dark style or larger.',
+    { vision: true, timeout: 120_000 },
+  );
+
+  await app.open('/orders/72');
+  await expect(main.getByRole('heading', 'الطلب ORD-COURIER')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('المبلغ الكلي')).toBeVisible();
+  await agent.assert(
+    'The order summary lists «إجمالي الطلب» $190.00, then «الشحن (للمندوب)» $12.50, then «المبلغ الكلي» $202.50 as its last row, and «المبلغ الكلي» is emphasized as the final amount, at least as prominent as «إجمالي الطلب» and more than the courier shipping row.',
+    { vision: true, timeout: 120_000 },
+  );
+});
+
+// #243: the seeded delivered order's return dialog, opened from My orders.
 const RETURNS = 'طلب إرجاع اختياري';
 
 test('a refused return request shows Arabic copy, never the server English', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -69,30 +174,45 @@ test('a refused return request shows Arabic copy, never the server English', { s
   }));
 
   await app.open('/orders');
-  await main.getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
-  const returns = main.getByRole('region', RETURNS);
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+  await main.getByRole('button', RETURNS).tap();
+  const returns = screen.getByRole('dialog', RETURNS);
   await expect(returns).toBeVisible({ timeout: 10_000 });
   await returns.getByRole('checkbox').first().check();
+  await returns.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 1').selectOption({ value: 'store_error' });
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
 
-  // Round 2: sending the request is an operation, so its failure is a Toast.
+  // A refused submit is an operation error: the app's toast tells it (ADR 0034), and the
+  // dialog stays open with no inline alert of its own.
   const open = 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.';
-  await expect(toast(screen, open)).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('alert').filter({ hasText: open })).toBeVisible({ timeout: 10_000 });
+  await expect(returns).toBeVisible();
+  await expect(returns.getByRole('alert')).toHaveCount(0);
   await expect(main.getByText(open)).toHaveCount(0);
   await expect(screen.getByText('open return request')).toHaveCount(0);
 });
 
-test('the return section speaks of products, not pieces', { session: 'customer' }, async ({ app, screen }) => {
+test('the return dialog validates selections and speaks of products, not pieces', { session: 'customer' }, async ({ app, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/orders');
-  await main.getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
-  const returns = main.getByRole('region', RETURNS);
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+  await main.getByRole('button', RETURNS).tap();
+  const returns = screen.getByRole('dialog', RETURNS);
   await expect(returns).toBeVisible({ timeout: 10_000 });
 
   // Seeded: 3 × Mosaic Mirror, so three units to choose from.
   await expect(returns.getByRole('checkbox')).toHaveCount(3);
   await expect(returns).not.toContainText('قطع');
-  await expect(returns.getByRole('checkbox', 'طلب إرجاع المنتج 1 من Mosaic Mirror')).toBeVisible();
+  await expect(returns.getByRole('checkbox', 'طلب إرجاع الوحدة 1 من Mosaic Mirror')).toBeVisible();
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
-  await expect(returns.getByRole('alert')).toHaveText('اختر منتجاً واحداً على الأقل لطلب الإرجاع.');
+  await expect(returns.getByRole('alert')).toHaveText('اختر منتجًا واحدًا على الأقل لطلب الإرجاع.');
+  await returns.getByRole('checkbox').nth(1).check();
+  await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
+  const reason = returns.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 2');
+  await expect(reason).toBeFocused();
+  await expect(returns.getByRole('alert')).toHaveText('حدّد سبب الإرجاع لهذه الوحدة.');
+  await reason.selectOption({ value: 'arrival_damage' });
+  await expect(returns.getByRole('alert')).toHaveCount(0);
+  await returns.getByRole('button', 'إغلاق').tap();
+  await expect(main.getByRole('button', RETURNS)).toBeFocused();
 });

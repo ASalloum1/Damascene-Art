@@ -19,6 +19,7 @@ use App\Services\customers\OrderStockAllocator;
 use App\Services\shared\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -27,6 +28,34 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public static function wrappingFees(): array
+    {
+        return [
+            'standard' => ['standard', 0],
+            'gift' => ['gift', 30],
+            'wooden box' => ['wooden_box', 20],
+        ];
+    }
+
+    #[DataProvider('wrappingFees')]
+    public function test_admin_order_list_and_detail_include_the_wrapping_fee(string $type, int $fee): void
+    {
+        $admin = $this->createAdmin();
+        [, $customer] = $this->createCustomer();
+        [, , $source] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($source);
+        [$order] = $this->createOrder($customer->id, [[$product, $source, 3, 'location', 'reserved']]);
+        $order->shipping()->update(['wrapping_type' => $type]);
+
+        $this->signInPortal($admin);
+        $list = $this->getJson('/api/admin/orders')->assertOk();
+        $detail = $this->getJson('/api/admin/orders/'.$order->id)->assertOk();
+        $this->assertSame([$fee, $fee], [
+            $list->json('data.orders.0.wrapping_fee'),
+            $detail->json('data.order.wrapping_fee'),
+        ]);
+    }
+
     public function test_allocated_order_notifications_are_limited_to_sources_and_admin_cannot_bypass_custody(): void
     {
         Event::fake([FulfillmentStatusChanged::class]);
@@ -34,7 +63,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
         [, , $source] = $this->createStoreManagerWithStore('source@example.com', 'Source Branch');
         [, $customer] = $this->createCustomer('private-order@example.com');
-        $product = $this->createProduct($categoryBranch, 'Private Order Vase', amount: 0);
+        $product = $this->createLegacyProduct($categoryBranch, 'Private Order Vase', amount: 0);
         [$order] = $this->createOrder($customer->id, [[$product, $source, 1, 'location', 'reserved']]);
 
         app(NotificationService::class)->notifyNewOrder($order);
@@ -56,18 +85,54 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
     }
 
+    public function test_branch_and_warehouse_tasks_show_the_saved_unit_price_of_a_split_order_line(): void
+    {
+        $admin = $this->createAdmin();
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        [, $customer] = $this->createCustomer('split-task@example.com');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createProduct($branch, newPrice: 120);
+        [$order, $allocations] = $this->createOrder($customer->id, [
+            [$product, $branch, 3, 'location', 'reserved'],
+        ]);
+        $allocations[0]->update(['quantity' => 1]);
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $allocations[0]->product_cart_id,
+            'store_id' => $warehouse->id,
+            'quantity' => 2,
+            'stock_type' => 'location',
+            'fulfillment_status' => 'reserved',
+        ]);
+
+        $this->signInPortal($manager)->getJson('/api/store-manager/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonPath('data.tasks.0.quantity', 1)
+            ->assertJsonPath('data.tasks.0.unit_price', 100);
+        $this->signInPortal($admin)->getJson('/api/admin/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonPath('data.tasks.0.quantity', 2)
+            ->assertJsonPath('data.tasks.0.unit_price', 100);
+        // The Admin order details name every source of a split line with its own count.
+        $this->signInPortal($admin)->getJson('/api/admin/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.items.0.sources', [
+                ['name' => $branch->name, 'quantity' => 1],
+                ['name' => $warehouse->name, 'quantity' => 2],
+            ]);
+    }
+
     public function test_sources_see_only_their_task_and_online_manager_receives_every_piece_before_shipping_one_parcel(): void
     {
         $admin = $this->createAdmin();
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Bab Touma');
         $onlineManager = $this->createOnlineManager();
-        [, $customer] = $this->createCustomer('fulfillment-customer@example.com');
+        [$customerUser, $customer] = $this->createCustomer('fulfillment-customer@example.com');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
-        $branchProduct = $this->createProduct($branch, 'Branch sourced vase', amount: 0);
-        $warehouseProduct = $this->createProduct($branch, 'Warehouse sourced bowl', amount: 0);
-        $onlineProduct = $this->createProduct($branch, 'Online store sourced tray', amount: 0);
+        $branchProduct = $this->createLegacyProduct($branch, 'Branch sourced vase', amount: 0);
+        $warehouseProduct = $this->createLegacyProduct($branch, 'Warehouse sourced bowl', amount: 0);
+        $onlineProduct = $this->createLegacyProduct($branch, 'Online store sourced tray', amount: 0);
 
         foreach ([[$branchProduct, $branch, 4], [$warehouseProduct, $warehouse, 3], [$onlineProduct, $onlineStore, 0]] as [$product, $store, $quantity]) {
             StoreStockBalance::query()->create([
@@ -128,7 +193,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertStatus(409);
 
         $this->signInPortal($onlineManager)
@@ -146,18 +211,152 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         }
 
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertOk()
             ->assertJsonPath('data.order.status', 'shipped')
             ->assertJsonPath('data.parcel_count', 1)
             ->assertJsonPath('data.order.shipping_fee', 38.5);
 
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertOk()
             ->assertJsonPath('data.parcel_count', 1);
 
         $this->assertNotNull($order->fresh()->shipped_at);
+        $this->signInPortal($customerUser)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false)
+            ->assertJsonPath('data.order.shipping_cost', 38.5)
+            ->assertJsonPath('data.order.total_price', 338.5);
+    }
+
+    public function test_shipping_requires_a_positive_agreed_shipping_price_and_keeps_it_out_of_the_order_total(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        $online = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        [$order] = $this->createOrder($customer->id, [[$this->createProduct($branch), $branch, 3, 'location', 'received']]);
+        $order->shipping()->update(['shipping_fee' => null, 'wrapping_type' => null]);
+        $path = "/api/online-manager/orders/{$order->id}";
+        $detail = "/api/customers/orders/{$order->id}";
+
+        $this->signInPortal($online);
+        $maximum = $this->getJson($path)->assertOk()->json('data.order.max_agreed_shipping_price');
+        $this->assertIsNumeric($maximum);
+        $overMaximum = number_format($maximum + 0.01, 2, '.', '');
+        $this->postJson($path.'/ship')->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
+        foreach ([null, '', 0, -1, '1.001', '1e2', 'abc', $overMaximum] as $price) {
+            $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])
+                ->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
+        }
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false)
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', null);
+
+        $this->signInPortal($online);
+        foreach ([$maximum, $maximum, '9.99'] as $price) {
+            $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])->assertOk()
+                ->assertJsonPath('data.order.status', 'shipped')
+                ->assertJsonPath('data.order.can_ship', false)
+                ->assertJsonPath('data.order.shipping.agreed_shipping_price', (float) $maximum)
+                ->assertJsonPath('data.order.total', 300)
+                ->assertJsonPath('data.parcel_count', 1);
+        }
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', (float) $maximum)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', true)
+            ->assertJsonPath('data.order.shipping.shipping_fee', null)
+            ->assertJsonPath('data.order.shipping_cost', 0)
+            ->assertJsonPath('data.order.total_price', 300);
+        $this->signInPortal($this->createAdmin())
+            ->postJson("/api/admin/orders/{$order->id}/status", ['status' => 'completed'])->assertOk();
+        $this->signInPortal($online)->getJson('/api/online-manager/reports/financial')->assertOk()
+            ->assertJsonPath('data.sales_by_channel.online.sales_amount', '300.00');
+    }
+
+    public function test_a_customer_sees_the_agreed_shipping_price_only_after_dispatch(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        $order->shipping()->update(['shipping_fee' => null, 'agreed_shipping_price' => 12.5]);
+        $detail = '/api/customers/orders/'.$order->id;
+
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', null)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false);
+
+        $order->update(['status' => 'shipped', 'shipped_at' => now()]);
+        $this->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12.5)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', true);
+    }
+
+    public function test_a_historical_order_with_an_unknown_payment_method_has_labels_in_both_languages(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        $order->update(['payment_method' => 'legacy']);
+        $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.payment_method', 'legacy')
+            ->assertJsonPath('data.order.payment_method_label', 'طريقة دفع غير معروفة')
+            ->assertJsonPath('data.order.payment_method_label_en', 'Unknown payment method');
+    }
+
+    public function test_status_routes_cannot_bypass_shipping_on_an_unallocated_order(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $this->createProduct($branch)->id,
+            'count' => 1,
+            'sum_price' => 300,
+            'product_snapshot' => ['store' => ['id' => $branch->id, 'name' => $branch->name]],
+        ]);
+        foreach (['admin' => $this->createAdmin(), 'store-manager' => $manager] as $portal => $actor) {
+            $this->signInPortal($actor);
+            foreach (['shipped', 'completed'] as $status) {
+                $this->postJson("/api/{$portal}/orders/{$order->id}/status", ['status' => $status])->assertConflict();
+            }
+        }
+        $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)
+            ->assertOk()->assertJsonPath('data.order.status', 'new');
+    }
+
+    public function test_customer_tracking_starts_preparation_once_on_the_first_source_receipt(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        [$order, [$first, $second]] = $this->createOrder($customer->id, [
+            [$this->createProduct($branch, 'Bowl'), $branch, 1, 'location', 'in_transit'],
+            [$this->createProduct($branch, 'Tray'), $warehouse, 1, 'location', 'in_transit'],
+        ]);
+        $tracking = "/api/customers/orders/{$order->id}/tracking";
+        $allocations = "/api/online-manager/orders/{$order->id}/allocations";
+
+        $this->signInPortal($customerUser)->getJson($tracking)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.tracking_steps.1.state', 'upcoming')
+            ->assertJsonPath('data.order.tracking_steps.1.date', null);
+
+        $this->freezeSecond();
+        $receivedAt = now()->toISOString();
+        foreach ([$first, $first, $second] as $allocation) {
+            $this->signInPortal($onlineManager)->postJson("{$allocations}/{$allocation->id}/receive")
+                ->assertOk()->assertJsonPath('data.allocation.status', 'received');
+            $this->signInPortal($customerUser)->getJson($tracking)->assertOk()
+                ->assertJsonPath('data.order.status', 'processing')
+                ->assertJsonPath('data.order.tracking_steps.1.key', 'processing')
+                ->assertJsonPath('data.order.tracking_steps.1.label', 'قيد التجهيز')
+                ->assertJsonPath('data.order.tracking_steps.1.state', 'current')
+                ->assertJsonPath('data.order.tracking_steps.1.date', $receivedAt);
+            $this->travel(1)->hour();
+        }
     }
 
     public function test_cancellation_returns_reserved_stock_once_and_late_receipt_credits_online_stock_once(): void
@@ -168,11 +367,12 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
-        $reservedProduct = $this->createProduct($branch, 'Reserved branch pot', amount: 0);
-        $warehouseProduct = $this->createProduct($branch, 'Reserved warehouse pot', amount: 0);
-        $onlineProduct = $this->createProduct($onlineStore, 'Received online pot', amount: 3);
-        $transitProduct = $this->createProduct($branch, 'Transit branch pot', amount: 0);
-        foreach ([[$reservedProduct, $branch], [$warehouseProduct, $warehouse], [$onlineProduct, $onlineStore], [$transitProduct, $branch]] as [$product, $store]) {
+        $reservedProduct = $this->createLegacyProduct($branch, 'Reserved branch pot', amount: 0);
+        $warehouseProduct = $this->createLegacyProduct($branch, 'Reserved warehouse pot', amount: 0);
+        $onlineProduct = $this->createLegacyProduct($onlineStore, 'Received online pot', amount: 3);
+        $transitProduct = $this->createLegacyProduct($branch, 'Transit branch pot', amount: 0);
+        // The legacy online product has no balance rows: its stock is products.amount.
+        foreach ([[$reservedProduct, $branch], [$warehouseProduct, $warehouse], [$transitProduct, $branch]] as [$product, $store]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 0]);
         }
         OnlineWarehouseAllowance::query()->create([
@@ -220,7 +420,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, $customer] = $this->createCustomer('replace-fulfillment@example.com');
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $product = $this->createProduct($source, 'Replacement pottery', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Replacement pottery', amount: 0);
         foreach ([[$source, 0], [$alternative, 4], [$onlineStore, 0]] as [$store, $quantity]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => $quantity]);
         }
@@ -267,7 +467,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, , $source] = $this->createStoreManagerWithStore('reservation-source@example.com', 'Midan');
         [$alternativeManager, , $alternative] = $this->createStoreManagerWithStore('reservation-alt@example.com', 'Qanawat');
-        $product = $this->createProduct($source, 'Reserved replacement vase', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Reserved replacement vase', amount: 0);
 
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
@@ -337,7 +537,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [, , $branch] = $this->createStoreManagerWithStore('warehouse-shortage-branch@example.com', 'Rukneddine');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $product = $this->createProduct($branch, 'Warehouse shortage bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Warehouse shortage bowl', amount: 0);
 
         foreach ([[$warehouse, 0], [$branch, 2], [$onlineStore, 0]] as [$store, $quantity]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => $quantity]);
@@ -376,7 +576,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [, $customer] = $this->createCustomer('regrant-cancel@example.com');
         [, , $branch] = $this->createStoreManagerWithStore();
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branch, 'Warehouse Plate', amount: 1);
+        $product = $this->createLegacyProduct($branch, 'Warehouse Plate', amount: 1);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 3]);
         OnlineWarehouseAllowance::query()->create(['product_id' => $product->id, 'granted_quantity' => 5, 'consumed_quantity' => 5]);
         [$order] = $this->createOrder($customer->id, [[$product, $warehouse, 5, 'location', 'reserved']]);

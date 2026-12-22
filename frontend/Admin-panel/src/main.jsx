@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { clearLegacyBrowserCredentials } from '../../shared/legacyBrowserCredentials.mjs';
 import './styles/tokens.css';
 import './styles/global.css';
+import '../../shared/staffDialogHeader.css';
+import '../../shared/staffModal.css';
 import { ToastProvider } from './components/ui/Toast.jsx';
 import App from './App.jsx';
 

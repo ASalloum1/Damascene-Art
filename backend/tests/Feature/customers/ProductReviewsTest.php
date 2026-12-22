@@ -60,6 +60,29 @@ class ProductReviewsTest extends TestCase
             ]);
     }
 
+    public function test_shop_ratings_average_only_public_reviews_and_leave_unrated_products_unrated(): void
+    {
+        [$tray, $lantern] = $this->twoProducts();
+        [, $rama] = $this->customer('Rama', 'Ali', 'rama@example.com');
+        [, $omar] = $this->customer('Omar', 'Khaled', 'omar@example.com');
+        [, $lina] = $this->customer('Lina', 'Saad', 'lina@example.com');
+        $this->review($tray, $rama, 5, 'Published.', 'published', now());
+        $this->review($tray, $omar, 2, 'Auto-published.', 'pending', now()->subDays(ReviewVisibility::AUTO_PUBLISH_DAYS + 1));
+        $this->review($tray, $lina, 1, 'Waiting.', 'pending', now());
+        $this->review($lantern, $rama, 5, 'Hidden.', 'rejected', now()->subDays(10));
+
+        $this->getJson('/api/customers/search')->assertOk()
+            ->assertJsonPath('data.products.*.name', ['Copper Tray', 'Damascus Lantern'])
+            ->assertJsonPath('data.products.*.average_rate', [3.5, null]);
+
+        $this->getJson("/api/customers/products/{$lantern->id}/similar")->assertOk()
+            ->assertJsonPath('data.products.*.id', [$tray->id])
+            ->assertJsonPath('data.products.*.average_rate', [3.5]);
+        $this->getJson("/api/customers/products/{$tray->id}/similar")->assertOk()
+            ->assertJsonPath('data.products.*.id', [$lantern->id])
+            ->assertJsonPath('data.products.*.average_rate', [null]);
+    }
+
     public function test_a_star_filter_lists_only_that_rating_while_the_summary_counts_every_review(): void
     {
         $this->freezeSecond();

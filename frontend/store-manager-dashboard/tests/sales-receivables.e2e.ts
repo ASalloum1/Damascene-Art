@@ -6,7 +6,12 @@ import { browserApi } from './support/staffSignIn';
 // #266: the «المبيعات» and payments tabs as approved on #265 (variant C), for both manager roles.
 
 // The same Arabic money run the reports print: sign, amount and currency kept left to right.
-const money = (value: number) => `\u2066${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $\u2069`;
+// ADR 0037: a whole amount stays whole, any other amount shows exactly two decimals.
+const money = (value: number) => {
+  const amount = Math.abs(value);
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return `\u2066${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u2069`;
+};
 
 // The server records sales on its own day, which is not the viewer's day around midnight.
 const serverDay = (browser, path: string) => browser.evaluate(async (url: string) => (await (await fetch(url, { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string, path);
@@ -73,6 +78,15 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   }
   await expect(main.getByRole('table').getByRole('columnheader', 'المتبقي له')).toBeVisible();
   await expect(main.getByRole('table').getByRole('columnheader', 'متاح للإرسال')).toHaveCount(0);
+  // Owner 2026-12-18: workflow order; a branch sees no «متاح للإرسال» column.
+  expect(await browser.evaluate(() => Array.from(
+    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table thead th'),
+    (th) => th.textContent?.trim(),
+  ))).toEqual(['الفرع', 'دفعه عن مرتجعات', 'المتبقي له', 'نقص', 'بالطريق', 'وصله']);
+  expect(await browser.evaluate(() => Array.from(
+    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table :is(th, td)'),
+    (cell) => getComputedStyle(cell).textAlign,
+  ).every((align) => align === 'center'))).toBe(true);
 });
 
 test('online sales opens on today with online sales only, and the dues board sorts payments by state', { session: 'online-manager' }, async ({ app, browser, screen }) => {

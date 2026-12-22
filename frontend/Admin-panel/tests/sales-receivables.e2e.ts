@@ -4,7 +4,12 @@ import { expect } from 'e2e';
 // #266: the «المبيعات» and «مستحقّات الفروع» tabs as approved on #265 (variant C), for Admin.
 
 // The same Arabic money run the reports print: sign, amount and currency kept left to right.
-const money = (value: number) => `\u2066${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $\u2069`;
+// ADR 0037: a whole amount stays whole, any other amount shows exactly two decimals.
+const money = (value: number) => {
+  const amount = Math.abs(value);
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return `\u2066${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u2069`;
+};
 
 // The seed posts its rows on the server's day, which is not the viewer's day around midnight.
 const serverDay = (browser) => browser.evaluate(async () => (await (await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string);
@@ -43,7 +48,8 @@ test('admin sales opens on today with the report, the analytics view and the sto
   const summary = main.getByRole('region', 'ملخص الفترة');
   await expect(summary).toContainText(`صافي المبيعات ${money(Number(online.net_amount) + Number(inStore.net_amount))}`);
   await expect(summary).toContainText(`قيمة البيع بعد المفاصلة ${money(Number(online.sales_amount) + Number(inStore.sales_amount))}`);
-  await expect(summary).toContainText(`المبالغ المردودة بتاريخ ردّها ${money(-Number(online.refunds_amount))}`);
+  const refunds = Number(online.refunds_amount) + Number(inStore.refunds_amount);
+  await expect(summary).toContainText(`المبالغ المردودة بتاريخ ردّها ${money(-refunds)}`);
   await expect(summary.getByRole('figure', /المبيعات اليومية/)).toBeVisible();
 
   const details = main.getByRole('tablist', 'التفاصيل');

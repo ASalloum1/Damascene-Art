@@ -87,6 +87,10 @@ select optgroup {
   }
 
   select::picker(select) {
+    /* Chromium ranks positions by available block space. Try below first
+       and retain its fallback positions when the list cannot fit.
+       https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/html/resources/html.css#L2237-L2260 */
+    position-try-order: normal;
     box-sizing: border-box;
     margin-block-start: var(--space-1);
     padding: var(--space-1);

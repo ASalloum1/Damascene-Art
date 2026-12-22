@@ -24,6 +24,11 @@ export function confirmCustomer(user) {
   publish(user, 'ready', true);
 }
 
+/** Changes fields of the signed-in customer this tab shows, without a session check. */
+export function updateCustomer(fields) {
+  if (snapshot.user) publish({ ...snapshot.user, ...fields }, snapshot.status);
+}
+
 export function clearCustomer() {
   publish(null, 'ready', true);
 }

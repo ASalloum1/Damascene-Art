@@ -7,11 +7,39 @@ test('Admin phone header keeps a long title and three touch targets in one row',
   await checkPhoneHeader(fixtures, '/special-requests', { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' });
 });
 
+test('Admin phone scroll reaches the last user details inside the layout', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/users');
+  await expect(screen.getByRole('main').getByRole('button', 'تعديل بيانات المستخدم')).toBeVisible({ timeout: 15_000 });
+  const bounds = await browser.evaluate(async () => {
+    await document.fonts.ready;
+    const main = document.querySelector('main');
+    const shell = main.parentElement;
+    const layout = shell.parentElement;
+    main.scrollTo({ top: main.scrollHeight, behavior: 'instant' });
+    const details = main.querySelector('#record-details').getBoundingClientRect();
+    return {
+      layoutBottom: layout.getBoundingClientRect().bottom,
+      shellBottom: shell.getBoundingClientRect().bottom,
+      scrollTop: main.scrollTop,
+      mainTop: main.getBoundingClientRect().top,
+      detailsTop: details.top,
+      detailsBottom: details.bottom,
+    };
+  });
+  expect(bounds.scrollTop).toBeGreaterThan(0);
+  expect(bounds.shellBottom).toBe(bounds.layoutBottom);
+  expect(bounds.layoutBottom).toBe(844);
+  expect(bounds.detailsTop).toBeGreaterThanOrEqual(bounds.mainTop);
+  expect(bounds.detailsBottom).toBeLessThanOrEqual(bounds.layoutBottom);
+});
+
 const EXPECTED_ADMIN_SIDEBAR = [
   'الرئيسية',
   'إدارة المستخدمين',
   'إدارة المتاجر',
   'إدارة المنتجات',
+  'التصنيفات',
   'طلبات الزبائن',
   'الطلبات المخصصة والجملة',
   'السجل اليومي',
@@ -34,13 +62,13 @@ test('Admin can skip the navigation with the keyboard', { session: 'admin' }, as
   await expect(screen.getByRole('main')).toBeFocused();
 });
 
-test('admin sidebar (14 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('admin sidebar (15 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   const nav = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(nav).toBeVisible({ timeout: 15_000 });
 
-  // Verify exact 14 sidebar items (12 approved hub items, the #99 treasury item and the #245 requests board) and absence of Notifications / Profile in sidebar.
+  // Verify exact 15 sidebar items (12 approved hub items, the #99 treasury item, the #245 requests board and the #278 categories item) and absence of Notifications / Profile in sidebar.
   // Each item's name is its aria-label: a badge count after it is not part of the label.
   const links = nav.getByRole('link');
   await expect(links).toHaveCount(EXPECTED_ADMIN_SIDEBAR.length);
@@ -121,7 +149,7 @@ test('admin sidebar (14 items), header controls, history sync, 403/404, and matr
 
   await screen.getByRole('button', 'Open menu').tap();
   const drawer = screen.getByRole('dialog', 'Main navigation');
-  await expect(drawer.getByRole('link')).toHaveCount(14);
+  await expect(drawer.getByRole('link')).toHaveCount(EXPECTED_ADMIN_SIDEBAR.length);
   await screen.tapAt({ x: 380, y: 200 });
   await expect(drawer).toBeHidden();
   await screen.getByRole('button', 'Open menu').tap();

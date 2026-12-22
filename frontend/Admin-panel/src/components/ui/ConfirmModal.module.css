@@ -34,3 +34,8 @@
   line-height: 1.7;
   max-width: 320px;
 }
+
+/* The owner's 448px unsaved-changes dialog keeps its question on one line (dca004da). */
+.messageFullWidth {
+  max-width: none;
+}

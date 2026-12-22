@@ -1,3 +1,4 @@
+import { withDollarSign } from '../../../shared/staffCurrency.mjs';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, RefreshCw, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
@@ -37,7 +38,7 @@ function formatCents(cents) {
 function formatWithdrawalCurrency(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return '—';
-  return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} $`;
+  return withDollarSign(amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 }
 
 function movementTypeLabel(type, english) {
@@ -206,7 +207,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const managementMovements = treasury?.management_movements || [];
   const siteMovements = (treasury?.movements || []).filter((movement) => !MANAGEMENT_LEG_TYPES.has(movement.type));
   const returnColumns = [
-    { key: 'order_number', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+    { key: 'reference', label: 'المرجع', render: (value, row) => <bdi dir="ltr">{value ?? row.order_number ?? '—'}</bdi> },
     { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => <bdi>{value?.name || '—'}</bdi> },
     { key: 'amount', label: 'المبلغ المردود', render: formatCurrency },
     { key: 'refunded_at', label: 'تاريخ ردّ المبلغ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
@@ -256,7 +257,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
               { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
-              { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
+              { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'pos_return_refund'
+                ? <bdi dir="ltr">{formatTreasuryCurrency(row.signed_amount)}</bdi>
+                : row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
               { key: 'source_type', label: english ? 'Source' : 'المصدر', render: (value) => treasurySourceLabel(value, english ? 'en' : 'ar') },
               { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatTreasuryTimestamp(value, treasury.timezone) },
               { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },

@@ -374,7 +374,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await openFromRail(screen, 'إدارة المنتجات');
   await findProduct(main, 'Mosaic Mirror');
   const arabicRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
-  const arabicQrPrice = `${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')} $`;
+  const arabicQrPrice = `$${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')}`;
   // The row menu is keyboard operable: open, rove, and Escape back to its trigger.
   const focusedText = () => browser.evaluate(() => document.activeElement?.textContent?.trim() || document.activeElement?.getAttribute('aria-label'));
   await arabicRow.getByRole('button', 'خيارات').tap();

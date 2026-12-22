@@ -83,12 +83,12 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   await expect(dialog.getByRole('alert')).toHaveText('أدخل السعر، رقماً أكبر من صفر.');
   await dialog.getByLabel(/^السعر \(\$\)/).fill('450');
   const message = dialog.getByLabel(/^الرسالة إلى الزبون/);
-  await expect(message).toHaveValue(new RegExp(`طلبك المخصص #${id}: 450 \\$`));
+  await expect(message).toHaveValue(new RegExp(`طلبك المخصص #${id}: \\$450`));
   await dialog.getByRole('button', 'أرسل السعر').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
 
   // The card moved to «بانتظار الزبون», with the price it is waiting on, and said so.
-  await expect(card('بانتظار الزبون')).toContainText('450 $', { timeout: 15_000 });
+  await expect(card('بانتظار الزبون')).toContainText('$450', { timeout: 15_000 });
   await expect(card('بانتظارنا')).toHaveCount(0);
   await expect(screen.getByRole('alert').filter({ hasText: 'بانتظار الزبون' }).first()).toBeVisible();
   const quoted = await onServer(browser, id);
@@ -98,7 +98,7 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   // The price reached the customer's conversation about this request, seen from their side.
   const customerApi = await signInCustomer(app.baseUrl, credentials.user('customer').username, CUSTOMER_PASSWORD);
   const talk = await (await customerApi(`/api/customers/support-conversations/${quoted.support_conversation.id}`)).json();
-  expect(talk.data.messages.map((m: { body: string }) => m.body).join('\n')).toContain(`طلبك المخصص #${id}: 450 $`);
+  expect(talk.data.messages.map((m: { body: string }) => m.body).join('\n')).toContain(`طلبك المخصص #${id}: $450`);
 
   await browser.reload();
   await expect(card('بانتظار الزبون')).toBeVisible({ timeout: 15_000 });
@@ -135,16 +135,16 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   expect(delivered.status).toBe('completed');
   expect(delivered.collection.amount).toBe(440);
 
-  // The log lists it twice this month: accepted at 450 $, and 440 $ received.
+  // The log lists it twice this month: accepted at $450, and $440 received.
   await notice.getByRole('button', 'فتح السجلّ').tap();
   const log = main.getByRole('region', 'السجلّ');
   const rows = log.getByRole('listitem').filter({ hasText: `#${id}` });
-  await expect(rows.filter({ hasText: 'قُبض عند التسليم' })).toContainText('440 $', { timeout: 15_000 });
-  await expect(rows.filter({ hasText: 'قُبل الطلب' })).toContainText('450 $');
+  await expect(rows.filter({ hasText: 'قُبض عند التسليم' })).toContainText('$440', { timeout: 15_000 });
+  await expect(rows.filter({ hasText: 'قُبل الطلب' })).toContainText('$450');
   // A row opens the request.
   await rows.filter({ hasText: 'قُبض عند التسليم' }).getByRole('button', new RegExp(`#${id}`)).tap();
   await expect(main.getByRole('region', 'حالة الطلب')).toContainText('سُلّم الطلب', { timeout: 15_000 });
-  await expect(main.getByRole('region', 'حالة الطلب')).toContainText('440 $');
+  await expect(main.getByRole('region', 'حالة الطلب')).toContainText('$440');
 });
 
 test('the admin rejects one request, closes another and cancels a third from the request page', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -191,7 +191,7 @@ test('the admin rejects one request, closes another and cancels a third from the
   await dialog.getByRole('button', 'تأكيد الإلغاء').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
   await expect(band).toContainText('أُلغي الطلب بعد قبوله', { timeout: 15_000 });
-  await expect(band).toContainText('300 $');
+  await expect(band).toContainText('$300');
   await expect(band).toContainText('سافر الزبون');
   expect((await onServer(browser, cancelId)).status).toBe('cancelled');
 
@@ -234,7 +234,8 @@ test('a step another tab already made is refused with the board’s own text, in
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel(/^Price \(\$\)/).fill('90');
   await dialog.getByRole('button', 'Send the price').tap();
-  await expect(dialog.getByRole('alert')).toHaveText(
+  // The same text also shows as a toast, which sits inside the open dialog (toastTopLayer.mjs).
+  await expect(dialog.getByRole('alert').filter({ hasNot: screen.getByRole('button', 'Dismiss notification') })).toHaveText(
     'This request was already decided elsewhere. The page now shows its current state.',
     { timeout: 15_000 },
   );

@@ -3,7 +3,52 @@ import { credentials, expect } from 'e2e';
 
 const PRODUCT_NAME = 'Copper Tray';
 const CHECKOUT_PRODUCT = 'Wooden Box';
-const CATEGORY = 'Traditional Gifts';
+const CATEGORY = 'هدايا تقليدية';
+
+test('Contact keeps guest preferences in the store header and its controls inside the viewport', async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  await expect(screen.getByRole('main').getByRole('heading', 'تواصل معنا')).toBeVisible();
+  await expect(screen.getByRole('main').getByRole('radiogroup')).toHaveCount(0);
+  for (const language of ['ar', 'en']) {
+    const arabic = language === 'ar';
+    await browser.setViewport({ width: 1440, height: 900 });
+    const menu = header.getByRole('button', arabic ? /قائمة الحساب/ : /Account menu/);
+    await menu.tap();
+    await expect(header.getByRole('button', arabic ? 'تسجيل الدخول' : 'Sign in')).toBeVisible();
+    await expect(header.getByRole('button', arabic ? 'إنشاء حساب' : 'Create account')).toBeVisible();
+    await expect(header.getByRole('radiogroup', arabic ? 'المظهر' : 'Appearance')).toBeVisible();
+    await browser.keyboard.press('Escape');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    for (const width of [1440, 1280, 1024, 768, 390, 320]) {
+      await browser.setViewport({ width, height: 900 });
+      if (width >= 1024) {
+        await expect(header.getByRole('searchbox', arabic ? 'البحث' : 'Search')).toBeVisible();
+        const search = browser.locator('header[role="banner"] form[role="search"]');
+        await expect(search.getByRole('button', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
+        await expect(menu).toBeVisible();
+      } else {
+        await expect(header.getByRole('button', arabic ? 'فتح القائمة' : 'Open menu')).toBeVisible();
+      }
+      expect(await browser.evaluate(async () => {
+        await document.fonts.ready;
+        const bounds = Array.from(document.querySelectorAll('header[role="banner"] button, header[role="banner"] input'),
+          (control) => control.getBoundingClientRect());
+        return document.documentElement.scrollWidth === window.innerWidth
+          && bounds.every(({ left, right }) => left >= 0 && right <= window.innerWidth);
+      })).toBe(true);
+    }
+    if (arabic) {
+      await header.getByRole('button', 'فتح القائمة').tap();
+      await screen.getByRole('dialog', 'القائمة').getByRole('radio', 'English').tap();
+      await screen.getByRole('dialog', 'Menu').getByRole('button', 'Close menu').tap();
+    }
+  }
+  await browser.setViewport({ width: 1024, height: 900 });
+  await header.getByRole('button', 'Search by photo').tap();
+  await expect(browser).toHaveURL('/visual-search');
+});
 
 test('3 pages, back twice, forward twice stay consistent for URL, title, nav, and content', async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
@@ -18,7 +63,7 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
   // Page 2: Shop
   await nav.getByRole('button', 'المتجر').tap();
   await expect(browser).toHaveURL('/shop');
-  await expect(main.getByRole('heading', 'المتجر', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'كل المنتجات', { level: 2 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
   await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
@@ -71,7 +116,9 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const historyLenBeforeFilters = await browser.evaluate(() => window.history.length);
 
   await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
-  await main.getByRole('complementary', 'فلاتر المتجر').getByLabel(CATEGORY).check();
+  const filters = main.getByRole('complementary', 'الفلاتر');
+  await filters.getByRole('button', 'التصنيف كل التصنيفات').tap();
+  await filters.getByLabel(CATEGORY).check();
   await expect(products).toHaveCount(2, { timeout: 10_000 });
 
   const filteredSearch = await browser.evaluate(() => window.location.search);
@@ -96,7 +143,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   await expect(browser).toHaveURL('/');
 
   // Search query uses replaceState and survives reload.
-  await header.getByRole('button', 'البحث').tap();
+  await header.getByRole('searchbox', 'البحث').press('Enter');
   await expect(browser).toHaveURL('/search');
   const historyLenBeforeSearch = await browser.evaluate(() => window.history.length);
   await main.getByLabel('ابحث عن منتج').fill(PRODUCT_NAME);
@@ -113,12 +160,20 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const chatbotFab = screen.getByRole('button', 'المساعد الذكي، Damascene Art');
   await chatbotFab.tap();
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'true', { timeout: 10_000 });
+  const drawer = screen.getByRole('dialog', 'نافذة المساعد الذكي');
+  await expect(drawer).toBeVisible();
+  await browser.evaluate(async () => {
+    const drawer = document.getElementById('chatbot-drawer')!;
+    await Promise.all(drawer.getAnimations().map(animation => animation.finished));
+  });
   expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeDrawer);
   expect(await browser.evaluate(() => window.location.href)).toBe(urlBeforeDrawer);
 
-  await nav.getByRole('button', 'المتجر').tap();
-  await expect(browser).toHaveURL('/shop');
+  // The open drawer covers Shop on short desktop screens. Contact stays beside it.
+  await nav.getByRole('button', 'تواصل').tap();
+  await expect(browser).toHaveURL('/contact');
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
+  await expect(drawer).toHaveCount(0);
 });
 
 test('choosing a scene photo keeps the URL and history unchanged, and a reload opens the editor cleanly', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -134,7 +189,7 @@ test('choosing a scene photo keeps the URL and history unchanged, and a reload o
   })()`);
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await expect(browser).toHaveURL('/scene-editor');
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
@@ -165,7 +220,7 @@ test('login replaces /login and logout blocks Back to protected pages without pr
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'السلة — 0 منتج').tap();
+  await header.getByRole('button', 'السلة فارغة').tap();
   await expect(browser).toHaveURL('/login');
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
 
@@ -180,6 +235,7 @@ test('login replaces /login and logout blocks Back to protected pages without pr
   await expect(browser).toHaveURL('/');
 
   // Visit protected pages, then sign out.
+  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'حسابي').tap();
   await expect(browser).toHaveURL('/account');
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
@@ -194,9 +250,10 @@ test('login replaces /login and logout blocks Back to protected pages without pr
     await route.continue();
   });
 
+  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'تسجيل الخروج').tap();
   await expect(browser).toHaveURL('/');
-  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   protectedReadsAfterLogout = 0;
 
   // Pressing Back toward /account must redirect to /login with replaceState and zero protected API calls.
@@ -211,7 +268,7 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await main.getByRole('list', 'المنتجات').getByRole('button', CHECKOUT_PRODUCT).tap();
@@ -219,7 +276,7 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
 
-  await header.getByRole('button', /^السلة — [1-9]\d* منتج$/).tap();
+  await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(browser).toHaveURL('/cart');
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
 
@@ -272,8 +329,11 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
   await browser.setViewport({ width: 390, height: 844 });
   await browser.emulateMedia({ colorScheme: 'dark' });
   await app.open('/login');
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
-  await main.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await screen.getByRole('banner').getByRole('button', 'فتح القائمة').tap();
+  await screen.getByRole('dialog', 'القائمة').getByRole('radio', 'English').tap();
+  const drawer = screen.getByRole('dialog', 'Menu');
+  await drawer.getByRole('radio', 'Dark').tap();
+  await drawer.getByRole('button', 'Close menu').tap();
 
   await app.open('/unknown-storefront-route');
   await checkCard('Page not found', 'The page you requested does not exist or has been moved.', 'Return to Home');

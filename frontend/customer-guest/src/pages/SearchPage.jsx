@@ -10,8 +10,8 @@ import { buildStorefrontUrl } from '../router/storefrontRoutes.js';
 import styles from './SearchPage.module.css';
 
 /**
- * Searches GET /api/customers/search?q=, which matches product, category and
- * store names. Opened with params.query, it searches for it right away.
+ * Searches GET /api/customers/search?q=, which matches product and category
+ * names. Opened with params.query, it searches for it right away.
  */
 export function SearchPage({ onNavigate, onReplaceUrl, params }) {
   const { baseUrl, setSelectedProductId } = useApi();

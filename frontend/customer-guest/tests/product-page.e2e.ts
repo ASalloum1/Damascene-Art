@@ -5,7 +5,7 @@ const DETAILS = '**/api/customers/products/details';
 
 async function openProduct(screen, name: string) {
   const main = screen.getByRole('main');
-  await screen.getByRole('banner').getByRole('button', 'البحث').tap();
+  await screen.getByRole('banner').getByRole('searchbox', 'البحث').press('Enter');
   await main.getByLabel('ابحث عن منتج').fill(name);
   await main.getByRole('button', 'بحث').tap();
   await main.getByRole('button', name).tap();
@@ -46,8 +46,8 @@ test('the product price follows the catalog rule: an old price only when higher,
   await browser.route(DETAILS, async (route) => {
     const upstream = await route.fetch();
     const body = await upstream.json();
-    newPrice = `${Number.parseFloat(body.data.product.new_price)} $`;
-    oldPrice = `${Number.parseFloat(body.data.product.old_price)} $`;
+    newPrice = `$${Number.parseFloat(body.data.product.new_price)}`;
+    oldPrice = `$${Number.parseFloat(body.data.product.old_price)}`;
     change(body.data.product);
     return route.fulfill({ status: upstream.status, json: body });
   });
@@ -64,7 +64,7 @@ test('the product price follows the catalog rule: an old price only when higher,
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(oldPrice, { exact: true })).toHaveCount(1);
   expect(await strikesOf(browser, oldPrice)).toEqual(['none']);
-  await expect(main.getByText('0 $', { exact: true })).toHaveCount(0);
+  await expect(main.getByText('$0', { exact: true })).toHaveCount(0);
   await expect(main.getByText('NaN', { exact: false })).toHaveCount(0);
 });
 
@@ -92,8 +92,8 @@ test('the breadcrumb category opens the product\'s own category', async ({ app, 
   await app.open('/');
   await openProduct(screen, 'Copper Tray');
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('navigation', 'مسار التنقل').getByRole('button', 'Traditional Gifts').tap();
+  await main.getByRole('navigation', 'مسار التنقل').getByRole('button', 'هدايا تقليدية').tap();
   await expect(browser).toHaveURL(/\/categories\/\d+$/, { timeout: 10_000 });
-  await expect(main.getByRole('heading', 'Traditional Gifts')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'هدايا تقليدية')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
 });

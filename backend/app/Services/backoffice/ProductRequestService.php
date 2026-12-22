@@ -2,6 +2,7 @@
 
 namespace App\Services\backoffice;
 
+use App\Models\Category;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
 use App\Models\ProductImage;
@@ -19,6 +20,7 @@ use App\Services\shared\SceneGenerationService;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use App\Support\RestockProgress;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +32,9 @@ use Throwable;
 
 class ProductRequestService
 {
+    /** @var EloquentCollection<int, Category>|null Categories by id, loaded once for request lists. */
+    private ?EloquentCollection $categoryLookup = null;
+
     public function __construct(
         private readonly SceneGenerationService $sceneGenerationService,
         private readonly ProductImageGalleryService $galleryService,
@@ -62,6 +67,10 @@ class ProductRequestService
     public function submit(User $requester, Store $store, array $data, mixed $galleryManifest = null, array $images = []): array
     {
         $proposal = array_intersect_key($data, array_flip(['name', 'details', 'price', 'qr_enabled']));
+        // A suggestion only (#326): the product's category changes when a reviewer approves.
+        if (array_key_exists('category_id', $data)) {
+            $proposal['category_id'] = $this->categoryIdValue($data['category_id']);
+        }
         $storedPaths = [];
 
         try {
@@ -451,7 +460,7 @@ class ProductRequestService
                     return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
-                $proposal = $this->finalProposal($proposal, $data);
+                $proposal = $this->withoutDeletedCategory($this->finalProposal($proposal, $data), $request->type);
                 // The #130 review dialog approves a pending scene with `approve_scene`;
                 // the scene joins the proposed gallery as a non-primary entry before publication.
                 if ((bool) ($data['approve_scene'] ?? false) && $galleryManifest === null
@@ -774,7 +783,13 @@ class ProductRequestService
     /** @param array<string, mixed> $base @param array<string, mixed> $overrides @return array<string, mixed> */
     private function finalProposal(array $base, array $overrides): array
     {
-        return array_replace($base, array_intersect_key($overrides, array_flip(['name', 'details', 'price'])));
+        $final = array_replace($base, array_intersect_key($overrides, array_flip(['name', 'details', 'price'])));
+        // The reviewer's category replaces the suggestion; an explicit null is «غير مصنف» (#326).
+        if (array_key_exists('category_id', $overrides)) {
+            $final['category_id'] = $this->categoryIdValue($overrides['category_id']);
+        }
+
+        return $final;
     }
 
     /** @param array<string, mixed> $proposal */
@@ -788,7 +803,7 @@ class ProductRequestService
         }
 
         $product = Product::query()->create([
-            'category_id' => null,
+            'category_id' => $this->categoryIdValue($proposal['category_id'] ?? null),
             'name' => (string) $proposal['name'],
             // Only the admin's direct addition proposes one (ADR 0038).
             'name_en' => $proposal['name_en'] ?? null,
@@ -810,6 +825,35 @@ class ProductRequestService
         return $product->fresh();
     }
 
+    /** A category id as a request carries it; null is «غير مصنف» (#326). */
+    private function categoryIdValue(mixed $categoryId): ?int
+    {
+        return $categoryId === null ? null : (int) $categoryId;
+    }
+
+    /**
+     * A suggested category deleted while the request waited (#326): a new product becomes
+     * «غير مصنف», and an edit request no longer changes the product's category. A reviewer's
+     * choice is validated to exist, so only a stale suggestion reaches the fallback.
+     *
+     * @param  array<string, mixed>  $proposal
+     * @return array<string, mixed>
+     */
+    private function withoutDeletedCategory(array $proposal, string $type): array
+    {
+        $categoryId = $proposal['category_id'] ?? null;
+        if ($categoryId === null || Category::query()->whereKey($categoryId)->exists()) {
+            return $proposal;
+        }
+        if ($type === 'modification') {
+            unset($proposal['category_id']);
+        } else {
+            $proposal['category_id'] = null;
+        }
+
+        return $proposal;
+    }
+
     /** @param array<string, mixed> $proposal */
     private function applyProposal(Product $product, array $proposal, User $actor): void
     {
@@ -821,6 +865,10 @@ class ProductRequestService
         }
         if (array_key_exists('price', $proposal)) {
             $changes['new_price'] = (float) $proposal['price'];
+        }
+        // An edit request without the key leaves the category alone; null is «غير مصنف» (#326).
+        if (array_key_exists('category_id', $proposal)) {
+            $changes['category_id'] = $this->categoryIdValue($proposal['category_id']);
         }
         $imagePath = array_key_exists('image', $proposal) ? (string) $proposal['image'] : null;
 
@@ -877,6 +925,23 @@ class ProductRequestService
         return str_starts_with($path, '/storage/') ? $path : '/storage/'.ltrim($path, '/');
     }
 
+    /** @return array{id:int,name:string,name_en:?string,is_active:bool}|null */
+    private function categorySummary(mixed $categoryId): ?array
+    {
+        if ($categoryId === null) {
+            return null;
+        }
+        $this->categoryLookup ??= Category::query()->get(['id', 'name', 'name_en', 'is_active'])->keyBy('id');
+        $category = $this->categoryLookup->get((int) $categoryId);
+
+        return $category ? [
+            'id' => $category->id,
+            'name' => $category->name,
+            'name_en' => $category->name_en,
+            'is_active' => (bool) $category->is_active,
+        ] : null;
+    }
+
     /** @return array<string, mixed> */
     private function map(ProductRequest $request): array
     {
@@ -907,6 +972,7 @@ class ProductRequestService
                 'image' => $request->product->image,
                 'details' => $request->product->details,
                 'price' => (float) ($request->product->new_price ?? $request->product->old_price ?? 0),
+                'category' => $this->categorySummary($request->product->category_id),
             ] : null,
             'resolved_product' => $request->resolvedProduct ? [
                 'id' => $request->resolvedProduct->id,
@@ -917,6 +983,8 @@ class ProductRequestService
             ] : null,
             'quantity' => $request->quantity === null ? null : (int) $request->quantity,
             'proposal' => $proposal,
+            // The suggested (or, once approved, final) category; null is «غير مصنف» or one deleted since.
+            'proposed_category' => $this->categorySummary($proposal['category_id'] ?? null),
             'decision' => $request->decision,
             'reviewer' => $request->reviewer_id ? [
                 'id' => $request->reviewer_id,

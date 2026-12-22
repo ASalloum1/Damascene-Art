@@ -1,3 +1,4 @@
+import { formatCurrency } from '../utils/currency.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ImageIcon, Heart, ShoppingCart, Check, AlertCircle } from 'lucide-react';
@@ -12,15 +13,14 @@ import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/Pro
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
+import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useAccountLanguage } from './customerAccount/format.js';
 import styles from './ProductPage.module.css';
 
-export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
+export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChange, params }) {
+  const { lang, theme, english, dir } = useAccountLanguage();
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
   const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
   const [quantity, setQuantity] = useState(1);
@@ -73,6 +73,11 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
         signal,
       });
 
+      // A hidden product (its category inactive, for one) is not found: the app's 404 page (#324).
+      if (response.status === 404) {
+        onNotFound?.();
+        return;
+      }
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || `API Error: ${response.status}`);
@@ -96,6 +101,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
         ).map(resolveImageUrl).filter(Boolean),
         rating: card.rating,
         category: card.cat,
+        categoryEnglish: card.catEnglish,
         categoryId: card.categoryId,
         inStock: product.amount > 0,
         amount: product.amount,
@@ -109,7 +115,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [activeProductId, baseUrl, endpoints, onTitleChange]);
+  }, [activeProductId, baseUrl, endpoints, onNotFound, onTitleChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -260,14 +266,17 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     );
   }
 
+  const categoryName = categoryLabel({ name: productData.category, englishName: productData.categoryEnglish }, english);
+  const inStockLabel = english ? 'In stock' : 'متوفر';
+  const unavailableLabel = english ? 'Currently unavailable' : 'غير متوفر حالياً';
   const breadcrumbItems = [
     { label: 'الرئيسية', pageId: 'home' },
     { label: 'المتجر', pageId: 'shop' },
     {
-      label: productData.category,
+      label: categoryName,
       isolate: true,
       pageId: 'category',
-      params: productData.categoryId ? { categoryId: productData.categoryId, categoryName: productData.category } : undefined,
+      params: productData.categoryId ? { categoryId: productData.categoryId, categoryName } : undefined,
     },
     { label: productData.name, pageId: null, isolate: true },
   ];
@@ -282,9 +291,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
           className={styles.gallerySurface}
           role="region"
           aria-label={english ? 'Product images' : 'صور المنتج'}
-          lang={english ? 'en' : 'ar'}
-          dir={english ? 'ltr' : 'rtl'}
-          data-auth-theme={preferences.theme}
+          lang={lang}
+          dir={dir}
+          data-auth-theme={theme}
         >
           <div className={styles.mainImage}>
             {productData.images.length > 0 ? (
@@ -334,11 +343,11 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
 
         {/* ── Details ── */}
         <div>
-          <div className={styles.badgeWrap}>
+          <div className={styles.badgeWrap} dir={dir}>
             {productData.inStock ? (
-              <Badge text="متوفر" variant="primary" />
+              <Badge text={inStockLabel} variant="primary" />
             ) : (
-              <Badge text="غير متوفر" variant="sale" />
+              <Badge text={english ? 'Out of stock' : 'غير متوفر'} variant="sale" />
             )}
           </div>
 
@@ -349,9 +358,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
           </div>
 
           <div className={styles.priceBlock}>
-            <span className={styles.price}>{productData.price} $</span>
+            <span className={styles.price}><bdi dir="ltr">{formatCurrency(productData.price)}</bdi></span>
             {productData.oldPrice != null ? (
-              <span className={styles.oldPrice}>{productData.oldPrice} $</span>
+              <span className={styles.oldPrice}><bdi dir="ltr">{formatCurrency(productData.oldPrice)}</bdi></span>
             ) : null}
           </div>
 
@@ -390,9 +399,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
             </p>
           )}
 
-          <p className={styles.availability}>
+          <p className={styles.availability} dir={dir}>
             <Check size={16} />
-            {productData.inStock ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً'}
+            {productData.inStock ? inStockLabel : unavailableLabel}
           </p>
         </div>
       </div>

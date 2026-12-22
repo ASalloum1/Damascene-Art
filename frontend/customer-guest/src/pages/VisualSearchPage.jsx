@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 import { ResultsPagination } from '../components/visualSearch/ResultsPagination.jsx';
+import { categoryLabel } from '../api/catalogApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useVisualSearchScreen } from '../components/visualSearch/useVisualSearchScreen.js';
 import { PhotoPicker } from '../components/visualSearch/PhotoPicker.jsx';
@@ -60,12 +61,12 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
       )}
       <button type="button" className={styles.rowOpen} onClick={open} aria-label={copy.viewProduct(name)}>
         <span className={styles.rowText}>
-          {product?.category?.name ? <span className={styles.rowCategory}><bdi>{product.category.name}</bdi></span> : null}
+          {product?.category?.name ? <span className={styles.rowCategory}><bdi>{categoryLabel(product.category, english)}</bdi></span> : null}
           <span className={styles.rowName}><TruncatedValue>{name}</TruncatedValue></span>
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
         </span>
         <MatchMeter score={result.similarity_score} copy={copy} extra={extra} />
-        <span className={styles.rowPrice}>{extra.price(product?.price)}</span>
+        <span className={styles.rowPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>
         {english ? <ChevronRight className={styles.chevron} size={18} aria-hidden="true" /> : <ChevronLeft className={styles.chevron} size={18} aria-hidden="true" />}
       </button>
     </li>
@@ -107,7 +108,7 @@ function BestMatch({ screen, best }) {
         <span className={styles.bestCaption}>
           <span className={styles.bestName}><TruncatedValue>{product?.name}</TruncatedValue></span>
           <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
-          <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
+          <span className={styles.bestPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
           <span className={styles.bestArrow}>{arrow}</span>
         </span>

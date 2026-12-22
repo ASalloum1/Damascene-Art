@@ -28,10 +28,8 @@ class E2EOrderFulfillmentSeeder extends Seeder
         $branch = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $category = Category::query()->firstOrCreate([
-            'store_id' => $branch->id,
-            'name' => 'Order Fulfillment E2E',
-        ]);
+        // A catalog-wide category; the balance rows below place the product (ADR 0043).
+        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار التجهيز'], ['name_en' => 'Order Fulfillment E2E']);
         $product = Product::query()->updateOrCreate([
             'category_id' => $category->id,
             'name' => 'Fulfillment Test Bowl',
@@ -89,8 +87,8 @@ class E2EOrderFulfillmentSeeder extends Seeder
                 'city' => 'Damascus',
                 'zip_code' => '10011',
                 'shipping_type' => 'standard',
-                'wrapping_type' => 'standard',
-                'shipping_fee' => 38.5,
+                'wrapping_type' => null,
+                'shipping_fee' => null,
             ],
         );
         $line = ProductCart::query()->updateOrCreate(
@@ -100,6 +98,8 @@ class E2EOrderFulfillmentSeeder extends Seeder
                 'sum_price' => 190,
                 'product_snapshot' => [
                     'name' => $product->name,
+                    'price' => $product->new_price,
+                    'image' => $product->image,
                     'store' => ['id' => $branch->id, 'name' => $branch->name],
                 ],
             ],

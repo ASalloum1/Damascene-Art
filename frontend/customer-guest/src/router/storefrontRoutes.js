@@ -7,20 +7,18 @@ export const AUTH_REQUIRED_PAGES = new Set([
   'addresses',
   'my-orders',
   'my-reviews',
-  'tracking',
   'custom',
   'scene-editor',
 ]);
 
 export const GUEST_ONLY_PAGES = new Set(['login', 'register']);
 
+// Customers never choose or see the supplying branch (ADR 0041), so the shop has no branch filter.
 export const DEFAULT_SHOP_FILTERS = Object.freeze({
-  storeId: '',
   categoryId: '',
   minPrice: '',
   maxPrice: '',
   minRating: 0,
-  inStockOnly: false,
   sort: 'newest',
 });
 
@@ -44,7 +42,8 @@ const STATIC_PATH_TO_PAGE = {
   '/addresses': 'addresses',
   '/orders': 'my-orders',
   '/reviews': 'my-reviews',
-  '/tracking': 'tracking',
+  // Old links to the removed tracking page open «طلباتي» (#253).
+  '/tracking': 'my-orders',
   '/wishlist': 'wishlist',
   '/custom-order': 'custom',
   '/about': 'about',
@@ -71,7 +70,6 @@ const PAGE_TO_STATIC_PATH = {
   addresses: '/addresses',
   'my-orders': '/orders',
   'my-reviews': '/reviews',
-  tracking: '/tracking',
   wishlist: '/wishlist',
   custom: '/custom-order',
   about: '/about',
@@ -99,7 +97,6 @@ const PAGE_TITLES = {
   addresses: { ar: 'عناويني', en: 'My Addresses' },
   'my-orders': { ar: 'طلباتي', en: 'My Orders' },
   'my-reviews': { ar: 'تقييماتي', en: 'My Reviews' },
-  tracking: { ar: 'تتبع الطلب', en: 'Order Tracking' },
   wishlist: { ar: 'المفضلة', en: 'Wishlist' },
   custom: { ar: 'طلب مخصص', en: 'Custom Order' },
   about: { ar: 'من نحن', en: 'About Us' },
@@ -144,25 +141,21 @@ function normalizeNonNegativePrice(value) {
 
 export function parseShopQuery(query = {}) {
   const source = typeof query === 'string' ? searchToObject(query) : (query || {});
-  const storeId = normalizePositiveId(source.store) ?? '';
   const categoryId = normalizePositiveId(source.category) ?? '';
   const minPrice = normalizeNonNegativePrice(source.min_price);
   const maxPrice = normalizeNonNegativePrice(source.max_price);
   const parsedRating = Number(source.min_rating);
   const minRating = VALID_SHOP_RATINGS.has(parsedRating) ? parsedRating : 0;
-  const inStockOnly = source.in_stock === '1' || source.in_stock === 'true';
   const sort = VALID_SHOP_SORTS.has(source.sort) ? source.sort : 'newest';
   const parsedPage = Number.parseInt(source.page, 10);
   const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   return {
     filters: {
-      storeId,
       categoryId,
       minPrice,
       maxPrice,
       minRating,
-      inStockOnly,
       sort,
     },
     page,
@@ -171,7 +164,6 @@ export function parseShopQuery(query = {}) {
 
 export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   const params = new URLSearchParams();
-  const storeId = normalizePositiveId(filters?.storeId);
   const categoryId = normalizePositiveId(filters?.categoryId);
   const minPrice = normalizeNonNegativePrice(filters?.minPrice);
   const maxPrice = normalizeNonNegativePrice(filters?.maxPrice);
@@ -179,17 +171,20 @@ export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   const sort = VALID_SHOP_SORTS.has(filters?.sort) ? filters.sort : 'newest';
   const safePage = Number.isInteger(page) && page > 1 ? page : 1;
 
-  if (storeId) params.set('store', storeId);
   if (categoryId) params.set('category', categoryId);
   if (minPrice !== '') params.set('min_price', minPrice);
   if (maxPrice !== '') params.set('max_price', maxPrice);
   if (VALID_SHOP_RATINGS.has(minRating) && minRating > 0) params.set('min_rating', String(minRating));
-  if (filters?.inStockOnly) params.set('in_stock', '1');
   if (sort !== 'newest') params.set('sort', sort);
   if (safePage > 1) params.set('page', String(safePage));
 
   const encoded = params.toString();
   return encoded ? `?${encoded}` : '';
+}
+
+/** Whether the query contains a retired branch, stock or design parameter. */
+export function hasRetiredShopParams(query) {
+  return query?.store != null || query?.store_id != null || query?.in_stock != null || query?.variant != null;
 }
 
 export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', historyState = null) {
@@ -241,16 +236,31 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
     return { pageId: 'not-found', params: null, query };
   }
 
+  // Old links to the removed tracking page open the order: its card and its page
+  // hold the tracking stages (#253). The app replaces the URL on load.
   const trackingMatch = /^\/tracking\/([^/]+)$/.exec(pathname);
   if (trackingMatch) {
     const orderId = normalizePositiveId(trackingMatch[1]);
     if (orderId) {
-      return { pageId: 'tracking', params: { orderId }, query };
+      return { pageId: 'my-orders', params: { orderId }, query };
     }
     return { pageId: 'not-found', params: null, query };
   }
 
   return { pageId: 'not-found', params: null, query };
+}
+
+/**
+ * The current address of a removed page's path, for a replace on load: `/tracking/:id`
+ * becomes `/orders/:id` and `/tracking` becomes `/orders` (#253). Null for any other path.
+ */
+export function legacyStorefrontRedirect(rawPathname) {
+  const pathname = normalizePathname(rawPathname);
+  if (pathname === '/tracking') return '/orders';
+  const trackingMatch = /^\/tracking\/([^/]+)$/.exec(pathname);
+  if (!trackingMatch) return null;
+  const orderId = normalizePositiveId(trackingMatch[1]);
+  return orderId ? `/orders/${orderId}` : null;
 }
 
 export function buildStorefrontUrl(pageId, params = null) {
@@ -265,10 +275,6 @@ export function buildStorefrontUrl(pageId, params = null) {
   if (pageId === 'my-orders') {
     const orderId = normalizePositiveId(params?.orderId);
     return orderId ? `/orders/${orderId}` : '/orders';
-  }
-  if (pageId === 'tracking') {
-    const orderId = normalizePositiveId(params?.orderId);
-    return orderId ? `/tracking/${orderId}` : '/tracking';
   }
   if (pageId === 'search') {
     const q = (params?.query ?? '').trim();

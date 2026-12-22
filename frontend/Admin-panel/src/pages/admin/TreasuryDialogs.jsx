@@ -3,7 +3,8 @@
 // (prototype/treasury-withdrawal @ a4e996fd: WithdrawSiteForm, MgmtDisburseForm, MgmtFundSiteForm,
 // MgmtDepositForm).
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ArrowDownToLine, ChevronDown, ChevronUp } from 'lucide-react';
+import StaffDialogClose from '../../../../shared/StaffDialogClose.jsx';
 import {
   ApiError,
   createManagementDeposit,
@@ -47,7 +48,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   const lang = isEn ? 'en' : 'ar';
   const copy = TREASURY_COPY[lang];
   const correctionCopy = CORRECTION_COPY[lang];
-  const cash = (amountCents) => formatMoney(amountCents / 100, lang);
+  const cash = (amountCents) => formatMoney(amountCents / 100);
   const dialogRef = useRef(null);
   const [selectedSite, setSelectedSite] = useState(initialSite);
   const [showCountSection, setShowCountSection] = useState(false);
@@ -231,23 +232,21 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
       aria-labelledby="withdraw-title"
       aria-describedby="withdraw-subtitle"
       className={`${wb.workbench} ${wb.modal} ${wb.modalCompact} ${withdraw.withdrawal}`}
+      data-staff-popup=""
       lang={lang}
       dir={isEn ? 'ltr' : 'rtl'}
       data-theme={resolveEffectiveTheme(theme, window.matchMedia('(prefers-color-scheme: dark)').matches)}
       onCancel={(event) => { event.preventDefault(); close(); }}
       onClick={(event) => { if (event.target === event.currentTarget) close(); }}
     >
-      <div className={wb.modalHead}>
+      <div className={wb.modalHead} data-staff-dialog-header="accent">
         <div>
           <h2 id="withdraw-title" className={wb.modalTitle}>{isEn ? 'Withdraw Cash from Store' : copy.withdrawalTitle}</h2>
           <p id="withdraw-subtitle" className={wb.modalSub}>
             {isEn ? 'Instant transfer to Management Treasury.' : 'تحويل فوري إلى خزينة الإدارة.'}
           </p>
         </div>
-        <button type="button" className={wb.modalClose} onClick={close} disabled={saveState.loading}
-          aria-label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'}>
-          <X size={18} aria-hidden="true" />
-        </button>
+        <StaffDialogClose label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'} onClose={close} disabled={saveState.loading} />
       </div>
       <div className={wb.modalBody} data-testid="popup-modal-body">
         {selectedSite ? (
@@ -266,7 +265,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                   >
                     {sites.map((s) => (
                       <option key={s.store.id} value={s.store.id}>
-                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance, lang)})
+                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance)})
                       </option>
                     ))}
                   </select>
@@ -340,7 +339,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
 
               {maxWithdrawable <= 0 ? (
                 <div className={warning} role="alert">
-                  {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح 0 $ ولا يوجد مبلغ للسحب.'}
+                  {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح $0 ولا يوجد مبلغ للسحب.'}
                 </div>
               ) : mode === 'partial' && partialAmount && !isAmountValid ? (
                 <div className={warning} role="alert">
@@ -435,8 +434,8 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                         <span className={withdraw.checkboxCopy}>
                           <span className={withdraw.checkboxTitle}>
                             {isEn
-                              ? `Close difference on store (${formatSignedMoney(diff / 100, lang)})`
-                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100, lang)})`}
+                              ? `Close difference on store (${formatSignedMoney(diff / 100)})`
+                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100)})`}
                           </span>
                           <span className={withdraw.checkboxHint}>
                             {isEn
@@ -477,31 +476,33 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
               ) : null}
 
               {saveState.error ? <p className={warning} role="alert">{saveState.error}</p> : null}
-              <button
-                type="submit"
-                className={wb.primaryBtn}
-                data-testid="confirm-withdraw-btn"
-                disabled={withdrawalBlocked || saveState.loading}
-                title={isAmountValid ? copy.confirm : undefined}
-              >
-                <ArrowDownToLine size={16} aria-hidden="true" />
-                <span>
-                  {saveState.loading ? copy.saving : countOnly ? copy.recordCount : confirmation}
-                  {isAmountValid && !countIsProvided && !saveState.loading ? ` · ${copy.confirm}` : null}
-                </span>
-              </button>
+              <div className={withdraw.footer} data-staff-dialog-footer="">
+                <button
+                  type="submit"
+                  className={wb.primaryBtn}
+                  data-testid="confirm-withdraw-btn"
+                  disabled={withdrawalBlocked || saveState.loading}
+                  title={isAmountValid ? copy.confirm : undefined}
+                >
+                  <ArrowDownToLine size={16} aria-hidden="true" />
+                  <span>
+                    {saveState.loading ? copy.saving : countOnly ? copy.recordCount : confirmation}
+                    {isAmountValid && !countIsProvided && !saveState.loading ? ` · ${copy.confirm}` : null}
+                  </span>
+                </button>
 
-              <div className={withdraw.oneLineSummary} aria-live="polite">
-                <span>
-                  {isEn ? 'Remaining in store:' : 'المتبقي بالمتجر:'}{' '}
-                  <strong data-testid="withdraw-preview-site">{cash(remainingFloat)}</strong>
-                </span>
-                <span>
-                  {isEn ? 'Management Treasury:' : 'خزينة الإدارة:'}{' '}
-                  <strong className={wb.amountIn} data-testid="withdraw-preview-mgmt">
-                    {cash(managementAfterWithdrawalCents)}
-                  </strong>
-                </span>
+                <div className={withdraw.oneLineSummary} aria-live="polite">
+                  <span>
+                    {isEn ? 'Remaining in store:' : 'المتبقي بالمتجر:'}{' '}
+                    <strong data-testid="withdraw-preview-site">{cash(remainingFloat)}</strong>
+                  </span>
+                  <span>
+                    {isEn ? 'Management Treasury:' : 'خزينة الإدارة:'}{' '}
+                    <strong className={wb.amountIn} data-testid="withdraw-preview-mgmt">
+                      {cash(managementAfterWithdrawalCents)}
+                    </strong>
+                  </span>
+                </div>
               </div>
             </fieldset>
           </form>

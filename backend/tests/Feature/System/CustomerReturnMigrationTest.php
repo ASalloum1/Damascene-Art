@@ -39,6 +39,8 @@ class CustomerReturnMigrationTest extends TestCase
             Schema::create('products', function (Blueprint $table): void {
                 $table->id();
                 $table->string('name');
+                $table->decimal('new_price', 10, 2)->nullable();
+                $table->decimal('old_price', 10, 2)->nullable();
                 $table->timestamps();
             });
             Schema::create('carts', function (Blueprint $table): void {
@@ -129,6 +131,26 @@ class CustomerReturnMigrationTest extends TestCase
             $this->assertSame(0, DB::table('customer_return_requests')->count());
             $this->assertSame(0, DB::table('customer_return_visits')->count());
             $this->assertSame(0, DB::table('damaged_inventory_units')->count());
+
+            DB::table('products')->where('id', 6)->update(['new_price' => 95.25, 'old_price' => 150]);
+            DB::table('customer_return_visits')->insert(['id' => 1, 'cart_id' => 9, 'store_id' => 4, 'status' => 'confirmed']);
+            DB::table('customer_return_visit_items')->insert([
+                'id' => 1, 'customer_return_visit_id' => 1, 'product_cart_id' => 12, 'unit_ordinal' => 1,
+                'product_snapshot' => json_encode(['price' => '120.00']), 'gross_unit_amount' => 120,
+                'refundable_amount' => 110, 'decision' => 'accepted_damaged', 'reason' => 'arrival_damage',
+            ]);
+            $damage = [
+                'product_id' => 6, 'product_name' => 'Legacy tray', 'classified_by_user_id' => 2,
+                'classified_store_id' => 4, 'current_store_id' => 4,
+            ];
+            DB::table('damaged_inventory_units')->insert($damage + ['id' => 1, 'classification_reason' => 'arrival_damage', 'customer_return_visit_item_id' => 1]);
+            DB::table('damaged_inventory_units')->insert($damage + ['id' => 2, 'classification_reason' => 'in_store_damage', 'status' => 'released']);
+
+            $prices = require database_path('migrations/2026_12_16_000249_snapshot_damaged_unit_amounts.php');
+            $prices->up();
+            DB::table('products')->where('id', 6)->update(['new_price' => 75]);
+            $this->assertSame(120.0, (float) DB::table('damaged_inventory_units')->where('id', 1)->value('unit_amount'));
+            $this->assertSame(95.25, (float) DB::table('damaged_inventory_units')->where('id', 2)->value('unit_amount'));
         } finally {
             DB::setDefaultConnection($previousConnection);
             DB::purge($connectionName);

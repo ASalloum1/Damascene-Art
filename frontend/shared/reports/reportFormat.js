@@ -1,3 +1,5 @@
+import { formatAmount } from '../staffCurrency.mjs';
+
 export function tr(english) {
   return (ar, en) => (english ? en : ar);
 }
@@ -14,15 +16,13 @@ export function toCents(value) {
   return match[1] === '-' ? -cents : cents;
 }
 
-const moneyFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
-/** Cents → '1,250 $' (Arabic) or '$1,250' (English); null → the dash the tables use. */
+/** Cents → '$1,250' in either language. Null keeps the table’s dash. */
 export function formatMoneyCents(cents, english, { signed = false } = {}) {
   if (cents === null || cents === undefined || Number.isNaN(cents)) return '—';
   const sign = cents < 0 ? '−' : (signed && cents > 0 ? '+' : '');
-  const body = moneyFormat.format(Math.abs(cents) / 100);
+  const body = formatAmount(Math.abs(cents) / 100);
   // Arabic text keeps the amount, its sign and the currency together in one LTR run.
-  return english ? `${sign}$${body}` : `\u2066${sign}${body} $\u2069`;
+  return english ? `${sign}$${body}` : `\u2066${sign}$${body}\u2069`;
 }
 
 export function formatMoney(value, english, options) {

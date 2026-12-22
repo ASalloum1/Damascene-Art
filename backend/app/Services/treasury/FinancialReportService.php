@@ -8,6 +8,7 @@ use App\Models\Cart;
 use App\Models\CustomerReturnVisit;
 use App\Models\InStoreSale;
 use App\Models\InStoreSaleItem;
+use App\Models\InStoreSaleReturn;
 use App\Models\ManagementTreasury;
 use App\Models\ManagementTreasuryDeposit;
 use App\Models\ManagementTreasurySpending;
@@ -89,7 +90,7 @@ class FinancialReportService
                 ->whereRaw('COALESCE(placed_at, created_at) < ?', [$endExclusive->format('Y-m-d H:i:s')])
                 ->orderByRaw('COALESCE(placed_at, created_at)')
                 ->get()
-                ->filter(fn (Cart $cart): bool => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cart', 'cancelled'], true))
+                ->filter(fn (Cart $cart): bool => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cart', 'cancelled', 'refused'], true))
                 ->values();
         }
 
@@ -106,7 +107,7 @@ class FinancialReportService
 
         $refundQuery = TreasuryMovement::query()
             ->with(['store:id,name', 'recordedBy:id,first_name,last_name'])
-            ->where('movement_type', 'customer_return_refund')
+            ->whereIn('movement_type', $includePosSales ? ['customer_return_refund', 'pos_return_refund'] : ['customer_return_refund'])
             ->where('posted_at', '>=', $start->format('Y-m-d H:i:s'))
             ->where('posted_at', '<', $endExclusive->format('Y-m-d H:i:s'));
         if ($refundStoreId !== null) {
@@ -118,10 +119,15 @@ class FinancialReportService
             ->get()->keyBy('id');
         $onlineSalesCents = $onlineOrders->sum(fn (Cart $cart): int => $this->cents($cart->total_price_after_coupon));
         $posSalesCents = $posSales->sum(fn (InStoreSale $sale): int => $this->cents($sale->total));
-        $refundCents = $refundMovements->sum(fn (TreasuryMovement $movement): int => abs($this->cents($movement->signed_amount)));
+        $invoices = InStoreSaleReturn::invoicesForRefunds($refundMovements);
+        $outflow = fn (TreasuryMovement $movement): int => abs($this->cents($movement->signed_amount));
+        $refundCents = $refundMovements->where('movement_type', 'customer_return_refund')->sum($outflow);
+        $posRefundCents = $refundMovements->where('movement_type', 'pos_return_refund')->sum($outflow);
         $refunds = $refundMovements->map(fn (TreasuryMovement $movement): array => [
             'id' => $movement->source_id,
-            'order_number' => $returnVisits->get($movement->source_id)?->order?->order_number,
+            'channel' => $movement->movement_type === 'pos_return_refund' ? 'in_store' : 'online',
+            'order_number' => $movement->source_type === 'customer_return' ? $returnVisits->get($movement->source_id)?->order?->order_number : null,
+            'reference' => $invoices->get($movement->id),
             'amount' => $this->money(abs($this->cents($movement->signed_amount))),
             'business_date' => BusinessDay::containing($movement->posted_at)->date(),
             'refunded_at' => $movement->posted_at?->toIso8601String(),
@@ -165,8 +171,8 @@ class FinancialReportService
                 ],
                 'in_store' => [
                     'sales_amount' => $includePosSales ? $this->money($posSalesCents) : null,
-                    'refunds_amount' => '0.00',
-                    'net_amount' => $includePosSales ? $this->money($posSalesCents) : null,
+                    'refunds_amount' => $this->money($posRefundCents),
+                    'net_amount' => $includePosSales ? $this->money($posSalesCents - $posRefundCents) : null,
                 ],
             ],
             'sales' => $sales->sortBy('sold_at')->values()->all(),
@@ -262,7 +268,7 @@ class FinancialReportService
                     'store_id' => $lockedStore->id,
                     'type' => 'financial',
                     'title' => 'فرق في عدّ الخزينة',
-                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->money($varianceCents), $lockedStore->name),
+                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->dollars($varianceCents), $lockedStore->name),
                     'link' => '/admin/financial-reports?tab=treasury&countId='.$count->id,
                     'is_read' => false,
                 ]);
@@ -337,7 +343,7 @@ class FinancialReportService
                     'store_id' => $lockedStore->id,
                     'type' => 'financial',
                     'title' => 'فرق في عدّ الخزينة',
-                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->money($actualCents - $currentCents), $lockedStore->name),
+                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->dollars($actualCents - $currentCents), $lockedStore->name),
                     'link' => '/admin/financial-reports?tab=treasury&countId='.$count->id,
                     'is_read' => false,
                 ]);
@@ -462,8 +468,8 @@ class FinancialReportService
                     ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر',
                     $adjustment->reference,
                     $lockedStore->name,
-                    ($varianceCents < 0 ? '-' : '+').$this->money(abs($varianceCents)),
-                    $this->money($balanceAfter),
+                    $this->dollars($varianceCents, explicitSign: true),
+                    $this->dollars($balanceAfter),
                     $reason,
                 ),
                 'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
@@ -645,8 +651,8 @@ class FinancialReportService
                         $reversal->reference,
                         $operation['reference'],
                         $store->name,
-                        ($storeSignedCents < 0 ? '-' : '+').$this->money(abs($storeSignedCents)),
-                        $this->money($storeAfter),
+                        $this->dollars($storeSignedCents, explicitSign: true),
+                        $this->dollars($storeAfter),
                         $reason,
                     ),
                     'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
@@ -1488,7 +1494,7 @@ class FinancialReportService
         ];
     }
 
-    private function balanceCentsForStore(int $storeId): int
+    public function balanceCentsForStore(int $storeId): int
     {
         return $this->movementCents(TreasuryMovement::query()->where('store_id', $storeId));
     }
@@ -1528,9 +1534,9 @@ class FinancialReportService
         $description = sprintf(
             'سجّل %s سحب %s من %s إلى خزينة الإدارة. الرصيد الدفتري المتبقي %s. المرجع %s.%s',
             $actorName,
-            $this->money($amountCents),
+            $this->dollars($amountCents),
             $store->name,
-            $this->money($remainingCents),
+            $this->dollars($remainingCents),
             $withdrawal->reference,
             $withdrawal->note ? ' '.$withdrawal->note : '',
         );
@@ -1552,9 +1558,9 @@ class FinancialReportService
         $description = sprintf(
             'سجّل %s تغذية بمبلغ %s من خزينة الإدارة إلى %s. الرصيد الدفتري بعد التغذية %s. المرجع %s.%s',
             $actorName,
-            $this->money($amountCents),
+            $this->dollars($amountCents),
             $store->name,
-            $this->money($remainingCents),
+            $this->dollars($remainingCents),
             $funding->reference,
             $funding->note ? ' '.$funding->note : '',
         );
@@ -2044,6 +2050,7 @@ class FinancialReportService
 
         $ref = match ($type) {
             'pos_sale' => 'POS-'.$movement->source_id,
+            'pos_return_refund' => 'POS-RET-'.$movement->source_id,
             'store_expense' => 'EXP-'.$movement->source_id,
             'vendor_invoice_payment' => 'VND-'.$movement->source_id,
             'customer_return_refund' => 'RET-'.$movement->source_id,
@@ -2055,6 +2062,7 @@ class FinancialReportService
 
         [$descAr, $descEn] = match ($type) {
             'pos_sale' => ['فاتورة بيع حضوري مؤكدة', 'Confirmed in-store POS invoice'],
+            'pos_return_refund' => ['ردّ بيع الفرع', 'In-store sale refund'],
             'store_expense' => ['مصروف تشغيلي للمتجر', 'Store operating expense'],
             'vendor_invoice_payment' => ['دفعة فاتورة مورّد', 'Vendor invoice payment'],
             'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],
@@ -2359,6 +2367,13 @@ class FinancialReportService
         $cents = ((int) $matches[2] * 100) + (int) str_pad($matches[3] ?? '', 2, '0');
 
         return ($matches[1] ?? '') === '-' ? -$cents : $cents;
+    }
+
+    private function dollars(int $cents, bool $explicitSign = false): string
+    {
+        $prefix = $cents < 0 ? '−$' : ($explicitSign ? '+$' : '$');
+
+        return $prefix.$this->money(abs($cents));
     }
 
     private function money(int $cents): string

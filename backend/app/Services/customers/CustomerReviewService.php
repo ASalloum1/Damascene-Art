@@ -140,7 +140,7 @@ class CustomerReviewService
             'order' => $order ? [
                 'id' => $order->id,
                 'order_number' => ApiPresenter::orderNumber($order),
-                // Orders keep no delivery timestamp; tracking uses the last update the same way.
+                // The feedback prompt uses the same last update as its eligibility window.
                 'delivered_at' => $order->updated_at?->toIso8601String(),
             ] : null,
         ];
@@ -258,7 +258,6 @@ class CustomerReviewService
     {
         $product = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->find($productId);
 
         if (! $product) {

@@ -5,6 +5,7 @@ namespace App\Services\backoffice;
 use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Cart;
+use App\Models\Category;
 use App\Models\ContactUs;
 use App\Models\Conversation;
 use App\Models\Coupon;
@@ -18,16 +19,22 @@ use App\Models\SpecialCoupon;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\messaging\SupportConversationService;
+use App\Services\online\NoDefectRefusalCounts;
+use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\OrderRefusalService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\DomesticDelivery;
 use App\Support\ReviewAnalysis;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,6 +51,9 @@ class BackofficeService
         private readonly NotificationService $notificationService,
         private readonly ProductImageGalleryService $galleryService,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
+        private readonly CategoryCreator $categoryCreator,
+        private readonly OnlineOrderFulfillmentService $onlineFulfillment,
+        private readonly OrderRefusalService $orderRefusals,
     ) {}
 
     /**
@@ -53,10 +63,11 @@ class BackofficeService
     {
         $orders = $this->orderQuery($store)->get();
         $productsQuery = Product::query()
-            ->with('category.store');
+            ->with('category');
         $products = $productsQuery->get();
         $customersCount = Customer::query()->count();
         $today = BusinessDay::today();
+        $recentRefusals = $store ? [] : NoDefectRefusalCounts::forCustomers($orders->take(10)->pluck('customer_id'));
 
         return [
             'summary' => [
@@ -69,7 +80,7 @@ class BackofficeService
             ],
             'recent_orders' => $orders
                 ->take(10)
-                ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store))
+                ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store, $recentRefusals))
                 ->values()
                 ->all(),
             'top_products' => $this->topProducts($store)->take(5)->all(),
@@ -104,7 +115,8 @@ class BackofficeService
      */
     public function financials(): array
     {
-        $orders = $this->orderQuery()->get();
+        // Cash on delivery was never paid for a refused parcel: no payment and no refund (#297).
+        $orders = $this->withoutRefused($this->orderQuery()->get());
         $transactions = $orders
             ->map(fn (Cart $cart): array => $this->mapTransaction($cart))
             ->values();
@@ -126,7 +138,7 @@ class BackofficeService
      */
     public function users(array $filters = []): array
     {
-        return User::query()
+        $users = User::query()
             ->with(['admin', 'customer', 'storeManager.store'])
             ->when($filters['search'] ?? null, function ($query, string $search): void {
                 $query->where(function ($nested) use ($search): void {
@@ -139,8 +151,11 @@ class BackofficeService
             ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('type', $this->normalizeRole($role)))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeUserStatus($status)))
             ->latest('id')
-            ->get()
-            ->map(fn (User $user): array => $this->mapUser($user))
+            ->get();
+        $noDefectRefusals = NoDefectRefusalCounts::forCustomers($users->map(fn (User $user) => $user->customer?->id));
+
+        return $users
+            ->map(fn (User $user): array => $this->mapUser($user, $noDefectRefusals))
             ->values()
             ->all();
     }
@@ -169,9 +184,7 @@ class BackofficeService
             $this->ensureActorRelation($user, $type, $status);
 
             if ($type === 'store-manager' && ! empty($data['store_id'])) {
-                Store::query()->whereKey($data['store_id'])->update([
-                    'store_manager_id' => $user->storeManager->id,
-                ]);
+                $this->assignManagerStore($user->storeManager, (int) $data['store_id']);
             }
 
             if ($type === 'online-manager') {
@@ -235,6 +248,8 @@ class BackofficeService
             }
 
             $this->ensureActorRelation($user, $type, $status);
+            // A customer or stores manager made a store manager has just got its manager record.
+            $user->load('storeManager');
 
             if ($type === 'store-manager' && array_key_exists('store_id', $data) && $user->storeManager) {
                 $this->assignManagerStore($user->storeManager, $data['store_id'] === null ? null : (int) $data['store_id']);
@@ -242,6 +257,12 @@ class BackofficeService
 
             if ($previousType === 'online-manager' && $type !== 'online-manager') {
                 $this->releaseOnlineStoreManager($user);
+            }
+
+            // A store manager who becomes a stores manager or a customer no longer runs a branch. One who becomes
+            // the online manager keeps it, so assignOnlineStoreManager refuses until the branch is cleared (ADR 0006).
+            if ($previousType === 'store-manager' && in_array($type, ['admin', 'customers'], true) && $user->storeManager) {
+                $this->assignManagerStore($user->storeManager, null);
             }
 
             if ($type === 'online-manager') {
@@ -310,22 +331,22 @@ class BackofficeService
      */
     public function createStore(array $data): array
     {
-        $manager = StoreManager::query()->find($data['manager_id'] ?? null);
+        $store = DB::transaction(function () use ($data): Store {
+            $manager = $this->findBranchManager($data['manager_id'] ?? null);
+            $store = Store::query()->create([
+                'store_manager_id' => $manager->id,
+                'kind' => 'physical',
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+                'email' => $data['email'] ?? null,
+                'phone' => $data['phone'] ?? null,
+                'address' => $data['address'] ?? null,
+                'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
+            ]);
+            $this->assignManagerStore($manager, $store->id);
 
-        if (! $manager) {
-            throw new HttpException(422, 'A valid store manager is required.');
-        }
-
-        $store = Store::query()->create([
-            'store_manager_id' => $manager->id,
-            'kind' => 'physical',
-            'name' => $data['name'],
-            'description' => $data['description'] ?? null,
-            'email' => $data['email'] ?? null,
-            'phone' => $data['phone'] ?? null,
-            'address' => $data['address'] ?? null,
-            'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
-        ]);
+            return $store;
+        });
 
         return $this->mapStore($store->fresh(['manager.user', 'products']));
     }
@@ -335,13 +356,22 @@ class BackofficeService
      */
     public function showStore(int $storeId): array
     {
-        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
+        return $this->mapStore($this->findBranch($storeId));
+    }
+
+    /**
+     * A physical branch by id. The Online store and the central warehouse are not
+     * branches (ADR 0006), so the single-store routes answer as for a missing store.
+     */
+    private function findBranch(int $storeId): Store
+    {
+        $store = Store::query()->where('kind', 'physical')->with(['manager.user', 'products'])->find($storeId);
 
         if (! $store) {
             throw new HttpException(404, 'Store not found.');
         }
 
-        return $this->mapStore($store);
+        return $store;
     }
 
     /**
@@ -350,21 +380,7 @@ class BackofficeService
      */
     public function updateStore(int $storeId, array $data): array
     {
-        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
-
-        if (! $store) {
-            throw new HttpException(404, 'Store not found.');
-        }
-
-        if (! empty($data['manager_id'])) {
-            $manager = StoreManager::query()->find($data['manager_id']);
-
-            if (! $manager) {
-                throw new HttpException(422, 'A valid store manager is required.');
-            }
-
-            $store->store_manager_id = $manager->id;
-        }
+        $store = $this->findBranch($storeId);
 
         // A nullable field sent empty is cleared; a field left out (the status toggle) keeps its value.
         $nullable = fn (string $field): mixed => array_key_exists($field, $data) ? $data[$field] : $store->{$field};
@@ -375,7 +391,15 @@ class BackofficeService
             'phone' => $nullable('phone'),
             'address' => $nullable('address'),
             'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
-        ])->save();
+        ]);
+
+        DB::transaction(function () use ($store, $data): void {
+            $manager = empty($data['manager_id']) ? null : $this->findBranchManager($data['manager_id']);
+            $store->save();
+            if ($manager) {
+                $this->assignManagerStore($manager, $store->id);
+            }
+        });
 
         return $this->mapStore($store->fresh(['manager.user', 'products']));
     }
@@ -386,6 +410,23 @@ class BackofficeService
     public function updateStoreStatus(int $storeId, string $status): array
     {
         return $this->updateStore($storeId, ['status' => $status]);
+    }
+
+    /**
+     * The store form's manager: a store manager's record only, never the online manager's or one left by a user
+     * whose role changed. A disabled store manager stays allowed. Call it inside the store write: it locks the
+     * manager's account, the row a role change locks too, so the role it checks is the one the write keeps.
+     */
+    private function findBranchManager(mixed $managerId): StoreManager
+    {
+        $manager = StoreManager::query()->whereKey($managerId)->first();
+        $user = $manager ? User::query()->whereKey($manager->user_id)->lockForUpdate()->first() : null;
+
+        if (! $manager || $user?->type !== 'store-manager') {
+            throw ValidationException::withMessages(['manager_id' => 'The selected manager is not a store manager.']);
+        }
+
+        return $manager;
     }
 
     /**
@@ -404,6 +445,15 @@ class BackofficeService
         }
     }
 
+    /** @return Collection<int, Category> */
+    public function productCategoryOptions(): Collection
+    {
+        return Category::query()
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'name', 'name_en', 'is_active']);
+    }
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
@@ -411,10 +461,10 @@ class BackofficeService
     public function products(array $filters = [], ?Store $store = null): array
     {
         return Product::query()
-            ->with('category.store')
+            ->with('category')
             ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
-            ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $filters['store_id'])))
+            ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $filters['store_id'])))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$category.'%')))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeProductStatus($status)))
             ->latest('id')
@@ -430,23 +480,29 @@ class BackofficeService
      */
     public function createProduct(array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
-        [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store);
+        $categoryId = $this->resolveCategoryId($data);
+        // The location comes from stock, never from the category (ADR 0043): with a
+        // store the quantity is that store's balance, without one it stays legacy stock.
+        $location = $store ?? (! empty($data['store_id']) ? Store::query()->findOrFail((int) $data['store_id']) : null);
         $price = (float) ($data['price'] ?? $data['new_price'] ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? 0);
         $status = $data['status'] ?? ($quantity > 0 ? 'active' : 'out_of_stock');
 
-        $product = DB::transaction(function () use ($data, $categoryId, $price, $quantity, $status, $images, $actor): Product {
+        $product = DB::transaction(function () use ($data, $categoryId, $location, $price, $quantity, $status, $images, $actor): Product {
             $product = Product::query()->create([
                 'category_id' => $categoryId,
                 'name' => $data['name'],
                 'name_en' => $data['name_en'] ?? null,
                 'old_price' => $data['old_price'] ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
-                'amount' => $quantity,
+                'amount' => $location ? 0 : $quantity,
                 'image' => null,
                 'status' => ApiPresenter::normalizeProductStatus((string) $status),
                 'average_rate' => $data['average_rate'] ?? 0,
             ]);
+            if ($location) {
+                StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $location->id, 'quantity' => $quantity]);
+            }
 
             if ($images !== []) {
                 if (! $actor) {
@@ -458,9 +514,9 @@ class BackofficeService
             return $product->fresh();
         });
 
-        $this->notificationService->notifyLowStock($product->fresh('category.store'));
+        $this->notificationService->notifyLowStock($product->fresh('category'));
 
-        return $this->mapProduct($product->fresh('category.store'));
+        return $this->mapProduct($product->fresh('category'));
     }
 
     /**
@@ -489,22 +545,19 @@ class BackofficeService
         $product->forceFill(array_filter([
             'name' => $data['name'] ?? null,
             'new_price' => isset($data['price']) ? (float) $data['price'] : null,
-        ], fn ($value): bool => $value !== null) + (array_key_exists('details', $data) ? ['details' => $data['details']] : []))->save();
+        ], fn ($value): bool => $value !== null) + (array_key_exists('details', $data) ? ['details' => $data['details']] : [])
+            + (array_key_exists('category_id', $data) ? ['category_id' => $this->resolveCategoryId($data)] : []))->save();
 
-        return $this->mapProduct($product->fresh('category.store'));
+        return $this->mapProduct($product->fresh('category'));
     }
 
     public function updateProduct(int $productId, array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
         $product = $this->resolveProduct($productId, $store);
 
-        // Direct intake records stock by location without assigning the shared card a category.
-        // An edit to that card must not invent a store or infer status from the legacy amount.
-        $categoryId = null;
-        $assigningCategory = isset($data['store_id']) || isset($data['category_id']) || isset($data['category_name']);
-        if ($store || $product->category_id !== null || $assigningCategory) {
-            [, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
-        }
+        // Admin edits set a catalog-wide category or clear it with an explicit null.
+        // Editing the shared card never places the product or infers status from the legacy amount.
+        $categoryId = $this->resolveCategoryId($data, $product);
 
         $price = (float) ($data['price'] ?? $data['new_price'] ?? $product->new_price ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
@@ -518,10 +571,10 @@ class BackofficeService
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
-            $usesLegacyQuantity = $categoryId !== null || isset($data['quantity']) || isset($data['amount']);
+            $usesLegacyQuantity = isset($data['quantity']) || isset($data['amount']);
             $defaultStatus = $usesLegacyQuantity && $quantity <= 0 ? 'out_of_stock' : $lockedProduct->status;
             $lockedProduct->forceFill([
-                'category_id' => $categoryId ?? $lockedProduct->category_id,
+                'category_id' => $categoryId,
                 'name' => $data['name'] ?? $lockedProduct->name,
                 // Only the admin form sends it; an empty field removes it (ADR 0038).
                 'name_en' => array_key_exists('name_en', $data) ? $data['name_en'] : $lockedProduct->name_en,
@@ -543,9 +596,9 @@ class BackofficeService
 
         $product = $product->fresh();
 
-        $this->notificationService->notifyLowStock($product->fresh('category.store'));
+        $this->notificationService->notifyLowStock($product->fresh('category'));
 
-        return $this->mapProduct($product->fresh('category.store'));
+        return $this->mapProduct($product->fresh('category'));
     }
 
     public function deleteProduct(int $productId, ?Store $store = null): void
@@ -584,7 +637,7 @@ class BackofficeService
      */
     public function orders(array $filters = [], ?Store $store = null): array
     {
-        return $this->orderQuery($store)
+        $orders = $this->orderQuery($store)
             ->when($filters['search'] ?? null, function ($query, string $search): void {
                 $query->where(function ($nested) use ($search): void {
                     $nested
@@ -596,8 +649,11 @@ class BackofficeService
             })
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeOrderStatus($status)))
             ->when($filters['payment_method'] ?? null, fn ($query, string $paymentMethod) => $query->where('payment_method', ApiPresenter::normalizePaymentMethod($paymentMethod)))
-            ->get()
-            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store))
+            ->get();
+        $noDefectRefusals = $store ? [] : NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
+
+        return $orders
+            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store, $noDefectRefusals))
             ->values()
             ->all();
     }
@@ -619,7 +675,7 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    public function updateOrderStatus(int $orderId, string $status, ?Store $store = null): array
+    public function updateOrderStatus(int $orderId, string $status, ?Store $store = null, ?User $actor = null): array
     {
         $cart = $this->orderQuery($store)->whereKey($orderId)->first();
 
@@ -630,21 +686,37 @@ class BackofficeService
         $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
+        // Only the online manager records a parcel refused at the door (#297).
+        if ($newStatus === 'refused') {
+            throw new HttpException(409, 'Only the online manager records a refused delivery.');
+        }
+
         $completedAllocatedOrder = false;
-        DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
+        DB::transaction(function () use ($cart, $oldStatus, $newStatus, $actor, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
+            if ($newStatus === 'processing' && $currentStatus !== 'processing') {
+                throw new HttpException(409, 'Preparation starts when the online manager confirms a source receipt.');
+            }
+            if ($newStatus === 'shipped' && $currentStatus !== 'shipped') {
+                throw new HttpException(409, 'Only the online manager can ship an order with an agreed shipping price.');
+            }
+            if ($newStatus === 'completed' && ! in_array($currentStatus, ['shipped', 'completed'], true)) {
+                throw new HttpException(409, 'Only shipped orders can be delivered.');
+            }
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
+                // The Admin records «تم التسليم» under the online manager's rule (#297, FR-014).
+                if ($newStatus === 'completed') {
+                    $this->onlineFulfillment->markDelivered($lockedCart, $actor);
+                    $completedAllocatedOrder = true;
+
+                    return;
+                }
                 if ($newStatus === $currentStatus) {
                     return;
                 }
-                if ($currentStatus !== 'shipped' || $newStatus !== 'completed' || ! $lockedCart->shipped_at) {
-                    throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
-                }
-                $lockedCart->update(['status' => 'completed']);
-                $completedAllocatedOrder = true;
 
-                return;
+                throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
             }
             if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($oldStatus, ['cancelled', 'returned'], true)) {
                 foreach ($cart->productCarts as $productCart) {
@@ -682,6 +754,7 @@ class BackofficeService
 
             $cart->forceFill([
                 'status' => $newStatus,
+                ...($newStatus === 'completed' && $oldStatus !== 'completed' ? ['delivered_by_user_id' => $actor?->id] : []),
             ])->save();
         });
 
@@ -690,7 +763,7 @@ class BackofficeService
             $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
         }
 
-        return $this->mapOrder($cart->fresh(['productCarts.product.category.store', 'shipping', 'customer.user']), $store);
+        return $this->mapOrder($cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS]), $store);
     }
 
     /**
@@ -1131,7 +1204,7 @@ class BackofficeService
     public function inventory(Store $store): array
     {
         $products = Product::query()
-            ->with(['category.store', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
+            ->with(['category', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->latest('id')
             ->get();
         $quantityFor = fn (Product $product): int => (int) ($product->stockBalances->first()?->quantity ?? 0);
@@ -1156,8 +1229,8 @@ class BackofficeService
                 ->values()
                 ->all(),
             'movements' => ProductCart::query()
-                ->with('product.category.store')
-                ->whereHas('product.category', fn ($query) => $query->where('store_id', $store->id))
+                ->with('product.category')
+                ->whereHas('product.stockBalances', fn ($query) => $query->where('store_id', $store->id))
                 ->latest('id')
                 ->limit(20)
                 ->get()
@@ -1181,8 +1254,8 @@ class BackofficeService
     {
         $orders = $this->orderQuery($store)->get();
         $products = Product::query()
-            ->with('category.store')
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->with('category')
+            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
             ->get();
 
         return [
@@ -1204,7 +1277,7 @@ class BackofficeService
                 'average_order_value' => round((float) $orders->map(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1])->avg(), 2),
                 'return_rate' => $orders->isEmpty() ? 0 : round(($orders->filter(fn (Cart $cart) => ApiPresenter::normalizeOrderStatus($cart->status) === 'returned')->count() / max(1, $orders->count())) * 100, 2),
                 'customer_satisfaction' => round((float) RateFeedbackProduct::query()
-                    ->whereHas('product.category', fn ($query) => $query->where('store_id', $store->id))
+                    ->whereHas('product.stockBalances', fn ($query) => $query->where('store_id', $store->id))
                     ->avg('rate'), 2),
             ],
         ];
@@ -1285,11 +1358,11 @@ class BackofficeService
             ->exists();
 
         if ($otherAssignment) {
-            throw new HttpException(422, 'An online manager cannot also manage a physical store.');
+            throw ValidationException::withMessages(['role' => "Clear this manager's branch before making them the online manager."]);
         }
 
         if ($onlineStore->store_manager_id && $onlineStore->store_manager_id !== $manager->id) {
-            throw new HttpException(422, 'An online manager is already assigned.');
+            throw ValidationException::withMessages(['role' => 'An online manager is already assigned.']);
         }
 
         $onlineStore->forceFill([
@@ -1314,7 +1387,7 @@ class BackofficeService
     private function resolveProduct(int $productId, ?Store $store = null): Product
     {
         $product = Product::query()
-            ->with('category.store')
+            ->with('category')
             ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->find($productId);
 
@@ -1326,56 +1399,43 @@ class BackofficeService
     }
 
     /**
+     * The catalog-wide category a write names: by id (null clears it), else by
+     * name (created under the category page's rules), else the product's current one. A category never carries a location (ADR 0043).
+     *
      * @param  array<string, mixed>  $data
-     * @return array{0: Store, 1: int}
      */
-    private function resolveStoreAndCategory(array $data, ?Store $scopedStore = null, ?Product $product = null): array
+    private function resolveCategoryId(array $data, ?Product $product = null): ?int
     {
-        $store = $scopedStore;
-
-        if (! $store && ! empty($data['store_id'])) {
-            $store = Store::query()->find($data['store_id']);
+        if (array_key_exists('category_id', $data)) {
+            return $data['category_id'] === null ? null : (int) Category::query()->findOrFail((int) $data['category_id'])->id;
         }
 
-        if (! $store && ! empty($data['category_id'])) {
-            $store = Store::query()
-                ->whereHas('categories', fn ($query) => $query->where('id', $data['category_id']))
-                ->first();
+        if (! empty($data['category_name'])) {
+            return (int) $this->categoryCreator->findOrCreateByName((string) $data['category_name'])->id;
         }
 
-        if (! $store && $product) {
-            $store = $product->category?->store;
-        }
-
-        if (! $store) {
-            throw new HttpException(422, 'A valid store is required.');
-        }
-
-        if (! empty($data['category_id'])) {
-            $category = $store->categories()->find($data['category_id']);
-
-            if (! $category) {
-                throw new HttpException(422, 'The selected category does not belong to this store.');
-            }
-
-            return [$store, $category->id];
-        }
-
-        $categoryName = $data['category_name'] ?? $product?->category?->name ?? 'General';
-        $category = $store->categories()->firstOrCreate(['name' => $categoryName]);
-
-        return [$store, $category->id];
+        return $product?->category_id;
     }
+
+    /** Where a line's snapshot keeps its store id: store_id, or store.id on older lines. */
+    private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
+
+    /** Who delivered an order and its refusal at the door (#297). */
+    private const ORDER_OUTCOME_RELATIONS = ['productCarts.returnAcceptances', 'deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
 
     private function orderQuery(?Store $store = null)
     {
         return Cart::query()
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS])
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
-                ->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+                ->whereHas('productCarts', fn ($lineQuery) => $lineQuery->where(function ($paths) use ($store): void {
+                    foreach (self::SNAPSHOT_STORE_ID_PATHS as $path) {
+                        $paths->orWhere('product_snapshot->'.str_replace('.', '->', $path), $store->id);
+                    }
+                })))
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
     }
@@ -1413,21 +1473,19 @@ class BackofficeService
 
     private function productCartStoreId(ProductCart $productCart): ?int
     {
-        $snapshotStoreId = $productCart->product_snapshot['store_id']
-            ?? $productCart->product_snapshot['store']['id']
-            ?? null;
+        $snapshotStoreId = collect(self::SNAPSHOT_STORE_ID_PATHS)
+            ->map(fn (string $path) => data_get($productCart->product_snapshot, $path))
+            ->first(fn ($id): bool => $id !== null);
 
-        return $snapshotStoreId !== null
-            ? (int) $snapshotStoreId
-            : ($productCart->product?->category?->store_id === null
-                ? null
-                : (int) $productCart->product->category->store_id);
+        // The line's saved store, otherwise none: a category never places a product (ADR 0043).
+        return $snapshotStoreId !== null ? (int) $snapshotStoreId : null;
     }
 
     /**
+     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
      * @return array<string, mixed>
      */
-    private function mapUser(User $user): array
+    private function mapUser(User $user, ?array $noDefectRefusals = null): array
     {
         $store = $user->storeManager?->store;
 
@@ -1451,6 +1509,8 @@ class BackofficeService
             ] : null,
             'registered_at' => $user->created_at,
             'last_active_at' => $user->last_active_at,
+            // Customers only (#303): staff have no refusals to count.
+            'no_defect_refusals' => $user->type === 'customers' ? NoDefectRefusalCounts::of($user->customer?->id, $noDefectRefusals) : null,
         ];
     }
 
@@ -1496,13 +1556,14 @@ class BackofficeService
      */
     private function mapProduct(Product $product, ?Store $inventoryStore = null): array
     {
-        $product->loadMissing(['category.store', 'productImages']);
+        $product->loadMissing(['category', 'productImages']);
 
         return [
             'id' => $product->id,
             'name' => $product->name,
             // What staff wrote; the form never shows the automatic translation as theirs.
             'name_en' => $product->name_en,
+            'english_name' => $product->english_name,
             'details' => $product->details,
             'image' => $product->image,
             'images' => $product->images,
@@ -1519,13 +1580,10 @@ class BackofficeService
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'rating' => (float) ($product->average_rate ?? 0),
             'review_count' => $product->rateFeedbackProducts()->count(),
-            'store' => $product->category?->store ? [
-                'id' => $product->category->store->id,
-                'name' => $product->category->store->name,
-            ] : null,
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
+                'name_en' => $product->category->name_en,
             ] : null,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,
@@ -1535,28 +1593,21 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapOrder(Cart $cart, ?Store $store = null): array
+    /**
+     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
+     */
+    private function mapOrder(Cart $cart, ?Store $store = null, ?array $noDefectRefusals = null): array
     {
         [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
-        $customerShippingCost = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $customerShippingCost = (float) ($cart->shipping?->shipping_fee ?? 0);
+        $customerWrappingCost = OrderTotals::legacyWrappingCost($cart->shipping?->wrapping_type);
         $shippingCost = $store ? 0.0 : $customerShippingCost;
-        $wrappingCost = $store ? 0.0 : $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
+        $wrappingCost = $store ? 0.0 : $customerWrappingCost;
         $items = $cart->productCarts
             ->filter(fn (ProductCart $productCart) => ! $store || $this->productCartStoreId($productCart) === $store->id)
             ->values();
         $stores = $cart->productCarts
-            ->map(function (ProductCart $productCart): ?array {
-                $snapshotStore = $productCart->product_snapshot['store'] ?? null;
-                if ($snapshotStore) {
-                    return $snapshotStore;
-                }
-
-                $store = $productCart->product?->category?->store;
-
-                return $store ? ['id' => $store->id, 'name' => $store->name] : null;
-            })
+            ->map(fn (ProductCart $productCart): ?array => $productCart->product_snapshot['store'] ?? null)
             ->filter()
             ->unique('id')
             ->values();
@@ -1565,29 +1616,54 @@ class BackofficeService
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
-            'store' => $store?->name ?? ($stores->count() === 1 ? $stores->first()['name'] : 'متعدد'),
+            'store' => $store?->name ?? match ($stores->count()) {
+                0 => null,
+                1 => $stores->first()['name'],
+                default => 'متعدد',
+            },
             'stores' => $stores->all(),
             'customer' => $customerName,
             'email' => $cart->customer?->user?->email,
             'products_count' => $items->count(),
             'items_count' => (int) $items->sum('count'),
             'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
-            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
+            'wrapping_fee' => $wrappingCost,
+            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $customerWrappingCost, 2),
             'subtotal' => round($subtotal, 2),
             'discount' => round($discount, 2),
-            'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
-            'payment_method_label' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            ...ApiPresenter::paymentMethod($cart->payment_method),
             'status' => ApiPresenter::normalizeOrderStatus($cart->status),
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
             'date' => $cart->placed_at ?? $cart->created_at,
+            'delivered_at' => $cart->completed_at,
+            'delivered_by' => OrderRefusalService::person($cart->deliveredBy),
+            'refusal' => $this->orderRefusals->mapRefusal($cart->refusal),
+            // The admin's count (#303, #194); a branch manager's scoped view does not show it.
+            'customer_no_defect_refusals' => $store ? null : NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
+            'is_domestic' => DomesticDelivery::includes($cart),
+            // «تم التسليم» follows the online rule on an online order; a legacy order has no shipped_at rule.
+            'can_deliver' => ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped'
+                && ($cart->shipped_at !== null || $cart->productCarts->every(fn (ProductCart $line): bool => $line->allocations->isEmpty())),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
             'items' => $items
                 ->map(fn (ProductCart $productCart) => [
                     'product_id' => $productCart->product_id,
                     'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
-                    'store' => $productCart->product_snapshot['store']['name'] ?? $productCart->product?->category?->store?->name,
+                    'store' => $productCart->product_snapshot['store']['name'] ?? null,
                     'quantity' => (int) $productCart->count,
+                    'returned_ordinals' => $productCart->returnedOrdinals(),
                     'price' => (float) ($productCart->sum_price ?? 0),
+                    // Where the line's pieces come from, so a split line names each source with its count.
+                    'sources' => $store ? [] : $productCart->allocations
+                        ->reject(fn ($allocation): bool => $allocation->fulfillment_status === 'replaced')
+                        ->sortBy('id')
+                        ->groupBy('store_id')
+                        ->map(fn ($group): array => [
+                            'name' => $group->first()->store?->name,
+                            'quantity' => (int) $group->sum('quantity'),
+                        ])
+                        ->values()
+                        ->all(),
                 ])
                 ->values()
                 ->all(),
@@ -1691,7 +1767,7 @@ class BackofficeService
     {
         $productReviews = RateFeedbackProduct::query()
             ->with($this->reviewRelations('product'))
-            ->when($store, fn ($query) => $query->whereHas('product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query->whereHas('product.stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->latest('id')
             ->get();
         $productLinks = $this->reviewLinks('product', $productReviews->modelKeys());
@@ -1864,7 +1940,7 @@ class BackofficeService
             default => null,
         };
 
-        if (! $review || ($store && $review->product?->category?->store_id !== $store->id)) {
+        if (! $review || ($store && ! $review->product?->stockBalances()->where('store_id', $store->id)->exists())) {
             throw new HttpException(404, 'Review not found.');
         }
 
@@ -1890,6 +1966,7 @@ class BackofficeService
             'type_label' => ApiPresenter::notificationTypeLabel($notification->type),
             'title' => $notification->title,
             'description' => $notification->description,
+            ...($notification->translation ? ['translation' => $notification->translation] : []),
             'timestamp' => $notification->created_at,
             'read' => (bool) $notification->is_read,
             'link' => $notification->link,
@@ -1902,16 +1979,19 @@ class BackofficeService
     private function topProducts(?Store $store = null): Collection
     {
         return Product::query()
-            ->with(['category.store'])
-            ->withSum('productCarts as sold_count', 'count')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->with(['category'])
+            ->withSum(['productCarts as sold_count' => fn ($lines) => $lines->whereDoesntHave(
+                'cart',
+                fn ($cart) => $cart->whereIn('status', ApiPresenter::orderStatusAliases(['refused'])),
+            )], 'count')
+            ->when($store, fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->orderByDesc('sold_count')
             ->limit(10)
             ->get()
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
-                'store' => $product->category?->store?->name,
+                'store' => null,
                 'sold_count' => (int) ($product->sold_count ?? 0),
                 'rating' => (float) ($product->average_rate ?? 0),
             ]);
@@ -1948,7 +2028,7 @@ class BackofficeService
     private function monthlyRevenue(Collection $orders, ?Store $store = null): array
     {
         $currentMonth = BusinessDay::today()->start->startOfMonth();
-        $byMonth = $orders->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
+        $byMonth = $this->withoutRefused($orders)->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
 
         return collect(range(11, 0))
             ->map(function (int $offset) use ($byMonth, $store, $currentMonth): array {
@@ -2029,6 +2109,17 @@ class BackofficeService
     }
 
     /**
+     * A refused parcel is not a sale (#194, ADR 0044), and nothing was paid for it to refund.
+     *
+     * @param  Collection<int, Cart>  $orders
+     * @return Collection<int, Cart>
+     */
+    private function withoutRefused(Collection $orders): Collection
+    {
+        return $orders->reject(fn (Cart $cart): bool => ApiPresenter::normalizeOrderStatus($cart->status) === 'refused')->values();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function mapTransaction(Cart $cart): array
@@ -2049,26 +2140,9 @@ class BackofficeService
             'payment_method' => ApiPresenter::paymentMethodLabel($cart->payment_method),
             'order_id' => $cart->id,
             'customer' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
-            'store' => $cart->productCarts->first()?->product?->category?->store?->name,
+            'store' => $cart->productCarts->first()?->product_snapshot['store']['name'] ?? null,
             'date' => $cart->placed_at ?? $cart->created_at,
             'status' => $transactionStatus,
         ];
-    }
-
-    private function shippingCost(string $shippingType): float
-    {
-        return match ($shippingType) {
-            'express' => 65.0,
-            default => 35.0,
-        };
-    }
-
-    private function wrappingCost(string $wrappingType): float
-    {
-        return match ($wrappingType) {
-            'wooden_box' => 20.0,
-            'gift' => 30.0,
-            default => 0.0,
-        };
     }
 }

@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startVisualSearchStandIn } from './visual-search-stand-in.js';
 import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
-import { SCENE_SERVICE_API_KEY, createE2EStack } from '../../e2e-stack.mjs';
+import { SCENE_SERVICE_API_KEY, createE2EStack, listenVite } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stack = await createE2EStack({ databaseName: 'e2e.sqlite' });
@@ -96,6 +96,23 @@ await stack.startBackend({
     'E2EProductGallerySeeder',
     // #261: custom orders at each stage the customer sees in «طلباتي».
     'E2ESpecialOrderStatesSeeder',
+    // #323: a saved category order, an empty category and a hidden-only one.
+    'E2ECustomerCategoryOrderSeeder',
+    // #327: an Arabic category with a stored English translation and one without.
+    'E2ECustomerCategoryNamesSeeder',
+    // #324: an inactive category with a product that would otherwise sell online.
+    'E2ECustomerInactiveCategorySeeder',
+    // #297: delivered orders inside and past the 3-day return window, through the real services.
+    'E2EReturnWindowSeeder',
+    // #301: an order refused at delivery, through the real checkout, shipping and refusal services.
+    'E2ERefusedOrderSeeder',
+    // Both refusal reasons with the same agreed courier price (#297, #298).
+    'E2ERefusalCountSeeder',
+    // Keep the sold-out product among the newest before shop pagination.
+    'E2ECustomerShopAvailabilitySeeder',
+    // Owner preview only: customer1's orders in every stage, saved products and addresses.
+    // E2E runs never set the flag, so their data stays as above.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewCustomerSeeder'] : []),
   ],
   afterSeed: indexGalleryImages,
 });
@@ -124,8 +141,7 @@ if (process.env.E2E_BUILT_DIR) {
     root: appDir,
     server: { host: '127.0.0.1', port: appPort, strictPort: true },
   });
-  stack.onStop(() => vite.close());
-  await vite.listen();
+  await listenVite(stack, vite);
   vite.printUrls();
 }
 

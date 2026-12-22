@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { WalletCards, X } from 'lucide-react';
+import { WalletCards } from 'lucide-react';
+import StaffDialogClose from '../StaffDialogClose.jsx';
 import { deriveReceivables, STATUS, STATUS_ORDER } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, formatMoneyCents } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, SendForm, SettlementActions, SettlementTimeline, StatusBadge } from './ReportParts.jsx';
@@ -12,26 +13,26 @@ function BalancesTable({ model, role, english }) {
   const money = (cents) => formatMoneyCents(cents, english);
   return (
     <div className={parts.tableWrap} role="region" aria-label={t('أرصدة الفروع', 'Branch balances')} tabIndex={0}>
-      <table className={parts.table}>
+      <table className={`${parts.table} ${parts.centered}`}>
         <thead><tr>
           <th scope="col">{t('الفرع', 'Branch')}</th>
           <th scope="col" className={parts.num}>{t('دفعه عن مرتجعات', 'Paid for returns')}</th>
-          <th scope="col" className={parts.num}>{t('وصله', 'Received')}</th>
-          <th scope="col" className={parts.num}>{t('بالطريق', 'In transit')}</th>
-          <th scope="col" className={parts.num}>{t('نقص', 'Short')}</th>
           <th scope="col" className={parts.num}>{t('المتبقي له', 'Still owed')}</th>
           {role === 'branch' ? null : <th scope="col" className={parts.num}>{t('متاح للإرسال', 'Available')}</th>}
+          <th scope="col" className={parts.num}>{t('نقص', 'Short')}</th>
+          <th scope="col" className={parts.num}>{t('بالطريق', 'In transit')}</th>
+          <th scope="col" className={parts.num}>{t('وصله', 'Received')}</th>
         </tr></thead>
         <tbody>
           {model.branches.map((branch) => (
             <tr key={branch.id}>
               <th scope="row"><bdi>{branch.name}</bdi></th>
               <td className={parts.num}>{money(branch.accrued)}</td>
-              <td className={parts.num}>{money(branch.received)}</td>
-              <td className={parts.num}>{money(branch.inTransit)}</td>
-              <td className={parts.num}>{branch.shortage ? <strong className={styles.short}>{money(branch.shortage)}</strong> : money(0)}</td>
-              <td className={parts.num}><strong>{money(branch.receivable)}</strong></td>
+              <td className={parts.num}><strong>{money(branch.due)}</strong></td>
               {role === 'branch' ? null : <td className={parts.num}>{money(branch.available)}</td>}
+              <td className={parts.num}>{branch.shortage ? <strong className={styles.short}>{money(branch.shortage)}</strong> : money(0)}</td>
+              <td className={parts.num}>{money(branch.inTransit)}</td>
+              <td className={parts.num}>{money(branch.received)}</td>
             </tr>
           ))}
         </tbody>
@@ -39,11 +40,11 @@ function BalancesTable({ model, role, english }) {
           <tfoot><tr>
             <th scope="row">{t('الكل', 'All')}</th>
             <td className={parts.num}>{money(model.totals.accrued)}</td>
-            <td className={parts.num}>{money(model.totals.received)}</td>
-            <td className={parts.num}>{money(model.totals.inTransit)}</td>
-            <td className={parts.num}>{money(model.totals.shortage)}</td>
-            <td className={parts.num}>{money(model.totals.receivable)}</td>
+            <td className={parts.num}>{money(model.totals.due)}</td>
             {role === 'branch' ? null : <td className={parts.num}>{money(model.totals.available)}</td>}
+            <td className={parts.num}>{money(model.totals.shortage)}</td>
+            <td className={parts.num}>{money(model.totals.inTransit)}</td>
+            <td className={parts.num}>{money(model.totals.received)}</td>
           </tr></tfoot>
         ) : null}
       </table>
@@ -77,14 +78,14 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
     return () => element.close();
   }, []);
   return (
-    <dialog ref={dialog} className={styles.detail} aria-labelledby="report-recv-detail"
+    <dialog ref={dialog} className={styles.detail} data-staff-popup="" aria-labelledby="report-recv-detail"
       id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
-      <header>
+      <header data-staff-dialog-header="accent">
         <div>
           <h3 id="report-recv-detail"><bdi dir="ltr">{settlement.reference}</bdi></h3>
           <p><bdi>{settlement.branch?.name}</bdi> · {t('أرسلها', 'sent by')} <bdi>{settlement.sent_by ?? '—'}</bdi></p>
         </div>
-        <button type="button" className={styles.close} onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}><X size={18} aria-hidden="true" /></button>
+        <StaffDialogClose label={t('إغلاق التفاصيل', 'Close details')} onClose={onClose} />
       </header>
       <StatusBadge status={settlement.status} english={english} />
       <dl className={styles.detailFacts}>

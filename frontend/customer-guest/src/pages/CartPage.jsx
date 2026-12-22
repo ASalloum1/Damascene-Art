@@ -1,3 +1,4 @@
+import { formatCurrency, formatPrice } from '../utils/currency.js';
 import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
@@ -312,10 +313,6 @@ export function CartPage({ onNavigate, onCartChange }) {
     }
   };
 
-  // Format number to Arabic numerals
-  const formatPrice = (price) => {
-    return (Number(price) || 0).toFixed(2);
-  };
   const formatQuantity = (quantity) => Number(quantity || 0).toLocaleString(AR_LOCALE);
 
   // Calculate totals
@@ -394,7 +391,7 @@ export function CartPage({ onNavigate, onCartChange }) {
           />
           <p className={styles.emptyTitle}>سلة المشتريات فارغة</p>
           <p className={styles.emptyDesc}>لم تُضف أي منتج بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.</p>
-          <p className={styles.emptyTotal}>إجمالي السلة: {formatPrice(totals.total)} $</p>
+          <p className={styles.emptyTotal}>إجمالي السلة: <bdi dir="ltr">{formatPrice(totals.total)}</bdi></p>
           <Button variant="primary" onClick={() => onNavigate?.('shop')}>
             تصفّح المتجر
           </Button>
@@ -435,15 +432,20 @@ export function CartPage({ onNavigate, onCartChange }) {
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName}><bdi>{productName}</bdi></p>
                     <p className={styles.itemCat}>
-                      السعر: {currentUnitPrice(item)} $
+                      السعر: <bdi dir="ltr">{formatCurrency(currentUnitPrice(item))}</bdi>
                     </p>
                     {item.available_quantity != null
                       && (quantityMap[item.id] || item.count) > item.available_quantity ? (
                         <div className={styles.stockNotice} role="status">
-                          <p>
-                            طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
-                            عدّل الكمية التي تريدها قبل تأكيد الطلب.
-                          </p>
+                          {/* Nothing left online, its category inactive for one: the line is unavailable (#324). */}
+                          {item.available_quantity === 0 ? (
+                            <p>هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.</p>
+                          ) : (
+                            <p>
+                              طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
+                              عدّل الكمية التي تريدها قبل تأكيد الطلب.
+                            </p>
+                          )}
                           <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
                             التواصل مع دعم المتجر الإلكتروني
                           </Button>
@@ -455,7 +457,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                     />
                   </div>
                   <span className={styles.itemPrice}>
-                    {formatPrice(item.current_sum_price ?? item.sum_price)} $
+                    <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>
                   </span>
                   <button
                     type="button"
@@ -476,7 +478,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             items={summaryItems}
             totalItems={totalItemsCount}
             subtotal={formatPrice(totals.subtotal)}
-            discount={totals.discount > 0 ? formatPrice(totals.discount) : undefined}
+            discount={totals.discount > 0 ? formatPrice(-totals.discount) : undefined}
             total={formatPrice(totals.total)}
             actionLabel="متابعة الشراء"
             actionIcon={ArrowRight}
@@ -499,6 +501,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         onClose={cancelDeleteItem}
         onConfirm={confirmDeleteItem}
         title="إزالة من السلة"
+        icon={Trash2}
         message="إزالة هذا المنتج من السلة؟"
         confirmLabel="إزالة"
         cancelLabel="إلغاء"

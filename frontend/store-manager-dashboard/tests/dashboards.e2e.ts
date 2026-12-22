@@ -128,7 +128,9 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await allocationTrigger.tap();
   await dashboardTask.getByRole('button', 'فتح السجل').tap();
 
-  await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible();
+  // The approved D desk drops its h1: the shell header names the page (4cb96681).
+  await expect(browser).toHaveURL(/\/store\/fulfillment-tasks/);
+  await expect(main.getByRole('navigation', 'قائمة الطلبات')).toBeVisible();
   const selectedTask = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(selectedTask).toContainText('Fulfillment Test Bowl');
 
@@ -210,8 +212,9 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
 
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/OnlineOrdersPage.jsx')))).toBe(true);
-  await expect(main.getByText('طلب رقم DA-E2E-70-001')).toBeVisible();
-  await expect(main.getByRole('heading', 'Fulfillment Test Bowl', { level: 4 })).toBeVisible();
+  const processing = main.getByRole('region', 'معالجة السجل');
+  await expect(processing.getByRole('heading', 'DA-E2E-70-001', { level: 2 })).toBeVisible();
+  await expect(processing.getByRole('image', 'Fulfillment Test Bowl')).toBeVisible();
 
   await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
@@ -288,8 +291,8 @@ test('open online workbench automatically updates balance and stale count status
   });
   expect(expenseRes.status).toBe(201);
 
-  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+15 $)").
-  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
+  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+$15)").
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+$15)', { timeout: 12_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
@@ -314,6 +317,35 @@ test('a failed cash count on the branch home explains itself in Arabic, never in
   await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
   await expect(screen.getByText(serverText)).toHaveCount(0);
   await browser.unroute(countRoute);
+});
+
+test('branch settlement keeps payment below the scrolling fields in both staff themes', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/');
+  const popup = screen.getByTestId('centered-popup-dialog');
+  for (const theme of ['فاتح', 'داكن']) {
+    await choosePreference(screen, 'المظهر', theme);
+    await screen.getByTestId('open-receivables-popup').tap();
+    await expect(popup.getByLabel('قيمة الدفعة المدفوعة')).toBeVisible();
+    const footer = browser.locator('[data-testid="popup-modal-body"] + [data-staff-dialog-footer]');
+    await expect(footer.getByRole('button', 'تأكيد الدفع والإرسال')).toBeVisible();
+    const colors = await browser.evaluate(() => {
+      const dialog = document.querySelector('[data-testid="centered-popup-dialog"]')!;
+      const body = dialog.querySelector('[data-testid="popup-modal-body"]')!;
+      const color = (element: Element) => getComputedStyle(element).backgroundColor;
+      return [
+        color(dialog.querySelector('[data-staff-dialog-header]')!),
+        color(body) === 'rgba(0, 0, 0, 0)' ? color(dialog) : color(body),
+        color(dialog.querySelector('[data-staff-dialog-footer]')!),
+      ];
+    });
+    expect(colors).toEqual(theme === 'فاتح'
+      ? ['rgb(26, 31, 58)', 'rgb(255, 255, 255)', 'rgb(255, 248, 240)']
+      : ['rgb(26, 31, 58)', 'rgb(37, 43, 74)', 'rgb(26, 31, 58)']);
+    if (theme === 'فاتح') await app.screenshot('branch-settlement-popup');
+    await popup.press('Escape');
+    await expect(popup).toHaveCount(0);
+  }
 });
 
 // #165 / #179: the header action opens on a branch that can be paid, even when the first row
@@ -346,7 +378,7 @@ test('online home settlement opens on a payable branch and sends a payment', { s
   ]);
   expect(sent.status).toBe(201);
   await expect(popup).toHaveCount(0);
-  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة 25 $ وتحديث كشف الخزينة.');
+  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة $25 وتحديث كشف الخزينة.');
 
   const after = (await receivables()).find((branch) => branch.store_id === payable.store_id);
   expect(Number(after.available_amount)).toBe(Number(payable.available_amount) - 25);

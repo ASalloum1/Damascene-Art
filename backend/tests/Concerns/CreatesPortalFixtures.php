@@ -5,9 +5,12 @@ namespace Tests\Concerns;
 use App\Models\Admin;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\OnlineProductSourcePreference;
+use App\Models\OnlineSourcePreference;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
 use App\Models\User;
 
 trait CreatesPortalFixtures
@@ -91,6 +94,11 @@ trait CreatesPortalFixtures
         return [$user, $storeManager, $store];
     }
 
+    /**
+     * A product placed in the store's stock the way the #321 migration places a
+     * legacy product: a balance row at the store holding the quantity, the store
+     * enabled as an online source and the product visible from it (ADR 0043).
+     */
     protected function createProduct(
         Store $store,
         string $name = 'Mosaic Mirror',
@@ -99,10 +107,36 @@ trait CreatesPortalFixtures
         int $amount = 6,
         string $categoryName = 'Handmade Decor',
     ): Product {
-        $category = Category::query()->firstOrCreate([
+        $product = $this->createLegacyProduct($store, $name, $oldPrice, $newPrice, 0, $categoryName);
+
+        StoreStockBalance::query()->create([
+            'product_id' => $product->id,
             'store_id' => $store->id,
-            'name' => $categoryName,
+            'quantity' => $amount,
         ]);
+        OnlineSourcePreference::query()->updateOrCreate(['store_id' => $store->id], ['enabled' => true]);
+        OnlineProductSourcePreference::query()->updateOrCreate(
+            ['product_id' => $product->id, 'store_id' => $store->id],
+            ['visible' => true],
+        );
+
+        return $product;
+    }
+
+    /**
+     * A product with no location balance rows: its stock is the legacy
+     * `products.amount`. Use it when a test builds its own location stock.
+     */
+    protected function createLegacyProduct(
+        Store $store,
+        string $name = 'Mosaic Mirror',
+        float $oldPrice = 150,
+        float $newPrice = 120,
+        int $amount = 6,
+        string $categoryName = 'Handmade Decor',
+    ): Product {
+        // Categories are catalog-wide; only stock places a product (ADR 0043).
+        $category = Category::query()->firstOrCreate(['name' => $categoryName]);
 
         return Product::query()->create([
             'category_id' => $category->id,

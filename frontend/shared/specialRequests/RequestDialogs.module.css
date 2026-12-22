@@ -25,7 +25,14 @@
   .dialog[open] { animation: none; }
 }
 
-.body { display: grid; gap: 14px; padding: 18px; }
+.body {
+  --dialog-inline-inset: 18px;
+  --dialog-start-inset: 18px;
+  --dialog-end-inset: 7px;
+  display: grid;
+  gap: 14px;
+  padding: var(--dialog-start-inset) var(--dialog-inline-inset);
+}
 
 .head { display: flex; align-items: flex-start; gap: 10px; }
 .head > div { flex: 1; min-inline-size: 0; }
@@ -47,21 +54,6 @@
 
 .title { margin: 0; color: var(--rq-heading); font-size: 17px; font-weight: 800; }
 .ref { margin: 2px 0 0; color: var(--rq-muted); font-size: 12px; font-weight: 600; }
-
-.close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 32px;
-  block-size: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--rq-muted);
-  cursor: pointer;
-}
-
-.close:hover { background: var(--rq-sunk); color: var(--rq-text); }
 
 .lead { margin: 0; color: var(--rq-muted); font-size: 13px; line-height: 1.8; }
 
@@ -97,4 +89,12 @@
   font-weight: 600;
 }
 
-.foot { display: flex; justify-content: flex-end; gap: 8px; }
+/* The buttons sit in a band out to the popup's edges (owner review, 2026-12-20); its colours are the
+   staff popups' (staffDialogHeader.css). */
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--dialog-inline-inset)) calc(-1 * var(--dialog-start-inset));
+  padding: 14px var(--dialog-inline-inset);
+}

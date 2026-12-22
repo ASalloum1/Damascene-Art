@@ -13,11 +13,14 @@ use App\Models\User;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\online\OnlineInventoryService;
+use App\Services\returns\OrderReturnWindow;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -33,10 +36,10 @@ class CustomerPortalService
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly OnlineInventoryService $onlineInventoryService,
+        private readonly ProductService $productService,
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
         private readonly OrderStockAllocator $orderStockAllocator,
-        private readonly ShippingQuoteService $shippingQuoteService,
         private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
         private readonly ProductShapeRanking $productShapeRanking,
         private readonly OrderTotals $orderTotals,
@@ -58,7 +61,9 @@ class CustomerPortalService
                     ->whereNotNull('status')
                     ->where('status', '!=', 'in-progres')
                     ->count(),
-                'wish_list_count' => $customer->wishLists()->count(),
+                'wish_list_count' => $customer->wishLists()
+                    ->whereHas('product', fn ($query) => $query->customerVisible())
+                    ->count(),
                 'reviews_count' => $customer->rateFeedbacks()->count(),
                 'addresses_count' => $customer->addresses()->count(),
             ],
@@ -110,7 +115,7 @@ class CustomerPortalService
     {
         $cart = $this->cartLifecycleService
             ->activeCartQuery($customer)
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping'])
             ->latest('id')
             ->first();
 
@@ -126,22 +131,16 @@ class CustomerPortalService
         }
 
         $productCarts = $cart?->productCarts ?? collect();
-        $shipping = $cart?->shipping;
         $availability = $this->onlineInventoryService->customerAvailability(
             $productCarts->pluck('product')->filter(),
         );
         $subtotal = (float) ($quote['subtotal'] ?? 0);
         $discount = (float) ($quote['discount'] ?? 0);
-        $shippingCost = $this->shippingQuoteService->fee(
-            ApiPresenter::normalizeShippingType($shipping?->shipping_type),
-            $shipping?->country,
-            $shipping?->city,
-        );
-        $wrappingCost = $this->orderTotals->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
         $itemsCount = (int) $productCarts->sum('count');
 
         return [
             'cart' => $cart,
+            ...ApiPresenter::paymentMethod('cash_on_delivery'),
             'count' => $itemsCount,
             'items_count' => $itemsCount,
             'products_count' => $productCarts->count(),
@@ -149,9 +148,9 @@ class CustomerPortalService
             'discount' => $discount,
             'price_review_required' => $quote['price_review_required'] ?? false,
             'price_review_token' => $quote['price_review_token'] ?? null,
-            'shipping_cost' => $shippingCost,
-            'wrapping_cost' => $wrappingCost,
-            'total' => max(0, (float) ($quote['discounted_total'] ?? 0) + $shippingCost + $wrappingCost),
+            'shipping_cost' => 0,
+            'wrapping_cost' => 0,
+            'total' => (float) ($quote['discounted_total'] ?? 0),
             'product_carts' => $productCarts
                 ->map(fn (ProductCart $productCart): array => $this->mapProductCart(
                     $productCart,
@@ -183,56 +182,57 @@ class CustomerPortalService
         $pricing = $cart
             ? $this->cartPricingService->quoteCart($cart, $customer)
             : ['subtotal' => 0.0, 'discount' => 0.0, 'discounted_total' => 0.0];
-        $shippingType = ApiPresenter::normalizeShippingType((string) $data['shipping_type']);
-        $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
-        $shippingCost = $this->shippingQuoteService->fee($shippingType, $address->country, $address->city);
-        $wrappingCost = $this->orderTotals->wrappingCost($wrappingType);
 
         return [
             'destination' => [
                 'country' => $address->country,
                 'city' => $address->city,
             ],
-            'shipping_type' => $shippingType,
+            'shipping_type' => 'standard',
             'subtotal' => (float) $pricing['subtotal'],
             'discount' => (float) $pricing['discount'],
-            'shipping_cost' => $shippingCost,
-            'wrapping_cost' => $wrappingCost,
-            'total' => max(0, (float) $pricing['discounted_total'] + $shippingCost + $wrappingCost),
+            'shipping_cost' => 0,
+            'wrapping_cost' => 0,
+            'total' => (float) $pricing['discounted_total'],
             'price_review_required' => (bool) ($pricing['price_review_required'] ?? false),
             'price_review_token' => $pricing['price_review_token'] ?? null,
         ];
     }
 
+    /** @return Builder<Product> */
+    private function shopProducts(): Builder
+    {
+        return Product::query()
+            ->customerVisible()
+            ->with(['category', 'productImages'])
+            ->withAvg(['rateFeedbackProducts as public_rating' => fn ($reviews) => $reviews->visible()], 'rate');
+    }
+
     /**
      * @return array<string, mixed>
      */
-    public function searchProducts(?string $query, ?int $categoryId = null, ?int $storeId = null): array
+    public function searchProducts(?string $query, ?int $categoryId = null): array
     {
-        $products = Product::query()
-            ->customerVisible()
-            ->where('online_hidden', false)
-            ->with(['category.store', 'productImages'])
+        // Matches product and category names only, never the supplying branch (ADR 0041).
+        $products = $this->shopProducts()
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
                     $nested
                         ->where('name', 'like', '%'.$query.'%')
-                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$query.'%'))
-                        ->orWhereHas('category.store', fn ($storeQuery) => $storeQuery->where('name', 'like', '%'.$query.'%'));
+                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$query.'%'));
                 });
             })
             ->when($categoryId, fn ($builder, int $categoryId) => $builder->where('category_id', $categoryId))
-            ->when($storeId, fn ($builder, int $storeId) => $builder->whereHas('category', fn ($query) => $query->where('store_id', $storeId)))
             ->orderBy('id')
             ->get();
 
-        $availability = $this->onlineInventoryService->customerAvailability($products);
-
         return [
             'query' => $query,
-            'products' => $products
-                ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
-                ->values()
+            'products' => $this->productService->availableForShop($products)
+                ->map(fn (Product $product): array => [
+                    ...$this->mapShopProduct($product),
+                    'english_name' => $product->english_name,
+                ])
                 ->all(),
         ];
     }
@@ -242,18 +242,7 @@ class CustomerPortalService
      */
     public function categoryProducts(Category $category): array
     {
-        $products = $category->products()
-            ->customerVisible()
-            ->where('online_hidden', false)
-            ->with(['category.store', 'productImages'])
-            ->orderBy('id')
-            ->get();
-        $availability = $this->onlineInventoryService->customerAvailability($products);
-
-        return $products
-            ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
-            ->values()
-            ->all();
+        return $this->searchProducts(null, $category->id)['products'];
     }
 
     /**
@@ -269,7 +258,6 @@ class CustomerPortalService
     {
         $product = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->find($productId);
 
         if (! $product) {
@@ -281,34 +269,35 @@ class CustomerPortalService
         $high = $price * (1 + self::SIMILAR_PRICE_BAND);
         $shapeRanks = array_flip($this->productShapeRanking->rankedIds($product) ?? []);
 
-        $candidates = Product::query()
-            ->customerVisible()
-            ->where('online_hidden', false)
+        $candidates = $this->shopProducts()
             ->whereKeyNot($product->id)
             ->where(function ($query) use ($product, $low, $high, $shapeRanks): void {
                 $query
                     ->whereIn('id', array_keys($shapeRanks))
-                    ->orWhere('category_id', $product->category_id)
+                    // A product with no category shares none, so it skips this step (ADR 0032).
+                    ->when($product->category_id !== null, fn ($query) => $query->orWhere('category_id', $product->category_id))
                     // Connection::bindValues binds floats as PDO::PARAM_STR, and in SQLite a COALESCE() result has no
                     // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
             })
-            ->with(['category.store', 'productImages'])
             ->get();
-        $availability = $this->onlineInventoryService->customerAvailability($candidates);
 
-        return $candidates
-            ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
+        return $this->productService->availableForShop($candidates)
             ->sortBy([
                 fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
-                fn (Product $a, Product $b): int => ($b->category_id === $product->category_id) <=> ($a->category_id === $product->category_id),
+                fn (Product $a, Product $b): int => $this->sharesCategory($b, $product) <=> $this->sharesCategory($a, $product),
                 fn (Product $a, Product $b): int => abs($this->catalogPrice($a) - $price) <=> abs($this->catalogPrice($b) - $price),
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
             ])
             ->take(self::SIMILAR_LIMIT)
-            ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
+            ->map(fn (Product $candidate): array => $this->mapShopProduct($candidate))
             ->values()
             ->all();
+    }
+
+    private function sharesCategory(Product $candidate, Product $product): bool
+    {
+        return $product->category_id !== null && $candidate->category_id === $product->category_id;
     }
 
     /**
@@ -337,10 +326,8 @@ class CustomerPortalService
     public function trackOrder(Customer $customer, int $cartId): array
     {
         $cart = $this->findOrderForCustomer($customer, $cartId);
-        $order = $this->mapOrder($cart);
-        $order['tracking_steps'] = ApiPresenter::trackingSteps($cart);
 
-        return $order;
+        return $this->mapOrder($cart);
     }
 
     /**
@@ -389,12 +376,9 @@ class CustomerPortalService
             $allocations = $this->orderStockAllocator->allocate($cart);
             $this->persistProductSnapshots($cart, $quote['discounted_total']);
 
-            foreach ($allocations as $allocation) {
-                if ($allocation->stock_type !== 'legacy') {
-                    continue;
-                }
-
-                $line = $cart->productCarts->firstWhere('id', $allocation->product_cart_id);
+            // Legacy amount or stock rows alike: each product taken is checked once (ADR 0043).
+            foreach (collect($allocations)->pluck('product_cart_id')->unique() as $productCartId) {
+                $line = $cart->productCarts->firstWhere('id', $productCartId);
                 if ($line?->product) {
                     $this->notificationService->notifyLowStock($line->product->fresh());
                 }
@@ -415,15 +399,9 @@ class CustomerPortalService
                 'address' => $data['address'] ?? $address?->street ?? $user->address,
             ])->save();
 
-            $shippingType = ApiPresenter::normalizeShippingType((string) ($data['shipping_type'] ?? 'standard'));
-            $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
-            $country = $data['country'] ?? $address?->country;
-            $city = $data['city'] ?? $address?->city;
-            $shippingFee = $this->shippingQuoteService->fee($shippingType, $country, $city);
-
             $cart->forceFill([
                 'status' => 'new',
-                'payment_method' => ApiPresenter::normalizePaymentMethod((string) ($data['payment_method'] ?? 'credit_card')),
+                'payment_method' => $data['payment_method'],
                 'secondary_phone' => $data['phone'] ?? $user->phone,
                 'note' => $data['note'] ?? $cart->note,
                 'placed_at' => now(),
@@ -440,15 +418,15 @@ class CustomerPortalService
                     'recipient_phone' => $data['phone'] ?? $user->phone,
                     'country' => $data['country'] ?? $address?->country,
                     'street' => $data['street'] ?? $address?->street,
-                    'city' => $city,
+                    'city' => $data['city'] ?? $address?->city,
                     'zip_code' => $data['zip_code'] ?? $address?->zip_code,
-                    'shipping_type' => $shippingType,
-                    'wrapping_type' => $wrappingType,
-                    'shipping_fee' => $shippingFee,
+                    'shipping_type' => 'standard',
+                    'wrapping_type' => null,
+                    'shipping_fee' => null,
                 ],
             );
 
-            return $cart->fresh(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            return $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
         }, attempts: 5);
 
         $this->notificationService->notifyNewOrder($cart);
@@ -495,7 +473,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'productCarts.returnAcceptances', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }
@@ -526,10 +504,19 @@ class CustomerPortalService
         return (float) ($product->new_price ?? $product->old_price ?? 0);
     }
 
+    /** @return array<string, mixed> */
+    private function mapShopProduct(Product $product): array
+    {
+        return [
+            ...$this->mapCatalogProduct($product),
+            'average_rate' => $product->public_rating === null ? null : (float) $product->public_rating,
+        ];
+    }
+
     /**
      * @return array<string, mixed>
      */
-    private function mapCatalogProduct(Product $product, ?int $amount = null): array
+    private function mapCatalogProduct(Product $product): array
     {
         return [
             'id' => $product->id,
@@ -544,17 +531,14 @@ class CustomerPortalService
             'price' => $this->catalogPrice($product),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'amount' => $amount ?? (int) $product->amount,
+            'amount' => (int) $product->amount,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'average_rate' => $product->average_rate,
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
-            ] : null,
-            'store' => $product->category?->store ? [
-                'id' => $product->category->store->id,
-                'name' => $product->category->store->name,
+                'english_name' => $product->category->english_name,
             ] : null,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,
@@ -567,19 +551,21 @@ class CustomerPortalService
     private function mapOrder(Cart $cart): array
     {
         $totals = $this->orderTotals->forCart($cart);
-        $stores = $cart->productCarts
-            ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
-            ->filter()
-            ->unique('id')
-            ->values();
+        $status = ApiPresenter::normalizeOrderStatus($cart->status);
+        $shipping = ApiPresenter::mapShipping($cart->shipping);
+        if ($shipping !== null) {
+            if (! in_array($status, ['shipped', 'completed', 'returned'], true)) {
+                $shipping['agreed_shipping_price'] = null;
+            }
+            $shipping['pay_courier_separately'] = $shipping['agreed_shipping_price'] !== null && $shipping['shipping_fee'] === null;
+        }
 
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
-            'status' => ApiPresenter::normalizeOrderStatus($cart->status),
+            'status' => $status,
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
-            'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
-            'payment_method_label' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            ...ApiPresenter::paymentMethod($cart->payment_method),
             'coupon_name' => $cart->coupon_name,
             'feedback' => $cart->feedback,
             'rate' => $cart->rate,
@@ -591,21 +577,24 @@ class CustomerPortalService
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
-            'stores' => $stores->map(fn ($store) => [
-                'id' => $store->id,
-                'name' => $store->name,
-            ])->values()->all(),
-            'shipping' => ApiPresenter::mapShipping($cart->shipping),
+            'shipping' => $shipping,
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
                 'status' => ReviewVisibility::customerStatus($cart->storeReview),
             ] : null,
             'product_carts' => $cart->productCarts
-                ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
+                ->map(fn (ProductCart $productCart): array => [
+                    ...$this->mapProductCart($productCart),
+                    'returned_ordinals' => $productCart->returnedOrdinals(),
+                ])
                 ->values()
                 ->all(),
             'placed_at' => $cart->placed_at,
             'shipped_at' => $cart->shipped_at,
+            // #297: legacy deliveries keep no date for the customer; their window still runs from the last update.
+            'delivered_at' => $cart->completed_at,
+            'return_window' => OrderReturnWindow::summary($cart),
+            'tracking_steps' => ApiPresenter::trackingSteps($cart),
             'created_at' => $cart->created_at,
             'updated_at' => $cart->updated_at,
         ];
@@ -625,7 +614,10 @@ class CustomerPortalService
             'product_id' => $productCart->product_id,
             'count' => (int) $productCart->count,
             'sum_price' => $productCart->sum_price,
-            'product' => $snapshot ?? ($product ? $this->mapCatalogProduct($product) : null),
+            // A saved line may name its supplying branch for staff; customers never see it (#322).
+            'product' => is_array($snapshot)
+                ? Arr::except($snapshot, ['store', 'store_id'])
+                : ($product ? $this->mapCatalogProduct($product) : null),
             'allocations' => $productCart->allocations
                 ->map(fn ($allocation): array => [
                     'store_id' => (int) $allocation->store_id,
@@ -689,11 +681,6 @@ class CustomerPortalService
                         'id' => $product->category->id,
                         'name' => $product->category->name,
                     ] : null,
-                    'store' => $product->category?->store ? [
-                        'id' => $product->category->store->id,
-                        'name' => $product->category->store->name,
-                    ] : null,
-                    'store_id' => $product->category?->store_id,
                     'category_id' => $product->category_id,
                     'specifications' => $product->getAttribute('details') ?? $product->getAttribute('specifications'),
                 ],

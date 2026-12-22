@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\Product;
-use App\Models\Store;
 use App\Models\User;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\ImageMagickPhotoShrinker;
@@ -29,10 +28,9 @@ class ImportOwnerPhotos extends Command
     protected $signature = 'products:import-owner-photos
         {directory : Folder whose subfolders are categories}
         {--exclude=* : Photo to leave out, e.g. a held-out search query: a path relative to the folder, or its end ("صندوق 1/a.png"); a bare name must be unique}
-        {--store= : Store ID that owns the categories (default: the central warehouse)}
         {--actor= : Staff email recorded as the uploader (default: the first admin)}
         {--price=100 : Price for every imported product}
-        {--quantity=10 : Stock for every imported product (5 or less raises a low-stock alert per product)}
+        {--quantity=10 : Legacy stock for every imported product, sold online (5 or less raises a low-stock alert per product)}
         {--dry-run : Print the plan without creating anything}';
 
     protected $description = 'Create products and galleries from the owner photo folder (one folder per category)';
@@ -91,10 +89,9 @@ class ImportOwnerPhotos extends Command
             return self::SUCCESS;
         }
 
-        $store = $this->store();
         $actor = $this->actor();
-        if (! $store || ! $actor) {
-            $this->error($store ? 'No staff account found for --actor.' : 'No store found for --store.');
+        if (! $actor) {
+            $this->error('No staff account found for --actor.');
 
             return self::INVALID;
         }
@@ -106,7 +103,7 @@ class ImportOwnerPhotos extends Command
 
                 continue;
             }
-            if ($this->exists($store, $product['category'], $product['name'])) {
+            if ($this->exists($product['category'], $product['name'])) {
                 $this->warn("Skipped «{$product['name']}»: it already exists in «{$product['category']}».");
 
                 continue;
@@ -117,12 +114,14 @@ class ImportOwnerPhotos extends Command
                 $uploads = array_map(function (string $path) use (&$temporaryFiles): UploadedFile {
                     return $this->upload($path, $temporaryFiles);
                 }, $product['files']);
+                // Catalog-wide category by name and no location: the quantity stays
+                // legacy stock, which sells through the online store (ADR 0043).
                 $this->backofficeService->createProduct([
                     'name' => $product['name'],
                     'category_name' => $product['category'],
                     'price' => (float) $this->option('price'),
                     'quantity' => (int) $this->option('quantity'),
-                ], $store, $uploads, $actor);
+                ], images: $uploads, actor: $actor);
                 $created++;
                 $this->info(sprintf('Created «%s» in «%s» with %d photo(s).', $product['name'], $product['category'], count($uploads)));
             } catch (Throwable $exception) {
@@ -253,21 +252,12 @@ class ImportOwnerPhotos extends Command
         return new UploadedFile($path, $name, (new \finfo(FILEINFO_MIME_TYPE))->file($path), null, true);
     }
 
-    private function exists(Store $store, string $category, string $name): bool
+    private function exists(string $category, string $name): bool
     {
         return Product::query()
             ->where('name', $name)
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id)->where('name', $category))
+            ->whereHas('category', fn ($query) => $query->where('name', $category))
             ->exists();
-    }
-
-    private function store(): ?Store
-    {
-        $storeId = $this->option('store');
-
-        return $storeId !== null
-            ? Store::query()->find((int) $storeId)
-            : Store::query()->where('system_key', 'central-warehouse')->first();
     }
 
     private function actor(): ?User

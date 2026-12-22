@@ -1,11 +1,11 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// Seeded by backend/database/seeders/CatalogSeeder.php. "Traditional Gifts"
+// Seeded by backend/database/seeders/CatalogSeeder.php. «هدايا تقليدية»
 // holds Copper Tray (new_price 65) and Damascus Lantern (79); the two cheapest
 // products are Ramadan Candle Set (29) and Ceramic Vase (39). Catalog pages
 // are public, so these tests run as a guest.
-const CATEGORY = 'Traditional Gifts';
+const CATEGORY = 'هدايا تقليدية';
 const CATEGORY_PRODUCTS = ['Copper Tray', 'Damascus Lantern'];
 
 test('a guest opens a category from the home page and sees its products', async ({ app, screen }) => {
@@ -55,10 +55,10 @@ test('a guest searches for a product, then for nonsense', async ({ app, screen }
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'البحث').tap();
-
-  await main.getByLabel('ابحث عن منتج').fill('Copper Tray');
-  await main.getByRole('button', 'بحث').tap();
+  const search = header.getByRole('searchbox', 'البحث');
+  await search.fill('Copper Tray');
+  await search.press('Enter');
+  await expect(main.getByLabel('ابحث عن منتج')).toHaveValue('Copper Tray');
   await expect(main.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
 
   await main.getByLabel('ابحث عن منتج').fill('zzqx-no-such-piece');
@@ -74,24 +74,25 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
 
   await app.open('/');
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  // The customer E2E stack adds one visible checkout-stock fixture to the
-  // eight catalog-seeded products.
+  // Eight catalog products plus the checkout and gallery fixtures span two pages.
   await expect(products).toHaveCount(9, { timeout: 10_000 });
 
   await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
   await expect(products.nth(0).getByRole('button', 'Ramadan Candle Set')).toBeVisible();
-  await expect(products.nth(0)).toContainText('29 $');
+  await expect(products.nth(0)).toContainText('$29');
   await expect(products.nth(1).getByRole('button', 'Ceramic Vase')).toBeVisible();
-  await expect(products.nth(1)).toContainText('39 $');
+  await expect(products.nth(1)).toContainText('$39');
 
-  await main.getByRole('complementary', 'فلاتر المتجر').getByLabel(CATEGORY).check();
+  const filters = main.getByRole('complementary', 'الفلاتر');
+  await filters.getByRole('button', 'التصنيف كل التصنيفات').tap();
+  await filters.getByLabel(CATEGORY).check();
   await expect(products).toHaveCount(2, { timeout: 10_000 });
   await expect(products).toContainText(CATEGORY_PRODUCTS);
   await expect(main.getByRole('button', 'Mosaic Mirror')).toHaveCount(0);
 });
 
 // FR-021: same category first, then the closest price within 20%. In the seeded
-// catalog Copper Tray and Damascus Lantern are the two Traditional Gifts.
+// catalog Copper Tray and Damascus Lantern are the two «هدايا تقليدية» products.
 test('a product page suggests similar catalog products and opens one', async ({ app, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');

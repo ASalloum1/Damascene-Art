@@ -19,7 +19,7 @@ class TranslateProductName implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public int $tries = 1;
 
-    /** Above ProductNameTranslator::TIMEOUT, so the worker does not stop a waiting call. */
+    /** Above ArabicNameTranslator::TIMEOUT, so the worker does not stop a waiting call. */
     public int $timeout = 120;
 
     /**

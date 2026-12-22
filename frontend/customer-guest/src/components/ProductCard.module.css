@@ -153,6 +153,14 @@
   margin-top: 0;
 }
 
+:global([data-shop]) .category {
+  color: var(--color-gold-dark);
+}
+
+:global([data-shop]) .quickBtn {
+  color: var(--smart-gold-text);
+}
+
 .name {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);

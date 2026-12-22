@@ -7,6 +7,7 @@
 // The scene editor hands a generated scene over through sessionStorage: the form opens on
 // the product step with the scene's prompt on line 1, and the scene attached as the photo.
 
+import { formatCurrency } from '../utils/currency.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle, Gem, Pencil, UserRound } from 'lucide-react';
 import { customerFetch } from '../api/customerAuth.js';
@@ -457,7 +458,7 @@ export function CustomOrderPage({ onNavigate }) {
                         <ReviewRow
                           label={t.wholesaleBudget}
                           value={values.budget.trim()
-                            ? `${values.budget.trim()} $ ${values.basis === 'unit' ? t.basisSuffixUnit : t.basisSuffixTotal}`
+                            ? <><bdi dir="ltr">{formatCurrency(values.budget)}</bdi> {values.basis === 'unit' ? t.basisSuffixUnit : t.basisSuffixTotal}</>
                             : notProvided}
                         />
                         <ReviewRow
@@ -473,7 +474,7 @@ export function CustomOrderPage({ onNavigate }) {
                       </dl>
                     ) : (
                       <dl className={own.reviewList}>
-                        <ReviewRow label={t.budget} value={`${values.budget.trim()} $`} />
+                        <ReviewRow label={t.budget} value={<bdi dir="ltr">{formatCurrency(values.budget)}</bdi>} />
                         <ReviewRow label={t.photoLabel} value={values.photo ? <bdi>{values.photo.name}</bdi> : notProvided} />
                       </dl>
                     )}

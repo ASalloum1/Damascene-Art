@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,21 @@ class Cart extends Model
         'cancelled_by_user_id',
         'shipped_at',
         'cancelled_at',
+        'processing_at',
+        'completed_at',
+        'returned_at',
+        'refused_at',
+        'delivered_by_user_id',
+    ];
+
+    /** The column that records when an order reached each status after it was placed. */
+    public const STAGE_DATE_COLUMNS = [
+        'processing' => 'processing_at',
+        'shipped' => 'shipped_at',
+        'completed' => 'completed_at',
+        'cancelled' => 'cancelled_at',
+        'returned' => 'returned_at',
+        'refused' => 'refused_at',
     ];
 
     protected $casts = [
@@ -39,11 +55,46 @@ class Cart extends Model
         'pricing_revision' => 'integer',
         'shipped_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'processing_at' => 'datetime',
+        'completed_at' => 'datetime',
+        'returned_at' => 'datetime',
+        'refused_at' => 'datetime',
     ];
+
+    /**
+     * Every status write goes through the model, so the first time an order reaches a
+     * stage is recorded here. A date set in the same save (the fulfillment workflow's
+     * shipped_at and cancelled_at) and a date already recorded are kept.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Cart $cart): void {
+            if (! $cart->isDirty('status')) {
+                return;
+            }
+
+            $column = self::STAGE_DATE_COLUMNS[ApiPresenter::normalizeOrderStatus($cart->status)] ?? null;
+
+            if ($column !== null && ! $cart->isDirty($column) && $cart->getAttribute($column) === null) {
+                $cart->setAttribute($column, now());
+            }
+        });
+    }
 
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function deliveredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'delivered_by_user_id');
+    }
+
+    public function refusal(): HasOne
+    {
+        // The parcel's units (#302) read the order's lines through refusal->cart without a query.
+        return $this->hasOne(OrderRefusal::class)->chaperone();
     }
 
     public function productCarts(): HasMany

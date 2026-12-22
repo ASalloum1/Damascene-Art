@@ -73,7 +73,7 @@ test('an Arabic customer finds one card per product and opens the matching produ
   await expect(main.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
   await expect(results.getByText('97%', { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="نسبة التطابق 97 بالمئة"]').length)).toBe(1);
-  await expect(results.getByText(`${body.results[0].product.price} $`)).toBeVisible();
+  await expect(results.getByText(`$${body.results[0].product.price}`)).toBeVisible();
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
 
@@ -206,6 +206,9 @@ test('an English customer on a dark phone screen gets every visual-search state 
   expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="97 percent match"]').length)).toBe(1);
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
+  // Each result names its seeded category in English, not in Arabic (spec #320 story 29).
+  expect(resultsText).toMatch(/handmade decor|traditional gifts/i);
+  expect(resultsText).not.toMatch(/ديكور يدوي|هدايا تقليدية/);
   const fitsPhone = await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fitsPhone).toBe(true);
 

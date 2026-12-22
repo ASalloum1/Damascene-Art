@@ -1,4 +1,4 @@
-import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
+import { choosePreference, expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -33,9 +33,22 @@ test('branch and online managers move split stock through one customer order', a
   await balances.press('Escape');
   await expect(onlineNavigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
   await openFromRail(screen, 'طلبات الزبائن');
-  await expect(main.getByRole('heading', 'طلبات الأونلاين', { level: 1 })).toBeVisible();
+  const tabs = main.getByRole('navigation', 'طلبات الزبائن');
+  await expect(tabs.getByRole('button', /الطلبات\s*\d+/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('heading', 'طلبات الزبائن', { level: 1 })).toHaveCount(0);
+  const ledger = main.getByRole('table');
+  const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
+  await expect(row.getByRole('button', 'فتح DA-E2E-70-001')).toBeVisible();
+  await expect(row.getByRole('button', 'معالجة')).toHaveCount(0);
+  await expect(row.getByText('$190')).toBeVisible();
+  const [detail] = await Promise.all([
+    browser.waitForResponse(/\/api\/online-manager\/orders\/\d+$/),
+    row.getByText('Fulfillment Test Bowl').tap(),
+  ]);
+  expect(detail.status).toBe(200);
   const orderDetail = main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();
+  await expect(orderDetail.getByText('جديد')).toBeVisible();
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });
   expect(await waitForChannel(browser, 'private-fulfillment-status.')).toBe(true);
 
@@ -51,7 +64,9 @@ test('branch and online managers move split stock through one customer order', a
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'طلبات التجهيز' }).click();
     await branchPage.getByRole('banner').hover();
     const branchMain = branchPage.getByRole('main');
-    await branchMain.getByRole('heading', { name: 'تجهيز طلبات الأونلاين', level: 1 }).waitFor({ timeout: 15_000 });
+    // The approved D desk drops its h1: the shell header names the page (4cb96681).
+    await branchPage.waitForURL(/\/store\/fulfillment-tasks/, { timeout: 15_000 });
+    await branchMain.getByRole('navigation', { name: 'قائمة الطلبات' }).waitFor({ timeout: 15_000 });
     const sourceTask = branchMain.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
     await sourceTask.getByText('Fulfillment Test Bowl').waitFor();
     expect(await sourceTask.textContent()).toContain('Damascene Art Downtown');
@@ -63,62 +78,201 @@ test('branch and online managers move split stock through one customer order', a
     expect(await branchPage.evaluate(waitForChannelInPage, 'private-fulfillment-status.')).toBe(true);
 
     // The branch hands off; the online order page shows it on the way without a reload.
-    await sourceTask.getByRole('button', { name: 'تسجيل التسليم إلى الأونلاين' }).click();
+    await sourceTask.getByRole('button', { name: 'تأكيد التسليم للنقل' }).click();
     await sourceTask.getByText('بالطريق إلى الأونلاين').waitFor({ timeout: 10_000 });
     const branchAllocation = main.getByRole('region', 'Fulfillment Test Bowl من Damascene Art Downtown');
-    await expect(branchAllocation.getByText('بالطريق إلى الأونلاين')).toBeVisible({ timeout: 10_000 });
+    await expect(branchAllocation.getByRole('status')).toHaveText('بالطريق إلى الأونلاين', { timeout: 10_000 });
     expect(await browser.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
 
     // The online store receives it; the branch's open task card shows it received without a reload.
-    await branchAllocation.getByRole('button', 'تأكيد استلام الكمية').tap();
-    await expect(branchAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
-    await sourceTask.getByText('مستلم لدى الأونلاين').waitFor({ timeout: 10_000 });
+    await branchAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
+    await expect(branchAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
+    // The D desk shows the state twice: the piece's status pill and its journey.
+    await sourceTask.getByText('مستلم لدى الأونلاين').first().waitFor({ timeout: 10_000 });
     expect(await branchPage.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
   } finally {
     await peerBrowser.close();
   }
 
-  await expect(orderDetail.getByRole('region', 'بيانات العميل والتوصيل').getByText('Rama Ali')).toBeVisible();
-  await expect(orderDetail.getByText('38.5 $')).toBeVisible();
-  await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('بانتظار استكمال: Fulfillment Test Bowl');
-  const assemblyBannerStyle = await browser.evaluate(() => {
-    const banner = document.querySelector('section[aria-label="حالة التجميع"]');
-    if (!banner) return null;
-    const heading = banner.querySelector('h3');
-    const body = banner.querySelector('p');
-    const icon = banner.querySelector('svg');
-    return {
-      background: getComputedStyle(banner).backgroundColor,
-      headingColor: heading ? getComputedStyle(heading).color : '',
-      bodyColor: body ? getComputedStyle(body).color : '',
-      iconColor: icon ? getComputedStyle(icon).color : '',
-    };
-  });
-  expect(assemblyBannerStyle).toEqual({
-    background: 'rgb(26, 31, 58)',
-    headingColor: 'rgb(255, 248, 240)',
-    bodyColor: 'rgb(237, 227, 212)',
-    iconColor: 'rgb(232, 213, 163)',
-  });
+  await expect(orderDetail.getByRole('region', 'بيانات الزبون والتوصيل').getByText('Rama Ali')).toBeVisible();
+  await expect(orderDetail.getByText('$38.50')).toHaveCount(0);
+  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
+  const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });
+  await expect(tally).toContainText('1 / 2');
+  await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
+  await expect(orderDetail.getByText('الدفع عند الاستلام')).toBeVisible();
+  await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
+  // Owner (#298): the price is entered in the «شحن الطلب» popup, opened from the order.
+  const ship = orderDetail.getByRole('button', 'شحن الطلب');
+  await expect(ship).toBeDisabled();
   await expectRtlViewport(browser, 1440);
-  await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('online-order-fulfillment-desktop');
 
-  const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
-  await warehouseAllocation.getByRole('button', 'تأكيد استلام الكمية').tap();
-  await expect(warehouseAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
-  await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('اكتمل الاستلام');
-  await expect(main.getByRole('button', 'شحن الطلب في طرد واحد')).toBeEnabled();
+  // The customer sees the first receipt before the warehouse share arrives.
+  const staffOrderUrl = await browser.url();
+  const customer = credentials.user('customer');
+  await app.open('/login');
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('banner').getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
+  await app.open('/orders');
+  const card = main.getByRole('listitem').filter({ hasText: 'DA-E2E-70-001' });
+  const stages = main.getByRole('list', 'مراحل الطلب: قيد التجهيز');
+  await expect(card.getByRole('list', 'مراحل الطلب: قيد التجهيز').getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
+  // No courier price before dispatch: the card and the receipt keep their single total.
+  await expect(card).not.toContainText('للمندوب');
+  await card.getByRole('button', 'عرض الطلب DA-E2E-70-001').tap();
+  await expect(main.getByRole('heading', 'الطلب DA-E2E-70-001')).toBeVisible();
+  await expect(stages.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
+  await screen.getByRole('banner').getByRole('button', 'Rama قائمة الحساب').tap();
+  await screen.getByRole('banner').getByRole('radio', 'English').tap();
+  await expect(main.getByRole('list', 'Order stages: Being prepared').getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
+  await expect(main.getByText('Cash on delivery')).toBeVisible();
+  const customerOrderUrl = await browser.url();
+  await expect(main.getByText(/Pay the (?:courier|shipping cost)/)).toHaveCount(0);
+  await expect(main.getByRole('region', 'Summary')).not.toContainText(/Grand total|to the courier/);
 
+  await app.open(staffOrderUrl);
+  await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
+
+  const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
+  await warehouseAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
+  await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
+  await expect(tally).toContainText('2 / 2');
+  await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();
+  await expect(ship).toBeEnabled();
+  // Owner (#298): one row at the inline end, «شحن الطلب» last and the cancel button beside it; each
+  // popup puts «تراجع» first and its confirm button at the inline end, like #297's popups.
+  const cancel = orderDetail.getByRole('button', 'إلغاء الطلب قبل الشحن');
+  const leftOf = (first: string, second: string) => browser.evaluate(([a, b]) => {
+    const box = (name: string) => [...document.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === name && button.getClientRects().length)!.getBoundingClientRect();
+    return box(a).right <= box(b).left;
+  }, [first, second]);
+  expect(await leftOf('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  // Owner (#298): where the two no longer fit on one row they stack, «شحن الطلب» on top.
+  const above = (first: string, second: string) => browser.evaluate(([a, b]) => {
+    const box = (name: string) => [...document.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === name && button.getClientRects().length)!.getBoundingClientRect();
+    return box(a).bottom <= box(b).top;
+  }, [first, second]);
+  const footer = () => browser.evaluate(() => [...document.querySelectorAll('dialog[open] form > .od-actions > button')]
+    .map((button) => button.textContent?.trim()));
+  await cancel.tap();
+  const cancelDialog = screen.getByRole('dialog', 'إلغاء الطلب قبل الشحن DA-E2E-70-001');
+  await expect(cancelDialog.getByText('تعود إلى رصيد الأونلاين').first()).toBeVisible();
+  expect(await footer()).toEqual(['تراجع', 'تأكيد الإلغاء']);
+  expect(await leftOf('تأكيد الإلغاء', 'تراجع')).toBe(true);
+  await cancelDialog.getByRole('button', 'تراجع').tap();
+  await expect(cancelDialog).toHaveCount(0);
+  await expect(cancel).toBeFocused();
+  for (const english of [false, true]) {
+    if (english) await choosePreference(screen, 'اللغة', 'English');
+    const open = main.getByRole('button', english ? 'Ship order' : 'شحن الطلب');
+    const dialog = screen.getByRole('dialog', `${english ? 'Ship order' : 'شحن الطلب'} DA-E2E-70-001`);
+    const field = dialog.getByLabel(english ? 'Agreed shipping price in USD' : 'سعر الشحن المتفق عليه بالدولار');
+    for (const dark of [false, true]) {
+      await choosePreference(screen, english ? 'Appearance' : 'المظهر', english ? (dark ? 'Dark' : 'Light') : (dark ? 'داكن' : 'فاتح'));
+      for (const width of [390, 1440]) {
+        await browser.setViewport({ width, height: width === 390 ? 844 : 900 });
+        await open.tap();
+        await expect(field).toBeVisible();
+        const appearance = await browser.evaluate(() => {
+          const input = document.querySelector<HTMLInputElement>('input[name="agreed_shipping_price"]')!;
+          const style = getComputedStyle(input);
+          return {
+            theme: input.closest('[data-appearance]')?.getAttribute('data-appearance'),
+            border: style.borderTop,
+            background: style.backgroundColor,
+            height: style.height,
+            font: style.fontSize,
+            label: getComputedStyle(input.labels![0]).fontSize,
+          };
+        });
+        expect.soft(appearance.theme).toBe(dark ? 'dark' : 'light');
+        expect.soft(appearance.border).toMatch(/^1px solid /);
+        expect.soft(appearance.background).not.toBe('rgba(0, 0, 0, 0)');
+        expect.soft([appearance.height, appearance.font, appearance.label]).toEqual(['40px', '14px', '12px']);
+        if ((!english && !dark && width === 1440) || (english && dark && width === 390)) {
+          await app.screenshot(english ? 'shipping-price-english-dark-mobile' : 'shipping-price-arabic-light-desktop');
+        }
+        await browser.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+      }
+    }
+  }
+  await choosePreference(screen, 'Language', 'العربية');
+  await choosePreference(screen, 'المظهر', 'النظام');
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
-  await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
+  expect(await above('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  await ship.tap();
+  const shipDialog = screen.getByRole('dialog', 'شحن الطلب DA-E2E-70-001');
+  const price = shipDialog.getByLabel('سعر الشحن المتفق عليه بالدولار');
+  const confirm = shipDialog.getByRole('button', 'تأكيد تسليم الطرد لشركة الشحن');
+  await expect(price).toHaveAttribute('dir', 'ltr');
+  await expect(confirm).toBeDisabled();
+  for (const invalid of ['0', '-1', '1.234', '1e2']) {
+    await price.fill(invalid);
+    await expect(confirm).toBeDisabled();
+  }
+  await browser.keyboard.press('Tab');
+  const error = shipDialog.getByRole('status').filter({ hasText: 'سعر الشحن' });
+  await expect(error).toBeVisible();
+  await expect(price).toHaveAttribute('aria-describedby', await error.getAttribute('id'));
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'سعر الشحن' })).toHaveCount(0);
+  await price.fill('\u0661\u0662\u066B\u0665');
+  await expect(error).toHaveCount(0);
+  await expect(price).not.toHaveAttribute('aria-describedby');
+  await expect(price).toHaveValue('12.5');
+  await expect(confirm).toBeEnabled();
+  expect(await footer()).toEqual(['تراجع', 'تأكيد تسليم الطرد لشركة الشحن']);
+  expect(await leftOf('تأكيد تسليم الطرد لشركة الشحن', 'تراجع')).toBe(true);
   await app.screenshot('online-order-fulfillment-mobile');
-  await main.getByRole('button', 'شحن الطلب في طرد واحد').tap();
-  await expect(main.getByText('تم شحن الطلب في طرد واحد', { exact: false })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('38.5 $')).toBeVisible();
+  await confirm.tap();
+  await expect(shipDialog).toHaveCount(0);
+  await expect(orderDetail.getByText('تم الشحن')).toBeVisible({ timeout: 10_000 });
+  await expect(ship).toHaveCount(0);
+  await main.getByRole('button', 'العودة إلى الجدول').tap();
+  await row.getByRole('button', 'فتح DA-E2E-70-001').tap();
+  await expect(orderDetail.getByText('تم الشحن')).toBeVisible();
+  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   await expectRtlViewport(browser, 390);
+
+  // Owner (#298, story 8): the receipt adds the courier's price and a grand total; the stored
+  // total stays the products after the discount, and the delivery section no longer repeats it.
+  await app.open(customerOrderUrl);
+  const summary = main.getByRole('region', 'Summary');
+  await expect(summary).toContainText(/Order total\s*\$190\.00/);
+  await expect(summary).toContainText(/Shipping \(to the courier\)\s*\$12\.50/);
+  await expect(summary).toContainText(/Grand total\s*\$202\.50/);
+  await expect(summary.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByRole('region', 'Delivery and payment').getByText('$12.50')).toHaveCount(0);
+  const dismissRating = screen.getByRole('complementary', 'Store rating for this order').getByRole('button', 'Not now').last();
+  if (await dismissRating.isVisible()) await dismissRating.tap();
+  await summary.scrollIntoView();
+  await app.screenshot('customer-courier-price-english');
+  await browser.setViewport({ width: 1440, height: 900 });
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /Rama/).tap();
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
+  await browser.setViewport({ width: 390, height: 844 });
+  const arabic = main.getByRole('region', 'الملخص');
+  await expect(arabic).toContainText(/إجمالي الطلب\s*\$190\.00/);
+  await expect(arabic).toContainText(/الشحن \(للمندوب\)\s*\$12\.50/);
+  await expect(arabic).toContainText(/المبلغ الكلي\s*\$202\.50/);
+  await expect(main.getByRole('region', 'التوصيل والدفع').getByText('$12.50')).toHaveCount(0);
+  await expectRtlViewport(browser, 390);
+  await arabic.scrollIntoView();
+  await app.screenshot('customer-courier-price');
+  // Owner (#298): the shipped order's card in «طلباتي» shows the courier's price under its total.
+  await app.open('/orders');
+  await expect(card).toContainText('$12.50 للمندوب عند الاستلام');
+  await expect(card.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
 });
 
 /** Waits in the page until it has joined a private channel whose name starts with `prefix`. */

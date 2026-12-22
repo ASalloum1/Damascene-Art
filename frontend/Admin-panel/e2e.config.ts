@@ -38,6 +38,7 @@ export default {
     // E2E_USER_CUSTOMER_PASSWORD override it.
     admin: { username: 'admin@example.com', password: 'password123' },
     manager: { username: 'manager1@example.com', password: 'password123' },
+    coast: { username: 'manager2@example.com', password: 'password123' },
     customer: { username: 'customer1@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

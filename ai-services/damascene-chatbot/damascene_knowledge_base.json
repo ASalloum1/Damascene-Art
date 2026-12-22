@@ -151,9 +151,9 @@
     "id": "CAT-012",
     "category": "orders_and_payment",
     "question_ar": "بأي عملة تُعرض الأسعار، وكيف يتم تأكيد عملية الشراء؟",
-    "answer_ar": "تُعرض أسعار جميع قطعنا الفنية ومجاميع الطلب بالدولار الأمريكي (USD). تقدّم طلبك عبر موقعنا بعد تسجيل الدخول إلى حسابك، والدفع داخل سوريا عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب، أما تكلفة الشحن فتدفعها لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. بعد تأكيد الطلب يظهر في صفحة طلباتي، ونبدأ بتجهيز قطعتك لرحلتها إليك.",
+    "answer_ar": "تُعرض أسعار جميع منتجاتنا الفنية ومجاميع الطلب بالدولار الأمريكي (USD). تظهر علامة $ قبل أول رقم مباشرة في العربية والإنجليزية. تقدّم طلبك عبر موقعنا بعد تسجيل الدخول إلى حسابك، والدفع داخل سوريا عند الاستلام فقط حالياً: تدفع ثمن المنتجات نقداً عند وصول الطلب، أما تكلفة الشحن فتدفعها لمندوب التوصيل عند الاستلام، منفصلة عن ثمن المنتجات. بعد تأكيد الطلب يظهر في صفحة طلباتي، ونبدأ بتجهيز منتجك لرحلتها إليك.",
     "question_en": "What currency are your prices in, and how is my purchase confirmed?",
-    "answer_en": "All of our heritage pieces and order totals are shown in US Dollars (USD). You place your order on our website after signing in to your account, and inside Syria payment is currently cash on delivery only: you pay for the items in cash when the order arrives, while the shipping cost is paid to the courier separately. Once you confirm the order, it appears in My Orders and we begin preparing your piece for its journey to you.",
+    "answer_en": "All of our heritage pieces and order totals are shown in US Dollars (USD). We place $ immediately before the first digit in both Arabic and English. You place your order on our website after signing in to your account, and inside Syria payment is currently cash on delivery only: you pay for the items in cash when the order arrives, while the shipping cost is paid to the courier separately. Once you confirm the order, it appears in My Orders and we begin preparing your piece for its journey to you.",
     "tags": [
       "currency",
       "USD",
@@ -8557,9 +8557,9 @@
     "id": "ORD-011",
     "category": "orders_and_payment",
     "question_ar": "ما هي العملة المعتمدة لإتمام الشراء؟",
-    "answer_ar": "تُعرض جميع أسعارنا ومجاميع الطلبات بالدولار الأمريكي (USD)، وتدفع ثمن الطلب نقداً عند وصوله إليك، إذ إن الدفع حالياً عند الاستلام فقط.",
+    "answer_ar": "تُعرض جميع أسعارنا ومجاميع الطلبات بالدولار الأمريكي (USD). تظهر علامة $ قبل أول رقم مباشرة في العربية والإنجليزية. وتدفع ثمن الطلب نقداً عند وصوله إليك، إذ إن الدفع حالياً عند الاستلام فقط.",
     "question_en": "What currency is used for purchases?",
-    "answer_en": "All our prices and order totals are shown in US Dollars (USD), and you pay for the order in cash when it arrives, as payment is currently cash on delivery only.",
+    "answer_en": "All our prices and order totals are shown in US Dollars (USD). We place $ immediately before the first digit in both Arabic and English. You pay for the order in cash when it arrives, as payment is currently cash on delivery only.",
     "tags": [
       "payment",
       "checkout"
@@ -8581,9 +8581,9 @@
     "id": "ORD-013",
     "category": "orders_and_payment",
     "question_ar": "كيف أتأكد من نجاح عملية الدفع؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً، فلا يُدفع شيء عند إتمام الطلب، بل تدفع نقداً عند وصوله إليك. بعد تأكيد طلبك يظهر في صفحة طلباتي في حسابك، وتتابع مرحلته من صفحة تتبع الطلب في طلباتي حتى التسليم.",
+    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً، فلا يُدفع شيء عند إتمام الطلب، بل تدفع نقداً عند وصوله إليك. بعد تأكيد طلبك يظهر في صفحة طلباتي في حسابك، وتتابع مراحله داخل بطاقته في «طلباتي» حتى التسليم.",
     "question_en": "How do I know if my payment was successful?",
-    "answer_en": "Inside Syria, payment is currently cash on delivery only, so nothing is paid at checkout: you pay in cash when the order arrives. Once you confirm your order, it appears in My Orders in your account, and you follow its stage on the Track order page until delivery.",
+    "answer_en": "Inside Syria, payment is currently cash on delivery only, so nothing is paid at checkout: you pay in cash when the order arrives. Once you confirm your order, it appears in My Orders in your account, and you follow each stage on the order card until delivery.",
     "tags": [
       "payment",
       "invoice",
@@ -8667,9 +8667,9 @@
     "id": "ORD-020",
     "category": "orders_and_payment",
     "question_ar": "كم يستغرق من الوقت حتى يتم شحن طلبي؟",
-    "answer_ar": "تتطلب القطع الفنية المصنوعة يدوياً عناية فائقة في التجهيز والتغليف لضمان سلامتها. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابع انتقال طلبك من «قيد التجهيز» إلى «تم الشحن» في صفحة تتبع الطلب في طلباتي.",
+    "answer_ar": "تتطلب القطع الفنية المصنوعة يدوياً عناية فائقة في التجهيز والتغليف لضمان سلامتها. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابع انتقال طلبك من «قيد التجهيز» إلى «تم الشحن» داخل بطاقته في «طلباتي».",
     "question_en": "How long will it take for my order to ship?",
-    "answer_en": "Handcrafted art objects require exceptional care in preparation and packaging to ensure their safety. Delivery time is not fixed: it depends on the city and the shipping company. You can follow your order moving from being prepared to shipped on the Track order page under My Orders.",
+    "answer_en": "Handcrafted art objects require exceptional care in preparation and packaging to ensure their safety. Delivery time is not fixed: it depends on the city and the shipping company. You can follow your order moving from being prepared to shipped on the order card in My Orders.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -8775,9 +8775,9 @@
     "id": "ORD-029",
     "category": "orders_and_payment",
     "question_ar": "تأخر وصول طلبي عن الموعد المتوقع، ماذا أفعل؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مرحلة طلبك من صفحة تتبع الطلب في طلباتي. إذا طال الانتظار بشكل غير معتاد، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من مكان شحنتك ويطمئنك على وصول قطعتك بأمان.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مراحل طلبك داخل بطاقته في «طلباتي». إذا طال الانتظار بشكل غير معتاد، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من مكان شحنتك ويطمئنك على وصول قطعتك بأمان.",
     "question_en": "My order is delayed beyond the expected timeframe, what should I do?",
-    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow your order's stage on the Track order page under My Orders. If the wait feels unusually long, please message our team through a support conversation on the Contact us page so they can check where your parcel is and reassure you about the safe arrival of your piece.",
+    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow each stage on your order card in My Orders. If the wait feels unusually long, please message our team through a support conversation on the Contact us page so they can check where your parcel is and reassure you about the safe arrival of your piece.",
     "tags": [
       "tracking",
       "order-issues",
@@ -8936,9 +8936,9 @@
     "id": "ORD-042",
     "category": "orders_and_payment",
     "question_ar": "هل يتم توصيل الشحنات خلال عطلة نهاية الأسبوع؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مرحلة طلبك من صفحة تتبع الطلب في طلباتي. ولمعرفة أيام التوصيل في منطقتك، يسعد فريقنا إفادتك عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتتابع مراحل طلبك داخل بطاقته في «طلباتي». ولمعرفة أيام التوصيل في منطقتك، يسعد فريقنا إفادتك عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Are shipments delivered during the weekend?",
-    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow your order's stage on the Track order page under My Orders. To know the delivery days in your area, our team will gladly advise you through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not fixed: it depends on the city and the shipping company, and you follow each stage on your order card in My Orders. To know the delivery days in your area, our team will gladly advise you through a support conversation on the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9293,9 +9293,9 @@
     "id": "ORD-071",
     "category": "orders_and_payment",
     "question_ar": "هل سيعمل رقم التتبع حتى بعد خروج الشحنة من بلد المصدر؟",
-    "answer_ar": "لا يوجد رقم تتبع. تتابع مرحلة طلبك من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. أما الطلبات خارج سوريا، فكل ما يتعلق بها بعد الشحن، ومنه مكان الشحنة، يُتابع بالتواصل مع فريقنا عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع. تتابع مراحل طلبك داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم. أما الطلبات خارج سوريا، فكل ما يتعلق بها بعد الشحن، ومنه مكان الشحنة، يُتابع بالتواصل مع فريقنا عبر صفحة تواصل معنا.",
     "question_en": "Will the tracking number work even after the shipment leaves the country of origin?",
-    "answer_en": "There is no tracking number. You follow your order's stage on the Track order page under My Orders: order received, being prepared, shipped, delivered. For orders outside Syria, anything after shipping, including where your parcel is, is handled by contacting our team through the Contact us page.",
+    "answer_en": "There is no tracking number. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered. For orders outside Syria, anything after shipping, including where your parcel is, is handled by contacting our team through the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -9453,9 +9453,9 @@
     "id": "ORD-084",
     "category": "orders_and_payment",
     "question_ar": "أتممت الطلب ولكن لم تصلني رسالة تأكيد عبر البريد الإلكتروني، ما العمل؟",
-    "answer_ar": "بعد إتمام الطلب يظهر في صفحة طلباتي داخل حسابك بحالة «تم استلام الطلب»، وتتابعه من صفحة تتبع الطلب في طلباتي. وإن لم تجده هناك، يمكنك مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا للتحقق منه.",
+    "answer_ar": "بعد إتمام الطلب يظهر في صفحة طلباتي داخل حسابك بحالة «تم استلام الطلب»، وتتابع مراحله داخل بطاقته في «طلباتي». وإن لم تجده هناك، يمكنك مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا للتحقق منه.",
     "question_en": "I completed my order but did not receive a confirmation email. What should I do?",
-    "answer_en": "Once you complete your order, it appears in My Orders in your account at the stage order received, and you follow it on the Track order page. If you cannot find it there, you can message our team through a support conversation on the Contact us page to check it.",
+    "answer_en": "Once you complete your order, it appears in My Orders in your account at the stage order received, and you follow each stage on the order card. If you cannot find it there, you can message our team through a support conversation on the Contact us page to check it.",
     "tags": [
       "orders",
       "order-issues",
@@ -10046,9 +10046,9 @@
     "id": "ORD-132",
     "category": "orders_and_payment",
     "question_ar": "هل سيتصل بي مندوب التوصيل قبل قدومه؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي. ويمكنكم كتابة أي تعليمات للتوصيل في ملاحظة الطلب، أو سؤال فريقنا عن ترتيبات التوصيل عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي». ويمكنكم كتابة أي تعليمات للتوصيل في ملاحظة الطلب، أو سؤال فريقنا عن ترتيبات التوصيل عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Will the delivery driver call me before arriving?",
-    "answer_en": "You follow your order's stage on the Track order page under My orders. You can add delivery instructions in the order note, or ask our team about delivery arrangements through a support conversation on the Contact us page.",
+    "answer_en": "You follow each stage on your order card in My Orders. You can add delivery instructions in the order note, or ask our team about delivery arrangements through a support conversation on the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -10119,9 +10119,9 @@
     "id": "ORD-138",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني تفعيل إشعارات التتبع عبر الرسائل النصية القصيرة (SMS)؟",
-    "answer_ar": "لا يوجد رقم تتبع ولا رسائل نصية. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. وللسؤال عن مكان طرد تم شحنه يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع ولا رسائل نصية. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. وللسؤال عن مكان طرد تم شحنه يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How can I enable SMS tracking notifications for my order?",
-    "answer_en": "There is no tracking number and no SMS. You follow your order's stage on the Track order page under My orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number and no SMS. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "shipping-status"
@@ -10530,9 +10530,9 @@
     "id": "ORD-171",
     "category": "orders_and_payment",
     "question_ar": "لم تصلني أي رسائل منكم منذ إتمام الطلب، ماذا أفعل؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "I haven't received any emails from you since placing my order, what should I do?",
-    "answer_en": "You follow your order's stage on the Track order page under My orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about this, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about this, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "orders",
       "account",
@@ -11497,9 +11497,9 @@
     "id": "ORD-249",
     "category": "orders_and_payment",
     "question_ar": "هل يمكنني إضافة بريد إلكتروني آخر لنسخ إشعارات التتبع إليه؟",
-    "answer_ar": "لا يوجد رقم تتبع ولا رسائل نصية، وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع ولا رسائل نصية، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I add a second email address to receive copies of tracking notifications?",
-    "answer_en": "There is no tracking number and no SMS; you follow your order's stage on the Track order page under My orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about this, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number and no SMS; you follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about this, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "checkout",
@@ -11845,9 +11845,9 @@
     "id": "SHP-017",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو لم أكن متواجداً في المنزل عند محاولة التوصيل؟",
-    "answer_ar": "يُدفع ثمن الطلب نقداً عند وصوله، لذا نرجو أن يكون أحد ما في العنوان لاستلامه. وإن علمتم أنكم ستغيبون، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "يُدفع ثمن الطلب نقداً عند وصوله، لذا نرجو أن يكون أحد ما في العنوان لاستلامه. وإن علمتم أنكم ستغيبون، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
     "question_en": "What if I am not home during the delivery attempt?",
-    "answer_en": "Payment is made in cash when the order arrives, so please make sure someone is at the address to receive it. If you know you will be away, message our team through a support conversation on the Contact us page to arrange it. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Payment is made in cash when the order arrives, so please make sure someone is at the address to receive it. If you know you will be away, message our team through a support conversation on the Contact us page to arrange it. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
     "tags": [
       "delivery",
       "tracking"
@@ -11869,9 +11869,9 @@
     "id": "SHP-020",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يمكنني تتبع رحلة قطعتي؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How can I track the journey of my piece?",
-    "answer_en": "You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -11881,9 +11881,9 @@
     "id": "SHP-021",
     "category": "shipping_and_delivery",
     "question_ar": "كم تستغرق عملية التوصيل للطلبات داخل سوريا؟",
-    "answer_ar": "نعتز بخدمة مجتمعنا المحلي. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "نعتز بخدمة مجتمعنا المحلي. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
     "question_en": "How long does delivery take for orders within Syria?",
-    "answer_en": "We take pride in serving our local community. Delivery time is not stated; it depends on the city and the shipping company. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "We take pride in serving our local community. Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
     "tags": [
       "delivery-time",
       "shipping"
@@ -12078,9 +12078,9 @@
     "id": "SHP-037",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم تزويدي برقم تتبع لجميع الطلبات مهما كان حجمها؟",
-    "answer_ar": "لا يوجد رقم تتبع: كل طلب، مهما كان حجمه، يُتابَع من صفحة تتبع الطلب في طلباتي بمراحله: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع: كل طلب، مهما كان حجمه، يُتابَع داخل بطاقته في «طلباتي» بمراحله: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Will I be provided with a tracking number for all orders regardless of size?",
-    "answer_en": "There is no tracking number: every order, whatever its size, is followed on the \"Track order\" page under \"My orders\" through its stages: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number: every order, whatever its size, is followed on the order card in My Orders through its stages: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "shipping"
@@ -12164,9 +12164,9 @@
     "id": "SHP-045",
     "category": "shipping_and_delivery",
     "question_ar": "كيف تتعاملون مع تأخيرات الشحن الناتجة عن الظروف الجوية القاسية؟",
-    "answer_ar": "قد تفرض الظروف أحياناً بعض التأخير، ونعطي الأولوية دائماً لسلامة القطعة. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "قد تفرض الظروف أحياناً بعض التأخير، ونعطي الأولوية دائماً لسلامة القطعة. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "How do you handle shipping delays caused by extreme weather conditions?",
-    "answer_en": "Circumstances may occasionally cause some delay, and we always put the piece's safety first. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. For any question, message our team through a support conversation on the Contact us page.",
+    "answer_en": "Circumstances may occasionally cause some delay, and we always put the piece's safety first. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question, message our team through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -12227,9 +12227,9 @@
     "id": "SHP-050",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا أفعل إذا لم يتم تحديث رابط التتبع الخاص بشحنتي منذ أيام؟",
-    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن بقيت المرحلة دون تغيير لفترة طويلة أو أردتم السؤال عن مكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من الطلب نيابة عنكم.",
+    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن بقيت المرحلة دون تغيير لفترة طويلة أو أردتم السؤال عن مكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتحقق من الطلب نيابة عنكم.",
     "question_en": "What should I do if my shipping tracking link hasn't updated in days?",
-    "answer_en": "There is no tracking number; you follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. If the stage stays unchanged for a long time, or you want to ask where a shipped parcel is, message our team through a support conversation on the Contact us page, and they will check the order for you.",
+    "answer_en": "There is no tracking number; you follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If the stage stays unchanged for a long time, or you want to ask where a shipped parcel is, message our team through a support conversation on the Contact us page, and they will check the order for you.",
     "tags": [
       "tracking",
       "international",
@@ -12315,9 +12315,9 @@
     "id": "SHP-057",
     "category": "shipping_and_delivery",
     "question_ar": "هل تقومون بتوصيل الطلبات خلال عطلة نهاية الأسبوع؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. ولمعرفة أيام التوصيل في منطقتكم، يسعد فريقنا إفادتكم عبر صفحة تواصل معنا. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. ولمعرفة أيام التوصيل في منطقتكم، يسعد فريقنا إفادتكم عبر صفحة تواصل معنا. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
     "question_en": "Do you deliver orders over the weekend?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. To know which delivery days apply to your area, our team will gladly advise you through the Contact us page. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. To know which delivery days apply to your area, our team will gladly advise you through the Contact us page. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -12328,9 +12328,9 @@
     "id": "SHP-058",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني تلقي تحديثات مسار الشحنة عبر الرسائل النصية القصيرة؟",
-    "answer_ar": "لا يوجد رقم تتبع ولا رسائل SMS. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع ولا رسائل SMS. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I receive shipment tracking updates via SMS?",
-    "answer_en": "There is no tracking number and no SMS. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number and no SMS. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -12454,9 +12454,9 @@
     "id": "SHP-068",
     "category": "shipping_and_delivery",
     "question_ar": "ما مدى دقة معلومات التتبع التي توفرونها؟",
-    "answer_ar": "تعرض صفحة تتبع الطلب في طلباتي المرحلة الحالية لطلبكم: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي تفاصيل إضافية، كمكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "تعرض بطاقة الطلب في «طلباتي» المرحلة الحالية لطلبكم: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي تفاصيل إضافية، كمكان طرد تم شحنه، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "How accurate is the tracking information you provide?",
-    "answer_en": "The \"Track order\" page under \"My orders\" shows your order's current stage: order received, being prepared, shipped, delivered, or cancelled or returned. For further details, such as where a shipped parcel is, message our team through a support conversation on the Contact us page.",
+    "answer_en": "The order card in My Orders shows your order's current stage: order received, being prepared, shipped, delivered, or cancelled or returned. For further details, such as where a shipped parcel is, message our team through a support conversation on the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -12517,9 +12517,9 @@
     "id": "SHP-073",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا سيحدث إذا فشلت جميع محاولات التوصيل؟",
-    "answer_ar": "إن تعذّر التسليم، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الخطوة التالية. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "إن تعذّر التسليم، راسلوا فريقنا عبر محادثة دعم من صفحة تواصل معنا لترتيب الخطوة التالية. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
     "question_en": "What will happen if all delivery attempts fail?",
-    "answer_en": "If delivery cannot be completed, message our team through a support conversation on the Contact us page to arrange the next step. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "If delivery cannot be completed, message our team through a support conversation on the Contact us page to arrange the next step. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
     "tags": [
       "delivery",
       "tracking",
@@ -12758,9 +12758,9 @@
     "id": "SHP-093",
     "category": "shipping_and_delivery",
     "question_ar": "هل أوقات التوصيل المذكورة مضمونة تماماً؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
     "question_en": "Are the stated delivery times strictly guaranteed?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -12808,9 +12808,9 @@
     "id": "SHP-097",
     "category": "shipping_and_delivery",
     "question_ar": "تظهر حالة التتبع الخاصة بي كلمة \"استثناء\" (Exception)، ماذا يعني ذلك؟",
-    "answer_ar": "تظهر مرحلة طلبكم في صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع، وليست «Exception» واحدة منها. وإن بدا لكم أن طلبكم متوقف أو أردتم السؤال عن مكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
+    "answer_ar": "تظهر مرحلة طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع، وليست «Exception» واحدة منها. وإن بدا لكم أن طلبكم متوقف أو أردتم السؤال عن مكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
     "question_en": "My tracking status shows \"Exception\", what does this mean?",
-    "answer_en": "Your order's stage appears on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned, and \"Exception\" is not one of them. If your order seems held up or you want to ask where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
+    "answer_en": "Your order's stage appears on the order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned, and \"Exception\" is not one of them. If your order seems held up or you want to ask where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
     "tags": [
       "tracking",
       "delivery",
@@ -12821,9 +12821,9 @@
     "id": "SHP-098",
     "category": "shipping_and_delivery",
     "question_ar": "هل تستمر عمليات الشحن خلال فترات الأعياد والعطلات الرسمية؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي. وللهدايا المرتبطة بمناسبة، ننصح دائماً بالطلب مبكراً، ويسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي». وللهدايا المرتبطة بمناسبة، ننصح دائماً بالطلب مبكراً، ويسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Do shipping operations continue during holidays and official breaks?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow your order's stage on the \"Track order\" page under \"My orders\". For gifts tied to an occasion, we always advise ordering early, and our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders. For gifts tied to an occasion, we always advise ordering early, and our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "shipping",
@@ -13024,9 +13024,9 @@
     "id": "SHP-114",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا يحدث إذا تأخرت شحنتي في الطريق لفترة أطول من المعتاد؟",
-    "answer_ar": "إن بدا لكم أن طلبكم تأخر، يمكنكم مراجعة مرحلته في صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع، ومراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
+    "answer_ar": "إن بدا لكم أن طلبكم تأخر، يمكنكم مراجعة مرحلته داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع، ومراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
     "question_en": "What happens if my package is delayed in transit for an unusually long time?",
-    "answer_en": "If your order seems delayed, you can check its stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned, and message our team through a support conversation on the Contact us page so they can look into it with you.",
+    "answer_en": "If your order seems delayed, you can check its stage on the order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned, and message our team through a support conversation on the Contact us page so they can look into it with you.",
     "tags": [
       "tracking",
       "delivery-time",
@@ -13073,9 +13073,9 @@
     "id": "SHP-118",
     "category": "shipping_and_delivery",
     "question_ar": "هل سيتم إشعاري في اليوم الذي تخرج فيه الشحنة للتوصيل؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع ولا رسائل SMS، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع ولا رسائل SMS، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Will I be notified on the day my package is out for delivery?",
-    "answer_en": "You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number and no SMS; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number and no SMS; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -13210,9 +13210,9 @@
     "id": "SHP-130",
     "category": "shipping_and_delivery",
     "question_ar": "هل سأحصل على رقم تتبع جديد في حال تم إرسال قطعة بديلة؟",
-    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مرحلة أي طلب من صفحة تتبع الطلب في طلباتي. ولا يوجد استبدال مباشر: تُعاد القطعة أو يُلغى الطلب، ثم يمكنكم تقديم طلب جديد للقطعة البديلة ومتابعته بالطريقة نفسها.",
+    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل أي طلب داخل بطاقته في «طلباتي». ولا يوجد استبدال مباشر: تُعاد القطعة أو يُلغى الطلب، ثم يمكنكم تقديم طلب جديد للقطعة البديلة ومتابعته بالطريقة نفسها.",
     "question_en": "Will I get a new tracking number if a replacement piece is sent?",
-    "answer_en": "There is no tracking number; you follow the stage of any order on the \"Track order\" page under \"My orders\". There is no direct exchange: you return the piece or cancel the order, then place a new order for the replacement piece and follow it the same way.",
+    "answer_en": "There is no tracking number; you follow the stage of any order on the order card in My Orders. There is no direct exchange: you return the piece or cancel the order, then place a new order for the replacement piece and follow it the same way.",
     "tags": [
       "tracking",
       "delivery"
@@ -13345,9 +13345,9 @@
     "id": "SHP-141",
     "category": "shipping_and_delivery",
     "question_ar": "هل تشمل المدة المقدرة للشحن الوقت المستغرق لتجهيز الطلب؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتوضح لكم صفحة تتبع الطلب في طلباتي متى يكون طلبكم قيد التجهيز ومتى يتم شحنه.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، وتوضح لكم بطاقة الطلب في «طلباتي» متى يكون طلبكم قيد التجهيز ومتى يتم شحنه.",
     "question_en": "Does the estimated shipping time include the time it takes to prepare the order?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company, and the \"Track order\" page under \"My orders\" shows you when your order is being prepared and when it is shipped.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company, and the order card in My Orders shows you when your order is being prepared and when it is shipped.",
     "tags": [
       "delivery-time",
       "shipping",
@@ -13383,9 +13383,9 @@
     "id": "SHP-144",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني استخدام التطبيق الذكي لشركة الشحن لإدارة عملية التوصيل؟",
-    "answer_ar": "لا يوجد رقم تتبع لاستخدامه في تطبيقات شركات الشحن. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "لا يوجد رقم تتبع لاستخدامه في تطبيقات شركات الشحن. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I use the shipping carrier's mobile app to manage my delivery?",
-    "answer_en": "There is no tracking number to use in carrier apps. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "There is no tracking number to use in carrier apps. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. To ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery",
@@ -13471,9 +13471,9 @@
     "id": "SHP-151",
     "category": "shipping_and_delivery",
     "question_ar": "هل سأتلقى تحديثات الشحن عبر تطبيق الواتساب؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار، كمكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار، كمكان طرد تم شحنه، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
     "question_en": "Will I receive shipping updates via WhatsApp?",
-    "answer_en": "You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. For any question, such as where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
+    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question, such as where a shipped parcel is, you can message our team through a support conversation on the Contact us page, and attach photos.",
     "tags": [
       "tracking",
       "delivery"
@@ -13521,9 +13521,9 @@
     "id": "SHP-155",
     "category": "shipping_and_delivery",
     "question_ar": "إذا طلبت قطعاً متعددة، هل ستصل جميعها إلى باب منزلي في نفس اليوم؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن وصلت بعض قطع طلبكم دون غيرها، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن وصلت بعض قطع طلبكم دون غيرها، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
     "question_en": "If I ordered multiple pieces, will they all arrive at my door on the same day?",
-    "answer_en": "You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. If only some pieces of your order arrive, please message our team through a support conversation on the Contact us page so they can look into it with you.",
+    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If only some pieces of your order arrive, please message our team through a support conversation on the Contact us page so they can look into it with you.",
     "tags": [
       "delivery-time",
       "delivery",
@@ -13534,9 +13534,9 @@
     "id": "SHP-156",
     "category": "shipping_and_delivery",
     "question_ar": "هل تراقبون حالة الطقس في مسار الشحن الدولي لتجنب العواصف؟",
-    "answer_ar": "تُغلف كل قطعة بطبقات واقية تحميها طوال رحلتها إليكم، وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
+    "answer_ar": "تُغلف كل قطعة بطبقات واقية تحميها طوال رحلتها إليكم، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع.",
     "question_en": "Do you monitor weather conditions along the international shipping route to avoid storms?",
-    "answer_en": "Each piece is packed in protective layers for its journey to you. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned.",
+    "answer_en": "Each piece is packed in protective layers for its journey to you. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned.",
     "tags": [
       "shipping",
       "international",
@@ -13598,9 +13598,9 @@
     "id": "SHP-161",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني تتبع حالة شحنتي في أي وقت من اليوم؟",
-    "answer_ar": "نعم، في أي وقت. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "نعم، في أي وقت. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I track my shipment status at any time of day?",
-    "answer_en": "Yes, at any time. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "Yes, at any time. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -13697,9 +13697,9 @@
     "id": "SHP-169",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتوفر خدمة تتبع الشحنة باللغة العربية؟",
-    "answer_ar": "نعم، تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وتظهر هذه المراحل باللغة العربية.",
+    "answer_ar": "نعم، تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وتظهر هذه المراحل باللغة العربية.",
     "question_en": "Is the shipment tracking service available in Arabic?",
-    "answer_en": "Yes. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. These stages appear in Arabic.",
+    "answer_en": "Yes. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. These stages appear in Arabic.",
     "tags": [
       "tracking",
       "delivery"
@@ -13721,9 +13721,9 @@
     "id": "SHP-171",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتأثر مواعيد الشحن بالأوضاع اللوجستية العالمية؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار عن طلبكم، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. ولأي استفسار عن طلبكم، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Are shipping dates affected by global logistical conditions?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. For any question about your order, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about your order, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "shipping"
@@ -13769,9 +13769,9 @@
     "id": "SHP-175",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو لم يطابق رقم التتبع شحنتي؟",
-    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن لاحظتم أي خطأ في معلومات طلبكم، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
+    "answer_ar": "لا يوجد رقم تتبع، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن لاحظتم أي خطأ في معلومات طلبكم، يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور.",
     "question_en": "What if the tracking number does not match my shipment?",
-    "answer_en": "There is no tracking number; you follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. If you notice anything wrong in your order details, you can message our team through a support conversation on the Contact us page, and attach photos.",
+    "answer_en": "There is no tracking number; you follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you notice anything wrong in your order details, you can message our team through a support conversation on the Contact us page, and attach photos.",
     "tags": [
       "tracking",
       "delivery"
@@ -13841,9 +13841,9 @@
     "id": "SHP-181",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني تتبع الشحنة من خلال موقعكم مباشرة؟",
-    "answer_ar": "نعم، تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "نعم، تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. لا يوجد رقم تتبع، وللسؤال عن مكان طرد تم شحنه، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I track the shipment directly through your website?",
-    "answer_en": "Yes. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
+    "answer_en": "Yes. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number; to ask where a shipped parcel is, our team will gladly help through the Contact us page.",
     "tags": [
       "tracking",
       "delivery"
@@ -13853,9 +13853,9 @@
     "id": "SHP-182",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي الإجراءات إذا تم تغيير موعد التسليم بشكل مفاجئ؟",
-    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن واجهتم أي صعوبة في الاستلام، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن واجهتم أي صعوبة في الاستلام، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "What are the procedures if the delivery time is suddenly changed?",
-    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. If you face any difficulty receiving it, our team will gladly help through a support conversation on the Contact us page.",
+    "answer_en": "Delivery time is not stated; it depends on the city and the shipping company. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you face any difficulty receiving it, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
       "delivery-time",
       "tracking"
@@ -13949,9 +13949,9 @@
     "id": "SHP-190",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي المدة القصوى التي يمكن لشركة الشحن الاحتفاظ بالطرد فيها قبل إعادته؟",
-    "answer_ar": "يُوصل الطلب إلى العنوان الذي تُدخلونه عند إتمام الطلب، وتتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن لم تتمكنوا من استلامه، يرجى مراسلة فريقنا بأسرع وقت عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر.",
+    "answer_ar": "يُوصل الطلب إلى العنوان الذي تُدخلونه عند إتمام الطلب، وتتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن لم تتمكنوا من استلامه، يرجى مراسلة فريقنا بأسرع وقت عبر محادثة دعم من صفحة تواصل معنا لترتيب الأمر.",
     "question_en": "What is the maximum duration a shipping company can hold the parcel before returning it?",
-    "answer_en": "Orders are delivered to the address you enter at checkout. You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. If you cannot receive it, please message our team as soon as possible through a support conversation on the Contact us page to arrange things.",
+    "answer_en": "Orders are delivered to the address you enter at checkout. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you cannot receive it, please message our team as soon as possible through a support conversation on the Contact us page to arrange things.",
     "tags": [
       "delivery",
       "carriers"
@@ -14021,9 +14021,9 @@
     "id": "SHP-196",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا أفعل إذا تم إخطاري بأن الشحنة في طريق العودة إلى دمشق؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن فاتكم التوصيل أو ظهر في طلبكم ما لم تتوقعوه، يرجى مراسلة فريقنا فوراً عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو ملغي أو مرتجع. وإن فاتكم التوصيل أو ظهر في طلبكم ما لم تتوقعوه، يرجى مراسلة فريقنا فوراً عبر محادثة دعم من صفحة تواصل معنا ليتابع الأمر معكم.",
     "question_en": "What should I do if I am notified that the shipment is on its way back to Damascus?",
-    "answer_en": "You follow your order's stage on the \"Track order\" page under \"My orders\": order received, being prepared, shipped, delivered, or cancelled or returned. If you missed a delivery or see something unexpected on your order, please message our team right away through a support conversation on the Contact us page so they can look into it with you.",
+    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. If you missed a delivery or see something unexpected on your order, please message our team right away through a support conversation on the Contact us page so they can look into it with you.",
     "tags": [
       "delivery",
       "tracking"
@@ -14624,9 +14624,9 @@
     "id": "SVC-043",
     "category": "customer_service",
     "question_ar": "رابط تتبع الشحنة لا يُظهر أي تحديثات، ماذا أفعل؟",
-    "answer_ar": "لا يوجد رقم تتبع: تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي، من استلام الطلب وتجهيزه وشحنه حتى تسليمه، أو إلغائه أو إرجاعه. وإن بدت المرحلة متوقفة، أو أردتم معرفة مكان طرد تم شحنه، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا وسيتحقق من الأمر نيابة عنكم.",
+    "answer_ar": "لا يوجد رقم تتبع: تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»، من استلام الطلب وتجهيزه وشحنه حتى تسليمه، أو إلغائه أو إرجاعه. وإن بدت المرحلة متوقفة، أو أردتم معرفة مكان طرد تم شحنه، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا وسيتحقق من الأمر نيابة عنكم.",
     "question_en": "The shipment tracking link is not showing any updates, what should I do?",
-    "answer_en": "There is no tracking number: you follow your order's stage on the Track order page under My Orders, from order received, being prepared and shipped to delivered, or cancelled or returned. If the stage seems stuck, or you would like to know where a shipped parcel is, please message our team through a support conversation on the Contact us page and they will look into it for you.",
+    "answer_en": "There is no tracking number: you follow each stage on your order card in My Orders, from order received, being prepared and shipped to delivered, or cancelled or returned. If the stage seems stuck, or you would like to know where a shipped parcel is, please message our team through a support conversation on the Contact us page and they will look into it for you.",
     "tags": [
       "support",
       "customer-service",
@@ -15166,9 +15166,9 @@
     "id": "SVC-085",
     "category": "customer_service",
     "question_ar": "لا أستلم رسائل تأكيد الطلب على بريدي الإلكتروني، ما السبب؟",
-    "answer_ar": "تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "I am not receiving order confirmation emails, what is the reason?",
-    "answer_en": "You follow your order's stage on the Track order page under My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about this, our team will gladly help through the Contact us page.",
+    "answer_en": "You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. For any question about this, our team will gladly help through the Contact us page.",
     "tags": [
       "support",
       "communication",
@@ -15634,9 +15634,9 @@
     "id": "SVC-121",
     "category": "customer_service",
     "question_ar": "هل يمكنني تصفح الموقع ودفع القيمة بعملة غير الدولار الأمريكي؟",
-    "answer_ar": "تُعرض الأسعار على موقعنا بالدولار الأمريكي ($). وداخل سوريا، الدفع حالياً عند الاستلام فقط: تدفعون ثمن الطلب نقداً عند وصوله إليكم. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تُعرض الأسعار على موقعنا بالدولار الأمريكي ($). تظهر علامة $ قبل أول رقم مباشرة في العربية والإنجليزية. وداخل سوريا، الدفع حالياً عند الاستلام فقط: تدفعون ثمن الطلب نقداً عند وصوله إليكم. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I browse the website and pay in a currency other than US Dollars?",
-    "answer_en": "Prices on our website are shown in US dollars ($). Inside Syria, payment is currently cash on delivery only: you pay for the order in cash when it arrives. For any question about this, our team will gladly help through the Contact us page.",
+    "answer_en": "Prices on our website are shown in US dollars ($). We place $ immediately before the first digit in both Arabic and English. Inside Syria, payment is currently cash on delivery only: you pay for the order in cash when it arrives. For any question about this, our team will gladly help through the Contact us page.",
     "tags": [
       "support",
       "account",
@@ -16209,9 +16209,9 @@
     "id": "SVC-166",
     "category": "customer_service",
     "question_ar": "كيف يمكنني تتبع طلبي إذا أتممت عملية الشراء كزائر؟",
-    "answer_ar": "يتطلب إتمام الطلب حساباً لدى متجرنا، فلا يوجد طلب كزائر. تتابعون مرحلة طلبكم من صفحة تتبع الطلب في طلباتي: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولا يوجد رقم تتبع ولا رسائل نصية.",
+    "answer_ar": "يتطلب إتمام الطلب حساباً لدى متجرنا، فلا يوجد طلب كزائر. تتابعون مراحل طلبكم داخل بطاقته في «طلباتي»: تم استلام الطلب، قيد التجهيز، تم الشحن، تم التسليم، أو أُلغي أو أُعيد. ولا يوجد رقم تتبع ولا رسائل نصية.",
     "question_en": "How can I track my order if I checked out as a guest?",
-    "answer_en": "Placing an order requires an account with our store, so there is no guest checkout. You follow your order's stage on the Track order page under My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number and no SMS.",
+    "answer_en": "Placing an order requires an account with our store, so there is no guest checkout. You follow each stage on your order card in My Orders: order received, being prepared, shipped, delivered, or cancelled or returned. There is no tracking number and no SMS.",
     "tags": [
       "account",
       "support",

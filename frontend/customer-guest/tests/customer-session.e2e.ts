@@ -234,11 +234,13 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
       return original(input, init);
     };
   });
-  await header.getByRole('button', 'الدخول').tap();
+  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
   await app.screenshot('customer-login-ar-light');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByLabel('تذكرني').check();
+  await main.getByRole('checkbox', /تذكرني/).check();
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
   const cookies = await browser.cookies();
@@ -246,18 +248,29 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   expect(cookies.some((cookie) => cookie.name === 'XSRF-CUSTOMER' && !cookie.httpOnly)).toBe(true);
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
   expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
+  const editProfile = main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل');
+  await editProfile.tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Layla');
   await main.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(main.getByText('تم حفظ معلوماتك الشخصية')).toBeVisible();
+  await expect(main.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible();
+  await expect(header.getByRole('button', 'Layla قائمة الحساب')).toBeVisible();
+  await editProfile.tap();
   await firstName.fill('Rama');
   await main.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(firstName).toHaveValue('Rama');
+  await expect(main.getByRole('region', 'المعلومات الشخصية').getByText('Rama')).toBeVisible();
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
   expect(await browser.evaluate(() => (window as typeof window & { customerAuthHeaders: string[] }).customerAuthHeaders.every((value) => value === ''))).toBe(true);
   await browser.reload();
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('navigation', 'أقسام الحساب').getByRole('button', /^المفضلة\s*1$/).tap();
+  await expect(browser).toHaveURL('/wishlist');
+  await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible();
+  await header.getByRole('button', 'Rama قائمة الحساب').tap();
   await header.getByRole('button', 'حسابي').tap();
+  await expect(browser).toHaveURL('/account');
+  await editProfile.tap();
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await browser.evaluate(() => {
     localStorage.removeItem('damascene-staff-session-event');
@@ -271,15 +284,18 @@ test('customer login supports English on a narrow dark screen', async ({ app, br
   await browser.emulateMedia({ colorScheme: 'dark' });
   await app.open('/login');
   const main = screen.getByRole('main');
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
-  await main.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await screen.getByRole('banner').getByRole('button', 'فتح القائمة').tap();
+  await screen.getByRole('dialog', 'القائمة').getByRole('radio', 'English').tap();
+  const drawer = screen.getByRole('dialog', 'Menu');
+  await drawer.getByRole('radio', 'Dark').tap();
+  await drawer.getByRole('button', 'Close menu').tap();
   await expect(main.getByRole('heading', 'Sign in')).toBeVisible();
   await expect(screen.getByRole('contentinfo')).toContainText(/©\s+\d{4}/);
   await main.getByLabel('Email address').fill('customer0123456789@example.com');
   await expect(main.getByLabel('Email address')).toHaveValue('customer0123456789@example.com');
   await main.getByLabel('Password').fill('wrong0123456789');
   await main.getByRole('button', 'Sign in').tap();
-  await expect(main.getByRole('alert')).toContainText('Email or password is incorrect.');
+  await expect(toast(screen, 'Email or password is incorrect.')).toBeVisible();
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('customer-login-en-dark-mobile');
 });
@@ -292,8 +308,10 @@ test('staff credentials explain the correct portal and leave customer login usab
   await main.getByLabel('البريد الإلكتروني').fill(staff.username);
   await main.getByLabel('كلمة المرور').fill(staff.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('alert')).toContainText('هذا الحساب مخصّص للمدراء.');
-  await expect(main.getByRole('alert').getByRole('link', 'دخول المدراء')).toHaveAttribute('href', '/staff/login');
+  const notice = toast(screen, 'هذا الحساب مخصّص لمدخل المدراء.');
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole('link')).toHaveCount(0);
+  await expect(main.getByRole('link', 'دخول المدراء')).toHaveAttribute('href', '/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -322,21 +340,27 @@ test('customer session preferences persist through an outage and stay separate f
   await app.open('/login');
   await firstCheckSeen;
   const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
   try {
     await expect(main.getByRole('status')).toContainText('جارٍ التحقق من الجلسة');
-    await main.getByLabel('اللغة').selectOption({ value: 'en' });
-    await main.getByLabel('Appearance').selectOption({ value: 'light' });
+    await expect(main.getByRole('combobox')).toHaveCount(0);
+    await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+    await header.getByRole('radio', 'English').tap();
+    await header.getByRole('radio', 'Light').tap();
+    await browser.keyboard.press('Escape');
     await expect(main.getByRole('status')).toContainText('Checking your session...');
   } finally {
     releaseFirstCheck();
   }
 
   await expect(main.getByRole('alert')).toContainText('Could not verify your session.');
+  await expect(main.getByRole('combobox')).toHaveCount(0);
   expect(await browser.evaluate(() => getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme)).toBe('light');
   await main.getByRole('button', 'Try again').tap();
   await expect(main.getByRole('heading', 'Sign in')).toBeVisible();
-  await expect(main.getByLabel('Language')).toHaveValue('en');
-  await expect(main.getByLabel('Appearance')).toHaveValue('light');
+  await header.getByRole('button', 'Sign in Account menu').tap();
+  await expect(header.getByRole('radio', 'English')).toHaveAttribute('aria-checked', 'true');
+  await expect(header.getByRole('radio', 'Light')).toHaveAttribute('aria-checked', 'true');
   expect(await browser.evaluate(() => ({
     customerLanguage: localStorage.getItem('damascene.auth.customer.language.v1'),
     customerTheme: localStorage.getItem('damascene.auth.customer.theme.v1'),
@@ -398,8 +422,26 @@ test('staff session preferences survive an outage and do not change customer lan
   await app.open('/login');
   main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
-  await expect(main.getByLabel('اللغة')).toHaveValue('ar');
+  await expect(main.getByLabel('اللغة')).toHaveCount(0);
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+  await expect(header.getByRole('radio', 'العربية')).toHaveAttribute('aria-checked', 'true');
   expect(await browser.evaluate(() => localStorage.getItem('damascene.auth.customer.language.v1'))).toBe(null);
+});
+
+test('a failed sign-out leaves the customer signed in and reports the error in a toast', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  await app.open('/contact');
+  await browser.route('**/api/customers/logout', (route) => route.abort());
+  await header.getByRole('button', 'Rama قائمة الحساب').tap();
+  await header.getByRole('button', 'تسجيل الخروج').tap();
+  const notice = toast(screen, 'تعذّر تسجيل الخروج، حاول مرة أخرى.');
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole('button')).toHaveCount(1);
+  await notice.getByRole('button', 'إغلاق الإشعار').tap();
+  await header.getByRole('button', 'Rama قائمة الحساب').tap();
+  await expect(header.getByRole('button', 'تسجيل الخروج')).toBeEnabled();
+  await expect(browser).toHaveURL('/contact');
 });
 
 test('customer can sign out from desktop and mobile navigation', async ({ app, browser, screen }) => {
@@ -443,17 +485,21 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   });
 
   async function signIn() {
-    await header.getByRole('button', 'الدخول').tap();
+    await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+    await header.getByRole('button', 'تسجيل الدخول').tap();
     await main.getByLabel('البريد الإلكتروني').fill(customer.username);
     await main.getByLabel('كلمة المرور').fill(customer.password);
     await main.getByRole('button', 'تسجيل الدخول').tap();
-    await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   }
 
   await signIn();
+  await header.getByRole('button', 'Rama قائمة الحساب').tap();
+  await expect(header.getByRole('button', 'تسجيل الخروج')).toBeVisible();
   const desktopLogoutResponse = browser.waitForResponse('**/api/customers/logout');
   await browser.evaluate(() => {
-    const button = document.querySelector<HTMLButtonElement>('header [aria-label="تسجيل الخروج"]');
+    const button = [...document.querySelectorAll<HTMLButtonElement>('header[role="banner"] button')]
+      .find((item) => item.textContent?.trim() === 'تسجيل الخروج');
     if (!button || button.disabled) throw new Error('Desktop sign-out button is unavailable.');
     button.click();
     button.click();
@@ -466,7 +512,7 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
     releaseDesktopLogout();
   }
   expect((await desktopLogoutResponse).status).toBe(204);
-  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
   expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
   expect(await browser.evaluate(async () => {
@@ -480,13 +526,13 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   await signIn();
   await browser.setViewport({ width: 390, height: 844 });
   await header.getByRole('button', 'فتح القائمة').tap();
-  const drawer = screen.getByRole('dialog', 'قائمة التنقل');
+  const drawer = screen.getByRole('dialog', 'القائمة');
   const mobileLogoutResponse = browser.waitForResponse('**/api/customers/logout');
   await drawer.getByRole('button', 'تسجيل الخروج').tap();
   expect((await mobileLogoutResponse).status).toBe(204);
   await header.getByRole('button', 'فتح القائمة').tap();
-  const signedOutDrawer = screen.getByRole('dialog', 'قائمة التنقل');
-  await expect(signedOutDrawer.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  const signedOutDrawer = screen.getByRole('dialog', 'القائمة');
+  await expect(signedOutDrawer.getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
   expect(logoutRequests).toBe(2);
   expect(await browser.evaluate(() => (window as typeof window & { customerLogoutCalls: number }).customerLogoutCalls)).toBe(2);
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
@@ -500,5 +546,5 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   })).toEqual({ customer: 401, staff: 200 });
   await browser.reload();
   await header.getByRole('button', 'فتح القائمة').tap();
-  await expect(screen.getByRole('dialog', 'قائمة التنقل').getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('dialog', 'القائمة').getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
 });

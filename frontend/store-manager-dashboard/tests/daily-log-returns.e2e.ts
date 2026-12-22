@@ -13,7 +13,9 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
 
   // The branch looks the order up by the number the customer sees on it.
   await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  // The storefront header opens the account menu (#253); its «تسجيل الدخول» item opens the form.
+  await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
+  await screen.getByRole('banner').getByRole('button', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -23,6 +25,7 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
   const orderNumber = (await deliveredOrder.getByText(ORDER_NUMBER).textContent()).trim();
   await app.open('/');
+  await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
   await main.getByRole('button', 'تسجيل الخروج').tap();
 
@@ -34,19 +37,31 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
 
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
-  await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
-  await main.getByLabel('رقم الطلب').fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
-  const firstUnit = main.getByRole('checkbox', 'فحص القطعة 1: Mosaic Mirror');
+  // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
+  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible();
+  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
+  // The approved desk (4f95fc67): pick the piece, toggle its condition and decision,
+  // confirm the decision, then pay out in the refund window.
+  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
+  await main.getByRole('button', 'بحث').tap();
+  const firstUnit = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   await expect(firstUnit).toBeVisible({ timeout: 10_000 });
   await firstUnit.tap();
-  await main.getByRole('radio', 'قبول الإرجاع: Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('radio', 'سليمة: Mosaic Mirror، القطعة 1').tap();
-  await main.getByRole('button', 'حفظ مسودة الفحص').tap();
+  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1').fill('0');
+  await main.getByRole('button', 'تأكيد القرار').tap();
   await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
-  await main.getByLabel('المبلغ المدفوع فعلياً').fill('0');
-  await main.getByRole('button', 'تأكيد الاستلام والصرف').tap();
-  await expect(main.getByText(/^تم تأكيد الإرجاع · المدفوع فعلياً/)).toBeVisible({ timeout: 10_000 });
+  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
+  await expect(refund.getByRole('listitem')).toContainText('$0');
+  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
+  await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
+  await refund.press('Escape');
+  await expect(refund).toHaveCount(0);
+  await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
+  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
 
   await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);

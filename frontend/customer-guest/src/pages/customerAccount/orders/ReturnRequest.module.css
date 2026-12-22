@@ -1,0 +1,120 @@
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.trigger {
+  justify-self: end;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+/* The portal needs the account palette without the page background or fixed RTL body. */
+.returnSurface[data-customer-private-modal] {
+  background-color: var(--color-navy-alpha-60);
+  min-block-size: 0;
+  z-index: 1600;
+}
+
+:global(html[dir="ltr"]) .returnSurface {
+  direction: ltr;
+}
+
+.returnSurface [role="dialog"] {
+  inline-size: min(624px, 100vw - 2 * var(--space-4));
+}
+
+.returnSurface :has(> .form) {
+  overscroll-behavior: contain;
+}
+
+.intro {
+  margin: 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.status {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-gold-alpha-08);
+  color: var(--color-navy);
+}
+
+.status bdi {
+  color: var(--color-gold-dark);
+  font-weight: var(--font-weight-bold);
+}
+
+.status ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-navy-light);
+  font-size: var(--font-size-sm);
+}
+
+.itemState {
+  margin-inline-start: var(--space-2);
+  color: var(--color-stone);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.units {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.units legend {
+  margin-block-end: var(--space-3);
+  padding: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.actions .error {
+  flex: 1 1 14rem;
+}
+
+@media (max-width: 560px) {
+  .actions button {
+    inline-size: 100%;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .returnSurface,
+  .returnSurface [role="dialog"] {
+    animation: none;
+  }
+}

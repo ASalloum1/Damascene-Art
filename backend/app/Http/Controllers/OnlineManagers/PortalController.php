@@ -6,6 +6,8 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Models\OrderRefusal;
+use App\Models\Shipping;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
@@ -13,10 +15,13 @@ use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\OrderRefusalService;
+use App\Services\online\RefusedParcelService;
 use App\Services\returns\CustomerReturnRequestService;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
@@ -33,6 +38,7 @@ class PortalController extends Controller
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
         private readonly CustomerReturnRequestService $returnRequestService,
         private readonly BranchSettlementService $branchSettlementService,
+        private readonly OrderRefusalService $orderRefusalService,
     ) {}
 
     public function dashboard(Request $request): JsonResponse
@@ -185,6 +191,7 @@ class PortalController extends Controller
         return $this->respond(fn (): array => [
             'sources' => $this->onlineInventoryService->managerSources(),
             'products' => $this->onlineInventoryService->managerProducts(),
+            'categories' => $this->backofficeService->productCategoryOptions(),
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 
@@ -251,6 +258,7 @@ class PortalController extends Controller
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['prohibited'],
                 'approve_scene' => ['sometimes', 'boolean'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             $images = $request->file('images', []);
@@ -273,6 +281,8 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
+                // A new card's catalog-wide category from the staff list; inactive ones too (#325).
+                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
                 'qr_enabled' => ['nullable', 'boolean'],
             ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
@@ -320,6 +330,8 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
+                // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             return ['product' => $this->backofficeService->updateCard($product, $data)];
@@ -408,17 +420,75 @@ class PortalController extends Controller
 
     public function shipOrder(Request $request, int $order): JsonResponse
     {
-        return $this->respond(fn (): array => $this->orderFulfillmentService->shipOrder($order, $request->user()),
-            'Order shipped successfully.', 'Unable to ship order right now.');
+        return $this->respond(function () use ($request, $order): array {
+            $data = $this->validateApiRequest($request, [
+                'agreed_shipping_price' => ['bail', 'required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.Shipping::MAX_AGREED_SHIPPING_PRICE],
+            ]);
+
+            return $this->orderFulfillmentService->shipOrder($order, $request->user(), (float) $data['agreed_shipping_price']);
+        }, 'Order shipped successfully.', 'Unable to ship order right now.');
     }
 
-    private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse
+    public function deliverOrder(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'order' => $this->orderFulfillmentService->deliverOrder($order, $request->user()),
+        ], 'Order delivered successfully.', 'Unable to record the delivery right now.',
+            operation: 'OnlineManagers\\PortalController.deliverOrder', context: ['order_id' => $order, 'user_id' => $request->user()?->id]);
+    }
+
+    public function refuseOrder(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(function () use ($request, $order): array {
+            $data = $this->validateApiRequest($request, [
+                'reason' => ['required', 'string', Rule::in(OrderRefusal::REASONS)],
+                'note' => ['nullable', 'string', 'max:1000'],
+                'destination_store_id' => ['required', 'integer'],
+            ]);
+            $this->orderRefusalService->refuse($order, $request->user(), $data);
+
+            return ['order' => $this->orderFulfillmentService->onlineOrder($order)];
+        }, 'Order refusal recorded successfully.', 'Unable to record the refusal right now.',
+            operation: 'OnlineManagers\\PortalController.refuseOrder', context: ['order_id' => $order, 'user_id' => $request->user()?->id]);
+    }
+
+    /** Every refused parcel (#302); only those sent back to the online store can be received here. */
+    public function refusedParcels(Request $request, RefusedParcelService $parcels): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'parcels' => $parcels->parcels($this->onlineStore(), onlyOwn: false),
+        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.',
+            operation: 'OnlineManagers\\PortalController.refusedParcels', context: ['user_id' => $request->user()?->id]);
+    }
+
+    public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
+    {
+        return $this->respond(function () use ($request, $parcels, $refusal): array {
+            $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
+
+            return ['parcel' => $parcels->receive($this->onlineStore(), $request->user(), $refusal, $data['units'])];
+        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.',
+            operation: 'OnlineManagers\\PortalController.receiveRefusedParcel', context: ['refusal_id' => $refusal, 'user_id' => $request->user()?->id]);
+    }
+
+    private function onlineStore(): Store
+    {
+        return Store::query()->where('system_key', 'online-store')->firstOrFail();
+    }
+
+    /**
+     * An action that names its $operation logs under it with the safe ids in $context, and a
+     * missing record it looks up answers 404 instead of a logged 500.
+     *
+     * @param  array<string, int|string|null>  $context
+     */
+    private function respond(callable $callback, string $message, string $errorMessage, int $status = 200, ?string $operation = null, array $context = []): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($callback, $message, $status): JsonResponse {
             return response()->json([
                 'message' => $message,
                 'data' => $callback(),
             ], $status);
-        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: $operation !== null, context: $context);
     }
 }

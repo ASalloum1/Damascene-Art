@@ -11,6 +11,7 @@ use App\Models\CustomerReturnVisit;
 use App\Models\CustomerReturnVisitItem;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\online\NoDefectRefusalCounts;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,13 +41,16 @@ class CustomerReturnRequestService
                     'order' => 'A return request is available after the order is delivered.',
                 ]);
             }
+            // A customer request is new: no promise exempts it from the window (#297).
+            OrderReturnWindow::assertOpen($order);
 
             if (CustomerReturnRequest::query()->where('cart_id', $order->id)->where('status', 'open')->exists()) {
                 throw new HttpException(409, 'This order already has an open return request.');
             }
 
             if (! $order->order_number) {
-                $order->forceFill(['order_number' => ApiPresenter::orderNumber($order)])->save();
+                // Saving the number is not an update of the order: it keeps the legacy return-window start.
+                Cart::withoutTimestamps(fn () => $order->forceFill(['order_number' => ApiPresenter::orderNumber($order)])->save());
             }
 
             $lines = $order->productCarts->keyBy('id');
@@ -162,11 +166,14 @@ class CustomerReturnRequestService
             'balance' => (float) ($storeBalances[$store->id] ?? 0),
         ])->all();
 
+        $noDefectRefusals = NoDefectRefusalCounts::forCustomers($requestQuery->pluck('customer_id'));
+
         return [
             'requests' => $requestQuery->map(fn (CustomerReturnRequest $request): array => $this->mapManagerRequest(
                 $request,
                 (float) ($paidByOrder[$request->cart_id] ?? 0),
                 $visitsByOrder->get($request->cart_id, collect()),
+                $noDefectRefusals,
             ))->all(),
             'open_promises' => $openPromises->map(fn (CustomerReturnVisitItem $item): array => $this->mapPromise($item))->all(),
             'total_actual_paid' => (float) $paidByOrder->sum(),
@@ -236,8 +243,12 @@ class CustomerReturnRequestService
         ];
     }
 
-    /** @param Collection<int, CustomerReturnVisit> $visits @return array<string, mixed> */
-    private function mapManagerRequest(CustomerReturnRequest $request, float $totalPaid, $visits): array
+    /**
+     * @param  Collection<int, CustomerReturnVisit>  $visits
+     * @param  array<int, int>  $noDefectRefusals  the list's preloaded counts (#303)
+     * @return array<string, mixed>
+     */
+    private function mapManagerRequest(CustomerReturnRequest $request, float $totalPaid, $visits, array $noDefectRefusals): array
     {
         $customerUser = $request->customer?->user;
 
@@ -251,6 +262,7 @@ class CustomerReturnRequestService
                 'name' => trim($customerUser->first_name.' '.$customerUser->last_name),
                 'phone' => $customerUser->phone,
                 'email' => $customerUser->email,
+                'no_defect_refusals' => NoDefectRefusalCounts::of($request->customer_id, $noDefectRefusals),
             ] : null,
             'total_actual_paid' => $totalPaid,
             'visits' => $visits->map(fn (CustomerReturnVisit $visit): array => [
@@ -273,6 +285,7 @@ class CustomerReturnRequestService
             'store' => $visit?->store ? ['id' => (int) $visit->store->id, 'name' => $visit->store->name] : null,
             'product_cart_id' => (int) $item->product_cart_id,
             'unit_ordinal' => (int) $item->unit_ordinal,
+            'gross_unit_amount' => (float) $item->gross_unit_amount,
             'product' => [
                 'name' => $item->product_snapshot['name'] ?? $item->productCart?->product_snapshot['name'] ?? null,
                 'image' => $item->product_snapshot['image'] ?? $item->productCart?->product_snapshot['image'] ?? null,

@@ -15,7 +15,7 @@ class ApiPresenterTest extends TestCase
         $this->assertSame('processing', ApiPresenter::normalizeOrderStatus('preparing'));
         $this->assertSame('قيد التجهيز', ApiPresenter::orderStatusLabel('preparing'));
         $this->assertSame('cash_on_delivery', ApiPresenter::normalizePaymentMethod('cod'));
-        $this->assertSame('دفع عند التسليم', ApiPresenter::paymentMethodLabel('cod'));
+        $this->assertSame('الدفع عند الاستلام', ApiPresenter::paymentMethodLabel('cod'));
         $this->assertSame('standard', ApiPresenter::normalizeShippingType('economy'));
         $this->assertSame('شحن عادي', ApiPresenter::shippingTypeLabel('economy'));
         $this->assertSame('gift', ApiPresenter::normalizeWrappingType('gift_wrap'));
@@ -71,5 +71,28 @@ class ApiPresenterTest extends TestCase
         $this->assertCount(5, $trackingSteps);
         $this->assertSame('returned', $trackingSteps[4]['key']);
         $this->assertSame('current', $trackingSteps[4]['state']);
+    }
+
+    public function test_a_refused_order_has_its_own_status_and_ends_tracking_at_the_refusal(): void
+    {
+        foreach (['refused', 'refused_at_delivery', 'مرفوض عند الاستلام'] as $alias) {
+            $this->assertSame('refused', ApiPresenter::normalizeOrderStatus($alias));
+            $this->assertSame('مرفوض عند الاستلام', ApiPresenter::orderStatusLabel($alias));
+        }
+        $this->assertSame('refused_at', Cart::STAGE_DATE_COLUMNS['refused']);
+
+        $cart = new Cart(['status' => 'refused']);
+        $cart->placed_at = CarbonImmutable::parse('2026-12-10 09:00:00');
+        $cart->processing_at = CarbonImmutable::parse('2026-12-11 09:00:00');
+        $cart->shipped_at = CarbonImmutable::parse('2026-12-12 09:00:00');
+        $cart->refused_at = CarbonImmutable::parse('2026-12-13 09:00:00');
+
+        $steps = ApiPresenter::trackingSteps($cart);
+
+        // The refusal replaces «تم التسليم»: the order never reached the customer.
+        $this->assertSame(['new', 'processing', 'shipped', 'refused'], array_column($steps, 'key'));
+        $this->assertSame(['completed', 'completed', 'completed', 'current'], array_column($steps, 'state'));
+        $this->assertSame('رُفض عند الاستلام', $steps[3]['label']);
+        $this->assertSame('2026-12-13 09:00:00', $steps[3]['date']->format('Y-m-d H:i:s'));
     }
 }

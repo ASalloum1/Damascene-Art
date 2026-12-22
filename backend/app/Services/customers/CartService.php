@@ -106,7 +106,8 @@ class CartService
                 'productCarts.product',
                 'shipping',
             ])
-            ->latest('created_at')
+            // Newest placed first, as «طلباتي» lists them (CustomerPortalService::orderQuery).
+            ->latest('placed_at')
             ->latest('id')
             ->limit($limit)
             ->get()
@@ -122,7 +123,7 @@ class CartService
                     'secondary_phone' => $cart->secondary_phone,
                     'items_count' => (int) $cart->productCarts->sum('count'),
                     'products_count' => $cart->productCarts->count(),
-                    // The full total, as «طلباتي» shows it: shipping and wrapping included.
+                    // Same total as «طلباتي», including historical charges only.
                     'total_price' => $this->orderTotals->forCart($cart)['total_price'],
                     'total_price_before_coupon' => $cart->total_price_before_coupon,
                     'total_price_after_coupon' => $cart->total_price_after_coupon,
@@ -131,6 +132,7 @@ class CartService
                         ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                         ->values()
                         ->all(),
+                    'placed_at' => $cart->placed_at,
                     'created_at' => $cart->created_at,
                     'updated_at' => $cart->updated_at,
                 ];

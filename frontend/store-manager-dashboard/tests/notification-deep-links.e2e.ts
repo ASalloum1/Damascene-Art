@@ -205,7 +205,7 @@ test('#243 stored and current branch order and low-stock notifications open thei
   // A branch manager has no orders page: an order opens its fulfillment tasks.
   await openNotification(screen, 'طلب فرع برابط محفوظ قديم');
   await expect(browser).toHaveURL(/\/store\/fulfillment-tasks\?order=1$/, { timeout: 10_000 });
-  await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('navigation', 'قائمة الطلبات')).toBeVisible({ timeout: 15_000 });
 
   await openNotification(screen, 'مخزون فرع برابط محفوظ قديم');
   await expect(browser).toHaveURL(new RegExp(`/store/products\\?(?=.*tab=inventory)(?=.*product=${product.id}(?:&|$))`), { timeout: 10_000 });
@@ -217,7 +217,7 @@ test('#243 stored and current branch order and low-stock notifications open thei
 
   await openNotification(screen, 'مهمة تجهيز برابط محفوظ قديم');
   await expect(browser).toHaveURL(/\/store\/fulfillment-tasks$/, { timeout: 10_000 });
-  await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('navigation', 'قائمة الطلبات')).toBeVisible({ timeout: 15_000 });
 
   await openNotification(screen, 'مهمة تجهيز برابط الخادم الحالي');
   await expect(browser).toHaveURL(new RegExp(`/store/fulfillment-tasks\\?allocation=${task!.id}$`), { timeout: 10_000 });
@@ -273,9 +273,11 @@ test('#243 a settlement notification selects its settlement for the online manag
     return (await response.json()).data.settlements[0].id as number;
   });
 
+  // Stub before the page loads: its first notifications read would otherwise race the bell's
+  // read, and a slower real answer replaces the stubbed list.
+  await stubNotifications(browser, 'online-manager', [{ id: 990221, type: 'financial', title: 'تسوية فرع مؤكدة', link: `/store/?page=settlements&settlement=${settlementId}` }]);
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-  await stubNotifications(browser, 'online-manager', [{ id: 990221, type: 'financial', title: 'تسوية فرع مؤكدة', link: `/store/?page=settlements&settlement=${settlementId}` }]);
   await openNotification(screen, 'تسوية فرع مؤكدة');
   await expect(browser).toHaveURL(new RegExp(`/store/reports\\?(?=.*tab=settlements)(?=.*settlement=${settlementId}(?:&|$))`), { timeout: 10_000 });
   // The linked record opens in its dialog, and focus moves into it.

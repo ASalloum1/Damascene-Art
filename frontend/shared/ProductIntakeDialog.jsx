@@ -1,6 +1,7 @@
 // ProductIntakeDialogPrototype (R-IMG e13c4f18) and the R-QR fc183b12 inline toggle.
 import { useId, useState } from 'react';
 import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
+import CategoryPickerField from './CategoryPickerField.jsx';
 import { productCode } from './productCode.mjs';
 import { moneyText } from './productRequestLabels.js';
 import intake from './productIntake.module.css';
@@ -69,7 +70,7 @@ function EnglishNameField({ draft, english, change, errors, nameHintId }) {
   );
 }
 
-export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false }) {
+export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false, categories, theme, busy }) {
   const nameHintId = useId();
   return (
     <>
@@ -80,6 +81,17 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
         <FieldError message={errors.name} />
       </label>
       {withEnglishName && <EnglishNameField draft={draft} english={english} change={change} errors={errors} nameHintId={nameHintId} />}
+      {categories && (
+        <CategoryPickerField
+          categories={categories}
+          value={draft.category_id ?? ''}
+          onChange={(nextValue) => change('category_id', nextValue)}
+          english={english}
+          theme={theme}
+          disabled={busy}
+          error={errors.category_id}
+        />
+      )}
       <label className={styles.field}>
         {english ? 'Material & Specifications' : 'المادة والمواصفات'}
         <textarea dir="auto" required={detailsRequired} maxLength={10000} rows="3" value={draft.details} onChange={(event) => change('details', event.target.value)} />
@@ -96,7 +108,7 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
 
 export default function ProductIntakeDialog({
   ui, english, theme, selected, imageSrc, draft, change, errors, onClose, onSubmit, busy,
-  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, children,
+  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, categories, children,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
@@ -127,6 +139,7 @@ export default function ProductIntakeDialog({
           <>
             {children}
             <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName}
+              categories={categories} theme={theme} busy={busy}
               priceLabel={admin ? (english ? 'Approved price' : 'السعر المعتمد') : (english ? 'Suggested price' : 'السعر المقترح')} />
           </>
         )}

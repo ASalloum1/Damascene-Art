@@ -3,11 +3,11 @@ import { InputField } from './InputField.jsx';
 import styles from './OrderSummary.module.css';
 
 export function OrderSummary({
+  children,
   items = [],
   subtotal,
   discount,
-  shipping,
-  wrapping,
+  lang = 'ar',
   total,
   showCoupon = false,
   onAction,
@@ -24,9 +24,10 @@ export function OrderSummary({
   onRemoveCoupon,
   isRemovingCoupon = false,
 }) {
+  const english = lang === 'en';
   return (
     <aside className={styles.card}>
-      <h3 className={styles.heading}>ملخص الطلب</h3>
+      <h3 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h3>
 
       {totalItems !== undefined && (
         <div style={{
@@ -36,10 +37,11 @@ export function OrderSummary({
           color: 'var(--color-stone)',
           borderBottom: '1px solid var(--color-cream-dark)',
         }}>
-          إجمالي العناصر: <strong>{totalItems}</strong>
+          {english ? 'Total products' : 'إجمالي العناصر'}: <strong>{totalItems}</strong>
         </div>
       )}
 
+      {children}
       {items.length > 0 ? (
         <>
           <ul className={styles.itemsList}>
@@ -50,7 +52,7 @@ export function OrderSummary({
                     <bdi>{item.name}</bdi>
                   </span>
                   <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-stone)' }}>
-                    {item.unitPrice} $ ×{item.qty} = {item.subtotal} $
+                    <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>
                   </span>
                 </div>
               </li>
@@ -68,10 +70,10 @@ export function OrderSummary({
               alignItems: 'center',
             }}>
               <span style={{ fontSize: 'var(--font-size-lg)', fontWeight: '600', color: 'var(--color-navy)' }}>
-                الإجمالي
+                {english ? 'Total' : 'الإجمالي'}
               </span>
               <span style={{ fontSize: 'var(--font-size-xl)', fontWeight: '700', color: 'var(--color-navy)' }}>
-                $ {total}
+                <bdi dir="ltr">{total}</bdi>
               </span>
             </div>
           )}
@@ -130,34 +132,22 @@ export function OrderSummary({
       <div className={styles.lineItems}>
         {subtotal !== undefined ? (
           <div className={styles.lineItem}>
-            <span>المجموع الفرعي</span>
-            <span>{subtotal} $</span>
+            <span>{english ? 'Subtotal' : 'المجموع الفرعي'}</span>
+            <span><bdi dir="ltr">{subtotal}</bdi></span>
           </div>
         ) : null}
         {discount !== undefined ? (
           <div className={styles.lineItem}>
-            <span>الخصم</span>
-            <span className={styles.discount}>−{discount} $</span>
-          </div>
-        ) : null}
-        {shipping !== undefined ? (
-          <div className={styles.lineItem}>
-            <span>الشحن</span>
-            <span>{shipping} $</span>
-          </div>
-        ) : null}
-        {wrapping !== undefined ? (
-          <div className={styles.lineItem}>
-            <span>التغليف</span>
-            <span>{wrapping} $</span>
+            <span>{english ? 'Discount' : 'الخصم'}</span>
+            <span className={styles.discount}><bdi dir="ltr">{discount}</bdi></span>
           </div>
         ) : null}
       </div>
 
       {total !== undefined ? (
         <div className={styles.totalRow}>
-          <span>الإجمالي</span>
-          <span>{total} $</span>
+          <span>{english ? 'Total' : 'الإجمالي'}</span>
+          <span><bdi dir="ltr">{total}</bdi></span>
         </div>
       ) : null}
 

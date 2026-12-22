@@ -1,3 +1,4 @@
+import { formatCurrency } from './staffCurrency.mjs';
 // R-IMG Hub (e13c4f18) with real site balances, product codes and shared role adapters.
 import { useMemo, useState } from 'react';
 import { Eye, Package, QrCode, RotateCcw } from 'lucide-react';
@@ -8,11 +9,6 @@ import catalog from './productCatalog.module.css';
 
 const LOW_PRICE = 200;
 
-const money = (value, english) => {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  const amount = Number(value).toLocaleString('en-US');
-  return english ? `$${amount}` : `${amount} $`;
-};
 const pieces = (count, english) => (english ? `${count} pcs` : `${count} قطعة`);
 
 function CatalogImage({ product, className, resolveImage }) {
@@ -72,7 +68,7 @@ const stockAt = (product, location) => (location ? product.locations.find((site)
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
  * @param ui the app's `{ ActionMenu, Badge, DataTable, FilterBar }`; `onToggleQr` with `qrClasses` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, managesCardStatus = false, view, location, setLocation, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, managesCardStatus = false, view, location, setLocation, initialCategory = '', selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { Badge, DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function openDetails(product) {
@@ -89,7 +85,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     }));
   }
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(() => initialCategory || '');
   const [status, setStatus] = useState('');
   const [price, setPrice] = useState('');
   const [page, setPage] = useState(1);
@@ -98,6 +94,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
   const lang = english ? 'en' : 'ar';
 
   const categories = useMemo(() => [...new Set(products.map((product) => product.categoryName).filter(Boolean))].sort(), [products]);
+  const hasUncategorized = useMemo(() => products.some((product) => !product.categoryName), [products]);
   const sites = useMemo(() => {
     const seen = new Map();
     for (const product of products) for (const site of product.locations) if (!seen.has(String(site.key))) seen.set(String(site.key), site);
@@ -118,11 +115,11 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
   const query = search.trim().toLocaleLowerCase(lang);
   const filtered = products.filter((product) => {
     const stock = stockAt(product, location);
-    const member = !location || stock > 0;
+    const member = !location || (product.locations.find((site) => String(site.key) === location)?.stocked ?? stock > 0); // ADR 0043: a 0 row stays
     const haystack = `${product.name} ${product.id} ${productCode(product.id)} ${product.qr_code ?? ''} ${product.details ?? ''}`.toLocaleLowerCase(lang);
     return member
       && (!query || haystack.includes(query))
-      && (!category || product.categoryName === category)
+      && (!category || (category === '__uncategorized__' ? !product.categoryName : product.categoryName === category))
       && (!status || status === cardStatus(product, stock).value)
       && (!price || (price === 'low' ? Number(product.price) < LOW_PRICE : Number(product.price) >= LOW_PRICE));
   });
@@ -179,7 +176,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         : <SiteChips product={product} english={english} />),
     }] : []),
     { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
-    { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => money(product.price, english) },
+    { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
     { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => pieces(stockAt(product, location), english) },
     { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
     ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', render: (_, product) => productSwitch(product, true) }] : []),
@@ -214,7 +211,16 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
           ...(canPublish
             ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange(setLocation), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
             : []),
-          { type: 'select', label: english ? 'Category' : 'التصنيف', value: category, onChange: filterChange(setCategory), options: categories.map((name) => ({ value: name, label: name })) },
+          {
+            type: 'select',
+            label: english ? 'Category' : 'التصنيف',
+            value: category,
+            onChange: filterChange(setCategory),
+            options: [
+              ...(hasUncategorized ? [{ value: '__uncategorized__', label: english ? 'Uncategorized' : 'غير مصنف' }] : []),
+              ...categories.map((name) => ({ value: name, label: name })),
+            ],
+          },
           {
             type: 'select',
             label: english ? 'Status' : 'الحالة',
@@ -228,8 +234,8 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
             value: price,
             onChange: filterChange(setPrice),
             options: [
-              { value: 'low', label: english ? 'Under $200' : 'أقل من 200 $' },
-              { value: 'high', label: english ? '$200+' : '200 $ وأكثر' },
+              { value: 'low', label: english ? 'Under $200' : 'أقل من $200' },
+              { value: 'high', label: english ? '$200+' : '$200 وأكثر' },
             ],
           },
         ]}
@@ -264,7 +270,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                   <h3 className={catalog.cardName}><bdi>{card.name}</bdi></h3>
                   <div className={catalog.cardMeta}>
                     <Badge text={card.categoryName ? <bdi>{card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
-                    <strong>{money(card.price, english)}</strong>
+                    <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
                   </div>
                   <div className={catalog.cardFooter}>
                     <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${pieces(stockAt(card, location), false)}`}</span>

@@ -51,17 +51,17 @@ Requirements are numbered in groups based on their functional domain:
 As a customer, I want to browse all available products so that I can discover items that interest me.
 
 **Description:**  
-The system shall display all active products in a clean, museum-like grid layout that reflects the brand identity. Users can view products without authentication.
+The shop displays visible products with positive available online stock. Guests and signed-in customers browse the same assortment.
 
 **Functional Details:**
-- Products displayed in responsive grid (3 columns desktop, 2 tablet, 1 mobile)
+- The shop grid shows 3 columns at 1440px and 2 at 390px (#336).
 - Each product card shows:
   - High-quality thumbnail image (optimized, lazy-loaded)
   - Product name (Arabic and English)
   - Price in local currency (USD)
   - Brief description (max 50 characters)
   - "View Details" link/button
-- Pagination: 20 products per page
+- The shop filters and sorts the full eligible result before displaying up to 9 products per page ([shop specification](https://github.com/ASalloum1/Damascene-Art/issues/336)).
 - Loading indicator during fetch
 - Empty state: "No products available" with appropriate message
 - Scroll-to-top button after scrolling down
@@ -71,36 +71,11 @@ The system shall display all active products in a clean, museum-like grid layout
 - Sort option (optional: newest, price-low-to-high, price-high-to-low)
 
 **Outputs:**
-- API Response (JSON):
-```json
-{
-  "success": true,
-  "data": {
-    "products": [
-      {
-        "id": 1,
-        "name": "Damascus Box - Small",
-        "name_ar": "صندوق دمشقي - صغير",
-        "price": 150.00,
-        "currency": "USD",
-        "thumbnail": "https://cdn.example.com/products/1/thumb.jpg",
-        "brief_description": "Handcrafted wooden box with mother-of-pearl inlay",
-        "in_stock": true
-      }
-    ],
-    "pagination": {
-      "current_page": 1,
-      "total_pages": 5,
-      "total_items": 87,
-      "items_per_page": 20
-    }
-  }
-}
-```
+- The [public search API](../api.md#get-customerssearch) returns the full list of matching products with positive `amount`. The [category list](../api.md#get-customerscategories) counts eligible products before the shopper's filters and omits empty categories.
 
 **Business Rules:**
-- Only published/active products are shown
-- Out-of-stock products shown but marked as unavailable
+- The server applies publication and visibility rules, then excludes products with zero or negative available online stock before counts and pagination. Each product appears once regardless of how many sources supply it ([ADR 0041](../../decisions/0041-shop-branch-visibility.md)).
+- Clearing filters or opening an old `in_stock` link keeps sold-out products out of the shop. Their detail links remain accessible while the products are visible.
 - Products without images show brand-appropriate placeholder
 - Products sorted by newest first by default
 
@@ -241,23 +216,26 @@ The system shall provide category filtering that allows users to view products b
 - Category list displayed as:
   - Sidebar menu (desktop)
   - Dropdown or collapsible menu (mobile)
-- Each category shows item count (e.g., "Boxes (24)")
+- Each category shows how many of its products customers can see (e.g., "Boxes (24)")
 - "All Products" option to clear filter
 - Active category highlighted
 - Category filter updates product grid without page reload (AJAX)
-- URL updates with category parameter (e.g., /products?category=boxes)
+- URL updates with the category ID (e.g., /products?category=12)
 
 **Inputs:**
-- Category ID or slug (optional, string/integer)
+- Category ID (optional, integer)
 
 **Outputs:**
 - Filtered product list (same format as FR-001)
 - Updated pagination reflecting filtered results
 
 **Business Rules:**
-- Only categories with at least 1 active product are shown
+- Only active categories with at least 1 product customers can see are shown, in the order the admin saved
+- An inactive category and its products are hidden from customers
+- "Uncategorized" is never shown as a category
+- A category page link (`/categories/{id}`) to an inactive or deleted category shows the "page not found" page
+- A shop link (`/shop?category={id}`) to a category customers cannot see keeps the shop open and names the category unavailable ([ADR 0041](../../decisions/0041-shop-branch-visibility.md#shop-links-to-a-category-customers-cannot-see))
 - Category hierarchy: single level for MVP (no nested categories)
-- Empty categories hidden from filter menu
 
 **Acceptance Criteria:**
 - [ ] Category filter updates products instantly
@@ -840,7 +818,7 @@ The system shall provide a comprehensive product management interface for admins
     - Story (rich text editor)
     - Price
     - SKU
-    - Category (dropdown)
+    - Category (searchable list from the staff category list, inactive categories marked and still selectable; empty means «غير مصنف»)
     - Dimensions (L, W, H)
     - Materials (wood type, inlay type)
     - Crafting time
@@ -904,40 +882,39 @@ The system shall allow admins to create, edit, and delete product categories.
 
 **Functional Details:**
 - **List Categories:**
-  - Table view: ID, Name, Product Count, Status
-  - Reorder categories (drag-and-drop)
+  - Card view: display order number, Arabic and English names, product count, status
+  - Reorder mode: drag-and-drop or up/down buttons; nothing changes until the admin saves the order, and cancelling restores it
+  - An "Uncategorized" row shows how many products have no category
 - **Create Category:**
-  - Name (English)
-  - Name (Arabic)
-  - Slug (auto-generated from name, editable)
-  - Description (optional)
+  - Name (Arabic, required)
+  - Name (English, optional)
   - Status (active/inactive)
 - **Edit Category:**
-  - Update category info
-  - Reassign products to different category
+  - Update the names and status
 - **Delete Category:**
-  - Cannot delete if category has products
-  - Must move products first
+  - When the category has products, the delete dialog asks where they move (another category or "Uncategorized"); one confirmation moves them and deletes the category
+- **Product forms:** a searchable category picker sets the product's category
 
 **Inputs:**
 - Category name (2-100 characters)
-- Slug (lowercase, hyphens only)
 
 **Outputs:**
 - Updated category list
 
 **Business Rules:**
 - Category names must be unique
-- Slug must be unique
-- Cannot delete category with products
-- Default category "Uncategorized" cannot be deleted
+- Categories are shared by the whole catalog, not owned by a branch; a branch sells what it has in stock
+- Deleting a category never deletes a product
+- "Uncategorized" is not a stored category: it cannot be edited, deleted or moved, and customers do not see it as a category
+- The storefront shows categories in the saved order
+- An inactive category and its products are hidden from the storefront until it is active again; branch point-of-sale selling is unaffected
 
 **Acceptance Criteria:**
 - [ ] Admin can create category
-- [ ] Slug auto-generates correctly
 - [ ] Edit updates category
-- [ ] Cannot delete category with products
-- [ ] Reordering works (if implemented)
+- [ ] Deleting a category with products moves them to the chosen category first
+- [ ] Reordering is saved and the storefront follows it
+- [ ] An inactive category and its products do not appear in the storefront
 
 **Dependencies:**
 - FR-011 (Product Management)
@@ -1027,8 +1004,8 @@ The system shall provide an order management interface for admins to track and u
   - Payment status
   - Order timeline (created, paid, shipped, delivered)
   - Add internal notes
-- **Update Order Status:**
-  - Dropdown: Pending, Processing, Shipped, Delivered, Cancelled
+- **Order Status:**
+  - The admin sees each order's status. On a shipped online order, the admin records «تم التسليم» (Delivered) from the order window, under the same rule as the online manager: it saves who delivered it and when (#297, owner decision 2026-12-18). The online workflow owns every other status change; only the online manager records a refusal at the door.
   - Email notification sent on status change (with FR-015)
 - **Print Invoice:**
   - Generate printable invoice PDF
@@ -1038,7 +1015,7 @@ The system shall provide an order management interface for admins to track and u
 
 **Inputs:**
 - Order filters (status, date range)
-- Status update (dropdown selection)
+- «تم التسليم» on a shipped online order
 
 **Outputs:**
 - Order list

@@ -11,6 +11,7 @@ use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\RefusedParcelService;
 use App\Services\returns\CustomerReturnService;
 use App\Services\returns\DamagedInventoryService;
 use App\Services\treasury\BranchSettlementService;
@@ -21,6 +22,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class PortalController extends Controller
 {
     use ValidatesApiRequests;
+
+    private const REFUND_AMOUNT = ['nullable', 'regex:/^[0-9]{1,12}(?:\.[0-9]{1,2})?$/D'];
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
@@ -55,6 +58,7 @@ class PortalController extends Controller
     {
         return $this->respond($request, fn (Store $store): array => [
             'products' => $this->backofficeService->products($request->query(), $store),
+            'categories' => $this->backofficeService->productCategoryOptions(),
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 
@@ -81,6 +85,7 @@ class PortalController extends Controller
                 'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
                 'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
                 'items.*.decision' => ['required', 'in:accepted_sellable,accepted_damaged,rejected,promised'],
+                'items.*.refund_amount' => self::REFUND_AMOUNT,
                 'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage,customer_damage,other'],
                 'items.*.note' => ['nullable', 'string', 'max:1000'],
                 'items.*.fulfills_visit_item_id' => ['nullable', 'integer', 'min:1'],
@@ -115,7 +120,7 @@ class PortalController extends Controller
     {
         return $this->respond($request, function (Store $store) use ($request, $visit): array {
             $data = $this->validateApiRequest($request, [
-                'actual_paid' => ['sometimes', 'nullable', 'numeric', 'min:0', 'decimal:0,2'],
+                'actual_paid' => self::REFUND_AMOUNT,
                 'preview_fingerprint' => ['sometimes', 'string', 'size:64'],
                 'items' => ['prohibited'],
             ]);
@@ -135,6 +140,7 @@ class PortalController extends Controller
                 'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
                 'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
                 'items.*.decision' => ['required', 'in:accepted_sellable,accepted_damaged,rejected,promised'],
+                'items.*.refund_amount' => self::REFUND_AMOUNT,
                 'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage,customer_damage,other'],
                 'items.*.note' => ['nullable', 'string', 'max:1000'],
                 'items.*.fulfills_visit_item_id' => ['nullable', 'integer', 'min:1'],
@@ -210,6 +216,25 @@ class PortalController extends Controller
         }, 'Repaired item received into branch stock successfully.', 'Unable to receive repaired item right now.');
     }
 
+    /** Refused parcels the online manager sent back to this branch (#302). */
+    public function refusedParcels(Request $request, RefusedParcelService $parcels): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'parcels' => $parcels->parcels($store, onlyOwn: true),
+        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.',
+            operation: 'StoreManagers\\PortalController.refusedParcels', context: ['user_id' => $request->user()?->id]);
+    }
+
+    public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request, $parcels, $refusal): array {
+            $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
+
+            return ['parcel' => $parcels->receive($store, $request->user(), $refusal, $data['units'])];
+        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.',
+            operation: 'StoreManagers\\PortalController.receiveRefusedParcel', context: ['refusal_id' => $refusal, 'user_id' => $request->user()?->id]);
+    }
+
     public function storeProductRequest(Request $request): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request): array {
@@ -242,6 +267,7 @@ class PortalController extends Controller
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['prohibited'],
                 'qr_enabled' => ['sometimes', 'boolean'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             if ($data['type'] === 'modification' && ! isset($data['product_id'])) {
@@ -474,7 +500,11 @@ class PortalController extends Controller
         string $errorMessage,
         int $status = 200,
         bool $needsStore = true,
+        ?string $operation = null,
+        array $context = [],
     ): JsonResponse {
+        // An action that names its $operation logs under it with the safe ids in $context, and a
+        // missing record it looks up answers 404 instead of a logged 500.
         return $this->handleRequestFailure(function () use ($request, $callback, $message, $status, $needsStore): JsonResponse {
             $store = $needsStore ? $this->resolveStore($request) : null;
 
@@ -482,7 +512,7 @@ class PortalController extends Controller
                 'message' => $message,
                 'data' => $needsStore ? $callback($store) : $callback(),
             ], $status);
-        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: $operation !== null, context: $context);
     }
 
     private function resolveStore(Request $request): Store

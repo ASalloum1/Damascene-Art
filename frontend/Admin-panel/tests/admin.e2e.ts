@@ -3,10 +3,9 @@ import { credentials, expect } from 'e2e';
 
 // Seeded by backend/database/seeders plus the Admin E2E settlement fixtures.
 const SEED = {
-  todayOnlineSales: '907.49 $',
+  todayOnlineSales: '$934.80',
   bestSeller: 'Mosaic Mirror',
-  store: 'Damascene Art Downtown',
-  category: 'Handmade Decor',
+  category: 'ديكور يدوي',
 };
 
 test('a logged-out visitor only sees the login screen', async ({ app, screen }) => {
@@ -50,6 +49,8 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Products list: GET /api/admin/products.
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
+  // Newest cards come first, and the category seed adds cards newer than the catalog seed.
+  await main.getByLabel('عدد الصفوف في الصفحة').selectOption('50');
   await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible({ timeout: 10_000 });
 
   // QR labels (#129): two row toggles open the selection bar, whose review window lists both products.
@@ -73,21 +74,29 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await intake.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
   await intake.getByLabel('الكمية').fill('4');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  // The approved searchable category picker (#278) opens its list outside the window.
+  await intake.getByLabel('التصنيف (اختياري)').tap();
+  const categoryList = screen.getByRole('listbox');
+  // It lists the staff categories (#325): «غير مصنف» first, and an inactive one marked «موقف», still selectable.
+  await expect(categoryList.getByRole('option').first()).toContainText('غير مصنف');
+  await expect(categoryList.getByRole('option', /^أقمشة دامسكو \(موقف\)/)).toBeEnabled();
+  await categoryList.getByRole('option', new RegExp(`^${SEED.category}`)).tap();
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toBeVisible({ timeout: 10_000 });
-  await expect(productRow()).toContainText('150 $');
+  await expect(productRow()).toContainText('$150');
   await expect(productRow()).toContainText('4 قطعة');
+  await expect(productRow()).toContainText(SEED.category);
 
-  // Edit: the card's price, store and category.
+  // Edit: the card's price, keeping its category. Categories are catalog-wide (ADR 0043), so there is
+  // no store field. The edit window's category picker waits for spec #157's #249 branch (owner, 2026-12-17).
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
   await expect(edit.getByLabel('السعر')).toHaveValue('150');
   await edit.getByLabel('السعر').fill('175');
-  await edit.getByLabel('المتجر').selectOption({ label: SEED.store });
-  await edit.getByLabel('التصنيف').selectOption({ label: SEED.category });
+  await expect(edit.getByLabel('المتجر')).toHaveCount(0);
   await edit.getByRole('button', 'حفظ التعديلات').tap();
-  await expect(productRow()).toContainText('175 $', { timeout: 10_000 });
+  await expect(productRow()).toContainText('$175', { timeout: 10_000 });
   await expect(productRow()).toContainText(SEED.category);
 
   // More stock arrives as a batch for the existing card.

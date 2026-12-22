@@ -20,7 +20,7 @@ class PosCouponTest extends TestCase
     private function openInvoice(): array
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store);
+        $product = $this->createLegacyProduct($store);
         StoreStockBalance::query()->create(['store_id' => $store->id, 'product_id' => $product->id, 'quantity' => 3]);
         $this->signInPortal($manager);
         $tab = ['tab_id' => (string) Str::uuid()];

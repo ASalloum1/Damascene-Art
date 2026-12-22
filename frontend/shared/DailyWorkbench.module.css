@@ -71,6 +71,11 @@
   text-wrap: balance;
 }
 
+/* Hosts the workbench tokens around one control placed on another page (BranchReceivablesButton). */
+.workbenchInline {
+  display: contents;
+}
+
 .workbench[data-theme="dark"] {
   color-scheme: dark;
   --wb-bg: #121628;
@@ -197,6 +202,16 @@
   border-block-start: 3px solid var(--wb-gold);
   box-shadow: var(--wb-header-shadow);
   transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease;
+  position: relative;
+}
+
+/* The hover lifts the header 2px; this strip keeps a pointer on its bottom edge inside, so the hover does not flicker. */
+.pageHeader::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: 4px;
 }
 
 .pageHeader:hover {
@@ -857,6 +872,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.input[aria-invalid='true'] {
+  border-color: var(--wb-danger, var(--danger));
+}
+
+.priceError {
+  color: var(--wb-danger, var(--danger));
+  font-size: 12px;
+}
+
 .selectWrap {
   position: relative;
   display: flex;
@@ -989,23 +1013,6 @@
   color: rgba(243, 237, 226, 0.78);
 }
 
-.modalClose {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  border: 1px solid rgba(212, 176, 98, 0.34);
-  background: rgba(255, 255, 255, 0.08);
-  color: #F3EDE2;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition: background-color 140ms ease;
-}
-
-.modalClose:hover {
-  background: rgba(212, 176, 98, 0.22);
-}
-
 .modalBody {
   overscroll-behavior: contain;
   flex: 1 1 auto;
@@ -1019,6 +1026,13 @@
 
 .modalBody > * {
   flex-shrink: 0;
+}
+
+.modalFooter {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px;
 }
 
 /* ─── 3-Section Treasury Breakdowns ────────────────────────────── */
@@ -1376,6 +1390,10 @@
   border-block-start: 1px solid var(--wb-border);
 }
 
+.sectionDividerStack :is(.input, .selectInput) {
+  border-color: color-mix(in srgb, var(--wb-ink-muted) 60%, var(--wb-border-strong));
+}
+
 .subSectionHeading {
   margin: 0;
   font-size: 14px;
@@ -1454,7 +1472,6 @@
     animation: none;
   }
 
-  .modalClose,
   .selectInput,
   .pageHeader,
   .headerGlyph,

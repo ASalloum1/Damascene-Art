@@ -21,6 +21,7 @@ export default function ProductRequestsPage() {
   const productsResource = useStoreResource('products');
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
+  const categories = useMemo(() => productsResource.data?.categories ?? [], [productsResource.data]);
   const [section, setSection] = useState('all');
   const [statusFilter, setStatusFilter] = useState('open');
   const [requestSort, setRequestSort] = useState('newest');
@@ -128,6 +129,7 @@ export default function ProductRequestsPage() {
           english={english}
           theme={preferences.theme}
           products={products}
+          categories={categories}
           imageFor={resolveImageUrl}
           loadLocationStock={(productId) => request('locationStock', productId).then(onlineLocationRows)}
           busy={busyId !== null}

@@ -18,9 +18,8 @@ class ProductService
      */
     public function allWithCategories()
     {
-        return $this->withCustomerAvailability(Product::query()
+        return $this->forCustomers(Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get());
@@ -28,19 +27,18 @@ class ProductService
 
     public function findCategoryOrFail(int $categoryId): Category
     {
-        return Category::query()->findOrFail($categoryId);
+        return Category::query()->where('is_active', true)->findOrFail($categoryId);
     }
 
     public function findProductOrFail(int $productId): Product
     {
         $product = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->with(['category', 'productImages'])
             ->whereKey($productId)
             ->firstOrFail();
 
-        return $this->withCustomerAvailability($product);
+        return $this->forCustomers($product);
     }
 
     /**
@@ -54,9 +52,8 @@ class ProductService
             return new Collection;
         }
 
-        return $this->withCustomerAvailability(Product::query()
+        return $this->forCustomers(Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->whereKey($productIds)
             ->with(['category', 'productImages'])
             ->get());
@@ -67,16 +64,32 @@ class ProductService
      */
     public function byCategory(Category $category)
     {
-        return $this->withCustomerAvailability(Product::query()
+        return $this->availableForShop(Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get());
     }
 
-    private function withCustomerAvailability(Product|Collection $products): Product|Collection
+    /**
+     * Apply the shop rule to visible products before counting or paging (ADR 0041).
+     * Details, request pickers and visual search may still show sold-out products.
+     *
+     * @param  Collection<int, Product>  $products
+     * @return Collection<int, Product>
+     */
+    public function availableForShop(Collection $products): Collection
+    {
+        return $this->forCustomers($products)
+            ->filter(fn (Product $product): bool => $product->amount > 0)
+            ->values();
+    }
+
+    /**
+     * Sets each product's online availability.
+     */
+    private function forCustomers(Product|Collection $products): Product|Collection
     {
         $availability = $this->onlineInventoryService->customerAvailability(
             $products instanceof Collection ? $products : [$products],

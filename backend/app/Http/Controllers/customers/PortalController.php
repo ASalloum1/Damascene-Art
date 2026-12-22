@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
+use App\Services\customers\ProfilePhotoService;
 use App\Services\returns\CustomerReturnRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,11 @@ use Illuminate\Http\Request;
 class PortalController extends Controller
 {
     use ValidatesApiRequests;
+
+    private const SHIPPING_RULES = [
+        'shipping_type' => ['required', 'string', 'in:standard'],
+        'wrapping_type' => ['missing'],
+    ];
 
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
@@ -29,7 +35,6 @@ class PortalController extends Controller
                 'data' => $this->customerPortalService->searchProducts(
                     $request->query('q'),
                     $request->integer('category_id') ?: null,
-                    $request->integer('store_id') ?: null,
                 ),
             ]);
         }, 'Unable to search products right now.', 'Customer search failed.');
@@ -47,19 +52,17 @@ class PortalController extends Controller
 
     public function categoryProducts(Category $category): JsonResponse
     {
-        return $this->handleRequestFailure(function () use ($category): JsonResponse {
-            $category->loadMissing('store');
+        abort_unless($category->is_active, 404);
 
+        return $this->handleRequestFailure(function () use ($category): JsonResponse {
             return response()->json([
                 'message' => 'Category products retrieved successfully.',
                 'data' => [
+                    // No supplying branch for customers (ADR 0041).
                     'category' => [
                         'id' => $category->id,
                         'name' => $category->name,
-                        'store' => $category->store ? [
-                            'id' => $category->store->id,
-                            'name' => $category->store->name,
-                        ] : null,
+                        'english_name' => $category->english_name,
                     ],
                     'products' => $this->customerPortalService->categoryProducts($category),
                 ],
@@ -73,9 +76,12 @@ class PortalController extends Controller
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
+            $summary = $this->customerPortalService->accountSummary($customer);
+            $summary['profile'] = ProfilePhotoService::withPhoto($summary['profile'], $request->user());
+
             return response()->json([
                 'message' => 'Account summary retrieved successfully.',
-                'data' => $this->customerPortalService->accountSummary($customer),
+                'data' => $summary,
             ]);
         }, 'Unable to retrieve account summary right now.', 'Customer account summary failed.');
     }
@@ -86,7 +92,8 @@ class PortalController extends Controller
             return response()->json([
                 'message' => 'Profile retrieved successfully.',
                 'data' => [
-                    'profile' => $this->customerPortalService->profile($request->user()->customer),
+                    'profile' => ProfilePhotoService::withPhoto($this->customerPortalService->profile($request->user()->customer), $request->user()),
+                    'profile_photo_limits' => ProfilePhotoService::limits(),
                 ],
             ]);
         }, 'Unable to retrieve profile right now.', 'Customer profile retrieval failed.');
@@ -106,7 +113,7 @@ class PortalController extends Controller
             return response()->json([
                 'message' => 'Profile updated successfully.',
                 'data' => [
-                    'profile' => $this->customerPortalService->updateProfile($request->user()->customer, $data),
+                    'profile' => ProfilePhotoService::withPhoto($this->customerPortalService->updateProfile($request->user()->customer, $data), $request->user()),
                 ],
             ]);
         }, 'Unable to update profile right now.', 'Customer profile update failed.');
@@ -150,8 +157,7 @@ class PortalController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'address_id' => ['required', 'integer', 'exists:addresses,id'],
-                'shipping_type' => ['required', 'string', 'in:standard,express,economy,عادي,سريع'],
-                'wrapping_type' => ['nullable', 'string', 'in:standard,normal,wooden_box,wooden,gift,gift_wrap,عادي,صندوق خشبي فاخر,تغليف هدايا مزخرف'],
+                ...self::SHIPPING_RULES,
             ]);
 
             return response()->json([
@@ -232,9 +238,8 @@ class PortalController extends Controller
                 'zip_code' => ['nullable', 'string', 'max:255'],
                 'phone' => ['required', 'string', 'max:255'],
                 'address_id' => ['nullable', 'integer', 'exists:addresses,id'],
-                'shipping_type' => ['required', 'string', 'max:255'],
-                'wrapping_type' => ['nullable', 'string', 'max:255'],
-                'payment_method' => ['required', 'string', 'max:255'],
+                ...self::SHIPPING_RULES,
+                'payment_method' => ['required', 'string', 'in:cash_on_delivery'],
                 'note' => ['nullable', 'string'],
                 'price_review_token' => ['nullable', 'string', 'size:64'],
             ]);

@@ -14,6 +14,8 @@ export function adminLocationRows({ locations = [], balances = [] }, productId) 
     kind: location.system_key === 'central-warehouse' ? 'warehouse'
       : location.system_key === 'online-store' ? 'online' : 'branch',
     quantity: quantities.get(location.id) ?? 0,
+    // A stock row places the product at the location, even at 0 (ADR 0043).
+    stocked: quantities.has(location.id),
   })));
 }
 

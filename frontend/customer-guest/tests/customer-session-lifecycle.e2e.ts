@@ -32,7 +32,8 @@ async function signInCustomer(
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   if (openApp) await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
+  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+  await header.getByRole('button', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -71,6 +72,7 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
 
   const { header, main } = await signInCustomer(app, screen);
 
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   const profileReadsBeforeCheck = profileReads;
@@ -184,8 +186,9 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
   });
   expect(profileReads).toBe(profileReadsBeforeCheck);
 
+  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   const afterLogout = await browser.evaluate(() => ({
     oldFieldConnected: (window as typeof window & { profileDraftNode?: HTMLInputElement }).profileDraftNode?.isConnected ?? false,
     privateContentExists: document.querySelector('[data-customer-private-content]') !== null,
@@ -193,7 +196,7 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
   expect(afterLogout).toEqual({ oldFieldConnected: false, privateContentExists: false });
 });
 
-test('a late cart summary cannot replace the next customer’s navbar count', async ({ app, browser, screen }) => {
+test('a late cart summary cannot replace the next customer’s header count', async ({ app, browser, screen }) => {
   let markOldSummarySeen = () => {};
   const oldSummarySeen = new Promise<void>((resolve) => { markOldSummarySeen = resolve; });
   let releaseOldSummary = () => {};
@@ -224,18 +227,19 @@ test('a late cart summary cannot replace the next customer’s navbar count', as
   await signInCustomer(app, screen, 'stockCheckout');
   await oldSummarySeen;
   try {
+    await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
     await header.getByRole('button', 'تسجيل الخروج').tap();
-    await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
     await signInCustomer(app, screen, 'customer', false);
-    await expect(header.getByRole('button', 'السلة — 0 منتج')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
     releaseOldSummary();
     await oldSummaryHandled;
     await browser.evaluate(() => new Promise<void>((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
-    await expect(header.getByRole('button', 'السلة — 0 منتج')).toBeVisible({ timeout: 10_000 });
-    await expect(header.getByRole('button', 'السلة — 9 منتج')).toHaveCount(0, { timeout: 10_000 });
+    await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', 'السلة: 9 منتجات')).toHaveCount(0, { timeout: 10_000 });
   } finally {
     releaseOldSummary();
   }
@@ -264,7 +268,7 @@ test('cart mount aborts its StrictMode replay request', async ({ app, browser, s
     };
   });
 
-  await header.getByRole('button', 'السلة — 0 منتج').tap();
+  await header.getByRole('button', 'السلة فارغة').tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
   await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
@@ -293,8 +297,9 @@ test('wishlist mount aborts its StrictMode replay request', async ({ app, browse
     };
   });
 
+  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'المفضلة').tap();
-  await expect(main.getByRole('heading', 'قائمة المفضلة')).toBeVisible();
+  await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
   await expect(main.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
     (window as typeof window & { wishlistLifecycle?: { requests: number; aborted: number } }).wishlistLifecycle
@@ -314,12 +319,14 @@ test('private confirmation portals stay hidden and release the focus trap while 
     await route.continue();
   });
   await app.open('/');
+  await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
   await main.getByRole('button', /^عناويني\s*1$/).tap();
   await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'تعديل عنوان Damascus').tap();
   await main.getByRole('button', 'حذف العنوان').tap();
   const dialog = screen.getByRole('dialog', 'حذف العنوان');
   await expect(dialog).toBeVisible();
@@ -365,7 +372,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
   });
   heldCheck.release();
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', 'إلغاء')).toBeVisible();
+  await expect(dialog.getByRole('button', 'إبقاء العنوان')).toBeVisible();
   const restoredModal = await browser.evaluate(() => {
     const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
     return {
@@ -385,7 +392,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
     display: 'flex',
     bodyOverflow: 'hidden',
   });
-  await dialog.getByRole('button', 'إلغاء').tap();
+  await dialog.getByRole('button', 'إبقاء العنوان').tap();
 });
 
 test('a confirmed identity change replaces private content and logout clears the new identity', async ({ app, browser, screen }) => {
@@ -407,6 +414,7 @@ test('a confirmed identity change replaces private content and logout clears the
     await route.continue();
   });
   const { header, main } = await signInCustomer(app, screen);
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Identity one private draft');
@@ -429,6 +437,7 @@ test('a confirmed identity change replaces private content and logout clears the
   identityChange.release();
   await expect(main.getByText('جارٍ التحقق من الجلسة...')).toHaveCount(0);
 
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   const replacementField = main.getByLabel('الاسم الأول');
   await expect(replacementField).toHaveValue('Rama', { timeout: 10_000 });
   const replacedIdentity = await browser.evaluate(() => ({
@@ -444,7 +453,8 @@ test('a confirmed identity change replaces private content and logout clears the
     replacementValue: 'Rama',
   });
 
+  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'تسجيل الخروج').tap();
-  await expect(header.getByRole('button', 'الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   expect(await browser.evaluate(() => document.querySelector('[data-customer-private-content]') === null)).toBe(true);
 });

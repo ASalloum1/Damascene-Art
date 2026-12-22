@@ -23,7 +23,7 @@ class StockTransferRoleFlowTest extends TestCase
         $admin = $this->createAdmin();
         $source = $sender->storeManager->store;
         $destination = $receiver->storeManager->store;
-        $product = $this->createProduct($source, 'Directed Transfer Bowl', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Directed Transfer Bowl', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $source->id, 'quantity' => 5]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $destination->id, 'quantity' => 1]);
 
@@ -68,7 +68,7 @@ class StockTransferRoleFlowTest extends TestCase
         [$branchManager] = $this->createStoreManagerWithStore('branch@example.com', 'Receiving Branch');
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         $branch = $branchManager->storeManager->store;
-        $product = $this->createProduct($branch, 'Online Transfer Bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Online Transfer Bowl', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $onlineStore->id, 'quantity' => 3]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $branch->id, 'quantity' => 0]);
 
@@ -131,7 +131,7 @@ class StockTransferRoleFlowTest extends TestCase
         $admin = $this->createAdmin();
         $branch = $branchManager->storeManager->store;
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branch, 'Warehouse Transfer Bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Warehouse Transfer Bowl', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 4]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $branch->id, 'quantity' => 2]);
 
