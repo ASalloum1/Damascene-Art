@@ -76,7 +76,7 @@ class InactiveCategoryVisibilityTest extends TestCase
         $tray->update(['amount' => 2]);
         $responses['checkout'] = $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555',
-            'country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011',
+            'country' => 'SY', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011',
             'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
             'price_review_token' => $responses['summary']->json('data.price_review_token'),
         ])->assertConflict()->assertJsonPath('data.unavailable_items.0.product_id', $tray->id);
