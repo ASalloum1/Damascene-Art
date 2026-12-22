@@ -19,8 +19,9 @@ from review_emotion.text import preprocess
 MODEL = "jev-1.14.0"
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 MAX_USD = Decimal("5")
+# Price and the 64k-token request limit: https://docs.typesafe.ai/models. Output is free.
 USD_PER_TOKEN = Decimal("0.042") / 1_000_000
-MAX_TOKENS = 65_536  # Interpret the documented 64k request limit conservatively.
+MAX_TOKENS = 65_536
 
 
 def request_body(text: str, sheet: dict | None = None) -> dict:

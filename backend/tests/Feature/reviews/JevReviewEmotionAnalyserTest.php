@@ -53,6 +53,16 @@ class JevReviewEmotionAnalyserTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_the_thresholds_and_questions_are_the_ones_the_frozen_test_scored(): void
+    {
+        $scored = json_decode(file_get_contents(base_path('../ai-services/review-emotion/results/jev-test.json')), true, flags: JSON_THROW_ON_ERROR);
+
+        // The request test below holds the analyser itself to AT_THRESHOLD.
+        $this->assertEquals($scored['thresholds'], self::AT_THRESHOLD);
+        $this->assertSame('jev-1.14.0', $scored['model']);
+        $this->assertSame($scored['questions_sha256'], hash_file('sha256', base_path('../ai-services/review-emotion/benchmark/questions.json')));
+    }
+
     public function test_one_request_uses_the_python_preprocessing_frozen_questions_and_inclusive_thresholds(): void
     {
         config(['services.typesafe.api_key' => ' synthetic ']);
