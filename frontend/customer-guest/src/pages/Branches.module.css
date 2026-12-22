@@ -19,8 +19,8 @@
 .details { display:flex; flex-direction:column; gap:14px; padding:0 20px 20px; color:var(--color-stone-dark); font-size:var(--font-size-base); overflow-wrap:anywhere; flex:1; }
 .details div { display:flex; align-items:baseline; gap:10px; }
 .details div svg { flex:none; color:var(--color-gold-dark); align-self:flex-start; margin-block-start:3px; }
-/* The owner's narrow icons stand taller than the 17px line icons, centred in the same 17px column so the text keeps its start. */
-.details div .contactIcon { width:17px; height:20px; margin-block-start:1.5px; }
+/* 19px keeps the keypad readable; the margins centre it in the 17px icon column so the text keeps its start. */
+.details div .landlineIcon { width:19px; height:19px; margin:2px -1px 0; }
 .details div a { color:inherit; text-decoration:underline; text-underline-offset:4px; }
 .details > a { margin-top:auto; }
 .details p { margin:0; white-space:pre-line; }

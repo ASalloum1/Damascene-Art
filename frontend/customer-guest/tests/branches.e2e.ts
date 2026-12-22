@@ -7,19 +7,20 @@ const first = 'فرع الصالحية';
 const second = 'فرع الحميدية';
 const third = 'فرع باب شرقي';
 
-// Owner 2026-12-22: the mobile and the landline each show the icon the owner supplied, known here by its
-// viewBox, and are named for screen readers only. The visible number keeps its space; the tel: link has none.
-const mobileIcon = '0 0 70.34 122.88';
-const landlineIcon = '0 0 96.527 122.88';
-async function expectCallLink(browser, directory, label: string, number: string, viewBox: string) {
+// Owner 2026-12-22: the mobile and the landline each show their own line icon, known here by its library
+// class, and are named for screen readers only. The visible number keeps its space; the tel: link has none.
+const mobileIcon = 'lucide-smartphone';
+const landlineIcon = 'tabler-icon-device-landline-phone';
+async function expectCallLink(browser, directory, label: string, number: string, iconClass: string) {
   const link = directory.getByRole('link', label + ' ' + number);
   await expect(link).toHaveText(number);
   await expect(link).toHaveAttribute('href', 'tel:' + number.replaceAll(' ', ''));
   const icon = await browser.evaluate((name: string) => {
     const svg = document.querySelector(`a[aria-label="${name}"]`)?.previousElementSibling;
-    return { viewBox: svg?.getAttribute('viewBox') ?? '', hidden: svg?.getAttribute('aria-hidden') ?? '' };
+    return { classes: (svg?.getAttribute('class') ?? '').split(' '), hidden: svg?.getAttribute('aria-hidden') ?? '' };
   }, label + ' ' + number);
-  expect(icon).toEqual({ viewBox, hidden: 'true' });
+  expect(icon.classes).toContain(iconClass);
+  expect(icon.hidden).toBe('true');
   return link.boundingBox();
 }
 

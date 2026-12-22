@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ArrowUpRight, ChevronDown, Clock, MapPin } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Clock, MapPin, Smartphone } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import BranchMap from '../../../shared/BranchMap.jsx';
-import { LandlineIcon, MobileIcon } from '../components/ContactIcons.jsx';
+import { LandlineIcon } from '../components/ContactIcons.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import './contact/surface.css';
 import page from './ContactPage.module.css';
@@ -32,8 +32,8 @@ function Details({ branch, en }) {
       <bdi dir="ltr">{opens} – {closes}</bdi>
       <small>{off.length ? (en ? 'Closed on ' : 'العطلة الأسبوعية، ') + off.map(day => days[day]).join(en ? ', ' : '، ') : (en ? 'Every day' : 'كل يوم')}</small>
     </span></div>
-    {phone && <ContactLine icon={<MobileIcon className={s.contactIcon}/>} label={en ? 'Mobile' : 'هاتف محمول'} number={phone}/>}
-    {landline && <ContactLine icon={<LandlineIcon className={s.contactIcon}/>} label={en ? 'Landline' : 'هاتف أرضي'} number={landline}/>}
+    {phone && <ContactLine icon={<Smartphone size={17} aria-hidden="true"/>} label={en ? 'Mobile' : 'هاتف محمول'} number={phone}/>}
+    {landline && <ContactLine icon={<LandlineIcon className={s.landlineIcon}/>} label={en ? 'Landline' : 'هاتف أرضي'} number={landline}/>}
     <a className={[button.btn, button.primary, button.md].join(' ')}
       href={'https://www.google.com/maps/dir/?api=1&destination=' + lat + '%2C' + lng}
       target="_blank" rel="noreferrer">{en ? 'Get directions' : 'الاتجاهات'} <ArrowUpRight size={18} aria-hidden="true"/></a>
