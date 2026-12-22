@@ -8,7 +8,9 @@ use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -32,6 +34,9 @@ abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQu
 
     /** Below the queue's retry_after, so a running attempt is never handed out twice. */
     public int $timeout = 60;
+
+    /** One per queued email, the same at each attempt. Protected, so that views do not get it. */
+    protected ?string $queuedId = null;
 
     /** The record the email is about, for the logs: a type and an ID such as "order 12", never personal data. */
     abstract public function record(): string;
@@ -58,23 +63,37 @@ abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQu
         // The database queue saves the email in the caller's transaction: both are kept or neither
         // is. Any other queue could send it before the commit, so it gets the email afterwards.
         $this->afterCommit ??= $driver !== 'database';
+        $this->queuedId = (string) Str::uuid();
 
         return parent::queue($queue);
     }
 
     public function send($mailer)
     {
+        // SQLite can refuse to delete the finished job while another request writes, and the job then
+        // runs again. The file cache does not depend on the database that was busy.
+        $done = $this->queuedId === null ? null : 'store-email-done:'.$this->queuedId;
+        if ($done && Cache::store('file')->has($done)) {
+            return null;
+        }
+
         $this->locale ??= 'ar';
         // Laravel fixes the mailer when the email is queued. The setting at this moment decides
         // instead, so turning Gmail off also stops the emails still waiting.
         $this->mailer = null;
 
         try {
-            return $this->stillApplies() ? parent::send($mailer) : null;
+            $sent = $this->stillApplies() ? parent::send($mailer) : null;
         } catch (Throwable $exception) {
             // An SMTP answer can quote the address, and the queue stores and logs what is thrown here.
             throw new EmailNotSent($this, $exception);
         }
+        if ($done) {
+            // Reported but not thrown: a failure here would send the email again.
+            rescue(fn () => Cache::store('file')->forever($done, true));
+        }
+
+        return $sent;
     }
 
     /** Called by the queue after the last attempt; the job is then in failed_jobs. */
