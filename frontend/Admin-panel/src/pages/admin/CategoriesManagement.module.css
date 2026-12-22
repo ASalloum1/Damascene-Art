@@ -12,10 +12,10 @@
   --wb-ink-body: #3D3830;
   --wb-ink-muted: #665E57;
   --wb-gold: #C8A45A;
-  --wb-gold-text: #8C661D;
+  --wb-gold-text: var(--color-gold-dark);
   --wb-gold-bg: rgba(200, 164, 90, 0.14);
   --wb-gold-border: rgba(200, 164, 90, 0.38);
-  --wb-gradient-gold: linear-gradient(135deg, #C8A45A 0%, #E8D5A3 40%, #C8A45A 60%, #A07830 100%);
+  --wb-gradient-gold: linear-gradient(135deg, #C8A45A 0%, #E8D5A3 40%, #C8A45A 60%, var(--color-gold-dark) 100%);
   --wb-glow-gold: 0 0 0 1px rgba(200, 164, 90, 0.25), 0 4px 16px rgba(200, 164, 90, 0.18);
   --wb-header-bg: #1A1F3A;
   --wb-header-border: #1A1F3A;
@@ -24,19 +24,19 @@
   --wb-header-shadow-hover: 0 10px 30px rgba(17, 21, 40, 0.24), 0 2px 10px rgba(200, 164, 90, 0.18);
   --wb-on-gold: #121628;
 
-  --wb-danger: #B3261E;
+  --wb-danger: var(--color-red);
   --wb-danger-bg: rgba(179, 38, 30, 0.09);
   --wb-danger-border: rgba(179, 38, 30, 0.28);
 
   --wb-warning: #A3550A;
-  --wb-warning-bg: rgba(230, 126, 34, 0.12);
-  --wb-warning-border: rgba(230, 126, 34, 0.34);
+  --wb-warning-bg: color-mix(in srgb, var(--color-orange) 12%, transparent);
+  --wb-warning-border: color-mix(in srgb, var(--color-orange) 34%, transparent);
 
-  --wb-success: #1D7A44;
-  --wb-success-bg: rgba(39, 174, 96, 0.11);
-  --wb-success-border: rgba(39, 174, 96, 0.30);
+  --wb-success: var(--color-green);
+  --wb-success-bg: color-mix(in srgb, var(--color-green) 11%, transparent);
+  --wb-success-border: color-mix(in srgb, var(--color-green) 30%, transparent);
 
-  --wb-focus-ring: #85601E;
+  --wb-focus-ring: var(--color-gold-dark);
   --wb-shadow-sm: 0 2px 10px rgba(26, 31, 58, 0.06);
   --wb-shadow-overlay: 0 12px 36px rgba(17, 21, 40, 0.18);
 
@@ -57,42 +57,42 @@
 .page[data-theme="dark"],
 .modalScope[data-theme="dark"] {
   color-scheme: dark;
-  --wb-bg: #121628;
-  --wb-surface: #181E34;
-  --wb-surface-subtle: #1F2645;
-  --wb-surface-hover: #252E52;
-  --wb-border: #2E375A;
-  --wb-border-strong: #3E4B78;
+  --wb-bg: var(--dark-page);
+  --wb-surface: var(--dark-surface);
+  --wb-surface-subtle: var(--dark-raised);
+  --wb-surface-hover: var(--dark-hover);
+  --wb-border: var(--dark-line);
+  --wb-border-strong: var(--dark-line-strong);
 
-  --wb-ink: #F3EDE2;
-  --wb-ink-body: #E7E0D3;
-  --wb-ink-muted: #B8B2A6;
-  --wb-gold: #D4B062;
-  --wb-gold-text: #E8D5A3;
-  --wb-gold-bg: rgba(212, 176, 98, 0.16);
-  --wb-gold-border: rgba(212, 176, 98, 0.38);
-  --wb-gradient-gold: linear-gradient(135deg, #D4B062 0%, #F2E2B8 40%, #D4B062 60%, #B38A38 100%);
-  --wb-glow-gold: 0 0 0 1px rgba(212, 176, 98, 0.35), 0 4px 18px rgba(212, 176, 98, 0.24);
-  --wb-header-bg: #1B2240;
-  --wb-header-border: #323E6B;
-  --wb-header-icon-bg: #263059;
+  --wb-ink: var(--dark-text);
+  --wb-ink-body: var(--dark-text-2);
+  --wb-ink-muted: var(--dark-muted);
+  --wb-gold: var(--dark-gold);
+  --wb-gold-text: var(--dark-gold-text);
+  --wb-gold-bg: color-mix(in srgb, var(--dark-gold) 16%, transparent);
+  --wb-gold-border: color-mix(in srgb, var(--dark-gold) 38%, transparent);
+  --wb-gradient-gold: linear-gradient(135deg, var(--dark-gold) 0%, var(--dark-gold-text) 40%, var(--dark-gold) 60%, var(--dark-gold) 100%);
+  --wb-glow-gold: 0 0 0 1px color-mix(in srgb, var(--dark-gold) 35%, transparent), 0 4px 18px color-mix(in srgb, var(--dark-gold) 24%, transparent);
+  --wb-header-bg: var(--dark-surface);
+  --wb-header-border: var(--dark-line);
+  --wb-header-icon-bg: var(--dark-raised);
   --wb-header-shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
-  --wb-header-shadow-hover: 0 12px 34px rgba(0, 0, 0, 0.48), 0 2px 12px rgba(212, 176, 98, 0.20);
-  --wb-on-gold: #121628;
+  --wb-header-shadow-hover: 0 12px 34px rgba(0, 0, 0, 0.48), 0 2px 12px color-mix(in srgb, var(--dark-gold) 20%, transparent);
+  --wb-on-gold: var(--dark-on-gold);
 
-  --wb-danger: #FF8A7A;
-  --wb-danger-bg: rgba(255, 138, 122, 0.14);
-  --wb-danger-border: rgba(255, 138, 122, 0.35);
+  --wb-danger: var(--dark-danger);
+  --wb-danger-bg: color-mix(in srgb, var(--dark-danger) 14%, transparent);
+  --wb-danger-border: color-mix(in srgb, var(--dark-danger) 35%, transparent);
 
-  --wb-warning: #F5B041;
-  --wb-warning-bg: rgba(245, 176, 65, 0.15);
-  --wb-warning-border: rgba(245, 176, 65, 0.35);
+  --wb-warning: var(--dark-gold-hi);
+  --wb-warning-bg: color-mix(in srgb, var(--dark-gold-hi) 15%, transparent);
+  --wb-warning-border: color-mix(in srgb, var(--dark-gold-hi) 35%, transparent);
 
-  --wb-success: #7BE3A5;
-  --wb-success-bg: rgba(123, 227, 165, 0.14);
-  --wb-success-border: rgba(123, 227, 165, 0.34);
+  --wb-success: var(--dark-success);
+  --wb-success-bg: color-mix(in srgb, var(--dark-success) 14%, transparent);
+  --wb-success-border: color-mix(in srgb, var(--dark-success) 34%, transparent);
 
-  --wb-focus-ring: #E8D5A3;
+  --wb-focus-ring: var(--dark-gold-text);
   --wb-shadow-sm: 0 2px 14px rgba(0, 0, 0, 0.32);
   --wb-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.56);
 }
@@ -110,17 +110,17 @@
   --wb-ink-body: #3D3830;
   --wb-ink-muted: #665E57;
   --wb-gold: #C8A45A;
-  --wb-gold-text: #8C661D;
+  --wb-gold-text: var(--color-gold-dark);
   --wb-gold-bg: rgba(200, 164, 90, 0.14);
   --wb-gold-border: rgba(200, 164, 90, 0.38);
   --wb-on-gold: #121628;
-  --wb-danger: #B3261E;
+  --wb-danger: var(--color-red);
   --wb-danger-bg: rgba(179, 38, 30, 0.09);
   --wb-danger-border: rgba(179, 38, 30, 0.28);
   --wb-warning: #A3550A;
-  --wb-warning-bg: rgba(230, 126, 34, 0.12);
-  --wb-warning-border: rgba(230, 126, 34, 0.34);
-  --wb-focus-ring: #85601E;
+  --wb-warning-bg: color-mix(in srgb, var(--color-orange) 12%, transparent);
+  --wb-warning-border: color-mix(in srgb, var(--color-orange) 34%, transparent);
+  --wb-focus-ring: var(--color-gold-dark);
   --wb-shadow-overlay: 0 12px 36px rgba(17, 21, 40, 0.18);
   font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);
 }
@@ -381,7 +381,7 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -469,7 +469,7 @@
   padding-inline-start: 36px;
   padding-inline-end: 12px;
   border-radius: 10px;
-  border: 1px solid var(--wb-border-strong);
+  border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
   font-size: 14px;
@@ -529,7 +529,7 @@
   height: 40px;
   padding-inline: 12px;
   border-radius: 10px;
-  border: 1px solid var(--wb-border-strong);
+  border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
   font-size: 14px;
@@ -541,7 +541,7 @@
   height: 40px;
   padding-inline: 12px;
   border-radius: 10px;
-  border: 1px solid var(--wb-border-strong);
+  border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
   font-size: 13px;

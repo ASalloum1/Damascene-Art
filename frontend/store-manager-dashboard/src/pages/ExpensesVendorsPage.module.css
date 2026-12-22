@@ -220,7 +220,7 @@
   width: min(100%, 360px);
   min-height: 42px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-cream-mid);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   color: var(--color-stone);
   background: var(--color-white);
@@ -322,7 +322,7 @@
 .invoiceList > button:hover,
 .invoiceList > button:focus-visible,
 .invoiceList .selectedInvoice {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   outline: none;
   background: var(--color-gold-alpha-05);
 }
