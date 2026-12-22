@@ -253,7 +253,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
           <option value="">{t('كل المتاجر', 'All stores')}</option>
           {stores.map((name) => (
             <option key={name} value={name}>
-              {name}
+              {locationLabel(t, name)}
             </option>
           ))}
         </select>
@@ -292,7 +292,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
         {query.store ? (
           <button type="button" className="od-active-chip" onClick={() => filter({ store: null })}>
             <span>
-              {t('المتجر:', 'Store:')} <bdi>{query.store}</bdi>
+              {t('المتجر:', 'Store:')} <bdi>{locationLabel(t, query.store)}</bdi>
             </span>
             <X size={13} aria-hidden="true" />
           </button>

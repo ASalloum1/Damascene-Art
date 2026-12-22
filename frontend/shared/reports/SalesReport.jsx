@@ -171,7 +171,7 @@ function Analytics({ model, english }) {
           <ol className={styles.ranking}>
             {model.sites.map((site) => (
               <li key={site.id}>
-                <span><bdi>{storeDisplayName(site, english) || t('المتجر الإلكتروني', 'Online store')}</bdi></span>
+                <span><bdi>{storeDisplayName(site, english) || t('المتجر الإلكتروني', 'Online Store')}</bdi></span>
                 <span className={styles.rankBar}><span style={{ inlineSize: `${(site.sales / maxSite) * 100}%` }} /></span>
                 <strong>{money(site.sales)}</strong>
               </li>
