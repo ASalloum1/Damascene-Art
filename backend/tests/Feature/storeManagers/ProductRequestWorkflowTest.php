@@ -10,6 +10,7 @@ use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\backoffice\ProductRequestGalleryService;
+use App\Services\backoffice\ProductRequestService;
 use App\Services\shared\ProductImageCleanupService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ProductImagePath;
@@ -17,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -759,6 +761,23 @@ class ProductRequestWorkflowTest extends TestCase
         $this->postJson('/api/admin/product-requests/direct-add', ['store_id' => $active->id, 'product_id' => $product->id, 'quantity' => 5])
             ->assertCreated()->assertJsonPath('data.request.store.id', $active->id);
         $this->assertSame(5, (int) StoreStockBalance::query()->where('store_id', $active->id)->where('product_id', $product->id)->value('quantity'));
+    }
+
+    public function test_direct_add_rereads_the_location_so_a_branch_disabled_after_loading_is_refused(): void
+    {
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch, amount: 0);
+        $loaded = Store::query()->findOrFail($branch->id);
+        Store::query()->whereKey($branch->id)->update(['status' => 'disabled']);
+
+        try {
+            app(ProductRequestService::class)->directAdd($this->createAdmin(), $loaded, ['product_id' => $product->id, 'quantity' => 2]);
+            $this->fail('A branch disabled after it was loaded accepted stock.');
+        } catch (ValidationException $exception) {
+            $this->assertSame([ProductRequestService::UNAVAILABLE_LOCATION_MESSAGE], $exception->errors()['store_id']);
+        }
+        $this->assertSame(0, ProductRequest::query()->count());
+        $this->assertFalse(StoreStockBalance::query()->where('store_id', $branch->id)->where('product_id', $product->id)->where('quantity', '>', 0)->exists());
     }
 
     public function test_admin_and_online_manager_can_add_existing_stock_directly_to_their_allowed_locations(): void

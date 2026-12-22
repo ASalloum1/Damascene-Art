@@ -25,11 +25,22 @@ class Store extends Model
         'status',
     ];
 
+    /** The one rule for an active location: the presenter's aliases, trimming and null default. */
+    public static function statusIsActive(?string $status): bool
+    {
+        return ApiPresenter::normalizeStoreStatus($status) === 'active';
+    }
+
+    public function isActive(): bool
+    {
+        return self::statusIsActive($this->status);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
-        // Classify each spelling once with the presenter's Unicode trimming and alias rules.
+        // Classify each stored spelling once with statusIsActive(), so SQL needs no alias list of its own.
         $statuses = $this->newQuery()->distinct()->whereNotNull('status')->pluck('status')
-            ->filter(fn (string $status): bool => ApiPresenter::normalizeStoreStatus($status) === 'active');
+            ->filter(fn (string $status): bool => self::statusIsActive($status));
 
         return $query->where(fn (Builder $stores) => $stores
             ->whereNull('stores.status')

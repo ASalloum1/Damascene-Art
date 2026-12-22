@@ -32,6 +32,9 @@ use Throwable;
 
 class ProductRequestService
 {
+    /** Direct addition to a location that is not active; staff forms show their own bilingual text for `store_id`. */
+    public const UNAVAILABLE_LOCATION_MESSAGE = 'هذا الموقع غير متاح لإضافة المخزون. اختر موقعاً متاحاً.';
+
     /** @var EloquentCollection<int, Category>|null Categories by id, loaded once for request lists. */
     private ?EloquentCollection $categoryLookup = null;
 
@@ -663,6 +666,11 @@ class ProductRequestService
 
         try {
             $result = DB::transaction(function () use ($actor, $store, $data, $images, $uploadPrimaryIndex, $sceneDraftId, $sceneIndex, &$scene, &$storedPaths): array {
+                // Before any write, lock the location and re-read it: only the stores directAddLocations()
+                // offers take stock, including when a branch was disabled after the window opened.
+                if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()?->isActive()) {
+                    throw ValidationException::withMessages(['store_id' => self::UNAVAILABLE_LOCATION_MESSAGE]);
+                }
                 $proposal = [];
                 if (isset($data['product_id'])) {
                     $product = Product::query()->findOrFail((int) $data['product_id']);
