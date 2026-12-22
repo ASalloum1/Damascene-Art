@@ -150,7 +150,7 @@ class NotificationService
         $type = $restock ? 'restock' : $request->type;
         $products = $restock
             ? $request->loadMissing('lines.product')->lines->map(fn (ProductRequest $line): ?string => $line->product?->name)->filter()->values()->all()
-            : array_values(array_filter([$request->proposal['name'] ?? $request->product?->name]));
+            : array_values(array_filter([$request->product?->name ?? $request->proposal['name'] ?? null]));
         $branch = (string) $request->store?->name;
 
         $label = ['addition' => 'طلب إضافة', 'modification' => 'طلب تعديل', 'restock' => 'طلب تعبئة'][$type];

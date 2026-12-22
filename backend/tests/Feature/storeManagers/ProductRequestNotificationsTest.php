@@ -43,7 +43,8 @@ class ProductRequestNotificationsTest extends TestCase
             'images' => [UploadedFile::fake()->createWithContent('holder.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json'])->assertCreated()->json('data.request.id');
         $edit = $this->postJson('/api/store-manager/product-requests', [
-            'type' => 'modification', 'product_id' => $product->id, 'price' => 95,
+            // The bell names the product as the review page does: by its current name.
+            'type' => 'modification', 'product_id' => $product->id, 'name' => 'صينية منقوشة', 'price' => 95,
         ])->assertCreated()->json('data.request.id');
 
         foreach ([
