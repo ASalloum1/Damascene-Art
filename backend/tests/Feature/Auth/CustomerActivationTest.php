@@ -51,7 +51,7 @@ class CustomerActivationTest extends TestCase
     public function test_sign_up_answers_the_same_for_an_address_that_has_an_account(array $account, array $subjects): void
     {
         $new = $this->signUp('new@example.com')->assertStatus(202)->assertExactJson(['message' => 'Check your email to continue.']);
-        $this->account('known@example.com', $account);
+        $before = $this->account('known@example.com', $account)->fresh()->getAttributes();
 
         // Typed with other letter case and spaces, as sign-in accepts it.
         $known = $this->signUp(' Known@Example.com ', ['password' => 'another-password']);
@@ -62,6 +62,13 @@ class CustomerActivationTest extends TestCase
         $this->assertSame($subjects, $this->emailsTo('known@example.com')->map->getSubject()->all());
         $this->assertCount(1, $this->emailsTo('new@example.com'));
         $this->assertSame(2, User::query()->count());
+        // Only an account waiting for activation takes the new details and password.
+        $after = User::whoseEmailIs('known@example.com')->sole()->getAttributes();
+        if ($account === ['activated_at' => null]) {
+            $this->assertNotSame($before['password'], $after['password']);
+        } else {
+            $this->assertSame($before, $after);
+        }
     }
 
     /** @return iterable<string, array{0: array<string, mixed>, 1: list<string>}> */
