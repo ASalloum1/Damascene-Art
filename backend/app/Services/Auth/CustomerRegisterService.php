@@ -41,7 +41,7 @@ class CustomerRegisterService
             if (! $user->wasRecentlyCreated && CustomerActivationService::isWaiting($user)) {
                 $user->forceFill($details)->save();
                 // Also past the limit, when no new link follows: the old one belongs to the old details.
-                OneTimeLink::revoke($user, OneTimeLink::ACTIVATION);
+                OneTimeLink::revokeUnused($user, OneTimeLink::ACTIVATION);
             }
             $this->activation->emailTo($email, $allowed ? $user : null, $language);
         });

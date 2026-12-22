@@ -89,7 +89,7 @@ class CustomerActivationService
                 $user === null, ! self::isActiveCustomer($user) => self::INVALID,
                 $user->activated_at !== null => self::ALREADY_ACTIVE,
                 // An admin gave the account another address after the link was sent.
-                User::normalizeEmail($user->email) !== User::normalizeEmail($link->email) => self::INVALID,
+                ! $user->hasEmail($link->email) => self::INVALID,
                 ! $link->use() => self::EXPIRED,
                 default => $user->forceFill(['activated_at' => now()])->save() ? self::ACTIVATED : self::INVALID,
             };

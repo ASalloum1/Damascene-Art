@@ -40,11 +40,6 @@ class OneTimeLink extends Model
         return $token;
     }
 
-    public static function revoke(User $user, string $purpose): void
-    {
-        self::query()->where('user_id', $user->id)->where('purpose', $purpose)->delete();
-    }
-
     /** The links that nobody opened yet, of every purpose or of one. A used one stays, so that its page can say so. */
     public static function revokeUnused(User $user, ?string $purpose = null): void
     {

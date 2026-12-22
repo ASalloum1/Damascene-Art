@@ -22,7 +22,7 @@ class PortalSessionController extends Controller
             $scope = $request->attributes->get('portal.scope');
             $guard = Auth::guard($scope);
             if ($current = $guard->user()) {
-                if (is_string($request->input('email')) && User::normalizeEmail($request->input('email')) === User::normalizeEmail($current->email)) {
+                if (is_string($request->input('email')) && $current->hasEmail($request->input('email'))) {
                     return $this->identity($request, $current, $scope);
                 }
 
