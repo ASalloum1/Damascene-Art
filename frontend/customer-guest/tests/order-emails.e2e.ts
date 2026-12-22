@@ -1,8 +1,9 @@
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
-import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
+import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
 import { lookProblems, readPageLook } from '../../tests/support/pageLook.mjs';
+import { toast } from './support/toast.ts';
 
 // #382: what a customer does with the emails about an order. E2EReturnWindowSeeder.php gives
 // return-window@example.com a Wall Hanging delivered 5 days ago and a Ramadan Candle Set delivered
@@ -22,6 +23,8 @@ function ratingRequests() {
       link: email.links.find((link) => link.includes('/orders/'))!,
     }));
 }
+
+const invoicesOf = (number: string) => capturedEmails().filter((email) => email.subject === `فاتورة طلبك ${number}`).length;
 
 async function signIn(screen: Screen, name: 'returnWindow' | 'customer' = 'returnWindow') {
   const customer = credentials.user(name);
@@ -138,4 +141,63 @@ test('a rating link of another customer opens nothing of the order', async ({ ap
   await expect(main.getByText('لم نجد هذا الطلب', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(main).not.toContainText(older.number);
   await expect(screen.getByRole('complementary', RATING_WINDOW.ar)).toHaveCount(0);
+});
+
+test('a customer asks for the invoice of an order again, three times a day', { timeout: 120_000 }, async ({ app, browser, screen }) => {
+  const RESEND = '**/api/customers/orders/*/invoice';
+  const main = screen.getByRole('main');
+  const again = main.getByRole('button', 'إعادة إرسال الفاتورة');
+  const onItsWay = toast(screen, `فاتورة طلبك في طريقها إلى بريدك الإلكتروني ${CUSTOMER}`);
+  await app.open('/');
+  const { number, link } = ratingRequests()[1];
+  await browser.goto(link.split('?')[0]);
+  await expect(browser).toHaveURL('/login', { timeout: 15_000 });
+  await signIn(screen);
+  await expect(main.getByRole('heading', `الطلب ${number}`)).toBeVisible({ timeout: 10_000 });
+  expect(invoicesOf(number)).toBe(1); // checkout sent it
+
+  for (const sent of [2, 3, 4]) {
+    const [response] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
+    expect(response.status).toBe(202);
+    await expect(onItsWay.last()).toBeVisible();
+    await waitForEmail({ to: CUSTOMER, subject: `فاتورة طلبك ${number}`, count: sent });
+    expect(invoicesOf(number)).toBe(sent);
+  }
+
+  const [refused] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
+  expect(refused.status).toBe(429);
+  const limit = toast(screen, 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. حاول مرة أخرى غداً.');
+  await expect(limit).toBeVisible();
+  // Toasts only inform: the X is their only button.
+  await expect(limit.getByRole('button')).toHaveCount(1);
+  expect(invoicesOf(number)).toBe(4);
+
+  // English says the same, and an order cancelled while the page was open loses the button.
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+  await browser.reload();
+  const inEnglish = main.getByRole('button', 'Send invoice again');
+  await inEnglish.tap();
+  await expect(toast(screen, 'You have reached today’s limit for sending the invoice of this order again. Try again tomorrow.')).toBeVisible({ timeout: 10_000 });
+  await browser.route(RESEND, (route) => route.fulfill({ status: 409, json: { code: 'order_cancelled', message: 'Cancelled.' } }));
+  await inEnglish.tap();
+  await expect(toast(screen, 'This order was cancelled, so its invoice is not sent.')).toBeVisible();
+  await expect(main.getByText('This order is cancelled')).toBeVisible();
+  await expect(inEnglish).toHaveCount(0);
+});
+
+test('the order page offers the invoice again as one more of its own buttons', { tags: ['live-model'], timeout: 120_000 }, async ({ app, agent, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/');
+  const { number, link } = ratingRequests()[1];
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.goto(link.split('?')[0]);
+  await signIn(screen);
+  await expect(main.getByRole('heading', `الطلب ${number}`)).toBeVisible({ timeout: 10_000 });
+  // The rating window opens by itself over the page and is not what this test judges.
+  await screen.getByRole('complementary', RATING_WINDOW.ar).getByRole('button', 'ليس الآن').last().tap();
+  await expect(main.getByRole('button', 'إعادة إرسال الفاتورة')).toBeVisible();
+  await agent.assert(
+    'In the first card, under the order number and its line of date, product count and price, one small outlined gold button reads إعادة إرسال الفاتورة. It lines up with the right edge of that text, has clear space above the order stages below it, and its label is not cut off.',
+    { vision: 'only', timeout: 120_000 },
+  );
 });

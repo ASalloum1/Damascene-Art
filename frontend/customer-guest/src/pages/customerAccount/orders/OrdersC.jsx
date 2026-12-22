@@ -1,5 +1,5 @@
 // #250 C, round 1 (f1d4ba25) with the owner's round 3 changes.
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { RequestNotes } from '../../myOrders/SentRequests.jsx';
 import { useSentRequests } from '../../myOrders/useSentRequests.js';
 import { requestStatus, sentRequestsCopyFor } from '../../myOrders/sentRequestsModel.js';
@@ -10,6 +10,7 @@ import { EmptyState } from '../../../components/EmptyState.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
 import { useStoreRatingLink } from '../../../components/reviews/useStoreRatingLink.js';
+import { useToast } from '../../../components/toastContext.js';
 import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
 import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
@@ -295,6 +296,28 @@ function OrderReceipt({ order, lang }) {
   return <SplitReceipt products={products} summary={summary} summaryLabel={copy.summary} />;
 }
 
+/** #382: the button only asks; the Toast says where the invoice is going or why it is not. */
+function ResendInvoice({ sendInvoice, lang }) {
+  const copy = ORDERS_COPY[lang];
+  const { showToast } = useToast();
+  const [sending, setSending] = useState(false);
+
+  const send = async () => {
+    setSending(true);
+    const { ok, email, message } = await sendInvoice();
+    showToast(ok
+      ? { type: 'success', duration: 8000, message: <>{copy.invoiceOnItsWay} <bdi dir="ltr">{email}</bdi></> }
+      : { type: 'error', duration: 8000, message });
+    setSending(false);
+  };
+
+  return (
+    <Button variant="outline" size="sm" loading={sending} onClick={send}>
+      {sending ? copy.sendingInvoice : copy.resendInvoice}
+    </Button>
+  );
+}
+
 function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
   const copy = ORDERS_COPY[lang];
   const live = useOrder(orderId);
@@ -348,6 +371,7 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
               {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)} · <Money value={order.total_price} lang={lang} />
             </p>
           </div>
+          {order.status !== 'cancelled' ? <ResendInvoice sendInvoice={live.sendInvoice} lang={lang} /> : null}
         </div>
         {stopped ? (
           <div className={styles.stopped} role="status">

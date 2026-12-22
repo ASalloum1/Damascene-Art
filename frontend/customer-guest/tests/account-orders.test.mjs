@@ -3,7 +3,7 @@ import test from 'node:test';
 
 globalThis.window = { location: { origin: 'https://store.test' } };
 globalThis.document = { cookie: 'XSRF-CUSTOMER=test' };
-const { loadOrders, progressSteps, returnWindowEndedText, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
+const { loadOrders, progressSteps, resendInvoice, returnWindowEndedText, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
 const { loadLatestOrders } = await import('../src/pages/customerAccount/account/useAccountData.js');
 const { orderStatus } = await import('../src/pages/customerAccount/orderStatus.js');
 
@@ -104,4 +104,24 @@ test('«آخر الطلبات» dates each order by when it was placed, like «�
   t.mock.method(globalThis, 'fetch', async () => Response.json({ data: { orders: [order] } }));
   const [latest] = await loadLatestOrders(api, new AbortController().signal);
   assert.equal(latest.date, order.placed_at);
+});
+
+test('an invoice sent again returns where it is going, and a refusal says why in the page language', async (t) => {
+  const answers = [
+    Response.json({ message: 'The invoice is on its way.', data: { email: 'rana@example.com' } }, { status: 202 }),
+    Response.json({ code: 'invoice_resend_limit', message: 'Internal reason' }, { status: 429 }),
+    Response.json({ code: 'order_cancelled', message: 'Internal reason' }, { status: 409 }),
+    Response.json({ message: 'Internal reason' }, { status: 503 }),
+  ];
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(new URL(url).pathname, '/api/customers/orders/12/invoice');
+    assert.equal(init.method, 'POST');
+    return answers.shift();
+  });
+  const send = () => resendInvoice({ baseUrl: '', buildRequestInit: (init) => init }, 12);
+  assert.deepEqual(await send(), { ok: true, email: 'rana@example.com' });
+  assert.deepEqual(await send(), { ok: false, cancelled: false, message: 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. حاول مرة أخرى غداً.' });
+  assert.deepEqual(await send(), { ok: false, cancelled: true, message: 'أُلغي هذا الطلب، فلا تُرسل فاتورته.' });
+  assert.deepEqual(await send(), { ok: false, cancelled: false, message: 'تعذّر إرسال الفاتورة. حاول مرة أخرى بعد قليل.' });
 });

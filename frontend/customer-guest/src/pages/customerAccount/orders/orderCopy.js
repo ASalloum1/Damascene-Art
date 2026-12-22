@@ -50,6 +50,9 @@ export const ORDERS_COPY = {
     stoppedTitle: (label) => `هذا الطلب ${label}`,
     stoppedText: 'لن تتقدم حالته بعد الآن.',
     stages: 'مراحل الطلب',
+    resendInvoice: 'إعادة إرسال الفاتورة',
+    sendingInvoice: 'جارٍ إرسال الفاتورة…',
+    invoiceOnItsWay: 'فاتورة طلبك في طريقها إلى بريدك الإلكتروني',
   },
   en: {
     title: 'My orders',
@@ -97,6 +100,9 @@ export const ORDERS_COPY = {
     stoppedTitle: (label) => `This order is ${label.toLowerCase()}`,
     stoppedText: 'Its status will not change any further.',
     stages: 'Order stages',
+    resendInvoice: 'Send invoice again',
+    sendingInvoice: 'Sending the invoice…',
+    invoiceOnItsWay: 'Your order invoice is on its way to',
   },
 };
 
