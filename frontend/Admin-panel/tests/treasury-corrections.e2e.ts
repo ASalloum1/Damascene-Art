@@ -350,7 +350,7 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   dialog = screen.getByRole('dialog');
   await expect(dialog).toContainText('تدقيق وكشف خزينة: Damascus branch');
   await expect(dialog).toContainText('الحسابات اليومية ليوم 03/12/2026');
-  await expect(dialog.getByTestId('audit-site-switcher').getByRole('button')).toHaveCount(2);
+  await expect(dialog.getByTestId('audit-site-switcher').getByRole('option')).toHaveCount(2);
   await expect(dialog.getByTestId('audit-modal-withdraw-btn')).toBeVisible();
   await expect(dialog.getByTestId('conditional-admin-section')).toBeVisible();
   const adjustmentRow = dialog.getByTestId('management-movement-VA-00000001');

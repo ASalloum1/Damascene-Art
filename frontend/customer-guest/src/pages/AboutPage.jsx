@@ -1,13 +1,14 @@
 import { BookOpen } from 'lucide-react';
 import { useAccountLanguage } from './customerAccount/format.js';
 import { PageHero } from '../components/PageHero.jsx';
+import { StoreSurface } from '../components/StoreSurface.jsx';
 import { outsideSyria } from './policyCopy.js';
 import styles from './AboutPage.module.css';
 
 export function AboutPage() {
-  const { lang: language, english, dir } = useAccountLanguage();
+  const { lang: language, english } = useAccountLanguage();
   return (
-    <div dir={dir}>
+    <StoreSurface>
       <PageHero
         title={english ? 'Our story' : 'رحلتنا'}
         subtitle={english ? 'The craft traditions of Damascus' : 'عبق دمشق وأصالة حِرَفها'}
@@ -31,7 +32,7 @@ export function AboutPage() {
           <p className={styles.text} dir="auto">{outsideSyria[language]}</p>
         </div>
       </div>
-    </div>
+    </StoreSurface>
   );
 }
 

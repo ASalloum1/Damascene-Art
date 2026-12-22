@@ -44,13 +44,10 @@ export default function StaffLoginPage({ standaloneRole, notify }) {
   const storeHref = resolveStoreHref(standaloneRole);
   const customerLoginHref = storeHref ? `${storeHref}login` : '/login';
 
-  // Standalone toasts read the document locale and theme before the dashboard shell mounts.
+  // Standalone toasts read the document theme before the dashboard shell mounts.
   useEffect(() => {
-    if (!standaloneRole) return;
-    document.documentElement.lang = lang;
-    document.documentElement.dir = dir;
-    document.body.dataset.authTheme = preferences.theme;
-  }, [standaloneRole, lang, dir, preferences.theme]);
+    if (standaloneRole) document.body.dataset.authTheme = preferences.theme;
+  }, [standaloneRole, preferences.theme]);
 
   return (
     <div

@@ -123,12 +123,12 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await screen.getByRole('button', 'Open menu').tap();
   await openFromRail(screen, 'Reports & Statistics');
   await main.getByRole('tab', 'Treasury', { exact: true }).tap();
-  await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
+  await main.getByLabel('Treasury statement date').fill('2026-11-18');
   const englishManagementMovementRegion = main.getByRole('region', 'Administration treasury movements').first();
   await expect(englishManagementMovementRegion).toBeVisible();
   await expect(englishManagementMovementRegion.getByText('−$10.00', { exact: true })).toBeVisible();
   await expect.poll(() => englishManagementMovementRegion.getAttribute('dir')).toBe('ltr');
-  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-treasury-theme="dark"]')).backgroundColor)).toBe('rgb(37, 43, 74)');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="treasury-title"]')).backgroundColor)).toBe('rgb(37, 43, 74)');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 

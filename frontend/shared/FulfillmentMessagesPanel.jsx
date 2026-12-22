@@ -2,6 +2,9 @@ import TruncatedValue from './TruncatedValue.jsx';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
+import { storeDisplayName } from './storeDisplayName.mjs';
+
+const sourceName = (thread, english) => storeDisplayName({ name: thread.source_store_name, kind: thread.source_store_kind }, english);
 
 function formatLatinTime(isoString, english) {
   if (!isoString) return '';
@@ -104,9 +107,9 @@ export default function FulfillmentMessagesPanel({
     return threads.filter((t) => (
       (t.order_number || '').toLowerCase().includes(q)
       || (t.product_name || '').toLowerCase().includes(q)
-      || (t.source_store_name || '').toLowerCase().includes(q)
+      || sourceName(t, english).toLowerCase().includes(q)
     ));
-  }, [threads, search]);
+  }, [threads, search, english]);
 
   const activeThread = useMemo(
     () => threads.find((t) => t.allocation_id === selectedAllocationId) ?? null,
@@ -209,7 +212,7 @@ export default function FulfillmentMessagesPanel({
                           {english ? 'Fulfillment task' : 'مهمة تجهيز'}
                         </span>
                         <span className="im-pill">
-                          <bdi>{thread.source_store_name}</bdi> × {thread.quantity}
+                          <bdi>{sourceName(thread, english)}</bdi> × {thread.quantity}
                         </span>
                       </div>
                       <div className="im-conv-preview-row">
@@ -254,7 +257,7 @@ export default function FulfillmentMessagesPanel({
                     <div className="im-conv-name">
                       <bdi dir="ltr">{activeThread.order_number}</bdi> · <bdi>{activeThread.product_name}</bdi> (×{activeThread.quantity})
                     </div>
-                    <div className="im-conv-role"><bdi>{activeThread.source_store_name}</bdi></div>
+                    <div className="im-conv-role"><bdi>{sourceName(activeThread, english)}</bdi></div>
                   </div>
                 </div>
                 <div className="im-thread-actions">

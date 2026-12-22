@@ -1,5 +1,6 @@
 .container {
-  background: var(--color-navy);
+  --color-focus: var(--color-gold);
+  background: var(--color-ink);
   padding: var(--space-12) var(--space-6);
   text-align: center;
   position: relative;
@@ -29,7 +30,7 @@
 .title {
   font-size: var(--font-size-3xl);
   font-weight: var(--font-weight-black);
-  color: var(--color-white);
+  color: var(--color-ivory);
   margin-bottom: var(--space-2);
 }
 

@@ -1,7 +1,7 @@
 :root {
   /* Keep the solid action colours when the account palette remaps text and surfaces. */
-  --confirm-danger-fill: var(--color-error);
-  --confirm-danger-text: var(--color-white);
+  --confirm-danger-fill: var(--color-danger-fill);
+  --confirm-danger-text: var(--color-on-danger);
 }
 
 .surface[data-customer-private-modal] {

@@ -15,7 +15,7 @@
 // as category lookup bypass the staff session wrapper.
 
 import { apiBaseUrl } from '../config/index.js';
-import { createApiError } from '../../../shared/apiErrorMessages.mjs';
+import { createApiError, pageLanguage } from '../../../shared/apiErrorMessages.mjs';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
@@ -151,24 +151,28 @@ async function request(path, { method = 'GET', body, signal, auth = true, query,
   return payload?.data ?? null;
 }
 
+const PANEL_ERRORS = {
+  0: ['تعذّر الاتصال بالخادم، تأكد من أنه يعمل ثم أعد المحاولة', 'Could not reach the server. Check that it is running, then try again.'],
+  401: ['انتهت الجلسة، سجّل الدخول من جديد', 'Your session has ended. Sign in again.'],
+  403: ['هذا الحساب لا يملك صلاحية لوحة الإدارة', 'This account has no access to the admin panel.'],
+  404: ['العنصر المطلوب غير موجود، ربما حُذف للتو', 'The requested item was not found. It may have just been deleted.'],
+  422: ['بعض الحقول غير صالحة، راجعها ثم أعد المحاولة', 'Some fields are not valid. Review them and try again.'],
+};
+
 /**
- * Arabic message for an error thrown by `request`. Backend messages are in
- * English, so the panel shows its own text and keeps the server's in logs.
+ * Message in the page's language for an error thrown by `request`. Backend messages
+ * are in English, so the panel shows its own text and keeps the server's in logs.
+ * Text shown during render passes `lang`, so it follows a language change at once.
  */
-export function describeApiError(error, fallback = 'حدث خطأ غير متوقع، حاول مرة أخرى') {
-  if (!(error instanceof ApiError)) return fallback;
-  if (error.status === 0) return 'تعذّر الاتصال بالخادم، تأكد من أنه يعمل ثم أعد المحاولة';
-  if (error.status === 401) return 'انتهت الجلسة، سجّل الدخول من جديد';
-  if (error.status === 403) return 'هذا الحساب لا يملك صلاحية لوحة الإدارة';
-  if (error.status === 404) return 'العنصر المطلوب غير موجود، ربما حُذف للتو';
+export function describeApiError(error, fallback, lang = pageLanguage()) {
+  const pick = ([ar, en]) => (lang === 'en' ? en : ar);
+  const unknown = fallback ?? pick(['حدث خطأ غير متوقع، حاول مرة أخرى', 'Something went wrong. Try again.']);
+  if (!(error instanceof ApiError)) return unknown;
   if (error.status === 422) {
     const errors = error.body?.errors;
-    if (errors && typeof errors === 'object' && Object.keys(errors).length > 0) {
-      return 'بعض الحقول غير صالحة، راجعها ثم أعد المحاولة';
-    }
-    return fallback;
+    return errors && typeof errors === 'object' && Object.keys(errors).length > 0 ? pick(PANEL_ERRORS[422]) : unknown;
   }
-  return fallback;
+  return PANEL_ERRORS[error.status] ? pick(PANEL_ERRORS[error.status]) : unknown;
 }
 
 /** GET /api/admin/profile → { profile } */
@@ -688,9 +692,9 @@ export function correctVendorNote(noteId, fields) {
 }
 
 /**
- * Laravel 422 `errors` ({ field: [message] }) as { formField: Arabic text }.
- * `fieldMap` maps backend field names to form field names; `messages`
- * gives a specific Arabic text per backend field (default: a generic one).
+ * Laravel 422 `errors` ({ field: [message] }) as { formField: text }.
+ * `fieldMap` maps backend field names to form field names; `messages` gives a
+ * specific text per backend field (default: a generic one in the page's language).
  */
 export function serverFieldErrors(error, fieldMap, messages = {}) {
   const errors = error instanceof ApiError && error.status === 422 ? error.body?.errors : null;
@@ -701,7 +705,8 @@ export function serverFieldErrors(error, fieldMap, messages = {}) {
     if (!field || mapped[field]) continue;
     const text = Array.isArray(list) ? list.join(' ') : String(list ?? '');
     const pick = messages[key];
-    mapped[field] = (typeof pick === 'function' ? pick(text) : pick) || 'القيمة غير مقبولة، راجعها';
+    mapped[field] = (typeof pick === 'function' ? pick(text) : pick) 
+      || (pageLanguage() === 'en' ? 'This value is not accepted. Review it.' : 'القيمة غير مقبولة، راجعها');
   }
   return mapped;
 }

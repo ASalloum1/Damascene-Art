@@ -63,20 +63,20 @@
 }
 
 .variant-primary:hover:not(:disabled) {
-  background-color: var(--color-gold-dark);
-  border-color: var(--color-gold-dark);
+  background-color: var(--color-gold-hover);
+  border-color: var(--color-gold-hover);
   box-shadow: 0 4px 15px rgba(200, 164, 90, 0.35);
 }
 
 .variant-primary:active:not(:disabled) {
-  background-color: var(--color-gold-dark);
+  background-color: var(--color-gold-hover);
   transform: scale(0.97);
   box-shadow: 0 2px 8px rgba(200, 164, 90, 0.25);
 }
 
 .variant-outline {
   background-color: transparent;
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   border-color: var(--color-gold);
 }
 
@@ -85,14 +85,14 @@
 }
 
 .variant-danger {
-  background-color: var(--color-red);
-  color: var(--color-white);
-  border-color: var(--color-red);
+  background-color: var(--color-danger-fill);
+  color: var(--color-on-danger);
+  border-color: var(--color-danger-fill);
 }
 
 .variant-danger:hover:not(:disabled) {
-  background-color: var(--color-red);
-  border-color: var(--color-red);
+  background-color: var(--color-danger-fill);
+  border-color: var(--color-danger-fill);
 }
 
 .variant-danger:active:not(:disabled) {
@@ -106,13 +106,13 @@
 }
 
 .variant-ghost:hover:not(:disabled) {
-  background-color: var(--color-cream-dark);
+  background-color: var(--color-row-alt);
   color: var(--color-text-primary);
 }
 
 .variant-success {
   background-color: var(--color-green);
-  color: var(--color-white);
+  color: var(--color-on-status);
   border-color: var(--color-green);
 }
 

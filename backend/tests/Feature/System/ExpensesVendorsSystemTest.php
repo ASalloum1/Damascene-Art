@@ -254,7 +254,10 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.invoices')
             ->assertJsonCount(1, 'data.expenses')
-            ->assertJsonPath('data.invoices.0.store.id', $firstStore->id);
+            ->assertJsonPath('data.invoices.0.store.id', $firstStore->id)
+            ->assertJsonPath('data.invoices.0.store.kind', 'physical')
+            ->assertJsonPath('data.expenses.0.store.kind', 'physical')
+            ->assertJsonPath('data.stores.0.kind', 'physical');
 
         $paymentMovement = collect($firstStoreData->json('data.treasury_movements'))
             ->first(fn (array $movement): bool => $movement['source_type'] === 'vendor_invoice_payment' && $movement['source_id'] === $paymentId);

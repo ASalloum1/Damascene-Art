@@ -8,7 +8,7 @@
 .searchForm { display: grid; gap: var(--space-2); }
 .searchForm > label { color: var(--color-navy); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
 .searchForm > div { display: flex; gap: var(--space-2); }
-.searchForm input { flex: 1; min-width: 0; padding: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; }
+.searchForm input { flex: 1; min-width: 0; padding: var(--space-3); border: 1px solid var(--color-field-border); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; }
 .searchForm input:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 .searchForm small { color: var(--color-text-secondary); line-height: 1.6; }
 

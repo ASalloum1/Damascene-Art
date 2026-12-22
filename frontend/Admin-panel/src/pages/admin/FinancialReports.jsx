@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, RefreshCw, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Tabs from '../../components/ui/Tabs.jsx';
+import { tr } from '../../../../shared/reports/reportFormat.js';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
 import {
@@ -14,16 +16,18 @@ import {
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { formatTreasuryTimestamp } from '../../../../shared/reports/siteTimestamp.js';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters.js';
+import '../../../../shared/staffSurface.css';
 import styles from './FinancialReports.module.css';
 
 const TABS = [
-  { id: 'sales', label: 'المبيعات' },
-  { id: 'returns', label: 'الإرجاعات' },
-  { id: 'treasury', label: 'الخزائن' },
+  { id: 'sales', label: ['المبيعات', 'Sales'] },
+  { id: 'returns', label: ['الإرجاعات', 'Returns'] },
+  { id: 'treasury', label: ['الخزائن', 'Treasuries'] },
 ];
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
 
-function MoneyTable({ label, rows, columns, emptyText = 'لا توجد بيانات ضمن الفترة المحددة.' }) {
+function MoneyTable({ label, rows, columns, emptyText }) {
+  const t = tr(useAuthPreferences().preferences.language === 'en');
   return (
     <div className={styles.tableWrap} role="region" aria-label={label} tabIndex={0}>
       <table className={styles.table}>
@@ -32,20 +36,21 @@ function MoneyTable({ label, rows, columns, emptyText = 'لا توجد بيان�
             <tr key={`${row.kind ?? row.channel ?? row.type ?? 'row'}-${row.id ?? row.reference ?? row.counted_at ?? row.sold_at ?? row.posted_at}`}>
             {columns.map((column) => <td key={column.key}>{column.render ? column.render(row[column.key], row) : (row[column.key] ?? '—')}</td>)}
           </tr>
-        )) : <tr><td colSpan={columns.length} className={styles.emptyCell}>{emptyText}</td></tr>}</tbody>
+        )) : <tr><td colSpan={columns.length} className={styles.emptyCell}>{emptyText ?? t('لا توجد بيانات ضمن الفترة المحددة.', 'No records in the selected period.')}</td></tr>}</tbody>
       </table>
     </div>
   );
 }
 
-function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }) {
+function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId, english }) {
+  const t = tr(english);
   return (
     <div className={styles.filters}>
-      <label>من تاريخ<input aria-label="من تاريخ" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-      <label>إلى تاريخ<input aria-label="إلى تاريخ" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-      <label>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => setStoreId(event.target.value)}>
-        <option value="">كل المواقع</option>
-        {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
+      <label>{t('من تاريخ', 'From')}<input aria-label={t('من تاريخ', 'From')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
+      <label>{t('إلى تاريخ', 'To')}<input aria-label={t('إلى تاريخ', 'To')} type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+      <label>{t('الموقع', 'Location')}<select aria-label={t('الموقع', 'Location')} value={storeId} onChange={(event) => setStoreId(event.target.value)}>
+        <option value="">{t('كل المواقع', 'All locations')}</option>
+        {stores.map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
       </select></label>
     </div>
   );
@@ -55,22 +60,25 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
 const signedMoney = (value) => <bdi dir="ltr">{formatCurrency(value)}</bdi>;
 
 function TreasurySite({ site, language }) {
+  const english = language === 'en';
+  const t = tr(english);
+  const name = storeDisplayName(site.store ?? {}, english);
   return (
-    <section className={styles.site} aria-label={`خزينة ${site.store?.name}`}>
-      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTreasuryTimestamp(site.as_of, site.timezone, true)}</p></div><strong><bdi dir="ltr">{formatCurrency(site.calculated_balance)}</bdi></strong></div>
+    <section className={styles.site} aria-label={t(`خزينة ${name}`, `${name} treasury`)}>
+      <div className={styles.siteHeading}><div><h3><bdi>{name}</bdi></h3><p>{site.date} · {t('حتى', 'as of')} {formatTreasuryTimestamp(site.as_of, site.timezone, { timeOnly: true, english })}</p></div><strong><bdi dir="ltr">{formatCurrency(site.calculated_balance)}</bdi></strong></div>
       <dl className={styles.balanceLine}>
-        <div><dt>رصيد بداية اليوم</dt><dd><bdi dir="ltr">{formatCurrency(site.opening_balance)}</bdi></dd></div>
-        <div><dt>داخل</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
-        <div><dt>خارج</dt><dd>{formatCurrency(site.outgoing_amount)}</dd></div>
+        <div><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatCurrency(site.opening_balance)}</bdi></dd></div>
+        <div><dt>{t('داخل', 'In')}</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
+        <div><dt>{t('خارج', 'Out')}</dt><dd>{formatCurrency(site.outgoing_amount)}</dd></div>
       </dl>
-      <MoneyTable label={`حركات خزينة ${site.store?.name}`} rows={site.movements} columns={[
-        { key: 'type', label: 'نوع الحركة', render: (value) => treasuryMovementLabel(value, language) },
-        { key: 'direction', label: 'الاتجاه', render: (value) => treasuryDirectionLabel(value, language) },
-        { key: 'amount', label: 'المبلغ', render: (value, row) => row.type === 'pos_return_refund'
+      <MoneyTable label={t(`حركات خزينة ${name}`, `${name} treasury movements`)} rows={site.movements} columns={[
+        { key: 'type', label: t('نوع الحركة', 'Movement'), render: (value) => treasuryMovementLabel(value, language) },
+        { key: 'direction', label: t('الاتجاه', 'Direction'), render: (value) => treasuryDirectionLabel(value, language) },
+        { key: 'amount', label: t('المبلغ', 'Amount'), render: (value, row) => row.type === 'pos_return_refund'
           ? <bdi dir="ltr">{formatCurrency(row.signed_amount)}</bdi> : formatCurrency(value) },
-        { key: 'source_type', label: 'المصدر', render: (value) => treasurySourceLabel(value, language) },
-        { key: 'posted_at', label: 'الوقت', render: (value) => formatTreasuryTimestamp(value, site.timezone) },
-        { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
+        { key: 'source_type', label: t('المصدر', 'Source'), render: (value) => treasurySourceLabel(value, language) },
+        { key: 'posted_at', label: t('الوقت', 'Recorded at'), render: (value) => formatTreasuryTimestamp(value, site.timezone, { english }) },
+        { key: 'recorded_by', label: t('سجّله', 'Recorded by'), render: (value) => <bdi>{value ?? '—'}</bdi> },
       ]} />
     </section>
   );
@@ -79,6 +87,7 @@ function TreasurySite({ site, language }) {
 export default function FinancialReportsPage({ navigationOptions, onFilterChange, embedded = false }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const t = tr(english);
   const navTab = navigationOptions?.tab;
   const navSection = navigationOptions?.section;
   const navDate = navigationOptions?.filters?.date || '';
@@ -93,7 +102,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const [counts, setCounts] = useState([]);
   const [countDetail, setCountDetail] = useState(null);
   const [resolvedCountId, setResolvedCountId] = useState('');
-  const [loadState, setLoadState] = useState({ key: '', status: 'loading', error: '' });
+  const [loadState, setLoadState] = useState({ key: '', status: 'loading' });
   const [revision, setRevision] = useState(0);
 
   const activeTab = VALID_TABS.has(navSection)
@@ -111,7 +120,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
     ? `treasury:${treasuryDate}:${storeId || 'all'}:${revision}`
     : `report:${activeTab}:${from}:${to}:${storeId || 'all'}:${revision}`;
   const isLoading = isWaitingForCount || loadState.key !== requestKey || loadState.status === 'loading';
-  const error = loadState.key === requestKey && loadState.status === 'error' ? loadState.error : '';
+  const hasError = loadState.key === requestKey && loadState.status === 'error';
 
   useEffect(() => {
     const controller = new AbortController();
@@ -145,11 +154,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         if (!controller.signal.aborted) setReport(result);
       });
     load.then(() => {
-      if (!controller.signal.aborted) setLoadState({ key: requestKey, status: 'ready', error: '' });
+      if (!controller.signal.aborted) setLoadState({ key: requestKey, status: 'ready' });
     }).catch((failure) => {
       if (controller.signal.aborted) return;
       console.error('AdminFinancialReportsPage: failed to load financial data', { status: failure?.status, message: failure?.message });
-      setLoadState({ key: requestKey, status: 'error', error: 'تعذر تحميل التقرير. تحقق من الفلاتر ثم أعد المحاولة.' });
+      setLoadState({ key: requestKey, status: 'error' });
     });
     return () => controller.abort();
   }, [activeTab, from, to, treasuryDate, storeId, requestKey, siteFilter, isWaitingForCount]);
@@ -212,82 +221,82 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const treasuryTimezone = treasury?.timezone ?? treasurySites[0]?.timezone;
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} staff-surface`}>
       <header className={styles.header}>
         <span className={styles.headerMark}><WalletCards size={22} aria-hidden="true" /></span>
-        <div><h1>تقارير المبيعات والخزينة</h1><p>تفاصيل البيع الفعلي وردّ المبالغ، مع كشوف منفصلة لكل موقع.</p></div>
-        <Button variant="outline" icon={RefreshCw} onClick={() => setRevision((value) => value + 1)}>تحديث</Button>
+        <div><h1>{t('تقارير المبيعات والخزينة', 'Sales and treasury reports')}</h1><p>{t('تفاصيل البيع الفعلي وردّ المبالغ، مع كشوف منفصلة لكل موقع.', 'Actual sales and refunds, with a separate statement for each location.')}</p></div>
+        <Button variant="outline" icon={RefreshCw} onClick={() => setRevision((value) => value + 1)}>{t('تحديث', 'Refresh')}</Button>
       </header>
       <div className={styles.filtersBar}>
-        {!embedded ? <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+        {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label> : null}
-        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
+        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>{t('تاريخ الكشف', 'Statement date')}<input aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
       </div>
-      {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (
-        <label className={styles.siteFilter}>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
-          <option value="">كل المواقع</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
+      {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} english={english} /> : (
+        <label className={styles.siteFilter}>{t('الموقع', 'Location')}<select aria-label={t('الموقع', 'Location')} value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
+          <option value="">{t('كل المواقع', 'All locations')}</option>{stores.map((store) => <option key={store.id} value={store.id}>{storeDisplayName(store, english)}</option>)}
         </select></label>
       )}
-      {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل التقرير…</p> : null}
-      {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
+      {isLoading ? <p className={styles.loading} role="status">{t('جارٍ تحميل التقرير…', 'Loading report…')}</p> : null}
+      {hasError ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{t('تعذر تحميل التقرير. تحقق من الفلاتر ثم أعد المحاولة.', 'The report could not be loaded. Check the filters, then try again.')}<button type="button" onClick={() => setRevision((value) => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></p> : null}
 
       {activeTab === 'sales' && report ? <section className={styles.section}>
-        <h2>ملخص المبيعات حسب القناة</h2>
+        <h2>{t('ملخص المبيعات حسب القناة', 'Sales by channel')}</h2>
         <div className={styles.tableWrap}><table className={styles.table}>
-          <thead><tr><th scope="col">القناة</th><th scope="col">المبيعات</th><th scope="col">المبالغ المردودة</th><th scope="col">الصافي</th></tr></thead>
+          <thead><tr><th scope="col">{t('القناة', 'Channel')}</th><th scope="col">{t('المبيعات', 'Sales')}</th><th scope="col">{t('المبالغ المردودة', 'Refunds')}</th><th scope="col">{t('الصافي', 'Net')}</th></tr></thead>
           <tbody>{[
-            ['المتجر الإلكتروني', report.sales_by_channel.online],
-            ['البيع الحضوري', report.sales_by_channel.in_store],
+            [t('المتجر الإلكتروني', 'Online store'), report.sales_by_channel.online],
+            [t('البيع الحضوري', 'In-store sales'), report.sales_by_channel.in_store],
           ].map(([label, totals]) => <tr key={label}><th scope="row">{label}</th><td>{totals.sales_amount === null ? '—' : formatCurrency(totals.sales_amount)}</td><td>{formatCurrency(totals.refunds_amount)}</td><td><strong>{totals.net_amount === null ? '—' : <bdi dir="ltr">{formatCurrency(totals.net_amount)}</bdi>}</strong></td></tr>)}</tbody>
         </table></div>
-        <h2>المبيعات المسجّلة بعد المفاصلة</h2>
-        <MoneyTable label="تفاصيل المبيعات" rows={rows} columns={[
-          { key: 'channel', label: 'القناة', render: (value) => value === 'online' ? 'أونلاين' : 'حضوري' },
-          { key: 'reference', label: 'المرجع', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
-          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
-          { key: 'amount', label: 'قيمة البيع', render: formatCurrency },
-          { key: 'sold_at', label: 'تاريخ البيع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
+        <h2>{t('المبيعات المسجّلة بعد المفاصلة', 'Recorded sales at the agreed price')}</h2>
+        <MoneyTable label={t('تفاصيل المبيعات', 'Sales details')} rows={rows} columns={[
+          { key: 'channel', label: t('القناة', 'Channel'), render: (value) => value === 'online' ? t('أونلاين', 'Online') : t('حضوري', 'In store') },
+          { key: 'reference', label: t('المرجع', 'Reference'), render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+          { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
+          { key: 'amount', label: t('قيمة البيع', 'Sale amount'), render: formatCurrency },
+          { key: 'sold_at', label: t('تاريخ البيع', 'Sold on'), render: (value) => `${formatDate(value)} · ${formatTime(value, english)}` },
         ]} />
-        <h2>المصاريف ودفعات التجار</h2>
-        <p className={styles.inlineTotals}>مصاريف: {formatCurrency(report.expenses.expense_total)} · دفعات التجار: {formatCurrency(report.expenses.vendor_payment_total)}</p>
-        <MoneyTable label="المصاريف ودفعات التجار" rows={report.expenses.items} columns={[
-          { key: 'kind', label: 'النوع', render: (value) => value === 'expense' ? 'مصروف' : 'دفعة تاجر' },
-          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
-          { key: 'description', label: 'التفاصيل', render: (_, item) => <bdi>{expenseDescription(item, english) ?? '—'}</bdi> },
-          { key: 'amount', label: 'المبلغ', render: formatCurrency },
-          { key: 'paid_at', label: 'تاريخ الدفع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
+        <h2>{t('المصاريف ودفعات التجار', 'Expenses and vendor payments')}</h2>
+        <p className={styles.inlineTotals}>{t('مصاريف:', 'Expenses:')} <bdi dir="ltr">{formatCurrency(report.expenses.expense_total)}</bdi> · {t('دفعات التجار:', 'Vendor payments:')} <bdi dir="ltr">{formatCurrency(report.expenses.vendor_payment_total)}</bdi></p>
+        <MoneyTable label={t('المصاريف ودفعات التجار', 'Expenses and vendor payments')} rows={report.expenses.items} columns={[
+          { key: 'kind', label: t('النوع', 'Type'), render: (value) => value === 'expense' ? t('مصروف', 'Expense') : t('دفعة تاجر', 'Vendor payment') },
+          { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
+          { key: 'description', label: t('التفاصيل', 'Details'), render: (_, item) => <bdi>{expenseDescription(item, english) ?? '—'}</bdi> },
+          { key: 'amount', label: t('المبلغ', 'Amount'), render: formatCurrency },
+          { key: 'paid_at', label: t('تاريخ الدفع', 'Paid on'), render: (value) => `${formatDate(value)} · ${formatTime(value, english)}` },
         ]} />
       </section> : null}
 
       {activeTab === 'returns' && report ? <section className={styles.section}>
-        <h2>المبالغ المردودة في تاريخ دفعها</h2>
-        <MoneyTable label="تفاصيل المبالغ المردودة" rows={report.returns} columns={[
-          { key: 'reference', label: 'المرجع', render: (value, row) => <bdi dir="ltr">{value ?? row.order_number ?? '—'}</bdi> },
-          { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => <bdi>{value?.name || '—'}</bdi> },
-          { key: 'amount', label: 'المبلغ المردود', render: formatCurrency },
-          { key: 'refunded_at', label: 'تاريخ ردّ المبلغ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-          { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
+        <h2>{t('المبالغ المردودة في تاريخ دفعها', 'Refunds by payment date')}</h2>
+        <MoneyTable label={t('تفاصيل المبالغ المردودة', 'Refund details')} rows={report.returns} columns={[
+          { key: 'reference', label: t('المرجع', 'Reference'), render: (value, row) => <bdi dir="ltr">{value ?? row.order_number ?? '—'}</bdi> },
+          { key: 'store', label: t('موقع ردّ المبلغ', 'Refunded at'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
+          { key: 'amount', label: t('المبلغ المردود', 'Refund amount'), render: formatCurrency },
+          { key: 'refunded_at', label: t('تاريخ ردّ المبلغ', 'Refunded on'), render: (value) => `${formatDate(value)} · ${formatTime(value, english)}` },
+          { key: 'recorded_by', label: t('سجّله', 'Recorded by'), render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} />
       </section> : null}
 
       {activeTab === 'treasury' ? <section className={styles.section}>
-        <h2>كشف الخزائن اليومي</h2><p className={styles.caption}>رصيد اليوم الجاري حتى لحظة العرض. التاريخ السابق يعرض حركة اليوم كاملة.</p>
-        {treasurySites.length ? treasurySites.map((site) => <TreasurySite key={site.store?.id} site={site} language={preferences.language} />) : <p className={styles.emptyText}>لا توجد مواقع نشطة لعرضها.</p>}
-        <h2>سجل العدّ الفعلي</h2>
+        <h2>{t('كشف الخزائن اليومي', 'Daily treasury statement')}</h2><p className={styles.caption}>{t('رصيد اليوم الجاري حتى لحظة العرض. التاريخ السابق يعرض حركة اليوم كاملة.', 'Today’s balance is up to now. An earlier date shows the whole day.')}</p>
+        {treasurySites.length ? treasurySites.map((site) => <TreasurySite key={site.store?.id} site={site} language={preferences.language} />) : <p className={styles.emptyText}>{t('لا توجد مواقع نشطة لعرضها.', 'There are no active locations to show.')}</p>}
+        <h2>{t('سجل العدّ الفعلي', 'Cash count log')}</h2>
         {activeCountDetail ? <article className={styles.countDetail} aria-live="polite">
-          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p><bdi>{activeCountDetail.store.name}</bdi> · {formatTreasuryTimestamp(activeCountDetail.counted_at, treasuryTimezone)} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
-          <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.calculated_amount)}</bdi></dd></div><div><dt>الفرق</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.variance_amount)}</bdi></dd></div></dl>
+          <div><h3>{t('تفاصيل العدّ رقم', 'Details of count')} {activeCountDetail.id}</h3><p><bdi>{storeDisplayName(activeCountDetail.store, english)}</bdi> · {formatTreasuryTimestamp(activeCountDetail.counted_at, treasuryTimezone, { english })} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
+          <dl><div><dt>{t('النقد الفعلي', 'Actual cash')}</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>{t('الرصيد المحسوب', 'Calculated balance')}</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.calculated_amount)}</bdi></dd></div><div><dt>{t('الفرق', 'Difference')}</dt><dd><bdi dir="ltr">{formatCurrency(activeCountDetail.variance_amount)}</bdi></dd></div></dl>
         </article> : null}
-        <MoneyTable label="سجل العدّ الفعلي" rows={counts} columns={[
-          { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>عرض #{value}</button> },
-          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
-          { key: 'counted_at', label: 'وقت العدّ', render: (value) => formatTreasuryTimestamp(value, treasuryTimezone) },
-          { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },
-          { key: 'calculated_amount', label: 'الرصيد المحسوب', render: signedMoney },
-          { key: 'variance_amount', label: 'الفرق', render: signedMoney },
-          { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
-        ]} emptyText="لم يُسجّل عدّ فعلي للفترة المحددة." />
+        <MoneyTable label={t('سجل العدّ الفعلي', 'Cash count log')} rows={counts} columns={[
+          { key: 'id', label: t('رقم العدّ', 'Count'), render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>{t('عرض', 'View')} #{value}</button> },
+          { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{storeDisplayName(value ?? {}, english)}</bdi> },
+          { key: 'counted_at', label: t('وقت العدّ', 'Counted at'), render: (value) => formatTreasuryTimestamp(value, treasuryTimezone, { english }) },
+          { key: 'actual_amount', label: t('النقد الفعلي', 'Actual cash'), render: formatCurrency },
+          { key: 'calculated_amount', label: t('الرصيد المحسوب', 'Calculated balance'), render: signedMoney },
+          { key: 'variance_amount', label: t('الفرق', 'Difference'), render: signedMoney },
+          { key: 'counted_by', label: t('الفاعل', 'Counted by'), render: (value) => <bdi>{value ?? '—'}</bdi> },
+        ]} emptyText={t('لم يُسجّل عدّ فعلي للفترة المحددة.', 'No cash count was recorded in the selected period.')} />
       </section> : null}
     </div>
   );

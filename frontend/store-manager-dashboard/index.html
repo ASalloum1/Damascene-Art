@@ -8,6 +8,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <title>الفن الدمشقي — لوحة مدير المتجر</title>
+    <script>
+      // The first paint already has the reader's theme; shared/pagePreferences.mjs takes over.
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem('damascene.auth.staff.theme.v1'); } catch { /* storage is blocked */ }
+        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

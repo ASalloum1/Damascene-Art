@@ -30,7 +30,6 @@ export function groupProductRequests(requests, locale = 'ar') {
         key: `${request.id}:${line?.id ?? 'request'}`,
         request,
         line,
-        storeName: request.store?.name || request.requester?.store?.name || '',
         requestNumber: request.number || String(request.id),
         type: request.type,
         status: line?.status || request.status,

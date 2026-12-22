@@ -97,7 +97,8 @@ class DamagedInventorySystemTest extends TestCase
             ->assertJsonPath('data.items.0.unit_amount', 100)
             ->assertJsonPath('data.items.0.classified_by.id', $classifyingManager->id)
             ->assertJsonPath('data.items.0.classified_store.name', $classifyingBranch->name)
-            ->assertJsonPath('data.items.0.current_store.name', $classifyingBranch->name);
+            ->assertJsonPath('data.items.0.current_store.name', $classifyingBranch->name)
+            ->assertJsonPath('data.items.0.current_store.kind', 'physical');
 
         $this->postJson('/api/store-manager/damaged-inventory/'.$damagedId.'/repair-receipt', ['note' => 'Repaired and inspected at receiving branch.'])
             ->assertOk()

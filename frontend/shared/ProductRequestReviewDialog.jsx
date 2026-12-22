@@ -8,6 +8,7 @@ import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from '
 import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productRequestLabels.js';
 import { impactRows } from './productImpact.mjs';
 import { productCode } from './productCode.mjs';
+import { storeDisplayName } from './storeDisplayName.mjs';
 import styles from './ProductRequestReviewDialog.module.css';
 import RequestCategoryField, { RequestCategoryLine } from './requestCategory/RequestCategoryField.jsx';
 import { requestCategoryPayload, requestCategoryStart } from './requestCategory/requestCategory.mjs';
@@ -16,7 +17,7 @@ import { requestCategoryPayload, requestCategoryStart } from './requestCategory/
 // (ProductRequestCardsPrototype and ProductRequestReviewPrototype). The
 // #98 design A (e13c4f18) proposed gallery replaces the separate scene decision: the reviewer
 // edits one gallery with «مضافة» / «مطلوب حذفها» tags, a request scene is added into it with
-// «إضافة إلى المعرض», and only the link path keeps the separate scene checkbox (ADR 0008).
+// «إضافة إلى المعرض», and only the link path keeps the separate scene checkbox.
 
 const isActiveScene = (image) => image.source === 'marketing_scene' && image.draftImageId != null && image.reviewChange !== 'removed';
 
@@ -91,7 +92,7 @@ function ImpactTable({ rows, failed, onRetry, english }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <th scope="row">{row.kind === 'warehouse_grant' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : <bdi>{row.name}</bdi>}</th>
+                <th scope="row">{row.kind === 'warehouse_grant' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : <bdi>{storeDisplayName(row, english)}</bdi>}</th>
                 <td><bdi dir="ltr">{row.before}</bdi></td>
                 <td className={row.before !== row.after ? styles.changedQuantity : ''}><bdi dir="ltr">{row.after}</bdi></td>
               </tr>
@@ -293,7 +294,7 @@ export default function ProductRequestReviewDialog({
   // A resolved request keeps only the requesting store's snapshot.
   const savedImpact = !reviewing && item.impact?.before && item.impact?.after ? <ImpactTable
     english={english}
-    rows={[{ id: item.store.id, name: item.store.name, before: item.impact.before.quantity, after: item.impact.after.quantity }]}
+    rows={[{ id: item.store.id, name: item.store.name, kind: item.store.kind, before: item.impact.before.quantity, after: item.impact.after.quantity }]}
   /> : null;
 
   function chooseMode(value) {
@@ -348,7 +349,7 @@ export default function ProductRequestReviewDialog({
 
   const footerDir = english ? 'ltr' : 'rtl';
   const footerContext = addition ? <div className={styles.footerContext}>
-    <strong><bdi>{item.store?.name}</bdi></strong>
+    <strong><bdi>{storeDisplayName(item.store, english)}</bdi></strong>
     <span>{linking && !candidate
       ? (english ? 'Select the existing product to link' : 'اختر المنتج الذي ستُضاف كميته إلى هذا المتجر')
       : (english ? `Add ${item.quantity} pcs to this site only` : `إضافة ${qtyText(item.quantity, false)} إلى رصيد هذا المتجر فقط`)}</span>
@@ -400,7 +401,7 @@ export default function ProductRequestReviewDialog({
           <div>
             <p>{requestStatusLabel(item, english)}</p>
             <h3><bdi>{title}</bdi></h3>
-            <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{item.store?.name}</bdi></strong></p>
+            <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{storeDisplayName(item.store, english)}</bdi></strong></p>
             {addition ? <p>{english ? 'Quantity to add' : 'الكمية المطلوب إضافتها'}: {qtyText(item.quantity, english)}</p> : null}
             {reviewing ? null : <RequestCategoryLine item={item} english={english} />}
             {details ? <p><bdi>{details}</bdi></p> : null}
@@ -505,8 +506,8 @@ export default function ProductRequestReviewDialog({
               <div>
                 <h3>{english ? 'Attached Marketing Scene' : 'المشهد التسويقي المرفق'}</h3>
                 <p>{english
-                  ? 'Linking keeps the existing card photos and primary (ADR 0008). The scene is appended only if you choose it.'
-                  : 'الربط يُبقي صور البطاقة الموجودة وصورتها الأساسية كما هي (ADR 0008). لا يُضاف المشهد إلا إذا اخترته.'}</p>
+                  ? 'Linking keeps the existing card photos and primary. The scene is appended only if you choose it.'
+                  : 'الربط يُبقي صور البطاقة الموجودة وصورتها الأساسية كما هي. لا يُضاف المشهد إلا إذا اخترته.'}</p>
                 <label className={styles.sceneApproval}>
                   <input type="checkbox" aria-label={`${english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'} ${item.number}`} checked={approveScene} onChange={(event) => setApproveScene(event.target.checked)} />
                   {english ? 'Approve the scene and add it to the product gallery' : 'اعتماد المشهد وإضافته إلى معرض المنتج'}

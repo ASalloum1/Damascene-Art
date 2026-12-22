@@ -1,6 +1,9 @@
 import { createElement, useMemo, useState } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import { expenseDescription } from '../../../shared/expenseDescription.mjs';
+import { tr } from '../../../shared/reports/reportFormat.js';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import '../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, FilePlus2, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
@@ -12,33 +15,35 @@ import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
+import '../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsPage.module.css';
 
 const SECTIONS = [
-  { id: 'invoices', label: 'فواتير التجار', icon: ReceiptText },
-  { id: 'expenses', label: 'المصروفات', icon: Banknote },
-  { id: 'treasury', label: 'حركة الخزينة', icon: WalletCards },
-  { id: 'vendors', label: 'سجل التجار', icon: Boxes },
+  { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'], icon: ReceiptText },
+  { id: 'expenses', label: ['المصروفات', 'Expenses'], icon: Banknote },
+  { id: 'treasury', label: ['حركة الخزينة', 'Treasury movements'], icon: WalletCards },
+  { id: 'vendors', label: ['سجل التجار', 'Vendors'], icon: Boxes },
 ];
 
-const STATUS_LABELS = { open: 'جارية', on_hold: 'معلّقة', closed: 'مغلقة' };
+const STATUS_LABELS = { open: ['جارية', 'Open'], on_hold: ['معلّقة', 'On hold'], closed: ['مغلقة', 'Closed'] };
 const STATUS_CLASSES = { open: 'open', on_hold: 'hold', closed: 'closed' };
 const CATEGORY_LABELS = {
-  supplies: 'مستلزمات',
-  staff: 'موظفون',
-  transport: 'نقل',
-  misc: 'متفرقات',
+  supplies: ['مستلزمات', 'Supplies'],
+  staff: ['موظفون', 'Staff'],
+  transport: ['نقل', 'Transport'],
+  misc: ['متفرقات', 'Other'],
 };
-const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
 // The expense category starts empty for the branch and the online manager alike (owner decision
 // 16.13): the manager chooses one, so nothing is filed under «مستلزمات» by mistake.
-const CATEGORY_REQUIRED = 'اختر تصنيف المصروف.';
+const CATEGORY_REQUIRED = ['اختر تصنيف المصروف.', 'Select an expense category.'];
 const EMPTY_LIST = Object.freeze([]);
 
-function dateLabel(value) {
+function dateLabel(value, english) {
   if (!value) return '—';
-  return `${formatDate(value)} · ${formatTime(value)}`;
+  return `${formatDate(value)} · ${formatTime(value, english)}`;
 }
+
+const labelOf = (labels, key, english) => labels[key]?.[english ? 1 : 0] ?? key;
 
 function newRequestKey() {
   return globalThis.crypto.randomUUID();
@@ -48,6 +53,8 @@ export default function ExpensesVendorsPage() {
   const { request } = useStoreManager();
   const { data, error, isLoading, refresh } = useStoreResource('expensesVendors');
   const { showToast } = useToast();
+  const english = useAuthPreferences().preferences.language === 'en';
+  const t = tr(english);
   const [section, setSection] = useState('invoices');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -59,10 +66,9 @@ export default function ExpensesVendorsPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
-  const { preferences } = useAuthPreferences();
   const expenses = useMemo(() => (data?.expenses ?? EMPTY_LIST).map(expense => ({
-    ...expense, displayDescription: expenseDescription(expense, preferences.language === 'en'),
-  })), [data?.expenses, preferences.language]);
+    ...expense, displayDescription: expenseDescription(expense, english),
+  })), [data?.expenses, english]);
   const movements = data?.treasury_movements ?? EMPTY_LIST;
   const treasuryTotal = movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0);
   const vendors = data?.vendors ?? EMPTY_LIST;
@@ -113,14 +119,14 @@ export default function ExpensesVendorsPage() {
   function markInvalidField(event) {
     if (event.target.name !== 'category') return;
     event.preventDefault();
-    setFieldErrors((previous) => ({ ...previous, category: CATEGORY_REQUIRED }));
+    setFieldErrors((previous) => ({ ...previous, category: true }));
   }
 
   async function saveDialog(event) {
     event.preventDefault();
     if (!dialog || isSaving) return;
     if (dialog === 'expense' && !form.category) {
-      setFieldErrors((previous) => ({ ...previous, category: CATEGORY_REQUIRED }));
+      setFieldErrors((previous) => ({ ...previous, category: true }));
       return;
     }
     setIsSaving(true);
@@ -136,7 +142,7 @@ export default function ExpensesVendorsPage() {
         });
         setSelectedInvoiceId(result.invoice.id);
         setSection('invoices');
-        showToast({ message: 'سُجلت الفاتورة عند استلام البضاعة.', type: 'success' });
+        showToast({ message: t('سُجلت الفاتورة عند استلام البضاعة.', 'Invoice recorded on receipt of the goods.'), type: 'success' });
       } else if (dialog === 'expense') {
         await request('createExpense', {
           request_key: newRequestKey(),
@@ -145,33 +151,33 @@ export default function ExpensesVendorsPage() {
           amount: Number(form.amount),
         });
         setSection('expenses');
-        showToast({ message: 'سُجل المصروف وخروجه النقدي في الخزينة.', type: 'success' });
+        showToast({ message: t('سُجل المصروف وخروجه النقدي في الخزينة.', 'Expense and its cash out recorded in the treasury.'), type: 'success' });
       } else if (dialog === 'payment' && selectedInvoice) {
         await request('createVendorPayment', selectedInvoice.id, {
           request_key: newRequestKey(),
           amount: Number(form.amount),
           note: form.note?.trim() || null,
         });
-        showToast({ message: 'سُجلت الدفعة وحركة الخزينة مرة واحدة.', type: 'success' });
+        showToast({ message: t('سُجلت الدفعة وحركة الخزينة مرة واحدة.', 'Payment and its treasury movement recorded.'), type: 'success' });
       } else if (dialog === 'note' && selectedInvoice) {
         await request('createVendorNote', selectedInvoice.id, {
           request_key: newRequestKey(),
           body: form.body.trim(),
         });
-        showToast({ message: 'أُضيفت الملاحظة إلى الفاتورة.', type: 'success' });
+        showToast({ message: t('أُضيفت الملاحظة إلى الفاتورة.', 'Note added to the invoice.'), type: 'success' });
       } else if (dialog === 'discount' && selectedInvoice) {
         await request('createVendorDiscount', selectedInvoice.id, {
           request_key: newRequestKey(),
           amount: Number(form.amount),
           reason: form.reason.trim(),
         });
-        showToast({ message: 'خُفّض المستحق من دون حركة نقدية.', type: 'success' });
+        showToast({ message: t('خُفّض المستحق من دون حركة نقدية.', 'Balance reduced with no cash movement.'), type: 'success' });
       } else if (dialog === 'status' && selectedInvoice) {
         await request('updateVendorInvoiceStatus', selectedInvoice.id, {
           status: form.status,
           hold_reason: form.status === 'on_hold' ? form.hold_reason.trim() : null,
         });
-        showToast({ message: 'حُدّثت حالة الفاتورة.', type: 'success' });
+        showToast({ message: t('حُدّثت حالة الفاتورة.', 'Invoice status updated.'), type: 'success' });
       }
 
       setDialog(null);
@@ -185,64 +191,62 @@ export default function ExpensesVendorsPage() {
         message: saveError?.message,
       });
       setFormError(saveError?.status === 422
-        ? 'راجع الحقول المطلوبة والمبالغ ثم أعد المحاولة.'
+        ? t('راجع الحقول المطلوبة والمبالغ ثم أعد المحاولة.', 'Review the required fields and amounts, then try again.')
         : saveError?.status === 409
-          ? 'لا يمكن تعديل الفاتورة المغلقة. أعد فتحها أولاً.'
-          : 'تعذر حفظ التغيير. أعد المحاولة.');
+          ? t('لا يمكن تعديل الفاتورة المغلقة. أعد فتحها أولاً.', 'A closed invoice cannot be changed. Reopen it first.')
+          : t('تعذر حفظ التغيير. أعد المحاولة.', 'The change could not be saved. Try again.'));
     } finally {
       setIsSaving(false);
     }
   }
 
-  const headline = section === 'invoices' ? 'فواتير التجار'
-    : section === 'expenses' ? 'المصروفات المسجلة'
-      : section === 'treasury' ? 'حركة الخزينة'
-        : 'سجل التجار';
+  const headline = section === 'expenses' ? t('المصروفات المسجلة', 'Recorded expenses')
+    : t(...SECTIONS.find(({ id }) => id === section).label);
 
   return (
-    <div className={styles.page} dir="rtl">
+    <div className={`${styles.page} staff-surface`}>
       <header className={styles.pageHeader} data-approved-theme="">
         <div className={styles.titleBlock}>
           <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>
           <div>
-            <h1>المصاريف وفواتير التجار</h1>
-            <p>تابع مشتريات الفرع ومستحقات التجار وحركات الخزينة.</p>
+            <h1>{t('المصاريف وفواتير التجار', 'Expenses and vendor invoices')}</h1>
+            <p>{t('تابع مشتريات الفرع ومستحقات التجار وحركات الخزينة.', 'Follow branch purchases, vendor balances and treasury movements.')}</p>
           </div>
         </div>
         <div className={styles.primaryActions}>
           <Button variant="outline" icon={Banknote} onClick={() => openDialog('expense')}>
-            تسجيل مصروف
+            {t('تسجيل مصروف', 'Record expense')}
           </Button>
           <Button icon={FilePlus2} onClick={() => openDialog('invoice')}>
-            فاتورة تاجر جديدة
+            {t('فاتورة تاجر جديدة', 'New vendor invoice')}
           </Button>
         </div>
       </header>
 
       <div className={styles.scopeNotice} data-approved-theme="">
         <CircleAlert size={17} aria-hidden="true" />
-        <span>تعرض هذه الصفحة مصروفات وفواتير الفرع المرتبط بحسابك فقط. تصحيح القيود السابقة متاح لمدير المتاجر.</span>
+        <span>{t('تعرض هذه الصفحة مصروفات وفواتير الفرع المرتبط بحسابك فقط. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. The Stores Manager can correct earlier entries.')}</span>
       </div>
 
       {error ? (
         <div className={styles.errorBox} role="alert">
-          <span>تعذر تحميل سجل المصروفات وفواتير التجار.</span>
-          <Button variant="outline" size="sm" onClick={refresh}>إعادة المحاولة</Button>
+          <span>{t('تعذر تحميل سجل المصروفات وفواتير التجار.', 'Expenses and vendor invoices could not be loaded.')}</span>
+          <Button variant="outline" size="sm" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</Button>
         </div>
       ) : null}
 
-      <section className={styles.metrics} data-approved-theme="" aria-label="ملخص المصروفات والتجار">
-        <Metric label="مستحق للتجار" value={data?.totals?.vendor_outstanding} note="الرصيد المتبقي على الفواتير" tone="gold" />
-        <Metric label="مدفوع للتجار" value={data?.totals?.vendor_paid} note="إجمالي الدفعات الفعلية" />
-        <Metric label="مصروفات الفرع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصندوق" />
+      <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص المصروفات والتجار', 'Expense and vendor summary')}>
+        <Metric label={t('مستحق للتجار', 'Due to vendors')} value={data?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} tone="gold" />
+        <Metric label={t('مدفوع للتجار', 'Paid to vendors')} value={data?.totals?.vendor_paid} note={t('إجمالي الدفعات الفعلية', 'Total of actual payments')} />
+        <Metric label={t('مصروفات الفرع', 'Store expenses')} value={data?.totals?.expenses_paid} note={t('المبالغ المدفوعة من الصندوق', 'Amounts paid from the till')} />
         <div className={styles.metricCard}>
-          <span>نطاق العرض</span>
-          <strong>{data?.stores?.[0]?.name ? <bdi>{data.stores[0].name}</bdi> : 'فرعي'}</strong>
-          <small>بيانات المتجر المرتبط بحسابك</small>
+          <span>{t('نطاق العرض', 'Showing')}</span>
+          <strong>{data?.stores?.[0]?.name ? <bdi>{storeDisplayName(data.stores[0], english)}</bdi> : t('فرعي', 'My store')}</strong>
+          <small>{t('بيانات المتجر المرتبط بحسابك', 'The store linked to your account')}</small>
         </div>
       </section>
 
-      <nav className={styles.sectionTabs} role="tablist" aria-label="أقسام المصروفات والتجار">
+      <nav className={styles.sectionTabs} role="tablist" aria-label={t('أقسام المصروفات والتجار', 'Expense and vendor sections')}>
         {SECTIONS.map(({ id, label, icon }) => {
           const count = id === 'invoices' ? invoices.length : id === 'expenses' ? expenses.length : id === 'vendors' ? vendors.length : null;
           return (
@@ -255,7 +259,7 @@ export default function ExpensesVendorsPage() {
               className={section === id ? styles.activeTab : ''}
             >
               {createElement(icon, { size: 17, 'aria-hidden': true })}
-              <span>{label}</span>
+              <span>{t(...label)}</span>
               {count !== null ? <small>{toLatinNum(count)}</small> : null}
             </button>
           );
@@ -267,128 +271,132 @@ export default function ExpensesVendorsPage() {
         <div className={styles.workspaceHeader}>
           <div>
             <h2>{headline}</h2>
-            <p>{section === 'invoices' ? 'تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق.' : section === 'treasury' ? 'تظهر الدفعات والمصروفات النقدية الفعلية مرة واحدة.' : 'استخدم البحث للوصول إلى سجل الفرع.'}</p>
+            <p>{section === 'invoices'
+              ? t('تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق.', 'Record an invoice when the goods arrive. The balance does not decide whether it is closed.')
+              : section === 'treasury'
+                ? t('تظهر الدفعات والمصروفات النقدية الفعلية مرة واحدة.', 'Each cash payment and expense appears once.')
+                : t('استخدم البحث للوصول إلى سجل الفرع.', 'Use search to find a store record.')}</p>
           </div>
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
-            <span className={styles.srOnly}>بحث في السجلات</span>
-            <input name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? 'ابحث باسم التاجر أو رقم الفاتورة…' : 'ابحث في السجلات…'} />
+            <span className={styles.srOnly}>{t('بحث في السجلات', 'Search records')}</span>
+            <input name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
           </label>
         </div>
 
         {section === 'invoices' ? (
           <>
-            <div className={styles.statusFilters} aria-label="تصفية حسب الحالة">
-              {[['all', 'الكل'], ['open', 'جارية'], ['on_hold', 'معلّقة'], ['closed', 'مغلقة']].map(([value, label]) => (
+            <div className={styles.statusFilters} aria-label={t('تصفية حسب الحالة', 'Filter by status')}>
+              {Object.entries({ all: ['الكل', 'All'], ...STATUS_LABELS }).map(([value, label]) => (
                 <button key={value} type="button" className={statusFilter === value ? styles.chosenFilter : ''} onClick={() => setStatusFilter(value)}>
-                  {label} <span>{toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
+                  {t(...label)} <span>{toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
                 </button>
               ))}
             </div>
-            {isLoading && !data ? <LoadingState /> : filteredInvoices.length ? (
+            {isLoading && !data ? <LoadingState english={english} /> : filteredInvoices.length ? (
               <div className={styles.splitView}>
-                <div className={styles.invoiceList} aria-label="قائمة الفواتير">
-                  <div className={styles.listHeading}>الفواتير <span>{toLatinNum(filteredInvoices.length)}</span></div>
+                <div className={styles.invoiceList} aria-label={t('قائمة الفواتير', 'Invoice list')}>
+                  <div className={styles.listHeading}>{t('الفواتير', 'Invoices')} <span>{toLatinNum(filteredInvoices.length)}</span></div>
                   {filteredInvoices.map((invoice) => (
                     <button
                       type="button"
                       key={invoice.id}
-                      aria-label={`فتح فاتورة ${invoice.vendor.name} ${invoice.invoice_number}`}
+                      aria-label={t(`فتح فاتورة ${invoice.vendor.name} ${invoice.invoice_number}`, `Open invoice ${invoice.invoice_number} from ${invoice.vendor.name}`)}
                       aria-pressed={selectedInvoice?.id === invoice.id}
                       className={selectedInvoice?.id === invoice.id ? styles.selectedInvoice : ''}
                       onClick={() => setSelectedInvoiceId(invoice.id)}
                     >
-                      <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
+                      <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>
                       <b><bdi>{invoice.vendor.name}</bdi></b>
                       <small><bdi dir="ltr">{invoice.invoice_number}</bdi> · {formatDate(invoice.received_at)}</small>
                       <strong>{formatCurrency(invoice.remaining_amount)}</strong>
                     </button>
                   ))}
                 </div>
-                <InvoiceDetails invoice={selectedInvoice} onAction={openDialog} />
+                <InvoiceDetails invoice={selectedInvoice} onAction={openDialog} english={english} />
               </div>
-            ) : <EmptyState title="لا توجد فواتير مطابقة" description="سجّل الفاتورة عند استلام البضاعة أو غيّر البحث." />}
+            ) : <EmptyState title={t('لا توجد فواتير مطابقة', 'No matching invoices')} description={t('سجّل الفاتورة عند استلام البضاعة أو غيّر البحث.', 'Record an invoice when the goods arrive, or change the search.')} />}
           </>
         ) : null}
 
         {section === 'expenses' ? (
-          isLoading && !data ? <LoadingState /> : filteredExpenses.length ? (
+          isLoading && !data ? <LoadingState english={english} /> : filteredExpenses.length ? (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
-                <thead><tr><th>تفاصيل المشتريات</th><th>التصنيف</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th></tr></thead>
+                <thead><tr><th>{t('تفاصيل المشتريات', 'Purchase')}</th><th>{t('التصنيف', 'Category')}</th><th>{t('تاريخ الدفع', 'Paid on')}</th><th>{t('المبلغ المدفوع', 'Amount paid')}</th></tr></thead>
                 <tbody>{filteredExpenses.map((expense) => (
                   <tr key={expense.id}>
-                    <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi></small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: <bdi>{correction.reason}</bdi></small>)}</td>
-                    <td>{CATEGORY_LABELS[expense.category] || expense.category}</td>
-                    <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
+                    <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi></small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>{t('تصحيح:', 'Correction:')} <bdi>{correction.reason}</bdi></small>)}</td>
+                    <td>{labelOf(CATEGORY_LABELS, expense.category, english)}</td>
+                    <td><bdi>{dateLabel(expense.paid_at, english)}</bdi></td>
                     <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
                   </tr>
                 ))}</tbody>
               </table>
             </div>
-          ) : <EmptyState title="لا توجد مصروفات مسجلة" description="سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع." />
+          ) : <EmptyState title={t('لا توجد مصروفات مسجلة', 'No expenses recorded')} description={t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} />
         ) : null}
 
         {section === 'treasury' ? (
           <>
             <div className={styles.treasurySummary}>
               <div className={`${styles.metricCard} ${styles.metricAccent}`}>
-                <span>إجمالي الخروج النقدي الظاهر</span>
+                <span>{t('إجمالي الخروج النقدي الظاهر', 'Total cash out shown')}</span>
                 <strong>{formatCurrency(treasuryTotal)}</strong>
-                <small>{toLatinNum(movements.length)} حركة مسجلة</small>
+                <small>{t(`${toLatinNum(movements.length)} حركة مسجلة`, `Recorded movements: ${movements.length}`)}</small>
               </div>
             </div>
-            {isLoading && !data ? <LoadingState /> : movements.length ? (
+            {isLoading && !data ? <LoadingState english={english} /> : movements.length ? (
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
-                  <thead><tr><th>الحركة</th><th>المرجع</th><th>تاريخ الدفع</th><th>المبلغ الخارج</th></tr></thead>
+                  <thead><tr><th>{t('الحركة', 'Movement')}</th><th>{t('المرجع', 'Reference')}</th><th>{t('تاريخ الدفع', 'Paid on')}</th><th>{t('المبلغ الخارج', 'Cash out')}</th></tr></thead>
                   <tbody>{movements.map((movement) => {
                     const expense = movement.source_type === 'store_expense' ? expenseById.get(movement.source_id) : null;
                     const payment = movement.source_type === 'vendor_invoice_payment' ? paymentById.get(movement.source_id) : null;
                     const isExpense = movement.source_type === 'store_expense';
                     return (
                       <tr key={movement.id}>
-                        <td><span className={`${styles.movementType} ${isExpense ? styles.expenseType : ''}`}>{isExpense ? 'مصروف' : 'دفعة تاجر'}</span></td>
-                        <td>{expense?.description ? <bdi>{expense.displayDescription}</bdi> : <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || 'تاجر'}</bdi></>}</td>
-                        <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
+                        <td><span className={`${styles.movementType} ${isExpense ? styles.expenseType : ''}`}>{isExpense ? t('مصروف', 'Expense') : t('دفعة تاجر', 'Vendor payment')}</span></td>
+                        <td>{expense?.description ? <bdi>{expense.displayDescription}</bdi> : <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || t('تاجر', 'Vendor')}</bdi></>}</td>
+                        <td><bdi>{dateLabel(movement.posted_at, english)}</bdi></td>
                         <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                       </tr>
                     );
                   })}</tbody>
                 </table>
               </div>
-            ) : <EmptyState title="لا توجد حركات خروج نقدي" description="تُسجّل الخزينة الدفعات والمصروفات المدفوعة فقط." />}
+            ) : <EmptyState title={t('لا توجد حركات خروج نقدي', 'No cash out')} description={t('تُسجّل الخزينة الدفعات والمصروفات المدفوعة فقط.', 'The treasury records only payments and paid expenses.')} />}
           </>
         ) : null}
 
         {section === 'vendors' ? (
-          isLoading && !data ? <LoadingState /> : visibleVendors.length ? (
+          isLoading && !data ? <LoadingState english={english} /> : visibleVendors.length ? (
             <div className={styles.vendorGroups}>
               {visibleVendors.map((vendor) => (
-                <section className={styles.vendorGroup} key={vendor.id} aria-label={`فواتير ${vendor.name}`}>
+                <section className={styles.vendorGroup} key={vendor.id} aria-label={t(`فواتير ${vendor.name}`, `Invoices from ${vendor.name}`)}>
                   <div className={styles.vendorHeader}>
                     <h3><bdi>{vendor.name}</bdi></h3>
-                    <span>{toLatinNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
+                    <span>{t(`${toLatinNum(vendor.invoice_count)} فاتورة`, `Invoices: ${vendor.invoice_count}`)} · {t('مدفوع', 'Paid')} <bdi dir="ltr">{formatCurrency(vendor.paid_amount)}</bdi> · {t('مستحق', 'Due')} <bdi dir="ltr">{formatCurrency(vendor.outstanding_amount)}</bdi></span>
                   </div>
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
-                      <button type="button" key={invoice.id} aria-label={`فتح فاتورة ${vendor.name} ${invoice.invoice_number}`} onClick={() => {
+                      <button type="button" key={invoice.id} aria-label={t(`فتح فاتورة ${vendor.name} ${invoice.invoice_number}`, `Open invoice ${invoice.invoice_number} from ${vendor.name}`)} onClick={() => {
                         setSearch('');
                         setStatusFilter('all');
                         setSelectedInvoiceId(invoice.id);
                         setSection('invoices');
                       }}>
                         <b><bdi dir="ltr">{invoice.invoice_number}</bdi></b>
-                        <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
-                        <small>{formatDate(invoice.received_at)} · الإجمالي {formatCurrency(invoice.total_amount)} · المدفوع {formatCurrency(invoice.paid_amount)}</small>
-                        <strong>المتبقي {formatCurrency(invoice.remaining_amount)}</strong>
+                        <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>
+                        <small>{formatDate(invoice.received_at)} · {t('الإجمالي', 'Total')} <bdi dir="ltr">{formatCurrency(invoice.total_amount)}</bdi> · {t('المدفوع', 'Paid')} <bdi dir="ltr">{formatCurrency(invoice.paid_amount)}</bdi></small>
+                        <strong>{t('المتبقي', 'Remaining')} <bdi dir="ltr">{formatCurrency(invoice.remaining_amount)}</bdi></strong>
                       </button>
                     ))}
                   </div>
                 </section>
               ))}
             </div>
-          ) : <EmptyState title="لا يوجد سجل للتجار" description="يظهر التاجر هنا بعد تسجيل أول فاتورة له." />
+          ) : <EmptyState title={t('لا يوجد سجل للتجار', 'No vendors yet')} description={t('يظهر التاجر هنا بعد تسجيل أول فاتورة له.', 'A vendor appears here after its first invoice.')} />
         ) : null}
       </section>
 
@@ -402,6 +410,7 @@ export default function ExpensesVendorsPage() {
         onClose={closeDialog}
         onSave={saveDialog}
         onChange={setField}
+        english={english}
       />
     </div>
   );
@@ -417,8 +426,9 @@ function Metric({ label, value, note, tone }) {
   );
 }
 
-function InvoiceDetails({ invoice, onAction }) {
-  if (!invoice) return <EmptyState title="اختر فاتورة" description="حدد فاتورة من القائمة لعرض تفاصيلها." />;
+function InvoiceDetails({ invoice, onAction, english }) {
+  const t = tr(english);
+  if (!invoice) return <EmptyState title={t('اختر فاتورة', 'Choose an invoice')} description={t('حدد فاتورة من القائمة لعرض تفاصيلها.', 'Select an invoice from the list to see its details.')} />;
   const isClosed = invoice.status === 'closed';
   const entries = [
     ...(invoice.payments || []).map((entry) => ({ ...entry, kind: 'payment', date: entry.created_at || entry.paid_at })),
@@ -430,36 +440,36 @@ function InvoiceDetails({ invoice, onAction }) {
     <article className={styles.invoiceDetails}>
       <header className={styles.invoiceHeader}>
         <div>
-          <span><bdi dir="ltr">{invoice.invoice_number}</bdi> · استلام {formatDate(invoice.received_at)}</span>
+          <span><bdi dir="ltr">{invoice.invoice_number}</bdi> · {t('استلام', 'Received')} {formatDate(invoice.received_at)}</span>
           <h3><bdi>{invoice.vendor.name}</bdi></h3>
-          <small>تاريخ إدخال الفاتورة: <bdi>{dateLabel(invoice.created_at)}</bdi></small>
+          <small>{t('تاريخ إدخال الفاتورة:', 'Entered on:')} <bdi>{dateLabel(invoice.created_at, english)}</bdi></small>
         </div>
-        <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
+        <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>
       </header>
-      {invoice.hold_reason ? <div className={styles.holdReason}><CircleAlert size={16} />سبب التعليق: <bdi>{invoice.hold_reason}</bdi></div> : null}
+      {invoice.hold_reason ? <div className={styles.holdReason}><CircleAlert size={16} />{t('سبب التعليق:', 'Hold reason:')} <bdi>{invoice.hold_reason}</bdi></div> : null}
       <div className={styles.balanceGrid}>
-        <div className={styles.balancePrimary} role="group" aria-label="المتبقي للتاجر"><span>المتبقي للتاجر</span><strong>{formatCurrency(invoice.remaining_amount)}</strong></div>
-        <div role="group" aria-label="إجمالي الفاتورة"><span>إجمالي الفاتورة</span><strong>{formatCurrency(invoice.total_amount)}</strong></div>
-        <div role="group" aria-label="مدفوع للتاجر"><span>مدفوع للتاجر</span><strong>{formatCurrency(invoice.paid_amount)}</strong></div>
-        <div role="group" aria-label="الحسم"><span>الحسم</span><strong>{formatCurrency(invoice.discount_amount)}</strong></div>
+        <div className={styles.balancePrimary} role="group" aria-label={t('المتبقي للتاجر', 'Still due')}><span>{t('المتبقي للتاجر', 'Still due')}</span><strong>{formatCurrency(invoice.remaining_amount)}</strong></div>
+        <div role="group" aria-label={t('إجمالي الفاتورة', 'Invoice total')}><span>{t('إجمالي الفاتورة', 'Invoice total')}</span><strong>{formatCurrency(invoice.total_amount)}</strong></div>
+        <div role="group" aria-label={t('مدفوع للتاجر', 'Paid to vendor')}><span>{t('مدفوع للتاجر', 'Paid to vendor')}</span><strong>{formatCurrency(invoice.paid_amount)}</strong></div>
+        <div role="group" aria-label={t('الحسم', 'Discount')}><span>{t('الحسم', 'Discount')}</span><strong>{formatCurrency(invoice.discount_amount)}</strong></div>
       </div>
       <div className={styles.invoiceActions}>
-        <Button size="sm" icon={Banknote} disabled={isClosed} onClick={() => onAction('payment', { amount: '', note: '' })}>تسجيل دفعة</Button>
-        <Button size="sm" variant="outline" disabled={isClosed} onClick={() => onAction('note', { body: '' })}>إضافة ملاحظة</Button>
-        <Button size="sm" variant="outline" disabled={isClosed} onClick={() => onAction('discount', { amount: '', reason: '' })}>تسجيل حسم</Button>
+        <Button size="sm" icon={Banknote} disabled={isClosed} onClick={() => onAction('payment', { amount: '', note: '' })}>{t('تسجيل دفعة', 'Record payment')}</Button>
+        <Button size="sm" variant="outline" disabled={isClosed} onClick={() => onAction('note', { body: '' })}>{t('إضافة ملاحظة', 'Add note')}</Button>
+        <Button size="sm" variant="outline" disabled={isClosed} onClick={() => onAction('discount', { amount: '', reason: '' })}>{t('تسجيل حسم', 'Record discount')}</Button>
         {isClosed ? (
-          <Button size="sm" variant="success" onClick={() => onAction('status', { status: 'open' })}>إعادة فتح الفاتورة</Button>
+          <Button size="sm" variant="success" onClick={() => onAction('status', { status: 'open' })}>{t('إعادة فتح الفاتورة', 'Reopen invoice')}</Button>
         ) : invoice.status === 'on_hold' ? (
-          <Button size="sm" variant="outline" onClick={() => onAction('status', { status: 'open' })}>متابعة الفاتورة</Button>
+          <Button size="sm" variant="outline" onClick={() => onAction('status', { status: 'open' })}>{t('متابعة الفاتورة', 'Resume invoice')}</Button>
         ) : (
           <>
-            <Button size="sm" variant="outline" onClick={() => onAction('status', { status: 'on_hold', hold_reason: '' })}>تعليق الفاتورة</Button>
-            <Button size="sm" variant="ghost" onClick={() => onAction('status', { status: 'closed' })}>إغلاق الفاتورة</Button>
+            <Button size="sm" variant="outline" onClick={() => onAction('status', { status: 'on_hold', hold_reason: '' })}>{t('تعليق الفاتورة', 'Put on hold')}</Button>
+            <Button size="sm" variant="ghost" onClick={() => onAction('status', { status: 'closed' })}>{t('إغلاق الفاتورة', 'Close invoice')}</Button>
           </>
         )}
       </div>
       <div className={styles.ledgerHeading}>
-        <div><h4>الدفعات والملاحظات</h4><span>يظهر تاريخ إضافة كل قيد، مع حفظ يوم الدفع الفعلي.</span></div>
+        <div><h4>{t('الدفعات والملاحظات', 'Payments and notes')}</h4><span>{t('يظهر تاريخ إضافة كل قيد، مع حفظ يوم الدفع الفعلي.', 'Each entry shows when it was added. The actual payment day is kept.')}</span></div>
         <span>{toLatinNum(entries.length)}</span>
       </div>
       {entries.length ? (
@@ -468,30 +478,32 @@ function InvoiceDetails({ invoice, onAction }) {
             <li key={`${entry.kind}-${entry.id}`}>
               <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
               <div>
-                <b>{entry.kind === 'payment' ? `دفعة للتاجر · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `حسم · ${formatCurrency(entry.amount)}` : 'ملاحظة استلام'}</b>
-                <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
+                <b>{entry.kind === 'payment' ? isolateMoney(`${t('دفعة للتاجر', 'Vendor payment')} · ${formatCurrency(entry.amount)}`) : entry.kind === 'discount' ? isolateMoney(`${t('حسم', 'Discount')} · ${formatCurrency(entry.amount)}`) : t('ملاحظة استلام', 'Receipt note')}</b>
+                <small><bdi>{dateLabel(entry.date, english)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
                 {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
                 {entry.corrections?.map((correction) => (
-                  <small className={styles.auditNote} key={correction.id}>تصحيح بواسطة مدير المتاجر: <bdi>{correction.reason}</bdi> · {formatCurrency(correction.amount_before)} ← {formatCurrency(correction.amount_after)}</small>
+                  <small className={styles.auditNote} key={correction.id}>{t('تصحيح بواسطة مدير المتاجر:', 'Corrected by the Stores Manager:')} <bdi>{correction.reason}</bdi> · <bdi dir="ltr">{formatCurrency(correction.amount_before)}</bdi> {t('←', '→')} <bdi dir="ltr">{formatCurrency(correction.amount_after)}</bdi></small>
                 ))}
               </div>
             </li>
           ))}
         </ol>
-      ) : <p className={styles.emptyLedger}>لم تُسجّل دفعات أو ملاحظات لهذه الفاتورة بعد.</p>}
-      <p className={styles.ruleNote}>الدفعة فقط تُخرج نقداً من الخزينة. الحسم يخفض المستحق ولا يضيف حركة نقدية. السداد الكامل لا يغلق الفاتورة تلقائياً.</p>
+      ) : <p className={styles.emptyLedger}>{t('لم تُسجّل دفعات أو ملاحظات لهذه الفاتورة بعد.', 'This invoice has no payments or notes yet.')}</p>}
+      <p className={styles.ruleNote}>{t('الدفعة فقط تُخرج نقداً من الخزينة. الحسم يخفض المستحق ولا يضيف حركة نقدية. السداد الكامل لا يغلق الفاتورة تلقائياً.', 'Only a payment takes cash out of the treasury. A discount lowers the balance with no cash movement. Paying in full does not close the invoice.')}</p>
     </article>
   );
 }
 
-function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose, onSave, onChange, onInvalidField }) {
+function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose, onSave, onChange, onInvalidField, english }) {
+  const t = tr(english);
   const title = {
-    invoice: 'فاتورة تاجر جديدة',
-    expense: 'تسجيل مصروف',
-    payment: 'تسجيل دفعة للتاجر',
-    note: 'إضافة ملاحظة استلام',
-    discount: 'تسجيل حسم',
-    status: form.status === 'on_hold' ? 'تعليق الفاتورة' : form.status === 'closed' ? 'إغلاق الفاتورة' : 'إعادة فتح الفاتورة',
+    invoice: t('فاتورة تاجر جديدة', 'New vendor invoice'),
+    expense: t('تسجيل مصروف', 'Record expense'),
+    payment: t('تسجيل دفعة للتاجر', 'Record vendor payment'),
+    note: t('إضافة ملاحظة استلام', 'Add receipt note'),
+    discount: t('تسجيل حسم', 'Record discount'),
+    status: form.status === 'on_hold' ? t('تعليق الفاتورة', 'Put invoice on hold')
+      : form.status === 'closed' ? t('إغلاق الفاتورة', 'Close invoice') : t('إعادة فتح الفاتورة', 'Reopen invoice'),
   }[dialog];
   const isOpen = Boolean(dialog);
   const set = (name) => (event) => onChange(name, event.target.value);
@@ -501,13 +513,21 @@ function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose,
       isOpen={isOpen}
       onClose={onClose}
       title={title || ''}
+      closeLabel={t('إغلاق', 'Close')}
       size="md"
       closeOnBackdrop={!isSaving}
       footer={dialog ? (
         <>
-          <Button variant="ghost" onClick={onClose} disabled={isSaving}>إلغاء</Button>
+          <Button variant="ghost" onClick={onClose} disabled={isSaving}>{t('إلغاء', 'Cancel')}</Button>
           <Button type="submit" form="expenses-vendors-form" loading={isSaving}>
-            {dialog === 'invoice' ? 'حفظ الفاتورة' : dialog === 'expense' ? 'حفظ المصروف' : dialog === 'payment' ? 'حفظ الدفعة' : dialog === 'note' ? 'حفظ الملاحظة' : dialog === 'discount' ? 'حفظ الحسم' : 'تأكيد الحالة'}
+            {{
+              invoice: t('حفظ الفاتورة', 'Save invoice'),
+              expense: t('حفظ المصروف', 'Save expense'),
+              payment: t('حفظ الدفعة', 'Save payment'),
+              note: t('حفظ الملاحظة', 'Save note'),
+              discount: t('حفظ الحسم', 'Save discount'),
+              status: t('تأكيد الحالة', 'Confirm status'),
+            }[dialog]}
           </Button>
         </>
       ) : null}
@@ -515,30 +535,30 @@ function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose,
       {dialog ? (
         <form id="expenses-vendors-form" className={styles.form} onSubmit={onSave} onInvalid={onInvalidField}>
           {dialog === 'invoice' ? <>
-            <InputField label="اسم التاجر" value={form.vendor_name || ''} onChange={set('vendor_name')} required maxLength={255} />
-            <InputField label="إجمالي الفاتورة" type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} required />
-            <TextArea label="ملاحظة الاستلام" rows={3} maxLength={10000} value={form.received_note || ''} onChange={set('received_note')} />
-            <p className={styles.formHint}>سجّل الفاتورة عند استلام البضاعة، حتى لو لم تُدفع أي دفعة بعد.</p>
+            <InputField label={t('اسم التاجر', 'Vendor name')} value={form.vendor_name || ''} onChange={set('vendor_name')} required maxLength={255} />
+            <InputField label={t('إجمالي الفاتورة', 'Invoice total')} type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} required />
+            <TextArea label={t('ملاحظة الاستلام', 'Receipt note')} rows={3} maxLength={10000} value={form.received_note || ''} onChange={set('received_note')} />
+            <p className={styles.formHint}>{t('سجّل الفاتورة عند استلام البضاعة، حتى لو لم تُدفع أي دفعة بعد.', 'Record the invoice when the goods arrive, even before any payment.')}</p>
           </> : null}
           {dialog === 'expense' ? <>
-            <InputField label="وصف المصروف" value={form.description || ''} onChange={set('description')} required maxLength={255} />
-            <SelectField label="التصنيف" name="category" placeholder="اختر التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} error={fieldErrors.category} required />
-            <InputField label="المبلغ المدفوع" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
+            <InputField label={t('وصف المصروف', 'Expense description')} value={form.description || ''} onChange={set('description')} required maxLength={255} />
+            <SelectField label={t('التصنيف', 'Category')} name="category" placeholder={t('اختر التصنيف', 'Choose a category')} value={form.category || ''} onChange={set('category')} options={Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label: t(...label) }))} error={fieldErrors.category ? t(...CATEGORY_REQUIRED) : undefined} required />
+            <InputField label={t('المبلغ المدفوع', 'Amount paid')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>
-            <InputField label="مبلغ الدفعة" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
-            <TextArea label="ملاحظة الدفعة" rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
-            <p className={styles.formHint}>تُسجّل كل دفعة نقدية حتى إذا تجاوز مجموعها المستحق. يظهر الرصيد المتبقي بحد أدنى صفر.</p>
+            <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
+            <TextArea label={t('ملاحظة الدفعة', 'Payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
+            <p className={styles.formHint}>{t('تُسجّل كل دفعة نقدية حتى إذا تجاوز مجموعها المستحق. يظهر الرصيد المتبقي بحد أدنى صفر.', 'Every cash payment is recorded, even if the total goes over the amount due. The remaining balance never shows below zero.')}</p>
           </> : null}
-          {dialog === 'note' ? <TextArea label="ملاحظة الفاتورة" rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} required hint="يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي." /> : null}
+          {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}
           {dialog === 'discount' ? <>
-            <InputField label="مبلغ الحسم" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
-            <TextArea label="سبب الحسم" rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
-            <p className={styles.formHint}>الحسم يخفض الرصيد المستحق ولا يضيف خروجاً نقدياً.</p>
+            <InputField label={t('مبلغ الحسم', 'Discount amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
+            <TextArea label={t('سبب الحسم', 'Discount reason')} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
+            <p className={styles.formHint}>{t('الحسم يخفض الرصيد المستحق ولا يضيف خروجاً نقدياً.', 'A discount lowers the balance due and adds no cash out.')}</p>
           </> : null}
           {dialog === 'status' ? (
-            form.status === 'on_hold' ? <TextArea label="سبب التعليق" rows={3} maxLength={10000} value={form.hold_reason || ''} onChange={set('hold_reason')} required />
-              : <p className={styles.formHint}>{form.status === 'closed' ? 'إغلاق الفاتورة قرار يدوي، ويمكن إعادة فتحها لاحقاً.' : 'أعد فتح الفاتورة لمتابعة الدفعات أو الملاحظات أو الحسومات.'}</p>
+            form.status === 'on_hold' ? <TextArea label={t('سبب التعليق', 'Hold reason')} rows={3} maxLength={10000} value={form.hold_reason || ''} onChange={set('hold_reason')} required />
+              : <p className={styles.formHint}>{form.status === 'closed' ? t('إغلاق الفاتورة قرار يدوي، ويمكن إعادة فتحها لاحقاً.', 'Closing an invoice is a manual decision. You can reopen it later.') : t('أعد فتح الفاتورة لمتابعة الدفعات أو الملاحظات أو الحسومات.', 'Reopen the invoice to add payments, notes or discounts.')}</p>
           ) : null}
           {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
         </form>
@@ -547,6 +567,6 @@ function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose,
   );
 }
 
-function LoadingState() {
-  return <div className={styles.loading} role="status">جارٍ تحميل السجل…</div>;
+function LoadingState({ english }) {
+  return <div className={styles.loading} role="status">{english ? 'Loading records…' : 'جارٍ تحميل السجل…'}</div>;
 }

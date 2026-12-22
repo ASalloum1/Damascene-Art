@@ -500,6 +500,9 @@ class CustomerSupportConversationTest extends TestCase
             ->json('data.threads');
         $onlineAllocA = collect($onlineThreads)->firstWhere('allocation_id', $allocA->id);
         $this->assertSame("/store/?page=online-orders&order={$order->id}&allocation={$allocA->id}", $onlineAllocA['task_link']);
+        // The English staff page names the warehouse by its kind, so each thread sends it (#201).
+        $this->assertSame('physical', $onlineAllocA['source_store_kind']);
+        $this->assertSame('warehouse', collect($onlineThreads)->firstWhere('allocation_id', $allocW->id)['source_store_kind']);
 
         $this->postJson('/api/staff/fulfillment-messages/'.$allocB->id.'/messages', ['body' => 'Online follow-up to B'])
             ->assertCreated();

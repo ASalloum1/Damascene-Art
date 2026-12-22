@@ -114,7 +114,7 @@
 .chip:focus-visible {
   outline: none;
   box-shadow: var(--glow-gold);
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
 }
 
 .chipDot {

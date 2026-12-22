@@ -1,5 +1,6 @@
 import { useAccountLanguage } from './customerAccount/format.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
+import { StoreSurface } from '../components/StoreSurface.jsx';
 import { FAQItem } from '../components/FAQItem.jsx';
 import { PolicyLink } from '../components/PolicyLink.jsx';
 import { customOrderTerms, outsideSyria } from './policyCopy.js';
@@ -38,32 +39,34 @@ const faqs = [
 ];
 
 export function FAQPage({ onNavigate }) {
-  const { lang: language, english, dir } = useAccountLanguage();
+  const { lang: language, english } = useAccountLanguage();
   return (
-    <div className={styles.container} dir={dir}>
-      <SectionHeader title={english ? 'Frequently asked questions' : 'الأسئلة الشائعة'} />
-      <div className={styles.list}>
-        {faqs.map(({ question, answer }) => (
-          <FAQItem key={question.en} question={question[language]} answer={answer[language]} />
-        ))}
-        <FAQItem
-          question={english ? 'Can I return an online order inside Syria?' : 'هل يمكنني إرجاع طلب من الموقع داخل سوريا؟'}
-          answer={english ? (
-            <>If you change your mind, you have 3 days from delivery to bring the unused product in its original condition with all its parts to any branch. If accepted, the branch refunds the product price in cash. Shipping is not refunded. There is no direct exchange. See our <PolicyLink page="return" onNavigate={onNavigate}>Return Policy</PolicyLink> for cancellations, refusals at the door and returns outside Syria.</>
-          ) : (
-            <>إذا غيّرت رأيك، لديك 3 أيام من يوم الاستلام لإحضار المنتج غير مستعمل وبحالته الأصلية مع كل ملحقاته إلى أي فرع. عند القبول تسترد ثمنه نقداً دون تكلفة الشحن. لا يوجد استبدال مباشر. راجع <PolicyLink page="return" onNavigate={onNavigate}>سياسة الإرجاع</PolicyLink> لمعرفة شروط الإلغاء والرفض عند الباب والإرجاع خارج سوريا.</>
-          )}
-        />
-        <FAQItem
-          question={english ? 'What if there is a store error or shipping damage inside Syria?' : 'ماذا أفعل عند وجود خطأ من المتجر أو تلف أثناء الشحن داخل سوريا؟'}
-          answer={english ? (
-            <>Send photos through <PolicyLink page="contact" onNavigate={onNavigate}>Contact us</PolicyLink> within 3 days of delivery. If confirmed, bring the product to any branch for a full refund of its price. We refund shipping once, only if you return the entire order because of the error or damage.</>
-          ) : (
-            <>أرسل صوراً عبر صفحة «<PolicyLink page="contact" onNavigate={onNavigate}>تواصل معنا</PolicyLink>» خلال 3 أيام من يوم الاستلام. إذا ثبت الخطأ أو التلف، أحضر المنتج إلى أي فرع لاسترداد ثمنه كاملاً. نردّ تكلفة الشحن مرة واحدة فقط عند إرجاع الطلب كاملاً بسبب الخطأ أو التلف.</>
-          )}
-        />
+    <StoreSurface>
+      <div className={styles.container}>
+        <SectionHeader title={english ? 'Frequently asked questions' : 'الأسئلة الشائعة'} />
+        <div className={styles.list}>
+          {faqs.map(({ question, answer }) => (
+            <FAQItem key={question.en} question={question[language]} answer={answer[language]} />
+          ))}
+          <FAQItem
+            question={english ? 'Can I return an online order inside Syria?' : 'هل يمكنني إرجاع طلب من الموقع داخل سوريا؟'}
+            answer={english ? (
+              <>If you change your mind, you have 3 days from delivery to bring the unused product in its original condition with all its parts to any branch. If accepted, the branch refunds the product price in cash. Shipping is not refunded. There is no direct exchange. See our <PolicyLink page="return" onNavigate={onNavigate}>Return Policy</PolicyLink> for cancellations, refusals at the door and returns outside Syria.</>
+            ) : (
+              <>إذا غيّرت رأيك، لديك 3 أيام من يوم الاستلام لإحضار المنتج غير مستعمل وبحالته الأصلية مع كل ملحقاته إلى أي فرع. عند القبول تسترد ثمنه نقداً دون تكلفة الشحن. لا يوجد استبدال مباشر. راجع <PolicyLink page="return" onNavigate={onNavigate}>سياسة الإرجاع</PolicyLink> لمعرفة شروط الإلغاء والرفض عند الباب والإرجاع خارج سوريا.</>
+            )}
+          />
+          <FAQItem
+            question={english ? 'What if there is a store error or shipping damage inside Syria?' : 'ماذا أفعل عند وجود خطأ من المتجر أو تلف أثناء الشحن داخل سوريا؟'}
+            answer={english ? (
+              <>Send photos through <PolicyLink page="contact" onNavigate={onNavigate}>Contact us</PolicyLink> within 3 days of delivery. If confirmed, bring the product to any branch for a full refund of its price. We refund shipping once, only if you return the entire order because of the error or damage.</>
+            ) : (
+              <>أرسل صوراً عبر صفحة «<PolicyLink page="contact" onNavigate={onNavigate}>تواصل معنا</PolicyLink>» خلال 3 أيام من يوم الاستلام. إذا ثبت الخطأ أو التلف، أحضر المنتج إلى أي فرع لاسترداد ثمنه كاملاً. نردّ تكلفة الشحن مرة واحدة فقط عند إرجاع الطلب كاملاً بسبب الخطأ أو التلف.</>
+            )}
+          />
+        </div>
       </div>
-    </div>
+    </StoreSurface>
   );
 }
 

@@ -130,6 +130,20 @@ div.workArea {
   align-items: stretch;
 }
 
+/* The photo area takes the height the controls card has left, so the card has no empty end. */
+.photoPicker {
+  flex: 1;
+}
+
+.photoPicker > :first-child {
+  flex: 1;
+  justify-content: center;
+}
+
+.photoPicker > .catalogButton {
+  flex: none;
+}
+
 div.previewPanel {
   box-sizing: border-box;
   min-height: 0;

@@ -31,6 +31,7 @@ import {
   replaceRoute,
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
+import { storeDisplayName } from '../../shared/storeDisplayName.mjs';
 import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
 import styles from './App.module.css';
 
@@ -128,7 +129,7 @@ function Dashboard() {
   // Subscribe to browser Back/Forward navigation.
   const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
 
-  // Sync document language, direction, and title on every route/preference change.
+  // Sync the document title on every route/preference change.
   const portalTitle = isOnlineManager
     ? (english ? 'Online Store Dashboard' : 'لوحة الأونلاين')
     : (english ? 'Branch Dashboard' : 'لوحة الفرع');
@@ -140,11 +141,9 @@ function Dashboard() {
       : (english ? 'Page Not Found' : 'الصفحة غير موجودة');
 
   useEffect(() => {
-    document.documentElement.lang = english ? 'en' : 'ar';
-    document.documentElement.dir = english ? 'ltr' : 'rtl';
     document.body.dataset.authTheme = preferences.theme;
     document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
-  }, [english, preferences.language, preferences.theme, pageTitle, portalTitle]);
+  }, [preferences.language, preferences.theme, pageTitle, portalTitle]);
 
   const navigateToPage = useCallback((pageId, options = {}) => {
     const legacy = getStoreLegacyAliases(isOnlineManager)[pageId];
@@ -351,7 +350,11 @@ function Dashboard() {
         items={navigationItems}
         MenuIcon={Icon}
         badges={{ messages: messagesUnreadCount }}
-        identity={{ role, name: user?.fullName, store: user?.storeName }}
+        identity={{
+          role,
+          name: user?.fullName,
+          store: storeDisplayName({ name: user?.storeName, kind: role === 'online-manager' ? 'online' : 'branch' }, english),
+        }}
         logout={() => leave(logout)}
         formatNumber={formatNumber}
         showToast={showToast}

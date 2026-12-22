@@ -89,7 +89,7 @@ async function checkNames({ app, browser, screen }) {
   await expect(product).not.toContainText(TRANSLATED);
   // The product page's breadcrumb names the category the same way.
   await product.tap();
-  const trail = main.getByRole('navigation', 'مسار التنقل');
+  const trail = main.getByRole('navigation', 'Breadcrumb');
   await expect(trail.getByRole('button', ENGLISH, { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(trail).not.toContainText(TRANSLATED);
 

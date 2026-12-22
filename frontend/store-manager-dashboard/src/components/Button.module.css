@@ -45,10 +45,10 @@
 
 .primary {
   background: var(--color-gold);
-  color: var(--color-cream);
+  color: var(--color-text-on-gold);
 }
 .primary:hover:not(:disabled) {
-  background: var(--color-gold-dark);
+  background: var(--color-gold-hover);
   /* Gold glow */
   box-shadow: 0 4px 15px rgba(200, 164, 90, 0.35);
 }
@@ -62,7 +62,7 @@
 }
 .success:hover:not(:disabled) {
   background: var(--color-green);
-  color: var(--color-cream);
+  color: var(--color-on-status);
 }
 
 .error {
@@ -70,8 +70,8 @@
   color: var(--color-red);
 }
 .error:hover:not(:disabled) {
-  background: var(--color-red);
-  color: var(--color-cream);
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
 }
 
 .info {
@@ -80,7 +80,7 @@
 }
 .info:hover:not(:disabled) {
   background: var(--color-blue);
-  color: var(--color-cream);
+  color: var(--color-on-status);
 }
 
 .ghost {

@@ -3,70 +3,9 @@
  * Brand-aligned CSS custom properties for the customer-facing storefront
  */
 
+@import '../../../shared/palette.css';
+
 :root {
-  /* ─── Primary Brand Palette (Unified with Admin Panel) ────────── */
-  --color-gold:        #C8A45A;
-  --color-gold-light:  #E8D5A3;
-  --color-gold-dark:   #A07830;
-  --color-gold-bg:     #C8A45A26;
-
-  --color-navy:        #1A1F3A;
-  --color-navy-light:  #252B4A;
-  --color-navy-mid:    #2D3460;
-  --color-navy-deep:   #111528;
-
-  --color-cream:       #FFF8F0;
-  --color-cream-dark:  #F5EDE0;
-  --color-cream-mid:   #EDE3D4;
-  --color-cream-deep:  #DDD0BE;
-
-  --color-white:       #FFFFFF;
-
-  /* ─── Legacy/Semantic Aliases ────────────────────────────────── */
-  --color-wood-dark:   var(--color-gold-dark);
-  --color-wood-mid:    var(--color-gold);
-  --color-wood-light:  var(--color-gold-light);
-  --color-wood-faint:  var(--color-gold-bg);
-
-  --color-ivory:       var(--color-cream);
-  --color-ivory-mid:   var(--color-cream-dark);
-  --color-ivory-dark:  var(--color-cream-mid);
-  --color-ivory-deep:  var(--color-cream-deep);
-
-  --color-ink:         var(--color-navy);
-  --color-ink-soft:    var(--color-navy-light);
-
-  /* Damascene Stone Gray — Neutral */
-  --color-stone-light: #D8D4CF;
-  --color-stone:       #A09890;
-  --color-stone-mid:   #6E6660;
-  --color-stone-dark:  #3D3830;
-
-  /* Semantic */
-  --color-success:     #27AE60;
-  --color-success-bg:  #27AE6022;
-  --color-warning:     #E67E22;
-  --color-warning-bg:  #E67E2222;
-  --color-error:       #C0392B;
-  --color-error-bg:    #C0392B22;
-  --color-info:        #2980B9;
-  --color-info-bg:     #2980B922;
-
-  /* ── Alpha colors (Transparency via color-mix) ── */
-  --color-gold-alpha-04: color-mix(in srgb, var(--color-gold), transparent 96%);
-  --color-gold-alpha-08: color-mix(in srgb, var(--color-gold), transparent 92%);
-  --color-gold-alpha-10: color-mix(in srgb, var(--color-gold), transparent 90%);
-  --color-gold-alpha-12: color-mix(in srgb, var(--color-gold), transparent 88%);
-  --color-gold-alpha-15: color-mix(in srgb, var(--color-gold), transparent 85%);
-  --color-gold-alpha-25: color-mix(in srgb, var(--color-gold), transparent 75%);
-  --color-gold-alpha-35: color-mix(in srgb, var(--color-gold), transparent 65%);
-  --color-white-alpha-15: color-mix(in srgb, var(--color-white), transparent 85%);
-  --color-white-alpha-70: color-mix(in srgb, var(--color-white), transparent 30%);
-  --color-white-alpha-85: color-mix(in srgb, var(--color-white), transparent 15%);
-  --color-navy-alpha-60: color-mix(in srgb, var(--color-navy), transparent 40%);
-  --color-black-alpha-15: color-mix(in srgb, #000000, transparent 85%);
-  --color-black-alpha-40: color-mix(in srgb, #000000, transparent 60%);
-
   /* Typography */
   --font-arabic: 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
   --font-size-xs: 12px;
@@ -130,14 +69,7 @@
   --content-narrow: 800px;
   --content-tight: 680px;
 
-  /* Glass */
-  --glass-bg:     var(--color-white-alpha-85);
-  --glass-border: var(--color-gold-alpha-15);
-  --backdrop-blur: blur(12px);
-
   /* Glow / Elevated Shadows */
-  --glow-gold:          0 0 0 1px var(--color-gold-alpha-25), 0 4px 16px rgba(200, 164, 90, 0.15);
-  --glow-error:         0 0 0 2px rgba(192, 57, 43, 0.2), 0 0 8px rgba(192, 57, 43, 0.4);
   --shadow-card-hover:  0 8px 32px var(--color-black-alpha-15), 0 2px 8px var(--color-gold-alpha-12);
 }
 

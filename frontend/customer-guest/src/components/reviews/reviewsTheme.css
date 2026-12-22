@@ -1,36 +1,11 @@
 /* Appearance for the review surfaces (product reviews, store rating, my reviews).
-   The host pages are light-only today, so each review surface carries its own dark
-   remap on [data-auth-theme], like the chatbot drawer and the visual search page.
+   Each review surface carries its own dark remap on [data-auth-theme], like the chatbot
+   drawer and the visual search page.
    Right-hand sides use the :root aliases (--color-ink*, --color-ivory*): they hold
    their computed light values here, so a remapped token never chains into another. */
 
-:root {
-  /* Text-safe tints of the semantic colours on the dark surface. */
-  --reviews-error-on-dark: color-mix(in srgb, var(--color-error), var(--color-white) 45%);
-  --reviews-success-on-dark: color-mix(in srgb, var(--color-success), var(--color-white) 35%);
-  --reviews-warning-on-dark: color-mix(in srgb, var(--color-warning), var(--color-white) 25%);
-  /* Text-safe tints on the light surfaces: the base gold, stone and status
-     colours fall below WCAG AA (4.5:1) as small text on white and cream. */
-  --reviews-gold-text: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 30%);
-  --reviews-success-text: color-mix(in srgb, var(--color-success), var(--color-navy) 45%);
-  --reviews-warning-text: color-mix(in srgb, var(--color-warning), var(--color-navy) 45%);
-  --reviews-error-text: color-mix(in srgb, var(--color-error), var(--color-navy) 20%);
-}
-
-/* Light (and the light-only host slots): text-coloured tokens take their safe tints.
-   The dark rules below set these tokens again, so they win there. */
 .reviews-surface {
-  --color-gold-dark: var(--reviews-gold-text);
-  --color-stone: var(--color-stone-mid);
-  --color-success: var(--reviews-success-text);
-  --color-warning: var(--reviews-warning-text);
-  --color-error: var(--reviews-error-text);
   color: var(--color-navy);
-}
-
-/* The shared outline Button draws its label in base gold (2.35:1 on white). */
-.reviews-surface .reviews-outline {
-  color: var(--color-gold-dark);
 }
 
 .reviews-surface ::selection {
@@ -49,11 +24,11 @@
   --color-stone-dark: var(--color-ivory-mid);
   --color-stone-mid: var(--color-ivory-dark);
   --color-stone: var(--color-ivory-deep);
-  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
   --color-gold-dark: var(--color-gold-light);
-  --color-error: var(--reviews-error-on-dark);
-  --color-success: var(--reviews-success-on-dark);
-  --color-warning: var(--reviews-warning-on-dark);
+  --color-error: var(--dark-danger);
+  --color-success: var(--dark-success);
+  --color-warning: var(--dark-warning);
   --color-text-on-gold: var(--color-navy-deep);
   --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
@@ -75,11 +50,11 @@
     --color-stone-dark: var(--color-ivory-mid);
     --color-stone-mid: var(--color-ivory-dark);
     --color-stone: var(--color-ivory-deep);
-    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 78%);
     --color-gold-dark: var(--color-gold-light);
-    --color-error: var(--reviews-error-on-dark);
-    --color-success: var(--reviews-success-on-dark);
-    --color-warning: var(--reviews-warning-on-dark);
+    --color-error: var(--dark-danger);
+    --color-success: var(--dark-success);
+    --color-warning: var(--dark-warning);
     --color-text-on-gold: var(--color-navy-deep);
     --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
     --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);

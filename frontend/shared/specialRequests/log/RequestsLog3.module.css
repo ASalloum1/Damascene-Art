@@ -59,7 +59,7 @@
   border-radius: 999px;
   background: var(--rq-gold-soft);
   color: var(--rq-accent-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -123,7 +123,7 @@
 .cardRow:focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 2px; }
 
 /* Amount block, shared */
-.amount { display: grid; justify-items: end; align-content: center; gap: 1px; min-inline-size: 92px; color: var(--rq-muted); font-size: 11px; font-weight: 600; text-align: end; }
+.amount { display: grid; justify-items: end; align-content: center; gap: 1px; min-inline-size: 92px; color: var(--rq-muted); font-size: 12px; font-weight: 600; text-align: end; }
 .amount strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .amount[data-kind='collected'] strong { color: var(--rq-success-text); }
 .amount[data-kind='accepted'] strong { color: var(--rq-heading); font-weight: 700; }

@@ -1,5 +1,5 @@
-// JS color constants for Recharts (mirrors tokens.css)
-// Recharts uses inline styles, not CSS variables
+// Colors for the PDF files and the old chart components.
+// Screens take theirs from shared/palette.css.
 export const COLORS = {
   gold:          '#C8A45A',
   goldLight:     '#E8D5A3',

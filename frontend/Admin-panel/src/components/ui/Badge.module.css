@@ -32,31 +32,31 @@
 .variant-success {
   color: var(--color-green);
   background-color: var(--color-green-bg);
-  border: 1px solid rgba(39, 174, 96, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-green) 20%, transparent);
 }
 
 .variant-danger {
   color: var(--color-red);
   background-color: var(--color-red-bg);
-  border: 1px solid rgba(192, 57, 43, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-red) 20%, transparent);
 }
 
 .variant-warning {
   color: var(--color-orange);
   background-color: var(--color-orange-bg);
-  border: 1px solid rgba(230, 126, 34, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-orange) 20%, transparent);
 }
 
 .variant-info {
   color: var(--color-blue);
   background-color: var(--color-blue-bg);
-  border: 1px solid rgba(41, 128, 185, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-blue) 20%, transparent);
 }
 
 .variant-purple {
   color: var(--color-purple);
   background-color: var(--color-purple-bg);
-  border: 1px solid rgba(142, 68, 173, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-purple) 20%, transparent);
 }
 
 .variant-gold {

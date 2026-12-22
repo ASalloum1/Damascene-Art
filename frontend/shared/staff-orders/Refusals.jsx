@@ -26,7 +26,7 @@ export function RefusalCount({ count }) {
 }
 
 function destinationName(destination, t) {
-  return destination?.kind === 'online' ? t('المتجر الإلكتروني', 'Online store') : destination?.name;
+  return destination?.kind === 'online' ? t('المتجر الإلكتروني', 'Online Store') : destination?.name;
 }
 
 export function Reason({ parcel }) {

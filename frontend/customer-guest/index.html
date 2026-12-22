@@ -7,10 +7,18 @@
     <meta name="description" content="الفن الدمشقي، منتجات فنية أصيلة مصنوعة بأيدي أمهر الحرفيين السوريين" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <title>الفن الدمشقي — Damascene Art</title>
+    <title>الفن الدمشقي (Damascene Art)</title>
+    <script>
+      // The first paint already has the reader's theme; shared/pagePreferences.mjs takes over.
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem('damascene.auth.customer.theme.v1'); } catch { /* storage is blocked */ }
+        const dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+      })();
+    </script>
   </head>
   <body>
-    <a href="#main-content" class="skip-link">انتقل إلى المحتوى</a>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -63,12 +63,13 @@ img {
 
 /* ─── Links ──────────────────────────────────────────────────────── */
 a {
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   text-decoration: none;
 }
 
-a:hover {
-  color: var(--color-gold-light);
+/* :where keeps this under any class, so a button link keeps its own label colour. */
+a:where(:hover) {
+  color: var(--color-text-primary);
 }
 
 /* ─── Buttons & Inputs ───────────────────────────────────────────── */
@@ -98,7 +99,7 @@ button {
 
 /* ─── Focus Ring (Accessible) ────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

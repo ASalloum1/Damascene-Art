@@ -2,53 +2,8 @@
    workbench inside either staff shell. Admin treasury additions use a4e996fd. */
 
 .workbench {
-  --wb-bg: #FFF8F0;
-  --wb-surface: #FFFFFF;
-  --wb-surface-subtle: #F8F2E7;
-  --wb-surface-hover: #F3E9D8;
-  --wb-border: #E5D9C4;
-  --wb-border-strong: #D3C1A3;
-
-  --wb-ink: #1A1F3A;
-  --wb-ink-body: #3D3830;
-  --wb-ink-muted: #665E57;
-  --wb-gold: #C8A45A;
-  --wb-gold-text: #8C661D;
-  --wb-gold-bg: rgba(200, 164, 90, 0.14);
-  --wb-gold-border: rgba(200, 164, 90, 0.38);
-  --wb-gradient-gold: linear-gradient(135deg, #C8A45A 0%, #E8D5A3 40%, #C8A45A 60%, #A07830 100%);
-  --wb-glow-gold: 0 0 0 1px rgba(200, 164, 90, 0.25), 0 4px 16px rgba(200, 164, 90, 0.18);
-  --wb-header-bg: #1A1F3A;
-  --wb-header-border: #1A1F3A;
-  --wb-header-icon-bg: #252B4A;
-  --wb-header-shadow: 0 4px 18px rgba(17, 21, 40, 0.16);
-  --wb-header-shadow-hover: 0 10px 30px rgba(17, 21, 40, 0.24), 0 2px 10px rgba(200, 164, 90, 0.18);
-  --wb-on-gold: #121628;
-
-  --wb-danger: #B3261E;
-  --wb-danger-bg: rgba(179, 38, 30, 0.09);
-  --wb-danger-border: rgba(179, 38, 30, 0.28);
-
-  --wb-warning: #A3550A;
-  --wb-warning-bg: rgba(230, 126, 34, 0.12);
-  --wb-warning-border: rgba(230, 126, 34, 0.34);
-
-  --wb-success: #1D7A44;
-  --wb-success-bg: rgba(39, 174, 96, 0.11);
-  --wb-success-border: rgba(39, 174, 96, 0.30);
-
-  --wb-info: #1E6495;
-  --wb-info-bg: rgba(41, 128, 185, 0.11);
-  --wb-info-border: rgba(41, 128, 185, 0.28);
-
-  --wb-focus-ring: #85601E;
-  --wb-shadow-sm: 0 2px 10px rgba(26, 31, 58, 0.06);
-  --wb-shadow-overlay: 0 12px 36px rgba(17, 21, 40, 0.18);
-
   width: 100%;
-  max-width: 1360px;
-  margin-inline: auto;
-  padding: 20px 24px 56px;
+  padding-block-end: 56px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -59,10 +14,7 @@
   border-radius: 16px;
 }
 
-/* R-HOME content is 1360px including the two 28px shell gutters. */
 .workbench[data-daily-home] {
-  max-width: 1304px;
-  padding: 0;
   padding-block-end: 68px;
   background: transparent;
 }
@@ -71,55 +23,13 @@
   text-wrap: balance;
 }
 
-/* Hosts the workbench tokens around one control placed on another page (BranchReceivablesButton). */
+/* The workbench look of one control placed on another page (BranchReceivablesButton). */
 .workbenchInline {
   display: contents;
 }
 
 .workbench[data-theme="dark"] {
   color-scheme: dark;
-  --wb-bg: #121628;
-  --wb-surface: #181E34;
-  --wb-surface-subtle: #1F2645;
-  --wb-surface-hover: #252E52;
-  --wb-border: #2E375A;
-  --wb-border-strong: #3E4B78;
-
-  --wb-ink: #F3EDE2;
-  --wb-ink-body: #E7E0D3;
-  --wb-ink-muted: #B8B2A6;
-  --wb-gold: #D4B062;
-  --wb-gold-text: #E8D5A3;
-  --wb-gold-bg: rgba(212, 176, 98, 0.16);
-  --wb-gold-border: rgba(212, 176, 98, 0.38);
-  --wb-gradient-gold: linear-gradient(135deg, #D4B062 0%, #F2E2B8 40%, #D4B062 60%, #B38A38 100%);
-  --wb-glow-gold: 0 0 0 1px rgba(212, 176, 98, 0.35), 0 4px 18px rgba(212, 176, 98, 0.24);
-  --wb-header-bg: #1B2240;
-  --wb-header-border: #323E6B;
-  --wb-header-icon-bg: #263059;
-  --wb-header-shadow: 0 6px 22px rgba(0, 0, 0, 0.36);
-  --wb-header-shadow-hover: 0 12px 34px rgba(0, 0, 0, 0.48), 0 2px 12px rgba(212, 176, 98, 0.20);
-  --wb-on-gold: #121628;
-
-  --wb-danger: #FF8A7A;
-  --wb-danger-bg: rgba(255, 138, 122, 0.14);
-  --wb-danger-border: rgba(255, 138, 122, 0.35);
-
-  --wb-warning: #F5B041;
-  --wb-warning-bg: rgba(245, 176, 65, 0.15);
-  --wb-warning-border: rgba(245, 176, 65, 0.35);
-
-  --wb-success: #7BE3A5;
-  --wb-success-bg: rgba(123, 227, 165, 0.14);
-  --wb-success-border: rgba(123, 227, 165, 0.34);
-
-  --wb-info: #7CC4F8;
-  --wb-info-bg: rgba(124, 196, 248, 0.14);
-  --wb-info-border: rgba(124, 196, 248, 0.34);
-
-  --wb-focus-ring: #E8D5A3;
-  --wb-shadow-sm: 0 2px 14px rgba(0, 0, 0, 0.32);
-  --wb-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.56);
 }
 
 .workbench :focus-visible {
@@ -147,7 +57,7 @@
 }
 
 .datePill {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--wb-ink-muted);
   padding: 3px 8px;
@@ -248,7 +158,7 @@
 .pageTitle {
   font-size: 22px;
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
   margin: 0;
   position: relative;
   letter-spacing: -0.01em;
@@ -288,7 +198,7 @@
 .pageHeader .secondaryBtn {
   background: rgba(255, 255, 255, 0.09);
   border-color: rgba(232, 213, 163, 0.34);
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
 }
 
 .pageHeader .secondaryBtn:hover:not(:disabled) {
@@ -356,7 +266,7 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -458,7 +368,7 @@
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-.chip:hover {
+.chip:not(.chipActive):hover {
   background: var(--wb-surface-hover);
 }
 
@@ -611,7 +521,7 @@
 }
 
 .taskTime {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -864,7 +774,7 @@
   height: 40px;
   padding-inline: 12px;
   border-radius: 10px;
-  border: 1px solid var(--wb-border-strong);
+  border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
   font-size: 14px;
@@ -896,7 +806,7 @@
   padding-inline-start: 12px;
   padding-inline-end: 36px;
   border-radius: 10px;
-  border: 1px solid var(--wb-border-strong);
+  border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
   font-size: 13px;
@@ -990,8 +900,8 @@
   flex-shrink: 0;
   padding: 18px 22px;
   border-block-end: 1px solid rgba(212, 176, 98, 0.28);
-  background: linear-gradient(135deg, #1E2547 0%, #141A33 100%);
-  color: #F3EDE2;
+  background: var(--gradient-dialog-header);
+  color: var(--dark-text);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1002,7 +912,7 @@
   margin: 0;
   font-size: 17px;
   font-weight: 800;
-  color: #F3EDE2;
+  color: var(--dark-text);
   line-height: 1.3;
 }
 
@@ -1228,7 +1138,7 @@
 
 .cashLogSub {
   margin-block-start: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--wb-ink-muted);
 }
 
@@ -1258,7 +1168,7 @@
 
 .movementMeta {
   margin-block-start: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1362,7 +1272,7 @@
 }
 
 .textXs {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .textSm {
@@ -1390,7 +1300,7 @@
 }
 
 .sectionDividerStack :is(.input, .selectInput) {
-  border-color: color-mix(in srgb, var(--wb-ink-muted) 60%, var(--wb-border-strong));
+  border-color: var(--color-field-border);
 }
 
 .subSectionHeading {
@@ -1521,7 +1431,7 @@
 
 .railSubNote {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--wb-ink-muted);
   line-height: 1.45;
 }
@@ -1534,12 +1444,21 @@
   gap: 6px;
 }
 
+/* The store list and the withdraw button share a height. */
 .auditToolbar {
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.auditToolbar .auditSite {
+  max-inline-size: 280px;
+}
+
+.auditToolbar .primaryBtn {
+  min-height: 40px;
 }
 
 .movementSide {
@@ -1557,7 +1476,7 @@
   border: 1px solid var(--wb-danger-border);
   background: var(--wb-danger-bg);
   color: var(--wb-danger);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;

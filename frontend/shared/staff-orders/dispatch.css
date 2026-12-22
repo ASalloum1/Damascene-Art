@@ -125,7 +125,7 @@
   }
 }
 .od[data-layout='D'] .od-filters :is(input, select) {
-  border-color: var(--field-line);
+  border-color: var(--color-field-border);
 }
 .od[data-layout='D'] .od-status {
   font-size: var(--od-fs-meta);
@@ -185,7 +185,7 @@
 .queue-entry:has(.queue-select[aria-current='true']) {
   border-color: var(--color-gold);
   /* inset outline paints above the selected row's dark fill, so the gold frame shows on all four sides */
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 .dispatch-queue .queue-select {
@@ -264,7 +264,7 @@
   z-index: 1;
 }
 .queue-entry .slip-photo:focus-visible {
-  outline-color: var(--color-gold);
+  outline-color: var(--color-focus);
 }
 .dispatch-queue .queue-entry .queue-select[aria-current='true'] .od-status {
   color: var(--ink);

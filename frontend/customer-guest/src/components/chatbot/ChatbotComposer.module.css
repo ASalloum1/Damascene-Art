@@ -29,7 +29,7 @@
 }
 
 .fieldWrap:focus-within {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
 }
 
@@ -119,13 +119,13 @@
 }
 
 .sendBtnStop {
-  background: var(--color-error);
-  color: var(--color-cream);
-  border-color: var(--color-error);
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
+  border-color: var(--color-danger-fill);
 }
 
 .sendBtnStop:hover:not(:disabled) {
-  background: var(--color-error);
+  background: var(--color-danger-fill);
   filter: brightness(0.95);
 }
 

@@ -345,7 +345,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           favorite={
             <Button
               variant="outline"
-              className={`smart-outline ${styles.favorite}`}
+              className={styles.favorite}
               ariaLabel={favoriteLabel}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}

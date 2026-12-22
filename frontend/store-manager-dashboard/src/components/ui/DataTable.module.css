@@ -90,7 +90,7 @@
 }
 
 .tr:hover {
-  background-color: var(--color-gold-bg);
+  background-color: var(--color-row-hover);
   border-inline-start-color: var(--color-gold);
 }
 
@@ -99,15 +99,15 @@
 }
 
 .altRow {
-  background-color: var(--color-cream-dark);
+  background-color: var(--color-row-alt);
 }
 
 .altRow:hover {
-  background-color: var(--color-gold-bg);
+  background-color: var(--color-row-hover);
 }
 
 .selectedRow {
-  background-color: var(--color-gold-bg) !important;
+  background-color: var(--color-row-hover) !important;
   border-inline-start: 3px solid var(--color-gold);
 }
 
@@ -182,7 +182,7 @@
 }
 
 .pageSizeSelect {
-  border: 1px solid var(--color-cream-dark);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
   padding-block: 2px;
   padding-inline: var(--space-2);
@@ -196,7 +196,7 @@
 
 .pageSizeSelect:focus {
   outline: none;
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
 }
 
 .pageButtons {

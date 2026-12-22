@@ -138,16 +138,16 @@
 .thumb { width:48px; height:48px; object-fit:cover; border-radius:8px; }
 /* Photo count, ported from R-IMG e13c4f18 (thumbCountBadge, cardPhotoCount). */
 .thumbWrap { position:relative; display:inline-flex; }
-.thumbCountBadge { position:absolute; inset-block-end:-4px; inset-inline-end:-4px; padding:1px 6px; border-radius:var(--radius-full); background:var(--color-navy); color:var(--color-gold-light); border:1px solid var(--color-gold); font-size:10px; font-weight:700; font-variant-numeric:tabular-nums; }
+.thumbCountBadge { position:absolute; inset-block-end:-4px; inset-inline-end:-4px; padding:1px 6px; border-radius:var(--radius-full); background:var(--color-navy); color:var(--color-gold-light); border:1px solid var(--color-gold); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
 .productName { display:flex; flex-direction:column; align-items:start; gap:4px; text-align:start; border:0; background:transparent; color:var(--color-navy); font:inherit; }
 .productName small { color:var(--color-text-secondary); }
 .productName:hover strong { text-decoration:underline; text-underline-offset:4px; }
 .cardPhoto { border:0; width:100%; position:relative; padding:0; background:var(--color-cream-dark); display:block; }
 .cardPhoto img { width:100%; height:180px; object-fit:cover; }
 .cardPhoto>span { position:absolute; inset-block-start:12px; inset-inline-start:12px; background:rgba(255,248,240,0.94); border:1px solid rgba(26,31,58,0.14); box-shadow:0 2px 8px rgba(0,0,0,0.14); font-weight:var(--font-weight-semibold); }
-.cardPhoto>span[class*="variant-success"] { color:#1D6A42; }
-.cardPhoto>span[class*="variant-danger"] { color:#A52F24; }
-.cardPhoto>.cardPhotoCount { inset-block-start:auto; inset-inline-start:auto; inset-block-end:10px; inset-inline-end:10px; padding:3px 9px; border:0; border-radius:var(--radius-full); background:rgba(26,31,58,0.84); box-shadow:none; color:#F3EDE2; font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
+.cardPhoto>span[class*="variant-success"] { color:var(--color-green); }
+.cardPhoto>span[class*="variant-danger"] { color:var(--color-red); }
+.cardPhoto>.cardPhotoCount { inset-block-start:auto; inset-inline-start:auto; inset-block-end:10px; inset-inline-end:10px; padding:3px 9px; border:0; border-radius:var(--radius-full); background:color-mix(in srgb,var(--dark-bar) 84%,transparent); box-shadow:none; color:var(--dark-text); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
 .selectedCard { outline:2px solid var(--color-gold-dark); outline-offset:2px; }
 .notice { padding:14px 18px; background:var(--color-success-bg); color:var(--color-text-primary); border-radius:8px; margin-block:16px; }
 .publication { margin-block:24px; padding:20px; background:var(--color-white); border:1px solid var(--color-cream-deep); border-radius:12px; }
@@ -181,17 +181,17 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .powerIndicator { flex-shrink:0; color:var(--color-stone-mid); }
 .visibilitySwitch[aria-checked=true] { background:var(--color-gold-bg); border-color:var(--color-gold); color:var(--color-navy); box-shadow:0 2px 6px color-mix(in srgb,var(--color-gold) 22%,transparent); }
 .visibilitySwitch[aria-checked=true] .powerIndicator { color:var(--color-gold-dark); }
-.visibilitySwitch[aria-checked=true]:hover:not(:disabled) { background:var(--color-gold); color:#121628; }
+.visibilitySwitch[aria-checked=true]:hover:not(:disabled) { background:var(--color-gold); color:var(--dark-on-gold); }
 .visibilitySwitch[aria-checked=true]:hover:not(:disabled) .powerIndicator,
 .visibilitySwitch[aria-checked=true]:hover:not(:disabled) strong,
-.visibilitySwitch[aria-checked=true]:hover:not(:disabled) small { color:var(--color-on-gold, #121628); }
+.visibilitySwitch[aria-checked=true]:hover:not(:disabled) small { color:var(--dark-on-gold); }
 .visibilitySwitch[aria-checked=true] small { color:var(--color-stone-dark); }
 :global(body[data-auth-theme="dark"]) .visibilitySwitch[aria-checked=true] { color:var(--color-text-primary); }
 :global(body[data-auth-theme="dark"]) .visibilitySwitch[aria-checked=true] .powerIndicator { color:var(--color-gold-light); }
 :global(body[data-auth-theme="dark"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled),
 :global(body[data-auth-theme="dark"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) .powerIndicator,
 :global(body[data-auth-theme="dark"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) strong,
-:global(body[data-auth-theme="dark"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) small { color:var(--color-on-gold, #121628); }
+:global(body[data-auth-theme="dark"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) small { color:var(--color-on-gold, var(--dark-on-gold)); }
 .catalogTable { max-width:100%; min-width:0; }
 .catalogTable > div { max-width:100%; min-width:0; }
 .catalogTable th,.catalogTable td { text-align:center; padding-inline:var(--space-2); }
@@ -231,11 +231,12 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
   .catalogTable { overflow-x:auto; -webkit-overflow-scrolling:touch; }
   .catalogTable table { min-width:760px; }
 }
-.catalogTable > div > div:last-child { background:var(--color-navy); color:var(--color-white); border-block-start:1px solid var(--color-navy-mid); }
-.catalogTable > div > div:last-child strong,.catalogTable > div > div:last-child span { color:var(--color-white); }
-.catalogTable > div > div:last-child button { border-color:var(--color-navy-mid); background:var(--color-navy-light); color:var(--color-white); }
-.catalogTable > div > div:last-child button:disabled { color:var(--color-white); }
-.catalogTable > div > div:last-child select { border-color:var(--color-navy-mid); background:var(--color-white); color:var(--color-navy); }
+.catalogTable > div > div:last-child { background:var(--dark-bar); color:var(--color-on-media); border-block-start:1px solid var(--dark-line); }
+.catalogTable > div > div:last-child strong,.catalogTable > div > div:last-child span { color:var(--color-on-media); }
+.catalogTable > div > div:last-child button { border-color:var(--dark-line-strong); background:var(--dark-surface); color:var(--color-on-media); }
+.catalogTable > div > div:last-child button:hover:not(:disabled) { border-color:var(--dark-gold); background:var(--dark-hover); color:var(--color-on-media); }
+.catalogTable > div > div:last-child button:disabled { color:var(--color-on-media); }
+.catalogTable > div > div:last-child select { border-color:var(--color-field-border); background:var(--color-white); color:var(--color-navy); }
 .detailGlobalVisibility { display:flex; align-items:center; }
 .siteList { display:grid; gap:6px; min-width:138px; }
 .siteList>span { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:var(--font-size-sm); }
@@ -252,7 +253,7 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
   :global(body[data-auth-theme="system"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled),
   :global(body[data-auth-theme="system"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) .powerIndicator,
   :global(body[data-auth-theme="system"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) strong,
-  :global(body[data-auth-theme="system"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) small { color:var(--color-on-gold, #121628); }
+  :global(body[data-auth-theme="system"]) .visibilitySwitch[aria-checked=true]:hover:not(:disabled) small { color:var(--color-on-gold, var(--dark-on-gold)); }
 }
 
 /* Owner (round 3): the per-store switches in the details window sit in an even grid instead of a ragged row. */
@@ -280,28 +281,30 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 
 /* R-IMG QrPosLabelsPrototype.module.css, scoped to the catalog in both staff apps. */
 :global(body[data-auth-theme="dark"]) {
-  .filters > div:last-child > button { color: #F3EDE2; }
+  div.filters { background: var(--dark-surface); }
+  .filters > div:last-child > button { color: var(--dark-text); }
   .catalogTable [role="menu"] {
-    background: rgba(24, 30, 52, 0.97);
-    border: 1px solid rgba(212, 176, 98, 0.32);
-    color: #F3EDE2;
+    background: color-mix(in srgb, var(--dark-page) 97%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dark-gold) 32%, transparent);
+    color: var(--dark-text);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
   }
-  .catalogTable [role="menu"] button { color: #F3EDE2; }
-  .catalogTable [role="menu"] button:is(:hover, :focus-visible) { background: #252E52; }
+  .catalogTable [role="menu"] button { color: var(--dark-text); }
+  .catalogTable [role="menu"] button:is(:hover, :focus-visible) { background: var(--dark-raised); }
   .catalogTable [role="menu"] button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
 }
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme="system"]) {
-    .filters > div:last-child > button { color: #F3EDE2; }
+    div.filters { background: var(--dark-surface); }
+    .filters > div:last-child > button { color: var(--dark-text); }
     .catalogTable [role="menu"] {
-      background: rgba(24, 30, 52, 0.97);
-      border: 1px solid rgba(212, 176, 98, 0.32);
-      color: #F3EDE2;
+      background: color-mix(in srgb, var(--dark-page) 97%, transparent);
+      border: 1px solid color-mix(in srgb, var(--dark-gold) 32%, transparent);
+      color: var(--dark-text);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
     }
-    .catalogTable [role="menu"] button { color: #F3EDE2; }
-    .catalogTable [role="menu"] button:is(:hover, :focus-visible) { background: #252E52; }
+    .catalogTable [role="menu"] button { color: var(--dark-text); }
+    .catalogTable [role="menu"] button:is(:hover, :focus-visible) { background: var(--dark-raised); }
     .catalogTable [role="menu"] button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
   }
 }

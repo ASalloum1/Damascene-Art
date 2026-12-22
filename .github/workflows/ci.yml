@@ -267,7 +267,8 @@ jobs:
   e2e:
     name: E2E (customer-guest)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Runs took 12 to 18 minutes in December 2026.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: frontend/customer-guest
@@ -339,9 +340,9 @@ jobs:
   e2e-admin:
     name: E2E (Admin-panel)
     runs-on: ubuntu-latest
-    # 44 test files in December 2026 ran into the 20-minute limit with nothing
-    # failing (#369), so 20 left no room.
-    timeout-minutes: 35
+    # A run takes 24 to 29 minutes (December 2026) and grows with each test file.
+    # A tighter limit stopped it before with nothing failing (#369).
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: frontend/Admin-panel
@@ -411,9 +412,10 @@ jobs:
   e2e-store-manager:
     name: E2E (store-manager-dashboard)
     runs-on: ubuntu-latest
-    # The isolated runner starts a fresh stack per test file (35 files); it
-    # passed 19 minutes in December 2026, so 20 left no room.
-    timeout-minutes: 35
+    # The isolated runner starts a fresh stack per test file. Runs took 29 to 35
+    # minutes in December 2026, and one reached the old limit of 35 with every
+    # finished test passing (#387).
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: frontend/store-manager-dashboard

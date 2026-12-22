@@ -33,8 +33,8 @@
 }
 
 .headerBadge {
-  background: var(--color-red);
-  color: var(--color-white);
+  background: var(--color-danger-fill);
+  color: var(--color-on-danger);
   font-size: var(--font-size-tiny);
   font-weight: var(--font-weight-bold);
   border-radius: var(--radius-full);

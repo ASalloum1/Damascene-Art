@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, Check, CircleSlash, RefreshCw, Send } from 'lucide-react';
 import { STATUS } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, presetOf, presetRange } from './reportFormat.js';
+import { storeDisplayName } from '../storeDisplayName.mjs';
 import styles from './parts.module.css';
 
 export function StatusBadge({ status, english }) {
@@ -55,7 +56,7 @@ export function SiteFilter({ stores, storeId, onChange, english }) {
       <label htmlFor="report-site">{t('المتجر', 'Store')}</label>
       <select id="report-site" value={storeId} onChange={(event) => onChange(event.target.value)}>
         <option value="">{t('كل المتاجر', 'All stores')}</option>
-        {stores.map((store) => <option key={store.id} value={store.id}>{`\u2068${store.name}\u2069`}</option>)}
+        {stores.map((store) => <option key={store.id} value={store.id}>{`\u2068${storeDisplayName(store, english)}\u2069`}</option>)}
       </select>
     </div>
   );
@@ -120,7 +121,7 @@ export function SettlementTimeline({ settlement, english }) {
             <span>
               {formatDateTime(event.at, english)}
               {event.who ? <> · <bdi>{event.who}</bdi></> : null}
-              {event.type === 'receipt' && event.received_at_store?.name ? <> · <bdi>{event.received_at_store.name}</bdi></> : null}
+              {event.type === 'receipt' && event.received_at_store?.name ? <> · <bdi>{storeDisplayName(event.received_at_store, english)}</bdi></> : null}
             </span>
             {event.reason ? <q dir="auto">{event.reason}</q> : null}
           </div>

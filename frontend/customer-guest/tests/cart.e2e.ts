@@ -275,7 +275,7 @@ test('order hints stay readable on product, cart and checkout in both themes', {
         if (path === '/cart') expect.soft(samples.length).toBeGreaterThan(8);
         else expect.soft(samples.length).toBe(path.startsWith('/products/') ? 3 : 2);
         const darkSurface = theme === 'dark';
-        expect.soft(samples[1].foreground).toEqual(darkSurface ? [232, 213, 163] : [120, 93, 51]);
+        expect.soft(samples[1].foreground).toEqual(darkSurface ? [232, 213, 163] : [127, 90, 26]);
         for (const sample of samples) expect.soft(sample.ratio).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -344,7 +344,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
     expect(cart.money.length).toBeGreaterThanOrEqual(5);
     for (const amount of cart.money) expect(amount).toMatch(/^\$[0-9]+\.[0-9]{2}(?: ×1 = \$42\.00)?$/);
     expect(cart.background).toBe('rgb(37, 43, 74)');
-    expect(cart.fieldText).toBe('rgb(245, 237, 224)');
+    expect(cart.fieldText).toBe('rgb(231, 224, 211)');
     await main.getByRole('button', 'Remove product').tap();
     const dialog = screen.getByRole('dialog', 'Remove from cart');
     await expect(dialog.getByRole('button', 'Close')).toBeVisible();

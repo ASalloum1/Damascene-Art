@@ -10,10 +10,11 @@ export function siteTimestampParts(value, timeZone) {
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
 }
 
-export function formatTreasuryTimestamp(value, timeZone, timeOnly = false) {
+export function formatTreasuryTimestamp(value, timeZone, { timeOnly = false, english = false } = {}) {
   const parts = siteTimestampParts(value, timeZone);
   if (!parts) return '—';
   const { day, month, year, hour, minute } = parts;
-  const time = `${String(Number(hour) % 12 || 12).padStart(2, '0')}:${minute} ${Number(hour) >= 12 ? 'م' : 'ص'}`;
+  const [morning, evening] = english ? ['AM', 'PM'] : ['ص', 'م'];
+  const time = `${String(Number(hour) % 12 || 12).padStart(2, '0')}:${minute} ${Number(hour) >= 12 ? evening : morning}`;
   return timeOnly ? time : `${day}/${month}/${year} · ${time}`;
 }

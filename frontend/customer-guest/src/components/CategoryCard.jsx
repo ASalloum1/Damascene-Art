@@ -1,6 +1,9 @@
+import { productCount } from '../pages/customerAccount/orders/orderCopy.js';
+import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import styles from './CategoryCard.module.css';
 
 export function CategoryCard({ name, icon: Icon, count, onClick }) {
+  const { lang } = useAccountLanguage();
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -22,7 +25,7 @@ export function CategoryCard({ name, icon: Icon, count, onClick }) {
       ) : null}
       <p className={styles.name}><bdi>{name}</bdi></p>
       {count !== undefined && count !== null ? (
-        <p className={styles.count}>{count} منتج</p>
+        <p className={styles.count}>{productCount(count, lang)}</p>
       ) : null}
     </article>
   );

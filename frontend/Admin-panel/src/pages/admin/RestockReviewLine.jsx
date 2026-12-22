@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeftRight, BarChart3, CircleAlert, CircleCheck, Clock, RotateCcw, XCircle } from 'lucide-react';
 import RestockLineSummary, { lineStatusClass } from '../../../../shared/RestockLineSummary.jsx';
 import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import styles from '../../../../shared/restockLine.module.css';
 import {
   allocateRestockLine,
@@ -94,8 +95,8 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     if (!Number.isInteger(value) || value < 1) return english ? 'Enter a whole number of at least 1 unit.' : 'أدخل عدداً صحيحاً لا يقل عن 1 قطعة.';
     const available = source.available_quantity;
     if (value > available) {
-      if (available === 0) return english ? <>No units currently available for allocation at <bdi>{source.name}</bdi>.</> : <>لا توجد قطع متاحة للتخصيص حالياً في <bdi>{source.name}</bdi>.</>;
-      return english ? <>Only {qtyText(available, true)} available at <bdi>{source.name}</bdi>. Enter {available} or less.</> : <>المتاح في <bdi>{source.name}</bdi> هو {qtyText(available, false)} فقط. أدخل {available} أو أقل.</>;
+      if (available === 0) return english ? <>No units currently available for allocation at <bdi>{storeDisplayName(source, english)}</bdi>.</> : <>لا توجد قطع متاحة للتخصيص حالياً في <bdi>{storeDisplayName(source, english)}</bdi>.</>;
+      return english ? <>Only {qtyText(available, true)} available at <bdi>{storeDisplayName(source, english)}</bdi>. Enter {available} or less.</> : <>المتاح في <bdi>{storeDisplayName(source, english)}</bdi> هو {qtyText(available, false)} فقط. أدخل {available} أو أقل.</>;
     }
     return '';
   }
@@ -123,8 +124,8 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       onFeedback({
         title: english ? <>Transfer Created (<bdi dir="ltr">{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi dir="ltr">{reference}</bdi>)</>,
         message: english
-          ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({value} pcs from <bdi>{source.name}</bdi> to <bdi>{requesterName}</bdi>).</>
-          : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{source.name}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
+          ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({value} pcs from <bdi>{storeDisplayName(source, english)}</bdi> to <bdi>{requesterName}</bdi>).</>
+          : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{storeDisplayName(source, english)}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
         showTransfers: true,
       });
       clearTransfer();
@@ -257,7 +258,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                 {comparison.locations.map((location) => (
                   <tr key={location.id} className={location.is_recommended ? styles.compareBest : undefined}>
                     <th scope="row">
-                      <strong><bdi>{location.name}</bdi></strong>
+                      <strong><bdi>{storeDisplayName(location, english)}</bdi></strong>
                       {location.is_requester ? <span className={`${styles.statusPill} ${styles.compareTag}`}>{english ? 'Requester' : 'الفرع الطالب'}</span> : null}
                       {location.is_recommended ? <span className={`${lineStatusClass('fulfilled')} ${styles.compareTag}`}>{english ? 'Best Surplus' : 'أنسب مصدر'}</span> : null}
                     </th>
@@ -280,7 +281,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             <form className={styles.inlinePanelForm} onSubmit={submitTransfer} noValidate>
               <strong>{english ? `Confirm Transfer for ${requestNumber}` : `تأكيد تحويل مرتبط بالطلب ${requestNumber}`}</strong>
               <div className={styles.inlineFormRow}>
-                <span>{english ? 'From' : 'من'}: <strong><bdi>{source.name}</bdi></strong></span>
+                <span>{english ? 'From' : 'من'}: <strong><bdi>{storeDisplayName(source, english)}</bdi></strong></span>
                 <span>{english ? 'To' : 'إلى'}: <strong><bdi>{requesterName}</bdi></strong></span>
                 <label className={styles.inlineQtyLabel}>
                   {english ? 'Qty' : 'الكمية'}:

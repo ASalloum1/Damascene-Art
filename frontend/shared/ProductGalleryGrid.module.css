@@ -13,7 +13,7 @@
   --gallery-cta-text: var(--color-white);
   --gallery-set-primary-border: var(--color-cream-deep);
   --gallery-danger-text: var(--color-red);
-  --gallery-chip-bg: rgba(26, 31, 58, 0.8);
+  --gallery-chip-bg: color-mix(in srgb, var(--dark-bar) 80%, transparent);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -356,7 +356,7 @@
   inline-size: 28px;
   block-size: 28px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-on-media) 20%, transparent);
   background: var(--gallery-chip-bg);
   color: var(--color-on-media);
   z-index: 2;

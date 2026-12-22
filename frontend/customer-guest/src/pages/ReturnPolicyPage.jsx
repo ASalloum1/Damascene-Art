@@ -1,6 +1,7 @@
 import { Ban, Calendar, Package, DollarSign, RefreshCw, AlertTriangle, Truck, Globe, ClipboardList } from 'lucide-react';
 import { useAccountLanguage } from './customerAccount/format.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
+import { StoreSurface } from '../components/StoreSurface.jsx';
 import { PolicySection } from '../components/PolicySection.jsx';
 import { PolicyLink } from '../components/PolicyLink.jsx';
 import { customOrderTerms } from './policyCopy.js';
@@ -71,25 +72,27 @@ const sections = [
 ];
 
 export function ReturnPolicyPage({ onNavigate }) {
-  const { lang: language, english, dir } = useAccountLanguage();
+  const { lang: language, english } = useAccountLanguage();
   return (
-    <div className={styles.container} dir={dir}>
-      <SectionHeader title={english ? 'Return Policy' : 'سياسة الإرجاع'} />
-      <div className={styles.card}>
-        <PolicySection
-          icon={Ban}
-          title={english ? 'Cancellation' : 'إلغاء الطلب'}
-          description={english ? (
-            <>To cancel before shipping, message the team through <PolicyLink page="contact" onNavigate={onNavigate}>Contact us</PolicyLink>. Inside Syria, you can refuse delivery at the door after shipping.</>
-          ) : (
-            <>لإلغاء الطلب قبل الشحن، راسل الفريق عبر صفحة «<PolicyLink page="contact" onNavigate={onNavigate}>تواصل معنا</PolicyLink>». بعد الشحن داخل سوريا يمكنك رفض الطلب عند الباب.</>
-          )}
-        />
-        {sections.map(({ icon, title, description }) => (
-          <PolicySection key={title.en} icon={icon} title={title[language]} description={description[language]} />
-        ))}
+    <StoreSurface>
+      <div className={styles.container}>
+        <SectionHeader title={english ? 'Return Policy' : 'سياسة الإرجاع'} />
+        <div className={styles.card}>
+          <PolicySection
+            icon={Ban}
+            title={english ? 'Cancellation' : 'إلغاء الطلب'}
+            description={english ? (
+              <>To cancel before shipping, message the team through <PolicyLink page="contact" onNavigate={onNavigate}>Contact us</PolicyLink>. Inside Syria, you can refuse delivery at the door after shipping.</>
+            ) : (
+              <>لإلغاء الطلب قبل الشحن، راسل الفريق عبر صفحة «<PolicyLink page="contact" onNavigate={onNavigate}>تواصل معنا</PolicyLink>». بعد الشحن داخل سوريا يمكنك رفض الطلب عند الباب.</>
+            )}
+          />
+          {sections.map(({ icon, title, description }) => (
+            <PolicySection key={title.en} icon={icon} title={title[language]} description={description[language]} />
+          ))}
+        </div>
       </div>
-    </div>
+    </StoreSurface>
   );
 }
 

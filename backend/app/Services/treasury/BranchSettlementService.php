@@ -25,7 +25,7 @@ class BranchSettlementService
             ->where('kind', 'physical')
             ->orderBy('name')
             ->get();
-        $branches = $branches->filter(fn (Store $branch): bool => ApiPresenter::normalizeStoreStatus($branch->status) === 'active');
+        $branches = $branches->filter(fn (Store $branch): bool => ApiPresenter::normalizeStoreStatus($branch->status) === 'active')->values();
 
         return [
             'branches' => $branches->map(fn (Store $branch): array => array_merge(

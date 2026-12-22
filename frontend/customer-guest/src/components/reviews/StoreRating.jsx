@@ -177,9 +177,7 @@ export function StoreFeedbackRowSlot({ order }) {
   const rated = state.rated[order.id] ?? order.store_review ?? null;
 
   return (
-    // The order row belongs to the light-only host list, so the slot keeps its
-    // language and direction but not the dark remap.
-    <div className={`${surfaceProps.className} ${styles.rowSlot}`} lang={surfaceProps.lang} dir={surfaceProps.dir}>
+    <div {...surfaceProps} className={`${surfaceProps.className} ${styles.rowSlot}`}>
       {rated ? (
         <div className={styles.rowRated}>
           <span className={styles.rowLabel}>{pick(english, COPY.ratedLabel)}</span>

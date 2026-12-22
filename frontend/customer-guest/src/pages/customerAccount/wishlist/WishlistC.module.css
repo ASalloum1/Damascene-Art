@@ -147,7 +147,7 @@
   inset-inline-start: var(--space-3);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-full);
-  background: var(--color-navy-alpha-60);
+  background: color-mix(in srgb, var(--color-ink), transparent 15%);
   color: var(--color-ivory);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);

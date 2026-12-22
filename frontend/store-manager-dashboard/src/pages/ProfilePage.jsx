@@ -23,6 +23,7 @@ import {
   staffProfileCopy,
 } from '../../../shared/staffProfile.mjs';
 import ProfileHeader from './ProfileHeader.jsx';
+import '../../../shared/staffSurface.css';
 import styles from './ProfilePage.module.css';
 
 function PasswordStrengthBar({ password, labels }) {
@@ -161,7 +162,7 @@ export default function ProfilePage() {
 
   if (loadState.status === 'loading') {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} staff-surface`}>
         <p className={styles.statusText} role="status">{copy.loading}</p>
       </div>
     );
@@ -169,7 +170,7 @@ export default function ProfilePage() {
 
   if (loadState.status === 'error') {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} staff-surface`}>
         <div className={styles.statusBox} role="alert">
           <p className={styles.statusText}>{copy.loadFailed}</p>
           <Button variant="outline" size="sm" onClick={reload}>
@@ -186,8 +187,8 @@ export default function ProfilePage() {
   const joined = profileJoinedMonth(profile?.registered_at, english);
 
   return (
-    <div className={styles.page}>
-      <ProfileHeader profile={profile} role={role} copy={copy} initials={initials} joined={joined} />
+    <div className={`${styles.page} staff-surface`}>
+      <ProfileHeader profile={profile} role={role} english={english} copy={copy} initials={initials} joined={joined} />
 
       {/* Section 1: Personal Info */}
       <div className={styles.card}>

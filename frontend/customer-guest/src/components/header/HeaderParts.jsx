@@ -11,8 +11,8 @@ export function Logo({ onNavigate, t }) {
     <button type="button" className={styles.logo} onClick={() => onNavigate?.('home')} aria-label={t.home}>
       <Gem size={24} className={styles.logoGem} aria-hidden="true" />
       <span className={styles.logoText} dir="rtl">
-        <span className={styles.logoAr}>الفن الدمشقي</span>
-        <span className={styles.logoEn} dir="ltr">Damascene Art</span>
+        <span className={styles.logoAr} lang="ar">الفن الدمشقي</span>
+        <span className={styles.logoEn} lang="en" dir="ltr">Damascene Art</span>
       </span>
     </button>
   );

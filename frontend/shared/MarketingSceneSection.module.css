@@ -74,7 +74,7 @@
   justify-content: center;
   gap: 4px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -223,7 +223,7 @@
 
 .comparison figcaption > span {
   color: var(--color-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -280,7 +280,7 @@
 .sourceState div > span,
 .attachCopy small {
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 

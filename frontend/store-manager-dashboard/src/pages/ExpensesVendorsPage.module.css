@@ -137,6 +137,10 @@
   background: var(--color-gold-alpha-05);
 }
 
+:global(:root[data-color-mode='dark']) .metricAccent {
+  background: color-mix(in srgb, var(--dark-gold) 8%, var(--dark-surface));
+}
+
 .sectionTabs {
   display: flex;
   gap: var(--space-2);
@@ -193,6 +197,18 @@
   color: var(--color-navy);
 }
 
+/* The chosen section on a dark page, like the tabs of the products page. */
+:global(:root[data-color-mode='dark']) .sectionTabs button[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent);
+  background: var(--dark-raised);
+  color: var(--dark-text);
+}
+
+:global(:root[data-color-mode='dark']) .sectionTabs button[aria-selected="true"] small {
+  background: var(--dark-gold);
+  color: var(--dark-on-gold);
+}
+
 .workspace {
   display: grid;
   gap: var(--space-4);
@@ -220,7 +236,7 @@
   width: min(100%, 360px);
   min-height: 42px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-cream-mid);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   color: var(--color-stone);
   background: var(--color-white);
@@ -322,7 +338,7 @@
 .invoiceList > button:hover,
 .invoiceList > button:focus-visible,
 .invoiceList .selectedInvoice {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   outline: none;
   background: var(--color-gold-alpha-05);
 }

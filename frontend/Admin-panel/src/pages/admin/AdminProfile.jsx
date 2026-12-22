@@ -23,6 +23,7 @@ import {
   staffProfileCopy,
 } from '../../../../shared/staffProfile.mjs';
 import { fetchProfile, updatePassword, updateProfile } from '../../api/adminApi.js';
+import '../../../../shared/staffSurface.css';
 import styles from './AdminProfile.module.css';
 
 const STRENGTH_COLORS = ['', 'var(--color-red)', 'var(--color-orange)', 'var(--color-blue)', 'var(--color-green)'];
@@ -158,7 +159,7 @@ export default function AdminProfilePage() {
 
   if (loadState.status === 'loading') {
     return (
-      <div className={`${styles.page} page-enter`}>
+      <div className={`${styles.page} staff-surface page-enter`}>
         <p className={styles.statusText} role="status">{copy.loading}</p>
       </div>
     );
@@ -166,7 +167,7 @@ export default function AdminProfilePage() {
 
   if (loadState.status === 'error') {
     return (
-      <div className={`${styles.page} page-enter`}>
+      <div className={`${styles.page} staff-surface page-enter`}>
         <div className={styles.statusBox} role="alert">
           <p className={styles.statusText}>{copy.loadFailed}</p>
           <Button variant="outline" size="sm" icon={RotateCcw} onClick={reload}>
@@ -182,7 +183,7 @@ export default function AdminProfilePage() {
   const since = profileMemberSince(profile?.registered_at, english);
 
   return (
-    <div className={`${styles.page} page-enter`}>
+    <div className={`${styles.page} staff-surface page-enter`}>
       {/* Profile Header */}
       <div className={styles.profileHeader}>
         <div className={styles.avatarCircle} aria-hidden="true">

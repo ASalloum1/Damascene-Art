@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { pageLanguage } from '../utils/customerApi.js';
 import { ToastContext } from './toastContext.js';
 import styles from './Toast.module.css';
 
@@ -50,7 +51,7 @@ function ToastItem({ id, message, type = 'info', duration, sticky = false, dismi
         type="button"
         onClick={handleDismiss}
         className={styles.dismissBtn}
-        aria-label={dismissLabel || 'إغلاق الإشعار'}
+        aria-label={dismissLabel || (lang === 'en' ? 'Close' : 'إغلاق الإشعار')}
       >
         <X size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
@@ -69,12 +70,12 @@ export function ToastProvider({ children }) {
 
   const showToast = useCallback(
     // A toast only informs: it has no action button, only its close X (owner, 2026-12-13, ADR 0034).
-    // dismissLabel names the close X; lang sets the toast's language and direction when it
-    // differs from the page (the chat's English). duration 0 keeps a toast until dismissed
+    // dismissLabel names the close X; lang sets the toast's language and direction, the
+    // page's unless the caller gives another (the chat's English). duration 0 keeps a toast until dismissed
     // (#252: the chat's failure and offline toasts). Returns the id, so the caller can take the
     // toast away with dismissToast. Round 4 (owner): one place for every toast, see
     // Toast.module.css .container.
-    ({ message, type = 'info', duration = 4000, dismissLabel, lang }) => {
+    ({ message, type = 'info', duration = 4000, dismissLabel, lang = pageLanguage() }) => {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
         const updated = [...prev, { id, message, type, duration, dismissLabel, lang, sticky: duration <= 0 }];

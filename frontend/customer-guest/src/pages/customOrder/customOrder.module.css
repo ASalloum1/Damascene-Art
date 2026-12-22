@@ -5,15 +5,10 @@
    The storefront turns dark per surface (VisualSearchPage, ContactPage). The ivory
    and ink tokens are computed at :root, so they keep their light values here. */
 .surface {
-  --wp-accent-text: #8A6424;
+  --wp-accent-text: var(--color-gold-dark);
   --wp-card-elevation: var(--shadow-md);
   --wp-tile-border: var(--color-cream-mid);
   --wp-segment-raise: var(--shadow-xs);
-  /* Hints and placeholders at 4.5:1 or better on the white card. */
-  --color-stone: var(--color-stone-mid);
-  --color-success: #1E7D46;
-  /* #C0392B sits at 4.48:1 on the tinted error alert; this one clears 5:1. */
-  --color-error: #A93226;
   min-height: calc(100svh - var(--navbar-height));
   padding-block-end: var(--space-12, 48px);
   background: var(--color-cream);
@@ -23,50 +18,50 @@
 
 .surface[data-auth-theme='dark'] {
   color-scheme: dark;
-  --color-cream: #111528;
-  --color-cream-dark: #1A1F3A;
-  --color-cream-mid: #3D4775;
-  --color-cream-deep: #4A5585;
-  --color-white: #252B4A;
-  --color-navy: #F5EDE0;
-  --color-navy-light: #DDD0BE;
-  --color-stone-mid: #C9BDA9;
-  --color-stone: #B8AD9C;
-  --color-stone-light: #4A5585;
-  --color-gold-dark: #D4B062;
-  --color-text-on-gold: #111528;
-  --color-error: #FF8A7A;
-  --color-error-bg: rgba(255, 138, 122, 0.12);
-  --color-success: #7BE3A5;
-  --color-success-bg: rgba(123, 227, 165, 0.12);
-  --wp-accent-text: #E8D5A3;
-  --wp-card-elevation: 0 0 0 1px #3D4775;
-  --wp-tile-border: #3D4775;
+  --color-cream: var(--dark-page);
+  --color-cream-dark: var(--dark-line);
+  --color-cream-mid: var(--dark-line);
+  --color-cream-deep: var(--dark-line-strong);
+  --color-white: var(--dark-surface);
+  --color-navy: var(--dark-text);
+  --color-navy-light: var(--dark-muted);
+  --color-stone-mid: var(--dark-muted);
+  --color-stone: var(--dark-muted);
+  --color-stone-light: var(--dark-line-strong);
+  --color-gold-dark: var(--dark-gold);
+  --color-text-on-gold: var(--dark-on-gold);
+  --color-error: var(--dark-danger);
+  --color-error-bg: color-mix(in srgb, var(--dark-danger) 12%, transparent);
+  --color-success: var(--dark-success);
+  --color-success-bg: color-mix(in srgb, var(--dark-success) 12%, transparent);
+  --wp-accent-text: var(--dark-gold-text);
+  --wp-card-elevation: 0 0 0 1px var(--dark-line);
+  --wp-tile-border: var(--dark-line);
   --wp-segment-raise: 0 0 0 1px var(--color-gold-alpha-35);
 }
 
 @media (prefers-color-scheme: dark) {
   .surface[data-auth-theme='system'] {
     color-scheme: dark;
-    --color-cream: #111528;
-    --color-cream-dark: #1A1F3A;
-    --color-cream-mid: #3D4775;
-    --color-cream-deep: #4A5585;
-    --color-white: #252B4A;
-    --color-navy: #F5EDE0;
-    --color-navy-light: #DDD0BE;
-    --color-stone-mid: #C9BDA9;
-    --color-stone: #B8AD9C;
-    --color-stone-light: #4A5585;
-    --color-gold-dark: #D4B062;
-    --color-text-on-gold: #111528;
-    --color-error: #FF8A7A;
-    --color-error-bg: rgba(255, 138, 122, 0.12);
-    --color-success: #7BE3A5;
-    --color-success-bg: rgba(123, 227, 165, 0.12);
-    --wp-accent-text: #E8D5A3;
-    --wp-card-elevation: 0 0 0 1px #3D4775;
-    --wp-tile-border: #3D4775;
+    --color-cream: var(--dark-page);
+    --color-cream-dark: var(--dark-line);
+    --color-cream-mid: var(--dark-line);
+    --color-cream-deep: var(--dark-line-strong);
+    --color-white: var(--dark-surface);
+    --color-navy: var(--dark-text);
+    --color-navy-light: var(--dark-muted);
+    --color-stone-mid: var(--dark-muted);
+    --color-stone: var(--dark-muted);
+    --color-stone-light: var(--dark-line-strong);
+    --color-gold-dark: var(--dark-gold);
+    --color-text-on-gold: var(--dark-on-gold);
+    --color-error: var(--dark-danger);
+    --color-error-bg: color-mix(in srgb, var(--dark-danger) 12%, transparent);
+    --color-success: var(--dark-success);
+    --color-success-bg: color-mix(in srgb, var(--dark-success) 12%, transparent);
+    --wp-accent-text: var(--dark-gold-text);
+    --wp-card-elevation: 0 0 0 1px var(--dark-line);
+    --wp-tile-border: var(--dark-line);
     --wp-segment-raise: 0 0 0 1px var(--color-gold-alpha-35);
   }
 }
@@ -362,7 +357,7 @@ a.readableOutline {
 .photoZone:hover { border-color: var(--color-stone-light); }
 
 .photoZone:has(input:focus-visible) {
-  border-color: var(--color-gold);
+  border-color: var(--color-focus);
   box-shadow: var(--glow-gold);
 }
 
@@ -406,7 +401,7 @@ a.readableOutline {
 
 .stepperInvalid { border-color: var(--color-error); }
 
-.stepper:focus-within { border-color: var(--color-gold); }
+.stepper:focus-within { border-color: var(--color-focus); }
 
 .stepperButton {
   display: grid;

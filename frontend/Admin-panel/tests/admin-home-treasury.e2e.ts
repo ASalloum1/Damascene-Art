@@ -129,7 +129,7 @@ test('admin home shows the management treasury card and withdraws or funds from 
   // Site audit popup action: withdraws the site shown in the popup.
   await main.getByTestId('open-treasury-popup').tap();
   const popup = screen.getByTestId('centered-popup-dialog');
-  await popup.getByTestId('audit-site-switcher').getByRole('button', site!.name).tap();
+  await popup.getByLabel('المتجر').selectOption({ value: String(site!.id) });
   await popup.getByTestId('audit-modal-withdraw-btn').tap();
   await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
   dialog = screen.getByRole('dialog');

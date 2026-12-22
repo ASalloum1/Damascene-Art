@@ -219,7 +219,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         data={data}
         isLoading={loading}
         error={error}
-        errorMessage={error ? describeApiError(error) : ''}
+        errorMessage={error ? describeApiError(error, undefined, preferences.language) : ''}
         preferences={preferences}
         onRefresh={refresh}
         onNavigate={onNavigate}

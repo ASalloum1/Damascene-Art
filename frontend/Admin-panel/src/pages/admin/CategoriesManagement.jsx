@@ -252,7 +252,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
               {english ? 'Could not load categories.' : 'تعذّر تحميل التصنيفات.'}
             </strong>
             <p className={styles.panelHint}>
-              {describeApiError(state.error, english ? 'Please try again.' : 'أعد المحاولة بعد قليل.')}
+              {describeApiError(state.error, english ? 'Please try again.' : 'أعد المحاولة بعد قليل.', preferences.language)}
             </p>
             <button type="button" className={styles.secondaryBtn} onClick={reload}>
               <RotateCcw size={14} aria-hidden="true" />

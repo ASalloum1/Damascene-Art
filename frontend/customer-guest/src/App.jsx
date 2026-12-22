@@ -433,16 +433,13 @@ function AppContent() {
     });
   }, [shownPage, preferences.language, entityTitle]);
 
-  useEffect(() => {
-    document.documentElement.lang = english ? 'en' : 'ar';
-    document.documentElement.dir = english ? 'ltr' : 'rtl';
-  }, [english]);
-
   return (
     <>
+      {/* The staff sign-in page follows the staff language and theme, which may differ from the customer's. */}
+      {!hideCustomerChrome ? <a href="#main-content" className="skip-link">{english ? 'Skip to content' : 'انتقل إلى المحتوى'}</a> : null}
       <div
-        className={ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
-        data-auth-theme={preferences.theme}
+        className={hideCustomerChrome ? styles.bareLayout : ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
+        data-auth-theme={hideCustomerChrome ? undefined : preferences.theme}
       >
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
@@ -465,7 +462,7 @@ function AppContent() {
           id="main-content"
           className={styles.content}
           tabIndex={-1}
-          aria-label={english ? 'Page content' : 'محتوى الصفحة'}
+          aria-label={hideCustomerChrome ? undefined : english ? 'Page content' : 'محتوى الصفحة'}
         >
           {privatePage ? (
             <CustomerPrivateVisibilityContext.Provider value={privateContentHidden}>

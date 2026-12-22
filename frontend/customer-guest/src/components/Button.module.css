@@ -42,12 +42,12 @@
 
 .primary:active:not(:disabled) {
   transform: scale(0.97);
-  box-shadow: 0 2px 8px rgba(200, 164, 90, 0.25);
+  box-shadow: 0 2px 8px var(--color-gold-alpha-25);
 }
 
 .outline {
   background-color: transparent;
-  color: var(--color-gold);
+  color: var(--color-gold-dark);
   border: 2px solid var(--color-gold);
 }
 .outline:hover:not(:disabled) {

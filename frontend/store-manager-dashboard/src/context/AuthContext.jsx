@@ -121,7 +121,7 @@ function CookieAuthProvider({ children }) {
       </StandaloneMain>
     );
   }
-  if (!identity.user) return <StaffLoginRedirect />;
+  if (!identity.user) return <StaffLoginRedirect english={english} />;
   if (!isStoreManager(identity.user)) {
     const adminPort = import.meta.env.VITE_STANDALONE_ADMIN_PORT;
     const adminHome = import.meta.env.BASE_URL === '/' && !adminPort
@@ -161,12 +161,16 @@ function CookieAuthProvider({ children }) {
   );
 }
 
-function StaffLoginRedirect() {
+function StaffLoginRedirect({ english }) {
   useEffect(() => {
     const next = `${window.location.pathname}${window.location.search}`;
     window.location.replace(`/staff/login?${new URLSearchParams({ next })}`);
   }, []);
-  return <StandaloneMain><div role="status">جارٍ التحويل إلى تسجيل الدخول...</div></StandaloneMain>;
+  return (
+    <StandaloneMain lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+      <div role="status">{english ? 'Taking you to sign in...' : 'جارٍ التحويل إلى تسجيل الدخول...'}</div>
+    </StandaloneMain>
+  );
 }
 
 export function AuthProvider({ children }) {

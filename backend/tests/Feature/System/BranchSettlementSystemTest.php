@@ -102,6 +102,20 @@ class BranchSettlementSystemTest extends TestCase
         $this->assertSame(1, DB::table('treasury_movements')->where('store_id', $onlineStore->id)->where('movement_type', 'branch_settlement_sent')->count());
     }
 
+    public function test_online_settlements_stay_a_list_when_an_inactive_branch_sorts_first(): void
+    {
+        [, , $inactive] = $this->createStoreManagerWithStore('inactive-branch@example.com', 'A Inactive Branch');
+        [, , $active] = $this->createStoreManagerWithStore('active-branch@example.com', 'B Active Branch');
+        Store::query()->whereKey($inactive->id)->update(['status' => 'inactive']);
+        $onlineManager = $this->createOnlineManager();
+
+        $branches = $this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')
+            ->assertOk()->json('data.branches');
+
+        $this->assertTrue(array_is_list($branches));
+        $this->assertSame([$active->id], array_column($branches, 'id'));
+    }
+
     public function test_partial_and_late_receipts_add_only_counted_cash_and_keep_shortfall_blocked_until_received(): void
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('settlement-receipt-branch@example.com', 'Settlement Receipt Branch');

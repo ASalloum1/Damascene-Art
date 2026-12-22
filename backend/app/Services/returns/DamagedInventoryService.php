@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -16,7 +17,7 @@ class DamagedInventoryService
     public function index(): array
     {
         $items = DamagedInventoryUnit::query()
-            ->with(['classifiedBy:id,first_name,last_name', 'classifiedStore:id,name', 'currentStore:id,name', 'repairReceivedBy:id,first_name,last_name', 'repairReceivedStore:id,name'])
+            ->with(['classifiedBy:id,first_name,last_name', 'classifiedStore:id,name,kind', 'currentStore:id,name,kind', 'repairReceivedBy:id,first_name,last_name', 'repairReceivedStore:id,name,kind'])
             ->orderByRaw("CASE WHEN status = 'damaged' THEN 0 ELSE 1 END")
             ->orderBy('created_at')
             ->get();
@@ -130,21 +131,15 @@ class DamagedInventoryService
             'classification_reason' => $item->classification_reason,
             'status' => $item->status,
             'classified_by' => $this->mapUser($item->classifiedBy),
-            'classified_store' => $this->mapStore($item->classifiedStore),
-            'current_store' => $this->mapStore($item->currentStore),
+            'classified_store' => ApiPresenter::storeRef($item->classifiedStore),
+            'current_store' => ApiPresenter::storeRef($item->currentStore),
             'repair_received_by' => $this->mapUser($item->repairReceivedBy),
-            'repair_received_store' => $this->mapStore($item->repairReceivedStore),
+            'repair_received_store' => ApiPresenter::storeRef($item->repairReceivedStore),
             'repair_received_at' => $item->repair_received_at?->toISOString(),
             'repair_note' => $item->repair_note,
             'released_to_stock_at' => $item->released_to_stock_at?->toISOString(),
             'created_at' => $item->created_at?->toISOString(),
         ];
-    }
-
-    /** @return array{id: int, name: string}|null */
-    private function mapStore(?Store $store): ?array
-    {
-        return $store ? ['id' => (int) $store->id, 'name' => (string) $store->name] : null;
     }
 
     /** @return array{id: int, name: string}|null */

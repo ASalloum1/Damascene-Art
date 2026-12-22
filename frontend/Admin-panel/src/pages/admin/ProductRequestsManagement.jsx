@@ -11,6 +11,7 @@ import ProductRequestReviewDialog from '../../../../shared/ProductRequestReviewD
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
   addProductRequestSceneToGallery,
   describeApiError,
@@ -152,7 +153,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
 
   return (
       <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Product requests could not be loaded.' : 'تعذّر تحميل طلبات المنتجات')}</p> : null}
+      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Product requests could not be loaded.' : 'تعذّر تحميل طلبات المنتجات', preferences.language)}</p> : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
       {!isLoading ? <ProductRequestQueue
@@ -188,7 +189,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
                   <button type="button" aria-label={english ? 'Dismiss confirmation' : 'إغلاق الإشعار'} className={restockStyles.feedbackDismissBtn} onClick={() => setRestockFeedback(null)}><X size={15} aria-hidden="true" /></button>
                 </div>
               </div> : null}
-              <div className={restockStyles.restockLines}>{item.lines?.map((line) => <RestockReviewLine key={line.id} line={line} requestNumber={item.number} requesterName={item.store?.name || ''} english={english} onReload={reload} onFeedback={setRestockFeedback} />)}</div>
+              <div className={restockStyles.restockLines}>{item.lines?.map((line) => <RestockReviewLine key={line.id} line={line} requestNumber={item.number} requesterName={storeDisplayName(item.store, english)} english={english} onReload={reload} onFeedback={setRestockFeedback} />)}</div>
             </div>
           </Modal>;
         }

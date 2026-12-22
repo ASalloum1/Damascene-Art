@@ -232,7 +232,7 @@
 .visit .warning { color:var(--wb-warning); display:flex; gap:6px; align-items:center; }
 .visit .error { color:var(--wb-danger); }
 .missing {
-  display:inline-block; width:max-content; font-size:11px; padding:3px 9px; border-radius:99px;
+  display:inline-block; width:max-content; font-size:12px; padding:3px 9px; border-radius:99px;
   background:var(--wb-warning-bg); color:var(--wb-warning); line-height:1.4; white-space:nowrap;
 }
 .storeInfo .missing { display:block; margin-block-end:3px; }

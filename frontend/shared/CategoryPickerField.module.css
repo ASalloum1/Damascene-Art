@@ -167,34 +167,34 @@
 
 /* ── Portal Popover Listbox (escapes modal overflow) ──── */
 .popoverScope {
-  --cp-surface: #FFFFFF;
-  --cp-surface-subtle: #F8F2E7;
-  --cp-surface-hover: #F3E9D8;
-  --cp-border: #D3C1A3;
-  --cp-divider: #E5D9C4;
-  --cp-ink: #1A1F3A;
-  --cp-muted: #665E57;
-  --cp-gold-bg: rgba(200, 164, 90, 0.16);
-  --cp-gold-text: #8C661D;
+  --cp-surface: var(--color-white);
+  --cp-surface-subtle: var(--color-band);
+  --cp-surface-hover: var(--color-band-hover);
+  --cp-border: var(--color-line-strong);
+  --cp-divider: var(--color-line);
+  --cp-ink: var(--color-navy);
+  --cp-muted: var(--color-text-secondary);
+  --cp-gold-bg: var(--color-gold-bg);
+  --cp-gold-text: var(--color-gold-dark);
   --cp-shadow: 0 12px 32px rgba(17, 21, 40, 0.18);
-  --cp-option-focus: #85601E;
+  --cp-option-focus: var(--color-gold-dark);
   --cp-focus: var(--cp-option-focus);
   font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);
 }
 
 .popoverScope[data-theme="dark"] {
   color-scheme: dark;
-  --cp-surface: #181E34;
-  --cp-surface-subtle: #1F2645;
-  --cp-surface-hover: #252E52;
-  --cp-border: #3E4B78;
-  --cp-divider: #2E375A;
-  --cp-ink: #F3EDE2;
-  --cp-muted: #B8B2A6;
-  --cp-gold-bg: rgba(212, 176, 98, 0.18);
-  --cp-gold-text: #E8D5A3;
+  --cp-surface: var(--dark-surface);
+  --cp-surface-subtle: var(--dark-raised);
+  --cp-surface-hover: var(--dark-hover);
+  --cp-border: var(--dark-line-strong);
+  --cp-divider: var(--dark-line);
+  --cp-ink: var(--dark-text);
+  --cp-muted: var(--dark-muted);
+  --cp-gold-bg: color-mix(in srgb, var(--dark-gold) 18%, transparent);
+  --cp-gold-text: var(--dark-gold-text);
   --cp-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
-  --cp-focus: #E8D5A3;
+  --cp-focus: var(--dark-gold-text);
   --cp-option-focus: var(--cp-focus);
 }
 
@@ -233,7 +233,7 @@
   padding-block: 12px;
   padding-inline-start: 34px;
   padding-inline-end: 12px;
-  border: 1px solid var(--cp-border);
+  border: 1px solid var(--color-field-border);
   border-radius: 9px;
   background: var(--cp-surface);
   color: var(--cp-ink);

@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '../components/Button.jsx';
+import { useAccountLanguage } from './customerAccount/format.js';
 import styles from './CheckoutPage.module.css';
 
 const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
 function StripePaymentForm({ totalLabel }) {
+  const { english } = useAccountLanguage();
   const stripe = useStripe();
   const elements = useElements();
   const [isPaying, setIsPaying] = useState(false);
@@ -25,10 +27,12 @@ function StripePaymentForm({ totalLabel }) {
         },
       });
       if (error) {
-        setConfirmError(error.message || 'تعذّر إتمام الدفع. يُرجى التحقق من بيانات البطاقة.');
+        setConfirmError(error.message || (english
+          ? 'Your payment did not go through. Check your card details.'
+          : 'تعذّر إتمام الدفع. يُرجى التحقق من بيانات البطاقة.'));
       }
     } catch {
-      setConfirmError('حدث خطأ غير متوقع أثناء الدفع.');
+      setConfirmError(english ? 'Something went wrong during payment.' : 'حدث خطأ غير متوقع أثناء الدفع.');
     } finally {
       setIsPaying(false);
     }
@@ -45,9 +49,11 @@ function StripePaymentForm({ totalLabel }) {
         full
         onClick={handleConfirm}
         disabled={!stripe || !elements || isPaying}
-        ariaLabel="تأكيد الدفع"
+        ariaLabel={english ? 'Confirm payment' : 'تأكيد الدفع'}
       >
-        {isPaying ? 'جارٍ تنفيذ الدفع…' : <>تأكيد الدفع: <bdi dir="ltr">{totalLabel}</bdi></>}
+        {isPaying
+          ? (english ? 'Processing payment…' : 'جارٍ تنفيذ الدفع…')
+          : <>{english ? 'Confirm payment: ' : 'تأكيد الدفع: '}<bdi dir="ltr">{totalLabel}</bdi></>}
       </Button>
     </>
   );
@@ -59,10 +65,11 @@ function readStripePrimaryColor() {
 }
 
 export function StripeCheckout({ clientSecret, totalLabel }) {
+  const { lang } = useAccountLanguage();
   const [goldHex] = useState(readStripePrimaryColor);
   const elementsOptions = useMemo(() => ({
     clientSecret,
-    locale: 'ar',
+    locale: lang,
     appearance: {
       theme: 'stripe',
       variables: {
@@ -70,7 +77,7 @@ export function StripeCheckout({ clientSecret, totalLabel }) {
         fontFamily: 'Tajawal, system-ui, sans-serif',
       },
     },
-  }), [clientSecret, goldHex]);
+  }), [clientSecret, goldHex, lang]);
 
   return (
     <Elements stripe={stripePromise} options={elementsOptions}>
