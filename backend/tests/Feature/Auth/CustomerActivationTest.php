@@ -249,9 +249,10 @@ class CustomerActivationTest extends TestCase
 
     public function test_a_malformed_address_is_refused(): void
     {
-        $this->requestLink('not-an-email')->assertStatus(422)
-            ->assertJsonPath('message', 'Validation failed.')->assertJsonStructure(['errors' => ['email']]);
-        $this->requestLink('')->assertStatus(422);
+        foreach (['not-an-email', '', "a\0b@example.com"] as $address) {
+            $this->requestLink($address)->assertStatus(422)
+                ->assertJsonPath('message', 'Validation failed.')->assertJsonStructure(['errors' => ['email']]);
+        }
     }
 
     public function test_past_the_limit_for_one_address_the_answer_stays_and_no_email_goes_out(): void

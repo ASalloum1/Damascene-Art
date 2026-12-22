@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Http\Requests\Auth\CustomerPasswordResetRequest;
 use App\Services\Auth\CustomerPasswordResetService;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ class CustomerPasswordResetController extends Controller
 
     public function requestLink(Request $request): JsonResponse
     {
-        $email = $this->validateApiRequest($request, ['email' => CustomerPasswordResetRequest::EMAIL])['email'];
+        $email = $this->validateApiRequest($request, ['email' => CustomerAccountRequest::EMAIL])['email'];
 
         return $this->handleRequestFailure(function () use ($request, $email): JsonResponse {
             $this->passwords->requestLink($email, $request->getPreferredLanguage(['ar', 'en']));
