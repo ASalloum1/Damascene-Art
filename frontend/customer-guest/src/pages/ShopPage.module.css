@@ -651,7 +651,7 @@ body:has(.bottomSheet[open]) {
   clip-path: inset(50%);
 }
 
-/* PROTOTYPE (#375): the sold-out section in the filters panel */
+/* The sold-out section (#375) */
 .sectionTitle[data-sold-out] {
   display: block;
 }
@@ -661,73 +661,6 @@ body:has(.bottomSheet[open]) {
     order: -1;
     inline-size: 100%;
   }
-}
-
-.priceInput:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.noPrice {
-  margin: var(--space-2) 0 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-stone-dark);
-}
-
-.switchRow {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-  cursor: pointer;
-}
-
-.switchRow::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: calc(-1 * var(--space-3));
-  border-block-start: 1px solid var(--edge);
-}
-
-.switch {
-  appearance: none;
-  flex-shrink: 0;
-  position: relative;
-  inline-size: 36px;
-  block-size: 20px;
-  margin: 0;
-  border: 1px solid var(--color-field-border);
-  border-radius: var(--radius-full);
-  background: var(--color-cream-mid);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.switch::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 2px;
-  inset-inline-start: 2px;
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 50%;
-  background: var(--color-navy);
-  transition: inset-inline-start var(--transition-fast);
-}
-
-.switch:checked {
-  background: var(--color-gold);
-  border-color: var(--color-gold);
-}
-
-.switch:checked::before {
-  inset-inline-start: 18px;
-  background: var(--color-ink);
 }
 
 .sectionRow {
@@ -752,11 +685,4 @@ body:has(.bottomSheet[open]) {
   font-size: var(--font-size-sm);
   color: var(--color-navy-light);
   max-inline-size: 65ch;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .switch,
-  .switch::before {
-    transition: none;
-  }
 }

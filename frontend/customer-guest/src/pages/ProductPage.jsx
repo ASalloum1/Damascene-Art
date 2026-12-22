@@ -22,16 +22,8 @@ import { galleryImages } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
 import ProductDetails from './ProductDetails.jsx';
 import SoldOutDetails from './SoldOutDetails.jsx';
-import PrototypeSwitcher from '../components/PrototypeSwitcher.jsx';
-import { usePrototypeVariant } from '../components/usePrototypeVariant.js';
 import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
-
-// PROTOTYPE (#375): the sold-out product's layout.
-const PAGE_VARIANTS = {
-  ar: { A: 'صندوق فيه الجملة والزر', B: 'جملة وزر بلا صندوق', C: 'أسطر مثل صفحة المنتج' },
-  en: { A: 'Sentence and button in the box', B: 'No box', C: 'Rows like the product page' },
-};
 
 export function ProductPage({ params, ...props }) {
   const { selectedProductId } = useApi();
@@ -42,7 +34,6 @@ export function ProductPage({ params, ...props }) {
 function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, activeProductId }) {
   const { theme, english, dir } = useAccountLanguage();
   const { baseUrl, buildRequestInit, session } = useApi();
-  const [variant, setVariant] = usePrototypeVariant('product-variant');
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -304,7 +295,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         )}
 
         {!productData.inStock ? (
-          <SoldOutDetails english={english} product={productData} name={name} variant={variant} takeFocus={cart.status === 'sold-out'}
+          <SoldOutDetails english={english} product={productData} name={name} takeFocus={cart.status === 'sold-out'}
             rating={<ProductRatingSlot reviews={reviews} />} onNavigate={onNavigate} />
         ) : <ProductDetails
           english={english}
@@ -399,8 +390,6 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           </div>
         </section>
       ) : null}
-      {!productData.inStock && <PrototypeSwitcher english={english} variant={variant}
-        names={PAGE_VARIANTS[english ? 'en' : 'ar']} onChange={setVariant} />}
     </div>
   );
 }

@@ -9,6 +9,7 @@ const TEAPOT = 'E2E Sold Out Teapot';
 const DETAILS = 'An engraved brass teapot with a wooden handle.';
 const OFFER = 'هذا المنتج غير متوفر حالياً، ويمكننا صنع منتج مثله لك. يستغرق الصنع وقتاً أطول، وقد يصل إلى شهر.';
 const ASK = 'اطلب منتجاً مثله';
+const NOTE = 'هذه المنتجات غير متوفرة الآن. افتح أي منتج منها لتطلب منتجاً مثله.';
 const PRICE = /\$\s?\d/;
 
 async function teapotId(baseUrl: string): Promise<number> {
@@ -40,6 +41,54 @@ test('the sold-out section lists only sold-out products, without prices or savin
   await card.getByRole('button', `${TEAPOT} (غير متوفر)`).tap();
   await expect(browser).toHaveURL(`/products/${await teapotId(app.baseUrl)}`);
   await expect(main.getByText(OFFER)).toBeVisible();
+});
+
+test('the filters panel opens the sold-out section and goes back to the available products', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  const main = screen.getByRole('main');
+  const panel = main.getByRole('complementary', 'الفلاتر');
+  const clear = panel.getByRole('button', 'مسح الفلاتر');
+  const minimum = panel.getByLabel('أدنى سعر');
+  await app.open('/shop?min_price=1');
+  await expect(main.getByRole('heading', 'كل المنتجات')).toBeVisible();
+  await panel.getByRole('button', 'منتجات غير متوفرة حالياً').tap();
+  await expect(browser).toHaveURL('/shop?sold_out=1');
+  await expect(main.getByRole('heading', 'منتجات غير متوفرة حالياً')).toBeVisible();
+  await expect(main.getByText(NOTE)).toBeVisible();
+  await expect(minimum).toHaveCount(0);
+  await expect(clear).toBeDisabled();
+  // The section is a place of its own: clearing its filters stays in it.
+  await panel.getByRole('button', /^التقييم /).tap();
+  await panel.getByRole('radio', '4 فأكثر').tap();
+  await expect(main.getByRole('heading', 'لا توجد منتجات', { exact: true })).toBeVisible();
+  await expect(main.getByText(NOTE)).toHaveCount(0);
+  await clear.tap();
+  await expect(browser).toHaveURL('/shop?sold_out=1');
+  await expect(main.getByRole('button', `${TEAPOT} (غير متوفر)`)).toBeVisible();
+  await panel.getByRole('button', 'المنتجات المتوفرة').tap();
+  await expect(browser).toHaveURL('/shop');
+  await expect(minimum).toBeVisible();
+  await expect(main.getByRole('button', `${TEAPOT} (غير متوفر)`)).toHaveCount(0);
+});
+
+test('the phone filter sheet opens the sold-out section, which says so when nothing is sold out', async ({ app, browser, screen }) => {
+  await useEnglish(browser);
+  await browser.setViewport({ width: 390, height: 844 });
+  const main = screen.getByRole('main');
+  await browser.route('**/api/customers/search?sold_out=1', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json<{ data: { products: unknown[] } }>();
+    body.data.products = [];
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await app.open('/shop');
+  await main.getByRole('button', 'Filters').tap();
+  const sheet = screen.getByRole('dialog', 'Filters');
+  await sheet.getByRole('button', 'Products currently unavailable').tap();
+  await expect(sheet).toBeHidden();
+  await expect(main.getByRole('heading', 'Products currently unavailable')).toBeVisible();
+  await expect(main.getByRole('heading', 'No unavailable products')).toBeVisible();
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('a sold-out product shows no price or purchase and is sent as a custom order', { session: 'customer' }, async ({ app, browser, screen }) => {

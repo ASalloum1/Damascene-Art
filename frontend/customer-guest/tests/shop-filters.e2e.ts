@@ -93,7 +93,8 @@ for (const session of [undefined, 'customer'] as const) {
     expect(await browser.evaluate(() => {
       const panel = document.querySelector('main aside')!;
       const buttons = panel.querySelectorAll('button');
-      const reset = buttons[buttons.length - 1];
+      // The button to the sold-out section follows it (#375).
+      const reset = [...buttons].find((button) => button.textContent!.trim() === 'مسح الفلاتر')!;
       const style = getComputedStyle(reset);
       return {
         fullWidth: reset.offsetWidth === buttons[0].offsetWidth,
