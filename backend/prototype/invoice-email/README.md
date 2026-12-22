@@ -1,8 +1,9 @@
 # PROTOTYPE: three designs of the invoice email (#381)
 
-Throwaway. When the owner has chosen, the chosen folder's files move to `resources/views` and this
-whole folder is deleted. The email class, its data and its words are the real ones in `app/Mail`,
-`app/Support` and `lang`.
+Throwaway. The designs are the app's own views, `emails/order-invoice/{a,b,c}` with their frames in
+`components/email/{a,b,c}`, and `mail.invoice_design` picks one (`INVOICE_DESIGN=b` in `.env` shows
+another in the running app). When the owner has chosen, the chosen files lose their letter and become
+the shared layout, and the other two, the setting and this folder are deleted.
 
     PORT=5281 node backend/prototype/invoice-email/preview.mjs
 

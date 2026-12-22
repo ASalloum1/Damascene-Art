@@ -42,7 +42,8 @@ class OrderInvoiceMail extends StoreMail
         $totals = app(OrderTotals::class)->forCart($order);
         $shipping = $order->shipping;
 
-        return new Content(view: 'emails.order-invoice', with: [
+        // PROTOTYPE: the only place that picks the design.
+        return new Content(view: 'emails.order-invoice.'.config('mail.invoice_design'), with: [
             'number' => ApiPresenter::orderNumber($order),
             'date' => $order->placed_at->setTimezone(BusinessDay::timezone())->locale(app()->getLocale())->isoFormat('D MMMM YYYY'),
             'recipient' => $shipping?->recipient_name,

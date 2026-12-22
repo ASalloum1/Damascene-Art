@@ -12,7 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mailer\SentMessage;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -36,7 +35,7 @@ class OrderInvoiceTest extends TestCase
     /** @return array<string, array{string}> */
     public static function designs(): array
     {
-        return ['design A' => ['A'], 'design B' => ['B'], 'design C' => ['C']];
+        return ['design A' => ['a'], 'design B' => ['b'], 'design C' => ['c']];
     }
 
     #[DataProvider('designs')]
@@ -155,8 +154,7 @@ class OrderInvoiceTest extends TestCase
     /** @return array{SentMessage, string} the sent email and what a reader sees of it */
     private function send(string $design, Cart $order, string $language): array
     {
-        View::getFinder()->flush();
-        View::getFinder()->setPaths([base_path("prototype/invoice-email/designs/{$design}"), resource_path('views')]);
+        config(['mail.invoice_design' => $design]);
         Mail::send((new OrderInvoiceMail($order))->locale($language));
         $message = Mail::mailer()->getSymfonyTransport()->messages()->last();
         // Without the hidden line that only the inbox shows.

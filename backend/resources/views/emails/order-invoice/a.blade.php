@@ -6,7 +6,7 @@
     $cell = 'padding:12px 5px;border-bottom:1px solid '.Color::LINE.';';
     $head = 'padding:9px 5px;font-size:14px;font-weight:bold;color:'.Color::NAVY.';border-bottom:1px solid '.Color::LINE_STRONG.';';
 @endphp
-<x-email.layout :title="__('emails.invoice.invoice')" :preview="__('emails.invoice.preview', ['total' => $total])">
+<x-email.a.layout :title="__('emails.invoice.invoice')" :preview="__('emails.invoice.preview', ['total' => $total])">
     <table role="presentation" dir="{{ $dir }}" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid {{ Color::LINE }};">
         <tr>
             <td width="56%" valign="top" style="padding:14px 0;">
@@ -77,6 +77,6 @@
         </tr>
     </table>
 
-    <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
+    <x-email.a.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.a.button>
     <p style="margin:20px 0 0;{{ $label }}">{{ __('emails.invoice.check_address') }}</p>
-</x-email.layout>
+</x-email.a.layout>

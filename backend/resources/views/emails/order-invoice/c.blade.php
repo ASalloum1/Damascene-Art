@@ -5,7 +5,7 @@
     $label = 'font-size:14px;color:'.Color::TEXT_SOFT.';';
     $tear = 'border-top:2px dashed '.Color::LINE_STRONG.';';
 @endphp
-<x-email.layout :title="__('emails.invoice.title')" :preview="__('emails.invoice.preview', ['total' => $total])">
+<x-email.c.layout :title="__('emails.invoice.title')" :preview="__('emails.invoice.preview', ['total' => $total])">
     {{-- What the customer checks first: where it goes, how much, and how it is paid. --}}
     <div style="{{ $label }}">{{ __('emails.invoice.deliver_to') }}</div>
     <div style="font-size:24px;line-height:1.35;font-weight:bold;color:{{ Color::NAVY }};"><bdi>{{ $recipient }}</bdi></div>
@@ -40,7 +40,7 @@
             </td>
         </tr>
     </table>
-    <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
+    <x-email.c.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.c.button>
 
     {{-- The packing slip under the tear line. --}}
     <h2 style="margin:26px 0 0;padding-top:18px;{{ $tear }}font-size:18px;line-height:1.4;color:{{ Color::NAVY }};">{{ __('emails.invoice.products') }}</h2>
@@ -78,4 +78,4 @@
             <td align="{{ $end }}" style="padding:12px 0 0;font-weight:bold;color:{{ Color::NAVY }};white-space:nowrap;"><bdi dir="ltr">{{ $total }}</bdi></td>
         </tr>
     </table>
-</x-email.layout>
+</x-email.c.layout>

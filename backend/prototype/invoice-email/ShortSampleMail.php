@@ -29,7 +29,7 @@ class ShortSampleMail extends StoreMail
             ? ['تم إلغاء طلبك', "ألغينا طلبك رقم {$number}، ولا يترتب عليك دفع أي مبلغ.", 'إذا كان لديك سؤال، تواصل معنا.']
             : ['Your order was cancelled', "We cancelled your order {$number}. You have nothing to pay.", 'If you have a question, contact us.'];
 
-        return new Content(view: 'emails.short-sample', with: [
+        return new Content(view: 'short-sample', with: [
             'title' => $title, 'first' => $first, 'second' => $second, 'orderUrl' => Storefront::url("orders/{$this->orderId}"),
         ]);
     }

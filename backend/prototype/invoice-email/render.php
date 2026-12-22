@@ -94,10 +94,10 @@ $orders = [
     ),
 ];
 
+View::addLocation(__DIR__);
 $report = [];
 foreach (['A', 'B', 'C'] as $design) {
-    View::getFinder()->setPaths([__DIR__."/designs/{$design}", __DIR__.'/shared', resource_path('views')]);
-    View::getFinder()->flush();
+    config(['mail.invoice_design' => strtolower($design)]);
     foreach (['ar', 'en'] as $language) {
         foreach ($orders as $where => $placed) {
             foreach (['invoice', 'short'] as $kind) {

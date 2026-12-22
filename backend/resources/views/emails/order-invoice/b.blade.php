@@ -9,7 +9,7 @@
     $rows = array_chunk($pictured, 2);
     $soft = 'font-size:15px;color:'.Color::TEXT_SOFT.';';
 @endphp
-<x-email.layout :title="__('emails.invoice.title')" :preview="__('emails.invoice.preview', ['total' => $total])">
+<x-email.b.layout :title="__('emails.invoice.title')" :preview="__('emails.invoice.preview', ['total' => $total])">
     <p style="margin:0 0 24px;">
         {{ __('emails.invoice.invoice') }} <strong style="color:{{ Color::NAVY }};"><bdi dir="ltr">{{ $number }}</bdi></strong><br>
         <span style="{{ $soft }}"><bdi>{{ $date }}</bdi></span>
@@ -70,7 +70,7 @@
         </tr>
     </table>
 
-    <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
+    <x-email.b.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.b.button>
 
     <h2 style="margin:36px 0 4px;font-size:20px;line-height:1.4;color:{{ Color::NAVY }};">{{ __('emails.invoice.deliver_to') }}</h2>
     <div>
@@ -82,4 +82,4 @@
     <h2 style="margin:26px 0 4px;font-size:20px;line-height:1.4;color:{{ Color::NAVY }};">{{ __("emails.invoice.{$payment}.title") }}</h2>
     <div>{{ __("emails.invoice.{$payment}.text") }}</div>
     <p style="margin:26px 0 0;{{ $soft }}">{{ __('emails.invoice.check_address') }}</p>
-</x-email.layout>
+</x-email.b.layout>
