@@ -31,6 +31,7 @@ class Cart extends Model
         'customer_id',
         'status',
         'order_number',
+        'language',
         'payment_method',
         'placed_at',
         'feedback',

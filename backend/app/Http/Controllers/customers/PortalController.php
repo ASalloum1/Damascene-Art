@@ -246,6 +246,8 @@ class PortalController extends Controller
                 'note' => ['nullable', 'string'],
                 'price_review_token' => ['nullable', 'string', 'size:64'],
             ], Countries::messages($request));
+            // The language the customer is reading the site in; the order's emails use it.
+            $data['language'] = $request->getPreferredLanguage(['ar', 'en']);
 
             try {
                 $order = $this->customerPortalService->checkout($request->user()->customer, $data);

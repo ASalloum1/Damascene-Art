@@ -13,22 +13,30 @@ use App\Support\EmailPicture;
 use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Queue\Attributes\WithoutRelations;
 
 /**
- * The invoice of an online order (#381). Everything in it was saved with the order at checkout,
- * so sending it again later gives the same invoice. Only a photo deleted since then is left out.
+ * The invoice of an online order (#381). Checkout sends it, and nothing else sells through a Cart:
+ * special and wholesale requests and branch sales have their own tables. Everything in it was
+ * saved with the order, so sending it again gives the same invoice. Only a photo deleted since
+ * then is left out.
  */
 class OrderInvoiceMail extends StoreMail
 {
     /** Protected, so that views get only what content() gives them. */
-    public function __construct(protected Cart $order)
+    public function __construct(#[WithoutRelations] protected Cart $order)
     {
-        $this->to($order->customer->user->email);
+        $this->to($order->customer->user->email)->locale($order->language);
     }
 
     public function record(): string
     {
         return "order {$this->order->id}";
+    }
+
+    protected function stillApplies(): bool
+    {
+        return ! in_array(ApiPresenter::normalizeOrderStatus($this->order->status), ['cart', 'cancelled'], true);
     }
 
     public function envelope(): Envelope

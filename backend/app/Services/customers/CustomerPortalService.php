@@ -2,6 +2,7 @@
 
 namespace App\Services\customers;
 
+use App\Mail\OrderInvoiceMail;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
@@ -21,6 +22,7 @@ use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -398,6 +400,7 @@ class CustomerPortalService
                 'secondary_phone' => $data['phone'] ?? $user->phone,
                 'note' => $data['note'] ?? $cart->note,
                 'placed_at' => now(),
+                'language' => $data['language'] ?? null,
             ])->save();
 
             $cart->forceFill([
@@ -419,7 +422,10 @@ class CustomerPortalService
                 ],
             );
 
-            return $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            $placed = $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            Mail::send(new OrderInvoiceMail($placed));
+
+            return $placed;
         }, attempts: 5);
 
         $this->notificationService->notifyNewOrder($cart);

@@ -101,10 +101,11 @@ foreach (['A', 'B', 'C'] as $design) {
     foreach (['ar', 'en'] as $language) {
         foreach ($orders as $where => $placed) {
             foreach (['invoice', 'short'] as $kind) {
-                $mail = $kind === 'invoice'
+                // The page shows each order in both languages. A real order has only its own.
+                $placed->forceFill(['language' => $language])->save();
+                Mail::send($kind === 'invoice'
                     ? new OrderInvoiceMail($placed)
-                    : (new ShortSampleMail($placed->order_number, $placed->id))->to('customer@example.com');
-                Mail::send($mail->locale($language));
+                    : (new ShortSampleMail($placed->order_number, $placed->id))->to('customer@example.com')->locale($language));
                 $sent = Mail::mailer()->getSymfonyTransport()->messages()->last();
                 $email = $sent->getOriginalMessage();
                 $html = $email->getHtmlBody();
