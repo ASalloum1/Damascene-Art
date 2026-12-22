@@ -578,7 +578,7 @@ Body: `{ "token": "..." }`
 
 Success `200`: `{ "data": { "status": "activated" } }`, or `already_active` for the link of an account that is active.
 
-Refused `410`: `{ "message": "This link has expired.", "code": "link_expired" }` after 24 hours, or `link_invalid` for a link that a newer one replaced or that never existed.
+Refused `410`: `{ "message": "This link has expired.", "code": "link_expired" }` after `OneTimeLink::HOURS` (`backend/app/Models/OneTimeLink.php`), or `link_invalid` for a link that a newer one replaced or that never existed.
 
 Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to activate the account right now.`
 
@@ -606,7 +606,7 @@ Body: `{ "token": "..." }`
 
 Success `204`, without a body.
 
-Refused `410`: `{ "message": "This link does not work any more.", "code": "link_invalid" }`. One answer covers a link that is older than one hour, was used or replaced, or never existed, and an account that since then got another password, role or email address or was disabled.
+Refused `410`: `{ "message": "This link does not work any more.", "code": "link_invalid" }`. One answer covers a link that is older than `auth.passwords.users.expire` minutes (`backend/config/auth.php`), was used or replaced, or never existed, and an account that since then got another password, role or email address or was disabled.
 
 Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP, `500` `Unable to check the link right now.`
 
@@ -640,7 +640,7 @@ Refused, and nothing changes: `{ "message": "...", "code": "..." }`
 
 | Status | `code` | When |
 | --- | --- | --- |
-| `410` | `link_expired` | 24 hours passed. |
+| `410` | `link_expired` | `OneTimeLink::HOURS` passed. |
 | `410` | `link_invalid` | A newer link replaced it, the change was cancelled, the account is disabled, or it never existed. |
 | `409` | `other_account` | Another customer is signed in. |
 | `409` | `email_taken` | Another account got the email meanwhile, also when the link has expired. An account that nobody activated does not count: it is removed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). |
@@ -2464,7 +2464,7 @@ Body:
 ```
 
 All fields are optional. Everything except `email` is saved at once. A new `email` waits in `pending_email`, and the
-account keeps the current one until the customer opens the link sent to the new one, within 24 hours
+account keeps the current one until the customer opens the link sent to the new one, within `OneTimeLink::HOURS`
 ([ADR 0055](../decisions/0055-account-activation-by-email.md)). `Accept-Language` sets the language of that email.
 
 - The same new `email` again: a new link. Another one: a new link, and the earlier address no longer waits. Either way the
