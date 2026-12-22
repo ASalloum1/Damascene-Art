@@ -12,7 +12,7 @@
   --rm-danger-text: var(--color-red);
   --rm-warning-text: var(--color-orange);
   --rm-info-text: var(--color-blue);
-  --rm-neutral-text: #5C5A55;
+  --rm-neutral-text: var(--color-text-secondary);
   --rm-surface-sunk: var(--color-cream);
   --rm-line: var(--color-cream-dark);
   --rm-selected: var(--color-gold-alpha-12);

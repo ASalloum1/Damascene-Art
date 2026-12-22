@@ -2,8 +2,9 @@
    values on 2026-12-22. Change a colour here only. Every text colour passes WCAG AA
    (4.5:1) on the backgrounds it is used on: shared/palette.test.mjs checks the pairs.
 
-   shared/colorMode.mjs sets data-color-mode on <html> from the reader's choice, or from
-   the device when the choice is "system". */
+   Each app's index.html sets data-color-mode on <html> before the first paint, and
+   shared/colorMode.mjs keeps it on the reader's choice, or on the device when the choice
+   is "system". */
 
 :root {
   color-scheme: light;
@@ -95,6 +96,12 @@
   --color-on-media: var(--color-text-on-navy);
   --color-text-on-gold: #1A1F3A;
 
+  /* ── Bands and lines of the staff workbench ── */
+  --color-band: #F8F2E7;
+  --color-band-hover: #F3E9D8;
+  --color-line: #E5D9C4;
+  --color-line-strong: #D3C1A3;
+
   /* ── Controls ── */
   --color-field-border: #948469; /* 3:1 on white: a field's edge */
   --color-focus: #7F5A1A;
@@ -143,6 +150,7 @@
   --gradient-sidebar: linear-gradient(180deg, var(--color-navy) 0%, var(--color-navy-deep) 100%);
   --gradient-gold: linear-gradient(135deg, var(--color-gold) 0%, var(--color-gold-light) 40%, var(--color-gold) 60%, var(--color-gold-dark) 100%);
   --gradient-gold-subtle: linear-gradient(135deg, var(--color-gold-alpha-04) 0%, var(--color-gold-alpha-08) 50%, var(--color-gold-alpha-04) 100%);
+  --gradient-dialog-header: linear-gradient(135deg, #1E2547 0%, #141A33 100%); /* light text on it, in both modes */
   --glass-bg: var(--color-white-alpha-85);
   --glass-border: var(--color-gold-alpha-15);
   --glow-gold: 0 0 0 1px var(--color-gold-alpha-25), 0 4px 16px var(--color-gold-alpha-15);
@@ -184,6 +192,11 @@
     --color-text-on-navy: var(--dark-text);
     --color-text-on-gold: var(--dark-on-gold);
 
+    --color-band: var(--dark-raised);
+    --color-band-hover: var(--dark-hover);
+    --color-line: var(--dark-line);
+    --color-line-strong: var(--dark-line-strong);
+
     --color-row-alt: color-mix(in srgb, var(--dark-raised) 55%, var(--dark-surface));
     --color-row-hover: color-mix(in srgb, var(--dark-gold) 7%, transparent);
     --color-field-border: var(--dark-line-strong);
@@ -212,10 +225,8 @@
   }
 }
 
-/* Until the script sets the mode, a dark device does not flash a light page. */
-@media screen and (prefers-color-scheme: dark) {
-  :root:not([data-color-mode]) body {
-    background: var(--dark-page);
-    color: var(--dark-text);
-  }
+/* The browser's own grey placeholder is below 4.5:1 on these backgrounds. */
+::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
 }

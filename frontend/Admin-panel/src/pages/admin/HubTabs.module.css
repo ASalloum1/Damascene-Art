@@ -9,8 +9,8 @@
   gap: var(--space-2, 8px);
   padding: var(--space-2, 8px);
   border-radius: var(--radius-lg, 14px);
-  background: var(--color-white, #FFFFFF);
-  border: 1px solid var(--color-cream-deep, #DDD0BE);
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-deep);
 }
 
 .tabBtn {
@@ -20,7 +20,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md, 8px);
   background: transparent;
-  color: var(--color-navy, #1A1F3A);
+  color: var(--color-navy);
   font: inherit;
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-semibold, 600);
@@ -38,27 +38,27 @@
 }
 
 .tabActive {
-  background: var(--color-navy, #1A1F3A);
-  color: var(--color-gold-light, #E8D5A3);
-  border-color: var(--color-gold, #C8A45A);
+  background: var(--color-navy);
+  color: var(--color-gold-light);
+  border-color: var(--color-gold);
 }
 
 .tabActive:hover {
-  background: var(--color-navy-light, #252B4A);
+  background: var(--color-navy-light);
 }
 
 :global([data-staff-theme="dark"]) .tabBar {
-  background: var(--color-navy-light, var(--dark-surface));
-  border-color: var(--color-navy-mid, var(--dark-hover));
+  background: var(--color-navy-light);
+  border-color: var(--color-navy-mid);
 }
 
 :global([data-staff-theme="dark"]) .tabBtn {
-  color: var(--color-cream, var(--dark-text));
+  color: var(--color-cream);
 }
 
 :global([data-staff-theme="dark"]) .tabActive {
-  background: var(--color-gold, var(--dark-gold));
-  color: var(--color-navy, var(--dark-on-gold));
+  background: var(--color-gold);
+  color: var(--color-navy);
 }
 
 @media (prefers-color-scheme: dark) {

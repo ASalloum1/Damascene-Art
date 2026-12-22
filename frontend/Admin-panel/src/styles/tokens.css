@@ -3,6 +3,7 @@
    =================================================== */
 
 @import '../../../shared/palette.css';
+@import '../../../shared/workbenchTokens.css';
 
 :root {
   /* ── Typography ── */

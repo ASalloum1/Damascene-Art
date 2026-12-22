@@ -106,7 +106,6 @@
   background: var(--color-white-alpha-85);
   backdrop-filter: var(--backdrop-blur);
   -webkit-backdrop-filter: var(--backdrop-blur);
-  /* The glass stays light over the photo in both themes. */
   color: var(--color-gold-dark);
   cursor: pointer;
   transition: background-color var(--transition-fast),
@@ -119,6 +118,15 @@
   background: var(--color-white);
   color: var(--color-gold-dark);
   transform: scale(1.05);
+}
+
+/* In dark the gold icon needs a dark disc, like the wishlist's heart. */
+:global(:root[data-color-mode='dark']) .quickBtn {
+  background: color-mix(in srgb, var(--dark-page), transparent 20%);
+}
+
+:global(:root[data-color-mode='dark']) .quickBtn:hover {
+  background: var(--dark-page);
 }
 
 .quickBtn:focus-visible {

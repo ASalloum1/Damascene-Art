@@ -6,7 +6,7 @@
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) {
   /* #98 gallery: the deep ink darkens the «مضافة» green in light mode. */
   --color-pill-text: var(--color-gold-dark);
-  --color-ink-deep: #0D1120;
+  --color-ink-deep: var(--dark-page);
 }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) { --color-focus-ring: var(--color-gold-dark); --color-success-bg: var(--color-green-bg); --color-warning-bg: var(--color-orange-bg); --color-error-bg: var(--color-red-bg); --color-danger-text: var(--color-red); --shadow-xs: 0 1px 3px rgba(26, 31, 58, 0.08); }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) table { direction: inherit; }

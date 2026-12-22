@@ -1,6 +1,5 @@
 /* The signed-in account screens (#250 prototype variants) and their sign-in and register
-   pages. The storefront host is light-only today, so these surfaces carry their own
-   dark remap on [data-auth-theme], copied from components/reviews/reviewsTheme.css.
+   pages. These surfaces carry their own dark remap on [data-auth-theme], copied from components/reviews/reviewsTheme.css.
    Right-hand sides use the :root aliases (--color-ink*, --color-ivory*): they hold
    their computed light values here, so a remapped token never chains into another. */
 

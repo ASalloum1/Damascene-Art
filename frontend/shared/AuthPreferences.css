@@ -90,8 +90,8 @@
 }
 
 .auth-theme-surface[data-auth-theme="dark"] .auth-theme-card {
-  background-color: var(--color-navy-mid, var(--color-navy-light));
-  color: var(--color-cream, var(--color-white));
+  background-color: var(--color-navy-mid);
+  color: var(--color-cream);
 }
 
 .auth-theme-surface[data-auth-theme="dark"] .auth-state__card button {
@@ -100,19 +100,19 @@
 
 .auth-theme-surface[data-auth-theme="dark"] .auth-theme-card :is(h1, h2, h3, h4, h5, h6),
 .auth-theme-surface[data-auth-theme="dark"] .auth-theme-title {
-  color: var(--color-cream, var(--color-white));
+  color: var(--color-cream);
 }
 
 @media (prefers-color-scheme: dark) {
   .auth-theme-surface[data-auth-theme="system"] {
     color-scheme: dark;
-    background-color: var(--color-navy);
-    color: var(--color-cream, var(--color-white));
+    background-color: var(--dark-page);
+    color: var(--dark-text);
   }
 
   .auth-theme-surface[data-auth-theme="system"] .auth-theme-card {
-    background-color: var(--color-navy-mid, var(--color-navy-light));
-    color: var(--color-cream, var(--color-white));
+    background-color: var(--color-navy-mid);
+    color: var(--color-cream);
   }
 
   .auth-theme-surface[data-auth-theme="system"] .auth-state__card button {
@@ -121,7 +121,7 @@
 
   .auth-theme-surface[data-auth-theme="system"] .auth-theme-card :is(h1, h2, h3, h4, h5, h6),
   .auth-theme-surface[data-auth-theme="system"] .auth-theme-title {
-    color: var(--color-cream, var(--color-white));
+    color: var(--color-cream);
   }
 
   .auth-theme-surface[data-auth-theme="system"] .auth-preferences__field select {

@@ -1,5 +1,5 @@
 .map {
-  --map-credit-bg: rgb(255 255 255 / 92%);
+  --map-credit-bg: color-mix(in srgb, var(--color-white) 92%, transparent);
   --map-credit-text: var(--color-text-secondary);
   width: 100%;
   height: 100%;

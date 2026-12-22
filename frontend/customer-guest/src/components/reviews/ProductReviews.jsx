@@ -51,10 +51,8 @@ export function ProductRatingSlot({ reviews }) {
   const { english, surfaceProps: themed } = useReviewSurface();
   if (reviews.status === 'loading') return <Skeleton variant="row" width="140px" height="20px" />;
   if (reviews.status !== 'ready') return null;
-  // The product header around this slot is light-only, so the slot keeps the
-  // light tokens; only the reviews section below takes the dark remap.
   return (
-    <div className={`${themed.className} ${styles.headerRating}`} lang={themed.lang} dir={themed.dir}>
+    <div {...themed} className={`${themed.className} ${styles.headerRating}`}>
       <HeaderRatingLink summary={reviews.summary} english={english} />
     </div>
   );

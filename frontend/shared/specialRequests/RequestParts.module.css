@@ -4,23 +4,23 @@
  * so the Messages tab and the new pages read the same in both themes.
  */
 .scope {
-  --rq-surface: var(--color-white, #FFFFFF);
-  --rq-page: var(--color-cream, #FFF8F0);
-  --rq-subtle: var(--color-cream, #FFF8F0);
-  --rq-sunk: var(--color-cream-dark, #F5EDE0);
-  --rq-border: var(--color-cream-deep, #DDD0BE);
-  --rq-text: var(--color-text-primary, #2C2C2C);
-  --rq-heading: var(--color-navy, #1A1F3A);
-  --rq-muted: #6B635D;
+  --rq-surface: var(--color-white);
+  --rq-page: var(--color-cream);
+  --rq-subtle: var(--color-cream);
+  --rq-sunk: var(--color-cream-dark);
+  --rq-border: var(--color-cream-deep);
+  --rq-text: var(--color-text-primary);
+  --rq-heading: var(--color-navy);
+  --rq-muted: var(--color-text-secondary);
   --rq-accent-text: var(--color-gold-dark);
-  --rq-gold: var(--color-gold, #C8A45A);
+  --rq-gold: var(--color-gold);
   --rq-gold-hover: var(--color-gold-hover);
-  --rq-on-gold: var(--color-navy, #1A1F3A);
+  --rq-on-gold: var(--color-navy);
   --rq-gold-soft: rgba(200, 164, 90, 0.16);
   --rq-selected: rgba(200, 164, 90, 0.14);
-  --rq-navy: var(--color-navy, #1A1F3A);
-  --rq-navy-2: var(--color-navy-light, #252B4A);
-  --rq-on-navy: #FFFFFF;
+  --rq-navy: var(--color-navy);
+  --rq-navy-2: var(--color-navy-light);
+  --rq-on-navy: var(--color-text-on-navy);
   --rq-focus: var(--color-gold-dark);
   --rq-special-text: var(--color-gold-dark);
   --rq-special-bg: rgba(200, 164, 90, 0.18);
@@ -32,8 +32,8 @@
   --rq-warning-bg: color-mix(in srgb, var(--color-orange) 14%, transparent);
   --rq-success-text: var(--color-green);
   --rq-success-bg: color-mix(in srgb, var(--color-green) 14%, transparent);
-  --rq-neutral-text: #5C5A55;
-  --rq-neutral-bg: var(--color-cream-dark, #F5EDE0);
+  --rq-neutral-text: var(--color-text-secondary);
+  --rq-neutral-bg: var(--color-cream-dark);
   --rq-danger-text: var(--color-red);
   --rq-danger-bg: color-mix(in srgb, var(--color-red) 10%, transparent);
   --rq-shadow: 0 2px 12px rgba(26, 31, 58, 0.06);
@@ -364,7 +364,7 @@
   block-size: 22px;
   border-radius: 6px;
   background: rgba(13, 17, 32, 0.72);
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
 }
 
 .itemMeta {
@@ -421,7 +421,7 @@
   block-size: 30px;
   border-radius: 8px;
   background: rgba(13, 17, 32, 0.72);
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
 }
 
 .photoEmpty {

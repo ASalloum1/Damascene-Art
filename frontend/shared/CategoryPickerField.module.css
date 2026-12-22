@@ -168,10 +168,10 @@
 /* ── Portal Popover Listbox (escapes modal overflow) ──── */
 .popoverScope {
   --cp-surface: var(--color-white);
-  --cp-surface-subtle: #F8F2E7;
-  --cp-surface-hover: #F3E9D8;
-  --cp-border: #D3C1A3;
-  --cp-divider: #E5D9C4;
+  --cp-surface-subtle: var(--color-band);
+  --cp-surface-hover: var(--color-band-hover);
+  --cp-border: var(--color-line-strong);
+  --cp-divider: var(--color-line);
   --cp-ink: var(--color-navy);
   --cp-muted: var(--color-text-secondary);
   --cp-gold-bg: var(--color-gold-bg);

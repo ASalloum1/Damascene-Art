@@ -15,8 +15,8 @@
 .manageModalBody :global([class*="variant-outline"]),
 .modalFooterSpread :global([class*="variant-outline"]),
 .phoneViewport :global([class*="variant-outline"]) {
-  color: #1A1F3A;
-  border-color: #9A742B;
+  color: var(--color-navy);
+  border-color: var(--color-gold-dark);
 }
 
 .pairingModalBody :global([class*="variant-outline"]:hover:not(:disabled)),
@@ -24,7 +24,7 @@
 .modalFooterSpread :global([class*="variant-outline"]:hover:not(:disabled)),
 .phoneViewport :global([class*="variant-outline"]:hover:not(:disabled)) {
   background: var(--color-gold-bg);
-  color: #1A1F3A;
+  color: var(--color-navy);
 }
 
 :global(body[data-theme="dark"]) .pairingModalBody :global([class*="variant-outline"]),
@@ -75,7 +75,7 @@
 
 .pairTriggerBtn:hover {
   background: var(--color-gold);
-  color: #121628;
+  color: var(--color-text-on-gold);
 }
 
 .pairTriggerBtn:focus-visible {
@@ -91,9 +91,9 @@
   padding-block: 6px;
   padding-inline: 13px;
   border-radius: var(--radius-md);
-  border: 1px solid #15803D;
-  background: #DCFCE7;
-  color: #14532D;
+  border: 1px solid var(--color-green);
+  background: var(--color-green-bg);
+  color: var(--color-green);
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
@@ -104,7 +104,7 @@
 }
 
 .connectedBadgeBtn:hover {
-  background: #BBF7D0;
+  background: color-mix(in srgb, var(--color-green) 20%, transparent);
 }
 
 .connectedBadgeBtn:focus-visible {
@@ -116,7 +116,7 @@
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
-  background: #16A34A;
+  background: var(--color-green);
   flex-shrink: 0;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
 }
@@ -129,17 +129,17 @@
   flex-wrap: wrap;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid #15803D;
-  background: #DCFCE7;
-  color: #14532D;
+  border: 1px solid var(--color-green);
+  background: var(--color-green-bg);
+  color: var(--color-green);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
 
 .phoneScanToastWarn {
-  border-color: #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border-color: var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
 }
 
 .phoneScanToastMain {
@@ -199,7 +199,7 @@
 
 .previewModeBtn[aria-pressed="true"] {
   background: var(--color-navy);
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
 }
 
 .previewModeBtn:focus-visible {
@@ -237,9 +237,9 @@
 }
 
 .simToggleChipActive {
-  border-color: #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border-color: var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
 }
 
 .loggedOutBanner {
@@ -251,9 +251,9 @@
   padding: 14px 16px;
   margin-block-end: 16px;
   border-radius: var(--radius-md);
-  border: 1px solid #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border: 1px solid var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
   font-size: var(--font-size-sm);
 }
 
@@ -267,14 +267,14 @@
 
 .loggedOutBannerMain strong {
   display: block;
-  color: #78350F;
+  color: var(--color-orange);
   margin-block-end: 2px;
 }
 
 .loggedOutBannerMain p {
   margin: 0;
   font-size: var(--font-size-xs);
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 /* Split live layout (Laptop POS + 390x844 Employee Phone side-by-side) */
@@ -385,7 +385,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #991B1B;
+  color: var(--color-red);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
 }
@@ -458,7 +458,7 @@
 }
 
 .countdownUrgent {
-  color: #B91C1C;
+  color: var(--color-red);
 }
 
 .progressTrack {
@@ -581,9 +581,9 @@
   gap: 12px;
   padding: 16px;
   border-radius: var(--radius-md);
-  border: 1px solid #B45309;
-  background: #FEF3C7;
-  color: #78350F;
+  border: 1px solid var(--color-orange);
+  background: var(--color-orange-bg);
+  color: var(--color-orange);
 }
 
 .limitReachedBox svg {
@@ -594,13 +594,13 @@
 .limitReachedBox strong {
   display: block;
   margin-block-end: 4px;
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 .limitReachedBox p {
   margin: 0 0 12px;
   font-size: var(--font-size-sm);
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 .pairedSuccessBox {
@@ -608,9 +608,9 @@
   gap: 14px;
   padding: 16px;
   border-radius: var(--radius-md);
-  border: 1px solid #15803D;
-  background: #DCFCE7;
-  color: #14532D;
+  border: 1px solid var(--color-green);
+  background: var(--color-green-bg);
+  color: var(--color-green);
 }
 
 .pairedSuccessHeader {
@@ -622,20 +622,20 @@
 .pairedSuccessHeader svg {
   flex-shrink: 0;
   margin-block-start: 2px;
-  color: #15803D;
+  color: var(--color-green);
 }
 
 .pairedSuccessHeader strong {
   display: block;
   margin-block-end: 4px;
   font-size: var(--font-size-md);
-  color: #14532D;
+  color: var(--color-green);
 }
 
 .pairedSuccessHeader p {
   margin: 0;
   font-size: var(--font-size-sm);
-  color: #14532D;
+  color: var(--color-green);
   line-height: 1.5;
 }
 
@@ -680,7 +680,7 @@
   padding: 4px 10px;
   border-radius: var(--radius-full);
   background: var(--color-navy);
-  color: #FFFFFF;
+  color: var(--color-text-on-navy);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
@@ -768,11 +768,11 @@
 }
 
 .dotLive {
-  background: #16A34A;
+  background: var(--color-green);
 }
 
 .dotPaused {
-  background: #D97706;
+  background: var(--color-orange);
 }
 
 .dotOffline {
@@ -858,7 +858,7 @@
 .iconActionBtnPrimary {
   border: 1px solid var(--color-gold-dark);
   background: var(--color-gold);
-  color: #121628;
+  color: var(--color-text-on-gold);
 }
 
 .phoneAutoMeta,
@@ -889,12 +889,12 @@
 }
 
 .disconnectBtn {
-  border-color: #DC2626 !important;
-  color: #B91C1C !important;
+  border-color: var(--color-red) !important;
+  color: var(--color-red) !important;
 }
 
 .disconnectBtn:hover {
-  background: #FEF2F2 !important;
+  background: var(--color-red-bg) !important;
 }
 
 /* ─── Employee Personal Phone Scanner Screen (390x844 Mobile Experience) ──── */
@@ -1073,7 +1073,7 @@
 .phoneSwitcherChip[aria-pressed="true"] {
   background: var(--color-gold);
   border-color: var(--color-gold-dark);
-  color: #121628;
+  color: var(--color-text-on-gold);
 }
 
 .phoneBody {
@@ -1325,43 +1325,43 @@
 }
 
 .feedbackSuccess {
-  background: #DCFCE7;
-  border-color: #15803D;
-  color: #14532D;
+  background: var(--color-green-bg);
+  border-color: var(--color-green);
+  color: var(--color-green);
 }
 
 .feedbackSuccess strong {
-  color: #14532D;
+  color: var(--color-green);
 }
 
 .feedbackDebounce {
-  background: #FEF9C3;
-  border-color: #A16207;
-  color: #713F12;
+  background: var(--color-gold-bg);
+  border-color: var(--color-gold-dark);
+  color: var(--color-gold-dark);
 }
 
 .feedbackDebounce strong {
-  color: #713F12;
+  color: var(--color-gold-dark);
 }
 
 .feedbackWarning {
-  background: #FEF3C7;
-  border-color: #B45309;
-  color: #78350F;
+  background: var(--color-orange-bg);
+  border-color: var(--color-orange);
+  color: var(--color-orange);
 }
 
 .feedbackWarning strong {
-  color: #78350F;
+  color: var(--color-orange);
 }
 
 .feedbackError {
-  background: #FEE2E2;
-  border-color: #B91C1C;
-  color: #7F1D1D;
+  background: var(--color-red-bg);
+  border-color: var(--color-red);
+  color: var(--color-red);
 }
 
 .feedbackError strong {
-  color: #7F1D1D;
+  color: var(--color-red);
 }
 
 /* Scan Target Pad (NO PRICES) */
@@ -1449,8 +1449,8 @@
 .scanItemQtyBadge {
   padding: 1px 6px;
   border-radius: var(--radius-full);
-  background: #DCFCE7;
-  color: #14532D;
+  background: var(--color-green-bg);
+  color: var(--color-green);
   font-size: 12px;
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
@@ -1570,17 +1570,17 @@
 }
 
 .iconOk {
-  color: #15803D;
+  color: var(--color-green);
   flex-shrink: 0;
 }
 
 .iconWarn {
-  color: #B45309;
+  color: var(--color-orange);
   flex-shrink: 0;
 }
 
 .iconErr {
-  color: #B91C1C;
+  color: var(--color-red);
   flex-shrink: 0;
 }
 
@@ -1836,7 +1836,7 @@
 :global(body[data-theme="dark"]) .feedbackError {
   background: color-mix(in srgb, var(--dark-danger-fill) 22%, transparent);
   border-color: var(--dark-danger);
-  color: #FFD2CC;
+  color: var(--dark-text);
 }
 
 :global(body[data-theme="dark"]) .feedbackError strong {

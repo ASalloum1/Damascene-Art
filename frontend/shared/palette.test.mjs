@@ -55,9 +55,10 @@ test('dark: every text colour is readable from the page up to a raised card', ()
 });
 
 test('a status text stays readable on its own tint', () => {
-  for (const [tokens, share, backgrounds] of [[light, 0.13, ['--color-white']], [dark, 0.16, ['--dark-surface', '--dark-raised']]]) {
+  for (const [tokens, backgrounds] of [[light, ['--color-white']], [dark, ['--dark-surface', '--dark-raised']]]) {
     for (const name of ['--color-red', '--color-green', '--color-orange', '--color-blue', '--color-purple']) for (const background of backgrounds) {
       const colour = hex(tokens, name);
+      const share = Number(tokens[`${name}-bg`].match(/ (\d+)%, transparent\)$/)[1]) / 100;
       const ratio = contrast(colour, tint(colour, hex(tokens, background), share));
       assert.ok(ratio >= 4.5, `${name} on its tint over ${background}: ${ratio.toFixed(2)}`);
     }

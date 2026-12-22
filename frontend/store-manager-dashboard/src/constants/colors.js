@@ -1,4 +1,4 @@
-// Colors for the PDF files and Recharts, which take values and not CSS variables.
+// Colors for the PDF files and the old chart components.
 // Screens take theirs from shared/palette.css.
 export const COLORS = {
   gold:          '#C8A45A',

@@ -55,7 +55,7 @@
   --color-cream-mid: var(--color-ink-soft);
   --color-navy: var(--color-ivory-mid);
   --color-navy-light: var(--color-ivory-deep);
-  --color-stone: var(--color-stone-light);
+  --color-stone: var(--dark-muted);
   --color-stone-mid: var(--color-ivory-deep);
   --color-gold-bg: var(--color-gold-alpha-10);
   --color-gold-dark: var(--color-gold-light);
@@ -72,7 +72,7 @@
     --color-cream-mid: var(--color-ink-soft);
     --color-navy: var(--color-ivory-mid);
     --color-navy-light: var(--color-ivory-deep);
-    --color-stone: var(--color-stone-light);
+    --color-stone: var(--dark-muted);
     --color-stone-mid: var(--color-ivory-deep);
     --color-gold-bg: var(--color-gold-alpha-10);
     --color-gold-dark: var(--color-gold-light);

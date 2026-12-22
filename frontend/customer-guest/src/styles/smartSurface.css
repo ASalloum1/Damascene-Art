@@ -1,7 +1,6 @@
 /* The smart-service pages' surface (#252: visual search and the scene editor). Copied from #251 (itself from #250)'s
-   accountSurface.css (itself from components/reviews/reviewsTheme.css): the storefront
-   host is light-only today, so this surface carries its own dark remap on
-   [data-auth-theme]. Right-hand sides use the :root aliases (--color-ink*, --color-ivory*).
+   accountSurface.css (itself from components/reviews/reviewsTheme.css): the
+   surface carries its own dark remap on [data-auth-theme]. Right-hand sides use the :root aliases (--color-ink*, --color-ivory*).
    .smart-portal carries the same tokens, without the page background, onto popups portalled
    to <body> (round 2: the lightbox and the catalog popup). */
 

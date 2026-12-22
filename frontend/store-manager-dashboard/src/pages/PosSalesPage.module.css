@@ -135,7 +135,7 @@
   gap: var(--space-2);
   min-height: 46px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--color-stone-light);
+  border: 1px solid var(--color-field-border);
   border-radius: var(--radius-md);
   background: var(--color-white);
   color: var(--color-stone-mid);
@@ -876,8 +876,8 @@
 :global(body[data-theme="dark"] .employeePhoneBody) .couponPanel {
   --color-navy: var(--color-cream);
   --color-white: var(--color-navy-mid);
-  --color-text-secondary: var(--color-stone-light);
+  --color-text-secondary: var(--dark-muted);
   --color-cream-dark: var(--color-navy-mid);
-  --color-stone-dark: var(--color-stone-light);
+  --color-stone-dark: var(--dark-muted);
   background: transparent;
 }
