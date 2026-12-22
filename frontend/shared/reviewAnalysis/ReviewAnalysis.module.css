@@ -26,16 +26,10 @@
   white-space: nowrap;
 }
 
-.emotion[data-size='md'] { min-block-size: 26px; padding-inline: 10px; font-size: var(--font-size-sm); }
 /* An emotion that needs follow-up carries an outline as well as its colour. */
 .emotion[data-follow-up='true'] { border-color: currentColor; }
 /* An emotion the map does not know yet: the fallback look, dashed so it reads as provisional. */
 .emotion[data-unknown='true'] { border: 1px dashed var(--rm-line); }
-
-.emotionPct {
-  font-weight: var(--font-weight-medium);
-  font-variant-numeric: tabular-nums;
-}
 
 .more {
   display: inline-flex;

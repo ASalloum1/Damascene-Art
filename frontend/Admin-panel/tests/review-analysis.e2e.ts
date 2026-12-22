@@ -126,7 +126,7 @@ test('store ratings are their own list, and stars without text read «تقييم
 });
 
 test('with a model answering there is no notice, and an emotion the screen does not know yet still shows', { session: 'admin' }, async ({ app, screen, browser }) => {
-  // Stand-in: no model is wired yet (#235), so the list is changed to say one answers and
+  // Stand-in: the stack holds no Jev key, so the list is changed to say one answers and
   // to send a longer emotion list (#247) with a result in an emotion the screens do not name.
   await browser.route('**/api/admin/reviews', async (route) => {
     const response = await route.fetch();

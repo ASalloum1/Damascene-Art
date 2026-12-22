@@ -25,12 +25,10 @@ const COPY = {
   ar: {
     title: 'تحليل المشاعر',
     source: { product: 'تقييمات المنتجات', customer: 'تقييمات خدمة المتجر' },
-    sourceOne: { product: 'تقييم منتج', customer: 'تقييم خدمة المتجر' },
     followUp: 'تحتاج متابعة',
     followUpHint: 'فيها شعور يحتاج متابعة، مهما كانت النجوم.',
     pending: 'بانتظار التحليل',
     pendingHint: 'حُفظ التقييم ولم يصل تحليله بعد، فلا نتيجة له الآن.',
-    pendingAll: (n) => `${n} بانتظار التحليل`,
     unavailable: 'التحليل غير متاح',
     unavailableNotice: 'خدمة التحليل متوقفة الآن. التقييمات معروضة وتُدار كالمعتاد، والنتائج المحفوظة باقية، والتقييمات الجديدة تُحلَّل حين تعود الخدمة.',
     noText: 'تقييم بلا نص',
@@ -39,28 +37,18 @@ const COPY = {
     neutralHint: 'لم يتجاوز أي شعور عتبته في هذا التقييم.',
     model: 'النموذج',
     analysedAt: 'وقت التحليل',
-    probability: 'الاحتمال',
     detected: 'المشاعر المكتشفة',
     allEmotions: 'كل المشاعر',
     filterLabel: 'تصفية حسب الشعور',
-    noMatch: 'لا تقييمات تطابق هذا الشعور.',
-    loading: 'جارٍ تحميل التحليل…',
-    empty: 'لا تقييمات لتحليلها بعد.',
-    analysedOf: (n, total) => `حُلِّل ${n} من ${total}`,
     more: (n) => `+${n}`,
-    showAll: 'كل المشاعر',
-    showFewer: 'عرض أقل',
-    clear: 'إزالة التصفية',
   },
   en: {
     title: 'Emotion analysis',
     source: { product: 'Product reviews', customer: 'Store ratings' },
-    sourceOne: { product: 'Product review', customer: 'Store rating' },
     followUp: 'Needs follow-up',
     followUpHint: 'Carries an emotion that needs follow-up, whatever the stars say.',
     pending: 'Awaiting analysis',
     pendingHint: 'The review is saved and its analysis has not arrived yet, so there is no result.',
-    pendingAll: (n) => `${n} awaiting analysis`,
     unavailable: 'Analysis unavailable',
     unavailableNotice: 'The analysis service is down. Reviews stay readable and can be moderated as usual, stored results stay, and new reviews are analysed once it is back.',
     noText: 'Rating without text',
@@ -69,18 +57,10 @@ const COPY = {
     neutralHint: 'No emotion passed its threshold in this review.',
     model: 'Model',
     analysedAt: 'Analysed',
-    probability: 'Probability',
     detected: 'Detected emotions',
     allEmotions: 'All emotions',
     filterLabel: 'Filter by emotion',
-    noMatch: 'No reviews match this emotion.',
-    loading: 'Loading the analysis…',
-    empty: 'No reviews to analyse yet.',
-    analysedOf: (n, total) => `${n} of ${total} analysed`,
     more: (n) => `+${n}`,
-    showAll: 'All emotions',
-    showFewer: 'Show fewer',
-    clear: 'Clear filter',
   },
 };
 
@@ -130,17 +110,15 @@ export function matchesEmotionFilter(view, key) {
   return view.state === 'analysed' && view.emotions.some((emotion) => emotion.key === key);
 }
 
-/** How many reviews each filter key matches: `{ [key]: n, analysed, total }`. */
+/** How many reviews each filter key matches: `{ [key]: n }`. */
 export function emotionCounts(views, catalog) {
   const counts = Object.fromEntries(emotionFilterKeys(catalog).map((key) => [key, 0]));
-  let analysed = 0;
   for (const view of views) {
-    if (view.state === 'analysed') analysed += 1;
     for (const key of Object.keys(counts)) {
       if (matchesEmotionFilter(view, key)) counts[key] += 1;
     }
   }
-  return { ...counts, analysed, total: views.length };
+  return counts;
 }
 
 /** «91%», in both languages. */

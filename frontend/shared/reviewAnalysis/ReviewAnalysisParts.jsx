@@ -8,15 +8,14 @@ import { NEUTRAL, emotionLook } from './emotionMap.js';
 import { analysisCopy, percent } from './reviewAnalysisModel.js';
 import styles from './ReviewAnalysis.module.css';
 
-/** One emotion: icon, label and, when given, its probability. */
-export function EmotionBadge({ emotion, probability, english, followUp = false, size = 'sm' }) {
+/** One emotion: icon and label. */
+export function EmotionBadge({ emotion, english, followUp = false }) {
   const look = emotionLook(emotion, english);
   const Icon = look.icon;
   return (
-    <span className={styles.emotion} data-tone={look.tone} data-size={size} data-follow-up={followUp ? 'true' : undefined} data-unknown={look.known ? undefined : 'true'}>
-      <Icon size={size === 'md' ? 14 : 12} strokeWidth={2.2} aria-hidden="true" />
+    <span className={styles.emotion} data-tone={look.tone} data-follow-up={followUp ? 'true' : undefined} data-unknown={look.known ? undefined : 'true'}>
+      <Icon size={12} strokeWidth={2.2} aria-hidden="true" />
       <bdi>{look.label}</bdi>
-      {probability === undefined ? null : <bdi dir="ltr" className={styles.emotionPct}>{percent(probability)}</bdi>}
     </span>
   );
 }
@@ -45,7 +44,7 @@ export function AnalysisStateChip({ state, english }) {
 }
 
 /** A review's analysis at a glance: its strongest emotions (`max`, then «+n»), neutral, or the state chip. */
-export function AnalysisSignal({ view, english, followUpKeys, max = 2, withPercent = false }) {
+export function AnalysisSignal({ view, english, followUpKeys, max = 2 }) {
   const copy = analysisCopy(english);
   if (view.state !== 'analysed') return <AnalysisStateChip state={view.state} english={english} />;
   if (view.neutral) return <EmotionBadge emotion={NEUTRAL} english={english} />;
@@ -57,7 +56,6 @@ export function AnalysisSignal({ view, english, followUpKeys, max = 2, withPerce
         <EmotionBadge
           key={emotion.key}
           emotion={emotion.key}
-          probability={withPercent ? emotion.probability : undefined}
           followUp={followUpKeys.has(emotion.key)}
           english={english}
         />

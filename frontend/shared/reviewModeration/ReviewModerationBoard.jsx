@@ -4,11 +4,9 @@
 // On a phone the panel opens over the queue. One toolbar above the split holds the
 // status filter and the host page's search and filters.
 //
-// Room for #238 (review analysis): its sentiment filter joins the toolbar after the
-// page filters; its sentiment badge joins the badge cluster on each queue row and in
-// the panel head; its analysis details fit in the panel between the review text and
-// the decision. The optional `analysis` slots below carry them; without them the
-// board renders exactly as #96 approved it.
+// Emotion analysis (#238) joins through the optional `analysis` slots below: a line on
+// each queue row, a badge in the panel head and a card between the review text and the
+// decision. Without them the board renders exactly as #96 approved it.
 
 import TruncatedValue from '../TruncatedValue.jsx';
 import { useMemo, useState } from 'react';
@@ -38,7 +36,6 @@ import styles from './ReviewModerationBoard.module.css';
  * - `analysis.row(review)`, `analysis.badges(review)` and `analysis.details(review)` render
  *   into the queue row, the panel head's badge cluster and the panel before the decision.
  * - `queueFilter` and `onQueueFilterChange` let the host own the status filter.
- * - `initialSelectedKey` opens that review first (a `reviewKey`).
  */
 export default function ReviewModerationBoard({ status, onRetry, ui, english, rules, ...props }) {
   return (
@@ -54,7 +51,7 @@ export default function ReviewModerationBoard({ status, onRetry, ui, english, ru
 
 function ReviewQueue({
   reviews, api, ui, english, notify, onUpdated, onEmailReply, onOpenConversation, filters, summary,
-  analysis, queueFilter, onQueueFilterChange, initialSelectedKey,
+  analysis, queueFilter, onQueueFilterChange,
 }) {
   const copy = moderationCopy(english);
   const now = useNow();
@@ -64,11 +61,10 @@ function ReviewQueue({
   const setFilter = onQueueFilterChange ?? setOwnFilter;
   // Select the most urgent review once, so a decision never jumps the panel to another review.
   const [selectedKey, setSelectedKey] = useState(() => {
-    if (initialSelectedKey) return initialSelectedKey;
     const first = sortByUrgency(reviews).find((review) => matchesQueueFilter(review, filter));
     return first ? reviewKey(first) : null;
   });
-  const [panelOpen, setPanelOpen] = useState(() => Boolean(initialSelectedKey));
+  const [panelOpen, setPanelOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
 
   const ordered = useMemo(() => sortByUrgency(reviews, now), [reviews, now]);

@@ -88,7 +88,7 @@ test('an online manager emails a customer about their store rating', { session: 
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
 
-test('an online manager sees each review\'s emotion analysis while no model is wired', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+test('an online manager sees each review\'s emotion analysis while no Jev key is configured', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/reviews');
   const main = screen.getByRole('main');
   const queue = main.getByRole('region', 'قائمة المراجعة');

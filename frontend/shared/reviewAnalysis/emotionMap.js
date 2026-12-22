@@ -10,9 +10,6 @@ import {
   Angry, Annoyed, CircleDashed, Frown, Meh, ShieldAlert, Smile, Sparkles,
 } from 'lucide-react';
 
-/** The tones an emotion can take; ReviewAnalysis.module.css styles each `data-tone`. */
-export const EMOTION_TONES = ['danger', 'purple', 'info', 'warning', 'gold', 'success', 'neutral'];
-
 /** «محايد»: an analysed review with no emotion above its threshold. */
 export const NEUTRAL = 'neutral';
 
