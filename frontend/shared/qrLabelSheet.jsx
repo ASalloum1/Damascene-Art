@@ -211,7 +211,10 @@ export function createQrLabelsDocument(props) {
     const priceFontSize = (isThermal ? 50 : 36) * scaleX;
     const pricePaddingX = (isThermal ? 28 : 22) * scaleX;
     const priceHeight = (isThermal ? 86 : 64) * scaleY;
-    const category = item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
+    // An English label prints the English names, or the saved Arabic ones where there are none (ADR 0038).
+    const name = (isEnglish && item.english_name) || item.name;
+    const category = (isEnglish && item.category_english_name)
+      || item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
     const priceText = formatPrice(item.price);
     const priceWidth = Math.min(maxTextWidth, priceText.length * priceFontSize * 0.58 + pricePaddingX * 2);
     const qrCodeFontSize = Math.min((isThermal ? 28 : 22) * scaleX, qrAreaSize / Math.max(String(item.qr_code).length * 0.62, 1));
@@ -247,8 +250,8 @@ export function createQrLabelsDocument(props) {
           Damascene Art
         </Text>
         <View style={{ ...styles.labelText, left: textLeft, top: textTop, width: maxTextWidth, maxHeight: height - textTop - priceHeight - innerPad }}>
-          <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, textOverflow: 'ellipsis', ...pdfTextStyle(item.name, textDirection) }}>
-            {item.name}
+          <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, textOverflow: 'ellipsis', ...pdfTextStyle(name, textDirection) }}>
+            {name}
           </Text>
           {category ? (
             <Text style={{ ...styles.category, marginTop: (isThermal ? 12 : 8) * scaleY, fontSize: categoryFontSize, maxLines: 1, ...pdfTextStyle(category, textDirection) }}>

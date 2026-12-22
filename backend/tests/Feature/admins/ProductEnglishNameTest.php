@@ -342,6 +342,28 @@ class ProductEnglishNameTest extends TestCase
         Queue::assertPushed(TranslateProductName::class, fn (TranslateProductName $job): bool => $job->productId === $missing->id);
     }
 
+    /** The English QR label reads both names from each role's own product list (#375). */
+    public function test_every_staff_product_list_carries_the_english_names_of_the_label(): void
+    {
+        Http::fake();
+        [$manager, , $branch] = $this->createStoreManagerWithStore('labels@example.com', 'Label Branch');
+        $category = Category::query()->create(['name' => 'نحاسيات', 'name_en' => 'Copperware']);
+        $product = $this->createProduct($branch, 'صينية نحاس');
+        $product->update(['name_en' => 'Copper Tray', 'category_id' => $category->id]);
+        $plain = $this->createProduct($branch, 'علبة صدف');
+
+        foreach ([
+            [$this->createAdmin('labels-admin@example.com'), '/api/admin/products'],
+            [$manager, '/api/store-manager/products'],
+            [$this->createOnlineManager(), '/api/online-manager/products'],
+        ] as [$actor, $list]) {
+            $this->signInPortal($actor);
+            $rows = collect($this->getJson($list)->assertOk()->json('data.products'))->keyBy('id');
+            $this->assertSame(['Copper Tray', 'Copperware'], [$rows[$product->id]['english_name'], $rows[$product->id]['category_english_name']], $list);
+            $this->assertNull($rows[$plain->id]['english_name'], $list);
+        }
+    }
+
     public function test_a_request_line_carries_the_english_name_for_the_admin_board(): void
     {
         Http::fake();

@@ -43,6 +43,31 @@ test('QR label PDFs retain their paper size and printable text', async (t) => {
     }
   }
 
+  // Owner, 22 Dec 2026 (#375): an English label prints English names, and the saved Arabic
+  // name where there is none. An Arabic label always prints the Arabic names.
+  await t.test('names follow the label language', async () => {
+    const tray = { name: 'صينية نحاس', english_name: 'Copper Tray', categoryName: 'نحاسيات', category: { name: 'نحاسيات' }, category_english_name: 'Copperware' };
+    const untranslated = { name: 'علبة صدف', english_name: null, category: { name: 'خشبيات' }, category_english_name: null };
+    const print = async (product, language) => {
+      globalThis.document = { createElement: () => {
+        const probe = { matches: () => /\p{Script=Arabic}/u.test(probe.textContent ?? '') };
+        return probe;
+      } };
+      const labels = [{ ...product, price: 85.5, qr_code: code, qrImage: dataUrl, quantity: 1 }];
+      const extraction = promisify(execFile)('pdftotext', ['-', '-'], { timeout: 5000 });
+      extraction.child.stdin.end(await renderToBuffer(createElement(Labels, { labels, format: 'thermal', language })));
+      return (await extraction).stdout;
+    };
+    const english = await print(tray, 'en');
+    for (const value of ['Copper Tray', 'Copperware']) assert.ok(english.includes(value), english);
+    assert.doesNotMatch(english, /\p{Script=Arabic}/u);
+    const arabic = await print(tray, 'ar');
+    for (const value of ['صينية نحاس', 'نحاسيات']) assert.ok(arabic.includes(value), arabic);
+    assert.doesNotMatch(arabic, /Copper/);
+    const fallback = await print(untranslated, 'en');
+    for (const value of ['علبة صدف', 'خشبيات']) assert.ok(fallback.includes(value), fallback);
+  });
+
   await t.test('a4 with a second page', async () => {
     globalThis.document = { createElement: () => ({ matches: () => false }) };
     // An A4 sheet holds 21 labels, so 22 give a full first page and one label on page 2.
