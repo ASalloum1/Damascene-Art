@@ -23,6 +23,13 @@ test('staff popups draw one gold line along their rounded top', { session: 'onli
       await main.getByRole('button', 'تكبير صورة Fulfillment Test Bowl').tap();
       return screen.getByRole('dialog', 'Fulfillment Test Bowl');
     }],
+    // A desk form window, opened over the order and left unsent.
+    ['orders desk form', async () => {
+      await app.open('/store/orders?tab=orders');
+      await main.getByRole('table').getByRole('row').filter({ hasText: 'DA-E2E-70-001' }).getByText('Fulfillment Test Bowl').tap();
+      await main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001').getByRole('button', 'إلغاء الطلب قبل الشحن').tap();
+      return screen.getByRole('dialog', 'إلغاء الطلب قبل الشحن DA-E2E-70-001');
+    }],
   ] as const;
   // A reload closes any open popup, so the header menu can switch the theme back.
   const restoreLight = async () => {

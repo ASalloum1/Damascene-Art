@@ -17,6 +17,7 @@ export function popupLine() {
   probe.remove();
   const box = getComputedStyle(dialog);
   const trim = header && getComputedStyle(header, '::before');
+  const bar = header && getComputedStyle(header);
   // The navy bar is the header, or its ::before where that paints out into the popup's insets.
   const headerTop = header && header.getBoundingClientRect().top;
   const barTop = !header || trim.content === 'none' ? headerTop : headerTop + parseFloat(trim.top);
@@ -25,11 +26,14 @@ export function popupLine() {
     top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
     expected: `2px solid ${gold}`,
     frame: [box.borderLeftWidth, box.borderRightWidth, box.borderBottomWidth],
-    // Chrome reports a cascaded border on a pseudo-element without a box, so count only a drawn one.
-    headerTrim: trim && trim.content !== 'none' && trim.borderTopWidth !== '0px'
-      ? `${trim.borderTopWidth} ${trim.borderTopColor}` : 'none',
+    // A second line on the title bar itself or on its ::before. Chrome reports a cascaded border on
+    // a pseudo-element without a box, so count only a drawn one.
+    headerTrim: [
+      bar && bar.borderTopWidth !== '0px' ? `bar ${bar.borderTopWidth} ${bar.borderTopColor}` : '',
+      trim && trim.content !== 'none' && trim.borderTopWidth !== '0px' ? `::before ${trim.borderTopWidth} ${trim.borderTopColor}` : '',
+    ].filter(Boolean).join(', ') || 'none',
     corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
-    // "|| 0" turns a rounded -0 into 0.
-    barGap: header ? Math.round((barTop - lineBottom) * 10) / 10 || 0 : null,
+    // "+ 0" turns a rounded -0 into 0 and keeps NaN (a ::before without a position) a failure.
+    barGap: header ? Math.round((barTop - lineBottom) * 10) / 10 + 0 : null,
   };
 }

@@ -20,6 +20,12 @@ test('staff popups outside the daily log draw one gold line along their rounded 
       await task.getByRole('button', 'فتح السجل الكامل').tap();
       return screen.getByRole('dialog', 'BS-0002');
     }],
+    // Its title bar sits inside the dialog's form, not directly under the popup.
+    ['special request', async () => {
+      await app.open('/special-requests');
+      await main.getByRole('button', 'أرسل السعر للزبون').first().tap();
+      return screen.getByRole('dialog').filter({ hasText: 'أرسل السعر للزبون' });
+    }],
     // The orders desk window (desk.css).
     ['orders desk', async () => {
       await app.open('/orders?tab=all-orders');
