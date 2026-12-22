@@ -1,6 +1,6 @@
 # Labelling protocol for the review-emotion benchmark
 
-This is the order of operations that builds the evaluation benchmark of spec #134 (plan #94 §5; owner decisions on #120): a pilot, a dev set of 48 reviews and a test set of 300, each drafted by two language models, edited and labelled by people, then frozen. It also states the isolation rules, how the generators are chosen and recorded, and the quotas.
+This is the order of operations that builds the evaluation benchmark of spec #134 (plan #94 §5; owner decisions on #120): a pilot, a dev set of 48 slots and a test set of 300, each drafted by two language models, edited and labelled by people, then frozen. The frozen sets hold 47 dev and 299 test reviews: one item was dropped from each before its freeze. It also states the isolation rules, how the generators are chosen and recorded, and the quotas.
 
 - **Guideline:** [annotation-guideline.md](annotation-guideline.md), with the six questions from [`questions.json`](../../../ai-services/review-emotion/benchmark/questions.json).
 - **Tools:** the `review_emotion.benchmark` package, the offline labelling page [`labeling/index.html`](../../../ai-services/review-emotion/labeling/index.html) the owner's offline edge-case check page [`labeling/edge-check.html`](../../../ai-services/review-emotion/labeling/edge-check.html) and adjudication page [`labeling/adjudicate.html`](../../../ai-services/review-emotion/labeling/adjudicate.html), all in `ai-services/review-emotion/`.
@@ -129,7 +129,7 @@ Pilot drafts are never part of dev or test.
 - **Two writers (owner decision 6):** Claude Opus 5.5 (`claude-opus-5-5`) through a T3 `delegate_task` child on the `claudeAgent` provider, and Gemini 4 Neon (`gemini-4-neon`) through a T3 `delegate_task` child on the `antigravity` provider. Each writes half of every language and source cell of dev and test, from the same quota sheet and the same prompt ([`draft-v1.md`](../../../ai-services/review-emotion/benchmark/prompts/draft-v1.md)), unless the pilot hands the Syrian stratum to one of them.
 - **Recorded per split and generator** (`prompt record`, copied into the manifest at the freeze): model id, the executed model T3 reports, route and route version, thinking level, date, the committed prompt's sha256, the composed prompt's sha256, and the few-shot file's sha256 and citation (never its sentences).
 - **Recorded per item:** the generator, in the slot and in gold, hidden from both annotators.
-- **Reported:** Macro-F1 per generator, as a descriptive breakdown only. The report names both generators and their routes.
+- **Reported:** Macro-F1 per generator, as a descriptive breakdown only ([results](from-scratch-models.md#benchmark-test-results-2026-12-22)). The report names both generators and their routes.
 
 ## 6. Agreement
 
@@ -147,7 +147,7 @@ Per-emotion kappa on emotion data is usually 0.2–0.5 (SemEval-2018 E-c, GoEmot
 ## 7. What `unclear` and edit flags do
 
 - **Unclear** never blocks a freeze. The annotator answers all six questions anyway; gold keeps those answers, and the manifest records how many items A marked unclear. On test, an unclear item in the sample goes through agreement and adjudication like any other.
-- **Edit flags** record why the editor changed a draft. Their counts per generator go into the manifest as a descriptive measure of draft quality. A flag on a draft whose text is unchanged blocks the freeze.
+- **Edit flags** record why the editor changed a draft. Their counts per generator go into the manifest as a descriptive measure of draft quality. A flag on a draft whose text is unchanged blocks the freeze until the item is edited or dropped.
 - **Edge-case checks** decide gold's `edge_cases`: a case the owner marked «لم تظهر» is dropped from that item's edge cases; the item stays in gold with its labels unchanged. The manifest's split record gets `edge_check` (per case: `intended`, `came_through`, `not`) and the sha256 of the sheet and the result. When any item has an intended case, the freeze refuses a missing result, one that does not cover exactly those items and every intended case on each with true or false, a result line whose `item_hash` is missing or does not match the item's current text and cases, and a sheet whose text no longer matches `edited.jsonl`. After a text changes, rebuild the sheet with `edgecheck build --replace` and recheck only the changed items: the page keeps the saved answers whose `item_hash` still matches and starts the changed items afresh. `edgecheck build` refuses to overwrite an existing sheet or result without `--replace`, keeps the owner's result when it rewrites the sheet, and refuses once the split is frozen.
 
 ## 8. Changes after the dev freeze
@@ -161,4 +161,4 @@ A frozen split never changes: `freeze` refuses to run twice. A guideline or ques
 - Edge cases in gold rest on one judge: the owner, who knew the intended case while checking. The check comes after labelling (dev) and after adjudication (test), so it cannot sway the labels, but there is no agreement measure for it. The owner also reviewed the guideline after the dev set, with annotator A's notes.
 - The agreement sample is chosen by intended labels to cover every emotion, so it holds more multi-label and edge-case items than the full set.
 - The items are language-model drafts edited by people: a human-verified synthetic benchmark, not organic reviews.
-- Syrian few-shot sentences, if used, come from one public corpus and shape the drafts' register.
+- Syrian few-shot sentences came from one public corpus, cited in the manifest, and shaped the drafts' register.

@@ -1,6 +1,6 @@
 # Training data and splits
 
-This section covers the public corpora the local models learn from, how their labels map to Ekman's six emotions, the GoEmotions sample and the Train/Validation split. It is item 1 of the eight report items in decision #94 §7. The evaluation benchmark of 300 reviews is described in [labelling-protocol.md](labelling-protocol.md).
+This section covers the public corpora the local models learn from, how their labels map to Ekman's six emotions, the GoEmotions sample and the Train/Validation split. It is item 1 of the eight report items in decision #94 §7. The evaluation benchmark (299 frozen test reviews from 300 slots) is described in [labelling-protocol.md](labelling-protocol.md).
 
 Code: `ai-services/review-emotion/review_emotion/` (`corpora.py`, `ekman.py`, `splits.py`, `text.py`). Committed artifacts: `ai-services/review-emotion/splits/manifest.json` (IDs only) and `splits/label-stats.json` (aggregate counts).
 

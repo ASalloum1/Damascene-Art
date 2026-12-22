@@ -1,6 +1,6 @@
 # TF-IDF baseline
 
-The classical reference model in decision #94 §4: "TF-IDF (char + word n-grams) + One-vs-Rest Logistic Regression". This file records its setup, the metric definitions every #134 model shares, the results on the SemEval-2018 test, and the cost on the development laptop. It covers part of items 2–5 of the report list in #94 §7. The benchmark reading is added after the gold set is frozen (see the last section).
+The classical reference model in decision #94 §4: "TF-IDF (char + word n-grams) + One-vs-Rest Logistic Regression". This file records its setup, the metric definitions every #134 model shares, the results on the SemEval-2018 test, and the cost on the development laptop. It covers part of items 2–5 of the report list in #94 §7. The benchmark reading, beside the other models, is in [from-scratch-models.md](from-scratch-models.md#benchmark-test-results-2026-12-22).
 
 Code: `ai-services/review-emotion/review_emotion/baseline.py`, metrics in `metrics.py`. Results: `ai-services/review-emotion/results/tfidf-ekman6.json` and `tfidf-semeval11.json`, with aggregate metrics only. The tables below are printed by `python -m review_emotion.baseline tables` from those files.
 
@@ -53,7 +53,7 @@ These definitions are shared by every model in #134 (`review_emotion.metrics`):
 
 ## Results on the SemEval-2018 test
 
-The SemEval-2018 test is human-labelled tweets, a different domain from product and store reviews. It is the domain-shift reading of #94 §5; the benchmark reading of reviews comes later.
+The SemEval-2018 test is human-labelled tweets, a different domain from product and store reviews. It is the domain-shift reading of #94 §5; the benchmark reading of reviews is in [from-scratch-models.md](from-scratch-models.md#benchmark-test-results-2026-12-22).
 
 #### Ekman 6, SemEval-2018 test, threshold 0.5 (main reading)
 

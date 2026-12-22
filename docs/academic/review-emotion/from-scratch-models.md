@@ -5,7 +5,7 @@ The two local models of decision #94 §4, both trained from fully random weights
 - **Experiment 1:** a BiGRU with pooling.
 - **Experiment 2:** a compact Transformer encoder.
 
-This file records their tokenizer, architectures, hyperparameters and seeds, the hardware, training time, memory and latency, and their results next to the [TF-IDF baseline](baseline-tfidf.md). It covers the local-model part of items 2–5 and 7 of the report list in #94 §7. The benchmark reading is added after the gold set is frozen (see the last section).
+This file records their tokenizer, architectures, hyperparameters and seeds, the hardware, training time, memory and latency, and their results next to the [TF-IDF baseline](baseline-tfidf.md). It covers the local-model part of items 2–5 and 7 of the report list in #94 §7. Part B adds Jev, the benchmark test of all four models and the adoption decision.
 
 Code: `ai-services/review-emotion/review_emotion/tokenizer.py`, `neural.py` (models and training) and `scratch.py` (the runs, the results files and the tables). Results: `ai-services/review-emotion/results/bigru-ekman6.json` and `transformer-ekman6.json`, with aggregate metrics only. The tables below are printed by `python -m review_emotion.scratch tables` from those files and `tfidf-ekman6.json`. The metric definitions are the shared ones in [baseline-tfidf.md](baseline-tfidf.md#metric-definitions).
 
@@ -139,7 +139,7 @@ Both models were trained once with seed 1, which is not reported, before the set
 
 ## Results
 
-The SemEval-2018 test is human-labelled tweets, a different domain from product and store reviews: it is the domain-shift reading of #94 §5. The benchmark reading of reviews comes later. In every table:
+The SemEval-2018 test is human-labelled tweets, a different domain from product and store reviews: it is the domain-shift reading of #94 §5. The benchmark reading of reviews is in [Part B](#benchmark-test-results-2026-12-22). In every table:
 
 - **TF-IDF** cells are its single, deterministic run ([baseline-tfidf.md](baseline-tfidf.md)).
 - **BiGRU and Transformer** cells give the seed-134 checkpoint first, then the mean ± sd over seeds 134, 135 and 136 in brackets.
@@ -256,7 +256,7 @@ The Transformer's tuned thresholds are above 0.5 for fear (0.95, the top of the 
 - **Latency.** Wall time to read one review end to end: preprocessing, tokenisation, the forward pass in float32 and the sigmoid. Each of 500 Validation texts (drawn with seed 134) is read alone, after 20 warm-up reads, with the seed-134 checkpoint.
   - The GPU figures include the transfer of the input and output.
   - The CPU figures use PyTorch's default 8 threads.
-  - These are local figures, to set beside Jev's API latency later.
+  - These are local figures, to set beside Jev's API latency in [Part B](#benchmark-test-results-2026-12-22).
 
 #### Machine load when each run started and ended
 
@@ -369,13 +369,13 @@ On the same SemEval test rows, the local models scored 0.622 (TF-IDF, tuned), 0.
 
 - **Self-consistency:** across the 10 dev edge reviews asked twice, no decision changed.
 - **Latency** from this laptop: p50 486 ms and p95 1,492 ms on dev; p50 507 ms and p95 2,012 ms on SemEval. That p95 is above the plan's 1.5 s gate; the owner accepted it on 2026-12-15 as an unnoticeable half second, since the analysis runs on the queue.
-- **Cost:** about 1,260 input tokens per review, or $0.053–0.056 per 1,000 reviews. The ledger for both runs holds $0.254 measured, plus $0.025 reserved for 10 attempts whose transport failed before usage was known. One further diagnostic call, made outside the ledger, used about 1,300 tokens.
+- **Cost:** about 1,260 input tokens per review, or $0.053–0.056 per 1,000 reviews. The ledger for both runs holds $0.254 measured, plus $0.025 reserved for 9 attempts whose transport failed before usage was known. One further diagnostic call, made outside the ledger, used about 1,300 tokens.
 
 ### Benchmark test results (2026-12-22)
 
 The test split was frozen at gold sha256 `7996fa89…2a6d` before any model read it, and the scoring code was committed before any model was scored on it. It holds 299 reviews: 100 English, 99 MSA and 100 Syrian. One MSA item was dropped before the freeze because its draft had been flagged but never edited.
 
-Each model is scored once, at its declared reading: TF-IDF and the BiGRU at threshold 0.5, the Transformer at its Validation thresholds, Jev at its dev thresholds. No threshold changed after the freeze. Intervals are 95% percentile bootstrap intervals from 1,000 resamples of the items with seed 134, with the same resamples for every model. The edge-case groups are small, so those rows are indications only.
+Each model is scored once, at its declared reading: TF-IDF and the BiGRU at threshold 0.5, the Transformer at its Validation thresholds, Jev at its dev thresholds. No threshold changed after the freeze. The aggregate results are in `ai-services/review-emotion/results/benchmark-test.json` and `jev-test.json`; Jev's dev and SemEval readings are in `jev-dev.json` and `jev-semeval.json`. Intervals are 95% percentile bootstrap intervals from 1,000 resamples of the items with seed 134, with the same resamples for every model. The edge-case groups are small, so those rows are indications only.
 
 | | TF-IDF | BiGRU | Transformer | Jev |
 | --- | --- | --- | --- | --- |
@@ -416,6 +416,11 @@ Each model is scored once, at its declared reading: TF-IDF and the BiGRU at thre
 | Brier | 0.166 | 0.241 | 0.254 | 0.072 |
 | ECE | 0.135 | 0.228 | 0.237 | 0.133 |
 
+| Macro-F1 by drafting model (descriptive only) | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| Claude Opus 5.5 (n=149) | 0.293 | 0.440 | 0.383 | 0.792 |
+| Gemini 4 Neon (n=150) | 0.319 | 0.379 | 0.371 | 0.797 |
+
 - **Secondary readings:** TF-IDF at its tuned thresholds scores 0.484 Macro-F1, above both from-scratch models. The BiGRU at tuned thresholds scores 0.418 and the Transformer at 0.5 scores 0.360.
 - **Domain shift:** from the SemEval-2018 test to this one, Jev goes from 0.627 to 0.795, the BiGRU from 0.563 to 0.413 and the Transformer from 0.536 to 0.378.
 - **Latency per review:** Jev p50 979 ms and p95 1,786 ms, over the network. The local models take under 5 ms at p95 ([Cost](#cost-on-this-laptop)).
@@ -423,7 +428,7 @@ Each model is scored once, at its declared reading: TF-IDF and the BiGRU at thre
 
 ### Adoption decision
 
-The adoption rule was fixed in #94 before the experiment. The best from-scratch model on the test is the BiGRU.
+The adoption rule was fixed in #94 before the experiment. The best from-scratch model on the test is the BiGRU, so both leads are measured against it. On Syrian alone the Transformer is slightly ahead of the BiGRU (0.372 against 0.359); Jev leads it there by 0.396, so the condition holds either way.
 
 | Condition for adopting Jev | Measured | Met |
 | --- | --- | --- |

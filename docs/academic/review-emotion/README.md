@@ -7,8 +7,9 @@ This folder holds the English research write-up of spec #134, which compares mod
 | [data-and-splits.md](data-and-splits.md) | Public training corpora, the label mapping to Ekman's six, the GoEmotions sample, the Train/Validation split, preprocessing, limitations | 1 |
 | [baseline-tfidf.md](baseline-tfidf.md) | The TF-IDF baseline: setup, the shared metric definitions, results on the SemEval-2018 test, cost | 2–5 (baseline part) |
 | [annotation-guideline.md](annotation-guideline.md) | How each emotion is labelled in the benchmark; also the source of Jev's six questions | 1 |
-| [labelling-protocol.md](labelling-protocol.md) | The 300-review benchmark and its dev set: drafting, editing, blind labelling, freeze order, agreement (Cohen's κ) | 1 |
+| [labelling-protocol.md](labelling-protocol.md) | The benchmark (299 test and 47 dev reviews): drafting, editing, blind labelling, freeze order, agreement (Cohen's κ) | 1 |
 | [from-scratch-models.md](from-scratch-models.md) | The BiGRU and compact Transformer trained from random weights: tokenizer, architectures, hyperparameters and seeds, the pre-declared gate reading, results next to TF-IDF, training time, VRAM, RAM and latency. Part B: Jev, the four-model benchmark test, the adoption decision, the label limitation and the error examples | 2–7 |
+| [integration.md](integration.md) | How the adopted model runs inside the application: storage, data flow, outages and the review screens | 8 |
 
 Rules that hold throughout:
 
