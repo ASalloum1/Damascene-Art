@@ -1063,7 +1063,7 @@ No session required. Returns `{"branches":[]}` when there is nothing to show. Th
       "english_name": "Souq Branch",
       "english_address": "Damascus",
       "english_description": "",
-      "phone": "0111111111",
+      "phone": "+963 900000001",
       "landline": "0112245001",
       "lat": 33.5128,
       "lng": 36.298,
@@ -3075,7 +3075,7 @@ Create body for `POST /admin/stores`:
   "name": "Damascene Art",
   "description": "Main Damascus branch",
   "manager_id": 1,
-  "phone": "0111111111",
+  "phone": "+963 900000001",
   "landline": "0112245001",
   "address": "Damascus",
   "visit": {

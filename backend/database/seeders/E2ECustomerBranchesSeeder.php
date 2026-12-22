@@ -15,7 +15,7 @@ class E2ECustomerBranchesSeeder extends Seeder
 
         $branches = [
             [
-                'name' => 'فرع الصالحية', 'phone' => '0112230001', 'landline' => '0112245001',
+                'name' => 'فرع الصالحية', 'phone' => '+963 900000001', 'landline' => '0112245001',
                 'address' => 'دمشق، شارع الصالحية، قرب ساحة عرنوس',
                 'description' => 'المدخل من جهة السوق، بجانب ممر المشاة.',
                 'lat' => 33.5217, 'lng' => 36.2929, 'name_en' => 'Salihiyah Branch',
@@ -23,20 +23,20 @@ class E2ECustomerBranchesSeeder extends Seeder
                 'description_en' => 'Enter from the market side, beside the pedestrian entrance.',
             ],
             [
-                'name' => 'فرع الحميدية', 'phone' => '0112230002',
+                'name' => 'فرع الحميدية', 'phone' => '+963 900000002',
                 'address' => 'دمشق القديمة، سوق الحميدية',
                 'description' => 'في آخر السوق باتجاه الجامع الأموي.',
                 'lat' => 33.5116, 'lng' => 36.3041, 'closes' => '18:00',
             ],
             [
-                'name' => 'فرع باب شرقي', 'phone' => '0112230003',
+                'name' => 'فرع باب شرقي', 'phone' => '+963 900000003',
                 'address' => 'دمشق القديمة، الشارع المستقيم',
                 'description' => 'على يمينك بعد الدخول من باب شرقي.',
                 'lat' => 33.5087, 'lng' => 36.3155, 'off' => [0], 'name_en' => 'Bab Sharqi Branch',
                 'address_en' => 'Straight Street, Old Damascus',
                 'description_en' => 'On your right as you enter through the Eastern Gate.',
             ],
-            ['name' => 'فرع باب توما', 'phone' => '0112230004', 'address' => 'دمشق، باب توما'],
+            ['name' => 'فرع باب توما', 'phone' => '+963 900000004', 'address' => 'دمشق، باب توما'],
             ['name' => 'Old City Workshop', 'status' => 'disabled', 'lat' => 33.509, 'lng' => 36.31],
         ];
         foreach ($branches as $branch) {

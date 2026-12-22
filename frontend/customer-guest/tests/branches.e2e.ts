@@ -73,15 +73,15 @@ test('a guest selects a single branch by pin or list and sees the Damascus statu
   await expect(directory).toContainText('المدخل من جهة السوق، بجانب ممر المشاة.');
   await expect(directory).toContainText('10:00 – 22:00');
   await expect(directory).toContainText('العطلة الأسبوعية، الجمعة');
-  await expectVisitLinks(browser, directory, '0112230001', '33.5217%2C36.2929', '0112245001');
+  await expectVisitLinks(browser, directory, '+963 900000001', '33.5217%2C36.2929', '0112245001');
   await pin(second).press('Enter');
   await selected(second);
   await expect(directory).toContainText('10:00 – 18:00');
-  await expectVisitLinks(browser, directory, '0112230002', '33.5116%2C36.3041');
+  await expectVisitLinks(browser, directory, '+963 900000002', '33.5116%2C36.3041');
   await row(third).tap();
   await selected(third);
   await expect(directory).toContainText('العطلة الأسبوعية، الأحد');
-  await expectVisitLinks(browser, directory, '0112230003', '33.5087%2C36.3155');
+  await expectVisitLinks(browser, directory, '+963 900000003', '33.5087%2C36.3155');
 });
 
 test('the header switches to dark maps and English with Arabic fallback', async ({ app, browser, screen }) => {
@@ -101,7 +101,7 @@ test('the header switches to dark maps and English with Arabic fallback', async 
   const directory = screen.getByRole('region', 'Branches');
   await expect(directory).toContainText('Al Salihiyah Street, near Arnous Square, Damascus');
   await expect(directory).toContainText('Enter from the market side, beside the pedestrian entrance.');
-  await expectCallLink(browser, directory, 'Mobile', '0112230001', mobileIcon);
+  await expectCallLink(browser, directory, 'Mobile', '+963 900000001', mobileIcon);
   await expectCallLink(browser, directory, 'Landline', '0112245001', landlineIcon);
   await directory.getByRole('button', /^2 فرع الحميدية /).tap();
   await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
@@ -114,10 +114,10 @@ test('branch details, phone and directions remain usable without the map host', 
   await app.open('/branches');
   await expect(screen.getByRole('main').getByRole('status')).toHaveText('تعذّر تحميل الخريطة.');
   const directory = screen.getByRole('region', 'الفروع');
-  await expectVisitLinks(browser, directory, '0112230001', '33.5217%2C36.2929', '0112245001');
+  await expectVisitLinks(browser, directory, '+963 900000001', '33.5217%2C36.2929', '0112245001');
   await directory.getByRole('button', /^2 فرع الحميدية /).tap();
   await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
-  await expectVisitLinks(browser, directory, '0112230002', '33.5116%2C36.3041');
+  await expectVisitLinks(browser, directory, '+963 900000002', '33.5116%2C36.3041');
 });
 
 test('a tile that fails after the map loads leaves the map and its pins in place', async ({ app, browser, screen }) => {
@@ -195,7 +195,7 @@ test('the chosen map pin and open branch card are visually paired', { tags: ['li
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/branches');
   await screen.getByRole('button', second, { exact: true }).tap();
-  await expect(screen.getByRole('link', 'هاتف محمول 0112230002')).toBeVisible();
+  await expect(screen.getByRole('link', 'هاتف محمول +963 900000002')).toBeVisible();
   await agent.assert(
     'The map and Arabic directory are side by side. On the map, the round marker labelled 2 is filled gold, while the markers labelled 1 and 3 are filled dark navy; the number badge beside فرع الحميدية in the list is the same gold as map marker 2. Only this branch is expanded, and its phone and الاتجاهات link are legible without overlapping the other rows.',
     { vision: 'only', timeout: 120_000 },

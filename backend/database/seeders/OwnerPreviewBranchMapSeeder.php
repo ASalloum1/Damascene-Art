@@ -25,7 +25,7 @@ class OwnerPreviewBranchMapSeeder extends Seeder
 {
     /** Phone => the dialog's fields, as in the prototype's BranchMapPrototypeSeeder. */
     private const BRANCHES = [
-        '0112230001' => [
+        '+963 900000001' => [
             'name' => 'فرع الصالحية',
             'landline' => '0112245001',
             'address' => 'دمشق، شارع الصالحية، قرب ساحة عرنوس',
@@ -36,13 +36,13 @@ class OwnerPreviewBranchMapSeeder extends Seeder
                 'description_en' => 'Enter from the market side, beside the pedestrian entrance.',
             ],
         ],
-        '0112230002' => [
+        '+963 900000002' => [
             'name' => 'فرع الحميدية',
             'address' => 'دمشق القديمة، سوق الحميدية',
             'description' => 'في آخر السوق باتجاه الجامع الأموي.',
             'visit' => ['lat' => 33.5116, 'lng' => 36.3041, 'closes' => '18:00'],
         ],
-        '0112230003' => [
+        '+963 900000003' => [
             'name' => 'فرع باب شرقي',
             'landline' => '0112245003',
             'address' => 'دمشق القديمة، الشارع المستقيم',
@@ -74,7 +74,7 @@ class OwnerPreviewBranchMapSeeder extends Seeder
         }
 
         // After the last save: a change to the Arabic clears its translation.
-        $hamidiyah = Store::query()->findOrFail($this->branchId('phone', '0112230002'));
+        $hamidiyah = Store::query()->findOrFail($this->branchId('phone', '+963 900000002'));
         $values = [];
         foreach (self::TRANSLATED as $field => $english) {
             $values[$field.'_en_auto'] = $english;

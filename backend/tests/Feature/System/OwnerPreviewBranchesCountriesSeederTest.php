@@ -89,7 +89,7 @@ class OwnerPreviewBranchesCountriesSeederTest extends TestCase
         $this->assertSame('دمشق، شارع الصالحية، قرب ساحة عرنوس', $salihiyah['address']);
         $this->assertSame('Al Salihiyah Street, near Arnous Square, Damascus', $salihiyah['visit']['address_en']);
         $this->assertSame(['10:00', '22:00', [5]], [$salihiyah['visit']['opens'], $salihiyah['visit']['closes'], $salihiyah['visit']['off']]);
-        $this->assertSame(['0112230001', '0112245001'], [$salihiyah['phone'], $salihiyah['landline']]);
+        $this->assertSame(['+963 900000001', '0112245001'], [$salihiyah['phone'], $salihiyah['landline']]);
         $this->assertNull($stores['فرع الحميدية']['landline']);
         // The automatic translation is not written English: the dialog's English fields stay empty.
         $this->assertNull($stores['فرع الحميدية']['visit']['name_en']);
