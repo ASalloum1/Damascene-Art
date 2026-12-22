@@ -2,7 +2,7 @@ import { formatCurrency } from './staffCurrency.mjs';
 // R-QR fc183b12, renderLabelPages. Scale the design coordinates to PDF points
 // before drawing text and real QR images. Paper colors stay fixed across UI themes.
 import { pdfTextStyle } from './textDirection.js';
-import { MAX_LABEL_COPIES } from './useLabelQueue.js';
+import { labelName, MAX_LABEL_COPIES } from './useLabelQueue.js';
 
 const A4_PAGE = { width: 595.28, height: 841.89 };
 const THERMAL_PAGE = { width: 141.73, height: 85.04 };
@@ -211,8 +211,8 @@ export function createQrLabelsDocument(props) {
     const priceFontSize = (isThermal ? 50 : 36) * scaleX;
     const pricePaddingX = (isThermal ? 28 : 22) * scaleX;
     const priceHeight = (isThermal ? 86 : 64) * scaleY;
-    // An English label prints the English names, or the saved Arabic ones where there are none (ADR 0038).
-    const name = (isEnglish && item.english_name) || item.name;
+    const name = labelName(item, isEnglish);
+    // Same rule as the name.
     const category = (isEnglish && item.category_english_name)
       || item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
     const priceText = formatPrice(item.price);

@@ -5,6 +5,11 @@ const DEFAULT_BATCH_COPIES = 2;
 const FALLBACK_SINGLE_COPIES = 2;
 export const MAX_LABEL_COPIES = 1000;
 
+/** The product name a label prints: English on an English one, or the saved Arabic name where there is none (ADR 0038). */
+export function labelName(product, english) {
+  return (english && product.english_name) || product.name;
+}
+
 // R-IMG uses the current site balance when filtered, otherwise the role's total.
 export function singleLabelCopies(product, location) {
   const stock = location
