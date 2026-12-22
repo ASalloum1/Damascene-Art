@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   AUTH_REQUIRED_PAGES,
+  GUEST_ONLY_PAGES,
   buildStorefrontUrl,
   formatStorefrontTitle,
   getActiveNavId,
@@ -43,6 +44,13 @@ test('the page after sign-up knows the address from the tab history, never from 
   assert.equal(buildStorefrontUrl('check-email', { email: 'huda@example.com' }), '/check-email');
   assert.equal(buildStorefrontUrl('activate'), '/activate');
   assert.equal(formatStorefrontTitle('activate'), 'تفعيل الحساب | متجر الزبائن: فن دمشقي');
+});
+
+test('the link of a new email opens its page signed in or signed out', () => {
+  assert.equal(parseStorefrontLocation('/confirm-email').pageId, 'confirm-email');
+  assert.equal(buildStorefrontUrl('confirm-email'), '/confirm-email');
+  assert.equal(formatStorefrontTitle('confirm-email', { language: 'en' }), 'Confirm your new email | Customer Storefront: Damascene Art');
+  assert.equal(AUTH_REQUIRED_PAGES.has('confirm-email') || GUEST_ONLY_PAGES.has('confirm-email'), false);
 });
 
 test('parses clean static storefront paths and dynamic detail paths', () => {
