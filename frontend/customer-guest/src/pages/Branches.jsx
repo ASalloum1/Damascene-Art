@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ArrowUpRight, ChevronDown, Clock, MapPin, Phone } from 'lucide-react';
+import { ArrowUpRight, Building2, ChevronDown, Clock, MapPin, Phone } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import BranchMap from '../../../shared/BranchMap.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
@@ -26,7 +26,9 @@ function Details({ branch, en }) {
       <small>{off.length ? (en ? 'Closed on ' : 'العطلة الأسبوعية، ') + off.map(day => days[day]).join(en ? ', ' : '، ') : (en ? 'Every day' : 'كل يوم')}</small>
     </span></div>
     {phone && <div><Phone size={17} aria-hidden="true"/><a href={'tel:' + phone}><bdi dir="ltr">{phone}</bdi></a></div>}
-    {landline && <div><Phone size={17} aria-hidden="true"/><a href={'tel:' + landline}><bdi dir="ltr">{landline}</bdi></a></div>}
+    {/* Owner 2026-12-22: the branch's fixed line gets its own icon (lucide has no desk phone) and says so to screen readers only. */}
+    {landline && <div><Building2 size={17} aria-hidden="true"/>
+      <a href={'tel:' + landline} aria-label={(en ? 'Landline ' : 'هاتف أرضي ') + landline}><bdi dir="ltr">{landline}</bdi></a></div>}
     <a className={[button.btn, button.primary, button.md].join(' ')}
       href={'https://www.google.com/maps/dir/?api=1&destination=' + lat + '%2C' + lng}
       target="_blank" rel="noreferrer">{en ? 'Get directions' : 'الاتجاهات'} <ArrowUpRight size={18} aria-hidden="true"/></a>

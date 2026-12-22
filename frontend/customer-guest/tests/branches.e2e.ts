@@ -8,12 +8,19 @@ const second = 'فرع الحميدية';
 const third = 'فرع باب شرقي';
 
 // #368: a branch's landline, when it has one, is its own call link directly under the phone.
-async function expectVisitLinks(directory, phone: string, destination: string, landline?: string) {
+// Owner 2026-12-22: it has its own icon and is named «هاتف أرضي» for screen readers; the phone keeps Phone.
+async function expectVisitLinks(browser, directory, phone: string, destination: string, landline?: string) {
   await expect(directory.getByRole('link')).toHaveCount(landline ? 3 : 2);
   await expect(directory.getByRole('link', phone)).toHaveAttribute('href', 'tel:' + phone);
+  const icon = (number: string) => browser.evaluate((n: string) =>
+    document.querySelector(`a[href="tel:${n}"]`)?.previousElementSibling?.getAttribute('class') ?? '', number);
+  expect(await icon(phone)).toContain('lucide-phone');
   if (landline) {
-    const landlineLink = directory.getByRole('link', landline);
+    const landlineLink = directory.getByRole('link', 'هاتف أرضي ' + landline);
     await expect(landlineLink).toHaveAttribute('href', 'tel:' + landline);
+    await expect(landlineLink).toHaveText(landline);
+    expect(await icon(landline)).toContain('lucide-building-2');
+    expect(await icon(landline)).not.toContain('lucide-phone');
     const phoneBox = await directory.getByRole('link', phone).boundingBox();
     expect((await landlineLink.boundingBox()).y).toBeGreaterThanOrEqual(phoneBox.y + phoneBox.height);
   }
@@ -59,15 +66,15 @@ test('a guest selects a single branch by pin or list and sees the Damascus statu
   await expect(directory).toContainText('المدخل من جهة السوق، بجانب ممر المشاة.');
   await expect(directory).toContainText('10:00 – 22:00');
   await expect(directory).toContainText('العطلة الأسبوعية، الجمعة');
-  await expectVisitLinks(directory, '0112230001', '33.5217%2C36.2929', '0112245001');
+  await expectVisitLinks(browser, directory, '0112230001', '33.5217%2C36.2929', '0112245001');
   await pin(second).press('Enter');
   await selected(second);
   await expect(directory).toContainText('10:00 – 18:00');
-  await expectVisitLinks(directory, '0112230002', '33.5116%2C36.3041');
+  await expectVisitLinks(browser, directory, '0112230002', '33.5116%2C36.3041');
   await row(third).tap();
   await selected(third);
   await expect(directory).toContainText('العطلة الأسبوعية، الأحد');
-  await expectVisitLinks(directory, '0112230003', '33.5087%2C36.3155');
+  await expectVisitLinks(browser, directory, '0112230003', '33.5087%2C36.3155');
 });
 
 test('the header switches to dark maps and English with Arabic fallback', async ({ app, browser, screen }) => {
@@ -87,6 +94,7 @@ test('the header switches to dark maps and English with Arabic fallback', async 
   const directory = screen.getByRole('region', 'Branches');
   await expect(directory).toContainText('Al Salihiyah Street, near Arnous Square, Damascus');
   await expect(directory).toContainText('Enter from the market side, beside the pedestrian entrance.');
+  await expect(directory.getByRole('link', 'Landline 0112245001')).toHaveAttribute('href', 'tel:0112245001');
   await directory.getByRole('button', /^2 فرع الحميدية /).tap();
   await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
   await expect(directory).toContainText('في آخر السوق باتجاه الجامع الأموي.');
@@ -98,10 +106,10 @@ test('branch details, phone and directions remain usable without the map host', 
   await app.open('/branches');
   await expect(screen.getByRole('main').getByRole('status')).toHaveText('تعذّر تحميل الخريطة.');
   const directory = screen.getByRole('region', 'الفروع');
-  await expectVisitLinks(directory, '0112230001', '33.5217%2C36.2929', '0112245001');
+  await expectVisitLinks(browser, directory, '0112230001', '33.5217%2C36.2929', '0112245001');
   await directory.getByRole('button', /^2 فرع الحميدية /).tap();
   await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
-  await expectVisitLinks(directory, '0112230002', '33.5116%2C36.3041');
+  await expectVisitLinks(browser, directory, '0112230002', '33.5116%2C36.3041');
 });
 
 test('a tile that fails after the map loads leaves the map and its pins in place', async ({ app, browser, screen }) => {
