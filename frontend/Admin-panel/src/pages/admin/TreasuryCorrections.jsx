@@ -2,6 +2,7 @@
 // Ported from the approved prototype (prototype/treasury-withdrawal @ a4e996fd): the withdrawal
 // modal's count/variance section, ReverseMovementForm and the ledger's reverse action. The store
 // statement ("كشف") is the shared workbench site audit popup.
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { inlineValue, isolateMoney } from '../../../../shared/inlineValue.jsx';
 import { useRef, useState } from 'react';
 import { Scale, Undo2 } from 'lucide-react';
@@ -78,7 +79,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
   const key = useRef(newIdempotencyKey());
 
   const site = target ? sites.find((candidate) => candidate.store.id === target.storeId) : null;
-  const storeName = site?.store.name || target?.storeName || '';
+  const storeName = storeDisplayName(site?.store, english) || target?.storeName || '';
   const storeBalanceCents = site ? cents(site.balance) : null;
   const managementCents = cents(managementBalance);
   const storeAfter = target?.storeDelta === null || storeBalanceCents === null ? null : storeBalanceCents + target.storeDelta;
@@ -195,7 +196,7 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
     <Modal
       isOpen={Boolean(site)}
       onClose={close}
-      title={site ? copy.adjustmentTitle(site.store.name) : ''}
+      title={site ? copy.adjustmentTitle(storeDisplayName(site.store, english)) : ''}
       size="md"
       closeOnBackdrop={!state.loading}
       {...modalProps}

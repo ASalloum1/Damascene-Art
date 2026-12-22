@@ -26,6 +26,7 @@ import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
 import { expiredOrderMessage, expiredSaleMessage, visitItem } from './returnVisit.js';
 import PosReturnReceipt, { InvoiceSearch } from './PosReturnReceipt.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 
 function returnLabels(t) {
   const DECISIONS = [
@@ -938,7 +939,7 @@ function BranchReturns({ catalog }) {
                         <dt>{t('فرع التصنيف', 'Classifying branch')}</dt>
                         <dd>
                           {item.classified_store?.name ? (
-                            <bdi>{item.classified_store.name}</bdi>
+                            <bdi>{storeDisplayName(item.classified_store, english)}</bdi>
                           ) : (
                             t('غير معروف', 'Unknown')
                           )}
@@ -948,7 +949,7 @@ function BranchReturns({ catalog }) {
                         <dt>{t('الموقع الحالي', 'Current location')}</dt>
                         <dd>
                           {item.current_store?.name ? (
-                            <bdi>{item.current_store.name}</bdi>
+                            <bdi>{storeDisplayName(item.current_store, english)}</bdi>
                           ) : (
                             t('غير معروف', 'Unknown')
                           )}
@@ -959,7 +960,7 @@ function BranchReturns({ catalog }) {
                           <dt>{t('استلمها بعد الإصلاح', 'Received after repair by')}</dt>
                           <dd>
                             <bdi>{item.repair_received_by.name}</bdi> ·{' '}
-                            <bdi>{item.repair_received_store?.name}</bdi>
+                            <bdi>{storeDisplayName(item.repair_received_store, english)}</bdi>
                           </dd>
                         </div>
                       ) : null}
@@ -992,8 +993,7 @@ function BranchReturns({ catalog }) {
                       <small className="od-muted">
                         {t('أضيفت إلى رصيد', 'Restocked at')}{' '}
                         <bdi>
-                          {item.repair_received_store?.name ??
-                            item.current_store?.name ??
+                          {storeDisplayName(item.repair_received_store ?? item.current_store, english) ||
                             t('الفرع المستلم', 'Receiving branch')}
                         </bdi>{' '}
                         · <bdi dir="ltr">{formatDate(item.released_to_stock_at)}</bdi>

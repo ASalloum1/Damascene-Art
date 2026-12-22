@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Cart;
 use App\Models\Shipping;
+use App\Models\Store;
 use Illuminate\Support\Str;
 
 class ApiPresenter
@@ -11,6 +12,17 @@ class ApiPresenter
     public static function fullName(?string $firstName, ?string $lastName): string
     {
         return trim(implode(' ', array_filter([$firstName, $lastName])));
+    }
+
+    /**
+     * A store as other records name it. English pages name the online store and the
+     * warehouse by their kind, because only the Arabic name is stored.
+     *
+     * @return array{id: int, name: string, kind: string}|null
+     */
+    public static function storeRef(?Store $store): ?array
+    {
+        return $store ? ['id' => $store->id, 'name' => $store->name, 'kind' => $store->kind] : null;
     }
 
     public static function roleLabel(?string $type): string

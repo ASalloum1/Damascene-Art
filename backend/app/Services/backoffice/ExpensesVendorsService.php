@@ -45,7 +45,7 @@ class ExpensesVendorsService
         $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => $this->toCents($expense->amount));
 
         return [
-            'stores' => [['id' => $store->id, 'name' => $store->name]],
+            'stores' => [ApiPresenter::storeRef($store)],
             'expenses' => $expenses->map(fn (StoreExpense $expense): array => $this->mapExpense($expense))->all(),
             'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => $this->mapInvoice($invoice))->all(),
             'vendors' => $this->mapVendorLedgers($invoices),
@@ -63,7 +63,7 @@ class ExpensesVendorsService
      */
     public function adminLedger(?int $storeId = null): array
     {
-        $stores = Store::query()->orderBy('name')->get(['id', 'name']);
+        $stores = Store::query()->orderBy('name')->get(['id', 'name', 'kind']);
         $invoices = VendorInvoice::query()
             ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
             ->with($this->invoiceRelations())
@@ -82,7 +82,7 @@ class ExpensesVendorsService
         $expensesCents = $expenses->sum(fn (StoreExpense $expense): int => $this->toCents($expense->amount));
 
         return [
-            'stores' => $stores->map(fn (Store $store): array => ['id' => $store->id, 'name' => $store->name])->all(),
+            'stores' => $stores->map(fn (Store $store): array => ApiPresenter::storeRef($store))->all(),
             'expenses' => $expenses->map(fn (StoreExpense $expense): array => $this->mapExpense($expense))->all(),
             'invoices' => $invoices->map(fn (VendorInvoice $invoice): array => $this->mapInvoice($invoice))->all(),
             'vendors' => $this->mapVendorLedgers($invoices),
@@ -719,7 +719,7 @@ class ExpensesVendorsService
     private function invoiceRelations(): array
     {
         return [
-            'store:id,name',
+            'store:id,name,kind',
             'vendor:id,name',
             'payments' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])->orderByDesc('paid_at')->orderByDesc('id'),
             'notes' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])->orderBy('id'),
@@ -770,7 +770,7 @@ class ExpensesVendorsService
     private function expenseRelations(): array
     {
         return [
-            'store:id,name', 'order:id,order_number,placed_at,created_at',
+            'store:id,name,kind', 'order:id,order_number,placed_at,created_at',
             'corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id'),
         ];
     }
@@ -786,7 +786,7 @@ class ExpensesVendorsService
         return [
             'id' => $invoice->id,
             'invoice_number' => 'F-'.str_pad((string) $invoice->id, 6, '0', STR_PAD_LEFT),
-            'store' => ['id' => $invoice->store->id, 'name' => $invoice->store->name],
+            'store' => ApiPresenter::storeRef($invoice->store),
             'vendor' => ['id' => $invoice->vendor->id, 'name' => $invoice->vendor->name],
             'total_amount' => (float) $invoice->total_amount,
             'paid_amount' => $this->fromCents($paidCents),
@@ -852,7 +852,7 @@ class ExpensesVendorsService
             'expense_number' => 'M-'.str_pad((string) $expense->id, 6, '0', STR_PAD_LEFT),
             'order_number' => $expense->orderNumber(),
             'courier_paid_max' => $expense->cart_id === null ? null : OrderRefusal::COURIER_PAID_MAX,
-            'store' => ['id' => $expense->store->id, 'name' => $expense->store->name],
+            'store' => ApiPresenter::storeRef($expense->store),
             'description' => $expense->description,
             'category' => $expense->category,
             'amount' => (float) $expense->amount,
