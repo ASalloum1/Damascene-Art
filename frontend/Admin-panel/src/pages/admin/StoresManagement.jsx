@@ -4,6 +4,7 @@ import { useManagementPrototype } from './useManagementPrototype.js';
 import layout from './ManagementPrototype.module.css';
 import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import {
   PlusCircle,
   Package,
@@ -258,8 +259,9 @@ export default function StoresManagementPage() {
     function focusFirstError(errors) {
       const key = FIELD_ORDER.find(field => errors[field]);
       if (!key) return;
-      setSection(sectionOf(key));
-      requestAnimationFrame(() => element.elements.namedItem(key)?.focus());
+      // Render the section first: after a request, the next frame can come before React's own render.
+      flushSync(() => setSection(sectionOf(key)));
+      element.elements.namedItem(key)?.focus();
     }
 
     const isNew = editingStore === null;
