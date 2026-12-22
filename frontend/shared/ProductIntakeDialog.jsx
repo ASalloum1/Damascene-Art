@@ -266,7 +266,8 @@ export default function ProductIntakeDialog({
         </div>
       )}
     >
-      <ProductForm id={formId} english={english} Tabs={selected ? undefined : Tabs} branch={branch} gallery={children} className={`${styles.form} ${intake.intakeWindow}`} onSubmit={onSubmit}>
+      {/* A new product's photos are unsaved drafts in every role: removing one needs no confirm (#344, D20). */}
+      <ProductForm id={formId} english={english} Tabs={selected ? undefined : Tabs} gallery={children} className={`${styles.form} ${intake.intakeWindow}`} onSubmit={onSubmit}>
         {selected ? (
           <ProductSummary selected={selected} english={english} imageSrc={imageSrc} QrCodePreview={QrCodePreview} />
         ) : (
