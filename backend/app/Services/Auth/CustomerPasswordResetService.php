@@ -45,10 +45,10 @@ class CustomerPasswordResetService
             if (! $user) {
                 return false;
             }
+            // Also ends this link.
             $this->credentials->changePassword($user, $password);
             // The link reached the inbox, so it proves the address as an activation link does.
             $user->forceFill(['activated_at' => $user->activated_at ?? now()])->save();
-            Password::deleteToken($user);
 
             return true;
         });

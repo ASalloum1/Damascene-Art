@@ -443,6 +443,23 @@ class CustomerEmailChangeTest extends TestCase
             ->assertJsonPath('data.profile.pending_email', null);
     }
 
+    /** A link left open on another computer must not win over a password chosen later. */
+    #[DataProvider('waysToEndEverySession')]
+    public function test_ending_every_session_also_ends_a_password_link_sent_before(\Closure $end, string $password): void
+    {
+        $customer = $this->account('old@example.com');
+        $this->signInPortal($customer);
+        $link = self::passwordLink($customer);
+
+        $end($this, $customer);
+
+        $this->visitSignedOut();
+        $this->postJson('/api/customers/password-reset', [
+            'token' => $link, 'password' => 'stranger-password', 'password_confirmation' => 'stranger-password',
+        ])->assertStatus(410)->assertJsonPath('code', 'link_invalid');
+        $this->signInPortal($customer, $password);
+    }
+
     /** @return iterable<string, array{0: \Closure, 1: string}> */
     public static function waysToEndEverySession(): iterable
     {
@@ -466,6 +483,15 @@ class CustomerEmailChangeTest extends TestCase
             function (self $test, User $customer): void {
                 $test->asAdmin("/api/admin/users/{$customer->id}/status", ['status' => 'disabled']);
                 $test->postJson("/api/admin/users/{$customer->id}/status", ['status' => 'active'])->assertOk();
+            },
+            'password123',
+        ];
+        yield 'an admin makes the account staff and a customer again' => [
+            function (self $test, User $customer): void {
+                $test->signInPortal($test->account('admin@example.com', ['type' => 'admin']));
+                foreach (['admin', 'customers'] as $role) {
+                    $test->putJson("/api/admin/users/{$customer->id}", ['role' => $role])->assertOk();
+                }
             },
             'password123',
         ];
