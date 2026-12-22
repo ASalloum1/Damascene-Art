@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 import { toast } from './support/toast.ts';
 
 test('sign-in focuses the first missing credential on each submit', async ({ app, screen }) => {
@@ -53,4 +53,27 @@ test('the sign-in page offers only what works: a forgotten password, and no soci
   await expect(main.getByRole('button', 'Facebook')).toHaveCount(0);
   await main.getByRole('button', 'نسيت كلمة المرور؟').tap();
   await expect(browser).toHaveURL('/forgot-password');
+});
+
+test('the order that a visitor asked for still opens after the forgotten password and sign-up pages', async ({ app, browser, screen }) => {
+  const customer = credentials.user('customer');
+  const main = screen.getByRole('main');
+  await app.open('/orders/1');
+  await expect(browser).toHaveURL('/login', { timeout: 10_000 });
+
+  await main.getByRole('button', 'نسيت كلمة المرور؟').tap();
+  await expect(browser).toHaveURL('/forgot-password');
+  // A phone can reload the page while the customer looks for the password.
+  await browser.reload();
+  await main.getByRole('button', 'سجّل الدخول').tap();
+  await expect(browser).toHaveURL('/login');
+  await main.getByRole('button', 'سجّل الآن').tap();
+  await expect(browser).toHaveURL('/register');
+  await main.getByRole('button', 'سجّل الدخول').tap();
+  await expect(browser).toHaveURL('/login');
+
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(browser).toHaveURL('/orders/1', { timeout: 10_000 });
 });
