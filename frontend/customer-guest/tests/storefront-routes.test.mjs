@@ -55,6 +55,18 @@ test('the page after sign-up knows the address from the tab history, never from 
   assert.equal(formatStorefrontTitle('activate'), 'تفعيل الحساب | متجر الزبائن: فن دمشقي');
 });
 
+test('a forgotten password has its two addresses, open to visitors and to a signed-in customer', () => {
+  for (const [page, path, title] of [
+    ['forgot-password', '/forgot-password', 'نسيت كلمة المرور'],
+    ['reset-password', '/reset-password', 'كلمة مرور جديدة'],
+  ]) {
+    assert.deepEqual(parseStorefrontLocation(path), { pageId: page, params: null, query: {} });
+    assert.equal(buildStorefrontUrl(page), path);
+    assert.equal(AUTH_REQUIRED_PAGES.has(page) || GUEST_ONLY_PAGES.has(page), false);
+    assert.equal(formatStorefrontTitle(page), `${title} | متجر الزبائن: فن دمشقي`);
+  }
+});
+
 test('the link of a new email opens its page signed in or signed out', () => {
   assert.equal(parseStorefrontLocation('/confirm-email').pageId, 'confirm-email');
   assert.equal(buildStorefrontUrl('confirm-email'), '/confirm-email');

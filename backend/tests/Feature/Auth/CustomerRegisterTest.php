@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CustomerRegisterTest extends TestCase
@@ -94,6 +95,29 @@ class CustomerRegisterTest extends TestCase
         $this->postJson('/api/customers/register', [...$this->registration('a..b@example.com'), 'password' => 'short', 'password_confirmation' => 'short', 'address' => ''])
             ->assertStatus(422)
             ->assertJsonPath('error_codes', ['email' => 'invalid', 'password' => 'too_short', 'address' => 'required']);
+    }
+
+    /** PHP refuses to hash one in a password, and PostgreSQL text cannot hold one. */
+    #[DataProvider('textFields')]
+    public function test_a_nul_byte_is_refused_with_an_error_on_its_field(string $field, string $value, string $refused): void
+    {
+        $this->postJson('/api/customers/register', [
+            ...$this->registration('huda@example.com'), $field => $value, ...($field === 'password' ? ['password_confirmation' => $value] : []),
+        ])->assertStatus(422)->assertJsonPath('error_codes', [$refused => 'invalid']);
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    /** @return iterable<string, array{0: string, 1: string, 2: string}> */
+    public static function textFields(): iterable
+    {
+        yield 'name in one field' => ['name', "Hu\0da Haddad", 'first_name'];
+        yield 'first name' => ['first_name', "Hu\0da", 'first_name'];
+        yield 'last name' => ['last_name', "Had\0dad", 'last_name'];
+        yield 'phone' => ['phone', "0999\0000243", 'phone'];
+        yield 'email' => ['email', "hu\0da@example.com", 'email'];
+        yield 'password' => ['password', "pass\0word123", 'password'];
+        yield 'address' => ['address', "Dama\0scus", 'address'];
     }
 
     /**

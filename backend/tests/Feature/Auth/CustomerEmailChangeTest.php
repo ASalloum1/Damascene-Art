@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\OneTimeLink;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\Auth\PasswordResetLink;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -396,7 +397,7 @@ class CustomerEmailChangeTest extends TestCase
     public function test_links_sent_to_the_old_address_stop_working(bool $byAdmin): void
     {
         $customer = $this->account('old@example.com');
-        $reset = Password::broker()->createToken($customer);
+        $reset = self::passwordLink($customer);
         $activation = OneTimeLink::issue($customer, OneTimeLink::ACTIVATION, 'old@example.com');
 
         if ($byAdmin) {
@@ -410,11 +411,10 @@ class CustomerEmailChangeTest extends TestCase
         }
 
         $this->postJson('/api/customers/activation', ['token' => $activation])->assertStatus(410)->assertJsonPath('code', 'link_invalid');
-        $this->assertSame(Password::INVALID_USER, $this->resetWith('old@example.com', $reset));
-        $this->assertSame(Password::INVALID_TOKEN, $this->resetWith('new@example.com', $reset));
-        // Also when an account has the old address again.
+        $this->resetPassword($reset)->assertStatus(410)->assertJsonPath('code', 'link_invalid');
+        // Also when the account has the old address again.
         $customer->fresh()->forceFill(['email' => 'old@example.com'])->save();
-        $this->assertSame(Password::INVALID_TOKEN, $this->resetWith('old@example.com', $reset));
+        $this->resetPassword($reset)->assertStatus(410)->assertJsonPath('code', 'link_invalid');
     }
 
     /** @return iterable<string, array{0: bool}> */
@@ -450,6 +450,10 @@ class CustomerEmailChangeTest extends TestCase
             fn (self $test) => $test->putJson('/api/customers/profile/password', [
                 'current_password' => 'password123', 'password' => 'new-password123', 'password_confirmation' => 'new-password123',
             ])->assertOk(),
+            'new-password123',
+        ];
+        yield 'the customer chooses a password through an emailed link' => [
+            fn (self $test, User $customer) => $test->resetPassword(self::passwordLink($customer))->assertOk(),
             'new-password123',
         ];
         yield 'an admin sets another password' => [
@@ -608,14 +612,17 @@ class CustomerEmailChangeTest extends TestCase
         yield 'the 24 hours are over' => [fn (self $test) => $test->travel(24)->hours(), 0];
     }
 
-    private function resetWith(string $email, string $token): string
+    /** What the page behind an emailed password link sends (#384). */
+    private static function passwordLink(User $customer): string
     {
-        $password = 'another-password';
+        return (new PasswordResetLink($customer->id, Password::createToken($customer)))->sealed();
+    }
 
-        return Password::broker()->reset(
-            ['email' => $email, 'token' => $token, 'password' => $password, 'password_confirmation' => $password],
-            fn (): bool => true,
-        );
+    private function resetPassword(string $link): TestResponse
+    {
+        return $this->postJson('/api/customers/password-reset', [
+            'token' => $link, 'password' => 'new-password123', 'password_confirmation' => 'new-password123',
+        ]);
     }
 
     private function save(array $data, string $language = 'ar'): TestResponse

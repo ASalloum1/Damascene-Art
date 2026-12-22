@@ -67,6 +67,11 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
       </div>
       <p className={styles.links}>
         <span>
+          <button type="button" className={styles.linkButton} onClick={() => onNavigate?.('forgot-password')} disabled={login.submitting}>
+            {copy.forgotPassword}
+          </button>
+        </span>
+        <span>
           {copy.noAccount}{' '}
           <button type="button" className={styles.linkButton} onClick={goRegister} disabled={login.submitting}>
             {copy.register}

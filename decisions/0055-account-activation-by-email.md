@@ -23,6 +23,19 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **A new email waits for the same kind of link** ([#385](https://github.com/ASalloum1/Damascene-Art/issues/385)). See below.
 - **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
 
+## A forgotten password
+
+[#384](https://github.com/ASalloum1/Damascene-Art/issues/384) adds the link that lets a customer choose a new password, under the same rules: one answer, one hash and one queued email for every address, a token after `#`, and no session at the end. What is particular to it:
+
+- **Who gets the email:** every customer whose account is not disabled, activated or not. The link reached the inbox, so saving the new password also activates a waiting account.
+- **Laravel's password broker keeps the tokens** in `password_reset_tokens`: hashed, for one hour, one for each address, deleted on use. We make the token with `Password::createToken()`. `sendResetLink()` waits until 200 ms have passed, for a known address with the SQLite database already locked by the request's transaction, and it silently drops a second request within a minute.
+- **Every address takes the same steps in the same order.** An address that gets no link has a token made for a random stand-in name and deleted at once. So the database is locked equally long, and no address that a visitor typed is stored.
+- **The link is sealed:** the account's ID and the token, encrypted with the application key into one value. The email address appears nowhere in it. Nobody can pair an account with a guessed token and learn from the answer's time whether a link is waiting. Because the broker finds a token by the account's current address, a link sent to an earlier address stops working by itself.
+- **The page asks whether the link works when it opens** (`POST /customers/password-reset/check`), so nobody types a password for nothing. Asking does not use the link up.
+- **One message for a link that is over,** whether an hour passed, it was used or a newer one replaced it. The broker answers only yes or no, and the next step is the same: ask for a new link.
+- **Saving ends every session and token of the account,** through the same `RevokeUserCredentials::changePassword()` as the password form in the account.
+- **It has its own count per address.** It stays open when a stranger has used up the counts for sign-up and activation of someone else's address, and it is then the owner's way in.
+
 ## Changing the email
 
 A customer who saves another email on the account page keeps the current one, for sign-in and for every message, until the link sent to the new one is opened (`/confirm-email#<token>`). The other fields are saved at once.
@@ -49,6 +62,7 @@ A customer who saves another email on the account page keeps the current one, fo
 - **Laravel's password broker for activation:** it deletes a token once it is used, so opening the link again could not say that the account is already active.
 - **Signing the customer in from the link:** see above.
 - **Activating when the link loads:** mail scanners open links before the reader does.
+- **The address in the password link,** as Laravel's own reset link has it: it would show in the browser's history, and the page would need it only for the lookup.
 - **Queueing no email for staff and disabled accounts:** the faster answer would give them away.
 - **An error for a taken address on the account page:** it tells any customer who has an account, and the field error it replaces did.
 - **Ending every session when the email changes:** the password stays the same, and whoever opened the link proved only the address.

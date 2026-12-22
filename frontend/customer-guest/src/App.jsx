@@ -39,6 +39,8 @@ const STORE_PROMPT_HIDDEN_PAGES = new Set(['cart', 'checkout', 'confirmation', '
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
 const CheckEmailPage = lazy(() => import('./pages/CheckEmailPage.jsx'));
 const ActivatePage = lazy(() => import('./pages/ActivatePage.jsx'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
 const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
 const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
@@ -73,6 +75,8 @@ const pages = {
   register: RegisterPage,
   'check-email': CheckEmailPage,
   activate: ActivatePage,
+  'forgot-password': ForgotPasswordPage,
+  'reset-password': ResetPasswordPage,
   'confirm-email': ConfirmEmailPage,
   account: AccountPage,
   addresses: AddressesPage,

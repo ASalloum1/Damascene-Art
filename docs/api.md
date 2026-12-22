@@ -119,6 +119,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/register` | Customer registration page. Leads to `/check-email`: the account opens from the emailed link, then signs in through `/customers/login`. |
 | `POST` | `/customers/activation-link` | «إرسال رابط جديد» on the sign-in, `/check-email` and `/activate` pages. |
 | `POST` | `/customers/activation` | The `/activate` page sends the token of the emailed link. |
+| `POST` | `/customers/password-reset-link` | «نسيت كلمة المرور؟» on the sign-in page opens `/forgot-password`, which asks for the link. |
+| `POST` | `/customers/password-reset/check` | The `/reset-password` page asks when it opens whether its link still works. |
+| `POST` | `/customers/password-reset` | The `/reset-password` page saves the new password, then leads to `/login`. |
 | `POST` | `/customers/email-confirmation` | The `/confirm-email` page sends the token of the link to a customer's new email. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
@@ -538,7 +541,7 @@ Validation failed `422`: `errors` holds Laravel's English messages and `error_co
 | `required` | missing or empty |
 | `too_long` | over the field's `max` (an email longer than the rule allows gets this code even when it is also malformed) |
 | `too_short` | under the field's `min` (the password) |
-| `invalid` | not a valid email, or not a string |
+| `invalid` | not a valid email, not a string, or a NUL byte in the value |
 | `mismatch` | `password_confirmation` differs |
 
 Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). Over either limit, with a `Retry-After` header:
@@ -578,6 +581,50 @@ Success `200`: `{ "data": { "status": "activated" } }`, or `already_active` for 
 Refused `410`: `{ "message": "This link has expired.", "code": "link_expired" }` after 24 hours, or `link_invalid` for a link that a newer one replaced or that never existed.
 
 Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to activate the account right now.`
+
+### POST `/customers/password-reset-link`
+
+Send a link to choose a new password. The earlier one stops working. Only a customer whose account is not disabled gets the email, activated or not.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "email": "customer@example.com" }`. `Accept-Language` sets the language of the email.
+
+Success `202`, the same for every address: `{ "message": "Check your email to continue." }`
+
+Rate limits: the same as `/customers/activation-link`, and both share the count per IP. Each has its own count per address.
+
+Possible errors: `419` missing or stale CSRF token, `422` not a valid email, `429` too many requests, `500` `Unable to send the email right now.`
+
+### POST `/customers/password-reset/check`
+
+Whether an emailed password link still works. Asking does not use it up. The link opens `/reset-password#<token>` on the storefront, and that page sends the token.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "token": "..." }`
+
+Success `204`, without a body.
+
+Refused `410`: `{ "message": "This link does not work any more.", "code": "link_invalid" }`. One answer covers a link that is older than one hour, was used or replaced, or never existed, and an account that is disabled now or has another email address.
+
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP, `500` `Unable to check the link right now.`
+
+### POST `/customers/password-reset`
+
+Save the new password. This uses up the link, ends every session and access token of the account, as `PUT /customers/profile/password` does, and activates an account that was waiting for it. It opens no session.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "token": "...", "password": "...", "password_confirmation": "..." }`
+
+Success `200`: `{ "message": "Password updated successfully." }`
+
+Validation failed `422`: the password rules and the shape of `/customers/register`, `error_codes` included. The link stays usable.
+
+Refused `410`: as for `/customers/password-reset/check`.
+
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP, counted together with `/customers/activation` and the check, `500` `Unable to update password right now.`
 
 ### POST `/customers/email-confirmation`
 
