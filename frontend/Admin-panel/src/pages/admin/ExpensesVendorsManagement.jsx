@@ -14,6 +14,7 @@ import ExpenseCorrectionDialog from './ExpenseCorrectionDialog.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import { describeApiError, fetchExpenseVendorLedger, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
 import { formatCurrency, formatDate, formatTime, toLatinNum } from '../../utils/formatters.js';
+import '../../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsManagement.module.css';
 
 const SECTIONS = [
@@ -160,7 +161,7 @@ export default function ExpensesVendorsManagement() {
     : t(...SECTIONS.find(({ id }) => id === section).label);
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} staff-surface`}>
       <header className={styles.pageHeader} data-approved-theme="">
         <div className={styles.titleBlock}>
           <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>

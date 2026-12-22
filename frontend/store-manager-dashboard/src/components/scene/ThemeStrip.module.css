@@ -206,7 +206,7 @@
 
 .retryButton:hover,
 .retryButton:focus-visible {
-  background: var(--color-red-bg);
+  background: color-mix(in srgb, var(--color-red) 8%, var(--color-white));
 }
 
 /* Dark: the tile name follows the dark ink. */

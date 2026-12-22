@@ -12,6 +12,7 @@ import { useToast } from '../components/ui/toastContext.js';
 import { formatTreasuryTimestamp } from '../../../shared/reports/siteTimestamp.js';
 import { formatCurrency, formatDate, formatTime } from '../utils/formatters.js';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
+import '../../../shared/staffSurface.css';
 import styles from './FinancialReportsPage.module.css';
 
 const TABS = [
@@ -228,7 +229,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} staff-surface`}>
       <header className={styles.header}>
         <span className={styles.headerMark}><WalletCards size={22} aria-hidden="true" /></span>
         <div><h1>{t('تقارير المبيعات والخزينة', 'Sales and treasury reports')}</h1><p>{t('تابع البيع الفعلي، المبالغ المردودة، وحركة النقد في الموقع. تظهر التسويات في سجل مستقل عن المبيعات.', 'Follow actual sales, refunds and cash at your location. Settlements have their own log, apart from sales.')}</p></div>
@@ -244,7 +245,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       </div> : null}
 
       {activeTab === 'treasury' ? (
-          <section className={styles.section} aria-labelledby="treasury-title" data-treasury-theme={preferences.theme} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+          <section className={styles.section} aria-labelledby="treasury-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
           <div className={styles.sectionHeader}>
             <div><h2 id="treasury-title">{t('كشف الخزينة اليومي', 'Daily treasury statement')}</h2><p>{t('الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.', 'Today’s balance up to now, or an earlier day’s closing balance.')}</p></div>
             <label className={styles.dateField}>{t('التاريخ', 'Date')}<input aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} lang="en" dir="ltr" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>

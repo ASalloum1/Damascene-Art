@@ -14,6 +14,7 @@ import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
+import '../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsPage.module.css';
 
 const SECTIONS = [
@@ -202,7 +203,7 @@ export default function ExpensesVendorsPage() {
     : t(...SECTIONS.find(({ id }) => id === section).label);
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} staff-surface`}>
       <header className={styles.pageHeader} data-approved-theme="">
         <div className={styles.titleBlock}>
           <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>

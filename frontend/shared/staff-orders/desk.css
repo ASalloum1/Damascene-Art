@@ -22,7 +22,7 @@
   --line: color-mix(in srgb, var(--color-navy) 13%, var(--color-cream-deep));
   --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
   --ink: var(--color-navy);
-  --muted: color-mix(in srgb, var(--color-navy) 62%, var(--color-cream));
+  --muted: color-mix(in srgb, var(--color-navy) 68%, var(--color-cream));
   /* gold-dark alone is 4.0:1 on white; a touch of navy keeps gold text at AA (≥4.5:1 on paper, wash and tint). */
   --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
   --danger: var(--color-red);

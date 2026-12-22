@@ -16,6 +16,7 @@ import {
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { formatTreasuryTimestamp } from '../../../../shared/reports/siteTimestamp.js';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters.js';
+import '../../../../shared/staffSurface.css';
 import styles from './FinancialReports.module.css';
 
 const TABS = [
@@ -220,7 +221,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const treasuryTimezone = treasury?.timezone ?? treasurySites[0]?.timezone;
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} staff-surface`}>
       <header className={styles.header}>
         <span className={styles.headerMark}><WalletCards size={22} aria-hidden="true" /></span>
         <div><h1>{t('تقارير المبيعات والخزينة', 'Sales and treasury reports')}</h1><p>{t('تفاصيل البيع الفعلي وردّ المبالغ، مع كشوف منفصلة لكل موقع.', 'Actual sales and refunds, with a separate statement for each location.')}</p></div>

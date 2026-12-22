@@ -22,7 +22,10 @@
   --color-cream: var(--staff-dark-bar);
   --color-cream-dark: var(--staff-dark-line);
   --color-cream-mid: var(--staff-dark-line);
+  --color-cream-deep: var(--staff-dark-line);
   --color-navy: var(--staff-dark-text);
+  --color-ink: var(--staff-dark-text);
+  --color-ink-soft: var(--staff-dark-text);
   --color-text-primary: var(--staff-dark-text);
   --color-text-secondary: var(--staff-dark-muted);
   --color-gold-dark: var(--staff-dark-gold);
@@ -40,7 +43,10 @@
     --color-cream: var(--staff-dark-bar);
     --color-cream-dark: var(--staff-dark-line);
     --color-cream-mid: var(--staff-dark-line);
+    --color-cream-deep: var(--staff-dark-line);
     --color-navy: var(--staff-dark-text);
+    --color-ink: var(--staff-dark-text);
+    --color-ink-soft: var(--staff-dark-text);
     --color-text-primary: var(--staff-dark-text);
     --color-text-secondary: var(--staff-dark-muted);
     --color-gold-dark: var(--staff-dark-gold);

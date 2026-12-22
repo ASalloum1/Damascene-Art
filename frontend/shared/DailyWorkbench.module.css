@@ -29,7 +29,7 @@
   --wb-danger-bg: rgba(179, 38, 30, 0.09);
   --wb-danger-border: rgba(179, 38, 30, 0.28);
 
-  --wb-warning: #A3550A;
+  --wb-warning: var(--color-orange);
   --wb-warning-bg: color-mix(in srgb, var(--color-orange) 12%, transparent);
   --wb-warning-border: color-mix(in srgb, var(--color-orange) 34%, transparent);
 

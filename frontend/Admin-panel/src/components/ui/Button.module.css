@@ -106,7 +106,7 @@
 }
 
 .variant-ghost:hover:not(:disabled) {
-  background-color: var(--color-cream-dark);
+  background-color: var(--color-row-alt);
   color: var(--color-text-primary);
 }
 
