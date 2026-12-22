@@ -14,13 +14,14 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\Part\DataPart;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
 
 /**
- * What the order invoice says (#381). Until the owner chooses, every fact is checked in all three
- * designs. When it is sent is in OrderInvoiceSendingTest.
+ * What the order invoice says (#381). Until the owner chooses, every fact is checked in every
+ * design. When it is sent is in OrderInvoiceSendingTest.
  */
 class OrderInvoiceTest extends TestCase
 {
@@ -41,7 +42,13 @@ class OrderInvoiceTest extends TestCase
     /** @return array<string, array{string}> */
     public static function designs(): array
     {
-        return ['design A' => ['a'], 'design B' => ['b'], 'design C' => ['c']];
+        return ['design A' => ['a'], 'design B' => ['b'], 'design C' => ['c'], ...self::storeDesigns()];
+    }
+
+    /** The second round: the site's own look, with the texts the owner asked to cut. */
+    public static function storeDesigns(): array
+    {
+        return ['design D' => ['d'], 'design E' => ['e'], 'design F' => ['f']];
     }
 
     #[DataProvider('designs')]
@@ -77,7 +84,7 @@ class OrderInvoiceTest extends TestCase
 
         $this->assertSame("Invoice for your order {$order->order_number}", $message->getOriginalMessage()->getSubject());
         // The mirror has no English name, so its Arabic one stands.
-        foreach (['23 December 2026', 'Germany', 'Pearl box', 'مرآة', 'Order total', '$1,185.50', 'Our team will contact you', 'View order'] as $fact) {
+        foreach (['23 December 2026', 'Germany', 'Pearl box', 'مرآة', 'Order total', '$1,185.50', 'contact you', 'View order'] as $fact) {
             $this->assertStringContainsString($fact, $text);
         }
         foreach (['صندوق صدف', 'Products subtotal', 'Discount', 'Cash on delivery', '−$'] as $absent) {
@@ -123,9 +130,8 @@ class OrderInvoiceTest extends TestCase
         $this->placeOrder();
         [$message, $text] = $this->lastInvoice();
 
-        $pictures = $message->getOriginalMessage()->getAttachments();
+        $pictures = $this->photos($message);
         $this->assertCount(1, $pictures);
-        $this->assertSame('image/jpeg', $pictures[0]->getContentType());
         $picture = getimagesizefromstring($pictures[0]->getBody());
         $this->assertSame([480, 480, 'image/jpeg'], [$picture[0], $picture[1], $picture['mime']]);
         $this->assertStringContainsString('src="cid:', $message->getOriginalMessage()->getHtmlBody());
@@ -143,9 +149,75 @@ class OrderInvoiceTest extends TestCase
 
         [$message, $text] = $this->lastInvoice();
 
-        $this->assertSame([], $message->getOriginalMessage()->getAttachments());
+        $this->assertSame([], $this->photos($message));
         $this->assertStringContainsString('صندوق صدف', $text);
         $this->assertNotSame('', $message->toString());
+    }
+
+    #[DataProvider('storeDesigns')]
+    public function test_a_store_design_says_how_to_pay_in_syria_in_three_words(string $design): void
+    {
+        config(['mail.invoice_design' => $design]);
+        $this->placeOrder('SY', 'ar');
+
+        [, $text] = $this->lastInvoice();
+
+        $this->assertStringContainsString('الدفع عند الاستلام', $text);
+        $this->assertSame(1, substr_count($text, 'الدفع'));
+        $this->assertSame(1, substr_count($text, 'الشحن'), 'only «لا يشمل تكلفة الشحن»');
+        $this->assertStringNotContainsString('إذا كان', $text);
+    }
+
+    #[DataProvider('storeDesigns')]
+    public function test_a_store_design_promises_contact_abroad_in_one_line(string $design): void
+    {
+        config(['mail.invoice_design' => $design]);
+        $this->placeOrder('DE', 'en');
+
+        [, $text] = $this->lastInvoice();
+
+        $this->assertStringContainsString('We will contact you about shipping and payment.', $text);
+        $this->assertSame(1, substr_count($text, 'payment'));
+    }
+
+    /** With pictures off the store's name still stands, and nothing in the email is left as a file to download. */
+    #[DataProvider('storeDesigns')]
+    public function test_a_store_design_names_the_store_in_text_and_shows_every_picture_it_carries(string $design): void
+    {
+        config(['mail.invoice_design' => $design]);
+        $this->placeOrder();
+        [$message, $text] = $this->lastInvoice();
+        $html = $message->getOriginalMessage()->getHtmlBody();
+
+        $this->assertStringContainsString('الفن الدمشقي', $text);
+        $this->assertStringContainsString('Damascene Art', $text);
+        $this->assertStringContainsString('content="light only"', $html);
+        $source = $message->toString();
+        $this->assertStringContainsString('multipart/related', $source);
+        $this->assertStringNotContainsString('Content-Disposition: attachment', $source);
+        foreach ($message->getOriginalMessage()->getAttachments() as $picture) {
+            $this->assertStringContainsString('src="cid:'.$picture->getContentId().'"', $html);
+        }
+    }
+
+    /** Gmail removes <bdi>, and a phone or a discount without its own direction is then read from the wrong end. */
+    #[DataProvider('storeDesigns')]
+    public function test_a_store_design_gives_every_value_a_direction_that_gmail_keeps(string $design): void
+    {
+        config(['mail.invoice_design' => $design]);
+        $order = $this->placeOrder(coupon: true);
+        $html = $this->lastInvoice()[0]->getOriginalMessage()->getHtmlBody();
+
+        $this->assertStringNotContainsString('<bdi', $html);
+        $this->assertStringNotContainsString('dir="auto"', $html);
+        foreach ([$order->order_number, '0999000111', 'Rana Khatib', 'Bab Touma Street', 'WELCOME10', '−$118.55', '2 × $92.75', '$1,066.95'] as $value) {
+            $this->assertStringContainsString("<span dir=\"ltr\">{$value}</span>", $html);
+        }
+        foreach (['صندوق صدف', 'سوريا', '23 ديسمبر 2026'] as $value) {
+            $this->assertStringContainsString("<span dir=\"rtl\">{$value}</span>", $html);
+        }
+        // The inbox shows this line as plain text.
+        $this->assertStringContainsString("إجمالي الطلب \u{2066}\$1,066.95\u{2069}</div>", $html);
     }
 
     /** The store can replace or delete a photo; the customer's next invoice (#382) still shows what they bought. */
@@ -237,6 +309,15 @@ class OrderInvoiceTest extends TestCase
         Mail::send(new OrderInvoiceMail($order->fresh()));
 
         return $this->lastInvoice();
+    }
+
+    /** @return list<DataPart> the product photos, without the pattern some designs carry */
+    private function photos(SentMessage $message): array
+    {
+        return array_values(array_filter(
+            $message->getOriginalMessage()->getAttachments(),
+            fn (DataPart $part): bool => $part->getContentType() === 'image/jpeg',
+        ));
     }
 
     /** @return array{SentMessage, string} the sent email and what a reader sees of it */

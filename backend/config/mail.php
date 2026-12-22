@@ -23,7 +23,7 @@ return [
     // How many times a day a customer can ask for the invoice of one order again (#382).
     'invoice_resends_per_day' => 3,
 
-    // PROTOTYPE (#381): "a", "b" or "c", the look of the order invoice until the owner chooses.
+    // PROTOTYPE (#381): "a" to "f", the look of the order invoice until the owner chooses.
     // The chosen one then becomes the shared layout and this setting goes away.
     'invoice_design' => env('INVOICE_DESIGN') ?: 'a',
 

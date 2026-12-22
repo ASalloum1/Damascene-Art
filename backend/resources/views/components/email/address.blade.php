@@ -1,0 +1,7 @@
+{{-- Where an order goes, in designs D, E and F: the name, the street, the rest on one line, the phone. --}}
+@use('App\Support\EmailColors', 'Color')
+@use('App\Support\EmailText', 'Text')
+@props(['recipient', 'address', 'phone'])
+<strong style="color:{{ Color::NAVY }};">{{ Text::value($recipient) }}</strong><br>
+@foreach ($address as $part){{ Text::value($part) }}@if ($loop->first && ! $loop->last)<br>@elseif (! $loop->last){{ __('emails.invoice.comma') }}@endif @endforeach
+<br>{{ Text::value($phone) }}

@@ -104,7 +104,7 @@ class OrderInvoiceMail extends OrderMail
      * An older order can have been paid in another way, or have its shipping fee inside the total;
      * the two sentences of today would be wrong for it.
      *
-     * @return array{title: string, text: string}
+     * @return array{title: string, text: string, short?: string}
      */
     private function payment(Cart $order, bool $shippingInTotal): array
     {

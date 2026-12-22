@@ -96,7 +96,7 @@ $orders = [
 
 View::addLocation(__DIR__);
 $report = [];
-foreach (['A', 'B', 'C'] as $design) {
+foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $design) {
     config(['mail.invoice_design' => strtolower($design)]);
     foreach (['ar', 'en'] as $language) {
         foreach ($orders as $where => $placed) {
@@ -105,14 +105,14 @@ foreach (['A', 'B', 'C'] as $design) {
                 $placed->forceFill(['language' => $language])->save();
                 Mail::send($kind === 'invoice'
                     ? new OrderInvoiceMail($placed)
-                    : (new ShortSampleMail($placed->order_number, $placed->id))->to('customer@example.com')->locale($language));
+                    : (new ShortSampleMail)->to('customer@example.com')->locale($language));
                 $sent = Mail::mailer()->getSymfonyTransport()->messages()->last();
                 $email = $sent->getOriginalMessage();
                 $html = $email->getHtmlBody();
                 $size = ['html_kb' => round(strlen($html) / 1024, 1), 'message_kb' => round(strlen($sent->toString()) / 1024)];
                 // A browser cannot open the pictures inside an email, so the page gets them in place.
                 foreach ($email->getAttachments() as $picture) {
-                    $html = str_replace('cid:'.$picture->getContentId(), 'data:image/jpeg;base64,'.base64_encode($picture->getBody()), $html);
+                    $html = str_replace('cid:'.$picture->getContentId(), "data:{$picture->getContentType()};base64,".base64_encode($picture->getBody()), $html);
                 }
                 $name = "{$design}-{$language}-{$where}-{$kind}";
                 file_put_contents("{$out}/{$name}.html", $html);

@@ -35,6 +35,7 @@ return [
         'outside_syria' => [
             'title' => 'Shipping and payment outside Syria',
             'text' => 'Our team will contact you to explain the shipping method, cost and payment method. We ship only after you agree.',
+            'short' => 'We will contact you about shipping and payment.',
         ],
         'view_order' => 'View order',
     ],
@@ -59,6 +60,7 @@ return [
         'button' => 'Activate account',
         'validity' => 'The link is valid for 24 hours and works once.',
         'not_you' => 'If you did not ask for an account at our store, ignore this email and no account will be activated with your address.',
+        'short' => ['The link is valid for 24 hours and works once.', 'If you did not ask for an account, ignore this email.'],
     ],
 
     'account_exists' => [

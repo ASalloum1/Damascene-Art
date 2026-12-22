@@ -1,4 +1,4 @@
-// PROTOTYPE: the three invoice email designs side by side. See README.md beside this file.
+// PROTOTYPE: the invoice email designs side by side. See README.md beside this file.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';

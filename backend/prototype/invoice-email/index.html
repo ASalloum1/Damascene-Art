@@ -21,11 +21,11 @@
 <body>
 <script>
 const emails = /*EMAILS*/{};
-const NAMES = { A: 'الوثيقة', B: 'المعرض', C: 'بطاقة الطرد' };
+const NAMES = { D: 'صفحة التأكيد', E: 'لوحة الدخول', F: 'واجهة المتجر', A: 'الوثيقة', B: 'المعرض', C: 'بطاقة الطرد' };
 const GROUPS = {
-  variant: [['A', `A ${NAMES.A}`], ['B', `B ${NAMES.B}`], ['C', `C ${NAMES.C}`]],
+  variant: Object.entries(NAMES).map(([letter, name]) => [letter, `${letter} ${name}`]),
   lang: [['ar', 'عربي'], ['en', 'English']],
-  mail: [['invoice', 'الفاتورة'], ['short', 'إيميل قصير']],
+  mail: [['invoice', 'الفاتورة'], ['short', 'تفعيل الحساب']],
   order: [['syria', 'داخل سوريا، مع كوبون'], ['abroad', 'خارج سوريا، بلا كوبون']],
   dark: [['0', 'عادي'], ['1', 'داكن (تقريبي)']],
 };
@@ -41,7 +41,7 @@ const element = (tag, properties = {}, ...children) => {
 
 if (!query.has('variant')) {
   const list = Object.keys(NAMES).map((variant) => element('li', {}, `${variant} ${NAMES[variant]}: `,
-    ...[['ar', 'invoice', 'الفاتورة بالعربي'], ['en', 'invoice', 'الفاتورة بالإنكليزي'], ['ar', 'short', 'إيميل قصير']].flatMap(([lang, mail, text]) =>
+    ...[['ar', 'invoice', 'الفاتورة بالعربي'], ['en', 'invoice', 'الفاتورة بالإنكليزي'], ['ar', 'short', 'تفعيل الحساب']].flatMap(([lang, mail, text]) =>
       [element('a', { href: link({ variant, lang, mail }), textContent: text }), '  ']) ));
   document.body.append(element('main', { className: 'index' }, element('h1', { textContent: 'تصاميم فاتورة الإيميل' }), element('ul', {}, ...list)));
 } else {
