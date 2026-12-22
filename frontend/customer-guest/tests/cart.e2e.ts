@@ -800,9 +800,9 @@ test('an applied coupon stays shown and can be removed', { session: 'customer' }
     await main.getByRole('button', 'تطبيق').tap();
     await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText('الخصم', { exact: true })).toBeVisible();
-    const summary = main.getByRole('complementary');
-    await expect(summary.getByText('الإجمالي', { exact: true })).toHaveCount(1);
-    await expect(summary).toContainText(/المجموع الفرعي[\s\S]+الخصم[\s\S]+الإجمالي/);
+    const orderSummary = main.getByRole('complementary');
+    await expect(orderSummary.getByText('الإجمالي', { exact: true })).toHaveCount(1);
+    await expect(orderSummary).toContainText(/المجموع الفرعي[\s\S]+الخصم[\s\S]+الإجمالي/);
 
     // The success note goes after 2 s; the applied code stays.
     await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeHidden({ timeout: 5_000 });
