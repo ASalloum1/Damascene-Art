@@ -597,7 +597,8 @@ class CustomerEmailChangeTest extends TestCase
         $this->assertCount(0, $this->sentEmails());
 
         $change($this, $customer);
-        $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+        // The whole suite runs in one process, which is past the worker's default memory limit by now.
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 4096])->assertSuccessful();
 
         $this->assertCount($emails, $this->emailsTo('new@example.com'));
         $this->assertDatabaseCount('failed_jobs', 0);
