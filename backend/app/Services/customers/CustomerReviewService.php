@@ -10,6 +10,7 @@ use App\Models\RateFeedbackProduct;
 use App\Models\ReviewModerationEvent;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
+use App\Support\ReviewAnalysis;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -106,6 +107,8 @@ class CustomerReviewService
             if ($review) {
                 $review->update($attributes);
                 ReviewModerationEvent::record($review, 'customer_edit', $customer->user_id);
+                // A changed text waits for a new analysis (ADR 0033); the job runs after this commits.
+                ReviewAnalysis::queue($review);
 
                 return ['review' => $this->ownReview($review), 'created' => false];
             }
@@ -115,6 +118,7 @@ class CustomerReviewService
                 'customer_id' => $customer->id,
                 ...$attributes,
             ]);
+            ReviewAnalysis::queue($review);
 
             return ['review' => $this->ownReview($review), 'created' => true];
         });
@@ -167,6 +171,7 @@ class CustomerReviewService
                 'feedback' => $this->text($data['text'] ?? null),
                 ...$this->backToModeration(),
             ]);
+            ReviewAnalysis::queue($review);
 
             return $this->ownReview($review);
         });

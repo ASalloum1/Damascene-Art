@@ -201,7 +201,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/special-requests` | The board of custom orders and wholesale requests (spec #245). |
 | `GET` | `/admin/special-requests/{specialOrder}` | One request, as a notification opens it. |
 | `PATCH` | `/admin/special-requests/{specialOrder}/read` | Mark a request read or unread. |
-| `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see and the 72-hour deadline. |
+| `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see, the 72-hour deadline and each review's emotion analysis. |
 | `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
 | `POST` | `/admin/reviews/{source}/{review}/reply` | Private email reply to the customer who wrote the review. |
 | `POST` | `/admin/reviews/{source}/{review}/public-reply` | The store's public reply shown under the review. |
@@ -2803,7 +2803,7 @@ The moderation rules are in [ADR 0031](../decisions/0031-review-moderation-polic
 - a review is public once staff publish it, or 7 days after it was sent unless staff hid it;
 - only a customer who received an order (delivered or returned) may review its products or rate the store.
 
-Public payloads carry no emails or ids. `author` is the first name and the last initial, such as `Rama A.`, or `null`. Dates are ISO 8601.
+Public payloads carry no emails or ids. `author` is the first name and the last initial, such as `Rama A.`, or `null`. Dates are ISO 8601. No customer route carries the emotion analysis ([ADR 0033](../decisions/0033-review-emotion-analysis.md)). Sending a review with text queues its analysis after it is saved; the analysis never delays or fails the send.
 
 #### GET `/customers/products/{product}/reviews`
 
@@ -3652,7 +3652,7 @@ Routes:
 - `POST /admin/reviews/{source}/{review}/public-reply` and `DELETE` on the same path
 - `GET /admin/reviews/{source}/{review}/events`
 
-Integration note: use on the admin moderation page for both product reviews and store ratings. The online manager has the same routes under `/online-manager/reviews`; branch managers have none. The rules are in [ADR 0031](../decisions/0031-review-moderation-policy.md).
+Integration note: use on the admin moderation page for both product reviews and store ratings. The online manager has the same routes under `/online-manager/reviews`; branch managers have none, and they get `403` on both. The rules are in [ADR 0031](../decisions/0031-review-moderation-policy.md); emotion analysis is in [ADR 0033](../decisions/0033-review-emotion-analysis.md).
 
 Query params for `GET /admin/reviews`:
 
@@ -3693,7 +3693,6 @@ Success shape:
         "source": "product",
         "customer": "Rama Ali",
         "product": "Mosaic Mirror",
-        "store": "Damascene Art",
         "rating": 5,
         "text": "Excellent quality",
         "status": "pending",
@@ -3707,10 +3706,27 @@ Success shape:
         "public_reply": null,
         "customer_user_id": 41,
         "edited_at": null,
-        "support_conversation": null
+        "support_conversation": null,
+        "analysis": {
+          "status": "analysed",
+          "emotions": [ { "key": "anger", "probability": 0.91 }, { "key": "disgust", "probability": 0.58 } ],
+          "model": { "id": "model-id", "version": "model-version" },
+          "analysed_at": "2026-12-06T10:00:05+00:00"
+        }
       }
     ],
-    "rules": { "public_reply_max": 1000, "email_reply_min": 10, "conversation_subject_max": 255, "conversation_body_max": 5000, "auto_publish_days": 7 }
+    "rules": { "public_reply_max": 1000, "email_reply_min": 10, "conversation_subject_max": 255, "conversation_body_max": 5000, "auto_publish_days": 7 },
+    "analysis": {
+      "service": "unavailable",
+      "emotions": [
+        { "key": "anger", "follow_up": true },
+        { "key": "disgust", "follow_up": true },
+        { "key": "sadness", "follow_up": true },
+        { "key": "fear", "follow_up": false },
+        { "key": "surprise", "follow_up": false },
+        { "key": "joy", "follow_up": false }
+      ]
+    }
   }
 }
 ```
@@ -3725,6 +3741,8 @@ Success shape:
 - `customer_user_id` is the customer's account, for starting a support conversation; `null` when the review has no customer behind it.
 - `edited_at` is when the customer last edited the review, or `null`.
 - `support_conversation` is `{ "id", "status", "last_message_at" }` for the newest conversation staff opened about this review, or `null`.
+- `analysis` on a review is its stored emotion analysis ([ADR 0033](../decisions/0033-review-emotion-analysis.md)). `status` is `analysed`, `pending` (saved, waiting for the analyser) or `no_text` (stars only; never analysed, and no emotion is read from the stars). Only an `analysed` one has `emotions`, the active emotions strongest first with their `probability` from 0 to 1, the `model` that found them and `analysed_at`. An empty `emotions` list means neutral. Every route that returns a review (`status`, `public-reply`) includes it.
+- `analysis` on the list is the emotion catalogue the screens render from: each emotion's `key` in display order, and `follow_up` when a review with it needs a team member to contact the customer. Both come from `backend/config/review_analysis.php`. `service` is `unavailable` when no analyser is configured or a call met an outage in the last minute ([ADR 0052](../decisions/0052-laravel-calls-jev-for-review-emotions.md)), otherwise `available`; stored results stay valid either way. Customer routes never carry any analysis field.
 
 ### Admin notifications
 

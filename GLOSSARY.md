@@ -399,6 +399,28 @@ A stated reduction to the amount owed on a vendor invoice. It changes the outsta
 
 Cash a store pays for operating purchases that are not recorded against a vendor invoice.
 
+## Review analysis
+
+**Emotion analysis**
+
+The automatic reading of which emotions the text of a **Product review** or a **Store rating** expresses, from a list the server keeps: today joy, sadness, anger, fear, disgust and surprise. A text with none of them is neutral, and one text may express several. Only the Admin and the **Online manager** see it; customers and store managers never do. The Arabic interface calls it تحليل المشاعر.
+_Avoid_: Sentiment analysis (it names positive or negative polarity, which this is not)
+
+**Review that needs follow-up**
+
+A review whose **Emotion analysis** found an emotion that calls for a team member to contact the customer: today anger, disgust or sadness, whatever its stars. The interface calls it تحتاج متابعة.
+_Avoid_: Negative review, low rating (stars do not decide it)
+
+**Pending analysis**
+
+A review with text that is saved and readable but has no **Emotion analysis** result yet, because the analyser has not answered. It never changes the review's moderation status. The interface calls it بانتظار التحليل.
+_Avoid_: Unanalysed review, failed analysis
+
+**Rating without text**
+
+A **Product review** or **Store rating** with stars and no text. It has nothing to analyse, and no emotion is read from its stars. The interface calls it تقييم بلا نص.
+_Avoid_: Empty review
+
 ## In-store sales
 
 **Paired phone**

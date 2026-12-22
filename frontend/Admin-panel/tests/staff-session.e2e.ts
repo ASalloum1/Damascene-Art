@@ -149,6 +149,8 @@ test('an admin replies to a review using the staff session', { session: 'admin' 
   await app.open('/');
   await expect(screen.getByRole('navigation')).toBeVisible();
   await screen.getByRole('navigation').getByRole('link', 'التقييمات والمراجعات').tap();
+  // The list opens on product reviews; this review is a store rating.
+  await screen.getByRole('main').getByRole('group', 'نوع التقييم').getByRole('button', /^تقييمات خدمة المتجر/).tap();
   const reviewRow = screen.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: 'Very nice customer support.' });
   await expect(reviewRow).toBeVisible({ timeout: 10_000 });
   await reviewRow.tap();

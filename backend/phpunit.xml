@@ -28,6 +28,8 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="TYPESAFE_API_KEY" value="" force="true"/>
+        <server name="TYPESAFE_API_KEY" value=""/>
         <!-- Saving an Arabic product name queues its translation (ADR 0038), which the sync
              queue would send to a real chatbot service; tests that need it set the URL. -->
         <env name="CHATBOT_URL" value=""/>
