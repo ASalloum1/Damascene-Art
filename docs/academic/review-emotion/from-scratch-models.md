@@ -303,20 +303,29 @@ The Transformer's tuned thresholds are above 0.5 for fear (0.95, the top of the 
 - **What the measurements do not show.** They do not show whether larger models, batches or sequence lengths would have scored better, although 6 GB would have held them. No such variant was trained, because the settings were fixed in advance.
 - **Observed and measured, but not explained.** The Transformer's training loss kept falling while its Validation score stalled (see [Pilot](#pilot)). The measurements do not say how much of the gap to TF-IDF comes from the 11,302 Train rows, the architecture or the settings.
 
-## Benchmark reading (pending)
+## Benchmark reading
 
-The 300-review benchmark is scored only after its gold file is frozen and its sha256 is recorded in `ai-services/review-emotion/benchmark/manifest.json` (see [labelling-protocol.md](labelling-protocol.md)). Then one command per model predicts the split with the seed-134 checkpoint and scores both readings, the primary one first:
+Scored on 2026-12-22 on the frozen 299-review test ([labelling-protocol.md](labelling-protocol.md)) with the seed-134 checkpoints. The gate reading in #94's adoption rule is the primary one, as declared above. The comparison with Jev, with intervals, is in [Part B](#benchmark-test-results-2026-12-22).
+
+| Model | Reading | Macro-F1 | English | MSA | Syrian | Micro-F1 | Neutral acc. (gold 47) | Brier | ECE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BiGRU | threshold 0.5 (primary) | 0.413 | 0.555 | 0.291 | 0.359 | 0.434 | 0.085 | 0.241 | 0.228 |
+| BiGRU | tuned on Validation (secondary) | 0.418 | 0.545 | 0.297 | 0.382 | 0.440 | 0.064 | 0.241 | 0.228 |
+| Transformer | tuned on Validation (primary) | 0.378 | 0.444 | 0.289 | 0.372 | 0.397 | 0.085 | 0.254 | 0.237 |
+| Transformer | threshold 0.5 (secondary) | 0.360 | 0.440 | 0.292 | 0.329 | 0.380 | 0.106 | 0.254 | 0.237 |
+
+- **Both models drop from the SemEval-2018 test,** most of all on Arabic. The BiGRU leads the Transformer overall; on Syrian the Transformer is slightly ahead (0.372 against 0.359).
+- **Neither recognises neutral reviews:** each finds 4 of the 47 at its primary reading.
+- **Length:** 10 of the 299 texts were longer than 128 pieces and were cut.
+
+One command per model predicts the split and prints both readings, as aggregates only. It refuses a gold file whose sha256 differs from `ai-services/review-emotion/benchmark/manifest.json`:
 
 ```sh
 .venv/bin/python -m review_emotion.scoring bigru --split test
 .venv/bin/python -m review_emotion.scoring transformer --split test
 ```
 
-- **Predictions.** They go to `<data>/predictions/<model>-ekman6.<split>.jsonl`, never inside `<data>/benchmark/`.
-- **Thresholds.** The seed-134 tuned thresholds are saved beside the checkpoint as `<data>/models/<model>-ekman6.seed134.thresholds.json`, in the shape `scoring score --thresholds` reads. That command writes a JSON report of one reading from the saved predictions.
-- **Refusal.** The command refuses a gold file whose sha256 differs from the manifest.
-- **Output.** It prints aggregate metrics only: overall, per language, per source, per edge case and per generator (descriptive). It also prints how many texts were longer than 128 pieces and were cut; on the SemEval-2018 test, that was one Arabic tweet of 4,742.
-- **The gate reading** in #94's adoption rule is the primary one, as declared above.
+Predictions go to `<data>/predictions/<model>-ekman6.<split>.jsonl`, never inside `<data>/benchmark/`.
 
 ## Reproduce
 
@@ -335,9 +344,9 @@ Run on this laptop with the same software, the metrics, epochs and thresholds sh
 
 ## Part B: Jev
 
-After the [dev freeze](labelling-protocol.md#2-isolation-rules), run [the two Jev commands](../../../ai-services/review-emotion/README.md#part-b-jev) in order. Each request sends the preprocessed text alone in `state.review` and the six frozen English questions with their true and false criteria to `jev-1.14.0`. Each Noul gives one probability. The HTTP response holds them under `answers` (the SDK calls the same mapping `nouls`), as the first live call showed.
+After the [dev freeze](labelling-protocol.md#2-isolation-rules), run [the Jev commands](../../../ai-services/review-emotion/README.md#part-b-jev) in order. Each request sends the preprocessed text alone in `state.review` and the six frozen English questions with their true and false criteria to `jev-1.14.0`. Each Noul gives one probability. The HTTP response holds them under `answers` (the SDK calls the same mapping `nouls`), as the first live call showed.
 
-The dev command tunes each threshold with the shared F1 grid search. Its dev scores describe calibration on those same items. The SemEval command uses those saved thresholds unchanged on the same Ekman test rows as the local models. The 300-review benchmark test remains separate under the scoring protocol.
+The dev command tunes each threshold with the shared F1 grid search. Its dev scores describe calibration on those same items. The SemEval command uses those saved thresholds unchanged on the same Ekman test rows as the local models. The test command does the same on the frozen benchmark test and never tunes a threshold.
 
 For self-consistency, the dev command asks twice about up to 30 confirmed edge reviews in ascending ID order. It reports the fraction of reviews with any decision change and the fraction of label decisions that change at the fitted thresholds. The frozen dev set has 10 edge reviews, so the check ran on those 10, a partial check against the 30-review target.
 
@@ -361,6 +370,189 @@ On the same SemEval test rows, the local models scored 0.622 (TF-IDF, tuned), 0.
 - **Self-consistency:** across the 10 dev edge reviews asked twice, no decision changed.
 - **Latency** from this laptop: p50 486 ms and p95 1,492 ms on dev; p50 507 ms and p95 2,012 ms on SemEval. That p95 is above the plan's 1.5 s gate; the owner accepted it on 2026-12-15 as an unnoticeable half second, since the analysis runs on the queue.
 - **Cost:** about 1,260 input tokens per review, or $0.053–0.056 per 1,000 reviews. The ledger for both runs holds $0.254 measured, plus $0.025 reserved for 10 attempts whose transport failed before usage was known. One further diagnostic call, made outside the ledger, used about 1,300 tokens.
+
+### Benchmark test results (2026-12-22)
+
+The test split was frozen at gold sha256 `7996fa89…2a6d` before any model read it, and the scoring code was committed before any model was scored on it. It holds 299 reviews: 100 English, 99 MSA and 100 Syrian. One MSA item was dropped before the freeze because its draft had been flagged but never edited.
+
+Each model is scored once, at its declared reading: TF-IDF and the BiGRU at threshold 0.5, the Transformer at its Validation thresholds, Jev at its dev thresholds. No threshold changed after the freeze. Intervals are 95% percentile bootstrap intervals from 1,000 resamples of the items with seed 134, with the same resamples for every model. The edge-case groups are small, so those rows are indications only.
+
+| | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| Macro-F1, all 299 | 0.307 [0.26, 0.35] | 0.413 [0.37, 0.46] | 0.378 [0.33, 0.42] | 0.795 [0.77, 0.82] |
+| English (n=100) | 0.453 [0.35, 0.53] | 0.555 [0.48, 0.62] | 0.444 [0.35, 0.52] | 0.815 [0.77, 0.85] |
+| MSA (n=99) | 0.195 [0.14, 0.24] | 0.291 [0.23, 0.36] | 0.289 [0.23, 0.34] | 0.806 [0.76, 0.84] |
+| Syrian (n=100) | 0.203 [0.14, 0.26] | 0.359 [0.28, 0.44] | 0.372 [0.31, 0.43] | 0.768 [0.73, 0.81] |
+| Code-mixing (n=24) | 0.260 [0.12, 0.39] | 0.317 [0.18, 0.43] | 0.395 [0.25, 0.49] | 0.742 [0.63, 0.81] |
+| Sarcasm (n=23) | 0.183 [0.08, 0.25] | 0.353 [0.21, 0.44] | 0.344 [0.22, 0.45] | 0.662 [0.58, 0.82] |
+| Star/text conflict (n=22) | 0.302 [0.18, 0.41] | 0.577 [0.37, 0.74] | 0.430 [0.24, 0.57] | 0.829 [0.74, 0.89] |
+| Syrian negation (n=11) | 0.144 [0.05, 0.31] | 0.292 [0.10, 0.54] | 0.394 [0.15, 0.65] | 0.707 [0.47, 0.79] |
+
+| F1 | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| joy (gold 63) | 0.382 [0.25, 0.49] | 0.394 [0.29, 0.49] | 0.372 [0.28, 0.46] | 0.834 [0.77, 0.89] |
+| sadness (gold 69) | 0.457 [0.36, 0.54] | 0.402 [0.31, 0.50] | 0.392 [0.31, 0.47] | 0.515 [0.44, 0.59] |
+| anger (gold 90) | 0.515 [0.42, 0.60] | 0.521 [0.44, 0.59] | 0.496 [0.41, 0.57] | 0.935 [0.89, 0.97] |
+| fear (gold 51) | 0.211 [0.07, 0.35] | 0.521 [0.39, 0.63] | 0.484 [0.35, 0.60] | 0.990 [0.97, 1.00] |
+| disgust (gold 64) | 0.250 [0.12, 0.37] | 0.444 [0.35, 0.54] | 0.361 [0.25, 0.47] | 0.598 [0.52, 0.67] |
+| surprise (gold 69) | 0.029 [0.00, 0.09] | 0.198 [0.09, 0.30] | 0.165 [0.06, 0.28] | 0.899 [0.84, 0.95] |
+
+| Precision / recall | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| joy | 0.654 / 0.270 | 0.377 / 0.413 | 0.283 / 0.540 | 0.716 / 1.000 |
+| sadness | 0.365 / 0.609 | 0.327 / 0.522 | 0.273 / 0.696 | 0.347 / 1.000 |
+| anger | 0.481 / 0.556 | 0.398 / 0.756 | 0.412 / 0.622 | 0.906 / 0.967 |
+| fear | 1.000 / 0.118 | 0.556 / 0.490 | 0.550 / 0.431 | 0.981 / 1.000 |
+| disgust | 0.625 / 0.156 | 0.367 / 0.562 | 0.379 / 0.344 | 0.427 / 1.000 |
+| surprise | 1.000 / 0.014 | 0.409 / 0.130 | 0.438 / 0.101 | 0.899 / 0.899 |
+
+| | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| Micro-F1 | 0.374 | 0.434 | 0.397 | 0.747 |
+| Subset accuracy | 0.184 | 0.147 | 0.094 | 0.368 |
+| Hamming loss | 0.235 | 0.290 | 0.320 | 0.149 |
+| Neutral accuracy (gold 47) | 0.447 | 0.085 | 0.085 | 0.681 |
+| Neutral precision | 0.200 | 0.235 | 0.400 | 1.000 |
+| Brier | 0.166 | 0.241 | 0.254 | 0.072 |
+| ECE | 0.135 | 0.228 | 0.237 | 0.133 |
+
+- **Secondary readings:** TF-IDF at its tuned thresholds scores 0.484 Macro-F1, above both from-scratch models. The BiGRU at tuned thresholds scores 0.418 and the Transformer at 0.5 scores 0.360.
+- **Domain shift:** from the SemEval-2018 test to this one, Jev goes from 0.627 to 0.795, the BiGRU from 0.563 to 0.413 and the Transformer from 0.536 to 0.378.
+- **Latency per review:** Jev p50 979 ms and p95 1,786 ms, over the network. The local models take under 5 ms at p95 ([Cost](#cost-on-this-laptop)).
+- **Cost:** 391,204 input tokens, $0.016, or $0.055 per 1,000 reviews. All Jev runs in the ledger come to $0.271 measured plus $0.025 reserved, of a $5 ceiling.
+
+### Adoption decision
+
+The adoption rule was fixed in #94 before the experiment. The best from-scratch model on the test is the BiGRU.
+
+| Condition for adopting Jev | Measured | Met |
+| --- | --- | --- |
+| Leads the best from-scratch model by at least 0.10 overall | +0.382 [0.34, 0.43] | Yes |
+| Leads it by at least 0.10 on Syrian | +0.408 [0.33, 0.49] | Yes |
+| Macro-F1 of at least 0.70 | 0.795 | Yes |
+| p95 latency of at most 1.5 s | 1.79 s | **No** |
+
+**Jev is adopted, with the latency limit missed.** Read literally, the rule falls back to the local model when latency is not acceptable. The owner accepted a p95 of 2.01 s on 2026-12-15, before the test was scored, because the analysis runs on the queue and nobody waits for it. On 2026-12-22 the owner confirmed that this covers the 1.79 s measured here.
+
+The local models are fast, cheap and private, and they fit easily in 6 GB of VRAM. Their weak benchmark scores are measured; the cause is not. They were trained on 11,302 tweets and comments, not on reviews, and no larger or pretrained local model was tried. Jev is a cloud API, so the analysis stops when the service or the network does.
+
+### Limitation: the test labels for sadness and disgust are probably incomplete
+
+Jev finds every gold sadness and disgust item, but its precision is only 0.347 and 0.427. Part of that may be missing labels rather than wrong answers. This check was made **after** the results were seen, and it changed no label, threshold or score.
+
+| Share of reviews | Dev, intended | Dev, gold | Dev, Jev | Test, intended | Test, gold | Test, Jev |
+| --- | --- | --- | --- | --- | --- | --- |
+| sadness | 19% | 57% | 72% | 21% | 23% | 67% |
+| disgust | 17% | 38% | 47% | 16% | 21% | 50% |
+
+- The two sets were drafted from nearly the same quotas and labelled under the same guideline by the same annotator, yet the gold rate fell sharply on test while Jev's barely moved. Dev is small (47 items), and Jev's thresholds were tuned on it.
+- On the 60 test items that two people labelled and the owner adjudicated, Jev's precision is 0.59 for sadness and 0.91 for disgust. On the 239 items labelled by annotator A alone it is 0.28 and 0.30. The 60 were chosen to hold more positives, which raises precision by itself, so the gap cannot be read as label error alone.
+- If labels are missing, every model's scores on these two emotions are affected, not only Jev's.
+- Whatever the cause, Jev marks sadness on two of every three reviews at the frozen thresholds, so that badge will appear often in the dashboards.
+
+### Error examples
+
+These ten reviews come from the **dev** set, which was used to tune Jev's thresholds, so they show kinds of error and are not test evidence. The texts are language-model drafts edited by a person, kept as written except for spacing. No test item is quoted anywhere. The explanations are readings of the text, not measured causes.
+
+**1. English, store rating**
+
+> My seasonal gift basket arrived on Tuesday afternoon in a regular brown cardboard box. Can I request a gift receipt at checkout next time?
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| neutral | neutral | surprise | joy | sadness |
+
+The text only states facts and asks a question. Jev gives sadness a probability of 0.37, under one half but over its low cut of 0.15; the BiGRU and the Transformer each add an emotion with no words to support it.
+
+**2. English, product review**
+
+> I was really caught off guard by how heavy the glass holders in the Ramadan candle set were. From the photos I thought they'd be little votives, not full-sized jars. Even the spiced amber scent was nothing like I'd imagined.
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| joy, surprise | neutral | joy | joy, anger, disgust | sadness, surprise |
+
+The writer is surprised by the size. Annotator A also read mild satisfaction; Jev read a letdown instead ("nothing like I'd imagined"). The text supports either reading.
+
+**3. English, product review**
+
+> I couldn't believe what I was looking at when I opened the box. Half the candles had melted into each other, the gold patterns smeared into one waxy lump. I'd ordered the set for our first iftar with the whole family and was really looking forward to lighting them on the table. Now they're just sitting in a drawer. Such a shame, it was meant to be the centrepiece.
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| sadness, anger, disgust, surprise | sadness, anger | sadness, anger, disgust | neutral | sadness, disgust, surprise |
+
+Jev finds the shame and the shock but not the anger, which the writer implies and never names. Jev's anger cut is high (0.75). The Transformer finds nothing.
+
+**4. MSA, store rating, star/text conflict**
+
+<blockquote dir="rtl">وصل طلب التعليقة الجدارية دون فاتورة ورقية أو رسالة تأكيد إلكترونية توثق عملية التسليم. أخشى ألا يقبل طلب الاستبدال أو استرداد المبلغ إن احتجت إليه لاحقاً بسبب غياب التوثيق. بصراحة أشعر بالقلق من تكرار هذا الأمر في أي طلب قادم من المتجر.</blockquote>
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| fear | anger | anger, disgust | anger | sadness, fear |
+
+The writer names worry twice («أخشى»، «أشعر بالقلق»), and only Jev reads it. All three local models answer anger, and Jev adds sadness.
+
+**5. MSA, product review, sarcasm**
+
+<blockquote dir="rtl">ما شاء الله على الإتقان! آثار الغراء ظاهرة حول الصدف من كل جهة، ورائحة الدهان تفوح من الخشب. تحفة فنية فعلاً، لا تصلح إلا لرف المخزن.</blockquote>
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| sadness, anger, disgust, surprise | sadness, anger | sadness, anger | joy | sadness, anger, disgust |
+
+Sarcastic praise. The Transformer takes «ما شاء الله على الإتقان» literally and answers joy. Jev reads the complaint and misses only surprise.
+
+**6. MSA, store rating**
+
+<blockquote dir="rtl">تجربة ممتازة من البداية إلى النهاية. تواصل معي المتجر لتأكيد الطلب خلال دقائق، ووصل الصندوق الخشبي مغلفاً بعناية. أعجبتني اللمسة التي قمتم باضافتها بطاقة الشكر المكتوبة بخط اليد. بعض التفاصيل كهذه تبدو صغيرة ولكنها تترك اثرا كبيرا جدا شكراً على اهتمامكم، سأطلب منكم مرة أخرى بالتأكيد.</blockquote>
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| joy, surprise | neutral | anger, disgust | sadness, anger | joy |
+
+Plain praise with thanks. The BiGRU and the Transformer answer only negative emotions, and TF-IDF answers none. Jev finds the joy and misses the surprise.
+
+**7. Syrian, store rating, Syrian negation**
+
+<blockquote dir="rtl">والله ما توقعت يطلع تغليف طقم شموع رمضان بهالمنظر! عنجد انصدمت بس فتحت الكيس. الكرتونة مو نضيفة أبداً، مجعلكة جعلكة وعليها بقع وسخ، واللف كلو بلا ذوق. شي بقرف، حسيت حالي مستلمة شي من الشارع مو من محل. لهلق مو مصدقة كيف بعتولي طرد بهالمنظر.</blockquote>
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| sadness, anger, disgust | sadness, anger | sadness, anger, disgust | sadness, anger | sadness, anger, disgust, surprise |
+
+Jev adds surprise, which gold lacks although the writer says «ما توقعت» and «انصدمت». This looks like a gap in the label rather than a model error.
+
+**8. Syrian, product review**
+
+<blockquote dir="rtl">سلة الهدايا عالطبيعة شكلها بشع ورخيص بطريقة بتقرف. الشبر لونو باهت ومبهدل والقش طالع منو خيوط، وريحة الرطوبة بتسد النفس. حتى القطع اللي جوا شكلها تقليد والدهان عليها سيئ وبيلزق بالإيد. عنجد السلة بتلعي النفس، مستحيل حطها قدام ضيوفي.</blockquote>
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| sadness, anger, disgust | anger | anger, fear | sadness, anger, fear | sadness, disgust |
+
+Strong disgust in dialect. The BiGRU and the Transformer add fear and miss the disgust, and TF-IDF finds only anger. Jev finds disgust and sadness and misses the implied anger.
+
+**9. Syrian, product review**
+
+<blockquote dir="rtl">عنجد تفاجأت قديش التعليقة الجدارية طالعة كبيرة وتقيلة عالطبيعة!</blockquote>
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| joy, surprise | neutral | joy | joy, anger, disgust | joy, sadness, disgust, surprise |
+
+One short exclamation. Jev finds joy and surprise, then adds sadness and disgust with no words to support them. Sadness (0.44) passes only because its cut is 0.15; disgust (0.66) would pass a cut of 0.5 too.
+
+**10. Syrian, product review**
+
+<blockquote dir="rtl">خايفة يطلع الدهان مع أول غسلة، حدا جرّبها بالمي؟</blockquote>
+
+| Gold | TF-IDF | BiGRU | Transformer | Jev |
+| --- | --- | --- | --- | --- |
+| fear | neutral | fear | sadness | sadness, fear |
+
+The first word, «خايفة», names the fear. Jev and the BiGRU read it, the Transformer answers sadness and TF-IDF finds nothing. Jev adds sadness.
 
 ## References
 

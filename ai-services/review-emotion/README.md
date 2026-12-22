@@ -109,9 +109,9 @@ Each Jev command prints an aggregate JSON report and saves it to `<data>/jev/<co
 
 ## Evaluation benchmark and labelling protocol
 
-The 300-review test set and the 48-review dev set are drafted by two language models, edited and labelled by people, then frozen. The order of operations, the isolation rules and the quotas are in [`labelling-protocol.md`](../../docs/academic/review-emotion/labelling-protocol.md); the labelling rules are in [`annotation-guideline.md`](../../docs/academic/review-emotion/annotation-guideline.md).
+The 300-review test set and the 48-review dev set (299 and 47 at the freeze: the owner dropped one item from each) are drafted by two language models, edited and labelled by people, then frozen. The order of operations, the isolation rules and the quotas are in [`labelling-protocol.md`](../../docs/academic/review-emotion/labelling-protocol.md); the labelling rules are in [`annotation-guideline.md`](../../docs/academic/review-emotion/annotation-guideline.md).
 
-Committed here: the six questions ([`benchmark/questions.json`](benchmark/questions.json)), the drafting prompt and the generator brief ([`benchmark/prompts/`](benchmark/prompts/)), the guideline change log and [`benchmark/manifest.json`](benchmark/manifest.json), which records each frozen split's hashes. Drafts, items, labels and gold stay in `$REVIEW_EMOTION_DATA_DIR/benchmark/<split>/`. Every command prints counts and hashes, never review text, and every test-split command refuses to run before the dev freeze.
+Committed here: the six questions ([`benchmark/questions.json`](benchmark/questions.json)), the drafting prompt and the generator brief ([`benchmark/prompts/`](benchmark/prompts/)), the guideline change log and [`benchmark/manifest.json`](benchmark/manifest.json), which records each frozen split's hashes. Drafts, items, labels and gold (except ten dev reviews quoted as error examples in the write-up) stay in `$REVIEW_EMOTION_DATA_DIR/benchmark/<split>/`. Every command prints counts and hashes, never review text, and every test-split command refuses to run before the dev freeze.
 
 | Step | Command (`.venv/bin/python -m review_emotion.benchmark.<module>`) |
 | --- | --- |

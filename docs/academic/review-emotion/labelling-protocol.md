@@ -142,6 +142,8 @@ Reported on the 60-item sample, on labels before adjudication:
 
 Per-emotion kappa on emotion data is usually 0.2–0.5 (SemEval-2018 E-c, GoEmotions); values below 0.67 are reported as they are.
 
+**Result on test (2026-12-20):** mean kappa 0.72, 95% interval [0.66, 0.77], over all six emotions; Krippendorff's alpha with MASI 0.57. Per emotion: joy 1.00, sadness 0.42, anger 0.83, fear 1.00, disgust 0.47, surprise 0.58, neutral 0.93. The annotators disagreed on 34 of the 60 items, mostly because B marked sadness, disgust or surprise where A did not. The owner adjudicated all 34 and changed A's labels on 27.
+
 ## 7. What `unclear` and edit flags do
 
 - **Unclear** never blocks a freeze. The annotator answers all six questions anyway; gold keeps those answers, and the manifest records how many items A marked unclear. On test, an unclear item in the sample goes through agreement and adjudication like any other.
@@ -155,6 +157,7 @@ A frozen split never changes: `freeze` refuses to run twice. A guideline or ques
 ## 9. Limitations to state in the report
 
 - Two coders, not the three or more Krippendorff recommends. Both are people the owner chose; neither wrote the guideline or the questions. Annotator A also did the edit pass on dev and on test, so A had read and changed each text before labelling it.
+- The test labels for sadness and disgust are probably incomplete on the 239 items that only annotator A labelled; the figures are in [from-scratch-models.md](from-scratch-models.md#limitation-the-test-labels-for-sadness-and-disgust-are-probably-incomplete).
 - Edge cases in gold rest on one judge: the owner, who knew the intended case while checking. The check comes after labelling (dev) and after adjudication (test), so it cannot sway the labels, but there is no agreement measure for it. The owner also reviewed the guideline after the dev set, with annotator A's notes.
 - The agreement sample is chosen by intended labels to cover every emotion, so it holds more multi-label and edge-case items than the full set.
 - The items are language-model drafts edited by people: a human-verified synthetic benchmark, not organic reviews.

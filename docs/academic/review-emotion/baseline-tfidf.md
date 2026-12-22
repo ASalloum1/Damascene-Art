@@ -153,17 +153,23 @@ The task's official E-c metric, multi-label (Jaccard) accuracy, is not computed 
 - **Threads.** BLAS and OpenMP thread pools were left at their defaults (16 threads); the JSON records them.
 - **Determinism.** Three runs of the Ekman reading gave identical metrics and thresholds. The fit time varied from 7.7 s to 11.0 s between them; the table shows the committed run.
 
-## Benchmark reading (pending)
+## Benchmark reading
 
-The 300-review benchmark is scored only after its gold file is frozen and its sha256 is recorded in `ai-services/review-emotion/benchmark/manifest.json` (see [labelling-protocol.md](labelling-protocol.md)). Then one command produces the TF-IDF predictions and scores them at threshold 0.5 and at the tuned thresholds:
+Scored on 2026-12-22 on the frozen 299-review test ([labelling-protocol.md](labelling-protocol.md)). The comparison with the other models, with intervals, is in [from-scratch-models.md](from-scratch-models.md#benchmark-test-results-2026-12-22).
+
+| Reading | Macro-F1 | English | MSA | Syrian | Micro-F1 | Neutral acc. (gold 47) | Brier | ECE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| threshold 0.5 (primary) | 0.307 | 0.453 | 0.195 | 0.203 | 0.374 | 0.447 | 0.166 | 0.135 |
+| tuned on Validation (secondary) | 0.484 | 0.589 | 0.424 | 0.414 | 0.479 | 0.085 | 0.166 | 0.135 |
+
+At 0.5 the baseline leaves many reviews without any emotion: it finds 1 of 69 surprise items and 6 of 51 fear items. The tuned thresholds raise Macro-F1 above both from-scratch models, but it then finds only 4 of the 47 neutral reviews.
+
+One command predicts the split and prints both readings, as aggregates only. It refuses a gold file whose sha256 differs from `ai-services/review-emotion/benchmark/manifest.json`:
 
 ```sh
 .venv/bin/python -m review_emotion.baseline run ekman6        # saves the model and tuned thresholds under <data>/models/
 .venv/bin/python -m review_emotion.scoring tfidf --split test
 ```
-
-- **Refusal.** The scoring script refuses a gold file whose sha256 differs from the manifest.
-- **Output.** It prints aggregate metrics only: overall, per language, per source, per edge case, and per generator. The per-generator figures are descriptive only.
 
 ## Reproduce
 
