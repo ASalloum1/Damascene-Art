@@ -643,7 +643,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
             <span>{copy.store}</span>
             <select aria-label={copy.store} value={operation.site?.store.id ?? ''} onChange={(event) => selectFundingSite(event.target.value)}>
               <option value="">{copy.chooseStore}</option>
-              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{isolateText(storeDisplayName(site.store, english))} ({isolateText(money(site.balance, currency))})</option>)}
+              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({isolateText(money(site.balance, currency))})</option>)}
             </select>
           </label>
           {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong><bdi dir="ltr">{money(operation.siteBalance, currency)}</bdi></strong></p> : null}

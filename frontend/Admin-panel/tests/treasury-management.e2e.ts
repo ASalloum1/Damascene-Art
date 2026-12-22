@@ -268,7 +268,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   ]);
   // The browser draws the options itself, so their amount is isolated inside the text (ADR 0039).
   expect.soft(await browser.evaluate(() => document.querySelector('[role="dialog"] option[value="43"]')!.textContent))
-    .toBe('\u2068Aleppo branch\u2069 (\u2068−$4.00\u2069)');
+    .toBe('Aleppo branch (\u2068−$4.00\u2069)');
   await dialog.getByRole('button', 'إلغاء').tap();
 
   await treasuryCard.getByRole('button', 'سحب من متجر').tap();
