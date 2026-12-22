@@ -1,7 +1,8 @@
 /**
  * What a rendered page looks like to a reader, measured in the page itself (#201): its
- * direction, how light its background is, small text below WCAG AA, interface text left in
- * Arabic, and sideways overflow. Pass it to `browser.evaluate`; it uses nothing from here.
+ * address, direction, how light its background is, white cards left on a dark page, small text
+ * and icon buttons below WCAG AA, colours that lost their value, interface text left in Arabic,
+ * and sideways overflow. Pass it to `browser.evaluate`; it uses nothing from here.
  * Text the store or a customer typed sits in <bdi>, [dir=auto] or [lang=ar], so it may stay
  * in Arabic on an English page.
  */
@@ -80,9 +81,40 @@ export async function readPageLook() {
       if (value && seen(element) && /[\u0600-\u06FF]/.test(value)) arabic.push(`${name}: ${value}`);
     }
   }
+  // A placeholder is text too, and an icon alone on a button needs 3:1.
+  for (const field of document.querySelectorAll('input:placeholder-shown:enabled, textarea:placeholder-shown:enabled')) {
+    const background = seen(field) && behind(field);
+    if (!background) continue;
+    const ratio = contrast(over(rgba(getComputedStyle(field, '::placeholder').color), background), background);
+    if (ratio < 4.5) lowContrast.push(`placeholder ${field.placeholder} (${ratio.toFixed(2)})`);
+  }
+  for (const icon of document.querySelectorAll(':is(button:enabled, a) > svg:only-child')) {
+    const background = seen(icon) && !icon.parentElement.textContent.trim() && behind(icon);
+    if (!background) continue;
+    const ratio = contrast(over(rgba(getComputedStyle(icon).color), background), background);
+    if (ratio < 3) lowContrast.push(`icon ${icon.parentElement.getAttribute('aria-label')} (${ratio.toFixed(2)})`);
+  }
+
+  // Large light areas, which a dark page must not have, and colour names without a value: two
+  // names that point at each other lose both, and the text silently takes its parent's colour.
+  const lightAreas = [];
+  const lostColors = new Set();
+  const names = ['navy', 'white', 'cream', 'gold', 'gold-dark', 'red', 'green', 'orange', 'blue', 'text-primary', 'text-secondary'];
+  for (const element of document.body.querySelectorAll('*')) {
+    if (element.closest('svg, canvas, .maplibregl-map')) continue;
+    const style = getComputedStyle(element);
+    for (const name of names) if (!style.getPropertyValue(`--color-${name}`)) lostColors.add(name);
+    const { width, height } = element.getBoundingClientRect();
+    if (width < 160 || height < 60 || rgba(style.backgroundColor)[3] < 0.5 || !seen(element)) continue;
+    const background = behind(element);
+    if (background && luminance(background) > 0.5) lightAreas.push(element.className?.toString().slice(0, 60) || element.tagName);
+  }
   const page = document.querySelector('main');
   return {
+    path: window.location.pathname,
     loading: loading(),
+    lightAreas,
+    lostColors: [...lostColors],
     dir: document.documentElement.dir,
     brightness: luminance(behind(page.firstElementChild ?? page) ?? behind(page)),
     lowContrast,
@@ -92,13 +124,16 @@ export async function readPageLook() {
 }
 
 /** What is wrong with a look for the chosen language and theme, one line per problem. */
-export function lookProblems(look, { language, theme, where }) {
+export function lookProblems(look, { language, theme, where, path }) {
   const problems = [];
+  if (path && look.path.replace(/\/$/, '') !== path.replace(/\/$/, '')) problems.push(`opened ${look.path}`);
   if (look.loading) problems.push('still loading');
   if (look.dir !== (language === 'en' ? 'ltr' : 'rtl')) problems.push(`dir ${look.dir}`);
   if (theme === 'dark' ? look.brightness > 0.05 : look.brightness < 0.7) {
     problems.push(`brightness ${look.brightness.toFixed(2)}`);
   }
+  if (theme === 'dark') problems.push(...look.lightAreas.map((area) => `light area, ${area}`));
+  problems.push(...look.lostColors.map((name) => `--color-${name} has no value`));
   if (look.overflow > 0) problems.push(`${look.overflow}px too wide`);
   problems.push(...look.lowContrast.map((text) => `low contrast, ${text}`));
   if (language === 'en') problems.push(...look.arabic.map((text) => `Arabic, ${text}`));
