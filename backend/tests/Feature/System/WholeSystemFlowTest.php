@@ -66,7 +66,7 @@ class WholeSystemFlowTest extends TestCase
         $checkoutResponse = $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama',
             'last_name' => 'Ali',
-            'country' => 'Syria',
+            'country' => 'SY',
             'street' => 'Bab Touma Street',
             'city' => 'Damascus',
             'zip_code' => '10011',

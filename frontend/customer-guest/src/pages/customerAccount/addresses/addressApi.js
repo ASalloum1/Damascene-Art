@@ -3,7 +3,7 @@ import { ADDRESS_SAVE_COPY } from '../../../utils/addressCopy.js';
 
 export const ADDRESS_FIELDS = ['country', 'city', 'street', 'zip_code'];
 export const ADDRESS_FIELD_ERRORS = {
-  country: { ar: ADDRESS_SAVE_COPY.byField.country, en: 'Shorten the country name and try again.' },
+  country: { ar: ADDRESS_SAVE_COPY.byField.country, en: 'Choose a country from the list.' },
   city: { ar: ADDRESS_SAVE_COPY.byField.city, en: 'Shorten the city name and try again.' },
   street: { ar: ADDRESS_SAVE_COPY.byField.street, en: 'Shorten the street and building details and try again.' },
   zip_code: { ar: ADDRESS_SAVE_COPY.byField.zip_code, en: 'Shorten the postal code and try again.' },
@@ -17,6 +17,7 @@ export async function saveAddress({ baseUrl, buildRequestInit, customerFetch }, 
   const path = id == null ? '/api/customers/addresses' : '/api/customers/addresses/' + id;
   const response = await customerFetch(baseUrl + path, buildRequestInit({
     method: id == null ? 'POST' : 'PUT',
+    headers: { 'Accept-Language': lang },
     body: JSON.stringify(Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, form[field].trim()]))),
   }));
   const data = await readCustomerResponse(response, {

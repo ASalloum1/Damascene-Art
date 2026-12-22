@@ -21,7 +21,6 @@ export function Footer({ onNavigate }) {
   const contactItems = [
     { icon: Mail, text: 'info@damascene-art.com', ltr: true },
     { icon: Phone, text: '+963 11 XXX XXXX', ltr: true },
-    { icon: MapPin, text: english ? 'Damascus, Al-Hamidiyah Souq' : 'دمشق، سوق الحميدية' },
   ];
 
   return (
@@ -83,6 +82,10 @@ export function Footer({ onNavigate }) {
               </div>
             );
           })}
+          <a className={styles.contactItem} href="/branches">
+            <MapPin size={16} className={styles.contactIcon} aria-hidden="true" />
+            {english ? 'Our branches' : 'فروعنا'}
+          </a>
         </div>
       </div>
 

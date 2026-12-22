@@ -98,6 +98,7 @@ test('a customer edits in place, keeps or confirms deletion, and adds a saved ad
   const street = main.getByLabel('الشارع والبناء');
   await edit.tap();
   await expect(main.getByLabel('البلد')).toBeFocused();
+  await expect(main.getByRole('combobox', 'البلد')).toHaveValue('SY');
   await expect(edit).toHaveCount(0);
   await expect(main.getByRole('button', 'إلغاء')).toHaveCount(0);
   await street.fill('Unsaved street');
@@ -111,6 +112,7 @@ test('a customer edits in place, keeps or confirms deletion, and adds a saved ad
   await expect(main.getByText('Straight Street')).toBeVisible();
   await browser.reload();
   await expect(main.getByText('Straight Street')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('سوريا', { exact: true })).toBeVisible();
   await edit.tap();
   const trash = main.getByRole('button', 'حذف العنوان');
   await trash.tap();
@@ -151,7 +153,7 @@ test('a customer edits in place, keeps or confirms deletion, and adds a saved ad
   await expect(add).toBeFocused();
   await add.tap();
   await expect(street).toHaveValue('');
-  await main.getByLabel('البلد').fill('Syria');
+  await main.getByRole('combobox', 'البلد').selectOption('سوريا');
   await main.getByLabel('المدينة').fill('Damascus');
   await street.fill('Bab Touma Street');
   await main.getByLabel('الرمز البريدي').fill('10011');
@@ -217,7 +219,7 @@ test('a newly created address survives an older in-flight list response', { sess
   let hasPrimaryError = false;
   let cleanupError: unknown;
   try {
-    await main.getByLabel('البلد').fill('Syria');
+    await main.getByRole('combobox', 'البلد').selectOption('سوريا');
     await main.getByLabel('المدينة').fill('Damascus');
     await main.getByLabel('الشارع والبناء').fill(street);
     await main.getByLabel('الرمز البريدي').fill('10012');
@@ -307,7 +309,7 @@ test('an address the server refuses shows Arabic copy, never «Validation failed
 
   await main.getByRole('button', /^إضافة عنوان/).tap();
   // The server allows 255 characters: it answers 422 «Validation failed.» with errors.zip_code.
-  await main.getByLabel('البلد').fill('Syria');
+  await main.getByRole('combobox', 'البلد').selectOption('سوريا');
   await main.getByLabel('المدينة').fill('Damascus');
   await main.getByLabel('الشارع والبناء').fill('Straight Street');
   await main.getByLabel('الرمز البريدي').fill('1'.repeat(256));

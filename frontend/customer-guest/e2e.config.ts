@@ -16,7 +16,7 @@ export default {
   },
   targets: [
     {
-      engine: web(),
+      engine: web({ timezoneId: process.env.E2E_BROWSER_TIMEZONE ?? 'Asia/Damascus' }),
       app: {
         // Port 0: the runner picks a free port and passes it to the command as {port}.
         url: 'http://127.0.0.1:0',
@@ -40,6 +40,9 @@ export default {
     // The demo customer from backend/database/seeders/UserRoleSeeder.php. Its
     // password is public seed data; E2E_USER_CUSTOMER_PASSWORD overrides it.
     customer: { username: 'customer1@example.com', password: 'password123' },
+    delivery: { username: 'customer3@example.com', password: 'password123' },
+    branch: { username: 'manager1@example.com', password: 'password123' },
+    online: { username: 'online.manager@example.com', password: 'password123' },
     stockCheckout: { username: 'checkout-stock@example.com', password: 'password123' },
     // A second seeded customer for support uploads: customer1's support inbox must start empty.
     supportUploads: { username: 'customer2@example.com', password: 'password123' },

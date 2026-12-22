@@ -51,7 +51,7 @@ class LocationManagedCheckoutTest extends TestCase
             'first_name' => 'Changed',
             'last_name' => 'Name',
             'phone' => '0999555555',
-            'country' => 'Syria',
+            'country' => 'SY',
             'street' => 'Changed street',
             'city' => 'Damascus',
             'zip_code' => '10011',

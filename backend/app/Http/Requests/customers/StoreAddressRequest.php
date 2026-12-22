@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Support\Countries;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -29,7 +30,7 @@ class StoreAddressRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'country' => ['required', 'string', 'max:255'],
+            'country' => Countries::rules(),
             'street' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
             'zip_code' => ['required', 'string', 'max:255'],
@@ -42,7 +43,7 @@ class StoreAddressRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'country.required' => 'The country field is required.',
+            ...Countries::messages($this),
             'street.required' => 'The street field is required.',
             'city.required' => 'The city field is required.',
             'zip_code.required' => 'The zip code field is required.',

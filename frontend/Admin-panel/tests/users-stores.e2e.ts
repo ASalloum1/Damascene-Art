@@ -1,7 +1,8 @@
 import { choosePreference } from './support/account.ts';
 import { signInCustomer } from './support/customerApi.ts';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
+import { mockMapHost } from '../../tests/support/mapHost.mjs';
 
 // Seeded by backend/database/seeders: customer2 is Omar Khaled, and both
 // seeded stores start active.
@@ -599,13 +600,16 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
     await expect(editDialog.getByLabel('رقم الهاتف')).toHaveValue(values.phone);
     await expect(editDialog.getByLabel('العنوان الجغرافي')).toHaveValue(values.address);
   };
-  const box = await storeCard.boundingBox();
   const areas = [
     ['the name', () => tapCenterOf(screen, storeCard.getByRole('heading', storeName))],
     ['the stats', () => tapCenterOf(screen, storeCard.getByText('الطلبات'))],
     ['the revenue', () => tapCenterOf(screen, storeCard.getByText('إيرادات الشهر:'))],
     // The card's bottom padding, below the revenue row.
-    ['empty space', () => screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height - 8 })],
+    // Measured at tap time: a box read before the loop can be stale once the cards settle.
+    ['empty space', async () => {
+      const box = await storeCard.boundingBox();
+      await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height - 8 });
+    }],
   ];
   for (const [, open] of areas) {
     await open();
@@ -2277,7 +2281,7 @@ test('a long branch name keeps the cards and their power buttons inside a phone 
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
-test('the store description refits unchanged text when the form narrows and widens', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the store description refits unchanged text when its width changes', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/stores');
   await screen.getByRole('main').getByRole('button', 'إضافة متجر جديد').tap();
@@ -2285,10 +2289,13 @@ test('the store description refits unchanged text when the form narrows and wide
   const text = 'Handmade mosaic boxes, brass lamps and carved wooden trays. '.repeat(3);
   await browser.evaluate(async () => { await document.fonts.ready; });
   await description.fill(text);
-  const height = async () => (await description.boundingBox()).height;
+  // Whole pixels: the box can read 151.9999 for the same 152px field; a refit moves it by a whole line.
+  const height = async () => Math.round((await description.boundingBox()).height);
   const wide = await height();
+  // #368 put the description beside its English twin: a half column (248px) on a wide screen, while a
+  // 390px phone gives it the whole column (310px). The same text then takes fewer lines on the phone.
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(height).toBeGreaterThan(wide);
+  await expect.poll(height).toBeLessThan(wide);
   await browser.setViewport({ width: 1440, height: 900 });
   await expect.poll(height).toBe(wide);
   await expect(description).toHaveValue(text);
@@ -2361,6 +2368,366 @@ test('the users table and its details panel sit side by side as approved', { ses
   await expect(main.getByRole('table')).toBeVisible({ timeout: 15_000 });
   await agent.assert(
     'The page shows a table of user accounts and, side by side with it, a separate details panel for one selected user that lists their role, email and phone and has an edit button.',
+    { vision: true, timeout: 120_000 },
+  );
+});
+
+const noLocationWarning = 'ما في موقع، الفرع ما رح يظهر بصفحة الفروع';
+
+test('branch visit data survives section changes and reloads even when the map is offline', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const name = `فرع الميدان ${stamp}`;
+  await mockMapHost(browser, { fail: true });
+  await app.open('/stores');
+  const add = screen.getByRole('button', 'إضافة متجر جديد');
+  await expect(add).toBeVisible({ timeout: 15_000 });
+  const [manager] = await createAccounts(browser, [{
+    first_name: 'Visit', last_name: 'Manager', email: `visit-${stamp}@example.com`, role: 'store-manager',
+  }]);
+  await app.open('/stores');
+  await expect(screen.getByRole('article', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await add.tap();
+  const dialog = screen.getByRole('dialog');
+  const section = label => dialog.getByRole('button', label);
+  const tab = label => dialog.getByRole('tab', label);
+  const coords = dialog.getByLabel('خط العرض، خط الطول');
+  const card = screen.getByRole('article', name);
+  const open = async () => {
+    await app.open('/stores');
+    await card.getByRole('button', `تعديل بيانات متجر ${name}`).tap();
+    await expect(tab('بيانات المتجر')).toHaveAttribute('aria-selected', 'true');
+    await expect(dialog.getByLabel('اسم المتجر')).toHaveValue(name);
+  };
+  await expect(tab('بيانات المتجر')).toHaveAttribute('aria-selected', 'true');
+  await dialog.getByLabel('اسم المتجر').fill(name);
+  await dialog.getByLabel('مدير المتجر').selectOption({ value: String(manager.store_manager_id) });
+  // Owner 2026-12-21: each English field sits beside its Arabic one in the store section; no English section.
+  await expect(tab('الإنجليزية')).toHaveCount(0);
+  const english = [
+    ['اسم المتجر بالإنجليزية', 'Midan'],
+    ['العنوان بالإنجليزية', 'Damascus'],
+    ['الوصف بالإنجليزية', 'First line\nSecond line'],
+  ];
+  for (const [label, value] of english) {
+    await expect(dialog.getByLabel(label)).toHaveAttribute('dir', 'auto');
+    await dialog.getByLabel(label).fill(value);
+  }
+  await dialog.getByLabel('رقم الهاتف الأرضي').fill('0112245777');
+  await tab('الموقع والدوام').tap();
+  await expect(dialog.getByText('تعذّر تحميل الخريطة.')).toBeVisible();
+  await expect(coords).toHaveAttribute('dir', 'ltr');
+  const warning = dialog.getByText(noLocationWarning);
+  await expect(warning).toBeVisible();
+  // The warning sits between the coordinates row and the hours (a locator check: the model misjudged placement).
+  const inputBox = await coords.boundingBox();
+  const warningBox = await warning.boundingBox();
+  expect(warningBox.y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+  expect(warningBox.y + warningBox.height).toBeLessThanOrEqual((await dialog.getByRole('heading', 'ساعات الدوام').boundingBox()).y);
+  await expect(dialog.getByLabel('الفتح')).toHaveValue('10:00');
+  await expect(dialog.getByLabel('الإغلاق')).toHaveValue('22:00');
+  const days = dialog.getByRole('group', 'أيام العطلة الأسبوعية').getByRole('button');
+  await expect(days).toHaveText(['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']);
+  await expect(section('الجمعة')).toHaveAttribute('aria-pressed', 'true');
+  await section('الجمعة').tap();
+  await section('الأحد').tap();
+  await dialog.getByLabel('الفتح').fill('09:30');
+  await dialog.getByLabel('الإغلاق').fill('18:45');
+  await tab('بيانات المتجر').tap();
+  await expect(dialog.getByLabel('اسم المتجر')).toHaveValue(name);
+  await expect(dialog.getByLabel('اسم المتجر بالإنجليزية')).toHaveValue('Midan');
+  await section('إنشاء المتجر').tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toContainText(new RegExp(name + '\\s*بلا موقع\\s*المدير'));
+  await open();
+  await tab('الموقع والدوام').tap();
+  await expect(coords).toHaveValue('');
+  await expect(dialog.getByLabel('الفتح')).toHaveValue('09:30');
+  await expect(dialog.getByLabel('الإغلاق')).toHaveValue('18:45');
+  await expect(section('الأحد')).toHaveAttribute('aria-pressed', 'true');
+  await expect(section('الجمعة')).toHaveAttribute('aria-pressed', 'false');
+  await coords.fill('33.501، 36.292');
+  await expect(dialog.getByText(noLocationWarning)).toHaveCount(0);
+  await tab('بيانات المتجر').tap();
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveValue('0112245777');
+  await dialog.getByLabel('رقم الهاتف الأرضي').fill('');
+  for (const [label, value] of english) {
+    await expect(dialog.getByLabel(label)).toHaveValue(value);
+    await dialog.getByLabel(label).fill('');
+  }
+  await section('حفظ التغييرات').tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await expect(card.getByText('بلا موقع')).toHaveCount(0);
+  await expect(card).not.toContainText(/33\.501|09:30|18:45/);
+  await open();
+  for (const [label] of english) await expect(dialog.getByLabel(label)).toHaveValue('');
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveValue('');
+  await tab('الموقع والدوام').tap();
+  await expect(coords).toHaveValue('33.501, 36.292');
+  await section('مسح الموقع').tap();
+  await expect(dialog.getByText(noLocationWarning)).toBeVisible();
+  await section('حفظ التغييرات').tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(card.getByText('بلا موقع')).toBeVisible();
+});
+
+async function openSeedStoreDialog(browser, app, screen) {
+  await mockMapHost(browser, { fail: true });
+  await app.open('/stores');
+  const card = screen.getByRole('article', SEED.store);
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
+  const dialog = screen.getByRole('dialog');
+  return {
+    dialog,
+    button: name => dialog.getByRole('button', name),
+    tab: name => dialog.getByRole('tab', name),
+    coords: dialog.getByLabel('خط العرض، خط الطول'),
+    opens: dialog.getByLabel('الفتح'),
+    closes: dialog.getByLabel('الإغلاق'),
+    englishName: dialog.getByLabel('اسم المتجر بالإنجليزية'),
+    phone: dialog.getByLabel('رقم الهاتف'),
+  };
+}
+
+test('store visit mistakes are caught before saving, in form order, and keep the draft', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const puts = [];
+  await browser.route(/\/api\/admin\/stores\/\d+$/, async (route) => {
+    if (route.request.method === 'PUT') puts.push(route.request.postData);
+    await route.continue();
+  });
+  const { dialog, button, tab, coords, opens, closes, englishName } = await openSeedStoreDialog(browser, app, screen);
+  const save = () => button('حفظ التغييرات').tap();
+  // Owner round 2 (#368): one hint at the end of the store section describes all three English fields.
+  const hint = 'إذا تركت أي حقل بالإنجليزية فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.';
+  await expect(dialog.getByText(hint)).toHaveCount(1);
+  const describedBy = (name) => browser.evaluate((field) => (document.querySelector(`[name="${field}"]`)
+    ?.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+    .map(id => document.getElementById(id)?.textContent?.trim() ?? `missing #${id}`), name);
+  for (const name of ['name_en', 'description_en', 'address_en']) expect(await describedBy(name)).toEqual([hint]);
+
+  await englishName.fill('A'.repeat(256));
+  await tab('الموقع والدوام').tap();
+  await coords.fill('33, 181');
+  await opens.fill('10:00');
+  await closes.fill('09:00');
+  for (const day of ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']) await button(day).tap();
+  // The English name sits in the store section, so it comes first in form order.
+  await save();
+  await expect(englishName).toBeFocused();
+  await expect(englishName).toHaveValue('A'.repeat(256));
+  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
+  // The field's own error comes first, then the shared hint: neither replaces the other.
+  expect(await describedBy('name_en')).toEqual(['الحد الأقصى 255 حرف', hint]);
+  await englishName.fill('Coast');
+  await save();
+  await expect(coords).toBeFocused();
+  await expect(coords).toHaveValue('33, 181');
+  await expect(coords).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح')).toBeVisible();
+  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
+  await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
+  await coords.fill('33, 36');
+  await expect(coords).toHaveAttribute('aria-invalid', 'false');
+  await button('الأحد').tap();
+  await closes.fill('10:00');
+  await save();
+  await expect(closes).toBeFocused();
+  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
+  await expect(button('الأحد')).toHaveAttribute('aria-pressed', 'false');
+  await expect(button('السبت')).toHaveAttribute('aria-pressed', 'true');
+  await opens.fill('');
+  await save();
+  await expect(opens).toBeFocused();
+  await expect(dialog.getByText('حدّد وقت الفتح')).toBeVisible();
+  expect(puts).toEqual([]);
+  await button('إلغاء').tap();
+});
+
+test('a refused store save shows each server error beside its field and opens the earliest section', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const puts = [];
+  // Errors only the server can find, such as a concurrent change to the hours, arrive as one 422.
+  await browser.route(/\/api\/admin\/stores\/\d+$/, async (route) => {
+    if (route.request.method !== 'PUT') return route.continue();
+    puts.push(JSON.parse(route.request.postData || '{}'));
+    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: {
+      'visit.lat': ['Enter latitude from -90 to 90 with longitude.'],
+      'visit.closes': ['Closing time must be after opening time.'],
+      'visit.off': ['Choose distinct weekdays and keep at least one working day.'],
+      'visit.name_en': ['Enter a name of up to 255 characters.'],
+      phone: ['The phone field must not be greater than 255 characters.'],
+      landline: ['The landline field must not be greater than 255 characters.'],
+    } } });
+  });
+  const { dialog, button, tab, coords, closes, englishName, phone } = await openSeedStoreDialog(browser, app, screen);
+  await englishName.fill('Coast');
+  await tab('الموقع والدوام').tap();
+  await coords.fill('33.5, 36.3');
+  // Saved from «الموقع والدوام»: the 422's earliest field is the English name, so the store section opens.
+  await button('حفظ التغييرات').tap();
+  await expect(tab('بيانات المتجر')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('الموقع والدوام')).toHaveAttribute('aria-selected', 'false');
+  // The English name comes before the phones in the store section.
+  await expect(englishName).toBeFocused();
+  await expect(englishName).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
+  await expect(phone).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('رقم الهاتف الأرضي')).toHaveAttribute('aria-invalid', 'true');
+  expect(puts).toHaveLength(1);
+  expect(puts[0].visit).toMatchObject({ lat: 33.5, lng: 36.3, name_en: 'Coast' });
+  await tab('الموقع والدوام').tap();
+  await expect(coords).toHaveValue('33.5, 36.3');
+  await expect(coords).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح')).toBeVisible();
+  await expect(closes).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
+  await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
+  await tab('بيانات المتجر').tap();
+  await expect(englishName).toHaveValue('Coast');
+  await expect(englishName).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByText('الحد الأقصى 255 حرف')).toBeVisible();
+  await button('إلغاء').tap();
+});
+
+test('moving the branch pin updates coordinates, and clearing and replacing it changes the public directory', async ({ app, browser, screen }) => {
+  await mockMapHost(browser);
+  await browser.setViewport({ width: 1440, height: 1000 });
+  await app.open('/');
+  const storeLink = screen.getByRole('link', 'العودة إلى المتجر');
+  const directoryUrl = new URL('/branches', await storeLink.getAttribute('href')).href;
+  const admin = credentials.user('admin');
+  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
+  await screen.getByLabel('كلمة المرور').fill(admin.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('main').getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  const stamp = Date.now();
+  const name = `فرع الخريطة ${stamp}`;
+  const { storeId } = await seedBranch(browser, {
+    managerEmail: `map-${stamp}@example.com`, managerLastName: `Map ${stamp}`, branchName: name,
+    branch: { visit: { lat: 33.52, lng: 36.29 } },
+  });
+  const card = screen.getByRole('article', name);
+  const dialog = screen.getByRole('dialog');
+  const coords = dialog.getByLabel('خط العرض، خط الطول');
+  const marker = dialog.getByRole('button', 'Map marker');
+  const map = dialog.getByRole('region', 'خريطة الفروع');
+  async function editLocation() {
+    await app.open('/stores');
+    await card.getByRole('button', `تعديل بيانات متجر ${name}`).tap();
+    await dialog.getByRole('tab', 'الموقع والدوام').tap();
+  }
+  async function saveAndCheckLocation(located: boolean) {
+    await dialog.getByRole('button', 'حفظ التغييرات').tap();
+    await expect(dialog).toHaveCount(0);
+    await expect(card.getByRole('button', `تعديل بيانات متجر ${name}`)).toBeEnabled();
+    await expect(card.getByText('بلا موقع')).toHaveCount(located ? 0 : 1);
+    const response = browser.waitForResponse('**/api/customers/branches');
+    await browser.goto(directoryUrl);
+    const { branches } = await (await response).json();
+    expect(branches.some(branch => branch.id === storeId)).toBe(located);
+    const directory = screen.getByRole('region', 'الفروع');
+    await expect(directory).toBeVisible({ timeout: 15_000 });
+    await expect(directory.getByRole('button', name, { exact: false })).toHaveCount(located ? 1 : 0);
+  }
+
+  await editLocation();
+  await expect(marker).toBeVisible({ timeout: 15_000 });
+  await dialog.getByRole('button', 'مسح الموقع').tap();
+  await expect(marker).toHaveCount(0);
+  await expect(coords).toHaveValue('');
+  await expect(dialog.getByText(noLocationWarning)).toBeVisible();
+  await map.tap();
+  await expect(marker).toBeVisible();
+  const [lat, lng] = (await coords.inputValue()).split(', ').map(Number);
+  expect(lat).toBeCloseTo(33.513, 3);
+  expect(lng).toBeCloseTo(36.301, 3);
+  const pin = await marker.boundingBox();
+  const x = pin.x + pin.width / 2;
+  const y = pin.y + pin.height / 2;
+  await browser.mouse.move(x, y);
+  await browser.mouse.down();
+  for (let i = 1; i <= 8; i++) await browser.mouse.move(x + i * 7, y + i * 4);
+  await browser.mouse.up();
+  await expect.poll(async () => Number((await coords.inputValue()).split(', ')[1])).toBeGreaterThan(lng);
+  expect(Number((await coords.inputValue()).split(', ')[0])).toBeLessThan(lat);
+  await dialog.getByRole('button', 'مسح الموقع').tap();
+  await saveAndCheckLocation(false);
+
+  await editLocation();
+  await expect(coords).toHaveValue('');
+  await expect(marker).toHaveCount(0);
+  await coords.fill('33.5116, 36.3041');
+  await coords.press('Control+a');
+  await coords.press('Control+c');
+  await dialog.getByRole('button', 'مسح الموقع').tap();
+  await expect(marker).toHaveCount(0);
+  await coords.press('Control+v');
+  await expect(coords).toHaveValue('33.5116, 36.3041');
+  await expect(marker).toBeVisible({ timeout: 15_000 });
+  await saveAndCheckLocation(true);
+  await screen.getByRole('region', 'الفروع').getByRole('button', name, { exact: false }).tap();
+  await expect(screen.getByRole('link', 'الاتجاهات')).toHaveAttribute('href',
+    'https://www.google.com/maps/dir/?api=1&destination=33.5116%2C36.3041');
+});
+
+test('English location editing on a dark phone keeps small coordinates editable and reports invalid pairs', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await mockMapHost(browser);
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/stores');
+  await expect(screen.getByRole('article', SEED.store)).toBeVisible({ timeout: 15_000 });
+  const stamp = Date.now();
+  const name = `Meridian ${stamp}`;
+  await seedBranch(browser, {
+    managerEmail: `meridian-${stamp}@example.com`, managerLastName: `Meridian ${stamp}`, branchName: name,
+    branch: { visit: { lat: 51.4779, lng: -0.0000001 } },
+  });
+  await app.open('/stores');
+  await choosePreference(screen, 'اللغة', 'English');
+  try {
+    await choosePreference(screen, 'Appearance', 'Dark');
+    await screen.getByRole('article', name).getByRole('button', `Edit store ${name}`).tap();
+    const dialog = screen.getByRole('dialog');
+    const dark = browser.waitForResponse('https://tiles.openfreemap.org/styles/dark');
+    await dialog.getByRole('tab', 'Location & hours').tap();
+    await dark;
+    const coords = dialog.getByLabel('Latitude, longitude');
+    await expect(coords).toHaveValue('51.4779, -0.0000001');
+    await expect(dialog.getByRole('button', 'Map marker')).toBeVisible({ timeout: 15_000 });
+    await coords.fill('https://maps.google.com/');
+    await dialog.getByRole('button', 'Save changes').tap();
+    await expect(coords).toBeFocused();
+    await expect(dialog.getByText('Enter latitude, longitude')).toBeVisible();
+    await coords.fill('91, 36');
+    await dialog.getByRole('tab', 'Store').tap();
+    await dialog.getByRole('button', 'Save changes').tap();
+    await expect(coords).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog.getByText('Enter latitude, longitude')).toBeVisible();
+    await expect(coords).toHaveValue('91, 36');
+    await dialog.getByRole('button', 'Clear').tap();
+    await expect(dialog.getByText('Without a location, this branch won’t appear on Our branches.')).toBeVisible();
+    await dialog.getByRole('button', 'Cancel').tap();
+  } finally {
+    if (await screen.getByRole('dialog').isVisible()) await app.open('/stores');
+    await choosePreference(screen, 'Language', 'العربية');
+    await choosePreference(screen, 'المظهر', 'النظام');
+  }
+});
+
+test('the store dialog groups the location warning with the empty coordinates above the hours', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await mockMapHost(browser);
+  await browser.setViewport({ width: 1440, height: 1100 });
+  await app.open('/stores');
+  await screen.getByRole('button', 'إضافة متجر جديد').tap();
+  const dialog = screen.getByRole('dialog', 'إضافة متجر جديد');
+  await dialog.getByRole('tab', 'الموقع والدوام').tap();
+  await expect(dialog.getByRole('region', 'خريطة الفروع')).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByText(noLocationWarning)).toBeVisible();
+  // Sizes are locator checks (the model misjudges them): «مسح الموقع» matches the footer buttons' height.
+  const [clear, cancel] = [await dialog.getByRole('button', 'مسح الموقع').boundingBox(), await dialog.getByRole('button', 'إلغاء').boundingBox()];
+  expect(Math.abs(clear.height - cancel.height)).toBeLessThan(1);
+  await agent.assert(
+    'In the Arabic store dialog the location and hours tab is visibly the selected one of two tabs in a tab bar above the form, clearly not a form field. The coordinates field has no value: it shows only its pale placeholder example "33.513, 36.301", which is not a value. That field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon. A warning about the branch being absent from the branches page is clearly readable, and nothing overlaps or clips it.',
     { vision: true, timeout: 120_000 },
   );
 });

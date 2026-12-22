@@ -94,7 +94,7 @@ class ReservedStockCheckoutTest extends TestCase
             'first_name' => 'Rama',
             'last_name' => 'Ali',
             'phone' => '0999555555',
-            'country' => 'Syria',
+            'country' => 'SY',
             'street' => 'Bab Touma Street',
             'city' => 'Damascus',
             'zip_code' => '10011',

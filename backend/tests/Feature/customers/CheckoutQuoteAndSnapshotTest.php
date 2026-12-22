@@ -10,6 +10,7 @@ use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Services\customers\ShippingQuoteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +21,41 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
+
+    public function test_preview_shipping_keeps_name_based_city_and_country_rates_for_codes(): void
+    {
+        config(['shipping.destination_rates' => [
+            'syria|damascus' => ['standard' => 12.5],
+            'syria|*' => ['standard' => 19],
+            'ألمانيا|*' => ['standard' => 25],
+        ]]);
+        $quotes = app(ShippingQuoteService::class);
+        $this->assertSame(12.5, $quotes->fee('standard', 'SY', 'Damascus'));
+        $this->assertSame(12.5, $quotes->fee('standard', 'Syria', 'Damascus'));
+        $this->assertSame(19.0, $quotes->fee('standard', 'SY', 'Homs'));
+        $this->assertSame(25.0, $quotes->fee('standard', 'DE', 'Berlin'));
+    }
+
+    public function test_checkout_with_a_saved_address_does_not_validate_the_unused_inline_country(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $address = Address::query()->create(['customer_id' => $customer->id, 'country' => 'Syria']);
+        $this->signInPortal($customerUser);
+
+        foreach ([null, 'Deutschland'] as $country) {
+            $this->postJson('/api/customers/checkout', ['address_id' => $address->id, 'country' => $country])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['first_name'])
+                ->assertJsonMissingValidationErrors(['country']);
+        }
+
+        // Without a saved address the inline country is still required and checked.
+        foreach ([['address_id' => null], ['address_id' => ''], []] as $none) {
+            $this->postJson('/api/customers/checkout', $none)->assertUnprocessable()->assertJsonValidationErrors(['country']);
+            $this->postJson('/api/customers/checkout', $none + ['country' => 'Deutschland'])->assertJsonValidationErrors(['country']);
+            $this->postJson('/api/customers/checkout', $none + ['country' => 'DE'])->assertJsonMissingValidationErrors(['country']);
+        }
+    }
 
     public function test_cart_quote_and_confirmed_order_charge_only_products_and_keep_the_product_snapshot(): void
     {
@@ -76,11 +112,13 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             'last_name' => 'Ali',
             'phone' => '0999555555',
             'address_id' => $address->id,
+            'country' => 'DE',
             'shipping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',
             'price_review_token' => $summary->json('data.price_review_token'),
         ])
             ->assertCreated()
+            ->assertJsonPath('data.order.shipping.country', 'Syria')
             ->assertJsonPath('data.order.shipping_cost', 0)
             ->assertJsonPath('data.order.wrapping_cost', 0)
             ->assertJsonPath('data.order.total_price', 240)

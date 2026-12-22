@@ -37,9 +37,36 @@ test('the admin sees a refused order in all orders, filters by its status and op
   const outcome = dialog.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
   await expect(outcome).toBeVisible({ timeout: 10_000 });
   await expect(outcome).toContainText('بلا عيب');
+  await expect(dialog.getByRole('region', 'بيانات الزبون والتوصيل')).toContainText('Qassaa Street، Damascus، سوريا');
   await expect(outcome).toContainText('Damascene Art Downtown');
   await expect(outcome.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
   await expect(dialog.getByRole('button', 'تم التسليم')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
   await app.screenshot('admin-order-refused');
+});
+
+// #374: staff order details write the saved country code as its name. The refused order above stores `SY`
+// (E2ERefusedOrderSeeder); a locator pins the text, and the live judgment checks the address reads as a
+// full country name rather than a code. CI has no model, so it runs with --exclude-tag live-model (ADR 0027).
+test('staff order details show the delivery country by name, not its code', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const orders: Order[] = await browser.evaluate(async () =>
+    (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
+  const order = orders.find((item) => item.email === 'refused-order@example.com')!;
+
+  const row = main.getByRole('button').filter({ hasText: order.order_number });
+  await expect(row).toBeVisible({ timeout: 10_000 });
+  await row.tap();
+  const dialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
+  await expect(dialog).toBeVisible({ timeout: 10_000 });
+  const customer = dialog.getByRole('region', 'بيانات الزبون والتوصيل');
+  await expect(customer).toContainText('Qassaa Street، Damascus، سوريا');
+  await expect(customer).not.toContainText(/\bSY\b/);
+  await agent.assert(
+    'In the order window, the customer and delivery section shows the delivery address ending with the country written out as the Arabic name «سوريا». No two-letter country code such as "SY" appears anywhere in that address.',
+    { vision: true, timeout: 120_000 },
+  );
 });

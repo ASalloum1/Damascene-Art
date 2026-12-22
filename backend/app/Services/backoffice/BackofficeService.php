@@ -37,6 +37,8 @@ use App\Support\BusinessDay;
 use App\Support\DomesticDelivery;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -333,12 +335,14 @@ class BackofficeService
         $store = DB::transaction(function () use ($data): Store {
             $manager = $this->findBranchManager($data['manager_id'] ?? null);
             $store = Store::query()->create([
+                ...$this->branchVisit($data['visit'] ?? []),
                 'store_manager_id' => $manager->id,
                 'kind' => 'physical',
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'email' => $data['email'] ?? null,
                 'phone' => $data['phone'] ?? null,
+                'landline' => $data['landline'] ?? null,
                 'address' => $data['address'] ?? null,
                 'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
             ]);
@@ -362,9 +366,11 @@ class BackofficeService
      * A physical branch by id. The Online store and the central warehouse are not
      * branches (ADR 0006), so the single-store routes answer as for a missing store.
      */
-    private function findBranch(int $storeId): Store
+    private function findBranch(int $storeId, bool $forUpdate = false): Store
     {
-        $store = Store::query()->where('kind', 'physical')->with(['manager.user', 'products'])->find($storeId);
+        $store = Store::query()->where('kind', 'physical')
+            ->when($forUpdate, fn ($query) => $query->lockForUpdate())
+            ->find($storeId);
 
         if (! $store) {
             throw new HttpException(404, 'Store not found.');
@@ -379,28 +385,41 @@ class BackofficeService
      */
     public function updateStore(int $storeId, array $data): array
     {
-        $store = $this->findBranch($storeId);
-
-        // A nullable field sent empty is cleared; a field left out (the status toggle) keeps its value.
-        $nullable = fn (string $field): mixed => array_key_exists($field, $data) ? $data[$field] : $store->{$field};
-        $store->forceFill([
-            'name' => $data['name'] ?? $store->name,
-            'description' => $nullable('description'),
-            'email' => $nullable('email'),
-            'phone' => $nullable('phone'),
-            'address' => $nullable('address'),
-            'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
-        ]);
-
-        DB::transaction(function () use ($store, $data): void {
+        $store = DB::transaction(function () use ($storeId, $data): Store {
             $manager = empty($data['manager_id']) ? null : $this->findBranchManager($data['manager_id']);
-            $store->save();
+            $store = $this->findBranch($storeId, forUpdate: true);
+            $store->fill([
+                ...Arr::only($data, ['name', 'description', 'email', 'phone', 'landline', 'address']),
+                ...$this->branchVisit($data['visit'] ?? [], $store),
+                'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
+            ])->save();
             if ($manager) {
                 $this->assignManagerStore($manager, $store->id);
             }
+
+            return $store;
         });
 
         return $this->mapStore($store->fresh(['manager.user', 'products']));
+    }
+
+    public static function closesBeforeOpensMessage(Request $request): string
+    {
+        return $request->getPreferredLanguage(['en', 'ar']) === 'ar'
+            ? 'يجب أن يكون الإغلاق بعد الفتح.'
+            : 'Closing time must be after opening time.';
+    }
+
+    private function branchVisit(array $visit, ?Store $store = null): array
+    {
+        // The request validator checks the hours first; this re-check on the locked branch guards a concurrent edit.
+        $visit = Arr::only($visit, Store::VISIT_FIELDS);
+        $hours = $visit + ($store?->openingHours() ?? Store::DEFAULT_HOURS);
+        if ($hours['closes'] <= $hours['opens']) {
+            throw ValidationException::withMessages(['visit.closes' => self::closesBeforeOpensMessage(request())]);
+        }
+
+        return $store ? $visit : $hours;
     }
 
     /**
@@ -1529,7 +1548,10 @@ class BackofficeService
             'description' => $store->description,
             'email' => $store->email,
             'phone' => $store->phone,
+            'landline' => $store->landline,
             'address' => $store->address,
+            'has_location' => $store->lat !== null && $store->lng !== null,
+            'visit' => [...$store->only(Store::VISIT_FIELDS), ...$store->openingHours()],
             'status' => ApiPresenter::normalizeStoreStatus($store->status),
             'status_label' => ApiPresenter::storeStatusLabel($store->status),
             'manager' => $store->manager?->user ? [

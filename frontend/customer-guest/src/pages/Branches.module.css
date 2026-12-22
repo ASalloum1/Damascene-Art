@@ -1,0 +1,31 @@
+.split { display:grid; grid-template-columns: minmax(320px, 35%) 1fr; gap:24px; align-items:start; }
+.map { background:var(--color-cream-mid); border-radius:var(--radius-lg); overflow:hidden; min-width:0; height:clamp(320px, 44vh, 470px); }
+.map:has([hidden]) { height:auto; padding:16px; }
+.split .map { grid-column:2; grid-row:1; position:sticky; top:calc(var(--navbar-height) + 16px); height:clamp(520px, 63vh, 690px); }
+.split .map:has([hidden]) { height:auto; }
+.directory { grid-column:1; grid-row:1; border-radius:var(--radius-lg); overflow:hidden; background:var(--color-white); }
+.directory article + article { border-block-start:1px solid var(--color-stone-light); }
+.directory article { scroll-margin-block:calc(var(--navbar-height) + 16px) 68px; min-width:0; }
+.heading { display:flex; text-align:start; width:100%; align-items:center; gap:14px; padding:20px; font:inherit; background:none; color:inherit; border:0; cursor:pointer; overflow-wrap:anywhere; }
+.heading:focus-visible { outline:2px solid var(--color-gold-dark); outline-offset:-3px; }
+.heading:hover { background:var(--color-gold-alpha-08); }
+.heading svg { margin-inline-start:auto; flex:none; }
+.heading[aria-expanded=true] svg { transform:rotate(180deg); }
+.number { display:grid; place-items:center; flex:none; width:34px; height:34px; font-size:16px; border-radius:50%; background:var(--color-navy-deep); color:var(--color-ivory); }
+[data-active=true] .number { background:var(--color-gold); color:var(--color-navy-deep); }
+.heading small, .details small { display:block; font-size:var(--font-size-sm); margin-top:4px; }
+.open { color:var(--support-live); }
+.closed { color:var(--color-warning); }
+.details { display:flex; flex-direction:column; gap:14px; padding:0 20px 20px; color:var(--color-stone-dark); font-size:var(--font-size-base); overflow-wrap:anywhere; flex:1; }
+.details div { display:flex; align-items:baseline; gap:10px; }
+.details div svg { flex:none; color:var(--color-gold-dark); align-self:flex-start; margin-block-start:3px; }
+/* 19px keeps the keypad readable; the margins centre it in the 17px icon column so the text keeps its start. */
+.details div .landlineIcon { width:19px; height:19px; margin:2px -1px 0; }
+.details div a { color:inherit; text-decoration:underline; text-underline-offset:4px; }
+.details > a { margin-top:auto; }
+.details p { margin:0; white-space:pre-line; }
+@media (max-width: 760px) {
+  .split { display:flex; flex-direction:column; gap:16px; }
+  .split .map, .map { width:100%; height:clamp(230px, 34svh, 340px); position:relative; top:auto; }
+  .directory { width:100%; }
+}
