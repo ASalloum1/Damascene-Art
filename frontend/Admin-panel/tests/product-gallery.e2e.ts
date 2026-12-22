@@ -198,6 +198,31 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[first, true], [second, false], [third, false]]);
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 1')).toContainText('الصورة الأساسية');
 
+  // The position menu works from the keyboard (RTL arrows) and returns focus to the photo's handle.
+  const positions = gallery.getByRole('menu', 'انقل إلى المكان');
+  const position = (place: number) => positions.getByRole('menuitemradio', String(place));
+  await gallery.getByRole('button', 'نقل الصورة 1 من 3').tap();
+  await expect(position(1)).toBeFocused();
+  for (const [key, place] of [['ArrowLeft', 2], ['ArrowRight', 1], ['ArrowRight', 3], ['ArrowDown', 1], ['ArrowUp', 3], ['Home', 1], ['End', 3]] as const) {
+    await browser.keyboard.press(key);
+    await expect(position(place)).toBeFocused();
+  }
+  await browser.keyboard.press('Escape');
+  await expect(positions).toHaveCount(0);
+  await expect(edit).toBeVisible();
+  await expect(gallery.getByRole('button', 'نقل الصورة 1 من 3')).toBeFocused();
+  await browser.keyboard.press('Enter');
+  await expect(position(1)).toBeFocused();
+  await browser.keyboard.press('End');
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, false], [third, false], [first, true]]);
+  await expect(gallery.getByRole('button', 'نقل الصورة 3 من 3')).toBeFocused();
+  await browser.keyboard.press('Enter');
+  await browser.keyboard.press('Home');
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[first, true], [second, false], [third, false]]);
+  await expect(gallery.getByRole('button', 'نقل الصورة 1 من 3')).toBeFocused();
+
   await movePhoto({ gallery, expect }, 1, 2);
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, false], [first, true], [third, false]]);
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('الصورة الأساسية');
