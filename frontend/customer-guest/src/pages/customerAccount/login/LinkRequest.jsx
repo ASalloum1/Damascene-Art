@@ -35,7 +35,7 @@ function useLinkRequest({ endpoint, copy, onSent }) {
       else showToast({ type: 'info', message: copy.sent, lang, duration: 8000 });
     } catch {
       console.error(`useLinkRequest.send: ${endpoint} got no answer`);
-      showToast({ type: 'error', message: copy.errors.network, lang });
+      showToast({ type: 'error', message: apiErrorMessage({ status: 0 }, { lang }), lang });
     } finally {
       setSending(false);
     }

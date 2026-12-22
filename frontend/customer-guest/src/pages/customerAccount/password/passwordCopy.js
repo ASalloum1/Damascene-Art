@@ -32,7 +32,6 @@ export const PASSWORD_COPY = {
       errors: {
         fields: 'راجع الحقول المظللة ثم أعد المحاولة.',
         failed: 'تعذّر حفظ كلمة المرور، حاول مرة أخرى.',
-        network: 'تعذّر الاتصال بالخادم، حاول مرة أخرى.',
       },
     },
     over: {
@@ -67,7 +66,6 @@ export const PASSWORD_COPY = {
       errors: {
         fields: 'Check the highlighted fields and try again.',
         failed: 'Could not save the password. Please try again.',
-        network: 'Unable to connect. Please try again.',
       },
     },
     over: {

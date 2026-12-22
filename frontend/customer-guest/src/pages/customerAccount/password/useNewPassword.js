@@ -66,7 +66,7 @@ export function useNewPassword(token, { onSaved, onLinkOver }) {
       }
     } catch {
       console.error('useNewPassword.submit: the request got no answer');
-      setFormError({ code: 'network' });
+      setFormError({ status: 0 });
     } finally {
       setSubmitting(false);
     }

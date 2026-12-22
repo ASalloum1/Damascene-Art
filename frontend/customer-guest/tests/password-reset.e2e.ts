@@ -172,6 +172,22 @@ test('a failure says so and keeps what was typed', async ({ app, browser, screen
   await expect(main.getByRole('heading', OVER)).toBeFocused({ timeout: 10_000 });
 });
 
+test('a request that never reaches the server says so in the words of the other pages', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const unreachable = toast(screen, 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.');
+  await browser.route('**/api/customers/password-reset-link', (route) => route.abort());
+  await app.open('/forgot-password');
+  await main.getByLabel('البريد الإلكتروني').fill('huda@example.com');
+  await main.getByRole('button', 'إرسال الرابط').tap();
+  await expect(unreachable).toBeVisible({ timeout: 10_000 });
+
+  await browser.route('**/api/customers/password-reset/check', (route) => route.fulfill({ status: 204 }));
+  await browser.route('**/api/customers/password-reset', (route) => route.abort());
+  await app.open('/reset-password#token');
+  await fillNewPassword(screen, NEW);
+  await expect(unreachable).toBeVisible({ timeout: 10_000 });
+});
+
 test('a visitor signed in with another account is told to sign out before using the new password', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route('**/api/customers/password-reset/check', (route) => route.fulfill({ status: 204 }));
   await browser.route('**/api/customers/password-reset', (route) => route.fulfill({ status: 200, json: { message: 'Password updated successfully.' } }));

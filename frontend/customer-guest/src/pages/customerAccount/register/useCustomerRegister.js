@@ -67,7 +67,7 @@ export function useCustomerRegister(onRegistered) {
       return null;
     } catch {
       console.error('useCustomerRegister.submit: register request failed');
-      setFormError({ code: 'network' });
+      setFormError({ status: 0 });
       return null;
     } finally {
       setSubmitting(false);
