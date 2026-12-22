@@ -20,7 +20,9 @@ export function popupLine() {
   const bar = header && getComputedStyle(header);
   // The navy bar is the header, or its ::before where that paints out into the popup's insets.
   const headerTop = header && header.getBoundingClientRect().top;
-  const barTop = !header || trim.content === 'none' ? headerTop : headerTop + parseFloat(trim.top);
+  // Chrome reports the declared top even when the layer is not positioned, so check that too.
+  const barTop = !header || trim.content === 'none' ? headerTop
+    : trim.position === 'absolute' ? headerTop + parseFloat(trim.top) : NaN;
   const lineBottom = dialog.getBoundingClientRect().top + parseFloat(box.borderTopWidth);
   return {
     top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
