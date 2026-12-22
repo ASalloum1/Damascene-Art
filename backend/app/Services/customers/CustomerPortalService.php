@@ -204,9 +204,11 @@ class CustomerPortalService
     }
 
     /**
+     * The products a customer can buy now, or with `$soldOut` the visible ones that are sold out (#375).
+     *
      * @return array<string, mixed>
      */
-    public function searchProducts(?string $query, ?int $categoryId = null): array
+    public function searchProducts(?string $query, ?int $categoryId = null, bool $soldOut = false): array
     {
         // Matches product and category names only, never the supplying branch (ADR 0041).
         $products = $this->shopProducts()
@@ -223,7 +225,9 @@ class CustomerPortalService
 
         return [
             'query' => $query,
-            'products' => $this->productService->availableForShop($products)
+            'products' => ($soldOut
+                ? $this->productService->soldOutForShop($products)
+                : $this->productService->availableForShop($products))
                 ->map(fn (Product $product): array => $this->mapShopProduct($product))
                 ->all(),
         ];

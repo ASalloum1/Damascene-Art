@@ -161,6 +161,19 @@ class ProductService
     }
 
     /**
+     * «غير متوفر حالياً»: the visible products the shop's default assortment leaves out (#375).
+     *
+     * @param  Collection<int, Product>  $products
+     * @return Collection<int, Product>
+     */
+    public function soldOutForShop(Collection $products): Collection
+    {
+        return $this->forCustomers($products)
+            ->filter(fn (Product $product): bool => $product->amount <= 0)
+            ->values();
+    }
+
+    /**
      * Keep the exact online balance available to server-side purchase checks only.
      *
      * @param  Collection<int, Product>  $products

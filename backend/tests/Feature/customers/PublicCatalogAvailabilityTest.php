@@ -155,4 +155,40 @@ class PublicCatalogAvailabilityTest extends TestCase
             ->assertJsonPath('data.categories.*.name', ['Copper'])
             ->assertJsonPath('data.categories.0.products_count', 2);
     }
+
+    public function test_sold_out_filter_lists_only_visible_products_without_available_online_stock(): void
+    {
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $tray = $this->createProduct($branch, 'Tray', categoryName: 'Copper');
+        $tray->category->update(['position' => 2]);
+        $held = $this->createProduct($branch, 'Held tray', amount: 2, categoryName: 'Copper');
+        $held->stockBalances()->update(['reserved_quantity' => 2]);
+        $scarf = $this->createProduct($branch, 'Scarf', amount: 0, categoryName: 'Textiles');
+        $scarf->category->update(['position' => 1]);
+        $box = $this->createProduct($branch, 'Box', amount: 0);
+        $box->update(['category_id' => null]);
+        $this->createProduct($branch, 'Hidden online', amount: 0, categoryName: 'Copper')->update(['online_hidden' => true]);
+        $this->createProduct($branch, 'Hidden everywhere', amount: 0, categoryName: 'Copper')->update(['status' => 'hidden']);
+        $this->createProduct($branch, 'Paused', amount: 0, categoryName: 'Wood')->category->update(['is_active' => false]);
+
+        $this->getJson('/api/customers/search')->assertOk()->assertJsonPath('data.products.*.id', [$tray->id]);
+        $this->getJson('/api/customers/search?sold_out=0')->assertOk()->assertJsonPath('data.products.*.id', [$tray->id]);
+        $this->getJson('/api/customers/search?sold_out=1')->assertOk()
+            ->assertJsonPath('data.products.*.id', [$held->id, $scarf->id, $box->id])
+            ->assertJsonPath('data.products.*.in_stock', [false, false, false]);
+        $this->getJson("/api/customers/search?sold_out=1&category_id={$held->category_id}")->assertOk()
+            ->assertJsonPath('data.products.*.id', [$held->id]);
+        $this->getJson('/api/customers/search?sold_out=1&q=Scarf')->assertOk()->assertJsonPath('data.products.*.id', [$scarf->id]);
+
+        $this->getJson('/api/customers/categories')->assertOk()
+            ->assertJsonPath('data.categories.*.name', ['Copper'])
+            ->assertJsonPath('data.categories.*.products_count', [1]);
+        $this->getJson('/api/customers/categories?sold_out=1')->assertOk()
+            ->assertJsonPath('data.categories.*.name', ['Textiles', 'Copper'])
+            ->assertJsonPath('data.categories.*.products_count', [1, 1]);
+
+        $scarf->stockBalances()->update(['quantity' => 1]);
+        $this->getJson('/api/customers/search')->assertOk()->assertJsonPath('data.products.*.id', [$tray->id, $scarf->id]);
+        $this->getJson('/api/customers/search?sold_out=1')->assertOk()->assertJsonPath('data.products.*.id', [$held->id, $box->id]);
+    }
 }
