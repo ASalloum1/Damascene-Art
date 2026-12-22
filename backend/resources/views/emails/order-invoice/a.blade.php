@@ -28,8 +28,8 @@
             </td>
             <td width="44%" valign="top" style="padding:14px 0 22px;border-top:1px solid {{ Color::LINE }};">
                 <div style="{{ $label }}">{{ __('emails.invoice.payment') }}</div>
-                <strong style="color:{{ Color::NAVY }};">{{ __("emails.invoice.{$payment}.title") }}</strong><br>
-                {{ __("emails.invoice.{$payment}.text") }}
+                <strong style="color:{{ Color::NAVY }};">{{ $payment['title'] }}</strong><br>
+                {{ $payment['text'] }}
             </td>
         </tr>
     </table>
@@ -58,20 +58,17 @@
     </table>
 
     <table role="presentation" dir="{{ $dir }}" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;">
-        @if ($discount)
+        @foreach ($totalRows as $row)
+            @php($rowStyle = $loop->last ? 'padding:6px 8px 12px;' : 'padding:6px 8px;')
             <tr>
-                <td align="{{ $start }}" style="padding:6px 8px;">{{ __('emails.invoice.subtotal') }}</td>
-                <td align="{{ $end }}" style="padding:6px 8px;"><bdi dir="ltr">{{ $subtotal }}</bdi></td>
+                <td align="{{ $start }}" style="{{ $rowStyle }}">{{ $row['label'] }}@if ($row['coupon']) (<bdi>{{ $row['coupon'] }}</bdi>)@endif</td>
+                <td align="{{ $end }}" style="{{ $rowStyle }}{{ $row['saving'] ? 'color:'.Color::GREEN.';' : '' }}"><bdi dir="ltr">{{ $row['amount'] }}</bdi></td>
             </tr>
-            <tr>
-                <td align="{{ $start }}" style="padding:6px 8px 12px;">{{ __('emails.invoice.discount') }} @if ($coupon)(<bdi>{{ $coupon }}</bdi>)@endif</td>
-                <td align="{{ $end }}" style="padding:6px 8px 12px;color:{{ Color::GREEN }};"><bdi dir="ltr">{{ $discount }}</bdi></td>
-            </tr>
-        @endif
+        @endforeach
         <tr>
             <td bgcolor="{{ Color::NAVY }}" align="{{ $start }}" style="background:{{ Color::NAVY }};padding:14px 16px;color:{{ Color::WHITE }};">
                 <strong style="font-size:18px;">{{ __('emails.invoice.order_total') }}</strong>
-                <div style="font-size:14px;color:{{ Color::GOLD_LIGHT }};">{{ __('emails.invoice.without_shipping') }}</div>
+                @if (! $shippingInTotal)<div style="font-size:14px;color:{{ Color::GOLD_LIGHT }};">{{ __('emails.invoice.without_shipping') }}</div>@endif
             </td>
             <td bgcolor="{{ Color::NAVY }}" align="{{ $end }}" valign="middle" style="background:{{ Color::NAVY }};padding:14px 16px;color:{{ Color::WHITE }};font-size:22px;font-weight:bold;white-space:nowrap;"><bdi dir="ltr">{{ $total }}</bdi></td>
         </tr>

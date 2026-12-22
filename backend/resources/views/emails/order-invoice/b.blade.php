@@ -51,20 +51,17 @@
                 <td align="{{ $end }}" valign="middle" style="padding:12px 6px;border-top:1px solid {{ Color::LINE }};"><bdi dir="ltr">{{ $product['total'] }}</bdi></td>
             </tr>
         @endforeach
-        @if ($discount)
+        @foreach ($totalRows as $row)
+            @php($rowStyle = $loop->first ? 'padding:12px 6px 4px;border-top:1px solid '.Color::LINE.';' : ($loop->last ? 'padding:4px 6px 12px;' : 'padding:4px 6px;'))
             <tr>
-                <td align="{{ $start }}" style="padding:12px 6px 4px;border-top:1px solid {{ Color::LINE }};">{{ __('emails.invoice.subtotal') }}</td>
-                <td align="{{ $end }}" style="padding:12px 6px 4px;border-top:1px solid {{ Color::LINE }};"><bdi dir="ltr">{{ $subtotal }}</bdi></td>
+                <td align="{{ $start }}" style="{{ $rowStyle }}">{{ $row['label'] }}@if ($row['coupon']) (<bdi>{{ $row['coupon'] }}</bdi>)@endif</td>
+                <td align="{{ $end }}" style="{{ $rowStyle }}{{ $row['saving'] ? 'color:'.Color::GREEN.';' : '' }}"><bdi dir="ltr">{{ $row['amount'] }}</bdi></td>
             </tr>
-            <tr>
-                <td align="{{ $start }}" style="padding:4px 6px 12px;">{{ __('emails.invoice.discount') }} @if ($coupon)(<bdi>{{ $coupon }}</bdi>)@endif</td>
-                <td align="{{ $end }}" style="padding:4px 6px 12px;color:{{ Color::GREEN }};"><bdi dir="ltr">{{ $discount }}</bdi></td>
-            </tr>
-        @endif
+        @endforeach
         <tr>
             <td align="{{ $start }}" style="padding:14px 6px;border-top:2px solid {{ Color::GOLD }};border-bottom:2px solid {{ Color::GOLD }};line-height:1.4;">
                 <strong style="font-size:19px;color:{{ Color::NAVY }};">{{ __('emails.invoice.order_total') }}</strong>
-                <div style="{{ $soft }}">{{ __('emails.invoice.without_shipping') }}</div>
+                @if (! $shippingInTotal)<div style="{{ $soft }}">{{ __('emails.invoice.without_shipping') }}</div>@endif
             </td>
             <td align="{{ $end }}" valign="middle" style="padding:14px 6px;border-top:2px solid {{ Color::GOLD }};border-bottom:2px solid {{ Color::GOLD }};font-size:24px;font-weight:bold;color:{{ Color::NAVY }};white-space:nowrap;"><bdi dir="ltr">{{ $total }}</bdi></td>
         </tr>
@@ -79,7 +76,7 @@
         <br>
         <bdi dir="ltr">{{ $phone }}</bdi>
     </div>
-    <h2 style="margin:26px 0 4px;font-size:20px;line-height:1.4;color:{{ Color::NAVY }};">{{ __("emails.invoice.{$payment}.title") }}</h2>
-    <div>{{ __("emails.invoice.{$payment}.text") }}</div>
+    <h2 style="margin:26px 0 4px;font-size:20px;line-height:1.4;color:{{ Color::NAVY }};">{{ $payment['title'] }}</h2>
+    <div>{{ $payment['text'] }}</div>
     <p style="margin:26px 0 0;{{ $soft }}">{{ __('emails.invoice.check_address') }}</p>
 </x-email.b.layout>

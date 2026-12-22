@@ -7,6 +7,7 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Models\ProductCart;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -174,6 +175,32 @@ class OrderInvoiceTest extends TestCase
             $this->assertSame($insideSyria, str_contains($text, $inside));
         }
         $this->assertSame(! $insideSyria, str_contains($text, 'يتواصل معك الفريق لتوضيح طريقة الشحن وتكلفتها ووسيلة الدفع، ولا نشحن طلبك إلا بعد موافقتك.'));
+    }
+
+    /** Only a customer who asks for it again (#382) gets the invoice of an order from before these were saved. */
+    #[DataProvider('designs')]
+    public function test_an_order_from_before_the_shipping_policy_lists_its_fees_and_names_its_products(string $design): void
+    {
+        config(['mail.invoice_design' => $design]);
+        $order = $this->placeOrder(language: 'en');
+        $order->update(['language' => null, 'order_number' => null, 'placed_at' => null, 'payment_method' => 'bank_transfer']);
+        $order->shipping->update(['recipient_name' => null, 'recipient_phone' => null, 'shipping_fee' => 35, 'wrapping_type' => 'gift']);
+        ProductCart::query()->update(['product_snapshot' => null]);
+        Product::query()->where('name', 'مرآة')->firstOrFail()->delete();
+
+        [, $text] = $this->resend($order);
+
+        foreach ([
+            "ORD-20261223-000{$order->id}", '23 ديسمبر 2026', 'Rana Khatib', '0999000111',
+            'صندوق صدف', '$92.75', 'منتج لم يعد في المتجر', '$1,000.00',
+            'مجموع المنتجات', '$1,185.50', 'تكلفة الشحن', '$35.00', 'التغليف', '$30.00', '$1,250.50',
+            'تحويل بنكي', 'إجمالي الطلب يشمل تكلفة الشحن.',
+        ] as $fact) {
+            $this->assertStringContainsString($fact, $text);
+        }
+        foreach (['لا يشمل تكلفة الشحن', 'منفصلة', 'الخصم', '#'] as $absent) {
+            $this->assertStringNotContainsString($absent, $text);
+        }
     }
 
     /** @return array{SentMessage, string} */

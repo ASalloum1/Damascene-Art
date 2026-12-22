@@ -30,13 +30,13 @@
             <td colspan="2" style="padding:16px 0 0;">
                 <div style="{{ $label }}">{{ __('emails.invoice.order_total') }}</div>
                 <div style="font-size:28px;line-height:1.35;font-weight:bold;color:{{ Color::NAVY }};"><bdi dir="ltr">{{ $total }}</bdi></div>
-                <div style="{{ $label }}">{{ __('emails.invoice.without_shipping') }}</div>
+                @if (! $shippingInTotal)<div style="{{ $label }}">{{ __('emails.invoice.without_shipping') }}</div>@endif
             </td>
         </tr>
         <tr>
             <td colspan="2" style="padding:14px 0 0;">
-                <strong style="color:{{ Color::NAVY }};">{{ __("emails.invoice.{$payment}.title") }}</strong><br>
-                {{ __("emails.invoice.{$payment}.text") }}
+                <strong style="color:{{ Color::NAVY }};">{{ $payment['title'] }}</strong><br>
+                {{ $payment['text'] }}
             </td>
         </tr>
     </table>
@@ -61,16 +61,13 @@
         @endforeach
     </table>
     <table role="presentation" dir="{{ $dir }}" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;border-top:1px solid {{ Color::LINE_STRONG }};">
-        @if ($discount)
+        @foreach ($totalRows as $row)
+            @php($rowStyle = $loop->first ? 'padding:12px 0 2px;' : 'padding:2px 0;')
             <tr>
-                <td align="{{ $start }}" style="padding:12px 0 2px;">{{ __('emails.invoice.subtotal') }}</td>
-                <td align="{{ $end }}" style="padding:12px 0 2px;"><bdi dir="ltr">{{ $subtotal }}</bdi></td>
+                <td align="{{ $start }}" style="{{ $rowStyle }}">{{ $row['label'] }}@if ($row['coupon']) (<bdi>{{ $row['coupon'] }}</bdi>)@endif</td>
+                <td align="{{ $end }}" style="{{ $rowStyle }}{{ $row['saving'] ? 'color:'.Color::GREEN.';' : '' }}"><bdi dir="ltr">{{ $row['amount'] }}</bdi></td>
             </tr>
-            <tr>
-                <td align="{{ $start }}" style="padding:2px 0;">{{ __('emails.invoice.discount') }} @if ($coupon)(<bdi>{{ $coupon }}</bdi>)@endif</td>
-                <td align="{{ $end }}" style="padding:2px 0;color:{{ Color::GREEN }};"><bdi dir="ltr">{{ $discount }}</bdi></td>
-            </tr>
-        @endif
+        @endforeach
         <tr>
             <td align="{{ $start }}" style="padding:12px 0 0;line-height:1.4;">
                 <strong style="color:{{ Color::NAVY }};">{{ __('emails.invoice.order_total') }}</strong>
