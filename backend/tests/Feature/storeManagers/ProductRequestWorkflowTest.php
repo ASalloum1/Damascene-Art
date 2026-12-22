@@ -727,6 +727,40 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertSame(3, (int) StoreStockBalance::query()->where('store_id', $downtown->id)->where('product_id', $product->id)->value('quantity'));
     }
 
+    public function test_admin_direct_add_to_a_disabled_or_closed_branch_is_refused_before_anything_is_written(): void
+    {
+        [, , $active] = $this->createStoreManagerWithStore();
+        $disabled = Store::create(['name' => 'Disabled branch', 'kind' => 'physical', 'status' => 'disabled']);
+        $closed = Store::create(['name' => 'Closed branch', 'kind' => 'physical', 'status' => 'closed']);
+        $product = $this->createLegacyProduct($active, amount: 0);
+        $this->signInPortal($this->createAdmin());
+        // Every table the successful path writes, plus the stored gallery files.
+        $snapshot = fn (): array => [
+            ...collect(['products', 'product_images', 'store_stock_balances', 'product_requests', 'marketing_scene_drafts', 'jobs'])
+                ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->get()->toJson()])->all(),
+            'public_files' => Storage::disk('public')->allFiles(),
+        ];
+        $before = $snapshot();
+
+        foreach ([$disabled, $closed] as $store) {
+            foreach ([
+                ['product_id' => $product->id, 'quantity' => 4],
+                ['name' => 'Refused card', 'details' => 'Brass, 18 cm', 'price' => 50, 'quantity' => 2,
+                    'images' => [UploadedFile::fake()->createWithContent('card.png', base64_decode(self::PNG_BASE64))]],
+            ] as $payload) {
+                $this->post('/api/admin/product-requests/direct-add', ['store_id' => $store->id] + $payload, ['Accept' => 'application/json'])
+                    ->assertStatus(422)
+                    ->assertJsonPath('errors.store_id.0', 'هذا الموقع غير متاح لإضافة المخزون. اختر موقعاً متاحاً.');
+            }
+        }
+        $this->assertSame($before, $snapshot());
+
+        // An active branch still accepts the stock.
+        $this->postJson('/api/admin/product-requests/direct-add', ['store_id' => $active->id, 'product_id' => $product->id, 'quantity' => 5])
+            ->assertCreated()->assertJsonPath('data.request.store.id', $active->id);
+        $this->assertSame(5, (int) StoreStockBalance::query()->where('store_id', $active->id)->where('product_id', $product->id)->value('quantity'));
+    }
+
     public function test_admin_and_online_manager_can_add_existing_stock_directly_to_their_allowed_locations(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore();
