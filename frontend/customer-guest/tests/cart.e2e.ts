@@ -397,7 +397,7 @@ for (const language of ['ar', 'en']) {
       [503, '', '', 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.', 'Something went wrong on the server. Try again shortly.'],
       [409, 'insufficient_stock', '', 'الكمية المطلوبة غير متوفرة حالياً. خفّض الكمية أو', 'The requested quantity is unavailable. Reduce it or'],
       [404, 'product_unavailable', '', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
-      [409, 'sold_out', '', 'هذا المنتج غير متوفر حالياً، ويمكننا صنع منتج مثله لك.', 'This product is currently unavailable, but we can make one like it for you.'],
+      [409, 'sold_out', '', 'هذا المنتج غير متوفر حالياً، ويمكننا صنع منتج مثله لك. يستغرق الصنع وقتاً أطول، وقد يصل إلى شهر.', 'This product is currently unavailable, but we can make one like it for you. Making it takes longer, up to a month.'],
     ] as const) {
       const message = english ? en : ar;
       const held = Promise.withResolvers<void>();
