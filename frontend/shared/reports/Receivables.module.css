@@ -150,7 +150,6 @@
   max-block-size: calc(100dvh - 2rem);
   overscroll-behavior: contain;
   color: var(--r-text);
-  border: 1px solid var(--r-line-soft);
   gap: var(--space-3);
   padding: var(--dialog-start-inset) var(--dialog-inline-inset);
   border-radius: var(--radius-lg);

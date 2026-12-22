@@ -229,7 +229,9 @@
   --dialog-footer: var(--color-cream);
   color: var(--ink);
   background: var(--dialog-body);
-  border: 1px solid var(--line);
+  /* The gold line above the navy title bar, on the window itself so it follows the rounded corners. */
+  border: 0;
+  border-block-start: 2px solid var(--staff-popup-trim);
   border-radius: 16px;
   width: min(680px, 94vw);
   max-width: none;
@@ -239,6 +241,10 @@
   box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
   scrollbar-color: var(--accent) var(--dialog-body);
+}
+/* Invisible normally; contrast themes draw it as the window's edge. A focus ring still wins. */
+.od-dialog:not(:focus-visible) {
+  outline: 1px solid transparent;
 }
 .od[data-dark='true'] .od-dialog {
   --dialog-body: var(--paper);

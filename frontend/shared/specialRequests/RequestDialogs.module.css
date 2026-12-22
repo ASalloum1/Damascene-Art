@@ -5,7 +5,6 @@
   max-block-size: calc(100dvh - 24px);
   margin: auto; /* the apps reset margins; a modal dialog centres through them */
   padding: 0;
-  border: 1px solid var(--rq-border);
   border-radius: 14px;
   background: var(--rq-surface);
   color: var(--rq-text);
