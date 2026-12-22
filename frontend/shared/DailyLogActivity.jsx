@@ -254,6 +254,8 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
   function showPhotos(name, urls) {
     setPreview({ name, gallery: urls.map(url => ({ url, alt: name })), index: 0, target: ref.current });
   }
+  // Lines reserve the photo slot only when one of them has photos; otherwise nothing moves.
+  const photoColumn = Boolean(row?.lines?.some(line => line.image_urls?.length));
   function productLabel(item, name, column = false) {
     return <ProductLabel item={item} name={name} en={en} onPreview={showPhotos} column={column} />;
   }
@@ -262,7 +264,7 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
     [en ? 'Type' : 'النوع', row.kind],
     [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && productLabel(row, row.detail)), 'auto'],
     ...(row.lines || []).map(line => [
-      productLabel(line, line.name || '—', true),
+      productLabel(line, line.name || '—', photoColumn),
       formatNum(line.quantity),
     ]),
     [en ? 'Units' : 'الكمية', row.quantity_delta && formatNum(Math.abs(row.quantity_delta))],
