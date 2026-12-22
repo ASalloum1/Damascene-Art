@@ -152,3 +152,40 @@ test('a warehouse deep link waits for its location before offering sections', { 
   await expect(chips).toHaveCount(2);
   await expect(chips.first()).toHaveText('النقل بين المتاجر');
 });
+
+test('product photo buttons share one column and the names share one start edge', { session: 'admin' }, async ({ app, browser, screen }) => {
+  // Two lines with gallery photos (one Latin, one Arabic) and one without, from E2EDailyLogPhotoLinesSeeder.
+  const names = ['E2E Scene Gallery Product', 'Damascus Lantern', 'صينية نحاس'];
+  for (const [language, width] of [['ar', 1440], ['ar', 390], ['en', 1440], ['en', 390]] as const) {
+    await browser.setViewport({ width, height: 900 });
+    await app.open('/daily-log?date=2024-06-04');
+    await browser.evaluate((value: string) => localStorage.setItem('damascene.auth.staff.language.v1', value), language);
+    await app.open('/daily-log?date=2024-06-04');
+    const english = language === 'en';
+    await screen.getByRole('table', english ? 'Sales and returns' : 'البيع والمرتجعات').getByRole('button', /^POS-\d+$/).tap();
+    const details = screen.getByRole('dialog', english ? 'Entry details' : 'تفاصيل الحركة');
+    await expect(details.getByRole('button', english ? 'View product photos' : 'عرض صور المنتج')).toHaveCount(2);
+    const lines = await browser.evaluate(async (products: string[]) => {
+      // Measure after the dialog's open animation, which scales every box.
+      await Promise.all(document.getAnimations().map(animation => animation.finished));
+      const terms = [...document.querySelectorAll('dialog[open] dt')];
+      return products.map(product => {
+        const term = terms.find(dt => dt.textContent?.includes(product))!;
+        // The innermost bdi holds only the name; the button has no text of its own.
+        const name = [...term.querySelectorAll('bdi')].filter(bdi => bdi.textContent === product).at(-1)!;
+        const rtl = getComputedStyle(term).direction === 'rtl';
+        const box = name.getBoundingClientRect();
+        const button = term.querySelector('button');
+        return { product, nameStart: rtl ? box.right : box.left, button: button ? { x: button.getBoundingClientRect().x, width: button.offsetWidth, height: button.offsetHeight } : null };
+      });
+    }, names);
+    const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+    const buttons = lines.flatMap(line => line.button ? [line.button] : []);
+    const context = JSON.stringify({ language, width, lines });
+    expect(buttons.map(button => [button.width, button.height]), context).toEqual([[32, 32], [32, 32]]);
+    expect(spread(buttons.map(button => button.x)), context).toBeLessThanOrEqual(0.5);
+    expect(spread(lines.map(line => line.nameStart)), context).toBeLessThanOrEqual(0.5);
+    await browser.keyboard.press('Escape');
+    await expect(details).toHaveCount(0);
+  }
+});

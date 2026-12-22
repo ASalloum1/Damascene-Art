@@ -64,4 +64,15 @@ test('a sale opens the product gallery from the gold image button beside the ite
     const photo = document.querySelector<HTMLImageElement>('img[alt="Mosaic Mirror"]');
     return photo?.naturalWidth ? photo.getBoundingClientRect().width : 0;
   })).toBeGreaterThanOrEqual(480);
+
+  // #348 owner note: the photo buttons share one column. Two of three lines have photos (E2EDailyLogPhotoLinesSeeder).
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  await app.open('/daily-log?date=2024-06-04');
+  await screen.getByRole('table', 'Sales and returns').getByRole('button', /^POS-\d+$/).tap();
+  const lines = screen.getByRole('dialog', 'Entry details');
+  await expect(lines.getByRole('button', 'View product photos')).toHaveCount(2);
+  await agent.assert(
+    'In the Entry details dialog, E2E Scene Gallery Product, Damascus Lantern and صينية نحاس are on separate rows. The two gold picture buttons stand in one vertical column, one exactly above the other at the same horizontal position, each to the left of its product name. Damascus Lantern has no button; an empty space of the same width stands in its place, so the left edges of these three product names line up on one vertical line, indented from the Time and Amount labels.',
+    { vision: 'only', timeout: 120_000 },
+  );
 });
