@@ -111,6 +111,16 @@
   min-height: 48px;
 }
 
+/* The place of the button for a new link. While empty it leaves the grid, so it adds no gap. */
+.newLink {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.newLink:empty {
+  position: absolute;
+}
+
 .links {
   display: grid;
   gap: var(--space-2);

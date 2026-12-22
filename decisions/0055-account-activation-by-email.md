@@ -19,13 +19,14 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **The token sits after `#`** (`/activate#<token>`), a part browsers send neither to servers nor in the Referer header. Opening the link therefore changes nothing. The page sends the token itself, so a mail scanner that only loads addresses does not use it up.
 - **After activation the customer signs in.** The link opens no session: whoever holds the email does not get in without the password.
 - **Sign-in names the reason only after the correct password:** `403 not_activated`, no session, and a button for a new link. A wrong password gets the general `401`.
-- **Limits.** One address gets at most 5 emails an hour from sign-up and 5 from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
+- **Limits.** One address gets only a few emails an hour from sign-up, and as many from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
 - **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
 
 ## What this does not hide
 
 - Someone who signs up with an address and then signs in with the same password sees `not_activated` for a new address and `401` for one that has an active account. The clear message at sign-in, which the spec asks for, makes this possible. Only the limits slow it down.
 - The latest sign-up wins. When a stranger signs up with the same address after its owner did, the owner's earlier link stops working, and the newest link opens an account with the stranger's password. The email therefore says to ignore it when the reader did not sign up.
+- A stranger who signs up and asks for links until both limits of an address are used up keeps its owner from getting a working link for an hour. "Forgot password" is the way out: it opens a waiting account too, and has its own limit per address.
 
 ## Rejected
 
