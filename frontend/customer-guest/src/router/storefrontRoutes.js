@@ -13,6 +13,9 @@ export const AUTH_REQUIRED_PAGES = new Set([
 
 export const GUEST_ONLY_PAGES = new Set(['login', 'register']);
 
+// The pages a visitor passes on the way to signing in. The page that asked for it is kept on all of them.
+export const SIGN_IN_PAGES = new Set(['login', 'register', 'check-email', 'forgot-password']);
+
 // Customers never choose or see the supplying branch (ADR 0041), so the shop has no branch filter.
 export const DEFAULT_SHOP_FILTERS = Object.freeze({
   categoryId: '',

@@ -5,7 +5,6 @@ namespace Tests\Feature\Email;
 use App\Models\Cart;
 use App\Services\customers\CustomerPortalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +12,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\Mime\Email;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /** A customer asks for the invoice of their own order again from «طلباتي» (#382). */
@@ -20,6 +20,7 @@ class InvoiceResendTest extends TestCase
 {
     use CreatesPortalFixtures;
     use PlacesOnlineOrders;
+    use ReadsSentEmails;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -37,7 +38,7 @@ class InvoiceResendTest extends TestCase
         // A new address is not the account's own before its link is opened (ADR 0055).
         $this->putJson('/api/customers/profile', ['email' => 'new-address@example.com'])->assertOk();
         $this->resend($order)->assertStatus(202)->assertJsonPath('data.email', 'customer@example.com');
-        [$first, $change, $again] = $this->emails();
+        [$first, $change, $again] = $this->sentEmails();
         $this->assertSame('customer@example.com', $again->getTo()[0]->getAddress());
 
         preg_match('/confirm-email#([^"]+)"/', $change->getHtmlBody(), $link);
@@ -45,7 +46,7 @@ class InvoiceResendTest extends TestCase
         $this->resend($order, ['Accept-Language' => 'ar'])
             ->assertStatus(202)->assertJsonPath('data.email', 'new-address@example.com');
 
-        $latest = $this->emails()->last();
+        $latest = $this->sentEmails()->last();
         $this->assertSame('new-address@example.com', $latest->getTo()[0]->getAddress());
         $this->assertSame($first->getSubject(), $latest->getSubject());
         $this->assertStringContainsString('Pearl box', $latest->getHtmlBody());
@@ -77,15 +78,18 @@ class InvoiceResendTest extends TestCase
         $this->resend($order)->assertConflict()->assertJsonPath('code', 'order_cancelled');
         Mail::assertNothingOutgoing();
 
-        foreach (['completed', 'refused', 'returned'] as $status) {
+        $statuses = ['completed', 'refused', 'returned'];
+        config(['mail.invoice_resends_per_day' => count($statuses)]);
+        foreach ($statuses as $status) {
             $order->update(['status' => $status]);
             $this->resend($order)->assertStatus(202);
         }
         Mail::assertOutgoingCount(3);
     }
 
-    public function test_three_requests_a_day_for_each_order_by_the_damascus_calendar(): void
+    public function test_the_daily_limit_counts_each_order_by_the_damascus_calendar(): void
     {
+        config(['mail.invoice_resends_per_day' => 2]);
         $this->travelTo('2026-12-22 20:30:00'); // 23:30 in Damascus
         $order = $this->placeOrder();
         $user = $order->customer->user;
@@ -93,11 +97,10 @@ class InvoiceResendTest extends TestCase
         Mail::fake();
         $this->travel(5)->minutes();
 
-        foreach (range(1, 3) as $_) {
-            $this->resend($order)->assertStatus(202);
-        }
+        $this->resend($order)->assertStatus(202);
+        $this->resend($order)->assertStatus(202);
         $this->resend($order)->assertTooManyRequests()->assertJsonPath('code', 'invoice_resend_limit');
-        Mail::assertOutgoingCount(3);
+        Mail::assertOutgoingCount(2);
 
         $another = $order->replicate(['order_number'])->fill(['order_number' => 'DA-ANOTHER']);
         $another->save();
@@ -106,17 +109,17 @@ class InvoiceResendTest extends TestCase
         $this->travelTo('2026-12-22 21:05:00'); // 00:05 the next day in Damascus
         $this->signInPortal($user);
         $this->resend($order)->assertStatus(202);
-        Mail::assertOutgoingCount(5);
+        Mail::assertOutgoingCount(4);
         // The time of the order's last change dates older deliveries, for the return window.
         $this->assertEquals($changed, $order->fresh()->updated_at);
     }
 
     public function test_two_clicks_at_once_cannot_pass_the_limit(): void
     {
+        config(['mail.invoice_resends_per_day' => 2]);
         $order = $this->placeOrder();
         $customer = $order->customer;
         Mail::fake();
-        $this->resend($order)->assertStatus(202);
         $this->resend($order)->assertStatus(202);
         // The other click takes the last one just after this one has read the order.
         $clicked = false;
@@ -130,22 +133,20 @@ class InvoiceResendTest extends TestCase
         $this->resend($order)->assertTooManyRequests();
 
         $this->assertTrue($clicked);
-        Mail::assertOutgoingCount(3);
+        Mail::assertOutgoingCount(2);
     }
 
     public function test_a_refused_request_takes_nothing_from_the_limit(): void
     {
+        config(['mail.invoice_resends_per_day' => 1]);
         $order = $this->placeOrder();
         Mail::fake();
         $order->update(['status' => 'cancelled']);
-        foreach (range(1, 4) as $_) {
-            $this->resend($order)->assertConflict();
-        }
+        $this->resend($order)->assertConflict();
+        $this->resend($order)->assertConflict();
         $order->update(['status' => 'new']);
 
-        foreach (range(1, 3) as $_) {
-            $this->resend($order)->assertStatus(202);
-        }
+        $this->resend($order)->assertStatus(202);
     }
 
     private function resend(Cart $order, array $headers = []): TestResponse
@@ -157,11 +158,5 @@ class InvoiceResendTest extends TestCase
     private function textOf(Email $email): string
     {
         return preg_replace('/cid:[^"]+/', 'cid', $email->getHtmlBody());
-    }
-
-    /** @return Collection<int, Email> */
-    private function emails(): Collection
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()->map(fn ($message) => $message->getOriginalMessage());
     }
 }

@@ -2,9 +2,11 @@
 
 namespace App\Services\Auth;
 
+use App\Models\OneTimeLink;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RevokeUserCredentials
@@ -30,7 +32,9 @@ class RevokeUserCredentials
         ])->save();
         DB::table('sessions')->where('user_id', $user->id)->delete();
         $user->tokens()->delete();
+        // A link opened before on a shared computer must not win over what the account has now.
+        Password::deleteToken($user);
         // Whoever had one of those sessions may have asked for it, and its link would give them the account.
-        app(CustomerEmailChangeService::class)->cancel($user);
+        OneTimeLink::revokeUnused($user, OneTimeLink::EMAIL_CHANGE);
     }
 }

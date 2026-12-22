@@ -106,11 +106,11 @@ class PortalController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'first_name' => ['sometimes', 'string', 'max:255'],
-                'last_name' => ['sometimes', 'string', 'max:255'],
+                'first_name' => ['sometimes', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+                'last_name' => ['sometimes', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
                 'email' => ['sometimes', ...CustomerAccountRequest::EMAIL],
-                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string'],
+                'phone' => ['sometimes', 'nullable', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+                'address' => ['sometimes', 'nullable', 'string', CustomerAccountRequest::NO_NUL_BYTE],
             ]);
 
             $profile = $this->customerPortalService->updateProfile($request->user()->customer, $data, $request->getPreferredLanguage(['ar', 'en']));
@@ -136,7 +136,7 @@ class PortalController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'current_password' => ['required', 'string'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => CustomerAccountRequest::NEW_PASSWORD,
             ]);
 
             $this->customerPortalService->updatePassword(
@@ -211,7 +211,7 @@ class PortalController extends Controller
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'The invoice is on its way.',
             'data' => ['email' => $this->customerPortalService->resendInvoice($request->user()->customer, $cart)],
-        ], 202), 'Unable to send the invoice right now.', 'PortalController::resendInvoice: the invoice was not queued.', translateHttpExceptions: true, context: ['order_id' => $cart]);
+        ], 202), 'Unable to send the invoice right now.', 'Customers.PortalController.resendInvoice', translateHttpExceptions: true, context: ['order_id' => $cart]);
     }
 
     public function createReturnRequest(Request $request, int $cart): JsonResponse

@@ -7,6 +7,7 @@ use App\Http\Controllers\ChatbotController;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
+use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,8 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    private const TOO_MANY_ACCOUNT_EMAILS = 'Too many requests for an email. Try again later.';
+
     /**
      * Register any application services.
      */
@@ -43,10 +46,7 @@ class AppServiceProvider extends ServiceProvider
         // POST /api/customers/register: each attempt costs a password hash and can send an email, so
         // attempts are capped per IP, failed ones included (#243). RegisterB.jsx shows the 429 as a Toast.
         RateLimiter::for('customer-register', function (Request $request): array {
-            $tooMany = fn (Request $request, array $headers) => response()->json([
-                'error_code' => 'rate_limited',
-                'message' => 'Too many registration attempts. Try again later.',
-            ], 429, $headers);
+            $tooMany = $this->tooMany('Too many registration attempts. Try again later.');
 
             return [
                 Limit::perMinute((int) config('auth.customer_register_per_minute'))
@@ -57,8 +57,8 @@ class AppServiceProvider extends ServiceProvider
                     ->response($tooMany),
             ];
         });
-        // Pages that ask for an account email (a new activation link, #383): per IP. The limit per
-        // address is AccountEmailLimit, which must not show in the answer.
+        // Pages that ask for an account email (an activation link, #383, or a password link, #384): per
+        // IP. The limit per address is AccountEmailLimit, which must not show in the answer.
         RateLimiter::for('account-email', $this->accountEmailLimits(...));
         // PUT /api/customers/profile (#385): only a save with another email asks for one.
         RateLimiter::for('email-change', function (Request $request): Limit|array {
@@ -71,17 +71,14 @@ class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perHour((int) config('auth.email_changes_per_account'))
                     ->by('email-change:'.$customer->id)
-                    ->response($this->tooManyAccountEmails(...)),
+                    ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
                 ...$this->accountEmailLimits($request),
             ];
         });
         // Pages that open an emailed one-time link. The token cannot be guessed; this only bounds the work.
         RateLimiter::for('account-link', fn (Request $request): Limit => Limit::perMinute((int) config('auth.account_link_requests_per_minute'))
             ->by('account-link:'.$request->ip())
-            ->response(fn (Request $request, array $headers) => response()->json([
-                'error_code' => 'rate_limited',
-                'message' => 'Too many attempts. Try again later.',
-            ], 429, $headers)));
+            ->response($this->tooMany('Too many attempts. Try again later.')));
         Auth::extend('portal_session', function ($app, string $name, array $config): SessionGuard {
             $guard = new SessionGuard(
                 $name,
@@ -147,18 +144,19 @@ class AppServiceProvider extends ServiceProvider
         return [
             Limit::perMinute((int) config('auth.account_email_requests_per_minute'))
                 ->by('account-email:minute:'.$request->ip())
-                ->response($this->tooManyAccountEmails(...)),
+                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
             Limit::perHour((int) config('auth.account_email_requests_per_hour'))
                 ->by('account-email:hour:'.$request->ip())
-                ->response($this->tooManyAccountEmails(...)),
+                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
         ];
     }
 
-    private function tooManyAccountEmails(Request $request, array $headers): JsonResponse
+    /** @return Closure(Request, array<string, int>): JsonResponse */
+    private function tooMany(string $message): Closure
     {
-        return response()->json([
+        return fn (Request $request, array $headers): JsonResponse => response()->json([
             'error_code' => 'rate_limited',
-            'message' => 'Too many requests for an email. Try again later.',
+            'message' => $message,
         ], 429, $headers);
     }
 

@@ -35,6 +35,9 @@ export function ConfirmationPage({ onNavigate, params }) {
 
   const items = order.product_carts ?? [];
   const shipping = order.shipping;
+  // No courier collects money abroad: the store agrees shipping and payment with the customer,
+  // which is also what the order's invoice says.
+  const abroad = order.is_domestic === false ? SHIPPING_COPY[lang].abroad : null;
   const address = shipping
     ? [shipping.street, shipping.city, countryName(shipping.country, lang)].filter(Boolean)
     : [];
@@ -71,7 +74,7 @@ export function ConfirmationPage({ onNavigate, params }) {
           <dl className={styles.detailList}>
             <div className={styles.detailRow}>
               <dt className={styles.detailLabel}>{SHIPPING_COPY[lang].label}</dt>
-              <dd className={styles.detailValue}>{SHIPPING_COPY[lang].payment}</dd>
+              <dd className={styles.detailValue}>{abroad ?? SHIPPING_COPY[lang].payment}</dd>
             </div>
             {Number(order.discount) > 0 ? (
               <div className={styles.detailRow}>
@@ -85,7 +88,7 @@ export function ConfirmationPage({ onNavigate, params }) {
             </div>
             <div className={styles.detailRow}>
               <dt className={styles.detailLabel}>{english ? 'Payment method' : 'طريقة الدفع'}</dt>
-              <dd className={styles.detailValue}><bdi>{paymentLabel(order, lang)}</bdi></dd>
+              <dd className={styles.detailValue}>{abroad ?? <bdi>{paymentLabel(order, lang)}</bdi>}</dd>
             </div>
             {address.length ? (
               <div className={styles.detailRow}>

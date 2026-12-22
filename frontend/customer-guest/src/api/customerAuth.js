@@ -96,3 +96,12 @@ export function checkCustomerSession() {
     .finally(() => { pendingCheck = null; });
   return pendingCheck;
 }
+
+/**
+ * Whether the server says that a customer is signed in here. It waits for the check of a page that has
+ * just opened. `checkAgain` is for a request that may have ended this browser's session.
+ */
+export async function isSignedIn({ checkAgain = false } = {}) {
+  if (checkAgain || snapshot.status === 'checking') await checkCustomerSession();
+  return snapshot.status === 'ready' && Boolean(snapshot.user);
+}

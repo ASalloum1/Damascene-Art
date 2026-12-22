@@ -316,7 +316,10 @@ export function useProfile(emailCopy) {
     return null;
   };
 
-  /** The same new email saved again gets a new link, and the earlier one stops working. */
+  /**
+   * The same new email saved again gets a new link, and the earlier one stops working.
+   * Resolves true when no email waits any more.
+   */
   const resendEmailLink = async () => {
     const saved = await changeWaitingEmail('resend', '/api/customers/profile', {
       method: 'PUT',
@@ -325,6 +328,7 @@ export function useProfile(emailCopy) {
     });
     // Without a waiting email it was confirmed meanwhile, and the page shows that.
     if (saved?.pending_email) notify('info', emailCopy.resent);
+    return Boolean(saved && !saved.pending_email);
   };
 
   /** Resolves true when no email waits any more. */

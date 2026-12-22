@@ -92,7 +92,6 @@ export const AUTH_COPY = {
         fields: 'راجع الحقول المظللة ثم أعد المحاولة.',
         rate_limited: 'محاولات كثيرة لإنشاء حساب، انتظر بضع دقائق ثم أعد المحاولة.',
         failed: 'تعذّر إنشاء الحساب، راجع بياناتك وحاول مرة أخرى.',
-        network: 'تعذّر الاتصال بالخادم، حاول مرة أخرى.',
       },
       field: {
         required: 'هذا الحقل مطلوب',
@@ -163,7 +162,6 @@ export const AUTH_COPY = {
         fields: 'Check the highlighted fields and try again.',
         rate_limited: 'Too many attempts to create an account. Wait a few minutes and try again.',
         failed: 'Unable to create the account. Check your details and try again.',
-        network: 'Unable to connect. Please try again.',
       },
       field: {
         required: 'This field is required',

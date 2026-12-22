@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\admins;
 
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Rules\UniqueEmail;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -41,7 +42,7 @@ class CreateStoreManagerRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', new UniqueEmail],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => CustomerAccountRequest::NEW_PASSWORD,
             'address' => ['required', 'string'],
             'status' => ['required', 'string', 'max:255'],
         ];

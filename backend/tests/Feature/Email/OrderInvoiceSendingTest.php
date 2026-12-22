@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /** Which sales get an invoice, how many, and in which language (#381). EmailDeliveryTest has the outages. */
@@ -19,6 +20,7 @@ class OrderInvoiceSendingTest extends TestCase
 {
     use CreatesPortalFixtures;
     use PlacesOnlineOrders;
+    use ReadsSentEmails;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -97,7 +99,7 @@ class OrderInvoiceSendingTest extends TestCase
         $order = $this->placeOrder(language: $requested);
 
         $this->assertSame($saved, $order->language);
-        $this->assertStringStartsWith($subject, $this->lastSubject());
+        $this->assertStringStartsWith($subject, $this->sentEmails()->last()->getSubject());
     }
 
     public function test_an_order_from_before_languages_were_saved_gets_an_arabic_invoice(): void
@@ -107,7 +109,7 @@ class OrderInvoiceSendingTest extends TestCase
 
         Mail::send(new OrderInvoiceMail($order->fresh()));
 
-        $this->assertStringStartsWith('فاتورة طلبك', $this->lastSubject());
+        $this->assertStringStartsWith('فاتورة طلبك', $this->sentEmails()->last()->getSubject());
     }
 
     /** @return array<string, array{string, bool}> */
@@ -133,11 +135,6 @@ class OrderInvoiceSendingTest extends TestCase
 
         Mail::send(new OrderInvoiceMail($order->fresh()));
 
-        $this->assertCount($sent ? 2 : 1, Mail::mailer()->getSymfonyTransport()->messages());
-    }
-
-    private function lastSubject(): string
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()->last()->getOriginalMessage()->getSubject();
+        $this->assertCount($sent ? 2 : 1, $this->sentEmails());
     }
 }

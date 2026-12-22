@@ -23,9 +23,10 @@ class CustomerPasswordResetService
         $allowed = AccountEmailLimit::allows('password', $address);
         DB::transaction(function () use ($address, $language, $allowed): void {
             $user = User::whoseEmailIs($address)->lockForUpdate()->first();
-            $getsLink = $allowed && $user && CustomerActivationService::isActiveCustomer($user);
-            // Not the broker's sendResetLink(): it waits until 200 ms have passed, for a known address
-            // with the database already locked, and it drops a second request within a minute.
+            $getsLink = $allowed && $user && $user->isActiveCustomer();
+            // Not sendResetLink() of Illuminate\Auth\Passwords\PasswordBroker: it waits until its
+            // $timeboxDuration of 200 ms has passed, for a known address with the database already
+            // locked, and it drops a request that comes within `throttle` seconds (config/auth.php).
             $link = new PasswordResetLink($user?->id, $getsLink ? Password::createToken($user) : self::tokenOfNobody());
             Mail::to($user->email ?? $address)->locale($language)->send(new PasswordResetMail($link));
         });
@@ -45,10 +46,10 @@ class CustomerPasswordResetService
             if (! $user) {
                 return false;
             }
+            // Also ends this link.
             $this->credentials->changePassword($user, $password);
             // The link reached the inbox, so it proves the address as an activation link does.
             $user->forceFill(['activated_at' => $user->activated_at ?? now()])->save();
-            Password::deleteToken($user);
 
             return true;
         });

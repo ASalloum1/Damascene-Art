@@ -14,11 +14,13 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mime\Email;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /** What every store email shares (#380): when it leaves, its language, its layout and its links. */
 class StoreMailTest extends TestCase
 {
+    use ReadsSentEmails;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -144,14 +146,7 @@ class StoreMailTest extends TestCase
 
     private function sentEmail(): Email
     {
-        $this->assertCount(1, $this->sentEmails());
-
-        return $this->sentEmails()[0]->getOriginalMessage();
-    }
-
-    private function sentEmails(): array
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()->all();
+        return $this->sentEmails()->sole();
     }
 
     /** @return list<string> */

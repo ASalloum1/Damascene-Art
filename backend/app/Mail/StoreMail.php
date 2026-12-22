@@ -25,7 +25,8 @@ use Throwable;
  * action sets $afterCommit = true. It is encrypted, and tried again over 24 hours while sending
  * fails. No failure shows the address or the content anywhere.
  *
- * Laravel ignores ShouldBeUnique on an email, and Mail::later() skips queue() below: use neither.
+ * Use neither ShouldBeUnique nor Mail::later(). Illuminate\Mail\Mailable queues a job of its own, which
+ * is not unique (SendQueuedMailable), and its later() does not go through queue() below.
  */
 abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
@@ -34,8 +35,8 @@ abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQu
     /** Seconds before each new attempt: 1, 4, 15 and 40 minutes, then hours; 24 hours in all. */
     private const RETRY_AFTER = [60, 240, 900, 2400, 10800, 14400, 14400, 14400, 14400, 14400];
 
-    /** These two win over the options the queue worker was started with. */
-    public int $tries = 11;
+    /** Set in queue(). This and $timeout win over the options the queue worker was started with. */
+    public ?int $tries = null;
 
     /** Below the queue's retry_after, so a running attempt is never handed out twice. */
     public int $timeout = 60;
@@ -69,6 +70,7 @@ abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQu
         // is. Any other queue could send it before the commit, so it gets the email afterwards.
         $this->afterCommit ??= $driver !== 'database';
         $this->queuedId = (string) Str::uuid();
+        $this->tries = count(self::RETRY_AFTER) + 1;
 
         return parent::queue($queue);
     }

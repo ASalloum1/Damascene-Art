@@ -7,6 +7,7 @@ use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\OneTimeLink;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
@@ -19,6 +20,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\DomesticDelivery;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -542,7 +544,7 @@ class CustomerPortalService
             'last_name' => $user->last_name,
             'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name),
             'email' => $user->email,
-            'pending_email' => CustomerEmailChangeService::pendingEmail($user),
+            'pending_email' => OneTimeLink::pendingEmail($user),
             'phone' => $user->phone,
             'address' => $user->address,
             'type' => $user->type,
@@ -633,6 +635,7 @@ class CustomerPortalService
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
             'shipping' => $shipping,
+            'is_domestic' => DomesticDelivery::includes($cart),
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
                 'status' => ReviewVisibility::customerStatus($cart->storeReview),

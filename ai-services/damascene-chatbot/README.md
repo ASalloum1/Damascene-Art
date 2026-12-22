@@ -77,8 +77,8 @@ What the chatbot says about the store's emails (invoice, cancellation, rating
 request, account links) changes together with them. When you add, change or remove
 an email in `backend/app/Mail/`:
 
-1. Update the email lines of both prompts and the questions in `EMAIL_QUESTIONS`
-   (`tests/test_chat_api.py`).
+1. Update the email lines of both prompts and `EMAIL_FACTS`
+   (`tests/test_prompts.py`).
 2. Update the answers listed in `ABOUT_EMAILS` (`tests/test_knowledge_base.py`).
    No other answer may name an email or an invoice.
 3. Rebuild the index with `--force`. The embedding model runs locally, so this

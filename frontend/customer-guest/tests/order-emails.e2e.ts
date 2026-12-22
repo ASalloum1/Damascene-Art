@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
 import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { lookProblems, readPageLook } from '../../tests/support/pageLook.mjs';
+import { signInAs } from './support/account.ts';
+import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
 import { toast } from './support/toast.ts';
 
 // #382: what a customer does with the emails about an order. E2EReturnWindowSeeder.php gives
@@ -11,7 +13,9 @@ import { toast } from './support/toast.ts';
 // rating request, and the older one is not the order the site asks about by itself.
 const CUSTOMER = credentials.user('returnWindow').username;
 const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك ';
-const LOOKS = [['ar', 'light'], ['ar', 'dark'], ['en', 'light'], ['en', 'dark']] as const;
+// The stack runs with the store's own limit.
+const RESENDS_PER_DAY = Number(readFileSync(new URL('../../../backend/config/mail.php', import.meta.url), 'utf8')
+  .match(/'invoice_resends_per_day' => (\d+),/)![1]);
 const RATING_WINDOW = { ar: 'تقييم المتجر لهذا الطلب', en: 'Store rating for this order' };
 
 /** Both delivered orders, the older first: the number in each rating request and its button's link. */
@@ -26,34 +30,16 @@ function ratingRequests() {
 
 const invoicesOf = (number: string) => capturedEmails().filter((email) => email.subject === `فاتورة طلبك ${number}`).length;
 
-async function signIn(screen: Screen, name: 'returnWindow' | 'customer' = 'returnWindow') {
-  const customer = credentials.user(name);
-  const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-}
-
 /** Every language and theme at both widths, on the page that is open. */
 async function lookEverywhere(browser: Browser, screen: Screen, state: string, path: string) {
   const problems: string[] = [];
   for (const [language, theme] of LOOKS) {
-    await browser.evaluate(([lang, mode]) => {
-      localStorage.setItem('damascene.auth.customer.language.v1', lang);
-      localStorage.setItem('damascene.auth.customer.theme.v1', mode);
-    }, [language, theme]);
+    await saveLook(browser, language, theme);
     await browser.reload();
     await expect(screen.getByRole('complementary', RATING_WINDOW[language])).toBeVisible({ timeout: 10_000 });
-    for (const width of [1280, 390]) {
-      await browser.setViewport({ width, height: 844 });
-      const look = await browser.evaluate(readPageLook);
-      problems.push(...lookProblems(look, { language, theme, where: `${state} at ${width}px`, path }));
-    }
+    problems.push(...await problemsAtBothSizes(browser, state, language, theme, path));
   }
-  await browser.evaluate(() => {
-    localStorage.setItem('damascene.auth.customer.language.v1', 'ar');
-    localStorage.setItem('damascene.auth.customer.theme.v1', 'light');
-  });
+  await saveLook(browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 844 });
   await browser.reload();
   expect(problems.join('\n')).toBe('');
@@ -70,7 +56,7 @@ test('the button of a rating request opens the rating of that order, signed out 
   await browser.goto(older.link);
   await expect(browser).toHaveURL('/login', { timeout: 15_000 });
   await browser.reload();
-  await signIn(screen);
+  await signInAs(screen, 'returnWindow');
   await expect(main.getByRole('heading', `الطلب ${older.number}`)).toBeVisible({ timeout: 10_000 });
   await expect(ratingWindow).toContainText(older.number);
   await expect(ratingWindow.getByRole('radio', /^4 نجوم/)).toBeVisible();
@@ -137,13 +123,13 @@ test('a rating link of another customer opens nothing of the order', async ({ ap
   const [older] = ratingRequests();
   await browser.goto(older.link);
   await expect(browser).toHaveURL('/login', { timeout: 15_000 });
-  await signIn(screen, 'customer');
+  await signInAs(screen, 'customer');
   await expect(main.getByText('لم نجد هذا الطلب', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(main).not.toContainText(older.number);
   await expect(screen.getByRole('complementary', RATING_WINDOW.ar)).toHaveCount(0);
 });
 
-test('a customer asks for the invoice of an order again, three times a day', { timeout: 120_000 }, async ({ app, browser, screen }) => {
+test('a customer asks for the invoice of an order again, as often as a day allows', { timeout: 120_000 }, async ({ app, browser, screen }) => {
   const RESEND = '**/api/customers/orders/*/invoice';
   const main = screen.getByRole('main');
   const again = main.getByRole('button', 'إعادة إرسال الفاتورة');
@@ -152,11 +138,11 @@ test('a customer asks for the invoice of an order again, three times a day', { t
   const { number, link } = ratingRequests()[1];
   await browser.goto(link.split('?')[0]);
   await expect(browser).toHaveURL('/login', { timeout: 15_000 });
-  await signIn(screen);
+  await signInAs(screen, 'returnWindow');
   await expect(main.getByRole('heading', `الطلب ${number}`)).toBeVisible({ timeout: 10_000 });
   expect(invoicesOf(number)).toBe(1); // checkout sent it
 
-  for (const sent of [2, 3, 4]) {
+  for (let sent = 2; sent <= 1 + RESENDS_PER_DAY; sent += 1) {
     const [response] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
     expect(response.status).toBe(202);
     await expect(onItsWay.last()).toBeVisible();
@@ -170,7 +156,7 @@ test('a customer asks for the invoice of an order again, three times a day', { t
   await expect(limit).toBeVisible();
   // Toasts only inform: the X is their only button.
   await expect(limit.getByRole('button')).toHaveCount(1);
-  expect(invoicesOf(number)).toBe(4);
+  expect(invoicesOf(number)).toBe(1 + RESENDS_PER_DAY);
 
   // English says the same, and an order cancelled while the page was open loses the button.
   await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
@@ -191,7 +177,7 @@ test('the order page offers the invoice again as one more of its own buttons', {
   const { number, link } = ratingRequests()[1];
   await browser.setViewport({ width: 390, height: 844 });
   await browser.goto(link.split('?')[0]);
-  await signIn(screen);
+  await signInAs(screen, 'returnWindow');
   await expect(main.getByRole('heading', `الطلب ${number}`)).toBeVisible({ timeout: 10_000 });
   // The rating window opens by itself over the page and is not what this test judges.
   await screen.getByRole('complementary', RATING_WINDOW.ar).getByRole('button', 'ليس الآن').last().tap();

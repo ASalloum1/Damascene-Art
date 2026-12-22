@@ -5,18 +5,17 @@ namespace Tests\Feature\Email;
 use App\Models\Cart;
 use App\Models\User;
 use App\Services\backoffice\BackofficeService;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mime\Email;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\CreatesShippedOnlineOrders;
 use Tests\Concerns\PlacesOnlineOrders;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /** The one email that asks a customer to rate the store after a delivery (#382). */
@@ -25,6 +24,7 @@ class StoreRatingEmailTest extends TestCase
     use CreatesPortalFixtures;
     use CreatesShippedOnlineOrders;
     use PlacesOnlineOrders;
+    use ReadsSentEmails;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -173,16 +173,10 @@ class StoreRatingEmailTest extends TestCase
         return $order;
     }
 
-    private function runWorker(): void
-    {
-        $this->app->make(Kernel::class)->call('queue:work', ['--once' => true, '--sleep' => 0]);
-    }
-
     /** @return Collection<int, Email> every sent email but the invoice of the order itself */
     private function ratingRequests(): Collection
     {
-        return Mail::mailer()->getSymfonyTransport()->messages()
-            ->map(fn ($message) => $message->getOriginalMessage())
+        return $this->sentEmails()
             ->reject(fn (Email $email): bool => str_contains($email->getSubject(), 'فاتورة'))
             ->values();
     }

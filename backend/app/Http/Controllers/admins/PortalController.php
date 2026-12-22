@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Models\Store;
 use App\Rules\UniqueEmail;
@@ -119,7 +120,7 @@ class PortalController extends Controller
                 'first_name' => ['required', 'string', 'max:255'],
                 'last_name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'email', 'max:255', new UniqueEmail],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => CustomerAccountRequest::NEW_PASSWORD,
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
                 'role' => ['required', 'string', 'in:admin,store-manager,online-manager,customers'],
@@ -147,7 +148,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['sometimes', 'string', 'max:255'],
                 'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', 'email', 'max:255', new UniqueEmail($user)],
+                'email' => ['sometimes', CustomerAccountRequest::NO_NUL_BYTE, 'email', 'max:255', new UniqueEmail($user)],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
                 'role' => ['sometimes', 'string', 'in:admin,store-manager,online-manager,customers'],
@@ -178,7 +179,7 @@ class PortalController extends Controller
     {
         return $this->respond(function () use ($request, $user): array {
             $data = $this->validateApiRequest($request, [
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => CustomerAccountRequest::NEW_PASSWORD,
             ]);
 
             $this->backofficeService->resetUserPassword($user, $data['password']);
@@ -781,7 +782,7 @@ class PortalController extends Controller
         return $this->respond(function () use ($request): array {
             $data = $this->validateApiRequest($request, [
                 'current_password' => ['required', 'string'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => CustomerAccountRequest::NEW_PASSWORD,
             ]);
 
             $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);

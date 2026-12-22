@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Models\OrderRefusal;
@@ -164,7 +165,7 @@ class PortalController extends Controller
         return $this->respond(function () use ($request): array {
             $data = $this->validateApiRequest($request, [
                 'current_password' => ['required', 'string'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => CustomerAccountRequest::NEW_PASSWORD,
             ]);
             $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);
             if ($request->attributes->has('portal.scope')) {

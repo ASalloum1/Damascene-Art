@@ -24,6 +24,11 @@ class OneTimeLink extends Model
     /** Sent to a new address, which waits in `email` until the customer confirms it. */
     public const EMAIL_CHANGE = 'email-change';
 
+    /** Why a link was refused, as the pages read it: its time is over, or it is no link of an account any more. */
+    public const EXPIRED = 'link_expired';
+
+    public const INVALID = 'link_invalid';
+
     private const HOURS = 24;
 
     /** The new token, which only the email may hold. Any earlier link for this purpose stops working. */
@@ -40,17 +45,20 @@ class OneTimeLink extends Model
         return $token;
     }
 
-    public static function revoke(User $user, string $purpose): void
-    {
-        self::query()->where('user_id', $user->id)->where('purpose', $purpose)->delete();
-    }
-
     /** The links that nobody opened yet, of every purpose or of one. A used one stays, so that its page can say so. */
     public static function revokeUnused(User $user, ?string $purpose = null): void
     {
         self::query()->where('user_id', $user->id)->whereNull('used_at')
             ->when($purpose, fn (Builder $links) => $links->where('purpose', $purpose))
             ->delete();
+    }
+
+    /** The new email that waits for confirmation, or null when none does or its link has expired. */
+    public static function pendingEmail(User $user): ?string
+    {
+        $link = self::query()->where('user_id', $user->id)->where('purpose', self::EMAIL_CHANGE)->first();
+
+        return $link?->isUsable() ? $link->email : null;
     }
 
     /** Also finds a used or expired link, so that the page can say which it is. */

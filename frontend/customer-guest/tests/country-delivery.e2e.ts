@@ -16,6 +16,11 @@ test('the chosen shipping country controls whether the courier can record a refu
   const customer = credentials.user('delivery');
   const main = screen.getByRole('main');
   const header = screen.getByRole('banner');
+  const chooseLanguage = async (language: 'English' | 'العربية') => {
+    await header.getByRole('button', /قائمة الحساب|account menu/i).tap();
+    await header.getByRole('radio', language).tap();
+    await browser.keyboard.press('Escape');
+  };
   await app.open('/login');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
@@ -47,15 +52,27 @@ test('the chosen shipping country controls whether the courier can record a refu
     await main.getByRole('button', 'حفظ العنوان').tap();
     await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(`Main Road, ${city}, ${name}`);
     if (code === 'DE') {
-      await header.getByRole('button', /قائمة الحساب/).tap();
-      await header.getByRole('radio', 'English').tap();
+      await chooseLanguage('English');
       await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText('Main Road, Berlin, Germany');
-      await header.getByRole('radio', 'العربية').tap();
-      await browser.keyboard.press('Escape');
+      await chooseLanguage('العربية');
     }
     await main.getByRole('button', 'تأكيد الطلب').tap();
-    const details = main.getByRole('region', 'تفاصيل الطلب');
+    const details = main.getByRole('region', /^(تفاصيل الطلب|Order details)$/);
     await expect(details.getByText(name, { exact: true })).toBeVisible();
+    if (code === 'DE') {
+      // Shipping and payment, as the invoice says too: nothing is paid to a courier there.
+      await expect(details.getByText('سنتواصل معك بشأنها', { exact: true })).toHaveCount(2);
+      await expect(details).not.toContainText('المندوب');
+      await expect(details).not.toContainText('الدفع عند الاستلام');
+      await chooseLanguage('English');
+      await expect(details.getByText('We will contact you about it', { exact: true })).toHaveCount(2);
+      await expect(details).not.toContainText('courier');
+      await expect(details).not.toContainText('Cash on delivery');
+      await chooseLanguage('العربية');
+    } else {
+      await expect(details.getByText('تُدفع للمندوب عند الاستلام', { exact: true })).toBeVisible();
+      await expect(details.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
+    }
     const number = (await main.getByText(/^ORD-\d{8}-\d{4}$/).textContent())!.trim();
 
     const orders = '/api/online-manager/orders';

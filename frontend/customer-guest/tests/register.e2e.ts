@@ -95,14 +95,18 @@ test('a too long or invalid email is named under the field', async ({ app, brows
   await expect(main.getByText('This email is too long.')).toBeVisible({ timeout: 10_000 });
 });
 
-test('too many attempts and server failures are Toasts', async ({ app, browser, screen }) => {
+test('too many attempts, server failures and no answer are Toasts', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const answers = [
     { status: 429, json: { error_code: 'rate_limited', message: 'Too many registration attempts. Try again later.' }, headers: { 'Retry-After': '60' } },
     { status: 500, json: { message: 'Unable to register customer right now.' } },
     { status: 429, json: { error_code: 'rate_limited', message: 'Too many registration attempts. Try again later.' }, headers: { 'Retry-After': '60' } },
   ];
-  await browser.route('**/api/customers/register', (route) => route.fulfill(answers.shift()!));
+  // After the last answer the server is out of reach.
+  await browser.route('**/api/customers/register', (route) => {
+    const answer = answers.shift();
+    return answer ? route.fulfill(answer) : route.abort();
+  });
 
   await app.open('/register');
   await fillForm(screen, 'new.customer.243@example.com');
@@ -124,4 +128,7 @@ test('too many attempts and server failures are Toasts', async ({ app, browser, 
   // Well under the Toast's 4 s timer, so only the Close button can hide it in time.
   await enLimit.getByRole('button', 'Close').tap();
   await expect(enLimit).toBeHidden({ timeout: 1_000 });
+
+  await main.getByRole('button', 'Create account').tap();
+  await expect(toast(screen, 'Could not reach the server. Check the connection and try again.')).toBeVisible({ timeout: 10_000 });
 });

@@ -38,10 +38,10 @@ class CustomerRegisterService
                 // Another sign-up stored the address first. This one is now the later of the two.
                 ?? User::whoseEmailIs($email)->lockForUpdate()->firstOrFail();
 
-            if (! $user->wasRecentlyCreated && CustomerActivationService::isWaiting($user)) {
+            if (! $user->wasRecentlyCreated && $user->isWaitingForActivation()) {
                 $user->forceFill($details)->save();
                 // Also past the limit, when no new link follows: the old one belongs to the old details.
-                OneTimeLink::revoke($user, OneTimeLink::ACTIVATION);
+                OneTimeLink::revokeUnused($user, OneTimeLink::ACTIVATION);
             }
             $this->activation->emailTo($email, $allowed ? $user : null, $language);
         });

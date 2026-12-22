@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StoreManagers;
 
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
 use App\Models\Store;
@@ -485,7 +486,7 @@ class PortalController extends Controller
         return $this->respond($request, function () use ($request): array {
             $data = $this->validateApiRequest($request, [
                 'current_password' => ['required', 'string'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => CustomerAccountRequest::NEW_PASSWORD,
             ]);
 
             $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);

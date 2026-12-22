@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { useToast } from '../../../components/toastContext.js';
-import { checkCustomerSession, customerSessionSnapshot, notifyCustomerChange } from '../../../api/customerAuth.js';
+import { isSignedIn, notifyCustomerChange } from '../../../api/customerAuth.js';
 import { useAccountLanguage } from '../format.js';
 import { useAddressToken } from '../useAddressToken.js';
 import { AUTH_COPY } from '../login/authCopy.js';
@@ -29,16 +29,16 @@ function NewPassword({ token, onNavigate }) {
   const form = useNewPassword(token, {
     onSaved: async () => {
       // The server ended every session of this account. A visitor who is still signed in is in another one.
-      await checkCustomerSession();
+      const elsewhere = await isSignedIn({ checkAgain: true });
       notifyCustomerChange();
-      const { user, status } = customerSessionSnapshot();
-      showToast({ type: 'success', message: user && status === 'ready' ? reset.savedElsewhere : reset.saved, lang, duration: 8000 });
+      showToast({ type: 'success', message: elsewhere ? reset.savedElsewhere : reset.saved, lang, duration: 8000 });
       setSaved(true);
     },
     // The pressed button disappears. The heading stays, and says what happened.
     onLinkOver: () => heading.current.focus(),
   });
-  // In an effect, for the navigation of the render that knows the checked session.
+  // In an effect, for the navigation of the render that knows the checked session: the one of the
+  // submit still takes the visitor for signed in, and would ask for a sign-in to the account page.
   useEffect(() => {
     if (saved) onNavigate('login', null, { replace: true });
   }, [saved, onNavigate]);

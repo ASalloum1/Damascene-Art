@@ -13,6 +13,7 @@ import { Footer } from './components/Footer.jsx';
 import {
   AUTH_REQUIRED_PAGES,
   GUEST_ONLY_PAGES,
+  SIGN_IN_PAGES,
   buildStorefrontUrl,
   formatStorefrontTitle,
   getActiveNavId,
@@ -172,11 +173,11 @@ function AppContent() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
   const cartCountRequestRef = useRef(null);
-  // Where sign-in returns to. It is also kept on the /login history entry, so a reload there (a
-  // phone that dropped the tab) still opens the order an email's button asked for (#381). It is a
-  // page of this app with its ID, never an address, so no link can point it at another site.
+  // Where sign-in returns to. It is also kept on the history entry of each page on the way there, so
+  // a reload (a phone that dropped the tab) still opens the order an email's button asked for (#381).
+  // It is a page of this app with its ID, never an address, so no link can point it at another site.
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(
-    () => (route.pageId === 'login' ? window.history.state?.returnTo ?? null : null),
+    () => (SIGN_IN_PAGES.has(route.pageId) ? window.history.state?.returnTo ?? null : null),
   );
 
   // A page whose record is gone (a deleted or inactive category, a hidden product) reports it,
@@ -192,7 +193,7 @@ function AppContent() {
   const routeQuery = route.query;
 
   useEffect(() => {
-    if (activePage === 'login') window.history.replaceState({ returnTo: loginRedirectInfo }, '');
+    if (SIGN_IN_PAGES.has(activePage)) window.history.replaceState({ ...window.history.state, returnTo: loginRedirectInfo }, '');
   }, [activePage, loginRedirectInfo]);
 
   // Keep ApiProvider's selectedProductId synchronized with /products/:productId routes.
@@ -339,7 +340,7 @@ function AppContent() {
       forceReplace = true;
     }
 
-    if (targetPage !== 'login' && loginRedirectInfo) {
+    if (!SIGN_IN_PAGES.has(targetPage) && loginRedirectInfo) {
       setLoginRedirectInfo(null);
     }
     // A page that offers sign-in for one of its own actions (the product page's

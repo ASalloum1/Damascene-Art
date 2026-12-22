@@ -1,7 +1,7 @@
 // «حسابي», variant B (#250 prototype): profile with a side column. The identity and
 // the account shortcuts sit in a start-side column; the main column holds the recent
 // orders, the personal details (read first, edited in place) and the password.
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star,
 } from 'lucide-react';
@@ -42,6 +42,15 @@ function EmailHint({ waiting, copy }) {
 
 /** The new email until its link is opened (#385, ADR 0055), as one more personal detail. */
 function WaitingEmail({ email, copy, busy, onResend, onCancel }) {
+  const resendButton = useRef(null);
+  const cancelButton = useRef(null);
+  // The pressed button is disabled while the request runs, and a disabled button loses the focus.
+  useEffect(() => {
+    if (!busy) return undefined;
+    const pressed = (busy === 'resend' ? resendButton : cancelButton).current;
+    return () => { if (document.activeElement === document.body) pressed.focus(); };
+  }, [busy]);
+
   return (
     <div className={`${styles.detail} ${styles.fullRow}`}>
       <dt>{copy.label}</dt>
@@ -51,10 +60,10 @@ function WaitingEmail({ email, copy, busy, onResend, onCancel }) {
       </dd>
       <dd className={styles.muted}>{copy.help}</dd>
       <dd className={styles.waitingActions}>
-        <Button variant="outline" size="sm" className={styles.outlineButton} loading={busy === 'resend'} disabled={Boolean(busy)} onClick={onResend}>
+        <Button variant="outline" size="sm" className={styles.outlineButton} loading={busy === 'resend'} disabled={Boolean(busy)} onClick={onResend} ref={resendButton}>
           {copy.resend}
         </Button>
-        <Button variant="ghost" size="sm" loading={busy === 'cancel'} disabled={Boolean(busy)} onClick={onCancel}>{copy.cancel}</Button>
+        <Button variant="ghost" size="sm" loading={busy === 'cancel'} disabled={Boolean(busy)} onClick={onCancel} ref={cancelButton}>{copy.cancel}</Button>
       </dd>
     </div>
   );
@@ -91,9 +100,9 @@ export default function AccountB({ onNavigate, onLogout }) {
     event.preventDefault();
     if (await profile.submit()) setEditing(false);
   };
-  const cancelEmailChange = async () => {
+  const answerWaitingEmail = async (action) => {
     // The button that had the focus is gone with the waiting email.
-    if (await profile.cancelEmailChange()) editButton.current?.focus();
+    if (await action()) editButton.current?.focus();
   };
   const togglePassword = () => {
     password.reset();
@@ -301,8 +310,8 @@ export default function AccountB({ onNavigate, onLogout }) {
                             email={person.pending_email}
                             copy={t.emailChange}
                             busy={profile.emailBusy}
-                            onResend={profile.resendEmailLink}
-                            onCancel={cancelEmailChange}
+                            onResend={() => answerWaitingEmail(profile.resendEmailLink)}
+                            onCancel={() => answerWaitingEmail(profile.cancelEmailChange)}
                           />
                         ) : null}
                       </Fragment>

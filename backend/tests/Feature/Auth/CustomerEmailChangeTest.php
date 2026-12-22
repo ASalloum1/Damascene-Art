@@ -10,13 +10,11 @@ use App\Models\User;
 use App\Services\Auth\PasswordResetLink;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Component\Mime\Email;
 use Tests\Concerns\CustomerAccountSteps;
 use Tests\TestCase;
 
@@ -113,7 +111,7 @@ class CustomerEmailChangeTest extends TestCase
         $this->assertCount(0, $this->sentEmails());
 
         $this->save(['email' => 'new@example.com'])->assertOk();
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
         foreach ([['first_name' => 'Rana', 'email' => 'Old@example.com'], ['first_name' => 'Rana']] as $data) {
             $this->save($data)->assertOk()->assertJsonPath('data.profile.pending_email', 'new@example.com');
         }
@@ -132,7 +130,7 @@ class CustomerEmailChangeTest extends TestCase
         $this->signIn('old@example.com')->assertOk()->assertJsonPath('data.user.email', 'old@example.com');
 
         $this->visitSignedOut();
-        $this->confirm($this->linkSentTo('new@example.com'))->assertOk()->assertExactJson(['data' => ['status' => 'confirmed']]);
+        $this->confirm($this->linkSentTo('new@example.com', 'confirm-email'))->assertOk()->assertExactJson(['data' => ['status' => 'confirmed']]);
         // The link opens no session.
         $this->getJson('/api/customers/me')->assertUnauthorized();
         $this->signIn('old@example.com')->assertUnauthorized();
@@ -146,12 +144,12 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'mistyped@example.com']);
-        $first = $this->linkSentTo('mistyped@example.com');
+        $first = $this->linkSentTo('mistyped@example.com', 'confirm-email');
         $this->save(['email' => 'new@example.com'])->assertJsonPath('data.profile.pending_email', 'new@example.com');
-        $second = $this->linkSentTo('new@example.com');
+        $second = $this->linkSentTo('new@example.com', 'confirm-email');
         // The same address again sends a new link too.
         $this->save(['email' => 'new@example.com']);
-        $third = $this->linkSentTo('new@example.com');
+        $third = $this->linkSentTo('new@example.com', 'confirm-email');
 
         foreach ([$first, $second] as $replaced) {
             $this->confirm($replaced)->assertStatus(410)->assertJsonPath('code', 'link_invalid');
@@ -167,7 +165,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'new@example.com']);
-        $expired = $this->linkSentTo('new@example.com');
+        $expired = $this->linkSentTo('new@example.com', 'confirm-email');
 
         $this->travel(24)->hours();
         $this->signInPortal($customer);
@@ -178,7 +176,7 @@ class CustomerEmailChangeTest extends TestCase
         $this->save(['email' => 'new@example.com'])->assertJsonPath('data.profile.pending_email', 'new@example.com');
         $this->travel(23)->hours();
         $this->signInPortal($customer);
-        $this->confirm($this->linkSentTo('new@example.com'))->assertOk();
+        $this->confirm($this->linkSentTo('new@example.com', 'confirm-email'))->assertOk();
         $this->assertSame('new@example.com', $customer->fresh()->email);
     }
 
@@ -187,7 +185,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'new@example.com']);
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
         $this->confirm($token)->assertOk();
 
         $this->travel(25)->hours();
@@ -221,7 +219,7 @@ class CustomerEmailChangeTest extends TestCase
         $this->signInPortal($customer);
         $this->confirm(OneTimeLink::issue($customer, OneTimeLink::ACTIVATION, 'new@example.com'))->assertStatus(410);
         $this->save(['email' => 'new@example.com']);
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
 
         $this->postJson('/api/customers/activation', ['token' => $token])->assertStatus(410);
         $customer->forceFill(['status' => 'disabled'])->save();
@@ -236,7 +234,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'taken@example.com']);
-        $token = $this->linkSentTo('taken@example.com');
+        $token = $this->linkSentTo('taken@example.com', 'confirm-email');
         $other = $this->account('taken@example.com', $account);
 
         $this->confirm($token)->assertStatus(409)
@@ -261,7 +259,7 @@ class CustomerEmailChangeTest extends TestCase
         $this->save(['email' => 'new@example.com'])->assertOk()->assertJsonPath('data.profile.pending_email', 'new@example.com');
         $this->assertNotNull($stranger->fresh());
 
-        $this->confirm($this->linkSentTo('new@example.com'))->assertOk()->assertJsonPath('data.status', 'confirmed');
+        $this->confirm($this->linkSentTo('new@example.com', 'confirm-email'))->assertOk()->assertJsonPath('data.status', 'confirmed');
 
         $this->assertSame('new@example.com', $customer->fresh()->email);
         $this->assertSame([$customer->id], User::query()->pluck('id')->all());
@@ -280,7 +278,7 @@ class CustomerEmailChangeTest extends TestCase
     {
         $this->signInPortal($this->account('old@example.com'));
         $this->save(['email' => 'new@example.com']);
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
         $stranger = $this->account('new@example.com', ['activated_at' => null]);
         $this->travel(24)->hours();
         $this->visitSignedOut();
@@ -297,7 +295,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'new@example.com']);
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
         $refer($stranger);
 
         $this->confirm($token)->assertStatus(409)->assertJsonPath('code', 'email_taken');
@@ -319,7 +317,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'new@example.com']);
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
         // Another request stores the address between this one's look-up and its update.
         $raced = false;
         DB::listen(function (QueryExecuted $query) use (&$raced): void {
@@ -342,7 +340,7 @@ class CustomerEmailChangeTest extends TestCase
         $other = $this->account('other@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'new@example.com']);
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
 
         $this->signInPortal($other);
         $this->confirm($token)->assertStatus(409)
@@ -359,7 +357,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'stranger@example.com']);
-        $token = $this->linkSentTo('stranger@example.com');
+        $token = $this->linkSentTo('stranger@example.com', 'confirm-email');
 
         $this->deleteJson('/api/customers/profile/pending-email')->assertOk()
             ->assertJsonPath('data.profile.email', 'old@example.com')->assertJsonPath('data.profile.pending_email', null);
@@ -375,7 +373,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'new@example.com']);
-        $token = $this->linkSentTo('new@example.com');
+        $token = $this->linkSentTo('new@example.com', 'confirm-email');
 
         // The admin's form sends the address it shows with every other change.
         $this->signInPortal($admin);
@@ -407,7 +405,7 @@ class CustomerEmailChangeTest extends TestCase
         } else {
             $this->signInPortal($customer);
             $this->save(['email' => 'new@example.com']);
-            $this->confirm($this->linkSentTo('new@example.com'))->assertOk();
+            $this->confirm($this->linkSentTo('new@example.com', 'confirm-email'))->assertOk();
         }
 
         $this->postJson('/api/customers/activation', ['token' => $activation])->assertStatus(410)->assertJsonPath('code', 'link_invalid');
@@ -431,7 +429,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'stranger@example.com'])->assertOk();
-        $link = $this->linkSentTo('stranger@example.com');
+        $link = $this->linkSentTo('stranger@example.com', 'confirm-email');
 
         $end($this, $customer);
 
@@ -441,6 +439,23 @@ class CustomerEmailChangeTest extends TestCase
         $this->getJson('/api/customers/profile')->assertOk()
             ->assertJsonPath('data.profile.email', 'old@example.com')
             ->assertJsonPath('data.profile.pending_email', null);
+    }
+
+    /** A link left open on another computer must not win over a password chosen later. */
+    #[DataProvider('waysToEndEverySession')]
+    public function test_ending_every_session_also_ends_a_password_link_sent_before(\Closure $end, string $password): void
+    {
+        $customer = $this->account('old@example.com');
+        $this->signInPortal($customer);
+        $link = self::passwordLink($customer);
+
+        $end($this, $customer);
+
+        $this->visitSignedOut();
+        $this->postJson('/api/customers/password-reset', [
+            'token' => $link, 'password' => 'stranger-password', 'password_confirmation' => 'stranger-password',
+        ])->assertStatus(410)->assertJsonPath('code', 'link_invalid');
+        $this->signInPortal($customer, $password);
     }
 
     /** @return iterable<string, array{0: \Closure, 1: string}> */
@@ -469,6 +484,15 @@ class CustomerEmailChangeTest extends TestCase
             },
             'password123',
         ];
+        yield 'an admin makes the account staff and a customer again' => [
+            function (self $test, User $customer): void {
+                $test->signInPortal($test->account('admin@example.com', ['type' => 'admin']));
+                foreach (['admin', 'customers'] as $role) {
+                    $test->putJson("/api/admin/users/{$customer->id}", ['role' => $role])->assertOk();
+                }
+            },
+            'password123',
+        ];
     }
 
     public function test_a_confirmed_link_still_says_so_after_a_new_password(): void
@@ -476,7 +500,7 @@ class CustomerEmailChangeTest extends TestCase
         $customer = $this->account('old@example.com');
         $this->signInPortal($customer);
         $this->save(['email' => 'new@example.com'])->assertOk();
-        $link = $this->linkSentTo('new@example.com');
+        $link = $this->linkSentTo('new@example.com', 'confirm-email');
         $this->confirm($link)->assertOk();
 
         $this->asAdmin("/api/admin/users/{$customer->id}/reset-password", ['password' => 'new-password123', 'password_confirmation' => 'new-password123']);
@@ -502,7 +526,7 @@ class CustomerEmailChangeTest extends TestCase
         config(['auth.account_emails_per_address' => 1]);
         $this->signInPortal($this->account('first@example.com'));
         $this->save(['email' => 'new@example.com'])->assertOk();
-        $firstLink = $this->linkSentTo('new@example.com');
+        $firstLink = $this->linkSentTo('new@example.com', 'confirm-email');
 
         // The count is of the address, whoever asks and in whatever letter case.
         $this->signInPortal($this->account('second@example.com'));
@@ -526,7 +550,7 @@ class CustomerEmailChangeTest extends TestCase
         $this->save(['email' => 'new@example.com'])->assertOk()->assertJsonPath('data.profile.pending_email', 'new@example.com');
 
         $this->assertCount(1, $this->emailsTo('new@example.com'));
-        $this->confirm($this->linkSentTo('new@example.com'))->assertOk();
+        $this->confirm($this->linkSentTo('new@example.com', 'confirm-email'))->assertOk();
         $this->assertSame('new@example.com', $customer->fresh()->email);
     }
 
@@ -564,6 +588,15 @@ class CustomerEmailChangeTest extends TestCase
             $this->save(['email' => "new.{$name}@example.com"])->assertStatus($status);
         }
         $this->save(['first_name' => 'Huda', 'email' => 'two@example.com'])->assertOk();
+    }
+
+    public function test_one_device_can_try_links_only_so_often(): void
+    {
+        config(['auth.account_link_requests_per_minute' => 1]);
+        $this->visitSignedOut();
+
+        $this->confirm('unknown')->assertStatus(410);
+        $this->confirm('unknown')->assertStatus(429)->assertJsonPath('error_code', 'rate_limited');
     }
 
     public function test_the_email_follows_the_language_of_the_site_and_shows_nothing_about_the_account(): void
@@ -650,21 +683,5 @@ class CustomerEmailChangeTest extends TestCase
     private function confirm(mixed $token): TestResponse
     {
         return $this->postJson('/api/customers/email-confirmation', ['token' => $token]);
-    }
-
-    /** @return Collection<int, Email> */
-    private function sentEmails(): Collection
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()->map(fn ($sent) => $sent->getOriginalMessage());
-    }
-
-    /** The one-time token in the latest email to a new address. It is behind the #, which no server sees. */
-    private function linkSentTo(string $address): string
-    {
-        $email = $this->emailsTo($address)->last();
-        $this->assertNotNull($email, "no email to {$address}");
-        $this->assertSame(1, preg_match('~/confirm-email#([A-Za-z0-9]{64})"~', $email->getHtmlBody(), $link), 'no confirmation link in the email');
-
-        return $link[1];
     }
 }

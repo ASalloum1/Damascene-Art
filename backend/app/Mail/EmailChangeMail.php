@@ -4,7 +4,6 @@ namespace App\Mail;
 
 use App\Models\OneTimeLink;
 use App\Models\User;
-use App\Services\Auth\CustomerActivationService;
 use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -42,6 +41,6 @@ class EmailChangeMail extends StoreMail
         $link = OneTimeLink::findByToken(OneTimeLink::EMAIL_CHANGE, $this->token);
 
         return $link !== null && $link->isUsable()
-            && User::whoseEmailIs($link->email)->get()->every(CustomerActivationService::givesWay(...));
+            && User::whoseEmailIs($link->email)->get()->every->givesWay();
     }
 }

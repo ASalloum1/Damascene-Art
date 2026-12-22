@@ -31,7 +31,7 @@ class ActivationMail extends StoreMail
         return new Content(view: 'emails.activation', with: ['link' => Storefront::url('activate').'#'.$this->token]);
     }
 
-    /** Also drops the email of a token that no link has, which CustomerActivation queues on purpose. */
+    /** Also drops the email of a token that no link has, which CustomerActivationService queues on purpose. */
     protected function stillApplies(): bool
     {
         return OneTimeLink::findByToken(OneTimeLink::ACTIVATION, $this->token)?->isUsable() ?? false;
