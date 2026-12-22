@@ -29,6 +29,7 @@ export function popupLine() {
     headerTrim: trim && trim.content !== 'none' && trim.borderTopWidth !== '0px'
       ? `${trim.borderTopWidth} ${trim.borderTopColor}` : 'none',
     corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
-    barGap: header ? Math.round((barTop - lineBottom) * 10) / 10 : null,
+    // "|| 0" turns a rounded -0 into 0.
+    barGap: header ? Math.round((barTop - lineBottom) * 10) / 10 || 0 : null,
   };
 }
