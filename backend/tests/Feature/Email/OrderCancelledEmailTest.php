@@ -46,9 +46,9 @@ class OrderCancelledEmailTest extends TestCase
 
         $email = $this->cancellationEmails()->sole();
         $this->assertSame('customer@example.com', $email->getTo()[0]->getAddress());
-        $this->assertSame("إلغاء طلبك رقم {$order->order_number}", $email->getSubject());
+        $this->assertSame("إلغاء طلبك رقم \u{2066}{$order->order_number}\u{2069}", $email->getSubject());
         $html = $email->getHtmlBody();
-        foreach (['dir="rtl"', 'إلغاء الطلب</span></h1>', "أُلغي طلبك رقم {$order->order_number}.", 'ليس عليك دفع أي مبلغ', 'href="https://shop.test/orders/'.$order->id.'"', 'عرض الطلب'] as $fact) {
+        foreach (['dir="rtl"', 'إلغاء الطلب</span></h1>', "أُلغي طلبك رقم \u{2066}{$order->order_number}\u{2069}.", 'ليس عليك دفع أي مبلغ', 'href="https://shop.test/orders/'.$order->id.'"', 'عرض الطلب'] as $fact) {
             $this->assertStringContainsString($fact, $html);
         }
         $this->assertStringNotContainsString('Online Manager', $html, 'the email names nobody from the store');
@@ -70,7 +70,7 @@ class OrderCancelledEmailTest extends TestCase
         $this->postJson("/api/{$portal}/orders/{$order->id}/status", ['status' => 'cancelled'])->assertOk();
 
         $email = $this->cancellationEmails()->sole();
-        $this->assertSame("Your order {$order->order_number} was cancelled", $email->getSubject());
+        $this->assertSame("Your order \u{2066}{$order->order_number}\u{2069} was cancelled", $email->getSubject());
         foreach (['dir="ltr"', 'Order cancelled</span></h1>', 'There is nothing to pay for this order.', 'View order'] as $fact) {
             $this->assertStringContainsString($fact, $email->getHtmlBody());
         }

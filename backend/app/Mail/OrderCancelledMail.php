@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Support\ApiPresenter;
+use App\Support\EmailText;
 use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -21,13 +22,13 @@ class OrderCancelledMail extends OrderMail
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('emails.order_cancelled.subject', ['number' => ApiPresenter::orderNumber($this->order)]));
+        return new Envelope(subject: __('emails.order_cancelled.subject', ['number' => EmailText::plain(ApiPresenter::orderNumber($this->order))]));
     }
 
     public function content(): Content
     {
         return new Content(view: 'emails.order-cancelled', with: [
-            'number' => ApiPresenter::orderNumber($this->order),
+            'number' => EmailText::plain(ApiPresenter::orderNumber($this->order)),
             'link' => Storefront::url("orders/{$this->order->id}"),
         ]);
     }

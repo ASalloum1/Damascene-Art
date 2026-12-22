@@ -49,7 +49,7 @@ class OrderInvoiceTest extends TestCase
         [$message, $text] = $this->lastInvoice();
 
         $this->assertSame('customer@example.com', $message->getOriginalMessage()->getTo()[0]->getAddress());
-        $this->assertSame("فاتورة طلبك {$order->order_number}", $message->getOriginalMessage()->getSubject());
+        $this->assertSame("فاتورة طلبك \u{2066}{$order->order_number}\u{2069}", $message->getOriginalMessage()->getSubject());
         foreach ([
             $order->order_number, '23 ديسمبر 2026',
             'Rana Khatib', '0999000111', 'Bab Touma Street', 'Damascus', 'سوريا',
@@ -69,7 +69,7 @@ class OrderInvoiceTest extends TestCase
 
         [$message, $text] = $this->lastInvoice();
 
-        $this->assertSame("Invoice for your order {$order->order_number}", $message->getOriginalMessage()->getSubject());
+        $this->assertSame("Invoice for your order \u{2066}{$order->order_number}\u{2069}", $message->getOriginalMessage()->getSubject());
         // The mirror has no English name, so its Arabic one stands.
         foreach (['23 December 2026', 'Germany', 'Pearl box', 'مرآة', 'Order total', '$1,185.50', 'contact you', 'View order'] as $fact) {
             $this->assertStringContainsString($fact, $text);

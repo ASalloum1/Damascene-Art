@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Services\customers\CustomerReviewService;
 use App\Support\ApiPresenter;
+use App\Support\EmailText;
 use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -22,13 +23,13 @@ class StoreRatingMail extends OrderMail
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('emails.store_rating.subject', ['number' => ApiPresenter::orderNumber($this->order)]));
+        return new Envelope(subject: __('emails.store_rating.subject', ['number' => EmailText::plain(ApiPresenter::orderNumber($this->order))]));
     }
 
     public function content(): Content
     {
         return new Content(view: 'emails.store-rating', with: [
-            'number' => ApiPresenter::orderNumber($this->order),
+            'number' => EmailText::plain(ApiPresenter::orderNumber($this->order)),
             'link' => Storefront::url("orders/{$this->order->id}?rate=store"),
         ]);
     }

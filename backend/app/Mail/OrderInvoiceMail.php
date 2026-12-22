@@ -27,7 +27,7 @@ class OrderInvoiceMail extends OrderMail
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('emails.invoice.subject', ['number' => ApiPresenter::orderNumber($this->order)]));
+        return new Envelope(subject: __('emails.invoice.subject', ['number' => EmailText::plain(ApiPresenter::orderNumber($this->order))]));
     }
 
     public function content(): Content
