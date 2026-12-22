@@ -39,8 +39,11 @@ class PortalSessionController extends Controller
             }
             $data = $validation->validated();
             $user = User::whoseEmailIs($data['email'])->lockForUpdate()->first();
-            $hash = $user?->password ?? Hash::make('invalid-password-placeholder');
-            if (! Hash::check($data['password'], $hash) || ! $user) {
+            if (! $user) {
+                // As long as the check below, so the time does not tell who has an account.
+                Hash::make($data['password']);
+            }
+            if (! $user || ! Hash::check($data['password'], $user->password)) {
                 return response()->json(['message' => 'Invalid credentials.'], 401);
             }
             if (! PortalActorAccess::isActive($user)) {

@@ -350,6 +350,15 @@ class CustomerActivationTest extends TestCase
         $this->assertSame('فعّل حسابك في الفن الدمشقي', $this->emailsTo('huda@example.com')->last()->getSubject());
     }
 
+    /** The same leak on the sign-in page: an unknown address must cost as much as a wrong password. */
+    public function test_a_refused_sign_in_takes_the_same_work_for_every_address(): void
+    {
+        $this->account('known@example.com');
+
+        $this->assertSame(1, $this->passwordHashesDuring(fn () => $this->signIn('known@example.com', 'wrong-password')->assertUnauthorized()));
+        $this->assertSame(1, $this->passwordHashesDuring(fn () => $this->signIn('unknown@example.com', 'wrong-password')->assertUnauthorized()));
+    }
+
     /** How often a password was hashed, to store or to compare it: both take the same long time. */
     private function passwordHashesDuring(callable $request): int
     {
