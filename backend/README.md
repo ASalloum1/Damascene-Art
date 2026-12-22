@@ -81,9 +81,9 @@ Every email extends `App\Mail\StoreMail` and leaves through the queue ([ADR 0054
 
 4. Run `npm run secrets:sync` in each checkout that should be able to send.
 
-**Turn sending on or off.** Set `MAIL_MAILER=gmail` or `MAIL_MAILER=log` in `backend/.env`, then restart `npm run dev`. Emails still waiting in the queue follow the new setting. If someone changes the Google account's password, Google revokes its app passwords: create a new one and repeat steps 3 and 4. A personal account can send [500 emails a day](https://support.google.com/mail/answer/22839).
+**Turn sending on or off.** Set `MAIL_MAILER=gmail` or `MAIL_MAILER=log` in `backend/.env`, then restart `npm run dev`. Emails still waiting in the queue follow the new setting: after a change to `log` they are written to the local log and count as sent, so they never reach the customer, even when Gmail is turned on again. If someone changes the Google account's password, Google revokes its app passwords: create a new one and repeat steps 3 and 4. A personal account can send [500 emails a day](https://support.google.com/mail/answer/22839).
 
-**When an email fails.** It is tried 11 times over 24 hours, so a lost connection repairs itself while the queue worker runs. Each failed attempt writes one `EmailNotSent` line to the log with the email type, the record and the error code, without the address (code 535 is a refused login). After the last attempt the job stays in `failed_jobs`:
+**When an email fails.** The queue worker tries it again for hours (`RETRY_AFTER` in `App\Mail\StoreMail`), so a lost connection repairs itself. Each failed attempt writes one `EmailNotSent` line to the log with the email type, the record and the error code, without the address (code 535 is a refused login). After the last attempt the job stays in `failed_jobs`:
 
 ```bash
 php artisan queue:failed          # list them

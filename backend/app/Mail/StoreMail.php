@@ -14,13 +14,18 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Every email the store sends (ADR 0054). A caller only says what happened:
+ * Every email the store sends (ADR 0054). A caller only says what happened. An email about an
+ * order takes its recipient and language from the order, with $this->to(...)->locale(...) in its
+ * constructor. An account email gets both from its caller:
  *
- *     Mail::to($user->email)->locale('en')->send(new ReviewReplyMail(...));
+ *     Mail::send(new OrderCancelledMail($order));
+ *     Mail::to($user->email)->locale('en')->send(new ActivationMail(...));
  *
  * The email is saved in the same transaction as the change it belongs to. One that is the whole
  * action sets $afterCommit = true. It is encrypted, and tried again over 24 hours while sending
  * fails. No failure shows the address or the content anywhere.
+ *
+ * Laravel ignores ShouldBeUnique on an email, and Mail::later() skips queue() below: use neither.
  */
 abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
