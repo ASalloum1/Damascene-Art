@@ -23,6 +23,9 @@ class AccountExistsMail extends StoreMail
 
     public function content(): Content
     {
-        return new Content(view: 'emails.account-exists', with: ['link' => Storefront::url('login')]);
+        return new Content(view: 'emails.account-exists', with: [
+            'link' => Storefront::url('login'),
+            'forgotPassword' => Storefront::url('forgot-password'),
+        ]);
     }
 }

@@ -69,7 +69,7 @@ class CustomerActivationService
         });
     }
 
-    private static function isActiveCustomer(User $user): bool
+    public static function isActiveCustomer(User $user): bool
     {
         return $user->type === 'customers' && PortalActorAccess::isActive($user);
     }

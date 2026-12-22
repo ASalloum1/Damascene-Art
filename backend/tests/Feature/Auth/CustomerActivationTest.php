@@ -80,6 +80,7 @@ class CustomerActivationTest extends TestCase
         $this->assertSame($before, User::whoseEmailIs('huda@example.com')->sole()->getAttributes());
         $email = $this->emailsTo('huda@example.com')->sole();
         $this->assertStringContainsString('href="'.config('app.storefront_url').'/login"', $email->getHtmlBody());
+        $this->assertStringContainsString('href="'.config('app.storefront_url').'/forgot-password"', $email->getHtmlBody());
         $this->assertStringNotContainsString('/activate', $email->getHtmlBody());
     }
 
