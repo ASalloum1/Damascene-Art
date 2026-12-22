@@ -109,7 +109,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await screen.getByRole('navigation').getByRole('link', 'Treasury Management').tap();
   await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
-  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(26, 31, 58)');
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(17, 21, 40)');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
   const onlineRow = main.getByRole('row').filter({ hasText: online.name });

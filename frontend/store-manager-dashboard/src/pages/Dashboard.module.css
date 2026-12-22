@@ -37,7 +37,7 @@
 }
 
 .workSection {
-  background: var(--color-surface, var(--color-white));
+  background: var(--color-white);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);

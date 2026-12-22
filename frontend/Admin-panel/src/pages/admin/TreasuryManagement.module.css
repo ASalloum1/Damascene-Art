@@ -21,13 +21,13 @@
 }
 
 :global(body[data-admin-theme='dark']) {
-  --tm-page: var(--color-navy);
-  --tm-surface: var(--color-navy-light);
-  --tm-soft: var(--color-navy-mid);
-  --tm-border: var(--color-navy-mid);
-  --tm-text: var(--color-cream);
-  --tm-muted: var(--color-cream-mid);
-  --tm-input: var(--color-navy);
+  --tm-page: var(--dark-page);
+  --tm-surface: var(--dark-surface);
+  --tm-soft: var(--dark-raised);
+  --tm-border: var(--dark-line);
+  --tm-text: var(--dark-text);
+  --tm-muted: var(--dark-muted);
+  --tm-input: var(--dark-field);
 }
 
 .header,
