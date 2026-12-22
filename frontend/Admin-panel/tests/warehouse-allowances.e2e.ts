@@ -185,7 +185,8 @@ const readGrants = (browser) => browser.evaluate(async () => {
   return Object.fromEntries(rows.map((row) => [row.name, { id: row.id, offered: row.offered_quantity, granted: row.granted_quantity, remaining: row.remaining_quantity }]));
 });
 
-test('an admin previews several grants, saves what the server accepts and fixes the rest', { session: 'admin' }, async ({ app, browser, screen }) => {
+// One long journey: 81 to 103 s on GitHub's runner, and once past the default 120 s limit.
+test('an admin previews several grants, saves what the server accepts and fixes the rest', { session: 'admin', timeout: 240_000 }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
