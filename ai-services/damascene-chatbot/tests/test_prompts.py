@@ -1,5 +1,7 @@
 import re
 
+import pytest
+
 from app.prompts import get_system_prompt
 
 
@@ -123,3 +125,40 @@ def test_the_category_name_prompt_fits_short_category_labels():
 def test_prompts_name_the_refused_at_delivery_status_among_the_order_stages():
     assert "مرفوض عند الاستلام" in get_system_prompt("ar")
     assert "refused at delivery" in get_system_prompt("en")
+
+
+# #386 (spec #379): what the model must know to answer about the store's emails and an account. It
+# is in the instructions, not only in the knowledge base, so it holds whichever entries a search returns.
+EMAIL_FACTS = {
+    "ar": (
+        "إلى بريد حسابه", "بلغة الموقع", "المنتجات بصورها",
+        "«إعادة إرسال الفاتورة»", "تفاصيل الطلب في «طلباتي»",
+        "إذا ألغى المتجر طلبًا من الموقع تصل الزبون رسالة",
+        "رسالة واحدة تدعوه إلى تقييم المتجر",
+        "لا تُرسل أي رسالة بالبريد عند الشحن",
+        "24 ساعة", "طلب رابط جديد", "مجلد البريد غير المرغوب",
+        "كان للبريد حساب مفعّل من قبل", "تسجيل الدخول",
+        "«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "صالح لمدة ساعة", "وحسابات الزبائن في الموقع",
+        "بعد أن يفتح الرابط المرسل إلى البريد الجديد",
+        "أنت لا ترسل أي رسالة",
+    ),
+    "en": (
+        "to the email of the customer's account", "in the site language", "products with photos",
+        '"Send invoice again"', 'order details in "My Orders"',
+        "When the store cancels an order placed on the site, the customer gets an email",
+        "one email asking them to rate the store",
+        "No email is sent when an order ships",
+        "24 hours", "ask for a new link", "spam folder",
+        "already has an active account", "leads to signing in",
+        '"Forgot your password?" on the sign-in page', "valid for one hour", "customer accounts on the site",
+        "only after they open the link sent to the new address",
+        "You do not send or resend any email",
+    ),
+}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_prompts_state_the_facts_about_emails_and_accounts(language):
+    prompt = get_system_prompt(language)
+
+    assert [fact for fact in EMAIL_FACTS[language] if fact not in prompt] == []
