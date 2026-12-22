@@ -165,7 +165,7 @@
   width: 260px;
   height: 40px;
   padding-inline: var(--space-3) var(--space-1);
-  border: 1px solid var(--color-gold-alpha-35);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 60%, transparent); /* 3:1 on the bar */
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-navy-deep), transparent 30%);
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
@@ -178,7 +178,7 @@
 
 .searchIcon {
   flex-shrink: 0;
-  color: var(--color-stone);
+  color: var(--dark-muted);
 }
 
 .searchInput {
@@ -193,7 +193,7 @@
 }
 
 .searchInput::placeholder {
-  color: var(--color-stone);
+  color: var(--dark-muted);
 }
 
 .searchInput:focus-visible {
@@ -233,7 +233,7 @@
   gap: var(--space-2);
   height: 40px;
   padding-inline: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-gold-alpha-35);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 60%, transparent);
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-cream);
@@ -381,7 +381,7 @@
   border-block-start: 1px solid var(--color-gold-alpha-15);
   border-radius: 0;
   background: transparent;
-  color: var(--color-stone);
+  color: var(--dark-muted);
   font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
@@ -406,7 +406,7 @@
 }
 
 .choiceLabel {
-  color: var(--color-stone);
+  color: var(--dark-muted);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }

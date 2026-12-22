@@ -43,7 +43,7 @@
 }
 
 .surface :is(input, select, textarea):not([aria-invalid="true"], :focus) {
-  border-color: var(--wb-border-strong);
+  border-color: var(--color-field-border);
 }
 
 .surface :is(input, textarea)[dir="auto"]:placeholder-shown {

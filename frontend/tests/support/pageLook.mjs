@@ -41,18 +41,30 @@ export async function readPageLook() {
     const [light, dark] = [luminance(one), luminance(two)].sort((x, y) => y - x);
     return (light + 0.05) / (dark + 0.05);
   };
-  // The colours painted behind an element; null when a picture or a gradient is among them.
+  // The darkest and the lightest colour painted behind an element: the same one twice, unless a
+  // gradient is among the layers. Null over a picture or for text filled by its own gradient.
   const behind = (element) => {
+    if (getComputedStyle(element).backgroundClip.includes('text')) return null;
     const layers = [];
     for (let node = element; node; node = node.parentElement) {
       const style = getComputedStyle(node);
-      if (style.backgroundImage !== 'none') return null;
+      if (style.backgroundImage.includes('url(')) return null;
+      // A gradient drawn once at its own size is a line or a corner, not what the text stands on.
+      const drawn = style.backgroundSize === 'auto' || !style.backgroundRepeat.startsWith('no-repeat');
+      const stops = (drawn && style.backgroundImage.match(/[a-z]+\([^()]*\)/g)?.map(rgba)) || [];
+      if (stops.length) layers.push(stops);
       const color = rgba(style.backgroundColor);
-      if (color[3] > 0) layers.push(color);
-      if (color[3] === 1) break;
+      if (color[3] > 0) layers.push([color]);
+      if (color[3] === 1 || (stops.length && stops.every((stop) => stop[3] === 1))) break;
     }
-    return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255]);
+    return layers.reverse().reduce((under, layer) => {
+      const mixed = under.flatMap((ground) => layer.map((color) => over(color, ground)));
+      mixed.sort((one, two) => luminance(one) - luminance(two));
+      return [mixed[0], mixed.at(-1)];
+    }, [[255, 255, 255], [255, 255, 255]]);
   };
+  // Contrast against the harder of the two.
+  const contrastOver = (color, grounds) => Math.min(...grounds.map((ground) => contrast(over(rgba(color), ground), ground)));
   const seen = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     && element.getBoundingClientRect().width > 1;
 
@@ -72,7 +84,7 @@ export async function readPageLook() {
     const style = getComputedStyle(element);
     const size = Number.parseFloat(style.fontSize);
     const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-    const ratio = contrast(over(rgba(style.color), background), background);
+    const ratio = contrastOver(style.color, background);
     if (ratio < (large ? 3 : 4.5)) lowContrast.push(`${text.slice(0, 40)} (${ratio.toFixed(2)})`);
   }
   for (const element of document.querySelectorAll('nav, input, textarea, form, section, aside')) {
@@ -85,13 +97,13 @@ export async function readPageLook() {
   for (const field of document.querySelectorAll('input:placeholder-shown:enabled, textarea:placeholder-shown:enabled')) {
     const background = seen(field) && behind(field);
     if (!background) continue;
-    const ratio = contrast(over(rgba(getComputedStyle(field, '::placeholder').color), background), background);
+    const ratio = contrastOver(getComputedStyle(field, '::placeholder').color, background);
     if (ratio < 4.5) lowContrast.push(`placeholder ${field.placeholder} (${ratio.toFixed(2)})`);
   }
   for (const icon of document.querySelectorAll(':is(button:enabled, a) > svg:only-child')) {
     const background = seen(icon) && !icon.parentElement.textContent.trim() && behind(icon);
     if (!background) continue;
-    const ratio = contrast(over(rgba(getComputedStyle(icon).color), background), background);
+    const ratio = contrastOver(getComputedStyle(icon).color, background);
     if (ratio < 3) lowContrast.push(`icon ${icon.parentElement.getAttribute('aria-label')} (${ratio.toFixed(2)})`);
   }
 
@@ -107,7 +119,7 @@ export async function readPageLook() {
     const { width, height } = element.getBoundingClientRect();
     if (width < 160 || height < 60 || rgba(style.backgroundColor)[3] < 0.5 || !seen(element)) continue;
     const background = behind(element);
-    if (background && luminance(background) > 0.5) lightAreas.push(element.className?.toString().slice(0, 60) || element.tagName);
+    if (background && luminance(background[0]) > 0.5) lightAreas.push(element.className?.toString().slice(0, 60) || element.tagName);
   }
   const page = document.querySelector('main');
   return {
@@ -116,7 +128,7 @@ export async function readPageLook() {
     lightAreas,
     lostColors: [...lostColors],
     dir: document.documentElement.dir,
-    brightness: luminance(behind(page.firstElementChild ?? page) ?? behind(page)),
+    brightness: luminance((behind(page.firstElementChild ?? page) ?? behind(page))[0]),
     lowContrast,
     arabic,
     overflow: document.documentElement.scrollWidth - window.innerWidth,

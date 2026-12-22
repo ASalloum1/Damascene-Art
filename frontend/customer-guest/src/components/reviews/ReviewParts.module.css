@@ -50,7 +50,7 @@
   border-radius: var(--radius-sm);
   background: none;
   cursor: pointer;
-  color: var(--color-stone-light);
+  color: var(--color-field-border);
   transition: transform var(--transition-fast), color var(--transition-fast);
 }
 
