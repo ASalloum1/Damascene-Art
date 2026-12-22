@@ -9,8 +9,9 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * A product photo made ready for an email: a small square JPEG, because many email programs
- * cannot open WebP. Call it when the email is sent, never in the customer's request.
+ * A product photo made ready for an email: a small square JPEG, because Outlook on Windows cannot
+ * open WebP (https://www.caniemail.com/features/image-webp/). Call it when the email is sent, never
+ * in the customer's request.
  *
  * The first email with a photo keeps its JPEG on the private disk, one file per photo however many
  * orders bought it. The store can then replace or delete the photo, and an invoice sent again
@@ -23,7 +24,7 @@ final class EmailPicture
     /** Twice the widest place a design shows it at, for sharp screens. */
     private const EDGE = 480;
 
-    /** GD needs about 5 bytes per pixel; a larger photo could end the worker, which nothing can catch. */
+    /** GD keeps every pixel in memory; a larger photo could end the worker, which nothing can catch. */
     private const MAX_PIXELS = 50_000_000;
 
     /** @return string|null the JPEG, or null when the photo is missing or cannot be read */

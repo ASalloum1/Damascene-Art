@@ -3,8 +3,9 @@
     header with the store's name and a row of inlay stars. `title` opens the card; `preview` is the
     line an inbox shows beside the subject. A view passes its $message on, for the picture.
 
-    Email programs drop <style> blocks and the attributes of <html>: every style is inline, the
-    direction stands on the wrapper too, and `bgcolor` repeats each background. "light only" keeps
+    Gmail drops <style> on its mobile web page and in its apps for accounts outside Google
+    (https://www.caniemail.com/features/html-style/): every style is inline, the direction stands on
+    the wrapper too, and `bgcolor` repeats each background. "light only" keeps
     Gmail's phone apps from turning the colours over for Google accounts
     (https://developers.google.com/workspace/gmail/design/css); elsewhere they stay readable.
     The fonts are those of Windows, Apple and Android. Pictures have no fixed height, which would

@@ -4,8 +4,8 @@ namespace App\Support;
 
 /**
  * The colours of the store's emails: the light values of frontend/shared/palette.css (ADR 0053).
- * Email programs do not read CSS variables, so this is the one copy; palette.test.mjs beside the
- * palette compares the two.
+ * Gmail and Outlook do not read declared CSS variables (https://www.caniemail.com/features/css-variables/),
+ * so this is the one copy; palette.test.mjs beside the palette compares the two.
  */
 final class EmailColors
 {

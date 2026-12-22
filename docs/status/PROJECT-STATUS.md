@@ -178,7 +178,7 @@ The test and screen columns record consumers identified during the inventory and
 | Logout / token revocation | missing | No logout route. Login deletes all earlier tokens of the user (`app/Services/Auth/ActorLoginService.php:46`), so each login ends other sessions. |
 | Login rate limiting (NFR-S01) | missing | The login route has no login-specific throttle in `backend/routes/Api.php`. Chat and scene routes apply their own limits. |
 | Payments (FR-008) | missing | No Stripe or other gateway code; `payment_method` is a stored string. |
-| Email notifications (FR-015) | missing | No mailables or `Mail::` calls; `MAIL_MAILER=log`. In-app notifications exist (`app/Services/shared/NotificationService.php`). |
+| Email notifications (FR-015) | done | The order invoice, cancellation and store rating request, the account emails and the store's reply to a review go through the queue ([ADR 0054](../../decisions/0054-store-emails-through-gmail.md), #379). They reach a real inbox only with `MAIL_MAILER=gmail`; a real Gmail delivery is not tried yet. |
 | Recommendations (FR-021, FR-023) | missing | No recommendation code in `app/`. |
 | AI proxies (chat, visual search, scene) | partial | Chat proxy done ([PR #21](https://github.com/ASalloum1/Damascene-Art/pull/21)): `ChatbotService`, `ChatbotController`, `CHATBOT_URL` and `CHATBOT_API_KEY` in `config/services.php` (`INTEGRATION.md` still says `CHATBOT_SERVICE_URL`). Scene proxy, customer half, done ([PR #31](https://github.com/ASalloum1/Damascene-Art/pull/31)): `SceneController`, `SceneGenerationService`, `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY`, `customer_scene_edits` table; the marketing routes are missing. No routes, services or config for visual search. |
 | API versioning (FR-030) | missing | Routes are under `/api/`, not `/api/v1/`. Several reads and deletes use `POST` (`products/details`, `addresses/delete`, `product-carts/delete`). |
@@ -342,7 +342,7 @@ Priorities from `docs/requirements/functional-requirements.md` (P1 = MVP).
 | FR-030 RESTful API | P1 | JSON API with consistent `{message, data}`; no `/v1`; reads and deletes via POST | n/a | partial |
 | FR-031 Error handling and logging | P1 | try/catch with sanitized messages in controllers; debug traces on in `.env.example` | generic error toasts | partial |
 | FR-032 Validation | P1 | Form Requests on write routes | client checks on forms | done |
-| FR-015 Email notifications | P2 | missing (in-app notifications only) | n/a | missing |
+| FR-015 Email notifications | P2 | done: order, account and review reply emails ([ADR 0054](../../decisions/0054-store-emails-through-gmail.md)); real Gmail delivery not tried yet | n/a | done |
 
 MVP non-functional requirements that this check touched:
 
