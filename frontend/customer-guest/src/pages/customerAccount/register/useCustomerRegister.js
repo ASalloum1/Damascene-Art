@@ -1,12 +1,11 @@
 // Customer registration for the #250 variant B: variant A's logic (RegisterPage.jsx),
-// returning error codes so each variant words them in Arabic or English. useAccountFields.js
+// returning error codes so each variant words them in Arabic or English. useAccountForm.js
 // checks the fields; the server's 422 errors come back per field.
-import { useState } from 'react';
 import { useApi } from '../../../context/apiContext.js';
 import { customerFetch } from '../../../api/customerAuth.js';
 import { useAccountLanguage } from '../format.js';
 import { API_CONFIG } from '../../../config/api.config.js';
-import { fieldCodes, serverFieldCodes, useAccountFields } from './useAccountFields.js';
+import { useAccountForm } from './useAccountForm.js';
 
 const REGISTER_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'address', 'password', 'password_confirmation'];
 
@@ -14,26 +13,13 @@ const REGISTER_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'address',
 export function useCustomerRegister(onRegistered) {
   const { lang } = useAccountLanguage();
   const { baseUrl, buildRequestInit } = useApi();
-  const { values, setField, fieldErrors, setFieldErrors } = useAccountFields(REGISTER_FIELDS);
-  const [formError, setFormError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
 
-  /** Resolves to the server's field codes when it refused them, otherwise to null. */
-  const submit = async (event) => {
-    event?.preventDefault();
-    setFormError(null);
-    const errors = fieldCodes(values);
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) {
-      setFormError({ code: 'fields' });
-      return errors;
-    }
-
-    setSubmitting(true);
-    try {
+  return useAccountForm(REGISTER_FIELDS, {
+    name: 'useCustomerRegister',
+    request: (values) => {
       const firstName = values.first_name.trim();
       const lastName = values.last_name.trim();
-      const response = await customerFetch(
+      return customerFetch(
         `${baseUrl}${API_CONFIG.ENDPOINTS.register}`,
         buildRequestInit({
           method: 'POST',
@@ -51,28 +37,7 @@ export function useCustomerRegister(onRegistered) {
         }),
         { purpose: 'guest' },
       );
-      const data = await response.json().catch(() => ({}));
-      if (response.status === 422) {
-        const codes = serverFieldCodes(data, REGISTER_FIELDS);
-        setFieldErrors(codes);
-        setFormError({ code: Object.keys(codes).length > 0 ? 'fields' : 'failed' });
-        return codes;
-      }
-      if (!response.ok) {
-        console.error(`useCustomerRegister.submit: register failed with HTTP ${response.status}`);
-        setFormError({ status: response.status });
-        return null;
-      }
-      onRegistered?.(values.email.trim());
-      return null;
-    } catch {
-      console.error('useCustomerRegister.submit: register request failed');
-      setFormError({ status: 0 });
-      return null;
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return { values, setField, fieldErrors, formError, submitting, submit };
+    },
+    onSaved: (values) => onRegistered(values.email.trim()),
+  });
 }
