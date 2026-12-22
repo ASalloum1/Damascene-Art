@@ -12,15 +12,23 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\CreatesShippedOnlineOrders;
+use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
 
 /**
- * A staff reply to a review, from the API to an SMTP server, through the database queue and
- * Laravel's real worker (#380). The other backend tests run the queue inside the request.
+ * A staff reply to a review (#380) and an order's invoice (#381), from the API to an SMTP server,
+ * through the database queue and Laravel's real worker. The other backend tests run the queue
+ * inside the request.
  */
 class EmailDeliveryTest extends TestCase
 {
+    use CreatesPortalFixtures;
+    use CreatesShippedOnlineOrders;
+    use PlacesOnlineOrders;
     use RefreshDatabase;
 
     // `.internal` never resolves on the internet, and unlike the RFC 2606 names it is not skipped.
@@ -127,6 +135,55 @@ class EmailDeliveryTest extends TestCase
         $this->artisan('queue:retry', ['id' => ['all']])->assertSuccessful();
         $this->runWorker();
         $this->assertCount(1, $this->receivedEmails());
+    }
+
+    public function test_an_order_is_confirmed_while_sending_is_down_and_its_invoice_arrives_once_later(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        touch($this->folder.'/reject');
+
+        $order = $this->placeOrder(email: self::RECIPIENT);
+
+        $this->assertSame('new', $order->status);
+        $this->assertNotNull($order->order_number);
+        $this->assertSame(1, DB::table('jobs')->count(), 'the invoice waits in the queue');
+        $this->assertNothingReadable(DB::table('jobs')->value('payload'));
+        $this->assertSame([], Storage::disk('local')->allFiles(), 'the pictures are not made in the customer\'s request');
+
+        $this->runWorker();
+        $this->assertSame([], $this->receivedEmails());
+
+        unlink($this->folder.'/reject');
+        $this->travel(2)->minutes();
+        $this->runWorker();
+        $this->runWorker();
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        $this->assertCount(1, $this->receivedEmails());
+        $this->assertStringContainsString('To: '.self::RECIPIENT, $this->receivedEmails()[0]);
+        $this->assertStringContainsString($order->order_number, quoted_printable_decode($this->receivedEmails()[0]));
+        $this->assertStringContainsString('Content-Type: image/jpeg', $this->receivedEmails()[0]);
+    }
+
+    public function test_an_order_cancelled_before_its_invoice_left_gets_none(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        touch($this->folder.'/reject');
+        $order = $this->placeOrder(email: self::RECIPIENT);
+        $this->runWorker();
+        $this->assertSame(1, DB::table('jobs')->count(), 'the refused invoice waits for another attempt');
+
+        $this->signInPortal($this->createRefusingOnlineManager())
+            ->postJson('/api/online-manager/orders/'.$order->id.'/cancel')->assertOk();
+        unlink($this->folder.'/reject');
+        $this->travel(2)->minutes();
+        $this->runWorker();
+
+        $this->assertSame([], $this->receivedEmails());
+        $this->assertSame(0, DB::table('jobs')->count());
+        $this->assertSame(0, DB::table('failed_jobs')->count());
     }
 
     private function runWorker(): void

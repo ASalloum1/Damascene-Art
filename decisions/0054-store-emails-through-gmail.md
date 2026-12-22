@@ -17,6 +17,14 @@ On 2026-12-22 the owner chose the store's own Gmail account with an app password
 - **Links** start with `STOREFRONT_URL`, or `APP_URL` when it is empty, never with the host of the request. `APP_URL` could not serve both: the E2E stacks need it for the backend's own image addresses.
 - **Tests never reach Gmail.** `phpunit.xml` forces the in-memory mailer, the E2E stacks force a mailer that writes each email to a folder beside the run's database, and a live round forces `log`. All three also ignore a configuration cached with `php artisan config:cache`, which would win over those settings.
 
+## The order invoice repeats what was accepted
+
+Added by [#381](https://github.com/ASalloum1/Damascene-Art/issues/381). An invoice can be sent long after its order, by a retry or because the customer asks for it again, so it reads only what checkout saved: the product facts of [ADR 0009](0009-persist-accepted-order-facts.md), now with the English name, and the site language in `carts.language` (empty on older orders, which means Arabic).
+
+Checkout saves only the path of a product's photo, and the store deletes the file when it replaces the photo. The first invoice that shows a photo therefore keeps its small JPEG on the private disk, in `storage/app/private/email-pictures`, one file per photo however many orders bought it. A photo deleted between the order and its first invoice, normally seconds, leaves its line without a picture. Older orders get theirs from the first invoice sent for them, if the photo still exists.
+
+Rejected: keeping the original file while an order refers to it, which would leave public a photo the store deleted, at full size; and making the small copy at checkout, which is slow work in the customer's request.
+
 ## The E2E stacks run emails inside the request
 
 `MAIL_QUEUE_CONNECTION=sync` makes the stacks run email jobs, and only those, right after the commit of the request that queued them. Other jobs keep waiting in the database queue as before.

@@ -2768,6 +2768,8 @@ Convert the latest `in-progres` cart into an order and create/update shipping de
 
 Integration note: use on the checkout page submit button and final confirmation flow.
 
+Send `Accept-Language` (`ar` or `en`) with the site's current language. It is saved with the order and sets the language of its emails; a missing or other language means Arabic. A `201` answer has queued one invoice to the account's email ([where emails go](../backend/README.md#emails)), and the order stands even while sending is down. The invoice's button opens `/orders/{id}` on the storefront, which asks a signed-out customer to sign in first.
+
 Send a saved `address_id` or an inline address with the same country code rule as `POST /customers/addresses`. A saved address supplies the country unchanged, including legacy text. If also supplied, an inline country must still be a valid code.
 
 Send the cart summary's `payment_method`. Omitting it or sending any value other than `cash_on_delivery` returns `422` with `errors.payment_method`.

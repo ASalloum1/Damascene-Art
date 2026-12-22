@@ -278,3 +278,20 @@ test('old tracking links are replaced by the order they track', () => {
   assert.equal(legacyStorefrontRedirect('/orders/19'), null);
   assert.equal(AUTH_REQUIRED_PAGES.has('tracking'), false);
 });
+
+// #381: the invoice email's button, opened signed out, returns to its order after sign-in. What is
+// kept in between is the page and its ID, so the address it builds is always one of this site's.
+test('the page sign-in returns to is always one of this site', () => {
+  const afterSignIn = (address) => {
+    const { pathname, search } = new URL(address, 'https://shop.test');
+    const { pageId, params } = parseStorefrontLocation(pathname, search);
+    return new URL(buildStorefrontUrl(pageId, params), 'https://shop.test').href;
+  };
+  assert.equal(afterSignIn('/orders/12'), 'https://shop.test/orders/12');
+  assert.equal(afterSignIn('/orders/12?next=https://evil.test'), 'https://shop.test/orders/12');
+  for (const orderId of ['//evil.test', '/\\evil.test', 'https://evil.test', '%2F%2Fevil.test', '12/../..//evil.test']) {
+    assert.equal(buildStorefrontUrl('my-orders', { orderId }), '/orders');
+    assert.equal(new URL(afterSignIn(`/orders/${orderId}`)).origin, 'https://shop.test');
+    assert.equal(buildStorefrontUrl(orderId), '/');
+  }
+});

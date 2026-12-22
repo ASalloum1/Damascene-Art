@@ -49,6 +49,10 @@ export function ConfirmationPage({ onNavigate, params }) {
         <p className={styles.orderNum}>
           {english ? 'Order number' : 'رقم الطلب'}: <span><bdi dir="ltr">{order.order_number}</bdi></span>
         </p>
+        {/* The email leaves after the order is saved, so the page never says that it arrived (#381). */}
+        <p className={styles.orderNum}>
+          {english ? 'Your order invoice is on its way to' : 'فاتورة طلبك في طريقها إلى بريدك الإلكتروني'} <bdi dir="ltr">{order.customer?.email}</bdi>
+        </p>
 
         <section className={styles.detailsCard} aria-labelledby="confirmation-details-heading">
           <h2 id="confirmation-details-heading" className={styles.detailsHeading}>{english ? 'Order details' : 'تفاصيل الطلب'}</h2>

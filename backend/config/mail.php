@@ -20,6 +20,10 @@ return [
     // and run no worker: a worker's writes would make SQLite refuse requests that are under way.
     'queue_connection' => env('MAIL_QUEUE_CONNECTION') ?: null,
 
+    // PROTOTYPE (#381): "a", "b" or "c", the look of the order invoice until the owner chooses.
+    // The chosen one then becomes the shared layout and this setting goes away.
+    'invoice_design' => env('INVOICE_DESIGN') ?: 'a',
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations
