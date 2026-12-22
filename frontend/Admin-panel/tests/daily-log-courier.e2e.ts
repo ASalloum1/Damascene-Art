@@ -1,5 +1,25 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { choosePreference } from './support/account.ts';
+
+// The last open dialog's buttons band and gold line (ADR 0049). browser.evaluate sends this
+// function as source text, so it must stay self-contained.
+function dialogLook() {
+  const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1)!;
+  const footer = dialog.querySelector(':scope > footer, :scope > [data-staff-dialog-footer]');
+  const header = dialog.querySelector(':scope > [data-staff-dialog-header]')!;
+  const box = getComputedStyle(dialog);
+  const band = footer && getComputedStyle(footer);
+  return {
+    footer: band && { background: band.backgroundColor, border: `${band.borderTopWidth} ${band.borderTopStyle}` },
+    line: {
+      top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
+      sides: [box.borderLeftWidth, box.borderRightWidth, box.borderBottomWidth],
+      // Chrome still reports a cascaded border on a pseudo-element that has no box, so read content.
+      headerTrim: getComputedStyle(header, '::before').content,
+    },
+  };
+}
 
 async function openInspectedParcel({ app, browser, screen }) {
   await app.open('/daily-log');
@@ -33,6 +53,49 @@ async function openInspectedParcel({ app, browser, screen }) {
 
   return { main, day, reference, parcel, unpaid, correct };
 }
+
+// The refused-parcel details dialog against the correction dialog it opens (the shared Modal),
+// in light and dark. Nothing is saved.
+async function compareWithCorrection({ app, browser, screen }) {
+  const { parcel } = await openInspectedParcel({ app, browser, screen });
+  const looks = [];
+  try {
+    for (const theme of ['فاتح', 'داكن']) {
+      await choosePreference(screen, 'المظهر', theme);
+      await parcel.getByRole('button').tap();
+      const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+      const action = details.getByRole('button', 'تصحيح مبلغ المندوب');
+      await expect(action).toBeVisible();
+      const mine = await browser.evaluate(dialogLook);
+      await action.tap();
+      const correction = screen.getByRole('dialog', 'تصحيح مبلغ المندوب');
+      await expect(correction.getByLabel('المبلغ المصحح')).toBeVisible();
+      const reference = await browser.evaluate(dialogLook);
+      await correction.getByRole('button', 'إلغاء').tap();
+      await expect(correction).toHaveCount(0);
+      looks.push({ theme, mine, reference });
+    }
+  } finally {
+    await choosePreference(screen, 'المظهر', 'فاتح');
+  }
+  return looks;
+}
+
+test('the refused-parcel details footer is the cream buttons band of the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
+  for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
+    // The line colour differs by design: the shared popup band draws --staff-popup-line, the Modal a gold gradient.
+    expect.soft(mine.footer, theme).toEqual(reference.footer);
+  }
+});
+
+test('the details dialog has one gold line that follows its corners, like the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
+  for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
+    expect.soft(reference.line.top, theme).toMatch(/^2px solid /);
+    expect.soft(mine.line.top, theme).toBe(reference.line.top);
+    expect.soft(mine.line.sides, theme).toEqual(reference.line.sides);
+    expect.soft(mine.line.headerTrim, theme).toBe('none');
+  }
+});
 
 test('an admin can void and restore courier payment from a received parcel in the daily log', { session: 'admin' }, async ({ app, browser, screen }) => {
   const { main, day, reference, parcel, unpaid, correct } = await openInspectedParcel({ app, browser, screen });
