@@ -2,7 +2,7 @@
 // Ported from the approved prototype (prototype/treasury-withdrawal @ a4e996fd): the withdrawal
 // modal's count/variance section, ReverseMovementForm and the ledger's reverse action. The store
 // statement ("كشف") is the shared workbench site audit popup.
-import { inlineValue } from '../../../../shared/inlineValue.jsx';
+import { inlineValue, isolateMoney } from '../../../../shared/inlineValue.jsx';
 import { useRef, useState } from 'react';
 import { Scale, Undo2 } from 'lucide-react';
 import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError } from '../../api/adminApi.js';
@@ -11,7 +11,6 @@ import Modal from '../../components/ui/Modal.jsx';
 import { managementMovementMeta, treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { cents, formatDateTime, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
-import { isolateText } from '../../../../shared/textDirection.js';
 import styles from './TreasuryManagement.module.css';
 
 const TONE_CLASSES = { gold: 'pillGold', info: 'pillInfo', warning: 'pillWarning', danger: 'pillDanger', success: 'pillSuccess' };
@@ -22,6 +21,12 @@ export function TypePill({ type, english }) {
 }
 
 /** The prototype's cash-count status pill for a store row, from the API's cash_count_status. */
+// The store name keeps its own direction; each amount stays one LTR run with its sign.
+function storeInsufficientMessage(copy, storeName, balance, amount) {
+  const [before, after] = copy.storeInsufficient('\ufffc', balance, amount).split('\ufffc');
+  return <>{isolateMoney(before)}<bdi>{storeName}</bdi>{isolateMoney(after)}</>;
+}
+
 export function CountStatusPill({ site, copy, currency }) {
   const status = site.cash_count_status;
   const adjustment = site.latest_count?.adjustment_reference;
@@ -30,8 +35,8 @@ export function CountStatusPill({ site, copy, currency }) {
   if (status.state === 'matched') {
     return <span className={`${styles.pill} ${styles.pillSuccess}`}>{adjustment ? <>{copy.closedLabel} · <bdi>{adjustment}</bdi></> : copy.matched}</span>;
   }
-  if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{copy.changed(signedMoneyCents(diffCents, currency))}</bdi></span>;
-  return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{copy.diff(signedMoneyCents(diffCents, currency))}</bdi></span>;
+  if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{isolateMoney(copy.changed(signedMoneyCents(diffCents, currency)))}</bdi></span>;
+  return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{isolateMoney(copy.diff(signedMoneyCents(diffCents, currency)))}</bdi></span>;
 }
 
 /** Withdrawal modal: the prototype's variance notice, close-variance checkbox and required reason. */
@@ -137,8 +142,8 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
           {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, <bdi>{storeName}</bdi>)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
-          ? copy.managementInsufficient(isolateText(money(managementCents / 100, currency)), money(Math.abs(target.managementDelta) / 100, currency))
-          : inlineValue(copy.storeInsufficient, <bdi>{storeName}</bdi>, isolateText(money(storeBalanceCents / 100, currency)), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
+          ? isolateMoney(copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency)))
+          : storeInsufficientMessage(copy, storeName, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
           <textarea dir="auto" aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />

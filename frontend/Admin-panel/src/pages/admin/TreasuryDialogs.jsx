@@ -20,6 +20,7 @@ import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { describeCashCountStatus, formatMoney, formatSignedMoney, resolveEffectiveTheme } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { isolateText } from '../../../../shared/textDirection.js';
+import { isolateMoney } from '../../../../shared/inlineValue.jsx';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import withdraw from './WithdrawalDialog.module.css';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
@@ -282,7 +283,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                     <bdi dir="ltr">{cash(expectedCents)}</bdi>
                   </strong>
                 </div>
-                <span className={`${wb.pill} ${tone}`}>{adjustment ? <>{correctionCopy.closedLabel} · <bdi dir="ltr">{adjustment}</bdi></> : cashStatus.pill}</span>
+                <span className={`${wb.pill} ${tone}`}>{adjustment ? <>{correctionCopy.closedLabel} · <bdi dir="ltr">{adjustment}</bdi></> : isolateMoney(cashStatus.pill)}</span>
               </div>
 
               <div role="group" aria-label={isEn ? 'Withdrawal amount' : 'مقدار السحب'} className={withdraw.presetModeGrid} data-testid="withdraw-preset-cards">
