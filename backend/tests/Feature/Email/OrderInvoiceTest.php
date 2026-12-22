@@ -159,7 +159,9 @@ class OrderInvoiceTest extends TestCase
         View::getFinder()->setPaths([base_path("prototype/invoice-email/designs/{$design}"), resource_path('views')]);
         Mail::send((new OrderInvoiceMail($order))->locale($language));
         $message = Mail::mailer()->getSymfonyTransport()->messages()->last();
-        $html = $message->getOriginalMessage()->getHtmlBody();
+        // Without the hidden line that only the inbox shows.
+        $html = preg_replace('#<div style="display:none.*?</div>#s', '', $message->getOriginalMessage()->getHtmlBody(), 1, $hidden);
+        $this->assertSame(1, $hidden);
 
         return [$message, html_entity_decode(strip_tags($html))];
     }

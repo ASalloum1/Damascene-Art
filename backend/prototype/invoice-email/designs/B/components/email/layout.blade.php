@@ -1,13 +1,14 @@
 {{--
     Design B, the gallery: no frame and no band, everything centred on white like a printed
-    catalogue, with a serif face. In Arabic the serif stack falls to a naskh face.
+    catalogue, with a serif face. Georgia has no Arabic, so Arabic takes the next name a device has:
+    Times New Roman (Windows, Apple) or Noto Naskh Arabic (Android, Linux), both naskh faces.
 --}}
 @use('App\Support\EmailColors', 'Color')
 @use('App\Support\Storefront')
 @props(['title' => null, 'preview' => null])
 @php
     $dir = app()->getLocale() === 'ar' ? 'rtl' : 'ltr';
-    $font = "Georgia,'Times New Roman',serif";
+    $font = "Georgia,'Times New Roman','Noto Naskh Arabic',serif";
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" dir="{{ $dir }}">
