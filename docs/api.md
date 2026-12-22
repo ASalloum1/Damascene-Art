@@ -3208,6 +3208,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 
 | Field | Rules |
 | --- | --- |
+| `store_id` | Admin only, required: an active location, a physical branch or the central warehouse (the list from `GET /admin/product-requests/locations`). A disabled, closed or unknown-status location returns `422` on `store_id`, and nothing is written. The Online Manager route checks the Online store the same way |
 | `product_id` | existing product id; adds stock only. Cannot be combined with `images`. |
 | `quantity` | required integer, at least 1 |
 | `name`, `details`, `price` | required without `product_id` |
