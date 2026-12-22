@@ -706,9 +706,9 @@ class ProductRequestWorkflowTest extends TestCase
 
     public function test_admin_direct_add_locations_include_open_branches_and_exclude_closed_ones(): void
     {
-        Store::create(['name' => 'Damascene Art Downtown', 'status' => 'open']);
-        Store::create(['name' => 'Damascene Art Coast', 'status' => 'open']);
-        Store::create(['name' => 'Closed branch', 'status' => 'closed']);
+        $downtown = Store::create(['name' => 'Damascene Art Downtown', 'kind' => 'physical', 'status' => 'open']);
+        Store::create(['name' => 'Damascene Art Coast', 'kind' => 'physical', 'status' => 'open']);
+        Store::create(['name' => 'Closed branch', 'kind' => 'physical', 'status' => 'closed']);
 
         $locations = $this->signInPortal($this->createAdmin())->getJson('/api/admin/product-requests/locations')
             ->assertOk()->json('data.locations');
@@ -716,6 +716,15 @@ class ProductRequestWorkflowTest extends TestCase
             [Store::where('system_key', 'central-warehouse')->value('name'), 'Damascene Art Downtown', 'Damascene Art Coast'],
             array_column($locations, 'name'),
         );
+
+        // A listed open branch also accepts the stock it is offered for.
+        $product = $this->createLegacyProduct($downtown, amount: 0);
+        $this->postJson('/api/admin/product-requests/direct-add', [
+            'store_id' => $downtown->id,
+            'product_id' => $product->id,
+            'quantity' => 3,
+        ])->assertCreated()->assertJsonPath('data.request.store.id', $downtown->id);
+        $this->assertSame(3, (int) StoreStockBalance::query()->where('store_id', $downtown->id)->where('product_id', $product->id)->value('quantity'));
     }
 
     public function test_admin_and_online_manager_can_add_existing_stock_directly_to_their_allowed_locations(): void
