@@ -48,9 +48,9 @@ test('the English document title uses the localized product heading', async ({ a
 
 test('the product price follows the catalog rule: an old price only when higher, and the old price when there is no new one', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const unit = main.getByRole('group', 'سعر القطعة');
+  const unit = main.getByRole('group', 'سعر المنتج');
   const currentDecoration = () => browser.evaluate(() => {
-    const current = document.querySelector('main [aria-label="سعر القطعة"] span bdi')!;
+    const current = document.querySelector('main [aria-label="سعر المنتج"] span bdi')!;
     return getComputedStyle(current.parentElement!).textDecorationLine;
   });
   let change: (product: Record<string, unknown>) => void = (product) => { product.old_price = product.new_price; };
@@ -70,7 +70,7 @@ test('the product price follows the catalog rule: an old price only when higher,
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   // The old price equals the price, so nothing is struck through.
   await expect(unit.getByText(newPrice, { exact: true })).toHaveCount(1);
-  await expect(browser.locator('main [role="group"][aria-label="سعر القطعة"] s')).toHaveCount(0);
+  await expect(browser.locator('main [role="group"][aria-label="سعر المنتج"] s')).toHaveCount(0);
   expect(await currentDecoration()).toBe('none');
 
   // A product saved with no new price sells at its old one, as the cart charges it.
@@ -78,7 +78,7 @@ test('the product price follows the catalog rule: an old price only when higher,
   await browser.reload();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(unit.getByText(oldPrice, { exact: true })).toHaveCount(1);
-  await expect(browser.locator('main [role="group"][aria-label="سعر القطعة"] s')).toHaveCount(0);
+  await expect(browser.locator('main [role="group"][aria-label="سعر المنتج"] s')).toHaveCount(0);
   expect(await currentDecoration()).toBe('none');
   await expect(main.getByText('$0', { exact: true })).toHaveCount(0);
   await expect(main.getByText('NaN', { exact: false })).toHaveCount(0);

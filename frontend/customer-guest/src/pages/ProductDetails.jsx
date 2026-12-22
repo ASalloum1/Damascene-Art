@@ -28,8 +28,8 @@ export default function ProductDetails({
     <div className={styles.details}>
       {heading}
       <div className={styles.order}>
-        <div className={styles.split} role="group" aria-label={english ? 'Unit price' : 'سعر القطعة'}>
-          <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
+        <div className={styles.split} role="group" aria-label={english ? 'Unit price' : 'سعر المنتج'}>
+          <span>{english ? 'Unit price' : 'سعر المنتج'}</span>
           {price}
         </div>
         {(!available || product.maxQuantity !== 1) && (
@@ -45,7 +45,7 @@ export default function ProductDetails({
         {quantityError && <p id="quantity-error" role="alert" className={styles.statusError}>{quantityError}</p>}
         {available && (
           <div className={styles.split} aria-live="polite" aria-atomic="true">
-            <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
+            <strong>{english ? 'Subtotal' : 'مجموع المنتجات'}</strong>
             <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>
           </div>
         )}

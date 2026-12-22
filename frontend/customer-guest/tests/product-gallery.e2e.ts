@@ -26,7 +26,7 @@ priceChangeTest('purchase C uses the discounted unit price, order limit and a fr
     const english = language === 'en';
     const increase = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
     const decrease = main.getByRole('button', english ? 'Decrease quantity' : 'تقليل الكمية');
-    const unit = main.getByRole('group', english ? 'Unit price' : 'سعر القطعة');
+    const unit = main.getByRole('group', english ? 'Unit price' : 'سعر المنتج');
     const subtotal = browser.locator('main [aria-live="polite"][aria-atomic="true"] strong bdi[dir="ltr"]');
     for (const theme of ['light', 'dark']) {
       await browser.evaluate(({ language, theme }) => {
@@ -106,7 +106,7 @@ test('a sold-out product disables purchase and a low balance keeps the same poli
   await expect(increase).toBeDisabled();
   await expect(main.getByRole('button', 'تقليل الكمية')).toBeDisabled();
   await expect(main.getByRole('group', 'الكمية')).toContainText('0');
-  await expect(main.getByText('مجموع القطع')).toHaveCount(0);
+  await expect(main.getByText('مجموع المنتجات')).toHaveCount(0);
   const bowlPath = await productPath(app.baseUrl, 'Limited Quantity Bowl');
   // Checkout can leave one bowl, which deliberately hides the stepper.
   // Exercise the smallest multi-unit balance and restore the previous stock.
