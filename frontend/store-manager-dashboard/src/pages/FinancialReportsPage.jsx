@@ -283,7 +283,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
                 </> },
                 { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
                 { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi dir="ltr">{value || '—'}</bdi> },
-                { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },
+                { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: (value) => <bdi dir="ltr">{formatWithdrawalCurrency(value)}</bdi> },
                 { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english, treasury.timezone) },
                 { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
                 { key: 'note', label: english ? 'Note' : 'الملاحظة', render: (value) => <bdi>{value ?? '—'}</bdi> },

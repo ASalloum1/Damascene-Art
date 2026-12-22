@@ -855,8 +855,8 @@ function WorkbenchTasks({
                 <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.type_label}</span>
                 {task.time ? <bdi dir="ltr" className={styles.taskTime}>{task.time}</bdi> : null}
               </div>
-              <div className={styles.taskTitle}><bdi>{tCopy.title}</bdi></div>
-              <div className={styles.taskSub}><bdi>{tCopy.subtitle}</bdi></div>
+              <div className={styles.taskTitle}><bdi>{isolateMoney(tCopy.title)}</bdi></div>
+              <div className={styles.taskSub}><bdi>{isolateMoney(tCopy.subtitle)}</bdi></div>
             </div>
           </div>
           {isOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}

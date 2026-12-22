@@ -20,13 +20,13 @@ export function TypePill({ type, english }) {
   return <span className={`${styles.pill} ${styles[tone] || styles.pillNeutral}`}>{treasuryMovementLabel(type, english ? 'en' : 'ar')}</span>;
 }
 
-/** The prototype's cash-count status pill for a store row, from the API's cash_count_status. */
 // The store name keeps its own direction; each amount stays one LTR run with its sign.
 function storeInsufficientMessage(copy, storeName, balance, amount) {
   const [before, after] = copy.storeInsufficient('\ufffc', balance, amount).split('\ufffc');
   return <>{isolateMoney(before)}<bdi>{storeName}</bdi>{isolateMoney(after)}</>;
 }
 
+/** The prototype's cash-count status pill for a store row, from the API's cash_count_status. */
 export function CountStatusPill({ site, copy, currency }) {
   const status = site.cash_count_status;
   const adjustment = site.latest_count?.adjustment_reference;
