@@ -3,19 +3,14 @@
 namespace Tests\Feature\Auth;
 
 use App\Mail\StoreMail;
-use App\Models\Admin;
-use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Hashing\BcryptHasher;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Component\Mime\Email;
+use Tests\Concerns\CustomerAccountSteps;
 use Tests\TestCase;
 
 /**
@@ -24,6 +19,7 @@ use Tests\TestCase;
  */
 class CustomerActivationTest extends TestCase
 {
+    use CustomerAccountSteps;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -359,62 +355,6 @@ class CustomerActivationTest extends TestCase
         $this->assertSame(1, $this->passwordHashesDuring(fn () => $this->signIn('unknown@example.com', 'wrong-password')->assertUnauthorized()));
     }
 
-    /** How often a password was hashed, to store or to compare it: both take the same long time. */
-    private function passwordHashesDuring(callable $request): int
-    {
-        $hashes = 0;
-        $counting = new class(['rounds' => 4], $hashes) extends BcryptHasher
-        {
-            public function __construct(array $options, private int &$hashes)
-            {
-                parent::__construct($options);
-            }
-
-            public function make($value, array $options = [])
-            {
-                $this->hashes++;
-
-                return parent::make($value, $options);
-            }
-
-            public function check($value, $hashedValue, array $options = [])
-            {
-                $this->hashes++;
-
-                return parent::check($value, $hashedValue, $options);
-            }
-        };
-        Hash::extend('counting', fn (): BcryptHasher => $counting);
-        Hash::forgetDrivers();
-        config(['hashing.driver' => 'counting']);
-        $request();
-
-        return $hashes;
-    }
-
-    private function account(string $email, array $details = []): User
-    {
-        $user = User::factory()->make(['email' => $email, 'type' => 'customers', 'password' => 'password123'])->forceFill($details);
-        $user->save();
-        $user->type === 'admin' ? Admin::query()->create(['user_id' => $user->id]) : Customer::query()->create(['user_id' => $user->id]);
-
-        return $user;
-    }
-
-    private function signUp(string $email, array $data = [], string $language = 'ar'): TestResponse
-    {
-        return $this->postJson('/api/customers/register', [
-            'first_name' => 'Huda', 'last_name' => 'Haddad', 'phone' => '0999000243', 'email' => $email,
-            'password' => 'password123', 'password_confirmation' => $data['password'] ?? 'password123',
-            'address' => 'Damascus', ...$data,
-        ], ['Accept-Language' => $language]);
-    }
-
-    private function signIn(string $email, string $password = 'password123'): TestResponse
-    {
-        return $this->postJson('/api/customers/login', ['email' => $email, 'password' => $password]);
-    }
-
     private function requestLink(string $email, string $language = 'ar'): TestResponse
     {
         return $this->postJson('/api/customers/activation-link', ['email' => $email], ['Accept-Language' => $language]);
@@ -423,15 +363,6 @@ class CustomerActivationTest extends TestCase
     private function activate(string $token): TestResponse
     {
         return $this->postJson('/api/customers/activation', ['token' => $token]);
-    }
-
-    /** @return Collection<int, Email> */
-    private function emailsTo(string $address): Collection
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()
-            ->map(fn ($sent) => $sent->getOriginalMessage())
-            ->filter(fn (Email $email): bool => $email->getTo()[0]->getAddress() === $address)
-            ->values();
     }
 
     /** The one-time token in the latest activation email. It is behind the #, which no server sees. */
