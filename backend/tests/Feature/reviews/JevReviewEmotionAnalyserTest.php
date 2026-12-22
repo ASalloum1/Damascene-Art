@@ -57,7 +57,7 @@ class JevReviewEmotionAnalyserTest extends TestCase
     {
         $scored = json_decode(file_get_contents(base_path('../ai-services/review-emotion/results/jev-test.json')), true, flags: JSON_THROW_ON_ERROR);
 
-        // The request test below holds the analyser itself to AT_THRESHOLD.
+        // The two tests below hold the analyser itself to AT_THRESHOLD, from both sides.
         $this->assertEquals($scored['thresholds'], self::AT_THRESHOLD);
         $this->assertSame('jev-1.14.0', $scored['model']);
         $this->assertSame($scored['questions_sha256'], hash_file('sha256', base_path('../ai-services/review-emotion/benchmark/questions.json')));
@@ -115,6 +115,18 @@ class JevReviewEmotionAnalyserTest extends TestCase
             $body['answers']['surprise'] = $answer;
             yield $case => [$body];
         }
+    }
+
+    public function test_a_probability_just_below_its_threshold_is_not_active(): void
+    {
+        config(['services.typesafe.api_key' => 'synthetic']);
+        $body = self::response();
+        foreach (self::AT_THRESHOLD as $emotion => $threshold) {
+            $body['answers'][$emotion]['noul'] = $threshold - 0.001;
+        }
+        Http::fake([self::ENDPOINT => Http::response($body)]);
+
+        $this->assertSame([], app(ReviewEmotionAnalyser::class)->analyse('A review')->emotions);
     }
 
     public static function outages(): iterable
