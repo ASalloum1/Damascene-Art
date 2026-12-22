@@ -11,6 +11,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import { managementMovementMeta, treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { cents, formatDateTime, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
+import { isolateText } from '../../../../shared/textDirection.js';
 import styles from './TreasuryManagement.module.css';
 
 const TONE_CLASSES = { gold: 'pillGold', info: 'pillInfo', warning: 'pillWarning', danger: 'pillDanger', success: 'pillSuccess' };
@@ -136,8 +137,8 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
           {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, <bdi>{storeName}</bdi>)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
-          ? copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency))
-          : inlineValue(copy.storeInsufficient, <bdi>{storeName}</bdi>, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
+          ? copy.managementInsufficient(isolateText(money(managementCents / 100, currency)), money(Math.abs(target.managementDelta) / 100, currency))
+          : inlineValue(copy.storeInsufficient, <bdi>{storeName}</bdi>, isolateText(money(storeBalanceCents / 100, currency)), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
           <textarea dir="auto" aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
@@ -205,10 +206,10 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
         <dl className={styles.kvList}>
           <div><dt>{copy.countedAt}</dt><dd>{formatDateTime(count.counted_at, english)} · <bdi>{count.counted_by || '—'}</bdi></dd></div>
           <div><dt>{copy.countedCash}</dt><dd>{money(count.actual_amount, currency)}</dd></div>
-          <div><dt>{copy.calculatedAtCount}</dt><dd>{money(count.calculated_amount, currency)}</dd></div>
-          <div><dt>{copy.currentBalance}</dt><dd>{money(site.balance, currency)}</dd></div>
+          <div><dt>{copy.calculatedAtCount}</dt><dd><bdi dir="ltr">{money(count.calculated_amount, currency)}</bdi></dd></div>
+          <div><dt>{copy.currentBalance}</dt><dd><bdi dir="ltr">{money(site.balance, currency)}</bdi></dd></div>
           <div><dt>{copy.adjustmentAmount}</dt><dd className={varianceCents >= 0 ? styles.amountIn : styles.amountOut}><bdi dir="ltr">{signedMoneyCents(varianceCents, currency)}</bdi></dd></div>
-          <div><dt>{copy.balanceAfterAdjustment}</dt><dd data-testid="variance-balance-after">{money(afterCents / 100, currency)}</dd></div>
+          <div><dt>{copy.balanceAfterAdjustment}</dt><dd data-testid="variance-balance-after"><bdi dir="ltr">{money(afterCents / 100, currency)}</bdi></dd></div>
         </dl>
         {negative ? <p className={styles.validation} role="alert">{copy.adjustmentNegative}</p> : null}
         <label className={styles.field}>

@@ -265,7 +265,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                   >
                     {sites.map((s) => (
                       <option key={s.store.id} value={s.store.id}>
-                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance)})
+                        {isolateText(storeDisplayName(s.store, isEn))} ({isolateText(formatMoney(s.balance))})
                       </option>
                     ))}
                   </select>
@@ -279,7 +279,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                     {isEn ? 'Cash Available in Store' : 'النقد المتاح في المتجر'}
                   </div>
                   <strong className={withdraw.balanceStripNum} data-testid="withdraw-site-calculated">
-                    {cash(expectedCents)}
+                    <bdi dir="ltr">{cash(expectedCents)}</bdi>
                   </strong>
                 </div>
                 <span className={`${wb.pill} ${tone}`}>{adjustment ? <>{correctionCopy.closedLabel} · <bdi dir="ltr">{adjustment}</bdi></> : cashStatus.pill}</span>
@@ -395,7 +395,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                       disabled={Boolean(savedCount)}
                       step="0.01"
                       className={wb.input}
-                      placeholder={isEn ? `Expected: ${cash(expectedCents)}` : `المتوقع في الدفتر: ${cash(expectedCents)}`}
+                      placeholder={isEn ? `Expected: ${cash(expectedCents)}` : `المتوقع في الدفتر: ${isolateText(cash(expectedCents))}`}
                       value={actualAmount}
                       onChange={(e) => changeCount(e.target.value)}
                     />
@@ -435,7 +435,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                           <span className={withdraw.checkboxTitle}>
                             {isEn
                               ? `Close difference on store (${formatSignedMoney(diff / 100)})`
-                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100)})`}
+                              : <>إغلاق الفرق بتسوية رصيد المتجر (<bdi dir="ltr">{formatSignedMoney(diff / 100)}</bdi>)</>}
                           </span>
                           <span className={withdraw.checkboxHint}>
                             {isEn
