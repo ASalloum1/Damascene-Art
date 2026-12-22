@@ -46,7 +46,7 @@ export function formatDate(dateStr) {
  * @param {string} dateStr — ISO date string
  * @returns {string}  e.g. 10:32 ص or 04:45 م
  */
-export function formatTime(dateStr) {
+export function formatTime(dateStr, english = false) {
   if (!dateStr) return '—';
   try {
     const date = new Date(dateStr);
@@ -55,7 +55,7 @@ export function formatTime(dateStr) {
     const minutes = String(date.getMinutes()).padStart(2, '0');
     const isPM = hours >= 12;
     const displayHour = String(hours % 12 || 12).padStart(2, '0');
-    const ampm = isPM ? 'م' : 'ص';
+    const ampm = english ? (isPM ? 'PM' : 'AM') : (isPM ? 'م' : 'ص');
     return `${displayHour}:${minutes} ${ampm}`;
   } catch {
     return '—';

@@ -153,7 +153,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
 
   return (
       <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Product requests could not be loaded.' : 'تعذّر تحميل طلبات المنتجات')}</p> : null}
+      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Product requests could not be loaded.' : 'تعذّر تحميل طلبات المنتجات', preferences.language)}</p> : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
       {!isLoading ? <ProductRequestQueue
