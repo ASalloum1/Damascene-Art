@@ -83,6 +83,13 @@ class ProductRequestNotificationsTest extends TestCase
         $this->assertSame('طلب تعبئة جديد', $notification->title);
         $this->assertSame('/admin/products?tab=requests&request='.$restock, $notification->link);
         $this->assertSame(['Copper Tray', 'Mosaic Mirror'], $notification->translation['products']);
+
+        // A long request names its first three products and counts the rest.
+        $long = array_map(fn (string $name): array => ['product_id' => $this->createLegacyProduct($branch, $name)->id], ['Lamp', 'Bowl', 'Vase', 'Box', 'Fan']);
+        $this->postJson('/api/store-manager/product-requests', ['type' => 'restock', 'items' => $long])->assertCreated();
+        $description = SystemNotification::query()->latest('id')->first()->description;
+        $this->assertStringContainsString("\u{2068}Vase\u{2069} (+2).", $description);
+        $this->assertStringNotContainsString('Box', $description);
     }
 
     public function test_a_refused_request_rings_no_bell(): void

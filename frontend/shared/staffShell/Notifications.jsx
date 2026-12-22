@@ -109,6 +109,8 @@ function Results({ list, children }) {
   return children;
 }
 
+// The Arabic text names as many (NotificationService::NAMED_PRODUCTS).
+const NAMED_PRODUCTS = 3;
 const PRODUCT_REQUESTS = { addition: 'addition', modification: 'edit', restock: 'restock' };
 
 /** A notification's English text; the server sends its Arabic text and the values inside it. */
@@ -123,8 +125,8 @@ function englishText({ translation, title, description }) {
   }
   const request = translation?.key === 'product_request' && PRODUCT_REQUESTS[translation.type];
   if (request) {
-    const names = translation.products.slice(0, 3).map(name => `\u2068${name}\u2069`).join(', ');
-    const more = translation.products.length - 3;
+    const names = translation.products.slice(0, NAMED_PRODUCTS).map(name => `\u2068${name}\u2069`).join(', ');
+    const more = translation.products.length - NAMED_PRODUCTS;
     return {
       title: `New ${request} request`,
       description: `${request[0].toUpperCase()}${request.slice(1)} request from \u2068${translation.branch}\u2069${names && `: ${names}`}${more > 0 ? ` (+${more})` : ''}.`,
