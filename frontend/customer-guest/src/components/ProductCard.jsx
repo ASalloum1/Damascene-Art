@@ -51,7 +51,7 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       role="button"
-      aria-label={name}
+      aria-label={soldOut ? `${name} (${badge})` : name}
     >
       <div className={styles.imageArea}>
         {image && !imageError ? (
