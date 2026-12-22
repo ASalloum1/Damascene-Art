@@ -19,6 +19,7 @@ use Symfony\Component\Mime\Email;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\CreatesShippedOnlineOrders;
 use Tests\Concerns\PlacesOnlineOrders;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /** The email an online order's customer gets when the store cancels it (#382). */
@@ -27,6 +28,7 @@ class OrderCancelledEmailTest extends TestCase
     use CreatesPortalFixtures;
     use CreatesShippedOnlineOrders;
     use PlacesOnlineOrders;
+    use ReadsSentEmails;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -144,8 +146,7 @@ class OrderCancelledEmailTest extends TestCase
     /** @return Collection<int, Email> every sent email but the invoice of the order itself */
     private function cancellationEmails(): Collection
     {
-        return Mail::mailer()->getSymfonyTransport()->messages()
-            ->map(fn ($message) => $message->getOriginalMessage())
+        return $this->sentEmails()
             ->reject(fn (Email $email): bool => str_contains($email->getSubject(), 'فاتورة') || str_contains($email->getSubject(), 'Invoice'))
             ->values();
     }

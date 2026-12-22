@@ -37,7 +37,7 @@ class CustomerPasswordResetTest extends TestCase
 
         $this->requestLink('huda@example.com')->assertStatus(202)
             ->assertExactJson(['message' => 'Check your email to continue.']);
-        $this->reset($this->linkSentTo('huda@example.com'), 'new-password')->assertOk()
+        $this->reset($this->linkSentTo('huda@example.com', 'reset-password'), 'new-password')->assertOk()
             ->assertExactJson(['message' => 'Password updated successfully.']);
 
         $this->getJson('/api/customers/me')->assertUnauthorized();
@@ -119,7 +119,7 @@ class CustomerPasswordResetTest extends TestCase
         $this->assertSame($general->getStatusCode(), $limited->getStatusCode());
         $this->assertSame($general->getContent(), $limited->getContent());
         $this->assertCount(2, $this->emailsTo('huda@example.com'));
-        $this->reset($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->reset($this->linkSentTo('huda@example.com', 'reset-password'))->assertOk();
         // Another kind of email has its own count.
         $this->postJson('/api/customers/activation-link', ['email' => 'huda@example.com'])->assertStatus(202);
         $this->assertCount(3, $this->emailsTo('huda@example.com'));
@@ -183,7 +183,7 @@ class CustomerPasswordResetTest extends TestCase
     {
         $this->account('huda@example.com');
         $this->requestLink('huda@example.com');
-        $token = $this->linkSentTo('huda@example.com');
+        $token = $this->linkSentTo('huda@example.com', 'reset-password');
 
         $refused = $this->reset($token, $password, $confirmation)->assertStatus(422)->assertJsonPath('error_codes', ['password' => $code]);
         $signUp = $this->signUp('rana@example.com', ['password' => $password, 'password_confirmation' => $confirmation])->assertStatus(422);
@@ -206,7 +206,7 @@ class CustomerPasswordResetTest extends TestCase
     {
         $this->account('huda@example.com');
         $this->requestLink('huda@example.com');
-        $first = $this->linkSentTo('huda@example.com');
+        $first = $this->linkSentTo('huda@example.com', 'reset-password');
         $this->travel(61)->minutes();
         $this->bootstrapCustomerCsrf();
         $this->assertRefused($first);
@@ -216,17 +216,17 @@ class CustomerPasswordResetTest extends TestCase
         $this->requestLink('huda@example.com');
         $this->travel(59)->minutes();
         $this->bootstrapCustomerCsrf();
-        $this->reset($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->reset($this->linkSentTo('huda@example.com', 'reset-password'))->assertOk();
     }
 
     public function test_a_link_works_once_and_a_new_one_replaces_the_old_one(): void
     {
         $this->account('huda@example.com');
         $this->requestLink('huda@example.com');
-        $old = $this->linkSentTo('huda@example.com');
+        $old = $this->linkSentTo('huda@example.com', 'reset-password');
         // At once: no waiting time drops the second request in silence.
         $this->requestLink('huda@example.com');
-        $new = $this->linkSentTo('huda@example.com');
+        $new = $this->linkSentTo('huda@example.com', 'reset-password');
 
         $this->assertRefused($old);
         $this->reset($new, 'new-password')->assertOk();
@@ -238,7 +238,7 @@ class CustomerPasswordResetTest extends TestCase
     {
         $this->account('huda@example.com');
         $this->requestLink('huda@example.com');
-        $token = $this->linkSentTo('huda@example.com');
+        $token = $this->linkSentTo('huda@example.com', 'reset-password');
 
         $this->get('/api/customers/password-reset?token='.$token)->assertStatus(405);
         $this->check($token)->assertNoContent();
@@ -285,7 +285,7 @@ class CustomerPasswordResetTest extends TestCase
         $this->unencryptedCookies = [];
         $this->bootstrapCustomerCsrf();
         $this->requestLink('huda@example.com');
-        $this->reset($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->reset($this->linkSentTo('huda@example.com', 'reset-password'))->assertOk();
 
         $this->unencryptedCookies = $signedIn;
         $this->getJson('/api/customers/me')->assertUnauthorized();
@@ -299,7 +299,7 @@ class CustomerPasswordResetTest extends TestCase
         $this->requestLink('huda@example.com');
         $this->signIn('huda@example.com')->assertForbidden()->assertJsonPath('code', 'not_activated');
 
-        $this->reset($this->linkSentTo('huda@example.com'), 'new-password')->assertOk();
+        $this->reset($this->linkSentTo('huda@example.com', 'reset-password'), 'new-password')->assertOk();
 
         $this->signIn('huda@example.com', 'new-password')->assertOk();
     }
@@ -316,7 +316,7 @@ class CustomerPasswordResetTest extends TestCase
 
         $this->requestLink('huda@example.com')->assertStatus(202);
         $this->assertCount(5, $this->emailsTo('huda@example.com'));
-        $this->reset($this->linkSentTo('huda@example.com'), 'new-password')->assertOk();
+        $this->reset($this->linkSentTo('huda@example.com', 'reset-password'), 'new-password')->assertOk();
 
         $this->signIn('huda@example.com', 'stranger-password')->assertUnauthorized();
         $this->signIn('huda@example.com', 'new-password')->assertOk();
@@ -327,7 +327,7 @@ class CustomerPasswordResetTest extends TestCase
         $user = $this->account('huda@example.com', ['activated_at' => '2026-01-02 03:04:05']);
         $this->requestLink('huda@example.com');
 
-        $this->reset($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->reset($this->linkSentTo('huda@example.com', 'reset-password'))->assertOk();
 
         $this->assertSame('2026-01-02 03:04:05', $user->fresh()->activated_at->toDateTimeString());
     }
@@ -338,7 +338,7 @@ class CustomerPasswordResetTest extends TestCase
     {
         $user = $this->account('huda@example.com');
         $this->requestLink('huda@example.com');
-        $token = $this->linkSentTo('huda@example.com');
+        $token = $this->linkSentTo('huda@example.com', 'reset-password');
         $user->forceFill($change)->save();
         // The old address can belong to someone else meanwhile.
         $other = $this->account($user->email === 'huda@example.com' ? 'rana@example.com' : 'huda@example.com');
@@ -438,15 +438,5 @@ class CustomerPasswordResetTest extends TestCase
         return $this->postJson('/api/customers/password-reset', [
             'token' => $token, 'password' => $password, 'password_confirmation' => $confirmation ?? $password,
         ]);
-    }
-
-    /** What the page behind the latest emailed link sends. It is behind the #, which no server sees. */
-    private function linkSentTo(string $address): string
-    {
-        $email = $this->emailsTo($address)->last();
-        $this->assertNotNull($email, "no email to {$address}");
-        $this->assertSame(1, preg_match('~/reset-password#([A-Za-z0-9_-]+)"~', $email->getHtmlBody(), $link), 'no password link in the email');
-
-        return $link[1];
     }
 }

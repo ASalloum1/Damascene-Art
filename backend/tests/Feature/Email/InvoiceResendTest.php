@@ -5,7 +5,6 @@ namespace Tests\Feature\Email;
 use App\Models\Cart;
 use App\Services\customers\CustomerPortalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +12,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\Mime\Email;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /** A customer asks for the invoice of their own order again from «طلباتي» (#382). */
@@ -20,6 +20,7 @@ class InvoiceResendTest extends TestCase
 {
     use CreatesPortalFixtures;
     use PlacesOnlineOrders;
+    use ReadsSentEmails;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -37,7 +38,7 @@ class InvoiceResendTest extends TestCase
         // A new address is not the account's own before its link is opened (ADR 0055).
         $this->putJson('/api/customers/profile', ['email' => 'new-address@example.com'])->assertOk();
         $this->resend($order)->assertStatus(202)->assertJsonPath('data.email', 'customer@example.com');
-        [$first, $change, $again] = $this->emails();
+        [$first, $change, $again] = $this->sentEmails();
         $this->assertSame('customer@example.com', $again->getTo()[0]->getAddress());
 
         preg_match('/confirm-email#([^"]+)"/', $change->getHtmlBody(), $link);
@@ -45,7 +46,7 @@ class InvoiceResendTest extends TestCase
         $this->resend($order, ['Accept-Language' => 'ar'])
             ->assertStatus(202)->assertJsonPath('data.email', 'new-address@example.com');
 
-        $latest = $this->emails()->last();
+        $latest = $this->sentEmails()->last();
         $this->assertSame('new-address@example.com', $latest->getTo()[0]->getAddress());
         $this->assertSame($first->getSubject(), $latest->getSubject());
         $this->assertStringContainsString('Pearl box', $latest->getHtmlBody());
@@ -157,11 +158,5 @@ class InvoiceResendTest extends TestCase
     private function textOf(Email $email): string
     {
         return preg_replace('/cid:[^"]+/', 'cid', $email->getHtmlBody());
-    }
-
-    /** @return Collection<int, Email> */
-    private function emails(): Collection
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()->map(fn ($message) => $message->getOriginalMessage());
     }
 }

@@ -35,7 +35,7 @@ class CustomerActivationTest extends TestCase
         $this->signIn('huda@example.com')->assertForbidden()->assertJsonPath('code', 'not_activated');
         $this->getJson('/api/customers/me')->assertUnauthorized();
 
-        $this->activate($this->linkSentTo('huda@example.com'))
+        $this->activate($this->linkSentTo('huda@example.com', 'activate'))
             ->assertOk()->assertExactJson(['data' => ['status' => 'activated']]);
         $this->signIn('huda@example.com')->assertOk()->assertJsonPath('data.user.first_name', 'Huda');
     }
@@ -94,13 +94,13 @@ class CustomerActivationTest extends TestCase
     public function test_signing_up_again_before_activation_replaces_the_details_the_password_and_the_link(): void
     {
         $this->signUp('huda@example.com');
-        $old = $this->linkSentTo('huda@example.com');
+        $old = $this->linkSentTo('huda@example.com', 'activate');
 
         $this->signUp('HUDA@example.com', ['first_name' => 'Huda Maria', 'phone' => '0999111222', 'address' => 'Homs', 'password' => 'second-password']);
 
         $this->activate($old)->assertStatus(410)->assertJsonPath('code', 'link_invalid');
         $this->signIn('huda@example.com', 'second-password')->assertForbidden();
-        $this->activate($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->activate($this->linkSentTo('huda@example.com', 'activate'))->assertOk();
         $this->signIn('huda@example.com')->assertUnauthorized();
         $this->signIn('huda@example.com', 'second-password')->assertOk()
             ->assertJsonPath('data.user.first_name', 'Huda Maria')
@@ -124,7 +124,7 @@ class CustomerActivationTest extends TestCase
             ->assertStatus(202)->assertExactJson(['message' => 'Check your email to continue.']);
 
         $this->assertDatabaseCount('users', 1);
-        $this->activate($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->activate($this->linkSentTo('huda@example.com', 'activate'))->assertOk();
         $this->signIn('huda@example.com', 'second-password')->assertOk();
     }
 
@@ -146,7 +146,7 @@ class CustomerActivationTest extends TestCase
     public function test_a_link_works_for_24_hours_and_an_expired_one_can_be_replaced(): void
     {
         $this->signUp('huda@example.com');
-        $first = $this->linkSentTo('huda@example.com');
+        $first = $this->linkSentTo('huda@example.com', 'activate');
 
         $this->travel(24)->hours();
         $this->activate($first)->assertStatus(410)->assertJsonPath('code', 'link_expired');
@@ -156,13 +156,13 @@ class CustomerActivationTest extends TestCase
         $this->requestLink('huda@example.com')->assertStatus(202);
         $this->travel(23)->hours();
         $this->bootstrapCustomerCsrf();
-        $this->activate($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->activate($this->linkSentTo('huda@example.com', 'activate'))->assertOk();
     }
 
     public function test_opening_the_link_again_says_that_the_account_is_active(): void
     {
         $this->signUp('huda@example.com');
-        $token = $this->linkSentTo('huda@example.com');
+        $token = $this->linkSentTo('huda@example.com', 'activate');
         $this->activate($token)->assertOk();
 
         $this->activate($token)->assertOk()->assertExactJson(['data' => ['status' => 'already_active']]);
@@ -175,7 +175,7 @@ class CustomerActivationTest extends TestCase
     {
         $this->signUp('huda@example.com');
         $this->signUp('rana@example.com');
-        $token = $this->linkSentTo('huda@example.com');
+        $token = $this->linkSentTo('huda@example.com', 'activate');
 
         $this->get('/api/customers/activation?token='.$token)->assertStatus(405);
         $this->signIn('huda@example.com')->assertForbidden();
@@ -200,7 +200,7 @@ class CustomerActivationTest extends TestCase
     public function test_the_database_keeps_only_a_hash_of_the_token(): void
     {
         $this->signUp('huda@example.com');
-        $token = $this->linkSentTo('huda@example.com');
+        $token = $this->linkSentTo('huda@example.com', 'activate');
 
         $this->assertSame(64, strlen($token));
         $this->assertStringNotContainsString($token, json_encode(DB::table('one_time_links')->get()));
@@ -210,7 +210,7 @@ class CustomerActivationTest extends TestCase
     public function test_a_link_does_nothing_once_the_account_is_disabled_or_has_another_address(): void
     {
         $this->signUp('huda@example.com');
-        $token = $this->linkSentTo('huda@example.com');
+        $token = $this->linkSentTo('huda@example.com', 'activate');
         $user = User::whoseEmailIs('huda@example.com')->sole();
 
         $user->forceFill(['status' => 'disabled'])->save();
@@ -239,11 +239,11 @@ class CustomerActivationTest extends TestCase
     public function test_a_new_link_replaces_the_old_one(): void
     {
         $this->signUp('huda@example.com');
-        $old = $this->linkSentTo('huda@example.com');
+        $old = $this->linkSentTo('huda@example.com', 'activate');
         $this->requestLink('huda@example.com');
 
         $this->activate($old)->assertStatus(410)->assertJsonPath('code', 'link_invalid');
-        $this->activate($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->activate($this->linkSentTo('huda@example.com', 'activate'))->assertOk();
         $this->signIn('huda@example.com')->assertOk();
     }
 
@@ -261,7 +261,7 @@ class CustomerActivationTest extends TestCase
         $this->signUp('huda@example.com');
         $general = $this->requestLink('huda@example.com');
         $this->requestLink('huda@example.com');
-        $latest = $this->linkSentTo('huda@example.com');
+        $latest = $this->linkSentTo('huda@example.com', 'activate');
         $this->assertCount(3, $this->emailsTo('huda@example.com'));
 
         $limited = $this->requestLink('Huda@example.com');
@@ -278,7 +278,7 @@ class CustomerActivationTest extends TestCase
     {
         config(['auth.account_emails_per_address' => 1]);
         $this->signUp('huda@example.com', ['password' => 'stranger-password'])->assertStatus(202);
-        $strangersLink = $this->linkSentTo('huda@example.com');
+        $strangersLink = $this->linkSentTo('huda@example.com', 'activate');
 
         $this->signUp('huda@example.com')->assertStatus(202)->assertExactJson(['message' => 'Check your email to continue.']);
 
@@ -286,7 +286,7 @@ class CustomerActivationTest extends TestCase
         $this->activate($strangersLink)->assertStatus(410);
         // Asking for a link has its own count.
         $this->requestLink('huda@example.com');
-        $this->activate($this->linkSentTo('huda@example.com'))->assertOk();
+        $this->activate($this->linkSentTo('huda@example.com', 'activate'))->assertOk();
         $this->signIn('huda@example.com')->assertOk();
     }
 
@@ -372,15 +372,5 @@ class CustomerActivationTest extends TestCase
     private function activate(string $token): TestResponse
     {
         return $this->postJson('/api/customers/activation', ['token' => $token]);
-    }
-
-    /** The one-time token in the latest activation email. It is behind the #, which no server sees. */
-    private function linkSentTo(string $address): string
-    {
-        $email = $this->emailsTo($address)->last();
-        $this->assertNotNull($email, "no email to {$address}");
-        $this->assertSame(1, preg_match('~/activate#([A-Za-z0-9]+)"~', $email->getHtmlBody(), $link), 'no activation link in the email');
-
-        return $link[1];
     }
 }

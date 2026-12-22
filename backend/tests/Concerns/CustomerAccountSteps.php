@@ -7,15 +7,14 @@ use App\Models\Customer;
 use App\Models\User;
 use Closure;
 use Illuminate\Hashing\BcryptHasher;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
-use Symfony\Component\Mime\Email;
 
 /** Steps of the tests about customer accounts and their emails (ADR 0055). */
 trait CustomerAccountSteps
 {
+    use ReadsSentEmails;
+
     /** How often a password was hashed, to store or to compare it: both take the same long time. */
     private function passwordHashesDuring(callable $request): int
     {
@@ -77,14 +76,5 @@ trait CustomerAccountSteps
     private function signIn(string $email, string $password = 'password123'): TestResponse
     {
         return $this->postJson('/api/customers/login', ['email' => $email, 'password' => $password]);
-    }
-
-    /** @return Collection<int, Email> */
-    private function emailsTo(string $address): Collection
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages()
-            ->map(fn ($sent) => $sent->getOriginalMessage())
-            ->filter(fn (Email $email): bool => $email->getTo()[0]->getAddress() === $address)
-            ->values();
     }
 }

@@ -6,7 +6,6 @@ use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\RateFeedback;
 use App\Models\User;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +16,7 @@ use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\CreatesShippedOnlineOrders;
 use Tests\Concerns\PlacesOnlineOrders;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /**
@@ -29,6 +29,7 @@ class EmailDeliveryTest extends TestCase
     use CreatesPortalFixtures;
     use CreatesShippedOnlineOrders;
     use PlacesOnlineOrders;
+    use ReadsSentEmails;
     use RefreshDatabase;
 
     // `.internal` never resolves on the internet, and unlike the RFC 2606 names it is not skipped.
@@ -187,12 +188,6 @@ class EmailDeliveryTest extends TestCase
         $this->assertStringContainsString('لا يلزمك دفع أي مبلغ', quoted_printable_decode($this->receivedEmails()[0]));
         $this->assertSame(0, DB::table('jobs')->count());
         $this->assertSame(0, DB::table('failed_jobs')->count());
-    }
-
-    private function runWorker(): void
-    {
-        // The dev worker's own options (tools/dev/parts.mjs): the email's attempts must win over --tries=1.
-        $this->app->make(Kernel::class)->call('queue:work', ['--once' => true, '--tries' => 1, '--timeout' => 0, '--sleep' => 0]);
     }
 
     /** @return list<string> */

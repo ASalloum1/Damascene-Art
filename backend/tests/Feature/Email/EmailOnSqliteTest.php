@@ -7,10 +7,8 @@ use App\Models\Admin;
 use App\Models\Customer;
 use App\Models\RateFeedback;
 use App\Models\User;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobQueueing;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -22,6 +20,7 @@ use Illuminate\Support\Facades\View;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
+use Tests\Concerns\ReadsSentEmails;
 use Tests\TestCase;
 
 /**
@@ -32,6 +31,7 @@ class EmailOnSqliteTest extends TestCase
 {
     use CreatesPortalFixtures;
     use PlacesOnlineOrders;
+    use ReadsSentEmails;
 
     private string $folder;
 
@@ -130,7 +130,7 @@ class EmailOnSqliteTest extends TestCase
         $this->assertDatabaseCount('jobs', 1);
         Artisan::call('queue:work', ['--once' => true, '--sleep' => 0]);
         $this->assertDatabaseCount('jobs', 0);
-        $this->assertStringContainsString($order->order_number, Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getSubject());
+        $this->assertStringContainsString($order->order_number, $this->sentEmails()->sole()->getSubject());
     }
 
     public function test_an_email_is_not_sent_again_when_its_finished_job_could_not_be_deleted(): void
@@ -169,16 +169,6 @@ class EmailOnSqliteTest extends TestCase
         $this->assertCount(1, $this->sentEmails());
         $this->assertDatabaseCount('jobs', 0);
         Exceptions::assertReportedCount(1);
-    }
-
-    private function runWorker(): void
-    {
-        $this->app->make(Kernel::class)->call('queue:work', ['--once' => true, '--sleep' => 0]);
-    }
-
-    private function sentEmails(): Collection
-    {
-        return Mail::mailer()->getSymfonyTransport()->messages();
     }
 
     /** Another process takes the write lock before this returns, and gives it back by itself. */
