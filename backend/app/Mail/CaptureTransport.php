@@ -28,6 +28,8 @@ final class CaptureTransport extends AbstractTransport
             mkdir($this->folder, 0700, true);
         }
 
+        // Pictures are read only when the message is written out, so a missing one fails here like in SMTP.
+        $message->toString();
         $email = MessageConverter::toEmail($message->getOriginalMessage());
         $file = $this->folder.'/'.sprintf('%.6F', microtime(true)).'-'.bin2hex(random_bytes(4));
         // Renamed when complete, so a reader never meets half a file.

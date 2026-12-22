@@ -7,10 +7,10 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Facades\Cache;
 
-/** An email that uses every shared part: the button, and the check at send time. */
+/** An email that uses every shared part: the button, a picture, and the check at send time. */
 class SampleMail extends StoreMail
 {
-    public function __construct(public readonly string $label = 'View order') {}
+    public function __construct(public readonly string $label = 'View order', public readonly ?string $picture = null) {}
 
     public function record(): string
     {

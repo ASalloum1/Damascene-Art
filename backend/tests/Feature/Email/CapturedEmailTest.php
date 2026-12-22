@@ -3,7 +3,9 @@
 namespace Tests\Feature\Email;
 
 use App\Jobs\TranslateProductName;
+use App\Mail\EmailNotSent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\View;
@@ -55,5 +57,18 @@ class CapturedEmailTest extends TestCase
         $this->assertStringContainsString('عرض الطلب', $arabic['html']);
         $this->assertStringContainsString('http://127.0.0.1:5999/orders/12?from=email', $arabic['html']);
         $this->assertSame('Your order', $english['subject']);
+    }
+
+    public function test_an_email_whose_picture_is_missing_fails_here_as_it_does_through_smtp(): void
+    {
+        $picture = UploadedFile::fake()->image('piece.png');
+        Mail::to('customer1@example.com')->send(new SampleMail(picture: $picture->getPathname()));
+        $this->assertCount(1, glob($this->folder.'/*'));
+
+        $this->assertThrows(
+            fn () => Mail::to('customer1@example.com')->send(new SampleMail(picture: $this->folder.'/gone.png')),
+            EmailNotSent::class,
+        );
+        $this->assertCount(1, glob($this->folder.'/*'));
     }
 }
