@@ -168,7 +168,7 @@ const VariantACard = memo(function VariantACard({
     // Keep Escape inside the confirmation while its buttons are disabled.
     event.currentTarget.closest('[role="group"]').focus({ preventScroll: true });
     try {
-      await onDelete(image.id);
+      await onDelete(image.id, index);
     } finally {
       deleting.current = false;
       setConfirming(false);
@@ -328,7 +328,7 @@ const VariantACard = memo(function VariantACard({
               type="button"
               className={styles.deleteIconBtn}
               disabled={busy || !canDelete}
-              onClick={() => asksBeforeDelete ? setConfirming(true) : onDelete(image.id)}
+              onClick={() => asksBeforeDelete ? setConfirming(true) : onDelete(image.id, index)}
               aria-label={deleteLabel}
               title={deleteTitle}
             >
@@ -362,7 +362,46 @@ function VariantAEditorialGrid({
   onDragEnd,
 }) {
   const isEn = lang === 'en';
+  const gridRef = useRef(null);
+  const focusAfterDelete = useRef(null);
+  const [deleteSettled, setDeleteSettled] = useState(0);
   const remaining = Math.max(0, maxImages - activeCount);
+
+  // A deleted card unmounts with its focused control, and a refused one keeps its buttons
+  // disabled until the save ends. Once the gallery is idle, focus the delete button now in the
+  // deleted card's place (the same card after a refusal), or the nearest enabled control.
+  const deleteFromCard = useCallback(async (id, index) => {
+    try {
+      return await onDelete(id);
+    } finally {
+      focusAfterDelete.current = { id, index };
+      setDeleteSettled((count) => count + 1);
+    }
+  }, [onDelete]);
+
+  useEffect(() => {
+    const request = focusAfterDelete.current;
+    const grid = gridRef.current;
+    if (!request || busy || !grid) return;
+    focusAfterDelete.current = null;
+    const active = document.activeElement;
+    if (active && active !== document.body && !grid.contains(active)) return;
+    const cards = Array.from(grid.children).filter((node) => node.tagName === 'ARTICLE');
+    const kept = images.findIndex((image) => image.id === request.id);
+    const card = cards[kept >= 0 ? kept : Math.min(request.index, cards.length - 1)];
+    const controls = Array.from(grid.querySelectorAll('button, [role="button"]'))
+      .filter((node) => !node.closest('[role="group"]'));
+    const anchor = card ? controls.indexOf(card.querySelector(`.${styles.deleteIconBtn}`)) : controls.length - 1;
+    const enabled = (node) => node && !node.disabled && node.getAttribute('aria-disabled') !== 'true';
+    for (let distance = 0; distance < controls.length; distance += 1) {
+      const target = [controls[anchor - distance], controls[anchor + distance]].find(enabled);
+      if (target) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+    }
+  }, [busy, deleteSettled, images]);
+
   const galleryFull = activeCount >= maxImages;
   const fullLabel = isEn ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`;
 
@@ -370,7 +409,7 @@ function VariantAEditorialGrid({
     <div className={styles.variantRoot}>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={rectSortingStrategy}>
-          <div className={styles.aGrid}>
+          <div className={styles.aGrid} ref={gridRef}>
             {images.map((image, idx) => (
               <VariantACard
                 key={image.id}
@@ -384,7 +423,7 @@ function VariantAEditorialGrid({
                 onSetPrimary={onSetPrimary}
                 onRestore={onRestore}
                 onMove={onMove}
-                onDelete={onDelete}
+                onDelete={deleteFromCard}
                 onZoom={onZoom}
               />
             ))}

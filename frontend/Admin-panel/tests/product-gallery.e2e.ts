@@ -209,6 +209,8 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
   await confirmOnce({ browser, expect, popup: confirmDelete }, `/api/admin/products/${productId}/images/${first}`, false);
   await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  // Focus moves to the delete button of the photo that took the deleted one's place.
+  await expect(gallery.getByRole('button', 'حذف الصورة 2')).toBeFocused();
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, true], [third, false]]);
   const promoted = await readGallery(browser, productId);
   expect(promoted.mirror).toBe(promoted.images[0].image_url);
@@ -319,6 +321,21 @@ test('the edit window says in Arabic that the last photo stays when another wind
     expect(status).toBe(200);
   }
 
+  // A refused deletion keeps the photo, and focus returns to that card's delete button.
+  const lockedRoute = `**/api/admin/products/${productId}/images/*`;
+  await browser.route(lockedRoute, (route) => route.request.method === 'DELETE'
+    ? route.fulfill({ status: 409, json: { message: 'The gallery is busy.' } })
+    : route.continue());
+  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  const [locked] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}/images/${second.id}`),
+    screen.getByRole('group', 'تأكيد حذف الصورة 2').getByRole('button', 'حذف').tap(),
+  ]);
+  expect(locked.status).toBe(409);
+  await expect(gallery.getByRole('article')).toHaveCount(3);
+  await expect(gallery.getByRole('button', 'حذف الصورة 2')).toBeFocused();
+  await browser.unroute(lockedRoute);
+
   // The chosen photo disappeared while the question was open.
   await gallery.getByRole('button', 'حذف الصورة 3').tap();
   await deleteElsewhere(third.id);
@@ -330,6 +347,8 @@ test('the edit window says in Arabic that the last photo stays when another wind
   await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'تغيّر المعرض في نافذة أخرى' })).toBeVisible();
   await expect(gallery.getByRole('article')).toHaveCount(2);
   await expect(gallery.getByRole('status').filter({ hasText: /تمت إزالة|تم حذف/ })).toHaveCount(0);
+  // The refused card is gone, so focus takes the delete button now in its place (the last one).
+  await expect(gallery.getByRole('button', 'حذف الصورة 2')).toBeFocused();
 
   // The chosen primary became the only remaining photo.
   await gallery.getByRole('button', 'حذف الصورة 1').tap();
@@ -348,6 +367,8 @@ test('the edit window says in Arabic that the last photo stays when another wind
   // The window reloads the saved gallery: the one photo the server kept.
   await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
   await expect(gallery.getByRole('button', 'لا يمكن حذف الصورة الوحيدة')).toBeDisabled();
+  // The only photo's delete button is disabled, so focus takes the nearest enabled control.
+  await expect(gallery.getByRole('button', 'معاينة مكبّرة للصورة 1')).toBeFocused();
   await expect(gallery.getByRole('status').filter({ hasText: /تمت إزالة|تم حذف/ })).toHaveCount(0);
   expect(await primaryByOrder(browser, productId)).toEqual([[first.id, true]]);
   expect(await publishedPhotos(browser, productId)).toEqual({ image: first.image_url, images: [first.image_url] });

@@ -610,6 +610,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await branchCard(1).getByRole('button', 'Delete photo 1').tap();
   await branchCard(1).getByRole('group', 'Confirm deleting photo 1').getByRole('button', 'Request removal', { exact: true }).tap();
   await expect(branchCard(1).getByText('To Remove')).toBeVisible();
+  await expect(branchCard(1).getByRole('button', 'Keep Photo')).toBeFocused();
   await expect(branchCard(1).getByText('Primary Photo')).toHaveCount(0);
   await expect(branchGallery.getByText(`${saved} / 5`, { exact: true })).toBeVisible();
   await expect(branchCard(2).getByText('Primary Photo')).toBeVisible();
@@ -688,6 +689,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await expect(confirmRemoval).toContainText('طلب حذف الصورة 2 عند اعتماد التعديل؟');
   await confirmRemoval.getByRole('button', 'حذف', { exact: true }).tap();
   await expect(reviewCardAt(2).getByText('مطلوب حذفها')).toBeVisible();
+  await expect(reviewCardAt(2).getByRole('button', 'إبقاء الصورة')).toBeFocused();
   await reviewCardAt(2).getByRole('button', 'إبقاء الصورة').tap();
   await expect(reviewCardAt(2).getByText('مطلوب حذفها')).toHaveCount(0);
   await reviewGallery.getByLabel('اختيار صور المعرض').setInputFiles(photo);
