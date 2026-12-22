@@ -5,6 +5,7 @@ export const SHIPPING_COPY = {
     notice: 'تدفع تكلفة الشحن للمندوب عند الاستلام، منفصلة عن ثمن المنتجات.',
     label: 'تكلفة الشحن',
     payment: 'تُدفع للمندوب عند الاستلام',
+    abroad: 'سنتواصل معك بشأنها',
   },
   en: {
     method: 'Shipping method',
@@ -12,5 +13,6 @@ export const SHIPPING_COPY = {
     notice: 'Pay the courier for shipping on delivery, separately from the price of the products.',
     label: 'Shipping',
     payment: 'Pay the courier on delivery',
+    abroad: 'We will contact you about it',
   },
 };

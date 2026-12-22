@@ -13,13 +13,16 @@ use App\Models\User;
 use App\Services\customers\ShippingQuoteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
 
 class CheckoutQuoteAndSnapshotTest extends TestCase
 {
     use CreatesPortalFixtures;
+    use PlacesOnlineOrders;
     use RefreshDatabase;
 
     public function test_preview_shipping_keeps_name_based_city_and_country_rates_for_codes(): void
@@ -55,6 +58,26 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             $this->postJson('/api/customers/checkout', $none + ['country' => 'Deutschland'])->assertJsonValidationErrors(['country']);
             $this->postJson('/api/customers/checkout', $none + ['country' => 'DE'])->assertJsonMissingValidationErrors(['country']);
         }
+    }
+
+    /** The confirmation page asks no money for the courier outside Syria. A saved address can still hold older free text. */
+    #[DataProvider('deliveryCountries')]
+    public function test_a_confirmed_order_says_whether_it_stays_inside_syria(string $country, bool $inside): void
+    {
+        Storage::fake('public');
+        [$user, $cart] = $this->fillCart($country);
+
+        $this->confirmOrder($user, $cart)->assertCreated()->assertJsonPath('data.order.is_domestic', $inside);
+        $this->getJson("/api/customers/orders/{$cart->id}")->assertOk()->assertJsonPath('data.order.is_domestic', $inside);
+    }
+
+    /** @return iterable<string, array{0: string, 1: bool}> */
+    public static function deliveryCountries(): iterable
+    {
+        yield 'Syria' => ['SY', true];
+        yield 'Syria in older free text' => ['سوريا - دمشق', true];
+        yield 'Germany' => ['DE', false];
+        yield 'Germany in older free text' => ['Deutschland', false];
     }
 
     public function test_cart_quote_and_confirmed_order_charge_only_products_and_keep_the_product_snapshot(): void

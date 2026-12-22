@@ -19,6 +19,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\DomesticDelivery;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -633,6 +634,7 @@ class CustomerPortalService
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
             'shipping' => $shipping,
+            'is_domestic' => DomesticDelivery::includes($cart),
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
                 'status' => ReviewVisibility::customerStatus($cart->storeReview),
