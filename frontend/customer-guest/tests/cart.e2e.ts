@@ -452,6 +452,19 @@ for (const language of ['ar', 'en']) {
   });
 }
 
+test('a product hidden while its page is open gives way to the 404 page after a refused add', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/shop');
+  await main.getByRole('button', PRODUCT.name).tap();
+  const add = main.getByRole('button', 'أضف للسلة');
+  await expect(add).toBeEnabled();
+  await browser.route(ADD, (route) => route.fulfill({ status: 404, json: { code: 'product_unavailable', message: 'internal failure' } }));
+  await browser.route('**/api/customers/products/details', (route) => route.fulfill({ status: 404, json: { message: 'Product not found.' } }));
+  await add.tap();
+  await expect(main.getByRole('heading', 'الصفحة غير موجودة')).toBeVisible({ timeout: 10_000 });
+  await expect(add).toHaveCount(0);
+});
+
 priceChangeTest('a signed-in customer adds a product and opens the cart', { session: 'customer' }, async ({ app, screen, browser, changeProductPrice }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');

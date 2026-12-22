@@ -18,7 +18,7 @@ const JSON_HEADERS = {
   'ngrok-skip-browser-warning': 'true',
 };
 
-async function getJson(url, signal, label, init = { method: 'GET', headers: JSON_HEADERS }) {
+async function requestJson(url, signal, label, init = { method: 'GET', headers: JSON_HEADERS }) {
   const response = await fetch(url, { ...init, signal });
   const data = await readJson(response);
   if (!response.ok) {
@@ -61,7 +61,7 @@ export function mapCatalogProduct(product) {
 
 /** One visible product as the server sends it. A hidden or missing one throws with status 404 or 422. */
 export async function fetchProductDetails(baseUrl, productId, signal) {
-  const data = await getJson(`${baseUrl}/api/customers/products/details`, signal, 'fetchProductDetails', {
+  const data = await requestJson(`${baseUrl}/api/customers/products/details`, signal, 'fetchProductDetails', {
     method: 'POST',
     headers: { ...JSON_HEADERS, 'Content-Type': 'application/json' },
     body: JSON.stringify({ product_id: productId }),
@@ -88,7 +88,7 @@ function mapCategory(category) {
  * each such product once.
  */
 export async function fetchCategories(baseUrl, signal, { soldOut = false } = {}) {
-  const data = await getJson(`${baseUrl}/api/customers/categories${soldOut ? '?sold_out=1' : ''}`, signal, 'fetchCategories');
+  const data = await requestJson(`${baseUrl}/api/customers/categories${soldOut ? '?sold_out=1' : ''}`, signal, 'fetchCategories');
   const categories = Array.isArray(data.categories) ? data.categories : [];
   return categories.map((category) => ({
     ...mapCategory(category),
@@ -98,7 +98,7 @@ export async function fetchCategories(baseUrl, signal, { soldOut = false } = {})
 
 /** One category ({ id, name, englishName }) and its products. A missing category throws with status 404. */
 export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/categories/${encodeURIComponent(categoryId)}/products`,
     signal,
     'fetchCategoryProducts',
@@ -120,7 +120,7 @@ export async function searchProducts(baseUrl, { q, categoryId, soldOut = false }
   if (categoryId) params.set('category_id', String(categoryId));
   if (soldOut) params.set('sold_out', '1');
   const query = params.toString();
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/search${query ? `?${query}` : ''}`,
     signal,
     'searchProducts',
@@ -133,7 +133,7 @@ export async function searchProducts(baseUrl, { q, categoryId, soldOut = false }
  * then the closest price within 20%. A hidden or unknown product throws with status 404.
  */
 export async function fetchSimilarProducts(baseUrl, productId, signal) {
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/similar`,
     signal,
     'fetchSimilarProducts',
@@ -160,7 +160,7 @@ function mapPublicReview(review) {
  */
 export async function fetchProductReviews(baseUrl, productId, signal, { rating } = {}) {
   const query = rating ? `?rating=${encodeURIComponent(rating)}` : '';
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/reviews${query}`,
     signal,
     'fetchProductReviews',
@@ -178,7 +178,7 @@ export async function fetchProductReviews(baseUrl, productId, signal, { rating }
 
 /** The newest published store ratings that have text, for the home page's testimonials. */
 export async function fetchStoreHighlights(baseUrl, signal) {
-  const data = await getJson(`${baseUrl}/api/customers/store-feedback/highlights`, signal, 'fetchStoreHighlights');
+  const data = await requestJson(`${baseUrl}/api/customers/store-feedback/highlights`, signal, 'fetchStoreHighlights');
   return (Array.isArray(data.reviews) ? data.reviews : []).map(mapPublicReview);
 }
 
