@@ -225,7 +225,8 @@ export function CustomOrderPage({ onNavigate, params }) {
   // The send button takes the next button's place: a double click's second press
   // (click count 2) must not send. Enter submits with a click count of 0.
   const clickCount = useRef(0);
-  const { setField } = custom;
+  const { setField, clearErrors } = custom;
+  const [askedLineKey] = useState(() => custom.values.lines[0].key);
 
   // Attach the scene's image as the reference photo.
   useEffect(() => {
@@ -249,10 +250,10 @@ export function CustomOrderPage({ onNavigate, params }) {
       .then((details) => {
         if (controller.signal.aborted) return;
         const product = mapCatalogProduct(details);
-        // The customer may already have picked something on this line.
-        setField('lines', ([first, ...rest]) => [
-          first.choice ? first : { ...first, choice: 'product', product_id: product.id, product }, ...rest,
-        ]);
+        // The customer may already have picked something on this line, or tried to go on without it.
+        setField('lines', (lines) => lines.map((line) => (line.key === askedLineKey && !line.choice
+          ? { ...line, choice: 'product', product_id: product.id, product } : line)));
+        clearErrors([`${askedLineKey}.product`]);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
@@ -260,7 +261,7 @@ export function CustomOrderPage({ onNavigate, params }) {
         console.error('CustomOrderPage: the asked product could not be loaded', { productId: askedProductId, status: error?.status });
       });
     return () => controller.abort();
-  }, [askedProductId, baseUrl, setField]);
+  }, [askedLineKey, askedProductId, baseUrl, clearErrors, setField]);
 
   const sending = send.status === 'sending';
   const isWholesale = type === 'wholesale';

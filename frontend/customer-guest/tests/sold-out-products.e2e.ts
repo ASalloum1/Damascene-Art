@@ -129,6 +129,27 @@ test('a sold-out product shows no price or purchase and is sent as a custom orde
   await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toBeVisible();
 });
 
+test('a sold-out product that arrives late replaces the complaint about its empty line', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const id = await teapotId(app.baseUrl);
+  const held = Promise.withResolvers<void>();
+  await browser.route('**/api/customers/products/details', async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+  const complaint = main.getByText('اختر منتجاً، أو اختر «أخرى» وصِف ما تريده');
+  try {
+    await app.open(`/custom-order?product=${id}`);
+    await expect(stepHeading(main, 'المنتج')).toBeVisible();
+    await main.getByRole('button', 'التالي').tap();
+    await expect(complaint).toBeVisible();
+  } finally {
+    held.resolve();
+  }
+  await expect(requestLine(main, 1).getByRole('button', new RegExp(TEAPOT))).toBeVisible();
+  await expect(complaint).toHaveCount(0);
+});
+
 test('a guest signs in and returns to the custom order with the sold-out product chosen', async ({ app, browser, screen }) => {
   await useEnglish(browser);
   const customer = credentials.user('customer');
