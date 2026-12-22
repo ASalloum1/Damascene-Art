@@ -94,6 +94,8 @@ EMAIL_QUESTIONS = [
     ("Will you email me when my order ships?", ("No email is sent when an order ships",)),
     ("لم تصلني رسالة تفعيل الحساب، ماذا أفعل؟", ("24 ساعة", "طلب رابط جديد", "مجلد البريد غير المرغوب")),
     ("I never got the activation email, what should I do?", ("24 hours", "ask for a new link", "spam folder")),
+    ("سجّلت حساباً جديداً ووصلتني رسالة تقول إن لدي حساباً، لماذا؟", ("كان للبريد حساب مفعّل من قبل", "تسجيل الدخول")),
+    ("I signed up and got an email saying I already have an account, why?", ("already has an active account", "leads to signing in")),
     ("نسيت كلمة السر، شو بعمل؟", ("«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "صالح لمدة ساعة", "وحسابات الزبائن في الموقع")),
     ("I forgot my password, what should I do?", ('"Forgot your password?" on the sign-in page', "valid for one hour", "customer accounts on the site")),
     ("كيف أغيّر بريدي في حسابي؟", ("بعد أن يفتح الرابط المرسل إلى البريد الجديد",)),
