@@ -6,7 +6,7 @@ export const soldOutCopy = {
     noneTitle: 'لا توجد منتجات غير متوفرة',
     noneHint: 'كل منتجات المتجر متوفرة الآن',
     offer: 'هذا المنتج غير متوفر حالياً، ولكن يمكننا صنعه خصيصاً لك. يستغرق ذلك وقتاً أطول، وقد تصل المدة إلى شهر.',
-    request: 'اطلب صنعه لأجلك',
+    request: 'اطلبه لنصنعه من أجلك',
   },
   en: {
     section: 'Products currently unavailable',
@@ -14,6 +14,6 @@ export const soldOutCopy = {
     noneTitle: 'No unavailable products',
     noneHint: 'Every product in the shop is available now.',
     offer: 'This product is currently unavailable, but we can make one especially for you. Crafting it takes longer and can take up to a month.',
-    request: 'Request a custom one',
+    request: 'Request one made for you',
   },
 };
