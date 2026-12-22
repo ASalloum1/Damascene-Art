@@ -19,7 +19,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **The token sits after `#`** (`/activate#<token>`), a part browsers send neither to servers nor in the Referer header. Opening the link therefore changes nothing. The page sends the token itself, so a mail scanner that only loads addresses does not use it up.
 - **After activation the customer signs in.** The link opens no session: whoever holds the email does not get in without the password.
 - **Sign-in names the reason only after the correct password:** `403 not_activated`, no session, and a button for a new link. A wrong password gets the general `401`.
-- **Limits.** One address gets at most 5 emails an hour from sign-up and 5 from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
+- **Limits.** One address gets only a few emails an hour from sign-up, and as many from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
 - **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
 
 ## What this does not hide

@@ -74,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
         // Pages that open an emailed one-time link. The token cannot be guessed; this only bounds the work.
-        RateLimiter::for('account-link', fn (Request $request): Limit => Limit::perMinute(30)
+        RateLimiter::for('account-link', fn (Request $request): Limit => Limit::perMinute((int) config('auth.account_link_requests_per_minute'))
             ->by('account-link:'.$request->ip())
             ->response(fn (Request $request, array $headers) => response()->json([
                 'error_code' => 'rate_limited',

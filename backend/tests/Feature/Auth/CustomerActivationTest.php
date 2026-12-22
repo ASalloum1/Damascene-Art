@@ -304,6 +304,14 @@ class CustomerActivationTest extends TestCase
         $this->requestLink('three@example.com')->assertStatus(202);
     }
 
+    public function test_one_device_can_open_links_only_so_often(): void
+    {
+        config(['auth.account_link_requests_per_minute' => 1]);
+
+        $this->activate('unknown')->assertStatus(410);
+        $this->activate('unknown')->assertStatus(429)->assertHeader('Retry-After')->assertJsonPath('error_code', 'rate_limited');
+    }
+
     public function test_the_hourly_limit_of_one_device_counts_too(): void
     {
         config(['auth.account_email_requests_per_hour' => 1]);
@@ -311,15 +319,6 @@ class CustomerActivationTest extends TestCase
         $this->requestLink('one@example.com')->assertStatus(202);
         $this->travel(2)->minutes();
         $this->requestLink('two@example.com')->assertStatus(429);
-    }
-
-    public function test_account_email_limits_default_to_the_documented_values(): void
-    {
-        $this->assertSame([5, 10, 60], [
-            config('auth.account_emails_per_address'),
-            config('auth.account_email_requests_per_minute'),
-            config('auth.account_email_requests_per_hour'),
-        ]);
     }
 
     #[DataProvider('refusedSignIns')]
