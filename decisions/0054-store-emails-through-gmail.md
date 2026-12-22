@@ -1,0 +1,30 @@
+# 0054. Store emails go through the queue to Gmail
+
+On 2026-12-22 the owner chose the store's own Gmail account with an app password for customer emails ([#196](https://github.com/ASalloum1/Damascene-Art/issues/196#issuecomment-7956587075), spec [#379](https://github.com/ASalloum1/Damascene-Art/issues/379)). [#380](https://github.com/ASalloum1/Damascene-Art/issues/380) builds the one path every email takes. The staff's private answer to a review is the first email on it.
+
+## Decision
+
+- **One base class.** Every email extends `App\Mail\StoreMail`, and callers use Laravel's own `Mail::to(...)->locale(...)->send(...)`. The base class owns the queue, the attempts, the default language (Arabic), the check that the email still applies when its turn comes, and what a failure may show. The email itself says only its content and which record it is about.
+- **After the commit.** The email is queued once the surrounding transaction commits, and is dropped if it rolls back. A failed send never fails the action behind it.
+- **Eleven attempts over 24 hours,** set on the email because the worker runs with `--tries=1`; Laravel lets the job's own number win. After the last one the job is in `failed_jobs`. SMTP waits at most 15 seconds for a connection or an answer: `queue:listen` applies no job timeout, so that limit alone keeps a silent server from holding the only worker.
+- **Nothing readable in the queue, the failed jobs or the log.** The job is encrypted, because it holds the address and later one-time links whose tokens are stored only as hashes. An SMTP answer can quote the address, so a failed attempt is replaced by `EmailNotSent`, which keeps the cause's class, code and place but not its message. The log names the email type and the record.
+- **`MAIL_MAILER` alone decides.** `log`, the default, writes emails to the local log. `gmail` sends them. Having the credentials changes nothing. With `gmail` and a credential missing, Laravel refuses to boot, every `php artisan` command included, and `npm run dev` starts nothing; both name the missing setting. The setting is read again at each attempt, so turning Gmail off also stops the emails still waiting: they go to the log.
+- **Credentials** live in `~/.config/damascene-art/gmail.env`, as the Jev key does in its own file ([ADR 0052](0052-laravel-calls-jev-for-review-emotions.md)). `npm run secrets:sync` copies them into `backend/.env` and never writes `MAIL_MAILER`.
+- **Addresses reserved for tests** (RFC 2606 and RFC 6761: `example.com`, `.net` and `.org` with their subdomains, `.test`, `.example`, `.invalid`, `.localhost`) get nothing from Gmail. All demo accounts use `example.com`, and Gmail can stop an account from sending for about a day when many of its emails cannot be delivered.
+- **Links** start with `STOREFRONT_URL`, or `APP_URL` when it is empty, never with the host of the request. `APP_URL` could not serve both: the E2E stacks need it for the backend's own image addresses.
+- **Tests never reach Gmail.** `phpunit.xml` forces the in-memory mailer, the E2E stacks force a mailer that writes each email to a folder beside the run's database, and a live round forces `log`.
+
+## The E2E stacks run emails inside the request
+
+`MAIL_QUEUE_CONNECTION=sync` makes the stacks run email jobs, and only those, right after the commit of the request that queued them. Other jobs keep waiting in the database queue as before.
+
+A worker was the alternative. It writes to the same SQLite file twice per email, while a portal request holds its read lock from start to finish and writes the session last. SQLite refuses that late write at once instead of waiting (measured: `database is locked` after 0.1 ms, against a busy timeout of 250 ms), and the person gets a 503. Emails go out just as the page refetches, so tests would fail at random. `EmailDeliveryTest` covers the database queue with Laravel's real worker instead.
+
+`npm run dev` has the same exposure for all its queued jobs, and PostgreSQL ends it.
+
+## Rejected
+
+- **A paid sending service or our own domain:** out of scope for the project (#379).
+- **A local mailbox such as Mailpit:** the owner dropped it in #379.
+- **A separate queue for emails:** the default queue has one worker either way, and an environment that forgot the new name would strand its emails.
+- **Port 587:** it starts unencrypted and upgrades. Port 465 is encrypted from the first byte.

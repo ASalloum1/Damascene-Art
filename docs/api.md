@@ -203,7 +203,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PATCH` | `/admin/special-requests/{specialOrder}/read` | Mark a request read or unread. |
 | `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see, the 72-hour deadline and each review's emotion analysis. |
 | `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
-| `POST` | `/admin/reviews/{source}/{review}/reply` | Private email reply to the customer who wrote the review. |
+| `POST` | `/admin/reviews/{source}/{review}/reply` | Queue a private email reply to the customer who wrote the review. |
 | `POST` | `/admin/reviews/{source}/{review}/public-reply` | The store's public reply shown under the review. |
 | `DELETE` | `/admin/reviews/{source}/{review}/public-reply` | Remove the store's public reply. |
 | `GET` | `/admin/reviews/{source}/{review}/events` | Decision log: who hid, published or replied, when and why. |
@@ -3674,6 +3674,8 @@ Update body for `POST /admin/reviews/{source}/{review}/status`:
 ```
 
 `status` is `published`, `pending` or `rejected` (a stored spelling such as `approved` also works); any other value returns `422` on `status`. `reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`. Hiding (`rejected`) without one returns `422` on `reason`; other statuses ignore it. Hiding never changes the customer's text.
+
+The email reply answers `200` with `{ "sent": true }` once the email is queued. It leaves in the background and is tried again for 24 hours if sending fails ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)), so the answer does not mean it was delivered.
 
 Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review. A hidden review takes no new or changed public reply (`422`); its earlier reply can still be removed.
 
