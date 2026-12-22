@@ -548,7 +548,7 @@ Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUS
 
 Possible errors: `419` missing or stale CSRF token, `422` validation failed, `429` too many attempts, `500` `Unable to register customer right now.`
 
-One address gets at most `ACCOUNT_EMAILS_PER_ADDRESS` (default 5) sign-up emails an hour. Past that the answer is the same and nothing is sent.
+One address gets at most `ACCOUNT_EMAILS_PER_ADDRESS` sign-up emails an hour (`backend/config/auth.php`). Past that the answer is the same and nothing is sent.
 
 ### POST `/customers/activation-link`
 
@@ -560,7 +560,7 @@ Body: `{ "email": "customer@example.com" }`. `Accept-Language` sets the language
 
 Success `202`, the same for every address: `{ "message": "Check your email to continue." }`
 
-Rate limits: per IP, `ACCOUNT_EMAIL_REQUESTS_PER_MINUTE` (default 10) and `ACCOUNT_EMAIL_REQUESTS_PER_HOUR` (default 60), answered with `429` and `"error_code": "rate_limited"`; per address, `ACCOUNT_EMAILS_PER_ADDRESS` an hour, which the answer never shows.
+Rate limits (`backend/config/auth.php`): per IP, `ACCOUNT_EMAIL_REQUESTS_PER_MINUTE` and `ACCOUNT_EMAIL_REQUESTS_PER_HOUR`, answered with `429` and `"error_code": "rate_limited"`; per address, `ACCOUNT_EMAILS_PER_ADDRESS` an hour, which the answer never shows.
 
 Possible errors: `419` missing or stale CSRF token, `422` not a valid email, `429` too many requests, `500` `Unable to send the email right now.`
 
@@ -576,7 +576,7 @@ Success `200`: `{ "data": { "status": "activated" } }`, or `already_active` for 
 
 Refused `410`: `{ "message": "This link has expired.", "code": "link_expired" }` after 24 hours, or `link_invalid` for a link that a newer one replaced or that never existed.
 
-Possible errors: `419` missing or stale CSRF token, `429` more than 30 attempts a minute from one IP, `500` `Unable to activate the account right now.`
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to activate the account right now.`
 
 ### POST `/customers/email-confirmation`
 
@@ -597,7 +597,7 @@ Refused, and nothing changes: `{ "message": "...", "code": "..." }`
 | `409` | `other_account` | Another customer is signed in. |
 | `409` | `email_taken` | Another account got the email meanwhile. An account that nobody activated does not count: it is removed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). |
 
-Possible errors: `419` missing or stale CSRF token, `429` more than 30 attempts a minute from one IP, `500` `Unable to confirm the email right now.`
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to confirm the email right now.`
 
 ## Chatbot
 
@@ -2440,7 +2440,7 @@ Success `200`:
 }
 ```
 
-Rate limits, for requests with a new `email` only: per account, `EMAIL_CHANGES_PER_ACCOUNT` an hour (default 5), and per IP as
+Rate limits (`backend/config/auth.php`), for requests with a new `email` only: per account, `EMAIL_CHANGES_PER_ACCOUNT` an hour, and per IP as
 for `POST /customers/activation-link`, answered with `429` and `"error_code": "rate_limited"`, and nothing is saved; per
 address, `ACCOUNT_EMAILS_PER_ADDRESS` an hour, which the answer never shows.
 

@@ -56,12 +56,15 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
       <Button type="submit" variant="primary" full loading={login.submitting} className={styles.submit}>
         {login.submitting ? copy.submitting : copy.submit}
       </Button>
-      {login.error?.code === 'not_activated' ? (
-        <>
-          <p className={styles.lede}>{ACTIVATION_COPY[lang].newLink.afterSignIn}</p>
-          <NewLinkButton email={login.error.email} />
-        </>
-      ) : null}
+      {/* Always there, so that a screen reader announces the button when it appears. */}
+      <div role="status" aria-atomic="false" className={styles.newLink}>
+        {login.error?.code === 'not_activated' ? (
+          <>
+            <p className={styles.lede}>{ACTIVATION_COPY[lang].newLink.afterSignIn}</p>
+            <NewLinkButton email={login.error.email} />
+          </>
+        ) : null}
+      </div>
       <p className={styles.links}>
         <span>
           {copy.noAccount}{' '}

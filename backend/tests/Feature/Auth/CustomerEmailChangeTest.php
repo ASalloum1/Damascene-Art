@@ -492,11 +492,6 @@ class CustomerEmailChangeTest extends TestCase
         $this->save(['first_name' => 'Huda', 'email' => 'two@example.com'])->assertOk();
     }
 
-    public function test_the_limit_per_account_defaults_to_the_documented_value(): void
-    {
-        $this->assertSame(5, config('auth.email_changes_per_account'));
-    }
-
     public function test_the_email_follows_the_language_of_the_site_and_shows_nothing_about_the_account(): void
     {
         $this->signInPortal($this->account('old@example.com', ['first_name' => 'Huda']));

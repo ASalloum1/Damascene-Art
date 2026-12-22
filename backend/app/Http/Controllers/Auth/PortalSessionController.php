@@ -40,8 +40,9 @@ class PortalSessionController extends Controller
             $data = $validation->validated();
             $user = User::whoseEmailIs($data['email'])->lockForUpdate()->first();
             if (! $user) {
-                // As long as the check below, so the time does not tell who has an account.
-                Hash::make($data['password']);
+                // As long as the check below, so the time does not tell who has an account. A fixed text:
+                // PHP refuses to hash a typed password with a NUL byte (ext/standard/password.c).
+                Hash::make('unknown address');
             }
             if (! $user || ! Hash::check($data['password'], $user->password)) {
                 return response()->json(['message' => 'Invalid credentials.'], 401);

@@ -24,11 +24,12 @@ function Activation({ token, onNavigate }) {
   const { showToast } = useToast();
   const { lang } = useAccountLanguage();
   const copy = ACTIVATION_COPY[lang].activate;
-  const onDone = useCallback(() => {
-    showToast({ type: 'success', message: copy.activated, lang, duration: 8000 });
+  const onDone = useCallback(({ signedIn }) => {
+    // An account that waits for its link has no session: a signed-in visitor is in another account.
+    showToast({ type: 'success', message: signedIn ? copy.activatedElsewhere : copy.activated, lang, duration: 8000 });
     onNavigate('login', null, { replace: true });
-  }, [copy.activated, lang, onNavigate, showToast]);
-  const { state, failedStatus, retry } = useEmailedLink({
+  }, [copy.activated, copy.activatedElsewhere, lang, onNavigate, showToast]);
+  const { state, failedStatus, headingRef, retry } = useEmailedLink({
     endpoint: API_CONFIG.ENDPOINTS.activation, token, answers: ANSWERS, done: 'activated', onDone,
   });
 
@@ -36,7 +37,7 @@ function Activation({ token, onNavigate }) {
   return (
     <AuthSplitFrame line={AUTH_COPY[lang].loginLine}>
       <header role="status">
-        <h1 className={styles.heading}>{copy[state].title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={styles.heading}>{copy[state].title}</h1>
         {line ? <p className={styles.lede}>{line}</p> : null}
       </header>
       {state === 'already_active' ? (

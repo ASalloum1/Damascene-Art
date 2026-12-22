@@ -184,9 +184,16 @@ test('a link that confirms nothing says why and offers the way on', async ({ app
   }
 
   answer = { status: 500, json: { message: 'Unable to confirm the email right now.' } };
+  requests = 0;
   await app.open('/faq');
   await app.open('/confirm-email#token');
-  await expect(main.getByRole('heading', 'تعذّر تأكيد البريد')).toBeVisible({ timeout: 10_000 });
+  const failed = main.getByRole('heading', 'تعذّر تأكيد البريد');
+  await expect(failed).toBeVisible({ timeout: 10_000 });
+  // The pressed button is gone while the page tries again, so the keyboard goes on from the heading.
+  await main.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(failed).toBeFocused();
+  await expect(main.getByRole('button', 'إعادة المحاولة')).toBeVisible({ timeout: 10_000 });
+  expect(requests).toBe(2);
   answer = { status: 200, json: { data: { status: 'confirmed' } } };
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(browser).toHaveURL('/login', { timeout: 10_000 });

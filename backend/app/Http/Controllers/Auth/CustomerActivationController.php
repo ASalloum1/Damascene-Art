@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\CustomerActivationService;
 use Illuminate\Http\JsonResponse;
@@ -9,11 +10,13 @@ use Illuminate\Http\Request;
 
 class CustomerActivationController extends Controller
 {
+    use ValidatesApiRequests;
+
     public function __construct(private readonly CustomerActivationService $activation) {}
 
     public function requestLink(Request $request): JsonResponse
     {
-        $email = $request->validate(['email' => ['required', 'string', 'email', 'max:255']])['email'];
+        $email = $this->validateApiRequest($request, ['email' => ['required', 'string', 'email', 'max:255']])['email'];
 
         return $this->handleRequestFailure(function () use ($request, $email): JsonResponse {
             $this->activation->requestLink($email, $request->getPreferredLanguage(['ar', 'en']));

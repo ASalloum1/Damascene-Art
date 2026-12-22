@@ -35,7 +35,7 @@ function Confirmation({ token, onNavigate, onLogout }) {
     // Opens the account page when this browser is signed in.
     onNavigate('login', null, { replace: true });
   }, [copy.confirmed, lang, onNavigate, showToast]);
-  const { state, failedStatus, retry } = useEmailedLink({
+  const { state, failedStatus, headingRef, retry } = useEmailedLink({
     endpoint: API_CONFIG.ENDPOINTS.emailConfirmation, token, answers: ANSWERS, done: 'confirmed', onDone,
   });
 
@@ -43,7 +43,7 @@ function Confirmation({ token, onNavigate, onLogout }) {
   return (
     <AuthSplitFrame line={AUTH_COPY[lang].loginLine}>
       <header role="status">
-        <h1 className={styles.heading}>{copy[state].title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={styles.heading}>{copy[state].title}</h1>
         {line ? <p className={styles.lede}>{line}</p> : null}
       </header>
       {state === 'failed' ? (
