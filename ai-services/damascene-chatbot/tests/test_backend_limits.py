@@ -54,3 +54,14 @@ def test_a_password_link_lasts_as_long_as_the_texts_say(language):
 
     assert minutes in in_words, f"The link now lasts {minutes} minutes: write it in the texts, then here"
     assert stated_validity(language, about_the_password=True) == {in_words[minutes][language]}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_an_invoice_can_be_sent_again_as_often_as_the_texts_say(language):
+    times = backend_number("config/mail.php", r"'invoice_resends_per_day' => (\d+),")
+    stated = {"ar": r"حتى (\d+) مرات في اليوم", "en": r"up to (\d+) times a day"}[language]
+
+    said = [number for text in TEXTS[language] for number in re.findall(stated, text)]
+
+    assert len(said) >= 2, "the prompt and the knowledge base both state the limit"
+    assert set(said) == {str(times)}
