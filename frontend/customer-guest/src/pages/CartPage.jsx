@@ -396,7 +396,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                       <div className={styles.stockNotice} role={refusal ? 'alert' : 'status'}>
                         <StockRefusal english={english} productId={item.product_id} onNavigate={onNavigate} code={refusal ?? 'insufficient_stock'}>
                           {!refusal && !item.in_stock
-                            ? <p>{english ? 'This product is unavailable. Remove it from your cart to place your order.' : 'هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.'}</p>
+                            ? <p>{english ? 'This product is currently unavailable. Remove it from your cart to place your order.' : 'هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.'}</p>
                             : null}
                         </StockRefusal>
                       </div>

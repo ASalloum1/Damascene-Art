@@ -5,7 +5,7 @@ const unavailable = { ar: 'لم يعد هذا المنتج متاحاً.', en: '
 export const cartCopy = {
   byCode: {
     product_unavailable: unavailable,
-    sold_out: { ar: 'نفدت كمية هذا المنتج.', en: 'This product is sold out.' },
+    sold_out: { ar: 'هذا المنتج غير متوفر حالياً.', en: 'This product is currently unavailable.' },
     insufficient_stock: {
       ar: 'الكمية المطلوبة غير متوفرة حالياً.',
       en: 'The requested quantity is unavailable.',

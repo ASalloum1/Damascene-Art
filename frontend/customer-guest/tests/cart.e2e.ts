@@ -648,7 +648,7 @@ test('cart increments distinguish product refusals from a missing line', { sessi
   const path = '**/api/customers/product-carts/plus-one';
   for (const [status, code, message] of [
     [422, 'cart_quantity_limit', 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.'],
-    [409, 'sold_out', 'نفدت كمية هذا المنتج.'],
+    [409, 'sold_out', 'هذا المنتج غير متوفر حالياً.'],
     [404, 'product_unavailable', 'لم يعد هذا المنتج متاحاً.'],
   ] as const) {
     await browser.route(path, (route) => route.fulfill({ status, json: { code, errors: { count: ['internal'] } } }));
