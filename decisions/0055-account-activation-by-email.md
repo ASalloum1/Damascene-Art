@@ -26,6 +26,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 
 - Someone who signs up with an address and then signs in with the same password sees `not_activated` for a new address and `401` for one that has an active account. The clear message at sign-in, which the spec asks for, makes this possible. Only the limits slow it down.
 - The latest sign-up wins. When a stranger signs up with the same address after its owner did, the owner's earlier link stops working, and the newest link opens an account with the stranger's password. The email therefore says to ignore it when the reader did not sign up.
+- A stranger who signs up and asks for links until both limits of an address are used up keeps its owner from getting a working link for an hour. "Forgot password" is the way out: it opens a waiting account too, and has its own limit per address.
 
 ## Rejected
 
