@@ -337,3 +337,47 @@ def test_damaged_ledger_does_not_restart_the_budget(tmp_path, capsys, damaged):
     assert jev.main(["dev"], transport=transport) == 2
     assert "ledger" in capsys.readouterr().err
     assert transport.calls == []
+
+
+def freeze_test():
+    gold = files.split_dir("test") / "gold.jsonl"
+    rows = files.read_jsonl(files.split_dir("dev") / "gold.jsonl")
+    files.write_jsonl(gold, [
+        {**row, "id": row["id"].replace("dev", "test"), "split": "test", "text": f"{row['text']}-test"} for row in rows
+    ])
+    manifest = files.load_manifest()
+    manifest["splits"]["test"] = {"frozen_at": "2026-12-22", "gold_sha256": files.sha256_file(gold)}
+    files.save_manifest(manifest)
+
+
+def test_benchmark_test_needs_its_freeze_and_a_completed_dev_run_before_any_call(capsys):
+    freeze_dev()
+    transport = Stub()
+    assert jev.main(["test"], transport=transport) == 2
+    assert "dev" in capsys.readouterr().err
+    assert jev.main(["dev"], transport=Stub(*dev_responses())) == 0
+    capsys.readouterr()
+    assert jev.main(["test"], transport=transport) == 2
+    assert "test" in capsys.readouterr().err
+    assert transport.calls == []
+
+
+def test_benchmark_test_scores_with_the_dev_thresholds_and_never_rewrites_them(tmp_path, capsys):
+    freeze_dev()
+    assert jev.main(["dev"], transport=Stub(*dev_responses())) == 0
+    capsys.readouterr()
+    freeze_test()
+    thresholds = (tmp_path / "models/jev-ekman6.thresholds.json").read_bytes()
+    # joy at 0.35 is under dev's 0.4 cut: tuning on test would turn this miss into a hit.
+    transport = Stub(ok(values=(0.35, 0, 0, 0, 0, 0)), ok(values=(0, 0, 0.9, 0, 0, 0)), ok(values=(0,) * 6))
+    assert jev.main(["test"], transport=transport) == 0
+    output = capsys.readouterr().out
+    assert "private" not in output and "test-syr" not in output
+    report = json.loads(output)
+    assert report == json.loads((tmp_path / "jev/test.json").read_text())
+    assert report["thresholds"]["joy"] == 0.4 and report["overall"]["per_label"]["joy"]["recall"] == 0
+    assert report["per_edge_case"]["star_text_conflict"]["n"] == 1
+    assert report["test_sha256"] == files.load_manifest()["splits"]["test"]["gold_sha256"]
+    assert len(transport.calls) == 3
+    assert (tmp_path / "models/jev-ekman6.thresholds.json").read_bytes() == thresholds
+    assert len(files.read_jsonl(tmp_path / "predictions/jev-ekman6.test.jsonl")) == 3

@@ -1,4 +1,4 @@
-"""Evaluate Jev on frozen dev or the public SemEval-2018 test."""
+"""Evaluate Jev on frozen dev, the public SemEval-2018 test or the frozen benchmark test."""
 
 import argparse
 import json
@@ -44,11 +44,12 @@ def _semeval() -> list[dict]:
 def _evaluate(client: Client, record: dict, command: str) -> dict:
     dev = command == "dev"
     thresholds = None if dev else _dev_thresholds(record)
-    rows = scoring.load_gold("dev") if dev else _semeval()
+    benchmark = command in ("dev", "test")
+    rows = scoring.load_gold(command) if benchmark else _semeval()
     if not rows:
         raise files.BenchmarkError(f"empty {command} split")
     results = [client.predict(row["text"]) for row in rows]
-    field = "labels" if dev else "ekman"
+    field = "labels" if benchmark else "ekman"
     gold = [[row[field][e] for e in EMOTIONS] for row in rows]
     probs = np.array([[result.probs[e] for e in EMOTIONS] for result in results])
     root = files.data_dir()
@@ -59,6 +60,8 @@ def _evaluate(client: Client, record: dict, command: str) -> dict:
         threshold_path = root / "models/jev-ekman6.thresholds.json"
         threshold_path.parent.mkdir(parents=True, exist_ok=True)
         threshold_path.write_text(json.dumps(thresholds) + "\n", encoding="utf-8")
+    elif benchmark:
+        report = {**scoring.score(rows, probs, thresholds), "test_sha256": scoring.expected_gold_sha256("test")}
     else:
         languages = [row["language"] for row in rows]
         report = {
@@ -102,7 +105,7 @@ def _dev_thresholds(record: dict) -> dict:
 
 def main(argv: list[str] | None = None, *, transport=send) -> int:
     parser = argparse.ArgumentParser(prog="python -m review_emotion.jev")
-    parser.add_argument("command", choices=["dev", "semeval"])
+    parser.add_argument("command", choices=["dev", "semeval", "test"])
     parser.add_argument("--ceiling", default=str(MAX_USD), help="cumulative USD ceiling (may only lower it)")
     args = parser.parse_args(argv)
     try:

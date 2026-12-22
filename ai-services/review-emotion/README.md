@@ -98,10 +98,14 @@ These are paid TypeSafe calls. After the dev freeze, supply `TYPESAFE_API_KEY` t
 | --- | --- |
 | Tune on verified dev gold and repeat confirmed edge cases | `.venv/bin/python -m review_emotion.jev dev` |
 | Score the public SemEval-2018 Arabic and English test with those thresholds | `.venv/bin/python -m review_emotion.jev semeval` |
+| Score the frozen benchmark test with those thresholds | `.venv/bin/python -m review_emotion.jev test` |
+| Compare all models on the frozen test (local, no calls) | `.venv/bin/python -m review_emotion.compare` |
 
-Both commands accept `--ceiling USD` to lower the cumulative $5 limit. Keep `<data>/jev/ledger.sqlite3` intact. It tracks all attempts and caches each successful answer by request hash, with a separate slot for the repeat. A refusal exits with status 2. Rerunning resumes from the cache. Neither command opens the benchmark test split.
+The Jev commands accept `--ceiling USD` to lower the cumulative $5 limit. Keep `<data>/jev/ledger.sqlite3` intact. It tracks all attempts and caches each successful answer by request hash, with a separate slot for the repeat. A refusal exits with status 2. Rerunning resumes from the cache. Only `jev test` opens the benchmark test split, after its freeze, and it never tunes a threshold.
 
-Each command prints an aggregate JSON report and saves it to `<data>/jev/<command>.json`. Scorer-compatible files live in `<data>/predictions/jev-ekman6.<command>.jsonl` and `<data>/models/jev-ekman6.thresholds.json`. See [Part B](../../docs/academic/review-emotion/from-scratch-models.md#part-b-jev) for measurement definitions and limits.
+`compare` needs every model's test predictions first. It scores the declared readings with paired bootstrap 95% intervals, evaluates each condition of #94's adoption rule, and saves `<data>/reports/compare.test.json`.
+
+Each Jev command prints an aggregate JSON report and saves it to `<data>/jev/<command>.json`. Scorer-compatible files live in `<data>/predictions/jev-ekman6.<command>.jsonl` and `<data>/models/jev-ekman6.thresholds.json`. See [Part B](../../docs/academic/review-emotion/from-scratch-models.md#part-b-jev) for measurement definitions and limits.
 
 ## Evaluation benchmark and labelling protocol
 
