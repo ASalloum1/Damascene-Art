@@ -24,10 +24,11 @@ test('a branch manager sends a new product request with a suggested category', {
 
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO]);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق خشبي مطعّم بالصدف');
   await dialog.getByLabel('السعر المقترح').fill('85');
-  await dialog.getByLabel('الكمية الواردة').fill('3');
+  await dialog.getByLabel('الكمية المتاحة').fill('3');
 
   const picker = dialog.getByLabel('التصنيف (اختياري)');
   await expect(picker).toContainText('غير مصنف');
@@ -81,6 +82,7 @@ test('a branch manager suggests a new category in an edit request without changi
   await screen.getByRole('menuitem', 'طلب تعديل').tap();
 
   const dialog = screen.getByRole('dialog', `طلب تعديل: ${product}`);
+  await dialog.getByRole('tab', 'المعلومات').tap();
   const picker = dialog.getByLabel('التصنيف (اختياري)');
   await expect(picker).toContainText('ديكور يدوي');
   // The seeded card has no details, which the form requires.

@@ -14,9 +14,9 @@
   pointer-events: none;
 }
 
-/* The portal is a sibling of the app. Follow the mounted staff login surface
+/* The portal is a sibling of the app. Follow the mounted staff login or cart
    without changing the document theme or other storefront pages. */
-:global(body:has(.staff-login-surface[data-auth-theme='dark'])) .toast {
+:global(body:has(:is(.staff-login-surface, .cart-surface)[data-auth-theme='dark'])) .toast {
   color-scheme: dark;
   --color-white: var(--color-ink-soft);
   --color-navy: var(--color-ivory);
@@ -25,7 +25,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(body:has(.staff-login-surface[data-auth-theme='system'])) .toast {
+  :global(body:has(:is(.staff-login-surface, .cart-surface)[data-auth-theme='system'])) .toast {
     color-scheme: dark;
     --color-white: var(--color-ink-soft);
     --color-navy: var(--color-ivory);
@@ -186,4 +186,8 @@
   outline: 2px solid var(--color-gold);
   outline-offset: 1px;
   color: var(--color-navy);
+}
+
+:global(body:has(.cart-surface)) .dismissBtn:focus-visible {
+  outline-color: var(--color-navy);
 }

@@ -251,9 +251,13 @@ class PortalController extends Controller
                 $order = $this->customerPortalService->checkout($request->user()->customer, $data);
             } catch (StockUnavailableException $exception) {
                 return response()->json([
-                    'message' => 'بعض المنتجات لم تعد متاحة بهذه الكمية. عدّل السلة بعد مراجعة الكمية المتاحة.',
+                    'code' => 'insufficient_stock',
+                    'message' => 'The requested quantity is unavailable for some products.',
                     'data' => [
-                        'unavailable_items' => $exception->items,
+                        'unavailable_items' => array_map(static fn (array $item): array => [
+                            'product_id' => $item['product_id'],
+                            'name' => $item['name'],
+                        ], $exception->items),
                     ],
                 ], 409);
             }

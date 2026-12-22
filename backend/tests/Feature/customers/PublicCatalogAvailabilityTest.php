@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\OnlineSourcePreference;
 use App\Models\OnlineWarehouseAllowance;
 use App\Models\Store;
+use App\Services\online\OnlineInventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -21,22 +22,25 @@ class PublicCatalogAvailabilityTest extends TestCase
         $bowl = $this->createLegacyProduct($online, 'Glass Bowl', amount: 7);
         $bowl->update(['category_id' => null]);
         $this->createLegacyProduct($online, 'Empty Bowl', amount: 0);
+        $inventory = app(OnlineInventoryService::class);
+        $this->assertSame(7, $inventory->customerAvailability([$bowl])[$bowl->id]);
 
         $this->getJson('/api/customers/search')->assertOk()
             ->assertJsonPath('data.products.*.id', [$bowl->id])
             ->assertJsonPath('data.products.0.category', null)
-            ->assertJsonPath('data.products.0.amount', 7);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
 
         $balance = $bowl->stockBalances()->create(['store_id' => $online->id, 'quantity' => 0]);
         $this->getJson('/api/customers/search?q=Bowl&in_stock=0&store_id=999999')->assertOk()
             ->assertJsonPath('data.products', []);
         $this->postJson('/api/customers/products/details', ['product_id' => $bowl->id])->assertOk()
-            ->assertJsonPath('data.product.amount', 0);
+            ->assertJsonMissingPath('data.product.amount')->assertJsonPath('data.product.in_stock', false);
 
         $balance->update(['quantity' => 4, 'reserved_quantity' => 3]);
+        $this->assertSame(1, $inventory->customerAvailability([$bowl])[$bowl->id]);
         $this->getJson('/api/customers/search?q=Bowl')->assertOk()
             ->assertJsonPath('data.products.*.id', [$bowl->id])
-            ->assertJsonPath('data.products.0.amount', 1);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
     }
 
     public function test_shop_returns_the_whole_assortment_with_display_names_for_guests_and_customers(): void
@@ -78,21 +82,25 @@ class PublicCatalogAvailabilityTest extends TestCase
 
         $category = "/api/customers/categories/{$tray->category_id}/products";
         $search = "/api/customers/search?category_id={$tray->category_id}";
+        $inventory = app(OnlineInventoryService::class);
+        $this->assertSame(6, $inventory->customerAvailability([$tray])[$tray->id]);
         $this->getJson($category)->assertOk()
             ->assertJsonPath('data.products.*.id', [$tray->id])
-            ->assertJsonPath('data.products.0.amount', 6);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
         $this->getJson($search)->assertOk()
             ->assertJsonPath('data.products.*.id', [$tray->id])
-            ->assertJsonPath('data.products.0.amount', 6);
+            ->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.0.in_stock', true);
 
         $source->update(['enabled' => false]);
-        $this->getJson($category)->assertOk()->assertJsonPath('data.products.*.amount', [2]);
+        $this->assertSame(2, $inventory->customerAvailability([$tray])[$tray->id]);
+        $this->getJson($category)->assertOk()->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.*.in_stock', [true]);
         $tray->onlineSourcePreferences()->where('store_id', $first->id)->update(['visible' => false]);
         $this->getJson($category)->assertOk()->assertJsonPath('data.products', []);
         $this->getJson($search)->assertOk()->assertJsonPath('data.products', []);
 
         $source->update(['enabled' => true]);
-        $this->getJson($category)->assertOk()->assertJsonPath('data.products.*.amount', [4]);
+        $this->assertSame(4, $inventory->customerAvailability([$tray])[$tray->id]);
+        $this->getJson($category)->assertOk()->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.*.in_stock', [true]);
     }
 
     public function test_both_category_routes_limit_warehouse_stock_by_available_units_and_remaining_allowance(): void
@@ -110,12 +118,15 @@ class PublicCatalogAvailabilityTest extends TestCase
         $category()->assertJsonPath('data.products', []);
 
         $allowance->update(['granted_quantity' => 9]);
-        $legacy()->assertJsonPath('data.products.*.amount', [2]);
-        $category()->assertJsonPath('data.products.*.amount', [2]);
+        $inventory = app(OnlineInventoryService::class);
+        $this->assertSame(2, $inventory->customerAvailability([$lamp])[$lamp->id]);
+        $legacy()->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.*.in_stock', [true]);
+        $category()->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.*.in_stock', [true]);
 
         $allowance->update(['granted_quantity' => 12]);
-        $legacy()->assertJsonPath('data.products.*.amount', [3]);
-        $category()->assertJsonPath('data.products.*.amount', [3]);
+        $this->assertSame(3, $inventory->customerAvailability([$lamp])[$lamp->id]);
+        $legacy()->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.*.in_stock', [true]);
+        $category()->assertJsonMissingPath('data.products.0.amount')->assertJsonPath('data.products.*.in_stock', [true]);
     }
 
     public function test_category_counts_include_only_visible_available_products_once_before_shopper_filters(): void

@@ -25,81 +25,59 @@ export function OrderSummary({
   isRemovingCoupon = false,
 }) {
   const english = lang === 'en';
+  const couponLabel = english ? 'Coupon code' : 'كوبون الخصم';
   return (
-    <aside className={styles.card}>
+    <aside className={showCoupon ? `${styles.card} ${styles.cartSummary}` : styles.card}>
       <h3 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h3>
 
       {totalItems !== undefined && (
-        <div style={{
-          padding: 'var(--space-2) 0',
-          marginBottom: 'var(--space-3)',
-          fontSize: 'var(--font-size-sm)',
-          color: 'var(--color-stone)',
-          borderBottom: '1px solid var(--color-cream-dark)',
-        }}>
-          {english ? 'Total products' : 'إجمالي العناصر'}: <strong>{totalItems}</strong>
+        <div className={styles.productCount}>
+          {english ? 'Total products' : 'إجمالي العناصر'}: <strong><bdi dir="ltr">{totalItems}</bdi></strong>
         </div>
       )}
 
       {children}
       {items.length > 0 ? (
-        <>
-          <ul className={styles.itemsList}>
-            {items.map((item, idx) => (
-              <li key={idx} className={styles.itemRow}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
-                  <span className={styles.itemName}>
-                    <bdi>{item.name}</bdi>
-                  </span>
-                  <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-stone)' }}>
-                    <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {total !== undefined && (
-            <div style={{
-              padding: 'var(--space-3) 0',
-              marginBottom: 'var(--space-3)',
-              borderTop: '1px solid var(--color-cream-dark)',
-              borderBottom: '1px solid var(--color-cream-dark)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}>
-              <span style={{ fontSize: 'var(--font-size-lg)', fontWeight: '600', color: 'var(--color-navy)' }}>
-                {english ? 'Total' : 'الإجمالي'}
-              </span>
-              <span style={{ fontSize: 'var(--font-size-xl)', fontWeight: '700', color: 'var(--color-navy)' }}>
-                <bdi dir="ltr">{total}</bdi>
-              </span>
-            </div>
-          )}
-        </>
+        <ul className={styles.itemsList}>
+          {items.map((item, idx) => (
+            <li key={idx} className={styles.itemRow}>
+              <div className={styles.itemDetails}>
+                <span className={styles.itemName}>
+                  <bdi>{item.name}</bdi>
+                </span>
+                <span className={styles.calculation}>
+                  <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {showCoupon ? (
-        <div>
+        <div className={styles.couponSection}>
           {appliedCoupon ? (
             <div className={styles.appliedCoupon}>
-              <span>كود الخصم المطبّق: <bdi dir="ltr">{appliedCoupon}</bdi></span>
+              <span>{english ? 'Applied coupon' : 'كود الخصم المطبّق'}: <bdi dir="ltr">{appliedCoupon}</bdi></span>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={onRemoveCoupon}
                 loading={isRemovingCoupon}
-                ariaLabel={`إزالة كود الخصم ${appliedCoupon}`}
+                ariaLabel={english ? `Remove coupon ${appliedCoupon}` : `إزالة كود الخصم ${appliedCoupon}`}
               >
-                إزالة
+                {english ? 'Remove' : 'إزالة'}
               </Button>
             </div>
           ) : (
             <div className={styles.couponRow}>
               <InputField
                 dir="ltr"
-                placeholder="كوبون الخصم"
+                name="coupon"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={couponLabel}
+                placeholder={couponLabel}
                 value={couponCode}
                 onChange={(e) => onCouponChange?.(e.target.value)}
               />
@@ -109,7 +87,9 @@ export function OrderSummary({
                 onClick={onApplyCoupon}
                 disabled={isApplyingCoupon}
               >
-                {isApplyingCoupon ? 'جاري...' : 'تطبيق'}
+                {isApplyingCoupon
+                  ? (english ? 'Applying…' : 'جاري…')
+                  : (english ? 'Apply' : 'تطبيق')}
               </Button>
             </div>
           )}

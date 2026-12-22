@@ -1,7 +1,7 @@
 # 0038. A product shows its name in the interface language, with a queued translation as the fallback
 
 - **Status:** Accepted
-- **Date:** 2026-12-13
+- **Date:** 2026-12-13, amended by the owner on 2026-12-21 (staff product dialogs, #341)
 - **Scope:** Ticket #264 of spec #245 (custom orders and wholesale requests). The owner set the naming rule on #264 on 2026-12-13 ([decision](https://github.com/ASalloum1/Damascene-Art/issues/264#issuecomment-7669127305), [amendment](https://github.com/ASalloum1/Damascene-Art/issues/264#issuecomment-7669240409)). The owner left the translation mechanism to the implementation.
 
 ## Context
@@ -21,8 +21,9 @@ Before the fields were settled, the owner and the coordinator looked at how larg
 - **The fields.**
   - The Arabic name (`name`) is required, and staff write it.
   - The English name (`name_en`) is optional, at most 70 characters, in Latin letters with digits 0-9 and a name's punctuation.
-  - Only the Admin's routes take it: the add window («إضافة صنف جديد», `POST /api/admin/product-requests/direct-add`), the edit window («تعديل المنتج وصوره», `PUT /api/admin/products/{id}`) and `POST /api/admin/products`.
-  - The field lives in the shared `ProductFields` (`frontend/shared/ProductIntakeDialog.jsx`), shown only when the Admin's windows pass `withEnglishName`; the store manager's windows do not, since its routes do not take `name_en`.
+  - Admin and the online manager can enter it when adding a new product or editing a catalog card. Admin can also supply it on `POST /api/admin/products`.
+  - A branch manager proposes the Arabic name. Either approver may supply the English name when approval creates a new product. Linking, adding stock or reviewing edits to an existing product cannot change its English name.
+  - Both staff catalogs return the manual value separately so editing never promotes a queued translation to a staff name.
   - The 70-character limit is enforced on the English name only. The Arabic name keeps its 255-character limit, so existing names stay valid.
 - **Customers get the name to show, not the fields.** Product JSON carries `english_name`: the staff's English name, else the translation of the current Arabic name, else null. `name_en` and the stored translation stay hidden. A request line's product carries the same `english_name`. The English interface shows `english_name` and falls back to `name`.
 - **The chatbot service translates, on the queue.**
@@ -49,7 +50,7 @@ Before the fields were settled, the owner and the coordinator looked at how larg
 - A line whose product was deleted keeps only the Arabic name it was sent with (`product_name`), so the English interface shows that Arabic name.
 - The request flow and the shop grid (`/shop`, #336) show `english_name` in English and fall back to `name` when it is missing.
 - The staff page «توليد المشهد التسويقي» (spec #337) shows `english_name` too, in its catalog window and preview. The admin product list (`GET /api/admin/products`) and the online manager's product list (`GET /api/online-manager/products`) carry it for that page.
-- The online manager's add window and the store managers' product requests take no English name. Their products are translated on the queue.
+- The people responsible for publishing a card can set both names in the same decision. Branch requests continue to omit the English name.
 
 ## Alternatives rejected
 

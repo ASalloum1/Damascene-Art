@@ -1119,7 +1119,7 @@ List all visible products with their category relation, including sold-out produ
 
 Each product carries `english_name`, the name the English interface shows: the staff's English name, else the queued translation of the current Arabic `name`, else `null` for the saved name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff field and the stored translation are not sent.
 
-For a product with at least one `store_stock_balances` row, `amount` is calculated from the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. When a product has no location balance rows, `amount` falls back to its legacy `products.amount` value.
+Customer products expose `in_stock` as a boolean. The server uses the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. Only products with no location balance rows use the legacy balance. Customer catalog, wishlist, cart, checkout and order responses omit stock counts ([ADR 0004](../decisions/0004-stock-at-order-confirmation.md)).
 
 Auth: none
 
@@ -1139,7 +1139,7 @@ Success `200`:
         "english_name": "Mother-of-Pearl Inlaid Wooden Table",
         "old_price": "120.00",
         "new_price": "95.00",
-        "amount": 10,
+        "in_stock": true,
         "image": "table.jpg",
         "status": "available",
         "average_rate": "4.50",
@@ -1156,6 +1156,13 @@ Success `200`:
 ### POST `/customers/products/details`
 
 Get one visible product by id, even when its available online stock reaches zero.
+
+`data.product.in_stock` controls whether customers can add the product.
+`data.product.max_quantity` gives the effective FR-002 limit before subtracting cart contents.
+The [global limit](../backend/config/cart.php) caps any product override. Exactly one
+available online unit sets the maximum to 1. Otherwise the response gives the policy
+limit even if the product is sold out. Neither the raw override nor stock counts
+are returned. At a maximum of 1, omit the stepper and add one unit ([ADR 0051](../decisions/0051-product-order-limits.md)).
 
 Auth: none
 
@@ -1181,6 +1188,8 @@ Success `200`:
       "id": 1,
       "category_id": 1,
       "name": "Handmade Table",
+      "in_stock": true,
+      "max_quantity": 5,
       "category": {
         "id": 1,
         "name": "Woodwork"
@@ -1751,6 +1760,22 @@ Success `200`:
 
 Add one product to the current cart. If no in-progress cart exists, the service creates one.
 
+`count` defaults to 1. The server prices the new row and checks its quantity plus
+all existing rows for the same product in the active cart against the current
+online stock and per-product order limit. Adding does not reserve stock.
+Order confirmation rechecks availability and allocates stock.
+
+The storefront maps these response codes to copy in the page language. The API
+returns an English `message`. Only `cart_quantity_limit` includes the effective
+`max_quantity` and the customer's own `cart_count` for this product at the top level. Stock refusals include no quantity.
+
+| HTTP | `code` | Reason |
+| --- | --- | --- |
+| 404 | `product_unavailable` | The product is hidden or its category is inactive. |
+| 409 | `sold_out` | No online stock remains. |
+| 409 | `insufficient_stock` | The combined quantity exceeds current online stock. |
+| 422 | `cart_quantity_limit` | The combined quantity exceeds the order limit. Also returned in `errors.count`. |
+
 Auth: customer cookie session
 
 Body:
@@ -1796,7 +1821,8 @@ Success `201`:
 
 ### POST `/customers/product-carts/plus-one`
 
-Increase a product cart row quantity by 1.
+Increase a product cart row quantity by 1. The same product visibility, stock and
+order limit checks and error codes as adding a product apply.
 
 Auth: customer cookie session
 
@@ -2099,11 +2125,11 @@ Common normalized values used in the portal APIs:
 
 Search products by product name and category name. The supplying branch is never matched, filtered or sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
-Guests and signed-in customers get every matching visible product with `amount > 0`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
+Guests and signed-in customers get every matching visible product with `in_stock: true`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
 
 Search, category results and similar products return the mean of the product's public reviews under [ADR 0031](../decisions/0031-review-moderation-policy.md) as `average_rate`, or `null` when there are none. The shop compares this value to the selected minimum before rounding.
 
-The inventory service computes `amount` from available Online-store stock plus enabled sources where the product is visible. Reserved units are excluded once. The warehouse contributes at most its available stock and remaining allowance. Only products with **no** location balance rows use the legacy `products.amount`. Even a single zero balance prevents that fallback ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)).
+The inventory service computes availability from available Online-store stock plus enabled sources where the product is visible. Reserved units are excluded once. The warehouse contributes at most its available stock and remaining allowance. Only products with **no** location balance rows use the legacy `products.amount`. Even a single zero balance prevents that fallback ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)).
 
 Auth: none
 
@@ -2131,7 +2157,7 @@ Success `200`:
         "price": 120,
         "old_price": "120.00",
         "new_price": "120.00",
-        "amount": 6,
+        "in_stock": true,
         "status": "active",
         "status_label": "نشط",
         "average_rate": 4.7,
@@ -2174,7 +2200,6 @@ Success `200`:
         "name": "Mosaic Mirror",
         "price": 120,
         "currency": "USD",
-        "amount": 4,
         "in_stock": true,
         "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
         "category": { "id": 3, "name": "ديكور يدوي", "english_name": "Handmade Decor" }
@@ -2451,6 +2476,19 @@ Possible errors:
 ### GET `/customers/cart-summary`
 
 Return a current-price cart summary and a signed token for the exact quote.
+The cart and checkout use `data.product_carts[].product.english_name` in English.
+It follows [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)
+and falls back to `product.name` when null, just as on add and quantity changes.
+Each `data.product_carts[]` line carries `in_stock`, `quantity_available` (whether stock
+covers the combined quantity of this product), and `max_quantity` (the same effective
+limit as product details). Add and quantity changes return these fields on the
+updated line as well. Subtract the other rows' counts for a line's limit.
+When the product maximum is 1, show the saved quantity without a stepper.
+Offer a reduction for a saved line above 1 and keep removal available on every line.
+If the limit drops below a saved quantity, keep the line visible with the current
+limit and allow reductions. At the effective limit or after a limit refusal, the
+hint shows that limit and links only to the contact page. Stock refusals replace
+the hint with a number-free explanation and an inline contact link.
 `total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
@@ -2493,7 +2531,10 @@ Success `200`:
         "current_unit_price": 60,
         "current_sum_price": 120,
         "price_changed": true,
-        "product": { "id": 1, "name": "Handmade Table" }
+        "in_stock": true,
+        "quantity_available": true,
+        "max_quantity": 5,
+        "product": { "id": 1, "name": "طاولة يدوية", "english_name": "Handmade Table" }
       }
     ]
   }
@@ -2698,8 +2739,14 @@ to one cart revision and cannot be reused after a line edit or another price
 change, even if prices later return to their earlier values. When no price
 review is required, the token may be omitted.
 
+Checkout checks each product's combined quantity against its current effective
+limit before allocating stock. An excess returns `422` with
+code `cart_quantity_limit`, `errors.count` and `data.over_limit_items` listing every affected product once with `product_id`, `name` and `max_quantity`. Top-level `max_quantity` retains the first affected limit for existing clients. The cart
+remains in progress so the customer can lower the quantity.
+
 If the requested quantities are no longer available, checkout returns `409`
-with `data.unavailable_items`. The cart remains in progress and the transaction
+with code `insufficient_stock`. Each entry in `data.unavailable_items` contains only
+`product_id` and `name`. The cart remains in progress and the transaction
 rolls back any stock changes.
 
 Notes:
@@ -3189,6 +3236,7 @@ Notes:
 
 - Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it under the rules of `POST /admin/categories` (`422` on `category_name`, with `codes.category_name`, otherwise); with neither the product is uncategorized.
 - `store_id` is optional and never inferred from the category. With it, `quantity` becomes the product's balance at that store; without it, `quantity` is legacy stock (`products.amount`), which sells through the online store.
+- Admin and online-manager product lists, Admin details and both update responses return `max_quantity_per_order`, a nullable integer. Both product updates and `POST /admin/products` accept 1 through the [global limit](../backend/config/cart.php). Omission preserves a saved value, and an empty string or `null` restores the global limit. A saved override above a newly lowered global limit may be resubmitted unchanged. Invalid values return `422` with `errors.max_quantity_per_order` and `global_order_limit`.
 - `PUT /admin/products/{product}` rejects `store_id` with `422`: stock moves through intake and transfers, not a card edit.
 - `PUT /admin/products/{product}` with `category_id` moves the card to that category, an inactive one included; an empty value or `null` leaves it uncategorized, and omitting the field keeps the current category.
 - Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
@@ -3277,7 +3325,8 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `quantity` | required integer, at least 1 |
 | `name`, `details`, `price` | required without `product_id` |
 | `category_id` | optional catalog-wide category of a new card, chosen from the staff category list; an inactive category is accepted. Empty or missing leaves the card «غير مصنف». Unknown ids return `422`. Cannot be combined with `product_id` |
-| `name_en` | Admin only: optional English name of a new card, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
+| `max_quantity_per_order` | Optional on a new card for either role, from 1 through the global limit. Empty uses the global limit. Cannot be combined with `product_id`. |
+| `name_en` | Optional English name of a new card for either role, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
 | `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
@@ -3286,6 +3335,12 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `qr_enabled` | optional boolean |
 
 A new card needs `images[]`. With `scene_draft_id` the direct addition is the scene's approval (ADR 0011): the draft is bound to the new card and approved in the card's transaction, then copied to public storage after commit, placed at `scene_index`, and made primary only when `primary_index` names it. If that publication fails, the card keeps its uploaded primary, the response's `request.scene_publication_pending` is `true`, and `POST /staff/scene/marketing/{draft}/save` retries it at the arranged `scene_index`, clamped to the gallery at that time, without making it primary. A used, foreign or expired draft returns `422` on `scene_draft_id`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
+
+#### Online order limit in product reviews
+
+`POST /admin/product-requests/{productRequest}/review` and `POST /online-manager/product-requests/{productRequest}/review` accept optional `max_quantity_per_order` when `approve` or `edit` creates a new product. An integer from 1 through the [global limit](../backend/config/cart.php) sets the product limit. Omission, `null` or a blank value saves `null` and uses the global limit. Out-of-range values return `422` with `errors.max_quantity_per_order` and `global_order_limit`. Linking or reviewing an existing product rejects a nonempty limit with `422`. Branch submissions and rejections ignore the field.
+
+The same review routes accept `name_en` only when approval creates a new card. Linking and existing-card reviews reject a nonempty `name_en` with `422`. Branch proposals and rejections ignore it. Both approvers use the same [English name rules](../decisions/0038-product-names-in-the-interface-language.md) as direct add and edit. Invalid names return `422` with `errors.name_en`.
 
 #### Proposed galleries in product requests
 
@@ -4166,7 +4221,7 @@ The online manager can configure physical branches and warehouse as sales source
 
 `PUT /online-manager/products/{product}/online-visibility` with `{ "visible": false }` hides a product from the online store only (#86 «إخفاء/إظهار المنتج»): it leaves the customer catalog, its online availability reads 0 and checkout refuses it, while branches keep selling it in person. `online_visible` in the product response reports the setting. Only the Online Manager can change it.
 
-`PUT /online-manager/products/{product}` edits a catalog card directly (#59: the Online Manager adds and edits cards directly): optional `name`, `details`, `price` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included; `null` leaves the card «غير مصنف», and omitting it keeps the current category. Stock and status are not touched. Each row of `GET /online-manager/products` returns `category` (the category's name) and `category_id`.
+`PUT /online-manager/products/{product}` edits a catalog card directly (#59). Optional fields include `name`, `name_en`, `details`, `price`, `max_quantity_per_order` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included. A `null` category leaves the card «غير مصنف» and omitting it keeps the current category. Stock and status are unchanged. An omitted `name_en` keeps the manual name, while a blank or null value clears it and allows queued translation. Each row of `GET /online-manager/products` returns `name_en` (manual), `english_name` (display), `category` (the category's name), `category_id` and the nullable `max_quantity_per_order`.
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 

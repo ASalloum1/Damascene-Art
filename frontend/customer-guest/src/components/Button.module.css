@@ -34,7 +34,7 @@
 .primary {
   background-color: var(--color-gold);
   color: var(--color-text-on-gold, var(--color-navy));
-  border: 2px solid transparent;
+  border: 2px solid var(--primary-border, transparent);
 }
 .primary:hover:not(:disabled) {
   background-color: var(--color-gold-light);

@@ -53,7 +53,7 @@ export function mapCatalogProduct(product) {
     // The category's name for the English interface, or null for the Arabic one (#327).
     catEnglish: product.category?.english_name || null,
     categoryId: product.category?.id ?? null,
-    inStock: Number(product.amount) > 0,
+    inStock: product.in_stock === true,
     createdAt: product.created_at ? Date.parse(product.created_at) || 0 : 0,
   };
 }

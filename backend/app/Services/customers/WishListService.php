@@ -9,17 +9,22 @@ use Illuminate\Database\Eloquent\Collection;
 
 class WishListService
 {
+    public function __construct(private readonly ProductService $productService) {}
+
     /**
      * @return Collection<int, WishList>
      */
     public function index(Customer $customer): Collection
     {
-        return WishList::query()
+        $items = WishList::query()
             ->where('customer_id', $customer->id)
             ->whereHas('product', fn ($query) => $query->customerVisible())
             ->with('product.category')
             ->latest('id')
             ->get();
+        $this->productService->forCustomers(new Collection($items->pluck('product')->filter()->all()));
+
+        return $items;
     }
 
     /**
@@ -34,6 +39,7 @@ class WishListService
         ]);
 
         $wishList->load('product');
+        $this->productService->forCustomers(new Collection([$wishList->product]));
 
         return [
             'wish_list' => $wishList,
