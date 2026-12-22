@@ -9,6 +9,7 @@ const PAGES = [
   { path: '/shop', ar: 'كل المنتجات', en: 'All products' },
   { path: '/categories', ar: 'التصنيفات', en: 'Categories' },
   { path: '/search?q=Copper%20Tray', ar: 'البحث في المتجر', en: 'Search the store' },
+  { path: '/products/3', ar: 'منتجات مشابهة', en: 'Similar products' },
   { path: '/about', ar: 'رحلتنا', en: 'Our story' },
   { path: '/faq', ar: 'الأسئلة الشائعة', en: 'Frequently asked questions' },
   { path: '/privacy', ar: 'سياسة الخصوصية والشروط', en: 'Privacy Policy and Terms' },

@@ -11,7 +11,7 @@
 .detailMainBtn:focus-visible { outline: 2px solid var(--color-focus-ring, var(--color-gold-dark)); outline-offset: 2px; }
 .detailPrimaryChip { position: absolute; inset-block-start: 8px; inset-inline-start: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--color-gold); color: var(--color-text-on-gold); font-size: 12px; font-weight: 700; }
 .detailSceneChip { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--color-navy); color: var(--color-gold-light); font-size: 12px; font-weight: 700; }
-.detailZoomHint { position: absolute; inset-block-end: 8px; inset-inline-end: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; background: rgba(26, 31, 58, 0.82); color: var(--color-on-media); font-size: 12px; font-weight: 600; }
+.detailZoomHint { position: absolute; inset-block-end: 8px; inset-inline-end: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--dark-bar) 82%, transparent); color: var(--color-on-media); font-size: 12px; font-weight: 600; }
 
 .detailThumbStrip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 12px; }
 .detailThumbBtn { position: relative; inline-size: 56px; block-size: 56px; padding: 2px; overflow: hidden; border: 2px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); cursor: pointer; }
@@ -19,7 +19,7 @@
 .detailThumbBtn[aria-pressed='true'] { border-color: var(--color-gold); box-shadow: var(--glow-gold); }
 .detailThumbBtn:focus-visible { outline: 2px solid var(--color-focus-ring, var(--color-gold-dark)); outline-offset: 2px; }
 .detailThumbCrown { position: absolute; inset-block-start: 3px; inset-inline-end: 3px; display: inline-flex; align-items: center; justify-content: center; inline-size: 16px; block-size: 16px; border-radius: 999px; background: var(--color-gold); color: var(--color-text-on-gold); }
-.detailThumbScene { position: absolute; inset-block-end: 3px; inset-inline-start: 3px; display: inline-flex; align-items: center; justify-content: center; inline-size: 16px; block-size: 16px; border-radius: 999px; background: rgba(26, 31, 58, 0.84); color: var(--color-gold-light); }
+.detailThumbScene { position: absolute; inset-block-end: 3px; inset-inline-start: 3px; display: inline-flex; align-items: center; justify-content: center; inline-size: 16px; block-size: 16px; border-radius: 999px; background: color-mix(in srgb, var(--dark-bar) 84%, transparent); color: var(--dark-gold-text); }
 
 @media (max-width: 600px) {
   .detailMainBtn img { block-size: calc(180px + var(--gallery-extra, 0px)); }
