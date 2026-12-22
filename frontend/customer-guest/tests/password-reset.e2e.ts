@@ -1,8 +1,9 @@
-import { test, type Browser } from '@e2e-dev/web';
-import type { App, Screen } from 'e2e';
+import { test } from '@e2e-dev/web';
+import type { Screen } from 'e2e';
 import { expect } from 'e2e';
-import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { lookProblems, readPageLook } from '../../tests/support/pageLook.mjs';
+import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
+import { emailedLink, expectEmailSent, scanLink, signIn, signUp } from './support/account.ts';
+import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
 import { toast } from './support/toast.ts';
 
 // #384: a customer who forgot the password chooses a new one through an emailed link. The stack
@@ -13,42 +14,13 @@ const NEW = 'Remembered-384';
 const run = Date.now();
 const OVER = 'هذا الرابط لم يعد يعمل';
 
-async function signUp(app: App, screen: Screen, email: string) {
-  const main = screen.getByRole('main');
-  await app.open('/register');
-  await main.getByLabel('الاسم الأول').fill('Huda');
-  await main.getByLabel('اسم العائلة').fill('Haddad');
-  await main.getByLabel('البريد الإلكتروني').fill(email);
-  await main.getByLabel('رقم الهاتف').fill('0999000384');
-  await main.getByLabel('العنوان').fill('Damascus');
-  await main.getByLabel('كلمة المرور', { exact: true }).fill(OLD);
-  await main.getByLabel('تأكيد كلمة المرور').fill(OLD);
-  await main.getByRole('button', 'إنشاء الحساب').tap();
-  await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeVisible({ timeout: 10_000 });
-}
-
-async function signIn(screen: Screen, email: string, password: string) {
-  const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(email);
-  await main.getByLabel('كلمة المرور').fill(password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-}
-
 /** Asks on the «نسيت كلمة المرور» page, which must be open. */
 async function askForLink(screen: Screen, email: string) {
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'نسيت كلمة المرور؟')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البريد الإلكتروني').fill(email);
   await main.getByRole('button', 'إرسال الرابط').tap();
-  await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(email)).toBeVisible();
-  // An outage of the mail service can hold the message for hours, so the page gives no time.
-  await expect(main).not.toContainText('دقائق');
-}
-
-async function passwordLink(email: string, count = 1): Promise<string> {
-  const { links } = await waitForEmail({ to: email, subject: 'اختر كلمة مرور جديدة', count });
-  return links.find((link: string) => link.includes('/reset-password#'))!;
+  await expectEmailSent(screen, email);
 }
 
 async function fillNewPassword(screen: Screen, password: string, confirmation = password) {
@@ -62,15 +34,14 @@ async function fillNewPassword(screen: Screen, password: string, confirmation = 
 test('a customer who forgot the password chooses a new one from the emailed link and signs in with it', { timeout: 90_000 }, async ({ app, browser, screen }) => {
   const email = `forgotten.${run}@example.com`;
   const main = screen.getByRole('main');
-  await signUp(app, screen, email);
+  await signUp(app, screen, email, OLD);
   await app.open('/login');
   await main.getByRole('button', 'نسيت كلمة المرور؟').tap();
   await expect(browser).toHaveURL('/forgot-password');
   await askForLink(screen, email);
-  const link = await passwordLink(email);
+  const link = await emailedLink('reset-password', email);
 
-  // An email scanner that only loads the address uses nothing up.
-  expect((await fetch(link)).status).toBe(200);
+  await scanLink(link);
   await app.open(link);
   await fillNewPassword(screen, 'short', 'short');
   await expect(main.getByLabel('كلمة المرور', { exact: true })).toBeFocused();
@@ -99,10 +70,10 @@ test('a customer who forgot the password chooses a new one from the emailed link
 test('a new password signs out the browser that was signed in, and only the newest link works', { timeout: 90_000 }, async ({ app, browser, screen }) => {
   const email = `forgotten.again.${run}@example.com`;
   const main = screen.getByRole('main');
-  await signUp(app, screen, email);
+  await signUp(app, screen, email, OLD);
   await app.open('/forgot-password');
   await askForLink(screen, email);
-  await app.open(await passwordLink(email));
+  await app.open(await emailedLink('reset-password', email));
   await fillNewPassword(screen, OLD);
   await expect(browser).toHaveURL('/login', { timeout: 10_000 });
   await signIn(screen, email, OLD);
@@ -110,10 +81,10 @@ test('a new password signs out the browser that was signed in, and only the newe
 
   await app.open('/forgot-password');
   await askForLink(screen, email);
-  const replaced = await passwordLink(email, 2);
+  const replaced = await emailedLink('reset-password', email, 2);
   await main.getByRole('button', 'إرسال رابط جديد').tap();
   await expect(toast(screen, 'إن كان لديك حساب بهذا البريد، فسيصلك رابط جديد قريباً.')).toBeVisible({ timeout: 10_000 });
-  const newest = await passwordLink(email, 3);
+  const newest = await emailedLink('reset-password', email, 3);
 
   await app.open(replaced);
   await expect(main.getByRole('heading', OVER)).toBeVisible({ timeout: 10_000 });
@@ -199,20 +170,10 @@ test('a visitor signed in with another account is told to sign out before using 
 });
 
 // languages-themes.e2e.ts opens both pages as they are. These states need an answer first.
-const LOOKS = [['ar', 'light'], ['ar', 'dark'], ['en', 'light'], ['en', 'dark']] as const;
 const TEXT = {
   ar: { email: 'البريد الإلكتروني', send: 'إرسال الرابط', sent: 'افتح بريدك الإلكتروني', title: 'كلمة مرور جديدة', save: 'حفظ كلمة المرور', required: 'هذا الحقل مطلوب', over: OVER },
   en: { email: 'Email address', send: 'Send the link', sent: 'Check your email', title: 'New password', save: 'Save password', required: 'This field is required', over: 'This link no longer works' },
 };
-
-async function problemsAtBothSizes(browser: Browser, where: string, language: 'ar' | 'en', theme: 'light' | 'dark') {
-  const problems: string[] = [];
-  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-    await browser.setViewport(viewport);
-    problems.push(...lookProblems(await browser.evaluate(readPageLook), { language, theme, where: `${where} at ${viewport.width}px` }));
-  }
-  return problems;
-}
 
 for (const [language, theme] of LOOKS) {
   test(`the password pages read well in ${language} and ${theme}`, { timeout: 90_000 }, async ({ app, browser, screen }) => {
@@ -221,10 +182,7 @@ for (const [language, theme] of LOOKS) {
     await browser.route('**/api/customers/password-reset-link', (route) => route.fulfill({ status: 202, json: { message: 'Check your email to continue.' } }));
     await browser.route('**/api/customers/password-reset/check', (route) => route.fulfill({ status: JSON.parse(route.request.postData!).token === 'over' ? 410 : 204 }));
     await app.open('/faq');
-    await browser.evaluate(([lang, mode]) => {
-      localStorage.setItem('damascene.auth.customer.language.v1', lang);
-      localStorage.setItem('damascene.auth.customer.theme.v1', mode);
-    }, [language, theme]);
+    await saveLook(browser, language, theme);
 
     const problems: string[] = [];
     await app.open('/forgot-password');

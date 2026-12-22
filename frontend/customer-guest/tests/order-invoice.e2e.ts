@@ -1,8 +1,9 @@
-import { test, type Browser } from '@e2e-dev/web';
+import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { lookProblems, readPageLook } from '../../tests/support/pageLook.mjs';
+import { signInAs } from './support/account.ts';
 import { addProductToCart, emptyCart } from './support/customer-api.ts';
+import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
 
 // #381: the order invoice, from the checkout to the order its button opens. The stack keeps each
 // email as a file instead of sending it. This customer is not the shared `customer` session, so
@@ -22,14 +23,6 @@ const COPY = {
   },
 };
 
-async function signIn(screen, name: typeof CUSTOMER | 'customer') {
-  const customer = credentials.user(name);
-  const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
-  await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-}
-
 async function signOut(screen) {
   const header = screen.getByRole('banner');
   await header.getByRole('button', / قائمة الحساب$/).tap();
@@ -37,22 +30,15 @@ async function signOut(screen) {
   await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 }
 
-function savePreferences(browser: Browser, language: 'ar' | 'en', theme: 'light' | 'dark') {
-  return browser.evaluate(([lang, mode]) => {
-    localStorage.setItem('damascene.auth.customer.language.v1', lang);
-    localStorage.setItem('damascene.auth.customer.theme.v1', mode);
-  }, [language, theme]);
-}
-
 /** Signs in on the open sign-in page, buys one product, and returns the number its confirmation shows. */
 async function confirmOrder({ app, browser, screen }, language: 'ar' | 'en', theme: 'light' | 'dark'): Promise<string> {
   const main = screen.getByRole('main');
-  await signIn(screen, CUSTOMER);
+  await signInAs(screen, CUSTOMER);
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL('/account');
   await emptyCart(browser);
   await addProductToCart(browser, PRODUCT);
-  await savePreferences(browser, language, theme);
+  await saveLook(browser, language, theme);
   await app.open('/checkout');
   await expect(main.getByText(PRODUCT, { exact: true })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', COPY[language].confirm).tap();
@@ -81,7 +67,7 @@ test('a confirmed order sends one invoice, and its button opens that order after
   await browser.goto(link);
   await expect(browser).toHaveURL('/login', { timeout: 15_000 });
   await browser.reload();
-  await signIn(screen, CUSTOMER);
+  await signInAs(screen, CUSTOMER);
   await expect(main.getByRole('heading', `الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL(new URL(link).pathname);
   await expect(main.getByRole('region', 'المنتجات').getByText(PRODUCT)).toBeVisible();
@@ -90,7 +76,7 @@ test('a confirmed order sends one invoice, and its button opens that order after
   await signOut(screen);
   await browser.goto(link);
   await expect(browser).toHaveURL('/login', { timeout: 15_000 });
-  await signIn(screen, 'customer');
+  await signInAs(screen, 'customer');
   await expect(main.getByText('لم نجد هذا الطلب', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(main).not.toContainText(orderNumber);
   await expect(main).not.toContainText(PRODUCT);
@@ -112,15 +98,11 @@ test('an order confirmed in English gets an English invoice, and its confirmatio
 
   // languages-themes.e2e.ts opens /confirmation without an order, so the page with one is checked here.
   const problems: string[] = [];
-  for (const [language, theme] of [['en', 'dark'], ['en', 'light'], ['ar', 'light'], ['ar', 'dark']] as const) {
-    await savePreferences(browser, language, theme);
+  for (const [language, theme] of LOOKS) {
+    await saveLook(browser, language, theme);
     await browser.reload();
     await expect(main.getByText(COPY[language].onItsWay(customer))).toBeVisible({ timeout: 10_000 });
-    for (const width of [1280, 390]) {
-      await browser.setViewport({ width, height: 844 });
-      const look = await browser.evaluate(readPageLook);
-      problems.push(...lookProblems(look, { language, theme, where: `confirmation at ${width}px`, path: '/confirmation' }));
-    }
+    problems.push(...await problemsAtBothSizes(browser, 'confirmation', language, theme, '/confirmation'));
   }
   expect(problems.join('\n')).toBe('');
 });

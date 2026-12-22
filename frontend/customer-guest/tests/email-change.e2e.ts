@@ -1,8 +1,9 @@
 import { test, type Browser } from '@e2e-dev/web';
 import type { App, Screen } from 'e2e';
 import { credentials, expect } from 'e2e';
-import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { lookProblems, readPageLook } from '../../tests/support/pageLook.mjs';
+import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
+import { emailedLink, scanLink, signIn, signUp } from './support/account.ts';
+import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
 import { toast } from './support/toast.ts';
 
 // #385: a new email waits until the link sent to it is opened; the current one signs in until then.
@@ -10,17 +11,14 @@ import { toast } from './support/toast.ts';
 // other files in. The stack keeps its limiter between runs, so each run has its own addresses.
 const PASSWORD = 'EmailChange-385';
 const run = Date.now();
-const SUBJECT = 'أكّد بريدك الجديد';
 const SAVED_WAITING = 'تم حفظ معلوماتك الشخصية. بريدك الجديد بانتظار التأكيد.';
 const CONFIRMED = 'تم تأكيد بريدك الجديد. استخدمه لتسجيل الدخول من الآن.';
 const RESENT = 'وصلنا طلبك. إن لم يصلك رابط جديد، فجرّب عنواناً آخر.';
 
-async function signIn(app: App, screen: Screen, email: string) {
-  const main = screen.getByRole('main');
+/** Opening the page also takes away the Toast of the step before. */
+async function openAndSignIn(app: App, screen: Screen, email: string) {
   await app.open('/login');
-  await main.getByLabel('البريد الإلكتروني').fill(email);
-  await main.getByLabel('كلمة المرور').fill(PASSWORD);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await signIn(screen, email, PASSWORD);
 }
 
 async function signOut(screen: Screen) {
@@ -31,20 +29,10 @@ async function signOut(screen: Screen) {
 
 /** A new customer, active and signed in, on the account page. */
 async function newCustomer(app: App, browser: Browser, screen: Screen, email: string) {
-  const main = screen.getByRole('main');
-  await app.open('/register');
-  await main.getByLabel('الاسم الأول').fill('Huda');
-  await main.getByLabel('اسم العائلة').fill('Haddad');
-  await main.getByLabel('البريد الإلكتروني').fill(email);
-  await main.getByLabel('رقم الهاتف').fill('0999000385');
-  await main.getByLabel('العنوان').fill('Damascus');
-  await main.getByLabel('كلمة المرور', { exact: true }).fill(PASSWORD);
-  await main.getByLabel('تأكيد كلمة المرور').fill(PASSWORD);
-  await main.getByRole('button', 'إنشاء الحساب').tap();
-  const { links } = await waitForEmail({ to: email, subject: 'فعّل حسابك' });
-  await app.open(links.find((link: string) => link.includes('/activate#'))!);
+  await signUp(app, screen, email, PASSWORD);
+  await app.open(await emailedLink('activate', email));
   await expect(browser).toHaveURL('/login', { timeout: 10_000 });
-  await signIn(app, screen, email);
+  await openAndSignIn(app, screen, email);
   await expect(browser).toHaveURL('/account', { timeout: 10_000 });
   await expect(details(screen).getByText(email)).toBeVisible({ timeout: 10_000 });
 }
@@ -60,11 +48,6 @@ async function saveEmail(screen: Screen, email: string, firstName?: string) {
   await expect(profile.getByText(SAVED_WAITING)).toBeVisible({ timeout: 10_000 });
 }
 
-async function confirmationLink(email: string, count = 1): Promise<string> {
-  const { links } = await waitForEmail({ to: email, subject: SUBJECT, count });
-  return links.find((link: string) => link.includes('/confirm-email#'))!;
-}
-
 test('a customer changes the email, signs in with the old one until the link is opened, then with the new one', { timeout: 120_000 }, async ({ app, browser, screen }) => {
   const oldEmail = `email.change.old.${run}@example.com`;
   const newEmail = `email.change.new.${run}@example.com`;
@@ -78,20 +61,19 @@ test('a customer changes the email, signs in with the old one until the link is 
   await expect(profile.getByText(newEmail)).toBeVisible();
   await expect(profile.getByText('بانتظار التأكيد', { exact: true })).toBeVisible();
 
-  const link = await confirmationLink(newEmail);
-  // An email scanner that only loads the address uses nothing up.
-  expect((await fetch(link)).status).toBe(200);
+  const link = await emailedLink('confirm-email', newEmail);
+  await scanLink(link);
   await signOut(screen);
-  await signIn(app, screen, oldEmail);
+  await openAndSignIn(app, screen, oldEmail);
   await expect(profile.getByText('بانتظار التأكيد', { exact: true })).toBeVisible({ timeout: 10_000 });
   await signOut(screen);
 
   await app.open(link);
   await expect(browser).toHaveURL('/login', { timeout: 10_000 });
   await expect(toast(screen, CONFIRMED)).toBeVisible();
-  await signIn(app, screen, oldEmail);
+  await openAndSignIn(app, screen, oldEmail);
   await expect(toast(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
-  await signIn(app, screen, newEmail);
+  await openAndSignIn(app, screen, newEmail);
   await expect(browser).toHaveURL('/account', { timeout: 10_000 });
   await expect(profile.getByText(newEmail)).toBeVisible({ timeout: 10_000 });
   await expect(profile.getByText('بانتظار التأكيد', { exact: true })).toHaveCount(0);
@@ -118,8 +100,8 @@ test('a waiting email looks the same for every address, and can be sent again, r
 
   await saveEmail(screen, newEmail);
   await expect(profile.getByText(taken)).toHaveCount(0);
-  const first = await confirmationLink(newEmail);
-  expect(capturedEmails().filter((sent) => sent.to.includes(taken) && sent.subject.includes(SUBJECT))).toEqual([]);
+  const first = await emailedLink('confirm-email', newEmail);
+  expect(capturedEmails().filter((sent) => sent.to.includes(taken) && sent.links.some((link) => link.includes('/confirm-email#')))).toEqual([]);
 
   // Another field saved alone leaves the waiting email as it is and sends nothing.
   await profile.getByRole('button', 'تعديل').tap();
@@ -131,7 +113,7 @@ test('a waiting email looks the same for every address, and can be sent again, r
 
   await profile.getByRole('button', 'إرسال رابط جديد').tap();
   await expect(toast(screen, RESENT)).toBeVisible({ timeout: 10_000 });
-  const second = await confirmationLink(newEmail, 2);
+  const second = await emailedLink('confirm-email', newEmail, 2);
   expect(capturedEmails().filter((sent) => sent.to.includes(newEmail))).toHaveLength(2);
 
   await app.open(first);
@@ -148,7 +130,7 @@ test('a waiting email looks the same for every address, and can be sent again, r
   // Confirmed in another tab: the open account page shows it and keeps a draft.
   await app.open('/account');
   await saveEmail(screen, newEmail);
-  const third = await confirmationLink(newEmail, 3);
+  const third = await emailedLink('confirm-email', newEmail, 3);
   await profile.getByRole('button', 'تعديل').tap();
   await profile.getByLabel('الاسم الأول').fill('Draft');
   await browser.evaluate((address: string) => { window.open(address); }, third);
@@ -266,7 +248,6 @@ test('the keyboard goes on from the pressed button of a waiting email, or from E
 });
 
 // languages-themes.e2e.ts opens /account and /confirm-email as they are. These states need an answer first.
-const LOOKS = [['ar', 'light'], ['ar', 'dark'], ['en', 'light'], ['en', 'dark']] as const;
 const TEXT = {
   ar: { waiting: 'بانتظار التأكيد', edit: 'تعديل', hint: /بانتظار تأكيد/, taken: 'هذا البريد مستخدم في حساب آخر', other: 'هذا الرابط يخص حساباً آخر' },
   en: { waiting: 'Waiting for confirmation', edit: 'Edit', hint: /Waiting for you to confirm/, taken: 'Another account uses this email', other: 'This link belongs to another account' },
@@ -278,12 +259,7 @@ for (const [language, theme] of LOOKS) {
     const main = screen.getByRole('main');
     const text = TEXT[language];
     const problems: string[] = [];
-    const look = async (where: string) => {
-      for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
-        await browser.setViewport(viewport);
-        problems.push(...lookProblems(await browser.evaluate(readPageLook), { language, theme, where: `${where} at ${viewport.width}px` }));
-      }
-    };
+    const look = async (where: string) => problems.push(...await problemsAtBothSizes(browser, where, language, theme));
     await browser.route('**/api/customers/profile', async (route) => {
       const response = await route.fetch();
       const body = await response.json() as { data: { profile: object } };
@@ -293,10 +269,7 @@ for (const [language, theme] of LOOKS) {
     const refusals = ['email_taken', 'other_account'];
     await browser.route('**/api/customers/email-confirmation', (route) => route.fulfill({ status: 409, json: { code: refusals.shift() } }));
     await app.open('/faq');
-    await browser.evaluate(([lang, mode]) => {
-      localStorage.setItem('damascene.auth.customer.language.v1', lang);
-      localStorage.setItem('damascene.auth.customer.theme.v1', mode);
-    }, [language, theme]);
+    await saveLook(browser, language, theme);
 
     await app.open('/account');
     await expect(main.getByText(text.waiting, { exact: true })).toBeVisible({ timeout: 10_000 });
