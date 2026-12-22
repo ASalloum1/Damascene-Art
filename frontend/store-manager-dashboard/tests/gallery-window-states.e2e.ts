@@ -224,6 +224,8 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await confirm.getByRole('button', 'Request removal', { exact: true }).tap();
   await expect(confirm).toHaveCount(0);
   await expect(first.getByText('To Remove')).toBeVisible();
+  // The saved photo stays in the request, so its delete button is disabled: focus takes «Keep Photo».
+  await expect(first.getByRole('button', 'Keep Photo')).toBeFocused();
   await first.getByRole('button', 'Keep Photo').tap();
   await expect(first.getByText('To Remove')).toHaveCount(0);
   await first.getByRole('button', 'Delete photo 1').tap();

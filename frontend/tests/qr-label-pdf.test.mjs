@@ -42,4 +42,18 @@ test('QR label PDFs retain their paper size and printable text', async (t) => {
       });
     }
   }
+
+  await t.test('a4 with a second page', async () => {
+    globalThis.document = { createElement: () => ({ matches: () => false }) };
+    // An A4 sheet holds 21 labels, so 22 give a full first page and one label on page 2.
+    const labels = [{ name: 'Wooden Box', price: 85.5, qr_code: code, qrImage: dataUrl, quantity: 22 }];
+    const input = await renderToBuffer(createElement(Labels, { labels, format: 'a4', language: 'en' }));
+    const boxes = [...input.toString('latin1').matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)]
+      .map((box) => box.slice(1).map((n) => Number(Number(n).toFixed(2))));
+    assert.deepEqual(boxes, [[595.28, 841.89], [595.28, 841.89]]);
+    const extraction = promisify(execFile)('pdftotext', ['-f', '2', '-l', '2', '-', '-'], { timeout: 5000 });
+    extraction.child.stdin.end(input);
+    const { stdout: second } = await extraction;
+    for (const value of ['Wooden Box', '$85.50', code]) assert.equal(second.split(value).length - 1, 1, second);
+  });
 });

@@ -72,6 +72,8 @@ test('an online manager adds a new card with an ordered gallery and an independe
   // Deleting the primary promotes the first remaining photo.
   await card(3).getByRole('button', 'حذف الصورة 3').tap();
   await expect(gallery.getByRole('article')).toHaveCount(2);
+  // The last card went, so focus takes the delete button before it.
+  await expect(card(2).getByRole('button', 'حذف الصورة 2')).toBeFocused();
   await expect(card(1).getByText('الصورة الأساسية')).toBeVisible();
   await expect(gallery.getByRole('status').filter({ hasText: 'ترقية' })).toBeVisible();
   await expect(gallery.getByText('2 / 5', { exact: true })).toBeVisible();
@@ -238,6 +240,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   const remaining = persisted.filter((image) => image.id !== primaryId);
   await confirmOnce({ browser, expect, popup: confirmDelete }, `/api/online-manager/products/${productId}/images/${primaryId}`, true);
   await expect(gallery.getByRole('article')).toHaveCount(count - 1);
+  await expect(card(count - 1).getByRole('button', `Delete photo ${count - 1}`)).toBeFocused();
   await expect(card(1).getByText('Primary Photo')).toBeVisible();
   persisted = await savedGallery(browser, productId);
   expect(persisted).toHaveLength(count - 1);
@@ -294,6 +297,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   await card(count).getByRole('button', `Delete photo ${count}`).tap();
   await screen.getByRole('group', `Confirm deleting photo ${count}`).getByRole('button', 'Delete').tap();
   await expect(gallery.getByRole('article')).toHaveCount(count - 1, { timeout: 10_000 });
+  await expect(card(count - 1).getByRole('button', `Delete photo ${count - 1}`)).toBeFocused();
   expect((await savedGallery(browser, productId)).map((image) => image.source)).not.toContain('marketing_scene');
   await expect(scene.getByRole('button', 'Added to gallery')).toHaveCount(0);
   await expect(scene.getByRole('img', 'Proposed marketing scene preview')).toBeVisible();

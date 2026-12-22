@@ -88,6 +88,7 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await expect(screen.getByRole('dialog', /Confirm deleting photo/)).toHaveCount(0);
   await expect(screen.getByRole('group', /Confirm deleting photo/)).toHaveCount(0);
   await expect(draft.getByRole('article')).toHaveCount(2);
+  await expect(draft.getByRole('button', 'Delete photo 2')).toBeFocused();
   await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
   await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
   const [created] = await Promise.all([
