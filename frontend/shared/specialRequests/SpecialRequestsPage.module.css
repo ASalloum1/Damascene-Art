@@ -61,7 +61,7 @@
 :global(body[data-auth-theme='dark']) .pageHeader {
   border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent);
   border-block-start: 3px solid var(--dark-gold);
-  background: linear-gradient(135deg, var(--dark-raised) 0%, var(--dark-surface) 100%);
+  background: var(--dark-surface);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
 }
 
@@ -72,7 +72,7 @@
   :global(body[data-auth-theme='system']) .pageHeader {
     border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent);
     border-block-start: 3px solid var(--dark-gold);
-    background: linear-gradient(135deg, var(--dark-raised) 0%, var(--dark-surface) 100%);
+    background: var(--dark-surface);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
   }
 

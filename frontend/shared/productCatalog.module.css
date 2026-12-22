@@ -281,6 +281,7 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 
 /* R-IMG QrPosLabelsPrototype.module.css, scoped to the catalog in both staff apps. */
 :global(body[data-auth-theme="dark"]) {
+  div.filters { background: var(--dark-surface); }
   .filters > div:last-child > button { color: var(--dark-text); }
   .catalogTable [role="menu"] {
     background: color-mix(in srgb, var(--dark-page) 97%, transparent);
@@ -294,6 +295,7 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 }
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme="system"]) {
+    div.filters { background: var(--dark-surface); }
     .filters > div:last-child > button { color: var(--dark-text); }
     .catalogTable [role="menu"] {
       background: color-mix(in srgb, var(--dark-page) 97%, transparent);
