@@ -1,4 +1,4 @@
-import { isolatedList } from '../../../../shared/inlineValue.jsx';
+import { isolateMoney, isolatedList } from '../../../../shared/inlineValue.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
@@ -53,7 +53,7 @@ export default function ExpensesVendorsManagement() {
   const [form, setForm] = useState({});
   const [formError, setFormError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -102,7 +102,7 @@ export default function ExpensesVendorsManagement() {
   const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
 
   function openDialog(kind, record) {
-    setNotice('');
+    setNotice(null);
     setFormError('');
     setDialog({ kind, record });
     if (kind === 'payment') setForm({ amount: record.amount, note: record.note || '', reason: '' });
@@ -142,7 +142,7 @@ export default function ExpensesVendorsManagement() {
       }
       setDialog(null);
       setForm({});
-      setNotice(t('سُجل التصحيح مع حفظ القيم السابقة وتاريخ الحركة الأصلي.', 'Correction saved. The previous values and the original date are kept.'));
+      setNotice(['سُجل التصحيح مع حفظ القيم السابقة وتاريخ الحركة الأصلي.', 'Correction saved. The previous values and the original date are kept.']);
       setRefreshVersion((version) => version + 1);
     } catch (saveError) {
       console.error('ExpensesVendorsManagement.submitCorrection: correction failed', {
@@ -187,7 +187,7 @@ export default function ExpensesVendorsManagement() {
         )}</span>
       </div>
 
-      {notice ? <div className={styles.notice} role="status">{notice}</div> : null}
+      {notice ? <div className={styles.notice} role="status">{t(...notice)}</div> : null}
       {error ? (
         <div className={styles.errorBox} role="alert">
           <span>{describeApiError(error, t('تعذر تحميل سجل المصروفات وفواتير التجار.', 'Expenses and vendor invoices could not be loaded.'), preferences.language)}</span>
@@ -318,7 +318,7 @@ export default function ExpensesVendorsManagement() {
           categories={Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label: t(...label) }))}
           onSaved={() => {
             closeDialog();
-            setNotice(t('سُجل تصحيح المصروف.', 'Expense correction saved.'));
+            setNotice(['سُجل تصحيح المصروف.', 'Expense correction saved.']);
             setRefreshVersion(version => version + 1);
           }} />
       ) : (
@@ -359,7 +359,7 @@ function InvoiceDetails({ invoice, onCorrect, english }) {
         <li key={`${entry.kind}-${entry.id}`}>
           <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
           <div>
-            <b>{entry.kind === 'payment' ? `${t('دفعة للتاجر', 'Vendor payment')} · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `${t('حسم', 'Discount')} · ${formatCurrency(entry.amount)}` : t('ملاحظة استلام', 'Receipt note')}</b>
+            <b>{entry.kind === 'payment' ? isolateMoney(`${t('دفعة للتاجر', 'Vendor payment')} · ${formatCurrency(entry.amount)}`) : entry.kind === 'discount' ? isolateMoney(`${t('حسم', 'Discount')} · ${formatCurrency(entry.amount)}`) : t('ملاحظة استلام', 'Receipt note')}</b>
             <small><bdi>{dateLabel(entry.date, english)}</bdi>{entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
             {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
             {entry.corrections?.length ? <AuditTrail entries={entry.corrections} type={entry.kind} /> : null}
@@ -384,7 +384,7 @@ function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
       <small key={entry.id}>
         <span>{t('تصحيح بواسطة', 'Corrected by')} <bdi>{entry.corrected_by_name || t('مستخدم غير معروف', 'an unknown user')}</bdi> · {t('السبب:', 'Reason:')} <bdi>{entry.reason}</bdi></span>
         {type === 'payment' ? <span className={styles.auditChanges}>
-          {t('المبلغ قبل:', 'Amount before:')} {formatCurrency(entry.amount_before)} · {after} {formatCurrency(entry.amount_after)}
+          {t('المبلغ قبل:', 'Amount before:')} <bdi dir="ltr">{formatCurrency(entry.amount_before)}</bdi> · {after} <bdi dir="ltr">{formatCurrency(entry.amount_after)}</bdi>
           {' · '}{t('الملاحظة قبل:', 'Note before:')} <bdi>{entry.note_before || '—'}</bdi> · {after} <bdi>{entry.note_after || '—'}</bdi>
         </span> : null}
         {type === 'note' ? <span className={styles.auditChanges}>
@@ -393,7 +393,7 @@ function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
         {type === 'expense' ? <span className={styles.auditChanges}>
           {t('الوصف قبل:', 'Description before:')} <bdi>{label(entry.description_before)}</bdi> · {after} <bdi>{label(entry.description_after)}</bdi>
           {' · '}{t('التصنيف قبل:', 'Category before:')} {labelOf(CATEGORY_LABELS, entry.category_before, english)} · {after} {labelOf(CATEGORY_LABELS, entry.category_after, english)}
-          {' · '}{t('المبلغ قبل:', 'Amount before:')} {formatCurrency(entry.amount_before)} · {after} {formatCurrency(entry.amount_after)}
+          {' · '}{t('المبلغ قبل:', 'Amount before:')} <bdi dir="ltr">{formatCurrency(entry.amount_before)}</bdi> · {after} <bdi dir="ltr">{formatCurrency(entry.amount_after)}</bdi>
         </span> : null}
         <span className={styles.auditChanges}>{dateLabel(entry.corrected_at, english)}</span>
       </small>

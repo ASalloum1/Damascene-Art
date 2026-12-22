@@ -326,7 +326,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
                 { key: 'sold_at', label: t('تاريخ البيع', 'Sold on'), render: (value) => `${formatDate(value)} · ${formatTime(value, english)}` },
               ]} emptyText={t('لا توجد مبيعات ضمن الفترة المحددة.', 'No sales in the selected period.')} />
               <h3>{t('المصاريف ودفعات التجار', 'Expenses and vendor payments')}</h3>
-              <p className={styles.inlineTotals}>{t('مصاريف:', 'Expenses:')} {formatCurrency(report.expenses?.expense_total)} · {t('دفعات التجار:', 'Vendor payments:')} {formatCurrency(report.expenses?.vendor_payment_total)}</p>
+              <p className={styles.inlineTotals}>{t('مصاريف:', 'Expenses:')} <bdi dir="ltr">{formatCurrency(report.expenses?.expense_total)}</bdi> · {t('دفعات التجار:', 'Vendor payments:')} <bdi dir="ltr">{formatCurrency(report.expenses?.vendor_payment_total)}</bdi></p>
               <MoneyTable label={t('المصاريف ودفعات التجار', 'Expenses and vendor payments')} rows={report.expenses?.items} columns={[
                 { key: 'kind', label: t('النوع', 'Type'), render: (value) => value === 'expense' ? t('مصروف', 'Expense') : t('دفعة تاجر', 'Vendor payment') },
                 { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },

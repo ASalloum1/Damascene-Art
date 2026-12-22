@@ -1,5 +1,6 @@
 import { createElement, useMemo, useState } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import { expenseDescription } from '../../../shared/expenseDescription.mjs';
 import { tr } from '../../../shared/reports/reportFormat.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
@@ -375,7 +376,7 @@ export default function ExpensesVendorsPage() {
                 <section className={styles.vendorGroup} key={vendor.id} aria-label={t(`فواتير ${vendor.name}`, `Invoices from ${vendor.name}`)}>
                   <div className={styles.vendorHeader}>
                     <h3><bdi>{vendor.name}</bdi></h3>
-                    <span>{t(`${toLatinNum(vendor.invoice_count)} فاتورة`, `Invoices: ${vendor.invoice_count}`)} · {t('مدفوع', 'Paid')} {formatCurrency(vendor.paid_amount)} · {t('مستحق', 'Due')} {formatCurrency(vendor.outstanding_amount)}</span>
+                    <span>{t(`${toLatinNum(vendor.invoice_count)} فاتورة`, `Invoices: ${vendor.invoice_count}`)} · {t('مدفوع', 'Paid')} <bdi dir="ltr">{formatCurrency(vendor.paid_amount)}</bdi> · {t('مستحق', 'Due')} <bdi dir="ltr">{formatCurrency(vendor.outstanding_amount)}</bdi></span>
                   </div>
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
@@ -387,8 +388,8 @@ export default function ExpensesVendorsPage() {
                       }}>
                         <b><bdi dir="ltr">{invoice.invoice_number}</bdi></b>
                         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>
-                        <small>{formatDate(invoice.received_at)} · {t('الإجمالي', 'Total')} {formatCurrency(invoice.total_amount)} · {t('المدفوع', 'Paid')} {formatCurrency(invoice.paid_amount)}</small>
-                        <strong>{t('المتبقي', 'Remaining')} {formatCurrency(invoice.remaining_amount)}</strong>
+                        <small>{formatDate(invoice.received_at)} · {t('الإجمالي', 'Total')} <bdi dir="ltr">{formatCurrency(invoice.total_amount)}</bdi> · {t('المدفوع', 'Paid')} <bdi dir="ltr">{formatCurrency(invoice.paid_amount)}</bdi></small>
+                        <strong>{t('المتبقي', 'Remaining')} <bdi dir="ltr">{formatCurrency(invoice.remaining_amount)}</bdi></strong>
                       </button>
                     ))}
                   </div>
@@ -477,11 +478,11 @@ function InvoiceDetails({ invoice, onAction, english }) {
             <li key={`${entry.kind}-${entry.id}`}>
               <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
               <div>
-                <b>{entry.kind === 'payment' ? `${t('دفعة للتاجر', 'Vendor payment')} · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `${t('حسم', 'Discount')} · ${formatCurrency(entry.amount)}` : t('ملاحظة استلام', 'Receipt note')}</b>
+                <b>{entry.kind === 'payment' ? isolateMoney(`${t('دفعة للتاجر', 'Vendor payment')} · ${formatCurrency(entry.amount)}`) : entry.kind === 'discount' ? isolateMoney(`${t('حسم', 'Discount')} · ${formatCurrency(entry.amount)}`) : t('ملاحظة استلام', 'Receipt note')}</b>
                 <small><bdi>{dateLabel(entry.date, english)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
                 {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
                 {entry.corrections?.map((correction) => (
-                  <small className={styles.auditNote} key={correction.id}>{t('تصحيح بواسطة مدير المتاجر:', 'Corrected by the Stores Manager:')} <bdi>{correction.reason}</bdi> · {formatCurrency(correction.amount_before)} {t('←', '→')} {formatCurrency(correction.amount_after)}</small>
+                  <small className={styles.auditNote} key={correction.id}>{t('تصحيح بواسطة مدير المتاجر:', 'Corrected by the Stores Manager:')} <bdi>{correction.reason}</bdi> · <bdi dir="ltr">{formatCurrency(correction.amount_before)}</bdi> {t('←', '→')} <bdi dir="ltr">{formatCurrency(correction.amount_after)}</bdi></small>
                 ))}
               </div>
             </li>
