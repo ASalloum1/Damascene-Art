@@ -16,6 +16,6 @@ export const soldOutCopy = {
     noneTitle: 'No unavailable products',
     noneHint: 'Every product in the shop is available now.',
     offer: 'This product is currently unavailable, but we can make one especially for you. Crafting it takes longer and can take up to a month.',
-    request: 'Request one made for you',
+    request: 'Have it made for you',
   },
 };

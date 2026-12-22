@@ -137,7 +137,7 @@ test('a guest signs in and returns to the custom order with the sold-out product
   await app.open(`/products/${id}`);
   await expect(main.getByText('This product is currently unavailable, but we can make one especially for you. Crafting it takes longer and can take up to a month.')).toBeVisible();
   await expect(main.getByText('Out of stock', { exact: true })).toBeVisible();
-  await main.getByRole('button', 'Request one made for you').tap();
+  await main.getByRole('button', 'Have it made for you').tap();
   await expect(browser).toHaveURL('/login');
   await main.getByLabel('Email address').fill(customer.username);
   await main.getByRole('textbox', 'Password').fill(customer.password);
