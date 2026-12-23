@@ -103,7 +103,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   await browser.setViewport({ width: 390, height: 844 });
   const onlineManagerRow = main.getByRole('row').filter({ hasText: SEED.onlineManagerEmail });
   await expect(onlineManagerRow).toBeVisible({ timeout: 10_000 });
-  await expect(onlineManagerRow).toContainText('مدير المتجر الإلكتروني');
+  await expect(onlineManagerRow).toContainText('مدير متجر إلكتروني');
   // The row has no store column in C: the Online store shows in the selected account's details.
   await onlineManagerRow.getByRole('button').tap();
   await expect.poll(() => readDetails(browser)).toMatchObject({
@@ -120,7 +120,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   await onlineManagerDialog.getByLabel('البريد الإلكتروني').fill(attemptedOnlineManagerEmail);
   await onlineManagerDialog.getByLabel('كلمة المرور').fill('password123');
   await onlineManagerDialog.getByLabel('تأكيد كلمة المرور').fill('password123');
-  await onlineManagerDialog.getByLabel('الدور').selectOption('مدير المتجر الإلكتروني');
+  await onlineManagerDialog.getByLabel('الدور').selectOption('مدير متجر إلكتروني');
   await expect(onlineManagerDialog.getByText('سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.')).toBeVisible();
   await expectRtlViewport(browser, 390);
   const duplicateManagerResponse = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
@@ -132,7 +132,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   await expect(screen.getByRole('alert').filter({ hasText: 'يوجد مدير للمتجر الإلكتروني بالفعل' })).toHaveCount(2);
   await expect(onlineManagerDialog).toBeVisible();
   await expect(main.getByRole('row').filter({ hasText: attemptedOnlineManagerEmail })).toHaveCount(0);
-  await expect(onlineManagerRow).toContainText('مدير المتجر الإلكتروني');
+  await expect(onlineManagerRow).toContainText('مدير متجر إلكتروني');
   await onlineManagerDialog.getByRole('button', 'إلغاء').tap();
   await discardTyped(screen);
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -298,7 +298,7 @@ test('an admin searches users, filters them with role counts, clears the filters
   await search.fill(tag);
   await expect(tagged).toHaveCount(10);
   await expect(main.getByText('1 / 2')).toBeVisible();
-  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير المتجر الإلكتروني (0)', 'عميل (10)']);
+  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير متجر إلكتروني (0)', 'عميل (10)']);
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(14) });
 
   // The next page shows the rest, and the details follow the first visible result.
@@ -322,14 +322,14 @@ test('an admin searches users, filters them with role counts, clears the filters
   await expect(main.getByText('1 / 2')).toBeVisible();
   await expect(tagged).toHaveCount(10);
   await expect(bulkCount).toHaveCount(0);
-  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير المتجر الإلكتروني (0)', 'عميل (8)']);
+  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير متجر إلكتروني (0)', 'عميل (8)']);
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(14) });
 
   // The role filter narrows the rows but not the counts. #1, chosen earlier, is visible again and keeps the details.
   await roleFilter.selectOption('عميل (8)');
   await expect(tagged).toHaveCount(8);
   await expect(main.getByText('1 / 1')).toBeVisible();
-  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير المتجر الإلكتروني (0)', 'عميل (8)']);
+  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير متجر إلكتروني (0)', 'عميل (8)']);
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(1) });
 
   // A chosen account that leaves the results gives way to the first visible one, and comes back when visible again.
@@ -337,7 +337,7 @@ test('an admin searches users, filters them with role counts, clears the filters
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(5) });
   await statusFilter.selectOption('معطّل');
   await expect(tagged).toHaveCount(2);
-  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (0)', 'مدير متجر (0)', 'مدير المتجر الإلكتروني (0)', 'عميل (2)']);
+  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (0)', 'مدير متجر (0)', 'مدير متجر إلكتروني (0)', 'عميل (2)']);
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(7), head: expect.stringContaining('معطّل') });
   await statusFilter.selectOption('كل الحالات');
   await expect(tagged).toHaveCount(10);
@@ -503,7 +503,7 @@ test('the users page tells loading, an empty list and a load failure with retry 
   await app.open('/users');
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(addUser).toBeDisabled();
-  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (—)', 'مدير متجر (—)', 'مدير المتجر الإلكتروني (—)', 'عميل (—)']);
+  await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (—)', 'مدير متجر (—)', 'مدير متجر إلكتروني (—)', 'عميل (—)']);
   expect(await readDetails(browser)).toBeNull();
   release();
   await expect(addUser).toBeEnabled({ timeout: 10_000 });
@@ -1572,7 +1572,7 @@ test('only a store manager picks a branch, the online manager sees the automatic
   const dialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
   await expectRtlViewport(browser, 390);
   await expect(dialog.getByLabel('الدور').getByRole('option'))
-    .toHaveText(['اختر الدور', 'مدير المتاجر', 'مدير متجر', 'مدير المتجر الإلكتروني', 'عميل']);
+    .toHaveText(['اختر الدور', 'مدير المتاجر', 'مدير متجر', 'مدير متجر إلكتروني', 'عميل']);
   await expect(dialog.getByLabel('المتجر')).toHaveCount(0);
 
   // Store manager: a real branch or «بدون متجر».
@@ -1583,7 +1583,7 @@ test('only a store manager picks a branch, the online manager sees the automatic
   await dialog.getByLabel('المتجر').selectOption(SEED.store);
 
   // Online manager: no branch, the automatic link instead; stores manager: neither.
-  await dialog.getByLabel('الدور').selectOption('مدير المتجر الإلكتروني');
+  await dialog.getByLabel('الدور').selectOption('مدير متجر إلكتروني');
   await expect(dialog.getByLabel('المتجر')).toHaveCount(0);
   await expect(dialog.getByText(autoLink)).toBeVisible();
   await dialog.getByLabel('الدور').selectOption('مدير المتاجر');
@@ -1656,7 +1656,7 @@ test('only a store manager picks a branch, the online manager sees the automatic
   await discardTyped(screen);
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await browser.unroute(putPattern);
-  await expect.poll(() => readDetails(browser)).toMatchObject({ facts: { 'الدور': 'مدير المتجر الإلكتروني', 'المتجر': 'المتجر الإلكتروني' } });
+  await expect.poll(() => readDetails(browser)).toMatchObject({ facts: { 'الدور': 'مدير متجر إلكتروني', 'المتجر': 'المتجر الإلكتروني' } });
 });
 
 // #335: creates this test's branch managers through the admin API, then frees the spare one's branch, so the
@@ -2397,7 +2397,7 @@ for (const lookup of ['replaced', 'unavailable']) {
     await dialog.getByLabel('البريد الإلكتروني').fill(`e2e-refusal-${Date.now()}@example.com`);
     await dialog.getByLabel('كلمة المرور').fill('password123');
     await dialog.getByLabel('تأكيد كلمة المرور').fill('password123');
-    await dialog.getByLabel('الدور').selectOption('مدير المتجر الإلكتروني');
+    await dialog.getByLabel('الدور').selectOption('مدير متجر إلكتروني');
 
     // The form loaded Online Manager. Only the lookup after the real 422 sees the new assignment.
     await browser.route('**/api/admin/users?role=online-manager', async (route) => {

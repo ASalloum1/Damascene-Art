@@ -42,7 +42,7 @@ import styles from './UserManagement.module.css';
 const roles = {
   admin: ['مدير المتاجر', 'Stores Manager'],
   'store-manager': ['مدير متجر', 'Store manager'],
-  'online-manager': ['مدير المتجر الإلكتروني', 'Online manager'],
+  'online-manager': ['مدير متجر إلكتروني', 'Online manager'],
   customers: ['عميل', 'Customer'],
 };
 

@@ -46,8 +46,8 @@ const AR = {
   joined: 'تاريخ الانضمام',
   roles: {
     admin: 'مدير المتاجر',
-    'store-manager': 'مدير الفرع',
-    'online-manager': 'مدير الأونلاين',
+    'store-manager': 'مدير متجر',
+    'online-manager': 'مدير متجر إلكتروني',
   },
 };
 
@@ -94,7 +94,7 @@ const EN = {
   joined: 'Joined',
   roles: {
     admin: 'Stores Manager',
-    'store-manager': 'Branch Manager',
+    'store-manager': 'Store Manager',
     'online-manager': 'Online Manager',
   },
 };

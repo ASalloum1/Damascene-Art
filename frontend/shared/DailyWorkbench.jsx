@@ -220,7 +220,7 @@ function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave }) {
         <div className={`${styles.varianceNotice} ${diffCents === 0 ? styles.varianceMatch : styles.varianceDiff}`} role="status">
           {isolateMoney(diffCents === 0 ? (
             isEn
-              ? `Matches calculated balance (${calculatedText}). Saving records this count silently without alerting Admin.`
+              ? `Matches calculated balance (${calculatedText}). Saving records this count silently without alerting the Stores Manager.`
               : `مطابق تماماً للرصيد المحسوب (${calculatedText}). يُحفظ في السجل دون إرسال إشعار لمدير المتاجر.`
           ) : (
             isEn
@@ -423,7 +423,7 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
     <>
       <div className={styles.acctSection} data-testid="online-treasury-section-1">
         <div className={styles.acctSectionHead}>
-          <h3>{isEn ? '1. Online Daily Accounts (Before Branch Settlements)' : '1. الحسابات اليومية الخاصة بمدير الأونلاين'}</h3>
+          <h3>{isEn ? '1. Online Daily Accounts (Before Branch Settlements)' : '1. الحسابات اليومية الخاصة بمدير المتجر الإلكتروني'}</h3>
           <span className={`${styles.pill} ${styles.pillInfo}`}>
             {isEn ? 'Direct shipping refunds only' : 'مرتجعات الشحن المباشرة فقط'}
           </span>
@@ -1585,7 +1585,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
         <p className={styles.railSubNote}>
           {isEn
             ? 'Separate from store cash to prevent double counting. Hidden from branch and online managers.'
-            : 'خزينة مستقلة عن المتاجر منعاً للعدّ المزدوج، ومخفية عن مدراء الفروع والأونلاين.'}
+            : 'خزينة مستقلة عن المتاجر منعاً للعدّ المزدوج، ومخفية عن مدراء المتاجر والمتجر الإلكتروني.'}
         </p>
 
         <div className={styles.railRow}>

@@ -80,7 +80,7 @@ const SENTENCES = {
   ],
   settlement_sent: ({ reference, amount, branch }) => [
     `Settlement payment in transit ${code(reference)}`,
-    `The online store manager sent ${formatCurrency(amount)} to ${name(branch)}. Count the money and confirm what actually arrived.`,
+    `The online manager sent ${formatCurrency(amount)} to ${name(branch)}. Count the money and confirm what actually arrived.`,
   ],
   settlement_received: ({ reference, amount, branch, recipient }) => [
     `Settlement payment received ${code(reference)}`,

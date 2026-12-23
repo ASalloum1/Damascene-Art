@@ -120,10 +120,10 @@ test('an online manager controls global and per-product sales sources', { sessio
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('link', 'الملف الشخصي').tap();
   await expect(main.getByRole('heading', 'Online Manager', { level: 2 })).toBeVisible();
-  await expect(main.getByText('مدير الأونلاين', { exact: true })).toBeVisible();
+  await expect(main.getByText('مدير المتجر الإلكتروني', { exact: true })).toBeVisible();
 
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(main.getByText('مدير الأونلاين', { exact: true })).toBeVisible();
+  await expect(main.getByText('مدير المتجر الإلكتروني', { exact: true })).toBeVisible();
   await expectRtlViewport(browser, 390);
 
   await screen.getByRole('button', 'فتح القائمة').tap();

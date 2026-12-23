@@ -240,7 +240,7 @@ class StockTransferService
             $this->recordEvent($transfer, $actor, 'found_reported', $quantity, null, $idempotencyKey);
             $found = ['product' => $this->englishProductName($transfer), 'found' => $quantity];
             $this->notifyLocation($transfer, $transfer->fromStore, 'shortage', StaffNotificationKind::TransferFoundReported, $found, sprintf(
-                'أبلغت عن العثور على %d من %s في التحويل %s. بانتظار اعتماد المشرف.',
+                'أبلغت عن العثور على %d من %s في التحويل %s. بانتظار اعتماد مدير المتاجر.',
                 $quantity,
                 StaffText::name($transfer->product_name),
                 StaffText::code($transfer->reference()),

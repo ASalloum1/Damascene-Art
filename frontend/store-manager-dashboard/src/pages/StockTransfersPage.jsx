@@ -139,7 +139,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         const count = Number(foundDrafts[transfer.id] || 1);
         await request('reportFoundTransfer', transfer.id, count, actionKey());
         setFoundDrafts((current) => ({ ...current, [transfer.id]: '' }));
-        showToast({ type: 'success', message: tx(`أُبلغ عن العثور على ${transferQty(count, false, { afterPreposition: true })}. يعتمد المشرف فك حجزها.`, `Reported ${quantity(count)} as found. The supervisor approves releasing it.`) });
+        showToast({ type: 'success', message: tx(`أُبلغ عن العثور على ${transferQty(count, false, { afterPreposition: true })}. فك الحجز بانتظار اعتماد مدير المتاجر.`, `Reported ${quantity(count)} as found. The Stores Manager approves releasing it.`) });
       }
       refresh();
       return true;

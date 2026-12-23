@@ -114,7 +114,7 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
       {role === 'online' && ['in_transit', 'shortage'].includes(settlement.status) ? (
         <p className={styles.note}>{settlement.status === 'in_transit'
           ? t('ينتظر الفرع عدّ الدفعة. يبقى المبلغ محجوزاً حتى يُسجل الاستلام.', 'The branch has not counted it yet. The amount stays held until the receipt is recorded.')
-          : t('وصل أقل مما أُرسل. يتابع الأدمن النقص: يستلمه أو يحرّره.', 'Less arrived than was sent. The admin follows the shortfall: receives it or releases it.')}</p>
+          : t('وصل أقل مما أُرسل. يتابع مدير المتاجر النقص: يستلمه أو يحرّره.', 'Less arrived than was sent. The Stores Manager follows the shortfall: receives it or releases it.')}</p>
       ) : null}
     </dialog>
   );

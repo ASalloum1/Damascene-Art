@@ -29,10 +29,10 @@ import './InternalMessagesWorkspace.css';
 const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
 
 function roleLabel(role, storeName, english) {
-  if (role === 'admin') return english ? 'Stores Director (Admin)' : 'مدير المتاجر (الأدمن)';
-  if (role === 'online-manager') return english ? 'Online Manager' : 'مدير الأونلاين';
+  if (role === 'admin') return english ? 'Stores Manager' : 'مدير المتاجر';
+  if (role === 'online-manager') return english ? 'Online Manager' : 'مدير متجر إلكتروني';
   if (role === 'store-manager') {
-    const base = english ? 'Branch Manager' : 'مدير فرع';
+    const base = english ? 'Store Manager' : 'مدير متجر';
     return storeName ? <>{base} (<bdi>{storeName}</bdi>)</> : base;
   }
   return role || '';

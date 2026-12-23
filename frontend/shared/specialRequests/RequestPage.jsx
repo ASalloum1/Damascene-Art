@@ -45,7 +45,7 @@ const ENDINGS = {
   cancelled: {
     icon: Undo2,
     title: ['أُلغي الطلب بعد قبوله', 'Cancelled after acceptance'],
-    by: ['ألغاه الأدمن في', 'Cancelled by the admin on'],
+    by: ['ألغاه مدير المتاجر في', 'Cancelled by the Stores Manager on'],
     reasonLabel: ['سبب الإلغاء', 'Reason'],
     noReason: ['لم يُكتب سبب للإلغاء.', 'No reason was written.'],
     customer: ['يراه العميل «ملغي» في «طلباتي».', 'The customer sees Cancelled in My orders.'],

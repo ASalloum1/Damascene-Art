@@ -105,7 +105,7 @@ test('a manager opens a page from the sidebar with the focus on it', { session: 
 test('branch manager sidebar (9 items), header controls, history sync, 403/404, and matrix', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
-  await checkShell(screen, EXPECTED_BRANCH_SIDEBAR, 'Damascene Art Downtown', 'مدير الفرع');
+  await checkShell(screen, EXPECTED_BRANCH_SIDEBAR, 'Damascene Art Downtown', 'مدير متجر');
 
   // Header notifications popover opens locally without mutating URL and closes on page navigation.
   const urlBeforePopover = await browser.url();
@@ -216,7 +216,7 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   ])).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
   await screen.getByRole('button', 'Account menu').tap();
   const account = screen.getByRole('group', 'Account menu');
-  await expect(account.getByText('Branch Manager')).toBeVisible();
+  await expect(account.getByText('Store Manager', { exact: true })).toBeVisible();
   await expect(account.getByText('Store Manager One')).toBeVisible();
   await browser.keyboard.press('Escape');
 
@@ -227,7 +227,7 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
 test('online manager sidebar (10 items), history sync, and 403 on POS', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
-  await checkShell(screen, EXPECTED_ONLINE_SIDEBAR, 'المتجر الإلكتروني', 'مدير الأونلاين');
+  await checkShell(screen, EXPECTED_ONLINE_SIDEBAR, 'المتجر الإلكتروني', 'مدير متجر إلكتروني');
 
   // 3-page history scenario: Home -> Customer Orders -> Coupons, then 2x Back & 2x Forward.
   await openFromRail(screen, 'طلبات العملاء');
