@@ -1,7 +1,8 @@
 // Building blocks shared by the review surfaces (product page, store rating,
 // «تقييماتي»). None of them owns a page layout.
-import { useId, useRef, useState } from 'react';
+import { Fragment, useId, useRef, useState } from 'react';
 import { Star, CheckCircle2, Clock3, EyeOff, ShieldCheck, Store, ChevronDown } from 'lucide-react';
+import { StoreName } from '../../../../shared/StoreBrand.jsx';
 import { Button } from '../Button.jsx';
 import {
   COPY,
@@ -18,6 +19,11 @@ import {
 } from './reviewCopy.js';
 import './reviewsTheme.css';
 import styles from './ReviewParts.module.css';
+
+/** `text` with an element in each `{name}` place: a value that keeps its own direction. */
+export function Sentence({ text, parts }) {
+  return text.split(/\{(\w+)\}/).map((piece, index) => <Fragment key={index}>{index % 2 ? parts[piece] : piece}</Fragment>);
+}
 
 export function Stars({ rating, size = 16, english }) {
   return (
@@ -161,7 +167,7 @@ export function StoreReply({ reply, english, collapsible = false }) {
     <div className={styles.reply} id={regionId}>
       <p className={styles.replyHead}>
         <span className={styles.replyMark} aria-hidden="true"><Store size={13} strokeWidth={1.8} /></span>
-        <strong>{pick(english, COPY.storeReply)}</strong>
+        <strong><Sentence text={pick(english, COPY.storeReply)} parts={{ store: <StoreName /> }} /></strong>
         <time className={styles.replyDate} dateTime={reply.replied_at}>{formatDate(english, reply.replied_at)}</time>
       </p>
       <p className={styles.replyText} dir="auto">{reply.text}</p>

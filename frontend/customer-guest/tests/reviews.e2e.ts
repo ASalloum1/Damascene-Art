@@ -134,6 +134,7 @@ test('a product page lists its published reviews, and its header and summary sho
   await expect(ramaReview.getByText(RAMA_REPLY)).toHaveCount(0);
   await ramaReview.getByRole('button', 'عرض ردّ المتجر').tap();
   await expect(ramaReview.getByText(RAMA_REPLY)).toBeVisible();
+  await expect(ramaReview.getByText('ردّ Damascene Art', { exact: true })).toBeVisible();
 
   // A star count with no reviews offers nothing to filter by.
   await expect(reviews.getByRole('button', 'نجمة واحدة: 0')).toBeDisabled();
@@ -380,7 +381,7 @@ test('the store rating prompt asks on any page but the cart, confirmation and pr
   await app.open('/');
   await signIn(screen, 'storeFeedback');
   await expect(prompt).toBeVisible({ timeout: 10_000 });
-  await expect(prompt).toContainText(/كيف كان تعاملك مع فن دمشقي في طلب ORD-\d{8}-\d{4}/);
+  await expect(prompt).toContainText(/كيف كان تعاملك مع Damascene Art في طلب ORD-\d{8}-\d{4}/);
   await expect(prompt.getByText('تقييم لخدمتنا (التواصل والتغليف والتوصيل).')).toBeVisible();
   await expect(prompt.getByText('المنتجات تُقيَّم من صفحاتها.')).toBeVisible();
 

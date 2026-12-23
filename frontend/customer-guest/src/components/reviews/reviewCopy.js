@@ -103,7 +103,7 @@ export const COPY = {
   errorBody: { ar: 'تحقق من اتصالك وحاول مرة أخرى. ما كتبته باقٍ هنا.', en: 'Check your connection and try again. What you wrote is still here.' },
   retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   ratingRequired: { ar: 'اختر عدد النجوم قبل الإرسال.', en: 'Choose a star rating before sending.' },
-  storeReply: { ar: 'ردّ فن دمشقي', en: 'Reply from Damascene Art' },
+  storeReply: { ar: 'ردّ {store}', en: 'Reply from {store}' },
   showReply: { ar: 'عرض ردّ المتجر', en: 'Show the store’s reply' },
   hideReply: { ar: 'إخفاء ردّ المتجر', en: 'Hide the store’s reply' },
   emptyTitle: { ar: 'لا تقييمات لهذا المنتج بعد', en: 'No reviews for this product yet' },
