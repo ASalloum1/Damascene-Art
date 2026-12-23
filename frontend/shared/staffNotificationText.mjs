@@ -10,7 +10,7 @@ const code = text => `\u2066${text}\u2069`;
 const pieces = count => countWords('piece', count, 'en');
 const signed = amount => (Number(amount) > 0 ? '+' : '') + formatCurrency(amount);
 const customerName = customer => (customer === null ? 'a customer' : name(customer));
-const actorName = actor => (actor === null ? 'the administrator' : name(actor));
+const actorName = actor => (actor === null ? 'the Stores Manager' : name(actor));
 const typedNote = note => (note === null ? '' : ` ${name(note)}`);
 
 // The Arabic text names as many (NotificationService::NAMED_PRODUCTS).
@@ -108,7 +108,7 @@ const SENTENCES = {
   ],
   transfer_found_reported: ({ title, reference, product, found }) => [
     transferTitle({ title, reference }),
-    `You reported finding ${pieces(found)} of ${name(product)} in transfer ${code(reference)}. Waiting for the administrator’s approval.`,
+    `You reported finding ${pieces(found)} of ${name(product)} in transfer ${code(reference)}. Waiting for the Stores Manager’s approval.`,
   ],
   transfer_found_to_approve: ({ title, reference, product, found, sender }) => [
     transferTitle({ title, reference }),

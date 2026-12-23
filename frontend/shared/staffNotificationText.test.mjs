@@ -69,7 +69,7 @@ const EXPECTED = {
     [{ title: 'shortage', ...transfer, quantity: 3, received: 1, remaining: 2 }, `Transfer shortage ${c('TR-0007')}`, `Transfer ${c('TR-0007')}: 3 pieces of ${n('Mosaic Mirror')} sent, 1 received. Under review: 2 pieces.`],
   ],
   transfer_found_reported: [
-    [{ title: 'shortage', ...transfer, found: 2 }, `Transfer shortage ${c('TR-0007')}`, `You reported finding 2 pieces of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. Waiting for the administrator’s approval.`],
+    [{ title: 'shortage', ...transfer, found: 2 }, `Transfer shortage ${c('TR-0007')}`, `You reported finding 2 pieces of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. Waiting for the Stores Manager’s approval.`],
   ],
   transfer_found_to_approve: [
     [{ title: 'follow_up', ...transfer, found: 1, sender: 'Bab Touma Branch' }, `Transfer shortage follow-up ${c('TR-0007')}`, `The sender at ${n('Bab Touma Branch')} reported finding 1 piece of ${n('Mosaic Mirror')} in transfer ${c('TR-0007')}. The release of the reserved stock needs your approval.`],
@@ -93,7 +93,7 @@ const EXPECTED = {
     [{ ...treasury, amount: '970.00', balance: '30.01', note: 'نهاية اليوم' }, 'Withdrawal to the management treasury', `Withdrawal of $970 from ${n('Bab Touma Branch')} to the management treasury was recorded by ${n('سارة')}. Remaining book balance: $30.01. Reference ${c('TW-1')}. ${n('نهاية اليوم')}`],
   ],
   treasury_funding: [
-    [{ ...treasury, actor: null, amount: '65.00', balance: '65.00', note: null }, 'Funding from the management treasury', `Funding of $65 from the management treasury to ${n('Bab Touma Branch')} was recorded by the administrator. Book balance after the funding: $65. Reference ${c('TW-1')}.`],
+    [{ ...treasury, actor: null, amount: '65.00', balance: '65.00', note: null }, 'Funding from the management treasury', `Funding of $65 from the management treasury to ${n('Bab Touma Branch')} was recorded by the Stores Manager. Book balance after the funding: $65. Reference ${c('TW-1')}.`],
   ],
   support_message: [
     [{ event: 'created', customer: 'سلمى', preview: 'متى يصل طلبي؟' }, `New support conversation from ${n('سلمى')}`, 'متى يصل طلبي؟'],
