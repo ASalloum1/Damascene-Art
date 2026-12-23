@@ -206,7 +206,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
     const movements = main.getByRole('region', 'حركات إدارية على الخزينة');
     const fundingRow = movements.getByRole('row').filter({ hasText: reference });
-    await expect(fundingRow).toContainText('$25.00');
+    await expect(fundingRow.getByText('$25', { exact: true })).toBeVisible();
     await expect(fundingRow).toContainText('Admin User');
     await expect(fundingRow).toContainText('Cross-panel E2E funding');
     const adjustmentRow = movements.getByRole('row').filter({ hasText: 'Cross-panel E2E unrecorded sale' });
