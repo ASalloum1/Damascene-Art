@@ -62,7 +62,7 @@ test('dates and times keep 0-9 and the Arabic AM/PM words', () => {
   assert.equal(formatTime('2026-04-03T16:05:00+03:00', true), '04:05 PM');
 });
 
-// Owner decision D12 (#179): staff dates follow the store's clock, not the browser's.
+// ADR 0037: staff dates follow the store's clock, not the browser's.
 test('dates and times stay in the store time zone when the browser is elsewhere', () => {
   const browserZone = process.env.TZ;
   try {

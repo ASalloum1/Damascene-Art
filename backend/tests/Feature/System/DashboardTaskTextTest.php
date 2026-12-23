@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
-/** Rows 23, 24 and 27 of #179: the counts, amounts and times inside the staff home's task sentences. */
+/** ADR 0037: the counts, amounts and times inside the staff home's task sentences. */
 class DashboardTaskTextTest extends TestCase
 {
     use CreatesPortalFixtures;

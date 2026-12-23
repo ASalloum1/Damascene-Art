@@ -1,6 +1,6 @@
 /**
  * Opening a page from the sidebar moves the focus to that page, so a screen reader says its name
- * and Tab goes on inside it (#179, B24). Closing the menu or an account panel without a choice
+ * and Tab goes on inside it (#179). Closing the menu or an account panel without a choice
  * still gives the focus back to its button. `pages` are three sidebar names.
  */
 export async function checkPageFocus({ app, browser, screen, expect }, home, pages) {

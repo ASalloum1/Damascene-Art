@@ -8,7 +8,7 @@ test('gateway login opens the requested page in the signed-in manager’s dashbo
   await screen.getByLabel('كلمة المرور').fill(manager.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(browser).toHaveURL('/store/profile');
-  await expect(screen.getByRole('heading', 'Store Manager One', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'Store Manager One', { level: 1 })).toBeVisible({ timeout: 10_000 });
 });
 
 test('store manager session survives reload and ends on logout', async ({ app, browser, screen }) => {
