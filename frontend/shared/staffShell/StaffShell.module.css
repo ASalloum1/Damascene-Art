@@ -258,12 +258,11 @@
 /* The title of the approved home page (DailyWorkbench.module.css, .pageTitle). */
 .headline h1 { font-size: 22px; font-weight: 800; line-height: 1.45; }
 .headline h2 { font-size: 1.125rem; }
-.headline .readAll, .filters select, .empty button {
+.headline .readAll, .filters select {
   padding: .25rem .875rem;
   font-size: .9375rem;
   font-weight: 650;
 }
-.empty button { padding-block: .375rem; }
 .headline .readAll { color: var(--accent); }
 .headline .readAll:disabled { color: var(--muted); opacity: .7; }
 .filters { flex-wrap: wrap; gap: .375rem; }

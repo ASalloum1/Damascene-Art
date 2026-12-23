@@ -6,6 +6,7 @@ import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, pr
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import LoadFailure from '../LoadFailure.jsx';
 import { isMoneyAmount, moneyAmountMessage } from '../moneyAmount.mjs';
 import { storeDisplayName } from '../storeDisplayName.mjs';
 import styles from './parts.module.css';
@@ -80,14 +81,11 @@ export function ErrorBlock({ error, english, onRetry }) {
   const t = tr(english);
   const forbidden = error?.status === 403;
   return (
-    <div className={styles.errorBlock} role="alert">
-      <AlertTriangle size={20} aria-hidden="true" />
-      <div>
-        <strong>{forbidden ? t('ليس لديك صلاحية لعرض هذا القسم.', 'You do not have access to this section.') : t('تعذّر تحميل البيانات.', 'The data could not be loaded.')}</strong>
-        <p>{forbidden ? t('سجّل الدخول بالحساب المسؤول عن هذا المتجر.', 'Sign in with the account responsible for this store.') : apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}</p>
-      </div>
-      {forbidden ? null : <button type="button" className={styles.textButton} onClick={onRetry}><RefreshCw size={16} aria-hidden="true" />{t('إعادة المحاولة', 'Try again')}</button>}
-    </div>
+    <LoadFailure
+      title={forbidden ? t('ليس لديك صلاحية لعرض هذا القسم', 'You do not have access to this section') : t('تعذّر تحميل البيانات', 'The data could not be loaded')}
+      cause={forbidden ? t('سجّل الدخول بالحساب المسؤول عن هذا المتجر.', 'Sign in with the account responsible for this store.') : apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
+      onRetry={forbidden ? undefined : onRetry}
+    />
   );
 }
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowUpLeft, ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet } from 'lucide-react';
 import { isolateMoney } from '../inlineValue.jsx';
 import hub from '../ProductsHubChrome.module.css';
+import LoadFailure from '../LoadFailure.jsx';
 import { SITE_TIME_ZONE, timeText } from '../staffDateTime.mjs';
 import { englishNotificationText } from '../staffNotificationText.mjs';
 import s from './StaffShell.module.css';
@@ -92,9 +93,7 @@ function Filters({ list }) {
 function Results({ list, children }) {
   const { rows, feed, t } = list;
   if (feed.error) return (
-    <div role="alert" className={s.empty}>
-      {feed.error}<button type="button" onClick={() => feed.refresh()}>{t('إعادة المحاولة', 'Try again')}</button>
-    </div>
+    <LoadFailure inPanel title={feed.error} onRetry={() => feed.refresh()} />
   );
   if (feed.loading && !feed.notifications.length) return (
     <p className={s.empty} role="status">{t('جارٍ تحميل الإشعارات…', 'Loading notifications…')}</p>

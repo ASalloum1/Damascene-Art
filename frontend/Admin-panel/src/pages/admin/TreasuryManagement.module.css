@@ -269,30 +269,6 @@
   color: var(--tm-text);
 }
 
-.loadFailure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-lg);
-  background: var(--tm-surface);
-  box-shadow: var(--shadow-card);
-  color: var(--tm-text);
-}
-
-.loadFailure p {
-  flex: 1 1 16rem;
-  margin: 0;
-  line-height: 1.65;
-}
-
-.loadFailureIcon {
-  flex: none;
-  color: var(--color-red);
-}
-
 .withdrawalForm {
   display: grid;
   gap: var(--space-3);

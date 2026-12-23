@@ -8,7 +8,7 @@ import styles from './LoadFailure.module.css';
  *
  * @param {string} title — what could not load, e.g. "تعذّر تحميل الطلبات"
  * @param {React.ReactNode} [cause] — one line from the app's describeApiError, never the server's text
- * @param {function} onRetry
+ * @param {function} [onRetry] — leave it out when trying again cannot help
  * @param {boolean} [retrying] — the request is running again
  * @param {boolean} [inPanel] — inside a page's own panel or dialog: no surface of its own, from the start edge
  */
@@ -22,16 +22,18 @@ export default function LoadFailure({ title, cause, onRetry, retrying = false, i
       <p className={styles.cause}>
         {cause ?? (english ? 'Check your connection, then try again.' : 'تحقّق من الاتصال ثم أعد المحاولة.')}
       </p>
-      <button
-        type="button"
-        className={styles.retry}
-        aria-disabled={retrying || undefined}
-        aria-busy={retrying}
-        onClick={retrying ? undefined : onRetry}
-      >
-        <RefreshCw size={14} aria-hidden="true" />
-        {english ? 'Try again' : 'إعادة المحاولة'}
-      </button>
+      {onRetry ? (
+        <button
+          type="button"
+          className={styles.retry}
+          aria-disabled={retrying || undefined}
+          aria-busy={retrying}
+          onClick={retrying ? undefined : onRetry}
+        >
+          <RefreshCw size={14} aria-hidden="true" />
+          {english ? 'Try again' : 'إعادة المحاولة'}
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -763,7 +763,7 @@ export default function PosSalesPage({ onNavigate }) {
       {leaseFailure !== null && !leaseBlocked ? (
         <div className={`${styles.errorMessage} ${styles.leaseAlert}`} role="alert">
           <span>{apiErrorMessage({ status: leaseFailure }, { lang: english ? 'en' : 'ar' })}</span>
-          <Button size="sm" variant="outline" icon={RotateCcw} onClick={refreshDraft}>{english ? 'Try again' : 'إعادة المحاولة'}</Button>
+          <Button variant="outline" icon={RotateCcw} onClick={refreshDraft}>{english ? 'Try again' : 'إعادة المحاولة'}</Button>
         </div>
       ) : null}
 

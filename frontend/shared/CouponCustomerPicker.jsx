@@ -2,6 +2,7 @@
 // customers and one radio per customer (#96, approved variant B).
 import { useDeferredValue, useId, useState } from 'react';
 import { Search } from 'lucide-react';
+import LoadFailure from './LoadFailure.jsx';
 import styles from './CouponCustomerPicker.module.css';
 
 function initialsOf(name) {
@@ -9,8 +10,7 @@ function initialsOf(name) {
   return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
 }
 
-export default function CouponCustomerPicker({ copy, customers, current, value, onChange, error, onRetry, ui }) {
-  const { Button } = ui;
+export default function CouponCustomerPicker({ copy, customers, current, value, onChange, error, onRetry }) {
   const id = useId();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -54,10 +54,7 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
       {customers.status === 'loading' ? (
         <p className={styles.note} role="status">{copy.customersLoading}</p>
       ) : customers.status === 'failed' ? (
-        <p className={styles.note} role="alert">
-          {copy.customersFailed}{' '}
-          <Button variant="ghost" size="sm" onClick={onRetry}>{copy.retry}</Button>
-        </p>
+        <LoadFailure inPanel title={copy.customersFailed} onRetry={onRetry} />
       ) : items.length === 0 ? (
         <p className={styles.note}>{copy.customerNone}</p>
       ) : visible.length === 0 ? (

@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
-  AlertTriangle,
   ArrowDownToLine,
   ArrowUpFromLine,
   ChevronDown,
   ChevronUp,
   Eye,
   PlusCircle,
-  RefreshCw,
   Scale,
   Undo2,
   WalletCards,
@@ -210,15 +208,12 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
 
       {successMessage ? <p className={styles.success} role="status">{successMessage}</p> : null}
       {/* A load failure stays in place as a card like the page's others, with a retry (owner decisions 17.3, Q52). */}
-      {statement.status === 'error' ? <section className={styles.loadFailure} role="alert">
-        <AlertTriangle size={20} className={styles.loadFailureIcon} aria-hidden="true" />
-        <p>
-          {english
-            ? <>The statement of <bdi>{storeDisplayName(siteById(statement.siteId)?.store, true) || 'the store'}</bdi> could not be loaded.</>
-            : <>تعذّر تحميل كشف <bdi>{siteById(statement.siteId)?.store.name ?? 'المتجر'}</bdi>.</>}
-        </p>
-        <Button size="sm" variant="outline" icon={RefreshCw} onClick={() => openStatement(statement.siteId)}>{copy.retry}</Button>
-      </section> : null}
+      {statement.status === 'error' ? <LoadFailure
+        title={english
+          ? <>The statement of <bdi>{storeDisplayName(siteById(statement.siteId)?.store, true) || 'the store'}</bdi> could not be loaded</>
+          : <>تعذّر تحميل كشف <bdi>{siteById(statement.siteId)?.store.name ?? 'المتجر'}</bdi></>}
+        onRetry={() => openStatement(statement.siteId)}
+      /> : null}
 
       <section id={panelId(tab)} role="tabpanel" aria-labelledby={`${panelId(tab)}-tab`} className={loadState === 'ready' ? styles.tableSection : undefined}>
         {loadState === 'loading' ? <p className={styles.loading} role="status">{english ? 'Loading treasury balances…' : 'جارٍ تحميل أرصدة الخزائن…'}</p> : null}

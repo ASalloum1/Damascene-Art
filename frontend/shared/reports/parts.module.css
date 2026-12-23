@@ -216,23 +216,6 @@
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
-.errorBlock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--r-negative);
-  border-radius: var(--radius-md);
-  background: var(--r-negative-bg);
-  color: var(--r-text);
-}
-
-.errorBlock > svg { flex: none; color: var(--r-negative); }
-.errorBlock > div { flex: 1 1 16rem; }
-.errorBlock strong { color: var(--r-ink); }
-.errorBlock p { margin: var(--space-1) 0 0; color: var(--r-muted); }
-
 .empty {
   display: grid;
   justify-items: center;
