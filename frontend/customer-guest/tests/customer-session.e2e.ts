@@ -546,5 +546,5 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   })).toEqual({ customer: 401, staff: 200 });
   await browser.reload();
   await header.getByRole('button', 'فتح القائمة').tap();
-  await expect(screen.getByRole('dialog', 'القائمة').getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('dialog', 'القائمة').getByRole('link', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
 });
