@@ -463,6 +463,7 @@
 
 /* Category names, counts and actions */
 .rankBadge {
+  composes: centred-digits from global;
   min-width: 28px;
   height: 26px;
   padding-inline: 6px;
@@ -472,9 +473,6 @@
   color: var(--wb-ink);
   font-size: 12px;
   font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   font-variant-numeric: tabular-nums;
 }
 
