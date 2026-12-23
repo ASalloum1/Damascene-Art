@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Truck } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import InventoryTable from '../../../../shared/InventoryTable.jsx';
+import { inventoryFilters } from '../../../../shared/productFilters.mjs';
 import { canBeGranted } from '../../../../shared/warehouseGrant.mjs';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import '../../../../shared/approvedRestockTheme.css';
@@ -99,6 +100,7 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
         products={products ?? []} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
         components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
+        filters={inventoryFilters(navigationOptions)} onFilterChange={onFilterChange}
         actionColumn={{
           key: 'grant', label: label.grant, render: (_, product) => (
             <Button size="sm" variant="outline" disabled={!canBeGranted(allowances.get(product.id))} aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>

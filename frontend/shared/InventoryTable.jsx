@@ -11,18 +11,20 @@ export function ProductImage({ product, imageFor }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const src = imageFor(product.image);
   return src && failedSrc !== src
-    ? <img className={styles.image} src={src} alt={product.name} onError={() => setFailedSrc(src)} />
+    ? <img className={styles.image} src={src} alt={product.name} width={44} height={44} loading="lazy" onError={() => setFailedSrc(src)} />
     : <span className={styles.imagePlaceholder} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
 const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
 
 export default function InventoryTable({
-  products, site, english, loaded, error, onRetry, onDetails, actionColumn, children,
+  products, site, english, loaded, error, onRetry, onDetails, actionColumn, children, filters, onFilterChange,
   imageFor, toLatinNum, components: { StatCard, DataTable, Badge, Button },
 }) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  // Read from the address by `inventoryFilters`.
+  const { q: search, status: filter } = filters;
+  const setSearch = (q) => onFilterChange({ q });
+  const setFilter = (status) => onFilterChange({ status: status === 'all' ? undefined : status });
   const lang = english ? 'en' : 'ar';
   const label = english
     ? {
@@ -63,13 +65,13 @@ export default function InventoryTable({
           ['low', label.low, low.length, AlertTriangle, 'orange'],
           ['empty', label.empty, empty.length, XCircle, 'red'],
         ].map(([key, title, value, icon, color]) => (
-          <button key={key} type="button" className={styles.metricButton} aria-label={`${title} ${toLatinNum(value)}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>
-            <StatCard icon={icon} label={title} value={toLatinNum(value)} color={color} />
+          <button key={key} type="button" className={styles.metricButton} aria-label={loaded ? `${title} ${toLatinNum(value)}` : title} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            <StatCard icon={icon} label={title} value={loaded ? toLatinNum(value) : '—'} color={color} />
           </button>
         ))}
       </div>
 
-      <StockLoadState loaded={loaded} error={error} onRetry={onRetry} english={english} Button={Button} />
+      <StockLoadState loaded={loaded} error={error} onRetry={onRetry} english={english} />
       {children}
 
       <section className={styles.panel} aria-label={label.levels}>

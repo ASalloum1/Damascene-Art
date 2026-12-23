@@ -20,6 +20,7 @@ import {
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import ThemeStrip from '../components/scene/ThemeStrip.jsx';
 import * as productImagesApi from '../api/productImagesApi.js';
+import ProductLoadFailure from '../../../shared/ProductLoadFailure.jsx';
 import SceneStage from '../../../shared/SceneStage.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { marketingSceneCopy, sceneErrorMessage } from '../../../shared/marketingSceneCopy.mjs';
@@ -165,9 +166,9 @@ function RequestMarketingScenePage() {
               <option value="">{t.requestPlaceholder}</option>
               {attachableRequests.map((item) => <option key={item.id} value={item.id}>{item.number} · {item.proposal?.name || item.product?.name || t.requestFallbackName}</option>)}
             </select>
-            {requestsResource.error ? <p className={styles.errorBanner} role="alert">{t.requestsError}</p> : null}
+            {requestsResource.error ? <ProductLoadFailure inPanel title={t.requestsError} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
             {requestsResource.isLoading ? <p role="status" className={styles.note}>{t.requestsLoading}</p> : null}
-            {!requestsResource.isLoading && attachableRequests.length === 0 ? <p className={styles.note}>{t.noRequests}</p> : null}
+            {requestsResource.data && attachableRequests.length === 0 ? <p className={styles.note}>{t.noRequests}</p> : null}
             {sourceImage ? <p className={styles.note}>{t.requestSourceNote}</p> : null}
             {selectedRequest && !sourceImage ? <p className={styles.note}>{t.requestNeedsImage}</p> : null}
           </section>

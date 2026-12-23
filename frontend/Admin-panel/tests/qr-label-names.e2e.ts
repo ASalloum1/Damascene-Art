@@ -24,7 +24,7 @@ test('the English print windows show the names the label prints', { session: 'ad
   await main.getByRole('button', 'Select QR label for مرآة فسيفساء').tap();
   await main.getByRole('button', 'Select QR label for صندوق خشبي').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
-  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4)');
+  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4 labels)');
   await expect(batch.getByRole('group', 'Labels for Mosaic Mirror')).toBeVisible();
   await expect(batch.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
   await expect(batch).not.toContainText('مرآة فسيفساء');

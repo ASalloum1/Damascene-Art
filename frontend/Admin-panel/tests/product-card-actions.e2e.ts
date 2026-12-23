@@ -291,7 +291,7 @@ test('Admin hides and restores a stocked card from the row menu', { session: 'ad
     await browser.reload();
     await search.fill(name);
     await expect(row.getByRole('cell', label)).toBeVisible();
-    await expect(row).toContainText('2 قطعة');
+    await expect(row).toContainText('قطعتان');
   }
 });
 

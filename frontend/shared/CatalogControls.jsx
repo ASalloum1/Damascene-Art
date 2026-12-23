@@ -1,5 +1,6 @@
 // R-IMG Hub, e13c4f18. ProductsHubChrome supplies the header action slot.
 import { Grid2X2, List, Plus } from 'lucide-react';
+import ProductLoadFailure from './ProductLoadFailure.jsx';
 import catalog from './productCatalog.module.css';
 
 export function CatalogControls(props) {
@@ -17,12 +18,6 @@ export function CatalogControls(props) {
   );
 }
 
-export function CatalogLoadError(props) {
-  const { Button, english, retry } = props;
-  return (
-    <div role="alert" className={catalog.loadError}>
-      {english ? 'Could not load products.' : 'تعذّر تحميل المنتجات.'}
-      <Button variant="outline" size="sm" onClick={retry}>{english ? 'Retry' : 'إعادة المحاولة'}</Button>
-    </div>
-  );
+export function CatalogLoadError({ error, english, retry }) {
+  return <ProductLoadFailure title={english ? 'Could not load products' : 'تعذّر تحميل المنتجات'} error={error} onRetry={retry} english={english} />;
 }

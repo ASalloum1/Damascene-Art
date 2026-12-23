@@ -1,6 +1,7 @@
 import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { countIn } from '../../tests/support/countIn.mjs';
 import { labelCutLine } from '../../tests/support/qrLabelCutLine.mjs';
 
 // #160 (spec #157): the branch «المنتجات» tab against design A for product images
@@ -99,7 +100,7 @@ test('the branch\'s English label windows mirror the reference layout and the da
   await findProduct(main, 'Wooden Box', true);
   await main.getByRole('button', 'Select QR label for Wooden Box').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
-  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4)');
+  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4 labels)');
   await expect(batch.getByRole('listitem')).toHaveCount(2);
   // LTR: each row reads QR code, name and price, then the label count; the footer reads format, then actions.
   expect(await browser.evaluate(() => {
@@ -138,15 +139,16 @@ test('a multi-photo product shows its photo count in the branch table and grid',
 
   await findProduct(main, 'Copper Tray');
   const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
-  await expect(row.getByLabel(`${count} صور`)).toBeVisible();
+  const photoCount = /^(صورتان|\d+ صورة?)$/;
+  expect(countIn(await row.getByRole('img', photoCount).getAttribute('aria-label'))).toBe(count);
   await findProduct(main, 'Wooden Box');
   await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' })).toBeVisible();
-  await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' }).getByLabel(/صور$/)).toHaveCount(0);
+  await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' }).getByRole('img', photoCount)).toHaveCount(0);
 
   await findProduct(main, 'Copper Tray');
   await main.getByRole('button', 'عرض الشبكة').tap();
   const card = main.getByRole('article').filter({ hasText: 'Copper Tray' });
-  await expect(card.getByText(`${count} صور`, { exact: true })).toBeVisible();
+  expect(countIn(await card.getByText(photoCount).textContent())).toBe(count);
 });
 
 test('a multi-photo product shows its photo count in the online manager\'s table', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -168,6 +170,21 @@ test('a failed catalog request does not report an empty catalog', { session: 'st
   await expect(main.getByRole('alert').filter({ hasText: 'Could not load products' })).toBeVisible();
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByText(/No product cards yet|No data/)).toHaveCount(0);
+});
+
+test('a failed request list shows one failure card with a retry and no empty queue', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const endpoint = '**/api/store-manager/product-requests';
+  await browser.route(endpoint, (route) => route.fulfill({ status: 503, json: {} }));
+  await app.open('/store/?page=products&tab=requests');
+  const main = screen.getByRole('main');
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل طلباتك' });
+  await expect(failure).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText('لا توجد طلبات مطابقة للفلاتر الحالية.')).toHaveCount(0);
+  await expect(main.getByRole('tablist', 'نوع طلباتي')).toHaveCount(0);
+  await browser.unroute(endpoint);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('tablist', 'نوع طلباتي')).toBeVisible();
+  await expect(failure).toHaveCount(0);
 });
 
 test('single QR labels use two copies without positive stock and stop at 1000', { session: 'store-manager' }, async ({ app, screen, browser }) => {
@@ -255,4 +272,54 @@ test('the batch preview decodes at its displayed size with a four-module quiet z
   // A 48px frame leaves 46px for 21 modules and two four-module margins.
   const margin = Math.round(46 * 4 / 29);
   expect(result).toEqual({ value: 'QR-DA-001', leading: margin, top: margin });
+});
+
+// #179: the window answers in its own words under each field, and typed text never goes without a question.
+test('#179 the branch add-product window names each wrong field, and asks before it drops typed text', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = await openCatalog({ app, browser, screen }, 'en', 'light');
+  const open = main.getByRole('button', 'Add Product', { exact: true });
+  const add = screen.getByRole('dialog', 'Add New Product');
+  const question = screen.getByRole('dialog', 'Unsaved changes');
+  const name = add.getByLabel('Product Name');
+
+  // Untouched, it closes at once.
+  await open.tap();
+  await expect(add).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(add).toHaveCount(0);
+
+  await open.tap();
+  await browser.evaluate(() => (document.querySelector('[role="dialog"] button[type="submit"]') as HTMLButtonElement).click());
+  await expect(name).toBeFocused();
+  // Every marked field, with the text its aria-describedby points at.
+  expect(await browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('[role="dialog"] form [aria-invalid="true"]')]
+    .map((field) => [field.getAttribute('name'), (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').at(-1)])))).toEqual({
+    name: 'Enter the product name.',
+    details: 'Enter the product specifications.',
+    price: 'Enter a price of 0 or more, with up to two decimal places.',
+    quantity: 'Enter a whole quantity of at least 1.',
+  });
+
+  await name.fill('Copper tray');
+  await browser.keyboard.press('Escape');
+  await expect(question.getByRole('button', 'Keep editing')).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await expect(name).toHaveValue('Copper tray');
+  await add.getByRole('button', 'Close').tap();
+  await question.getByRole('button', 'Discard changes').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
+
+test('#179 the request filters stay in the address through a reload, and an unknown value is ignored', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/?page=products&tab=requests&type=no-such-type&status=no-such-status');
+  const main = screen.getByRole('main');
+  const types = main.getByRole('tablist', 'نوع طلباتي');
+  const all = main.getByRole('button', 'كل الحالات');
+  await expect(types.getByRole('tab', /^الكل/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+  await types.getByRole('tab', /^طلبات تعبئة/).tap();
+  await all.tap();
+  await browser.reload();
+  await expect(types.getByRole('tab', /^طلبات تعبئة/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
 });

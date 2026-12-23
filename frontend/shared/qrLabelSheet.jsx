@@ -1,3 +1,4 @@
+import { countWords } from './countWords.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 // R-QR fc183b12, renderLabelPages. Scale the design coordinates to PDF points
 // before drawing text and real QR images. Paper colors stay fixed across UI themes.
@@ -178,8 +179,8 @@ export function createQrLabelsDocument(props) {
     const marginX = 96 * scaleX;
     const title = isEnglish ? 'Damascene Art — QR Product Labels' : 'الفن الدمشقي — ورقة ملصقات المنتجات (QR)';
     const metadata = isEnglish
-      ? `${labelCount} labels · A4 (3×7) · Page ${pageNumber}/${pageCount}`
-      : `${labelCount} ملصقات · مقاس A4 · صفحة ${pageNumber} من ${pageCount}`;
+      ? `${countWords('label', labelCount, 'en')} · A4 (3×7) · Page ${pageNumber}/${pageCount}`
+      : `${countWords('label', labelCount)} · مقاس A4 · صفحة ${pageNumber} من ${pageCount}`;
 
     return (
       <>

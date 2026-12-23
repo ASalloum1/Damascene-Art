@@ -1,17 +1,37 @@
 // ProductIntakeDialogPrototype (R-IMG e13c4f18) and the R-QR fc183b12 inline toggle.
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { GalleryModeContext } from './galleryModeContext.js';
 import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
 import CategoryPickerField from './CategoryPickerField.jsx';
+import { focusFirstInvalid } from './focusFirstInvalid.mjs';
+import LoadFailure from './LoadFailure.jsx';
 import { productCode } from './productCode.mjs';
 import { moneyText } from './productRequestLabels.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
+import { useUnsavedChanges } from './unsavedChanges.js';
+import useProductDraftCheck from './useProductDraftCheck.js';
 import intake from './productIntake.module.css';
 import styles from './ProductForm.module.css';
 
-export function FieldError({ message }) {
-  return message ? <span role="alert" className={styles.error}>{message}</span> : null;
+export function FieldError({ id, message }) {
+  return message ? <span id={id} role="alert" className={styles.error}>{message}</span> : null;
+}
+
+/** A label, its control and the error under it. The control takes the props `children` is called with. */
+export function ProductField({ label, error, hintId, className = styles.field, children }) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  return (
+    <div className={className}>
+      <label htmlFor={id}>{label}</label>
+      {children({
+        id,
+        'aria-invalid': Boolean(error),
+        'aria-describedby': [hintId, error && errorId].filter(Boolean).join(' ') || undefined,
+      })}
+      <FieldError id={errorId} message={error} />
+    </div>
+  );
 }
 
 export function ProductSummary(props) {
@@ -41,9 +61,9 @@ export function ProductSummary(props) {
 }
 
 // Both panels stay mounted so drafts, pending uploads and validation survive tab changes.
-export function ProductForm({ id, className, english, Tabs, gallery, branch, children, onSubmit }) {
+export function ProductForm({ id, className, english, Tabs, gallery, branch, edited, check, children, onSubmit }) {
   const [active, setActive] = useState('product-photos');
-  const information = useRef(null);
+  const form = useRef(null);
   const pictures = useRef(null);
   const [submissionErrors, setSubmissionErrors] = useState(null);
   const photos = active === 'product-photos';
@@ -53,7 +73,9 @@ export function ProductForm({ id, className, english, Tabs, gallery, branch, chi
   ];
 
   async function submit(event) {
-    const invalid = await onSubmit(event);
+    event.preventDefault();
+    const problems = check();
+    const invalid = Object.keys(problems).length ? problems : await onSubmit(event);
     if (!invalid || !Object.keys(invalid).length) return;
     setActive(invalid.photos ? 'product-photos' : 'product-info');
     setSubmissionErrors(invalid);
@@ -61,44 +83,34 @@ export function ProductForm({ id, className, english, Tabs, gallery, branch, chi
 
   useLayoutEffect(() => {
     if (!submissionErrors) return;
-    if (submissionErrors.photos) {
-      pictures.current.querySelector('[role="button"]')?.focus();
-    } else {
-      const error = information.current.querySelector('[role="alert"]');
-      const field = error?.closest(`.${styles.field}`) ?? error?.parentElement;
-      field?.querySelector('input, textarea, select, [role="combobox"]')?.focus();
-    }
+    if (submissionErrors.photos) pictures.current.querySelector('[role="button"]')?.focus();
+    else focusFirstInvalid(form);
   }, [submissionErrors]);
 
-  if (!Tabs) return <form id={id} className={className} onSubmit={onSubmit}>{children}</form>;
+  const fields = <form ref={form} id={id} className={className} data-edited={edited} onSubmit={submit} noValidate>{children}</form>;
+  if (!Tabs) return fields;
 
   return (
     <div className={styles.editPanels}>
-      <Tabs tabs={tabs} activeTab={active} onChange={setActive} />
+      <Tabs label={english ? 'Product form sections' : 'أقسام نموذج المنتج'} tabs={tabs} activeTab={active} onChange={setActive} panelId={(tab) => `tabpanel-${tab}`} />
       <div role="tabpanel" id="tabpanel-product-photos" aria-label={tabs[0].label} hidden={!photos} ref={pictures}>
         <GalleryModeContext.Provider value={branch ? 'branch' : 'direct'}>
           <div className={styles.editPanels}>{gallery}</div>
         </GalleryModeContext.Provider>
       </div>
-      <div role="tabpanel" id="tabpanel-product-info" aria-label={tabs[1].label} hidden={photos} ref={information}>
-        <form id={id} className={className} onSubmit={submit}
-          onInvalidCapture={() => {
-            // Reveal the field before the browser focuses it for native validation.
-            if (photos) flushSync(() => setActive('product-info'));
-          }}>
-          {children}
-        </form>
+      <div role="tabpanel" id="tabpanel-product-info" aria-label={tabs[1].label} hidden={photos}>
+        {fields}
       </div>
     </div>
   );
 }
 
-export function OrderLimitField({ english, value, onChange, error, inputRef, busy }) {
+export function OrderLimitField({ english, value, onChange, error, busy }) {
   const id = useId();
   return (
     <div className={styles.field}>
       <label htmlFor={id}>{english ? 'Max quantity per order' : 'أقصى كمية بالطلب'}</label>
-      <input ref={inputRef} id={id} name="max_quantity_per_order" dir="ltr" inputMode="numeric"
+      <input id={id} name="max_quantity_per_order" dir="ltr" inputMode="numeric"
         autoComplete="off" readOnly={busy} value={value}
         aria-invalid={Boolean(error)} aria-describedby={`${id}-hint`}
         onChange={(event) => onChange(event.target.value)} />
@@ -110,14 +122,14 @@ export function OrderLimitField({ english, value, onChange, error, inputRef, bus
   );
 }
 
-export function DescriptionField({ label, name = 'details', value, onChange, error, required, maxLength, className = styles.field }) {
+export function DescriptionField({ label, name = 'details', value, onChange, error, required, maxLength, className }) {
   return (
-    <label className={className}>
-      <span>{label}</span>
-      <textarea name={name} autoComplete="off" dir="auto" aria-label={label} required={required} maxLength={maxLength} rows={1}
-        className={styles.growingDetails} value={value} onChange={(event) => onChange(event.target.value)} />
-      <FieldError message={error} />
-    </label>
+    <ProductField label={label} error={error} className={className}>
+      {(field) => (
+        <textarea {...field} name={name} autoComplete="off" dir="auto" required={required} maxLength={maxLength} rows={1}
+          className={styles.growingDetails} value={value} onChange={(event) => onChange(event.target.value)} />
+      )}
+    </ProductField>
   );
 }
 
@@ -125,16 +137,16 @@ export function DescriptionField({ label, name = 'details', value, onChange, err
 const ENGLISH_NAME_MAX = 70;
 
 // Staff enter a manual name here. The queued translation is display-only (ADR 0038).
-export function ProductNames({ draft, english, change, errors, withEnglishName, nameLabel, englishInput, busy }) {
+export function ProductNames({ draft, english, change, errors, withEnglishName, nameLabel, busy }) {
   const nameHintId = useId();
-  const id = useId();
+  const englishHintId = useId();
   const name = (
-    <label className={styles.field}>
-      {nameLabel ?? (english ? 'Product Name' : 'اسم الصنف')}
-      <input name="name" autoComplete="off" dir="auto" required readOnly={busy} maxLength={255} value={draft.name} onChange={(event) => change('name', event.target.value)}
-        aria-describedby={withEnglishName ? nameHintId : undefined} />
-      <FieldError message={errors.name} />
-    </label>
+    <ProductField label={nameLabel ?? (english ? 'Product Name' : 'اسم الصنف')} error={errors.name} hintId={withEnglishName && nameHintId}>
+      {(field) => (
+        <input {...field} name="name" autoComplete="off" dir="auto" required readOnly={busy} maxLength={255} value={draft.name}
+          onChange={(event) => change('name', event.target.value)} />
+      )}
+    </ProductField>
   );
   if (!withEnglishName) return name;
   return (
@@ -149,14 +161,13 @@ export function ProductNames({ draft, english, change, errors, withEnglishName, 
         </p>
       </div>
       <div className={styles.name}>
-        <label className={styles.field}>
-          {english ? 'English name (optional)' : 'الاسم بالإنجليزية (اختياري)'}
-          <input name="name_en" ref={englishInput} autoComplete="off" readOnly={busy} aria-invalid={Boolean(errors.name_en)}
-            dir="ltr" lang="en" maxLength={ENGLISH_NAME_MAX} value={draft.name_en} aria-describedby={`${id}-hint`}
-            onChange={(event) => change('name_en', event.target.value)} />
-          <FieldError message={errors.name_en} />
-        </label>
-        <p id={`${id}-hint`} className={styles.hint}>
+        <ProductField label={english ? 'English name (optional)' : 'الاسم بالإنجليزية (اختياري)'} error={errors.name_en} hintId={englishHintId}>
+          {(field) => (
+            <input {...field} name="name_en" autoComplete="off" readOnly={busy} dir="ltr" lang="en" maxLength={ENGLISH_NAME_MAX}
+              value={draft.name_en} onChange={(event) => change('name_en', event.target.value)} />
+          )}
+        </ProductField>
+        <p id={englishHintId} className={styles.hint}>
           {english
             ? 'Leave it empty and the site translates the Arabic name. Example: '
             : 'إن تركته فارغاً، يترجم الموقع الاسم العربي تلقائياً. مثال: '}
@@ -167,15 +178,20 @@ export function ProductNames({ draft, english, change, errors, withEnglishName, 
   );
 }
 
+export function PriceField({ label, value, onChange, error, className }) {
+  return (
+    <ProductField label={label} error={error} className={className}>
+      {(field) => (
+        <input {...field} name="price" autoComplete="off" dir="ltr" required type="number" min="0" step="0.01" value={value}
+          onChange={(event) => onChange(event.target.value)} />
+      )}
+    </ProductField>
+  );
+}
+
 export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false,
   withOrderLimit = false, categories, theme, busy, quantity, location }) {
-  const price = (
-    <label className={styles.field}>
-      {priceLabel}
-      <input name="price" autoComplete="off" dir="ltr" required type="number" min="0" step="0.01" value={draft.price} onChange={(event) => change('price', event.target.value)} />
-      <FieldError message={errors.price} />
-    </label>
-  );
+  const price = <PriceField label={priceLabel} value={draft.price} onChange={(value) => change('price', value)} error={errors.price} />;
   const detailsLabel = english ? 'Material & Specifications' : 'المادة والمواصفات';
   return (
     <>
@@ -210,48 +226,54 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
 }
 
 export default function ProductIntakeDialog({
-  ui, english, theme, selected, imageSrc, draft, change, errors, onClose, onSubmit, busy,
+  ui, english, theme, selected, imageSrc, draft, change, errors: refusals, edited, onClose, onSubmit, busy,
   footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, branch = false, categories, children, Tabs,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
   const formId = admin ? 'admin-direct-add' : 'intake-form';
+  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { errors, check } = useProductDraftCheck(draft, refusals, {
+    english,
+    fields: [...(selected ? [] : ['name', 'details', 'price']), 'quantity', ...(admin ? ['store_id'] : [])],
+  });
+  const quantityLabel = !selected ? (english ? 'Available quantity' : 'الكمية المتاحة')
+    : admin ? (english ? 'Quantity' : 'الكمية') : (english ? 'Incoming quantity' : 'الكمية الواردة');
   const quantity = (
-    <label className={styles.field}>
-      {!selected ? (english ? 'Available quantity' : 'الكمية المتاحة')
-        : admin ? (english ? 'Quantity' : 'الكمية') : (english ? 'Incoming quantity' : 'الكمية الواردة')}
-      <input
-        type="number" name="quantity" autoComplete="off" dir="ltr"
-        min="1"
-        step="1"
-        inputMode="numeric"
-        required
-        value={draft.quantity}
-        onChange={(event) => change('quantity', event.target.value)}
-      />
-      <FieldError message={errors.quantity} />
-    </label>
+    <ProductField label={quantityLabel} error={errors.quantity}>
+      {(field) => (
+        <input
+          {...field}
+          type="number" name="quantity" autoComplete="off" dir="ltr"
+          min="1"
+          step="1"
+          inputMode="numeric"
+          required
+          value={draft.quantity}
+          onChange={(event) => change('quantity', event.target.value)}
+        />
+      )}
+    </ProductField>
   );
   const stockLocation = (
-    <label className={styles.field}>
-      {admin ? (english ? 'Location' : 'الموقع') : (english ? 'Stock Location' : 'موقع الكمية')}
-      {admin ? (
-        <select name="store_id" required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
+    <ProductField label={admin ? (english ? 'Location' : 'الموقع') : (english ? 'Stock Location' : 'موقع الكمية')} error={errors.store_id}>
+      {(field) => (admin ? (
+        <select {...field} name="store_id" required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
           <option value="">{english ? 'Choose a store or the warehouse' : 'اختر متجرًا أو مستودعًا'}</option>
           {locations.map((site) => (
             <option key={site.id} value={site.id}>{storeDisplayName(site, english)}{site.kind === 'warehouse' && !english ? ' · مستودع' : ''}</option>
           ))}
         </select>
       ) : (
-        <input name="location" readOnly value={location} />
-      )}
-      <FieldError message={errors.store_id} />
-    </label>
+        <input {...field} name="location" readOnly value={location} />
+      ))}
+    </ProductField>
   );
   return (
     <Modal
       isOpen
-      onClose={busy ? undefined : onClose}
+      suspended={asking}
+      onClose={busy ? undefined : requestClose}
       closeOnBackdrop={!busy}
       title={!selected ? (english ? 'Add New Product' : 'إضافة صنف جديد') : (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لصنف موجود')}
       variant="approved-restock"
@@ -268,7 +290,8 @@ export default function ProductIntakeDialog({
       )}
     >
       {/* A new product's photos are unsaved drafts in every role: removing one needs no confirm (#344, D20). */}
-      <ProductForm id={formId} english={english} Tabs={selected ? undefined : Tabs} gallery={children} className={`${styles.form} ${intake.intakeWindow}`} onSubmit={onSubmit}>
+      <ProductForm id={formId} english={english} Tabs={selected ? undefined : Tabs} gallery={children} className={`${styles.form} ${intake.intakeWindow}`}
+        edited={edited} check={check} onSubmit={onSubmit}>
         {selected ? (
           <ProductSummary selected={selected} english={english} imageSrc={imageSrc} QrCodePreview={QrCodePreview} />
         ) : (
@@ -279,10 +302,7 @@ export default function ProductIntakeDialog({
         )}
         {selected && <div className={styles.fields}>{quantity}{stockLocation}</div>}
         {loadError && (
-          <div className={styles.retry} role="alert">
-            {english ? 'Locations could not be loaded.' : 'تعذّر تحميل المواقع.'}
-            <Button size="sm" variant="outline" onClick={retry}>{english ? 'Retry' : 'إعادة المحاولة'}</Button>
-          </div>
+          <LoadFailure inPanel title={english ? 'Could not load the locations' : 'تعذّر تحميل المواقع'} onRetry={retry} />
         )}
         {!selected && (
           <section className={styles.inlineQrBox} aria-labelledby="product-qr-heading">

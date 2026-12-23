@@ -4,6 +4,7 @@
 // pointer drag, position menu (the keyboard way to reorder), primary badge/pill, «تعيين كرئيسية» in
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
 import { inlineValue } from './inlineValue.jsx';
+import { countWords } from './countWords.mjs';
 import { GalleryModeContext } from './galleryModeContext.js';
 import { memo, useContext, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
@@ -594,8 +595,8 @@ export default function ProductGalleryGrid({
       const addedFiles = result.added.map((image) => image.file);
       const afterCount = activeImagesCount(result.nextImages);
       void change(result.nextImages, { type: 'add', files: addedFiles, added: result.added }, english
-        ? `Added ${result.addedCount} ${result.addedCount === 1 ? 'photo' : 'photos'} (${afterCount}/${maxImages}).`
-        : `تمت إضافة ${result.addedCount === 1 ? 'صورة واحدة' : `${result.addedCount} صور`} (${afterCount}/${maxImages}).`);
+        ? `Added ${countWords('photo', result.addedCount, 'en')} (${afterCount}/${maxImages}).`
+        : `تمت إضافة ${countWords('photo', result.addedCount, 'ar', { afterPreposition: true })} (${afterCount}/${maxImages}).`);
     }
   }, [addedChange, change, english, images, maxImages, messageFor]);
 

@@ -5,6 +5,7 @@ import { inlineValue } from './inlineValue.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverMessageOf } from './apiErrorMessages.mjs';
 import { useAuthPreferences } from './authPreferencesContext.js';
+import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import { galleryErrorMessage, gallerySaveErrorMessage, imagesFromProductGallery, rejectedUploadName } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
@@ -138,12 +139,11 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
 
   if (loadFailed) {
     return (
-      <div className={styles.retry} role="alert">
-        {english ? 'Could not load the product gallery.' : 'تعذّر تحميل معرض المنتج.'}
-        <button type="button" onClick={() => setAttempt((value) => value + 1)}>
-          {english ? 'Retry' : 'إعادة المحاولة'}
-        </button>
-      </div>
+      <LoadFailure
+        inPanel
+        title={english ? 'Could not load the product gallery' : 'تعذّر تحميل معرض المنتج'}
+        onRetry={() => setAttempt((value) => value + 1)}
+      />
     );
   }
 

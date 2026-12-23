@@ -1,10 +1,14 @@
 // Ported from RestockLineRow in the approved #86 prototype (commit 24c50983), wired to the review API.
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeftRight, BarChart3, CircleAlert, CircleCheck, Clock, RotateCcw, XCircle } from 'lucide-react';
+import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
+import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
 import RestockLineSummary, { lineStatusClass } from '../../../../shared/RestockLineSummary.jsx';
 import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js';
+import { comparisonLocations } from '../../../../shared/restockLineLocations.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import styles from '../../../../shared/restockLine.module.css';
+import look from '../../../../shared/tabLook.module.css';
 import {
   allocateRestockLine,
   describeApiError,
@@ -28,9 +32,11 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const [period, setPeriod] = useState(30);
   const [comparison, setComparison] = useState(null);
   const [comparisonLoading, setComparisonLoading] = useState(false);
-  const [comparisonError, setComparisonError] = useState('');
+  const [comparisonError, setComparisonError] = useState(null);
+  const [comparisonAttempt, setComparisonAttempt] = useState(0);
   const [sourceId, setSourceId] = useState(null);
   const [quantity, setQuantity] = useState('');
+  const [suggestedQuantity, setSuggestedQuantity] = useState('');
   const [allocationKey, setAllocationKey] = useState('');
   const [busyAction, setBusyAction] = useState('');
   const [transferError, setTransferError] = useState('');
@@ -38,6 +44,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const [closeReason, setCloseReason] = useState('');
   const decisionKeys = useRef({});
   const transferErrorId = useId();
+  const transferForm = useRef(null);
   const lang = english ? 'en' : 'ar';
   const open = isLineOpen(line);
   const canClose = line.quantity == null || (line.remaining_quantity ?? 0) > 0;
@@ -50,19 +57,21 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     if (panel !== 'compare') return undefined;
     const controller = new AbortController();
     setComparisonLoading(true);
-    setComparisonError('');
+    setComparisonError(null);
     fetchRestockComparison(line.id, period, { signal: controller.signal })
       .then((result) => setComparison(result?.comparison ?? null))
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('RestockReviewLine.loadComparison: comparison failed', { lineId: line.id, days: period, status: error?.status });
-        setComparisonError(describeApiError(error, english ? 'Branch comparison could not be loaded.' : 'تعذّر تحميل مقارنة الفروع.'));
+        // The rows of another period would stand under this period's heading.
+        setComparison(null);
+        setComparisonError(error);
       })
       .finally(() => {
         if (!controller.signal.aborted) setComparisonLoading(false);
       });
     return () => controller.abort();
-  }, [english, line.id, panel, period]);
+  }, [comparisonAttempt, line.id, panel, period]);
 
   function clearTransfer() {
     setSourceId(null);
@@ -81,11 +90,12 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
 
   function startTransfer(location) {
     const available = location.available_quantity;
-    const suggested = line.remaining_quantity == null
+    const suggested = String(Math.max(1, line.remaining_quantity == null
       ? Math.min(Math.max(1, Math.floor(available / 2)), available)
-      : Math.min(line.remaining_quantity, available);
+      : Math.min(line.remaining_quantity, available)));
     setSourceId(location.id);
-    setQuantity(String(Math.max(1, suggested)));
+    setQuantity(suggested);
+    setSuggestedQuantity(suggested);
     setAllocationKey('');
     setTransferError('');
   }
@@ -112,7 +122,10 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     // An unknown result is retried with the same key and quantity, whatever the balance now says.
     const problem = allocationKey ? '' : quantityProblem(value);
     setTransferError(problem);
-    if (problem) return;
+    if (problem) {
+      focusFirstInvalid(transferForm);
+      return;
+    }
 
     const key = allocationKey || idempotencyKey();
     setAllocationKey(key);
@@ -124,7 +137,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       onFeedback({
         title: english ? <>Transfer Created (<bdi dir="ltr">{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi dir="ltr">{reference}</bdi>)</>,
         message: english
-          ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({value} pcs from <bdi>{storeDisplayName(source, english)}</bdi> to <bdi>{requesterName}</bdi>).</>
+          ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({qtyText(value, true)} from <bdi>{storeDisplayName(source, english)}</bdi> to <bdi>{requesterName}</bdi>).</>
           : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{storeDisplayName(source, english)}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
         showTransfers: true,
       });
@@ -149,7 +162,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         title: english ? 'Line Marked Fulfilled' : 'تم تأكيد اكتمال التلبية',
         message: english
           ? <><bdi>{name}</bdi> marked as fulfilled ({qtyText(line.transferred_quantity, true)} allocated).</>
-          : <>تم تأكيد اكتمال تلبية «<bdi>{name}</bdi>» ({qtyText(line.transferred_quantity, false)} محوّلة).</>,
+          : <>تم تأكيد اكتمال تلبية «<bdi>{name}</bdi>» (المحوّل: {qtyText(line.transferred_quantity, false)}).</>,
       };
     }
     if (action === 'reopen') {
@@ -240,12 +253,15 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             <strong>{english ? <>Compare Branches — <bdi>{name}</bdi></> : <>مقارنة الفروع — <bdi>{name}</bdi></>}</strong>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Sales period' : 'فترة المبيعات'}>
               {PERIODS.map((days) => (
-                <button key={days} type="button" aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
+                <button key={days} type="button" className={look.chip} aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
               ))}
             </div>
           </div>
           {comparisonLoading ? <p className={styles.noSurplusText} role="status">{english ? 'Loading comparison…' : 'جاري تحميل المقارنة…'}</p> : null}
-          {comparisonError ? <p className={styles.transferError} role="alert"><CircleAlert size={15} aria-hidden="true" /><span>{comparisonError}</span></p> : null}
+          {comparisonError ? (
+            <ProductLoadFailure inPanel title={english ? 'Could not load the branch comparison' : 'تعذّر تحميل مقارنة الفروع'} error={comparisonError}
+              onRetry={() => setComparisonAttempt((attempt) => attempt + 1)} english={english} />
+          ) : null}
           {comparison && !comparisonLoading ? (
             <table className={styles.compareTable}>
               <thead><tr>
@@ -255,7 +271,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                 <th scope="col">{english ? 'Action' : 'إجراء'}</th>
               </tr></thead>
               <tbody>
-                {comparison.locations.map((location) => (
+                {comparisonLocations(comparison.locations).map((location) => (
                   <tr key={location.id} className={location.is_recommended ? styles.compareBest : undefined}>
                     <th scope="row">
                       <strong><bdi>{storeDisplayName(location, english)}</bdi></strong>
@@ -278,7 +294,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
           ) : null}
 
           {source ? (
-            <form className={styles.inlinePanelForm} onSubmit={submitTransfer} noValidate>
+            <form ref={transferForm} className={styles.inlinePanelForm} data-edited={quantity !== suggestedQuantity} onSubmit={submitTransfer} noValidate>
               <strong>{english ? `Confirm Transfer for ${requestNumber}` : `تأكيد تحويل مرتبط بالطلب ${requestNumber}`}</strong>
               <div className={styles.inlineFormRow}>
                 <span>{english ? 'From' : 'من'}: <strong><bdi>{storeDisplayName(source, english)}</bdi></strong></span>
@@ -311,7 +327,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                   <CircleAlert size={15} aria-hidden="true" />
                   <span>
                     {english
-                      ? `Heads up: ${requested} pcs exceeds the remaining requested quantity (${line.remaining_quantity} pcs). You can still confirm if you intend to send extra.`
+                      ? `Heads up: the quantity entered (${qtyText(requested, true)}) exceeds the remaining requested quantity (${qtyText(line.remaining_quantity, true)}). You can still confirm if you intend to send extra.`
                       : `تنبيه: الكمية المدخلة (${qtyText(requested, false)}) تتجاوز المتبقي المطلوب (${qtyText(line.remaining_quantity, false)}). يمكنك المتابعة إذا كنت تقصد إرسال كمية إضافية.`}
                   </span>
                 </p>
@@ -329,7 +345,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       ) : null}
 
       {open && panel === 'close' ? (
-        <form className={styles.inlinePanelForm} onSubmit={(event) => { event.preventDefault(); runLineAction('close', closeReason.trim()); }}>
+        <form className={styles.inlinePanelForm} data-edited={Boolean(closeReason)} noValidate onSubmit={(event) => { event.preventDefault(); runLineAction('close', closeReason.trim()); }}>
           <strong>{hasTransfers ? (english ? 'Close Remaining Quantity' : 'إغلاق المتبقي من البند') : (english ? 'Close Item Unfulfilled' : 'إغلاق البند دون تلبية')}</strong>
           <label className={styles.closeReasonField}>
             {english ? 'Close reason (optional — can be left blank)' : 'سبب الإغلاق (اختياري — يمكن تركه فارغاً)'}

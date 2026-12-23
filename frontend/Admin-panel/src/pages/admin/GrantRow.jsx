@@ -28,7 +28,7 @@ export default function GrantRow({ product, meta, caption, value, onChange, engl
     <article className={styles.modalItemRow}>
       <div className={styles.productCell}>
         {image
-          ? <img className={styles.image} src={image} alt="" onError={() => setImageFailed(true)} />
+          ? <img className={styles.image} src={image} alt="" width={44} height={44} loading="lazy" onError={() => setImageFailed(true)} />
           : <span className={styles.imagePlaceholder} aria-hidden="true"><Package size={22} /></span>}
         <div>
           <strong><bdi>{product.name}</bdi></strong>

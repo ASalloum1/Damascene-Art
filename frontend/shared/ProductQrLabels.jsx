@@ -5,6 +5,7 @@ import { Download, Minus, Plus, Printer, QrCode, X } from 'lucide-react';
 import { countWords } from './countWords.mjs';
 import { labelName, MAX_LABEL_COPIES, singleLabelCopies } from './useLabelQueue.js';
 import './approvedRestockTheme.css';
+import look from './tabLook.module.css';
 import styles from './ProductQrLabels.module.css';
 
 function LabelQuantityStepper({ value, onChange, label, english, min = 1, max = MAX_LABEL_COPIES }) {
@@ -22,7 +23,7 @@ function QrFormatPills({ format, onChange, english, showDimensions = false }) {
   return (
     <div className={styles.qrFormatPills} role="group" aria-label={english ? 'Label format' : 'مقاس الملصق'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       {['a4', 'thermal'].map((value) => (
-        <button key={value} type="button" aria-pressed={format === value} onClick={() => onChange(value)}>{labels[value]}</button>
+        <button key={value} type="button" className={look.chip} aria-pressed={format === value} onClick={() => onChange(value)}>{labels[value]}</button>
       ))}
     </div>
   );
@@ -79,7 +80,7 @@ export function QrSelectionBar(props) {
   const { count, english, onReview, onClear, Button } = props;
   return (
     <div className={styles.qrSelectionBar} role="region" aria-label={english ? 'QR label selection' : 'تحديد ملصقات QR'}>
-      <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><span>{english ? `${countWords('product', count, 'en')} selected for QR labels` : `محدّد ${countWords('product', count)} لطباعة ملصقات QR`}</span></span>
+      <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><strong>{english ? `${countWords('product', count, 'en')} selected for QR labels` : `محدّد ${countWords('product', count)} لطباعة ملصقات QR`}</strong></span>
       <div className={styles.qrSelectionActions}>
         <Button size="sm" icon={Printer} onClick={onReview}>{english ? `Review & Print (${count})` : `مراجعة وطباعة (${count})`}</Button>
         <button type="button" className={styles.clearQrSelection} aria-label={english ? 'Clear selection' : 'إلغاء تحديد الكل'} title={english ? 'Clear all selected products' : 'إلغاء تحديد جميع الأصناف'} onClick={onClear}><X size={16} aria-hidden="true" /></button>
@@ -155,7 +156,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
     <Modal
       isOpen
       onClose={() => { if (!creating) onClose(); }}
-      title={english ? `Print Batch QR Labels (${total})` : `طباعة ملصقات QR لعدة أصناف (${total} ملصق)`}
+      title={english ? `Print Batch QR Labels (${countWords('label', total, 'en')})` : `طباعة ملصقات QR لعدة أصناف (${countWords('label', total)})`}
       size="md"
       variant={ui.variant}
       theme={theme}

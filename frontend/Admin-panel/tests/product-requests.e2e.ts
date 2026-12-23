@@ -80,6 +80,47 @@ test('an admin can review additions and modifications in English', { session: 'a
   await screen.getByRole('dialog').getByRole('button', 'Close').tap();
 });
 
+test('a failed request list shows one failure card with a retry and no empty queue', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const endpoint = '**/api/admin/product-requests*';
+  await browser.route(endpoint, (route) => route.fulfill({ status: 503, json: {} }));
+  await app.open('/products?tab=requests');
+  const main = screen.getByRole('main');
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل طلبات المنتجات' });
+  await expect(failure).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText('لا توجد طلبات مطابقة للفلاتر الحالية.')).toHaveCount(0);
+  await browser.unroute(endpoint);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('tablist', 'نوع الطلب')).toBeVisible();
+  await expect(failure).toHaveCount(0);
+});
+
+test('#179 an empty price is named under its field and never approved as 0, and a typed review asks before closing', { session: 'admin' }, async ({ app, browser, screen }) => {
+  let decisions = 0;
+  await browser.route('**/api/admin/product-requests/*/review', (route) => {
+    decisions += 1;
+    return route.fulfill({ status: 503, json: {} });
+  });
+  await app.open('/products?tab=requests');
+  const main = screen.getByRole('main');
+  await main.getByRole('article').filter({ hasText: 'E2E Pending Brass Tray' }).getByRole('button', /مراجعة الطلب/).tap();
+  const review = screen.getByRole('dialog', /مراجعة الطلب/);
+  const price = review.getByLabel('السعر', { exact: true });
+  await price.fill('');
+  await review.getByRole('button', 'قبول', { exact: true }).tap();
+  await expect(price).toBeFocused();
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await expect(review.getByText('أدخل السعر رقماً من 0 فما فوق، بمنزلتين عشريتين على الأكثر.')).toBeVisible();
+  expect(decisions).toBe(0);
+
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await browser.keyboard.press('Escape');
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(price).toHaveValue('');
+  await browser.keyboard.press('Escape');
+  await question.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
+
 test('an admin reviews a branch request and directly adds a product into the warehouse', { session: 'admin' }, async ({ app, screen, browser }) => {
   const pendingProduct = 'E2E Pending Brass Tray';
   const product = `E2E Warehouse Card ${Date.now()}`;
@@ -133,7 +174,9 @@ test('an admin reviews a branch request and directly adds a product into the war
     const reason = dialog.querySelector('select[name="rejection_reason"]');
     return getComputedStyle(note).resize === 'none' && note.clientHeight > reason.clientHeight && reason.offsetHeight >= 48;
   })).toBe(true);
+  // The typed reason is not dropped without a question (#179).
   await screen.getByRole('dialog').getByRole('button', 'إغلاق').tap();
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'تجاهل التغييرات').tap();
   await main.getByRole('tab', /^طلبات تعديل/).tap();
   await expect(modificationCard()).toBeVisible();
   await main.getByRole('tab', /^طلبات إضافة/).tap();

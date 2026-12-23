@@ -1,8 +1,8 @@
 /* R-IMG and R-RS QR labels with #160 theme and phone adaptations. */
 .qrSelectionBar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 42px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-md); border-inline-start: 4px solid var(--color-gold); background: var(--color-navy-deepest, var(--color-navy)); color: var(--color-white-alpha-85); white-space: nowrap; }
-.qrSelectionSummary { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; color: var(--color-white-alpha-85); text-overflow: ellipsis; }
+.qrSelectionSummary { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; color: var(--color-text-on-navy); text-overflow: ellipsis; }
 .qrSelectionSummary svg { flex: 0 0 auto; color: var(--color-gold); }
-.qrSelectionSummary > span { overflow: hidden; text-overflow: ellipsis; }
+.qrSelectionSummary > strong { overflow: hidden; text-overflow: ellipsis; }
 .qrSelectionActions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-2); }
 /* The approved dark theme lightens --color-gold; the solid fill keeps the reviewed button colour on the navy bar. */
 .qrSelectionActions > button:first-child { border-color: var(--color-gold-solid, var(--color-gold)); background: var(--color-gold-solid, var(--color-gold)); }
@@ -94,9 +94,9 @@
 }
 .qrStepper button:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 .qrStepper button:disabled { cursor: not-allowed; opacity: 0.45; }
-.qrFormatPills { display: inline-flex; flex: 0 0 auto; gap: 4px; padding: 3px; border-radius: var(--radius-sm); background: var(--color-cream-dark); }
-.qrFormatPills button { min-height: 30px; padding: 4px 12px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap; cursor: pointer; }
-.qrFormatPills button[aria-pressed='true'] { background: var(--color-white); color: var(--color-text-primary); box-shadow: var(--shadow-xs); }
+.qrFormatPills { display: inline-flex; flex: 0 0 auto; gap: 4px; padding: 3px; border-radius: 18px; background: var(--color-cream-dark); }
+.qrFormatPills button { min-height: 30px; padding: 4px 12px; border-width: 0; font-family: inherit; font-size: var(--font-size-xs); line-height: inherit; white-space: nowrap; }
+.qrFormatPills button[aria-pressed='false'] { background: transparent; color: var(--color-text-secondary); }
 .qrLabelList {
   display: grid;
   gap: 10px;
@@ -137,7 +137,7 @@
   /* Prototype: the bar wraps, full summary on the first line and the buttons on the second. */
   .qrSelectionBar { flex-wrap: wrap; gap: var(--space-2); padding-inline: var(--space-2); white-space: normal; }
   .qrSelectionSummary { flex: 1 1 100%; overflow: visible; font-size: var(--font-size-xs); }
-  .qrSelectionSummary > span { overflow: visible; }
+  .qrSelectionSummary > strong { overflow: visible; }
   .qrSelectionActions { gap: var(--space-1); }
   .qrSheetToolbar { display:flex; flex-wrap:wrap; justify-content:space-between; }
   .qrLabelRow { flex-wrap:wrap; gap: var(--space-2); padding: var(--space-2); }

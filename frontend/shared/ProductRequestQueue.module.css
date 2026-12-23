@@ -1,18 +1,19 @@
 /* Ported from the #86 prototype (commit 24c50983): ProductRequestCardsPrototype.module.css list
    views and the ProductRequestReviewPrototype.module.css type tabs. */
-.queue { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; }
-.sectionTabs { display:flex; align-items:stretch; gap:var(--space-2); border-block-end:1px solid var(--color-cream-mid); }
+.queue, .panel { display:flex; flex-direction:column; gap:var(--space-4); min-width:0; }
+.sectionTabs { display:flex; flex-wrap:wrap; align-items:stretch; gap:var(--space-2); border-block-end:1px solid var(--color-cream-mid); }
 .sectionTabs button { display:flex; align-items:center; gap:8px; min-height:42px; padding:0 var(--space-3); border:0; border-block-end:2px solid transparent; background:transparent; color:var(--color-text-secondary); font:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-semibold); cursor:pointer; }
 .sectionTabs button:hover { color:var(--color-text-primary); }
-.sectionTabs button span { display:inline-grid; min-width:22px; height:22px; padding-inline:5px; place-items:center; color:var(--color-text-primary); background:var(--color-cream-dark); border-radius:var(--radius-full); font-size:var(--font-size-xs); }
+.sectionTabs button span { min-width:22px; height:22px; padding-inline:5px; color:var(--color-text-primary); background:var(--color-cream-dark); border-radius:var(--radius-full); font-size:var(--font-size-xs); }
 .sectionTabs button[aria-selected=true] { color:var(--color-text-primary); border-block-end-color:var(--color-gold); }
 .filterRow { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
 .sectionTitle { margin:0 0 4px; font-size:var(--font-size-lg); color:var(--color-text-primary); }
 .sectionSubtitle { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); }
 .filterControls { display:flex; gap:10px; flex-wrap:wrap; }
-.pillGroup { display:inline-flex; align-items:center; gap:4px; padding:4px; border-radius:10px; background:var(--color-cream-dark); border:1px solid var(--color-cream-deep); max-width:100%; flex-wrap:wrap; }
-.pillGroup button { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border:0; border-radius:7px; background:transparent; color:var(--color-text-secondary); font:inherit; font-size:var(--font-size-xs); font-weight:600; cursor:pointer; }
-.pillGroup button[aria-pressed=true] { background:var(--color-white); color:var(--color-navy); box-shadow:var(--shadow-xs); }
+.pillGroup { display:inline-flex; align-items:center; gap:4px; padding:4px; border-radius:22px; background:var(--color-cream-dark); border:1px solid var(--color-cream-deep); max-width:100%; flex-wrap:wrap; }
+/* The chosen chip is tabLook's; the others stay plain inside their frame. */
+.pillGroup button { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border-width:0; font-family:inherit; font-size:var(--font-size-xs); line-height:inherit; }
+.pillGroup button[aria-pressed=false] { background:transparent; color:var(--color-text-secondary); }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:var(--space-5); align-items:stretch; }
 .card { display:flex; flex-direction:column; position:relative; overflow:hidden; text-align:start; background:var(--color-white); border:1px solid var(--color-cream-mid); border-radius:var(--radius-lg); color:var(--color-navy); cursor:pointer; }
 .card:hover { border-color:var(--color-navy); }
@@ -68,8 +69,7 @@
 :global(body[data-auth-theme="dark"]) .typeBadge { background: var(--color-gold-solid); color: var(--color-on-gold); }
 :global(body[data-auth-theme="dark"]) .miniThumbs { background: color-mix(in srgb, var(--dark-page) 92%, transparent); border-color: var(--color-cream-deep); }
 :global(body[data-auth-theme="dark"]) .miniThumbs>span:last-child { color: var(--color-text-primary); }
-:global(body[data-auth-theme="dark"]) .pillGroup button { color: var(--color-muted-control); }
-:global(body[data-auth-theme="dark"]) .pillGroup button[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-text-primary); }
+:global(body[data-auth-theme="dark"]) .pillGroup button[aria-pressed="false"] { color: var(--color-muted-control); }
 :global(body[data-auth-theme="dark"]) .alphaOpenBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
 :global(body[data-auth-theme="dark"]) .alphaOpenBtn:hover { background: var(--color-control-hover); }
 :global(body[data-auth-theme="dark"]) .sceneMeta { background: var(--color-selected-bg); color: var(--color-text-primary); }
@@ -80,8 +80,7 @@
   :global(body[data-auth-theme="system"]) .typeBadge { background: var(--color-gold-solid); color: var(--color-on-gold); }
   :global(body[data-auth-theme="system"]) .miniThumbs { background: color-mix(in srgb, var(--dark-page) 92%, transparent); border-color: var(--color-cream-deep); }
   :global(body[data-auth-theme="system"]) .miniThumbs>span:last-child { color: var(--color-text-primary); }
-  :global(body[data-auth-theme="system"]) .pillGroup button { color: var(--color-muted-control); }
-  :global(body[data-auth-theme="system"]) .pillGroup button[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-text-primary); }
+  :global(body[data-auth-theme="system"]) .pillGroup button[aria-pressed="false"] { color: var(--color-muted-control); }
   :global(body[data-auth-theme="system"]) .alphaOpenBtn { background: var(--color-control-bg); color: var(--color-text-primary); border-color: var(--color-control-border); }
   :global(body[data-auth-theme="system"]) .alphaOpenBtn:hover { background: var(--color-control-hover); }
   :global(body[data-auth-theme="system"]) .sceneMeta { background: var(--color-selected-bg); color: var(--color-text-primary); }

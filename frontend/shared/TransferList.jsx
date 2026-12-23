@@ -25,7 +25,7 @@ export default function TransferList({
           <p>{tx('كل حركة إلها منشئ، ومرسل فعلي، ومستلم فعلي. الرصيد بيتغيّر بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}</p>
         </div>
       </header>
-      <StockLoadState transfers loaded={loaded} error={error} onRetry={onRetry} english={english} Button={Button} />
+      <StockLoadState transfers loaded={loaded} error={error} onRetry={onRetry} english={english} />
       {beforeTools}
       <div className={t.tools}>
         <div>

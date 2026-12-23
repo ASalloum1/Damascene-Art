@@ -37,7 +37,7 @@
 }
 .pageHeader:hover .headerIcon { transform: translateY(-2px); box-shadow: var(--glow-gold); }
 .chrome .pageTitle {
-  font-size: var(--font-size-2xl);
+  font-size: 22px;
   font-weight: var(--font-weight-black);
   color: var(--color-white);
   margin: 0;
@@ -77,27 +77,25 @@
   padding: 6px;
   border-radius: 12px;
 }
-.workbench button {
+/* Colours, weight and radius come from tabLook's section tab. */
+.tab {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   min-height: 44px;
   padding: 10px 22px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-weight: 600;
+  border-width: 1px;
+  border-style: solid;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
   white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 150ms, color 150ms;
 }
-.workbench button:hover { background: var(--color-cream); color: var(--color-navy); }
-.workbench button[aria-selected='true'] { background: var(--color-navy); color: var(--color-white); }
-.workbench button[aria-selected='true'] svg { color: var(--color-gold-light); }
-.workbench button:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+.tab[aria-selected='true'] svg { color: var(--color-gold-light); }
+.tab:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
+
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 
 @media (max-width: 900px) {
   .workbench { flex-wrap: wrap; }
@@ -112,9 +110,9 @@
   .workbench { display: flex; justify-self: stretch; gap: 4px; padding: 5px; }
   /* Prototype type size (12px in its tokens). Its buttons are borderless with 8px padding; the transparent
      border here takes 1px of that, so three tabs fit the first row in both languages. */
-  .workbench button { flex: 1; gap: 6px; padding: 9px 7px; font-size: 12px; }
+  .tab { flex: 1; gap: 6px; padding: 9px 7px; font-size: 12px; }
   /* Owner: on phones the navy block and tabs use the prototype's smaller type, so English fits one line. */
-  .chrome .pageTitle { font-size: 22px; }
+  .chrome .pageTitle { font-size: 20px; }
   .pageSubtitle { font-size: 12px; }
   .headerIcon { width: 52px; height: 52px; }
 }
@@ -130,9 +128,6 @@
 :global(body[data-auth-theme='dark']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: var(--dark-on-gold); }
 :global(body[data-auth-theme='dark']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 60%, transparent); }
 :global(body[data-auth-theme='dark']) .workbench { background: var(--dark-surface); border-color: var(--dark-line); }
-:global(body[data-auth-theme='dark']) .workbench button { color: var(--dark-muted); }
-:global(body[data-auth-theme='dark']) .workbench button:hover { background: var(--dark-raised); color: var(--dark-text); }
-:global(body[data-auth-theme='dark']) .workbench button[aria-selected='true'] { background: var(--dark-raised); color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent); }
 
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .pageHeader { background: var(--dark-surface); border: 1px solid color-mix(in srgb, var(--dark-gold) 30%, transparent); border-block-start: 3px solid var(--color-gold); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32); }
@@ -141,7 +136,4 @@
   :global(body[data-auth-theme='system']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: var(--dark-on-gold); }
   :global(body[data-auth-theme='system']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 60%, transparent); }
   :global(body[data-auth-theme='system']) .workbench { background: var(--dark-surface); border-color: var(--dark-line); }
-  :global(body[data-auth-theme='system']) .workbench button { color: var(--dark-muted); }
-  :global(body[data-auth-theme='system']) .workbench button:hover { background: var(--dark-raised); color: var(--dark-text); }
-  :global(body[data-auth-theme='system']) .workbench button[aria-selected='true'] { background: var(--dark-raised); color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent); }
 }

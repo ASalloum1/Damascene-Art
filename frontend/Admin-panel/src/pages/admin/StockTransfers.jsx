@@ -1,7 +1,7 @@
 // Stores manager's transfers tab, ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983,
 // "stores" role) over the real transfer API. History, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
-import { TransferRoute, TransferSummary, transferQty, transferStyles as t, useTransferMotion } from '../../../../shared/StockTransferParts.jsx';
+import { TransferRoute, TransferSummary, quantityProblem, transferQty, transferStyles as t, useTransferMotion } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { cancellationMessage, transferFailure, transferSuccess } from '../../../../shared/transferFeedback.js';
 import Button from '../../components/ui/Button.jsx';
@@ -20,6 +20,32 @@ import styles from './StockTransfers.module.css';
 
 function actionKey() {
   return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+const SAVED_DRAFT = {
+  'report-found': { reportFound: '' },
+  'resolve-found': { found: '' },
+  'resolve-lost': { lost: '', reason: '' },
+};
+
+/** One step of closing a shortage: a quantity between 1 and `maximum`, empty for the one shown in it. */
+function ShortageStep({ id, label, value = '', maximum, placeholder = '1', edited, english, onChange, children }) {
+  const problem = value ? quantityProblem(value, maximum, english) : null;
+  const errorId = `${id}-error`;
+  const input = (
+    <input
+      id={id} type="number" min="1" max={maximum} value={value} placeholder={placeholder}
+      aria-invalid={Boolean(problem)} aria-describedby={problem ? errorId : undefined}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+  return (
+    <div className={styles.actionGroup} data-edited={edited ?? Boolean(value)}>
+      <label htmlFor={id}>{label}</label>
+      {children(input, Boolean(problem))}
+      {problem ? <span id={errorId} className={styles.quantityError} role="alert">{problem}</span> : null}
+    </div>
+  );
 }
 
 export default function StockTransfersPage({ navigationOptions = {}, transferProductId = null }) {
@@ -149,6 +175,10 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
     }
   }
 
+  function setResolution(transferId, change) {
+    setResolutionDrafts((current) => ({ ...current, [transferId]: { ...current[transferId], ...change } }));
+  }
+
   async function runAction(transfer, action, quantityValue, reason = '') {
     const count = Number(quantityValue);
     const key = `${transfer.id}:${action}`;
@@ -160,9 +190,11 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       if (action === 'ship' || action === 'receipt') captureJourney(transfer.id);
       const result = await performStockTransferAction(transfer.id, action, body);
       const message = action === 'report-found'
-        ? tx(`أُبلغ عن العثور على ${quantity(count)} في ${transfer.reference}. اعتمد فك الحجز لإغلاق النقص.`, `Reported ${quantity(count)} found on ${transfer.reference}. Approve the release to close the shortage.`)
+        ? tx(`أُبلغ عن العثور على ${transferQty(count, false, { afterPreposition: true })} في ${transfer.reference}. اعتمد فك الحجز لإغلاق النقص.`, `Reported ${quantity(count)} found on ${transfer.reference}. Approve the release to close the shortage.`)
         : transferSuccess(english, action, result.transfer, count);
       showToast({ type: 'success', message });
+      // What was typed for this action is saved now, so it is no longer a draft.
+      if (SAVED_DRAFT[action]) setResolution(transfer.id, SAVED_DRAFT[action]);
       refresh();
       return true;
     } catch (error) {
@@ -233,9 +265,53 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
                 onReceive={(count) => runAction(transfer, 'receipt', count)}
                 onCancel={() => setCancelTarget(transfer)}
               >
-                {canReportFound ? <div className={styles.actionGroup}><label htmlFor={`admin-report-found-${transfer.id}`}>{tx('الكمية التي وُجدت في المستودع', 'Quantity found at the warehouse')}</label><input id={`admin-report-found-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.reportFound || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reportFound: event.target.value } }))} /><Button variant="outline" loading={busy} onClick={() => runAction(transfer, 'report-found', resolution.reportFound || 1)}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</Button></div> : null}
-                {canResolveFound ? <div className={styles.actionGroup}><label htmlFor={`admin-found-${transfer.id}`}>{tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}</label><input id={`admin-found-${transfer.id}`} type="number" min="1" max={pendingFound} value={resolution.found || ''} placeholder={String(pendingFound)} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], found: event.target.value } }))} /><Button variant="success" loading={busy} onClick={() => runAction(transfer, 'resolve-found', resolution.found || pendingFound)}>{tx('اعتماد فك الحجز', 'Approve Release')}</Button></div> : null}
-                {canResolveLost ? <div className={styles.actionGroup}><label htmlFor={`admin-lost-${transfer.id}`}>{tx('الكمية المفقودة وسببها', 'Lost quantity and reason')}</label><div className={styles.lostInputs}><input id={`admin-lost-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.lost || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], lost: event.target.value } }))} /><input dir="auto" aria-label={tx(`سبب الفاقد ${transfer.reference}`, `Loss reason ${transfer.reference}`)} type="text" maxLength="2000" value={resolution.reason || ''} placeholder={tx('سبب الفاقد', 'Loss reason')} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reason: event.target.value } }))} /><Button variant="danger" loading={busy} disabled={!resolution.reason?.trim()} onClick={() => runAction(transfer, 'resolve-lost', resolution.lost || 1, resolution.reason || '')}>{tx('تسجيل فاقد', 'Record Loss')}</Button></div></div> : null}
+                {canReportFound ? (
+                  <ShortageStep
+                    id={`admin-report-found-${transfer.id}`} label={tx('الكمية التي وُجدت في المستودع', 'Quantity found at the warehouse')}
+                    value={resolution.reportFound} maximum={unclaimedShortage} english={english}
+                    onChange={(reportFound) => setResolution(transfer.id, { reportFound })}
+                  >
+                    {(input, wrong) => (
+                      <>
+                        {input}
+                        <Button variant="outline" loading={busy} disabled={wrong} onClick={() => runAction(transfer, 'report-found', resolution.reportFound || 1)}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</Button>
+                      </>
+                    )}
+                  </ShortageStep>
+                ) : null}
+                {canResolveFound ? (
+                  <ShortageStep
+                    id={`admin-found-${transfer.id}`} label={tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}
+                    value={resolution.found} maximum={pendingFound} placeholder={String(pendingFound)} english={english}
+                    onChange={(found) => setResolution(transfer.id, { found })}
+                  >
+                    {(input, wrong) => (
+                      <>
+                        {input}
+                        <Button variant="success" loading={busy} disabled={wrong} onClick={() => runAction(transfer, 'resolve-found', resolution.found || pendingFound)}>{tx('اعتماد فك الحجز', 'Approve Release')}</Button>
+                      </>
+                    )}
+                  </ShortageStep>
+                ) : null}
+                {canResolveLost ? (
+                  <ShortageStep
+                    id={`admin-lost-${transfer.id}`} label={tx('الكمية المفقودة وسببها', 'Lost quantity and reason')}
+                    value={resolution.lost} maximum={unclaimedShortage} edited={Boolean(resolution.lost || resolution.reason)} english={english}
+                    onChange={(lost) => setResolution(transfer.id, { lost })}
+                  >
+                    {(input, wrong) => (
+                      <div className={styles.lostInputs}>
+                        {input}
+                        <input
+                          dir="auto" type="text" maxLength="2000" value={resolution.reason || ''} placeholder={tx('سبب الفاقد', 'Loss reason')}
+                          aria-label={tx(`سبب الفاقد ${transfer.reference}`, `Loss reason ${transfer.reference}`)}
+                          onChange={(event) => setResolution(transfer.id, { reason: event.target.value })}
+                        />
+                        <Button variant="danger" loading={busy} disabled={wrong || !resolution.reason?.trim()} onClick={() => runAction(transfer, 'resolve-lost', resolution.lost || 1, resolution.reason || '')}>{tx('تسجيل فاقد', 'Record Loss')}</Button>
+                      </div>
+                    )}
+                  </ShortageStep>
+                ) : null}
               </TransferActions>
               <TransferHistoryButton Button={Button} transfer={transfer} english={english} onOpen={setHistoryId} />
             </article>
@@ -259,15 +335,15 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         loading={Boolean(cancelTarget && busyAction === `${cancelTarget.id}:cancel`)}
       />
 
-      <TransferCreateDialog
-        Modal={Modal} Button={Button} isOpen={createOpen} onClose={() => { if (!busyAction) setCreateOpen(false); }} english={english}
+      {createOpen ? <TransferCreateDialog
+        Modal={Modal} Button={Button} onClose={() => setCreateOpen(false)} english={english}
         products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
         draft={draft} onChange={updateDraft}
         source={sourceLocation} sources={locations} destinations={destinationOptions}
         available={available} balances={productBalances}
         formId="admin-transfer-form" onSubmit={submitCreate} busy={busyAction === 'create'}
         error={formError ? <p className={styles.alert} role="alert">{formError}</p> : null}
-      />
+      /> : null}
     </section>
   );
 }

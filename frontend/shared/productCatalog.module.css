@@ -3,18 +3,6 @@
  * (catalog table, stock chips, visibility switches, store visibility section) and ProductsPage.module.css
  * (table card, grid). Prototype-only scaffolding (top bar, role switcher, body classes) is left out.
  */
-.loadError {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:var(--space-3);
-  padding:var(--space-4);
-  border-radius:var(--radius-md);
-  background:var(--color-white);
-  color:var(--color-danger-text);
-}
-
 .headerActions {
   display: flex;
   align-items: center;
@@ -138,7 +126,7 @@
 .thumb { width:48px; height:48px; object-fit:cover; border-radius:8px; }
 /* Photo count, ported from R-IMG e13c4f18 (thumbCountBadge, cardPhotoCount). */
 .thumbWrap { position:relative; display:inline-flex; }
-.thumbCountBadge { position:absolute; inset-block-end:-4px; inset-inline-end:-4px; padding:1px 6px; border-radius:var(--radius-full); background:var(--color-navy); color:var(--color-gold-light); border:1px solid var(--color-gold); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
+.thumbCountBadge { composes:centred-digits from global; position:absolute; inset-block-end:-4px; inset-inline-end:-4px; block-size:23.2px; padding:1px 6px; border-radius:var(--radius-full); background:var(--color-navy); color:var(--color-gold-light); border:1px solid var(--color-gold); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; }
 .productName { display:flex; flex-direction:column; align-items:start; gap:4px; text-align:start; border:0; background:transparent; color:var(--color-navy); font:inherit; }
 .productName small { color:var(--color-text-secondary); }
 .productName:hover strong { text-decoration:underline; text-underline-offset:4px; }
@@ -231,12 +219,16 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
   .catalogTable { overflow-x:auto; -webkit-overflow-scrolling:touch; }
   .catalogTable table { min-width:760px; }
 }
-.catalogTable > div > div:last-child { background:var(--dark-bar); color:var(--color-on-media); border-block-start:1px solid var(--dark-line); }
-.catalogTable > div > div:last-child strong,.catalogTable > div > div:last-child span { color:var(--color-on-media); }
-.catalogTable > div > div:last-child button { border-color:var(--dark-line-strong); background:var(--dark-surface); color:var(--color-on-media); }
-.catalogTable > div > div:last-child button:hover:not(:disabled) { border-color:var(--dark-gold); background:var(--dark-hover); color:var(--color-on-media); }
-.catalogTable > div > div:last-child button:disabled { color:var(--color-on-media); }
-.catalogTable > div > div:last-child select { border-color:var(--color-field-border); background:var(--color-white); color:var(--color-navy); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child { background:var(--dark-bar); color:var(--color-on-media); border-block-start:1px solid var(--dark-line); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child strong,.catalogTable > div:where(:not(.productGrid)) > div:last-child span { color:var(--color-on-media); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button { border-color:var(--dark-line-strong); background:var(--dark-surface); color:var(--color-on-media); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button:hover:not(:disabled) { border-color:var(--dark-gold); background:var(--dark-hover); color:var(--color-on-media); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button:disabled { color:var(--color-on-media); }
+/* The 28px page buttons answer to a 44px high touch; the ring is light on the navy bar. */
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button { position:relative; }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button::after { content:''; position:absolute; inset:-9px -3px; }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child :is(button,select):focus-visible { outline-color:var(--color-gold); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child select { border-color:var(--color-field-border); background:var(--color-white); color:var(--color-navy); }
 .detailGlobalVisibility { display:flex; align-items:center; }
 .siteList { display:grid; gap:6px; min-width:138px; }
 .siteList>span { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:var(--font-size-sm); }
@@ -245,7 +237,7 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .publicationHeading>svg { color:var(--color-gold-dark); flex-shrink:0; }
 .storeSwitches { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
 .cardPublication { border-block-start:1px solid var(--color-cream-deep); padding-block-start:12px; margin-block-start:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.cardPublication h4 { font-size:var(--font-size-sm); margin:0; }
+.cardPublication h3 { font-size:var(--font-size-sm); margin:0; }
 @media(max-width:1000px) { .storeSwitches { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme="system"]) .visibilitySwitch[aria-checked=true] { color:var(--color-text-primary); }
@@ -268,7 +260,7 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .storeOrder:active { cursor:grabbing; }
 .storeOrder[aria-disabled="true"] { cursor:progress; }
 .storeOrder:focus-visible { outline:2px solid var(--color-focus-ring); border-radius:var(--radius-sm); }
-.storeOrder span { display:grid; place-items:center; min-inline-size:24px; block-size:24px; border-radius:50%; background:var(--color-gold); color:var(--color-text-on-gold); font-weight:700; }
+.storeOrder span { min-inline-size:24px; block-size:24px; border-radius:50%; background:var(--color-gold); color:var(--color-text-on-gold); font-weight:700; }
 
 /* From QrPosLabelsPrototype.module.css (.prototypeRoot): auto table layout and the compact icon-only reset button. */
 .catalogTable table { table-layout:auto; }

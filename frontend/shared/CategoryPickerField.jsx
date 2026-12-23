@@ -30,6 +30,7 @@ function CategoryPickerSearchable({
   disabled,
   theme,
   hintId,
+  invalid,
 }) {
   const listboxId = useId();
   const triggerRef = useRef(null);
@@ -194,6 +195,7 @@ function CategoryPickerSearchable({
         aria-haspopup="listbox"
         aria-controls={open ? listboxId : undefined}
         aria-describedby={hintId}
+        aria-invalid={invalid}
         disabled={disabled}
         className={`${styles.comboTrigger} ${selectedCategory && !disabled ? styles.comboTriggerClearable : ''}`}
         data-testid="category-picker-searchable"
@@ -326,6 +328,7 @@ export default function CategoryPickerField({
 }) {
   const fieldId = useId();
   const hintId = useId();
+  const errorId = useId();
   const hint = english
     ? 'Leave as Uncategorized if this product does not belong to a category yet.'
     : 'اتركه «غير مصنف» إذا لم يُحدّد لهذا المنتج تصنيف بعد.';
@@ -344,7 +347,8 @@ export default function CategoryPickerField({
         english={english}
         disabled={disabled}
         theme={theme}
-        hintId={hintId}
+        hintId={error ? `${hintId} ${errorId}` : hintId}
+        invalid={Boolean(error)}
       />
 
       {hintAside ? (
@@ -354,7 +358,7 @@ export default function CategoryPickerField({
         </div>
       ) : <p id={hintId} className={styles.hint}>{hint}</p>}
 
-      {error ? <span role="alert" className={styles.error}>{error}</span> : null}
+      {error ? <span id={errorId} role="alert" className={styles.error}>{error}</span> : null}
     </div>
   );
 }

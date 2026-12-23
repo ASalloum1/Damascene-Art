@@ -1,3 +1,4 @@
+import { countWords } from './countWords.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 // R-IMG Hub (e13c4f18) with real site balances, product codes and shared role adapters.
 import { useMemo, useState } from 'react';
@@ -9,19 +10,17 @@ import catalog from './productCatalog.module.css';
 
 const LOW_PRICE = 200;
 
-const pieces = (count, english) => (english ? `${count} pcs` : `${count} قطعة`);
-
-function CatalogImage({ product, className, resolveImage }) {
+function CatalogImage({ product, className, resolveImage, width, height }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const src = resolveImage(product.image);
   return src && src !== failedSrc
-    ? <img className={className} src={src} alt={product.name} onError={() => setFailedSrc(src)} />
+    ? <img className={className} src={src} alt={product.name} width={width} height={height} loading="lazy" onError={() => setFailedSrc(src)} />
     : <span className={className} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
 /** `R-IMG` (#98): a card with more than one photo shows how many it has. */
 const photoCount = (product) => product.images?.length ?? 0;
-const photoLabel = (count, english) => (english ? `${count} photos` : `${count} صور`);
+const photoLabel = (count, english) => countWords('photo', count, english ? 'en' : 'ar');
 
 function SiteChips({ product, english }) {
   return (
@@ -65,10 +64,11 @@ const stockAt = (product, location) => (location ? product.locations.find((site)
 
 /**
  * @param products rows `{ id, name, details, image, price, categoryName, qr_code, stock, status, locations, onlineVisible }`
+ * @param filters what `catalogFilters` read from the address; `onFilterChange({ field: value })` writes it back
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
  * @param ui the app's `{ ActionMenu, Badge, DataTable, FilterBar }`; `onToggleQr` with `qrClasses` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, managesCardStatus = false, view, location, setLocation, initialCategory = '', selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, managesCardStatus = false, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { Badge, DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function openDetails(product) {
@@ -84,16 +84,17 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       },
     }));
   }
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState(() => initialCategory || '');
-  const [status, setStatus] = useState('');
-  const [price, setPrice] = useState('');
+  const { q: search, category, status, price, location } = filters;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const canPublish = Boolean(publication);
   const lang = english ? 'en' : 'ar';
 
-  const categories = useMemo(() => [...new Set(products.map((product) => product.categoryName).filter(Boolean))].sort(), [products]);
+  // The Arabic name is the filter's value; the label follows the interface.
+  const categories = useMemo(() => [...new Map(products
+    .filter((product) => product.categoryName)
+    .map((product) => [product.categoryName, english ? product.categoryNameEn : product.categoryName]))]
+    .sort(([, a], [, b]) => a.localeCompare(b, lang)), [products, english, lang]);
   const hasUncategorized = useMemo(() => products.some((product) => !product.categoryName), [products]);
   const sites = useMemo(() => {
     const seen = new Map();
@@ -149,7 +150,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       label: english ? 'Photo' : 'الصورة',
       render: (_, card) => (
         <div className={catalog.thumbWrap}>
-          <CatalogImage product={card} className={catalog.thumb} resolveImage={resolveImage} />
+          <CatalogImage product={card} className={catalog.thumb} resolveImage={resolveImage} width={60} height={60} />
           {photoCount(card) > 1 && (
             <span className={catalog.thumbCountBadge} role="img" aria-label={photoLabel(photoCount(card), english)}>
               {photoCount(card)}
@@ -175,9 +176,9 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         ? <bdi>{english ? sites.find((site) => String(site.key) === location)?.nameEn : sites.find((site) => String(site.key) === location)?.name}</bdi>
         : <SiteChips product={product} english={english} />),
     }] : []),
-    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
+    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{english ? product.categoryNameEn : product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
     { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
-    { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => pieces(stockAt(product, location), english) },
+    { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => countWords('piece', stockAt(product, location), lang) },
     { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
     ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', render: (_, product) => productSwitch(product, true) }] : []),
     {
@@ -187,18 +188,11 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     },
   ];
 
-  const resetFilters = () => {
-    setSearch('');
-    setCategory('');
-    setStatus('');
-    setPrice('');
-    setLocation('');
+  const changeFilters = (change) => {
+    onFilterChange(change);
     setPage(1);
   };
-  const filterChange = (setter) => (value) => {
-    setter(value);
-    setPage(1);
-  };
+  const filterChange = (field) => (value) => changeFilters({ [field]: value });
 
   return (
     <>
@@ -207,39 +201,39 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         resetIcon={RotateCcw}
         className={`${catalog.filters} ${!canPublish ? catalog.ownSiteFilters : ''}`}
         filters={[
-          { type: 'search', label: english ? 'Search' : 'البحث', placeholder: english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...', value: search, onChange: filterChange(setSearch) },
+          { type: 'search', label: english ? 'Search' : 'البحث', placeholder: english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...', value: search, onChange: filterChange('q') },
           ...(canPublish
-            ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange(setLocation), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
+            ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange('location'), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
             : []),
           {
             type: 'select',
             label: english ? 'Category' : 'التصنيف',
             value: category,
-            onChange: filterChange(setCategory),
+            onChange: filterChange('category'),
             options: [
               ...(hasUncategorized ? [{ value: '__uncategorized__', label: english ? 'Uncategorized' : 'غير مصنف' }] : []),
-              ...categories.map((name) => ({ value: name, label: name })),
+              ...categories.map(([value, label]) => ({ value, label })),
             ],
           },
           {
             type: 'select',
             label: english ? 'Status' : 'الحالة',
             value: status,
-            onChange: filterChange(setStatus),
+            onChange: filterChange('status'),
             options: managesCardStatus ? Object.values(statuses) : [statuses.active, statuses.empty],
           },
           {
             type: 'select',
             label: english ? 'Price' : 'السعر',
             value: price,
-            onChange: filterChange(setPrice),
+            onChange: filterChange('price'),
             options: [
               { value: 'low', label: english ? 'Under $200' : 'أقل من $200' },
               { value: 'high', label: english ? '$200+' : '$200 وأكثر' },
             ],
           },
         ]}
-        onReset={resetFilters}
+        onReset={() => changeFilters({ q: '', category: '', status: '', price: '', location: '' })}
         activeCount={[search, category, status, price, location].filter(Boolean).length}
       />
 
@@ -260,25 +254,25 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
             {filtered.map((card) => (
               <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}>
                 <button type="button" className={catalog.cardPhoto} aria-label={card.name} onClick={() => openDetails(card)}>
-                  <CatalogImage product={card} resolveImage={resolveImage} />
+                  <CatalogImage product={card} resolveImage={resolveImage} width={320} height={180} />
                   {statusBadge(card)}
                   {photoCount(card) > 1 && (
                     <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(card), english)}</span>
                   )}
                 </button>
                 <div className={catalog.cardContent}>
-                  <h3 className={catalog.cardName}><bdi>{card.name}</bdi></h3>
+                  <h2 className={catalog.cardName}><bdi>{card.name}</bdi></h2>
                   <div className={catalog.cardMeta}>
-                    <Badge text={card.categoryName ? <bdi>{card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
+                    <Badge text={card.categoryName ? <bdi>{english ? card.categoryNameEn : card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
                     <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
                   </div>
                   <div className={catalog.cardFooter}>
-                    <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${pieces(stockAt(card, location), false)}`}</span>
+                    <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${countWords('piece', stockAt(card, location))}`}</span>
                     <RowActions product={card} english={english} qrSelected={selected.has(card.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} qrClasses={qrClasses} />
                   </div>
                   {canPublish && (
                     <section className={catalog.cardPublication} aria-label={card.name}>
-                      <h4>{english ? 'Online Visibility' : 'الظهور أونلاين'}</h4>
+                      <h3>{english ? 'Online Visibility' : 'الظهور أونلاين'}</h3>
                       {productSwitch(card, false)}
                     </section>
                   )}

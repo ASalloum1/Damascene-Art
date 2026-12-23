@@ -2,44 +2,41 @@
 // and supply their own shortage controls, API calls and cancellation dialog.
 import { useId, useState } from 'react';
 import { Ban, Check, CheckCircle2, Clock3, Truck } from 'lucide-react';
-import { actualActor, transferQty, waitingText } from './StockTransferParts.jsx';
+import { actualActor, quantityProblem, transferQty, waitingText } from './StockTransferParts.jsx';
 import t from './stockTransfers.module.css';
 
 function Receipt({ transfer, english, busy, onReceive }) {
   const id = useId();
   // Only the server knows which outstanding units are still receivable after a found report.
   const remaining = transfer.receivable_quantity;
-  const [value, setValue] = useState(transfer.status === 'shortage' ? String(remaining) : '1');
+  const [opened] = useState(transfer.status === 'shortage' ? String(remaining) : '1');
+  const [value, setValue] = useState(opened);
   const [submitted, setSubmitted] = useState(false);
   const count = Number(value);
-  const invalid = !Number.isInteger(count) || count < 1 || count > remaining;
+  const problem = quantityProblem(value, remaining, english);
   const tx = (ar, en) => (english ? en : ar);
 
   async function confirm() {
-    if (invalid || busy || submitted) return;
+    if (problem || busy || submitted) return;
     if (await onReceive(count)) setSubmitted(true);
   }
 
   return (
-    <div className={`${t.actionBlock} ${t.receiptControls}`}>
+    <div className={`${t.actionBlock} ${t.receiptControls}`} data-edited={!submitted && value !== opened}>
       <div className={t.receiptEntry}>
         <h4><label htmlFor={id}>{tx('الكمية المستلمة الآن', 'Quantity received now')}</label></h4>
         <div className={t.receiptQuantity}>
           <input
             id={id} type="number" min="1" max={remaining} step="1" value={value}
             aria-label={tx(`الكمية المستلمة الآن ${transfer.reference}`, `Received qty ${transfer.reference}`)}
-            aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined}
+            aria-invalid={Boolean(problem)} aria-describedby={problem ? `${id}-error` : undefined}
             disabled={busy || submitted} onChange={(event) => setValue(event.target.value)}
           />
           <span className={t.remainder}>{tx('باقي محجوز للتحقق:', 'Reserved remaining:')} {transferQty(remaining, english)}</span>
         </div>
-        {invalid ? (
-          <span className={t.receiptError} id={`${id}-error`} role="alert">
-            {tx(`أدخل عدداً صحيحاً بين 1 و${remaining}.`, `Enter a whole number between 1 and ${remaining}.`)}
-          </span>
-        ) : null}
+        {problem ? <span className={t.receiptError} id={`${id}-error`} role="alert">{problem}</span> : null}
       </div>
-      <button type="button" disabled={busy || invalid || submitted} aria-busy={busy} onClick={confirm}>
+      <button type="button" disabled={busy || Boolean(problem) || submitted} aria-busy={busy} onClick={confirm}>
         <Check size={17} aria-hidden="true" />{tx('تأكيد استلام الكمية', 'Confirm Received Qty')}
       </button>
     </div>
@@ -51,7 +48,7 @@ export default function TransferActions({
   onShip, onReceive, onCancel, children,
 }) {
   const tx = (ar, en) => (english ? en : ar);
-  const quantity = transferQty(transfer.quantity, english);
+  const quantity = transferQty(transfer.quantity, english, { afterPreposition: true });
   const StatusIcon = ['received', 'resolved'].includes(transfer.status) ? CheckCircle2 : transfer.status === 'cancelled' ? Ban : Clock3;
   return (
     <footer className={t.movementFooter}>

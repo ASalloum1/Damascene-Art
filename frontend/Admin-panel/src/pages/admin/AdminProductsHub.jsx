@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import ProductsHubChrome from '../../../../shared/ProductsHubChrome.jsx';
+import { NO_PRODUCT_FILTERS } from '../../../../shared/productFilters.mjs';
 
 const AdminCatalog = lazy(() => import('./AdminCatalog.jsx'));
 const WarehouseInventory = lazy(() => import('./WarehouseInventory.jsx'));
@@ -14,7 +15,7 @@ const TABS = [
   { id: 'requests', ar: 'مراجعة الطلبات', en: 'Review Requests' },
 ];
 
-export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
+export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
@@ -28,12 +29,11 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     setProductAction({ action, id });
     const tab = action === 'transfer' ? 'transfers' : 'catalog';
     // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
-    if (onFilterChange) onFilterChange({ tab, product: undefined, productId: undefined });
-    else onTabChange?.(tab);
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab, product: undefined, productId: undefined });
   };
   const selectTab = (tabId) => {
     setProductAction(null);
-    onTabChange?.(tabId);
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab: tabId });
   };
   const actionFor = (action) => (productAction?.action === action ? productAction : null);
 
@@ -51,9 +51,9 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={actionFor('transfer')?.id ?? null} />
         ) : activeTab === 'requests' ? (
-          <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (
-          <AdminCatalog onProductAction={runProductAction} productAction={actionFor('edit')} initialCategory={navigationOptions.category} />
+          <AdminCatalog onProductAction={runProductAction} productAction={actionFor('edit')} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         )}
       </Suspense>
     </ProductsHubChrome>

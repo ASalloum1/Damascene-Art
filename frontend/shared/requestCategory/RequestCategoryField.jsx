@@ -34,7 +34,7 @@ function withRequestCategories(categories, item) {
  * hint's row says where the value came from and restores it once the reviewer changes it.
  * Linking keeps the existing card's category, so the dialog renders no field then.
  */
-export default function RequestCategoryField({ categories, item, value, onChange, english, theme }) {
+export default function RequestCategoryField({ categories, item, value, onChange, error, english, theme }) {
   const start = requestCategoryStart(item);
   // An edit request whose suggestion is the card's current category reads as «no change».
   const suggests = requestChangesCategory(item);
@@ -59,7 +59,7 @@ export default function RequestCategoryField({ categories, item, value, onChange
 
   return (
     <div className={styles.field}>
-      <CategoryPickerField categories={withRequestCategories(categories, item)} value={value} onChange={onChange} english={english} theme={theme} hintAside={origin} />
+      <CategoryPickerField categories={withRequestCategories(categories, item)} value={value} onChange={onChange} error={error} english={english} theme={theme} hintAside={origin} />
     </div>
   );
 }

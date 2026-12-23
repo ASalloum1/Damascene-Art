@@ -59,7 +59,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
   await expect(qrSelection).toContainText('محدّد منتجان لطباعة ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
-  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصق)');
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصقات)');
   await expect(qrReview.getByRole('listitem')).toHaveCount(2);
   await qrReview.getByRole('button', 'إغلاق').tap();
   await qrSelection.getByRole('button', 'إلغاء تحديد الكل').tap();
@@ -85,7 +85,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toBeVisible({ timeout: 10_000 });
   await expect(productRow()).toContainText('$150');
-  await expect(productRow()).toContainText('4 قطعة');
+  await expect(productRow()).toContainText('4 قطع');
   await expect(productRow()).toContainText(SEED.category);
 
   // Edit: the card's price, keeping its category. Categories are catalog-wide (ADR 0043), so there is
@@ -108,7 +108,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await batch.getByLabel('الكمية').fill('2');
   await batch.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await batch.getByRole('button', 'إضافة واعتماد مباشرة').tap();
-  await expect(productRow()).toContainText('6 قطعة', { timeout: 10_000 });
+  await expect(productRow()).toContainText('6 قطع', { timeout: 10_000 });
 
   // Delete.
   await productRow().getByRole('button', 'خيارات').tap();

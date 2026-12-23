@@ -364,3 +364,31 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   await previewDialog.getByRole('button', /^تأكيد المنح/).tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
+
+test('#179 a changed grant asks before its window closes, one product or several', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=warehouse');
+  const main = screen.getByRole('main');
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
+  const windows = [
+    { open: main.getByRole('button', 'تعديل المنحة: Mosaic Mirror'), dialog: screen.getByRole('dialog', 'منحة المتجر الإلكتروني') },
+    { open: screen.getByRole('button', 'منح المتجر الإلكتروني'), dialog: screen.getByRole('dialog', 'منح المتجر الإلكتروني من المستودع') },
+  ];
+  for (const { open, dialog } of windows) {
+    // Untouched, it closes at once.
+    await open.tap();
+    await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await browser.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await open.tap();
+    await dialog.getByRole('button', 'زيادة منحة Mosaic Mirror').tap();
+    await browser.keyboard.press('Escape');
+    await question.getByRole('button', 'متابعة التعديل').tap();
+    await expect(dialog).toBeVisible();
+    await browser.keyboard.press('Escape');
+    await question.getByRole('button', 'تجاهل التغييرات').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+  }
+});
