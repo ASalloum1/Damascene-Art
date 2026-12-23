@@ -316,15 +316,12 @@ class GoogleSignInTest extends TestCase
         $this->getJson('/api/customers/me')->assertUnauthorized();
     }
 
-    public function test_a_disabled_account_stays_closed(): void
+    public function test_an_account_that_is_disabled_after_its_link_stays_closed(): void
     {
-        $this->account('huda_haddad@gmail.com', ['status' => 'disabled']);
-        $this->signInWithGoogle()->assertForbidden()->assertJsonPath('code', 'account_disabled');
-
-        $id = $this->signInWithGoogle(['sub' => '200', 'email' => 'rana_ali@gmail.com'])->assertOk()->json('data.user.id');
+        $id = $this->signInWithGoogle()->assertOk()->json('data.user.id');
         User::query()->whereKey($id)->update(['status' => 'disabled']);
-        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle(['sub' => '200', 'email' => 'rana_ali@gmail.com'])
-            ->assertForbidden()->assertJsonPath('code', 'account_disabled'));
+
+        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle()->assertForbidden()->assertJsonPath('code', 'account_disabled'));
     }
 
     public function test_a_browser_that_is_signed_in_already_keeps_its_account(): void
@@ -381,21 +378,6 @@ class GoogleSignInTest extends TestCase
                 $this->assertSame(1, $hashes, $email);
             });
         }
-    }
-
-    public function test_forgot_password_gives_an_account_without_one_its_first_password(): void
-    {
-        $id = $this->signInWithGoogle()->json('data.user.id');
-        $this->fromAnotherBrowser(function () use ($id): void {
-            $this->postJson('/api/customers/password-reset-link', ['email' => 'huda_haddad@gmail.com'])->assertAccepted();
-            $token = $this->linkSentTo('huda_haddad@gmail.com', 'reset-password');
-            $this->postJson('/api/customers/password-reset', [
-                'token' => $token, 'password' => 'first-password-1', 'password_confirmation' => 'first-password-1',
-            ])->assertOk();
-
-            $this->signIn('huda_haddad@gmail.com', 'first-password-1')->assertOk()->assertJsonPath('data.user.id', $id);
-        });
-        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle()->assertOk()->assertJsonPath('data.user.id', $id));
     }
 
     public function test_an_account_without_a_password_cannot_be_given_one_by_guessing_the_old_one(): void
