@@ -8,7 +8,7 @@ test('two search results in a row read well on an Arabic phone', { tags: ['live-
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');
   await saveLook(browser, 'ar', 'light');
-  await app.open('/search?q=wood');
+  await app.open('/search?q=da');
   const main = screen.getByRole('main');
   await expect.poll(() => main.getByRole('article').count()).toBeGreaterThan(1);
   await browser.evaluate(() => document.querySelector('main article')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
