@@ -244,6 +244,13 @@ test('a press that does not reach Google says why and can be repeated', async ({
     await main.getByRole('button', 'الدخول عبر Google').tap();
     await expect(toast(screen, reason)).toBeVisible({ timeout: 10_000 });
   }
+
+  // Without internet a site on the same computer still answers, and Google's page could not open.
+  await browser.unroute('**/api/customers/google/start');
+  await browser.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await main.getByRole('button', 'الدخول عبر Google').tap();
+  await expect(toast(screen, 'لم يصلنا تأكيد من Google. أعد المحاولة بعد قليل، أو ادخل ببريدك وكلمة المرور.')).toBeVisible();
+  await expect(browser).toHaveURL('/login');
 });
 
 test('the return page gives the reason when the account does not open', { session: 'customer' }, async ({ app, browser, screen }) => {

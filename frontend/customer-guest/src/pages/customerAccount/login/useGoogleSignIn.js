@@ -29,6 +29,11 @@ export function useGoogleSignIn({ remember = false } = {}) {
   }, []);
 
   const start = async () => {
+    // A site on the customer's own computer still answers without internet, and would send them to a page that cannot open.
+    if (!navigator.onLine) {
+      setError({ code: 'google_unavailable' });
+      return;
+    }
     setError(null);
     setBusy(true);
     const { data, problem, url } = await postToGoogleSignIn(API_CONFIG.ENDPOINTS.googleStart, { remember }, { buildRequestInit, lang });
