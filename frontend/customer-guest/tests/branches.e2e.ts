@@ -213,7 +213,7 @@ test('guests enter from desktop and mobile navigation, the footer and both Conta
     await app.open('/contact');
     // #179: the store's email, phone and WhatsApp open the visitor's own program.
     for (const [name, href] of [
-      ['info@damascene-art.com', 'mailto:info@damascene-art.com'],
+      ['info.damasceneart@gmail.com', 'mailto:info.damasceneart@gmail.com'],
       ['+963 11 224 2521', 'tel:+963112242521'],
       ['واتساب: +963 937 257 257', 'https://wa.me/963937257257'],
     ]) await expect(main.getByRole('link', name)).toHaveAttribute('href', href);
