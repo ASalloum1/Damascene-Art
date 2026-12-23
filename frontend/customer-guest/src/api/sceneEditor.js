@@ -40,32 +40,26 @@ function buildAuthHeaders() {
 // png / webp); this is a UX fast-path so the user does not have to wait
 // for a 413 round-trip. Both checks are cheap: type comes from File.type,
 // size from File.size. If either check returns a problem string, callers
-// should display it as a field-level error and refuse to call the API.
+// should display its message as a field-level error and refuse to call the API.
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB — must match backend limit
-const DEFAULT_IMAGE_MESSAGES = {
-  imageRequired: 'يرجى اختيار صورة',
-  imageType: 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP',
-  imageSize: 'حجم الصورة يتجاوز 10 ميغابايت',
-};
 
 /**
- * Validate a candidate image File / Blob. Returns `null` when valid, or an
- * error string the caller can render directly (Arabic unless `messages` is given).
+ * Validate a candidate image File / Blob. Returns `null` when valid, or the
+ * key of its message in `sceneEditorCopy`.
  *
  * @param {File|Blob|null|undefined} file
- * @param {{ imageRequired: string, imageType: string, imageSize: string }} [messages]
- * @returns {string|null}
+ * @returns {'imageRequired'|'imageType'|'imageSize'|null}
  */
-export function validateImage(file, messages = DEFAULT_IMAGE_MESSAGES) {
-  if (!file) return messages.imageRequired;
+export function validateImage(file) {
+  if (!file) return 'imageRequired';
   const type = file.type || '';
   if (!ALLOWED_MIME_TYPES.includes(type)) {
-    return messages.imageType;
+    return 'imageType';
   }
   if (typeof file.size === 'number' && file.size > MAX_IMAGE_BYTES) {
-    return messages.imageSize;
+    return 'imageSize';
   }
   return null;
 }

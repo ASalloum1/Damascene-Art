@@ -31,9 +31,6 @@ import { describeSceneError, sceneEditorCopy } from './sceneEditorCopy.js';
 const GENERATION_FIELDS = ['id', 'image_url'];
 const SAVED_GENERATION_FIELDS = ['id', 'image_url', 'prompt'];
 
-// validateImage answers with the key of its message.
-const IMAGE_PROBLEMS = { imageRequired: 'imageRequired', imageType: 'imageType', imageSize: 'imageSize' };
-
 function scrubResult(payload, allowed = GENERATION_FIELDS) {
   if (!payload || typeof payload !== 'object') return null;
   const scrubbed = Object.fromEntries(
@@ -153,7 +150,7 @@ export function useSceneEditor({ onNavigate }) {
 
     let imageBlob = null;
     if (sourceType === 'upload') {
-      const problem = validateImage(uploadFile, IMAGE_PROBLEMS);
+      const problem = validateImage(uploadFile);
       if (problem) {
         setFailure(problem);
         return;
