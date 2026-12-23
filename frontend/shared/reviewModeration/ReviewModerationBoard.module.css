@@ -57,6 +57,7 @@
   min-inline-size: 0;
 }
 
+.hostFilters :is(input, select) { block-size: 40px; }
 .hostFilters > :first-child { flex: 1 1 12rem; min-inline-size: 9rem; }
 .hostFilters > :not(:first-child) { flex: 0 1 10rem; min-inline-size: 7rem; }
 
