@@ -1,5 +1,6 @@
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
+import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { credentials, expect } from 'e2e';
 import { browserApi, signInStaff } from './support/staffSignIn';
 
@@ -159,8 +160,11 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(invoiceLines).toContainText('تالفة');
   await expect(invoiceLines).toContainText('$0');
   await refund.getByLabel(/^(ملاحظة المدير|تفاصيل السبب)/).fill('استلام دون صرف');
+  // #179: a typed note asks before it is lost; the payout saves it, so nothing asks after it.
+  expect(await unsavedForms(browser)).toBeGreaterThan(0);
   await refund.getByRole('button', 'ردّ المبلغ').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
+  expect(await unsavedForms(browser)).toBe(0);
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
