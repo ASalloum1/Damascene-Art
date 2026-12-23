@@ -235,7 +235,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
         <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جاري تحميل المنتج'}>
           <div>
-            <Skeleton variant="image" height="400px" />
+            <div className={styles.mainImage}><Skeleton variant="image" width="100%" height="100%" /></div>
           </div>
           <div className={styles.skeletonStack}>
             <Skeleton variant="row" width="60%" height="32px" />
