@@ -61,7 +61,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
         message: error?.message,
       });
       setActionError(error?.status === 409
-        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض المنتج أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
         : error?.status === 422
           ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
           : (english ? 'The decision could not be saved. Refresh the list and try again.' : 'تعذّر حفظ القرار. حدّث القائمة وحاول مجددًا.'));
@@ -109,7 +109,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
         <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} />
       ) : null}
       {productsResource.error ? (
-        <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات الأصناف'} error={productsResource.error} onRetry={productsResource.refresh} english={english} />
+        <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} error={productsResource.error} onRetry={productsResource.refresh} english={english} />
       ) : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}

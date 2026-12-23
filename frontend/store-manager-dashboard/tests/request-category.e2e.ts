@@ -25,7 +25,7 @@ test('a branch manager sends a new product request with a suggested category', {
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO]);
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق خشبي مطعّم بالصدف');
   await dialog.getByLabel('السعر المقترح').fill('85');
   await dialog.getByLabel('الكمية المتاحة').fill('3');

@@ -37,12 +37,12 @@ test('an admin adds a card with an English name at the length limit and changes 
   expect(englishName).toHaveLength(70);
 
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const draft = intake.getByRole('region', 'صور المنتج');
   await draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles([PHOTO]);
   await expect(draft.getByRole('article')).toHaveCount(1);
   await intake.getByRole('tab', 'المعلومات').tap();
-  await intake.getByLabel('اسم الصنف').fill(name);
+  await intake.getByLabel('اسم المنتج').fill(name);
   await expect(intake.getByText('نوع المنتج ثم المادة ثم السمة المميزة، من 3 إلى 7 كلمات.', { exact: false })).toBeVisible();
   const english = intake.getByLabel('الاسم بالإنجليزية (اختياري)');
   await expect(english).toHaveAttribute('dir', 'ltr');

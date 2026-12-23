@@ -415,7 +415,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await browser.setViewport({ width: 390, height: 844 });
   await camera.getByRole('button', 'إنهاء المسح والعودة للفاتورة').tap();
   await expect(camera).toBeHidden();
-  await main.getByText('تعديل الكميات أو حذف صنف').tap();
+  await main.getByText('تعديل الكميات أو حذف منتج').tap();
   await main.getByRole('button', 'حذف Mosaic Mirror من الفاتورة').tap();
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
   await browser.setViewport({ width: 1280, height: 800 });
@@ -453,7 +453,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(main.getByText('قطعتان')).toBeVisible();
   await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
   await app.screenshot('pos-mobile-cart');
-  await main.getByText('تعديل الكميات أو حذف صنف').tap();
+  await main.getByText('تعديل الكميات أو حذف منتج').tap();
   const cartEditor = main.getByRole('group', 'تعديل بنود الفاتورة');
   await cartEditor.getByRole('button', 'إنقاص كمية Mosaic Mirror').tap();
   await expect(main.getByText('Mosaic Mirror × 1')).toBeVisible();

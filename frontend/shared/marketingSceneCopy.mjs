@@ -27,7 +27,7 @@ const AR = {
   requestLabel: 'طلب المنتج',
   requestPlaceholder: 'اختر طلباً بانتظار المراجعة',
   needRequest: 'يرجى اختيار طلب أولاً',
-  requestFallbackName: 'بطاقة صنف',
+  requestFallbackName: 'بطاقة منتج',
   requestsError: 'تعذّر تحميل طلبات الفرع',
   requestsLoading: 'جاري تحميل الطلبات...',
   noRequests: 'لا توجد طلبات معلّقة لها صورة. أرسل طلب إضافة أو طلب تعديل صورة أولاً.',

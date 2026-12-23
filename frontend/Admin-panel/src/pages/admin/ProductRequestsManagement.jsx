@@ -114,7 +114,7 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
       if (Object.keys(invalid).length) return invalid;
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision: payload.decision, status: error?.status, message: error?.message });
       setActionError(error?.status === 409
-        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض المنتج أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
         : error?.status === 422
         ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
         : describeApiError(error, english ? 'The decision could not be saved.' : 'تعذّر حفظ القرار'));

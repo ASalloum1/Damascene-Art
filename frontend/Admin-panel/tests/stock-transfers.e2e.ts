@@ -52,18 +52,18 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   // Only a transfer started from a product's details has an initial selection.
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   const field = dialog.getByRole('button', /اختر المنتج/);
   await expect(field.getByText('المنتج', { exact: true })).toBeVisible();
   await field.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  const search = picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم');
   await expect(search).toBeFocused();
   await expect(screen.getByRole('dialog')).toHaveCount(1);
   await expect(picker.getByRole('button', 'إنشاء تحويل')).toHaveCount(0);
   await search.fill('no-such-product');
-  await expect(picker.getByRole('status')).toContainText('ما لقينا صنف');
+  await expect(picker.getByRole('status')).toContainText('ما لقينا منتج');
   await search.fill('DA-001');
   const mirror = picker.getByRole('option', /Mosaic Mirror/);
   await expect(mirror).toContainText('DA-001');
@@ -93,7 +93,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await search.press('Escape');
   await expect(selected).toBeFocused();
   await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطع/)).toBeVisible();
-  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Damascene Art Downtown');
+  await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toContainText('Damascene Art Downtown');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
@@ -359,7 +359,7 @@ test('#179 a wrong transfer quantity is named under its field, and a started tra
   await open.tap();
   await dialog.getByRole('button', /اختر المنتج/).tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  await picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('DA-001');
+  await picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم').fill('DA-001');
   await picker.getByRole('option', /Mosaic Mirror/).tap();
   await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
   const quantity = dialog.getByLabel('الكمية');

@@ -228,7 +228,7 @@ test('#243 stored and current branch order and low-stock notifications open thei
   let linkedAgain = screen.getByRole('dialog', product.name);
   await expect(linkedAgain).toBeVisible({ timeout: 15_000 });
   await linkedAgain.getByRole('button', 'طلب تعبئة').tap();
-  const restock = screen.getByRole('dialog', /^طلب تعبئة متعدد الأصناف/);
+  const restock = screen.getByRole('dialog', /^طلب تعبئة متعدد المنتجات/);
   await expect(restock).toBeVisible();
   await expect(browser).not.toHaveURL(/product=/);
   await restock.getByRole('button', 'إغلاق').first().tap();

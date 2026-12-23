@@ -50,7 +50,7 @@ export function directAddResultToast(result, { english, success }) {
     return {
       message: english
         ? 'The product was added, but its marketing scene could not be published yet. Add it again from «Edit Product & Photos».'
-        : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».',
+        : 'أُضيف المنتج، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».',
       type: 'warning',
     };
   }

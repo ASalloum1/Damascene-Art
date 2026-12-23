@@ -286,7 +286,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   const damageDialog = screen.getByRole('dialog', 'تسجيل تلف داخل الفرع');
   await damageDialog.getByRole('button', 'اختر المنتج').tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  await picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
+  await picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم').fill('Stock Transfer Test Tray');
   await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
   await damageDialog.getByLabel('سبب التلف').selectOption({ value: 'handling_damage' });
   await damageDialog.getByRole('button', 'تسجيل التالف وخصمه').tap();

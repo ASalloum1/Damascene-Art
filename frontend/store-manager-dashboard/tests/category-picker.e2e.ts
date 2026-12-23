@@ -23,10 +23,10 @@ test('an online manager adds a card in a category chosen from the searchable lis
   await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   await dialog.getByRole('region', 'صور المنتج').getByLabel('اختيار صور المعرض').setInputFiles([PHOTO]);
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');
   await dialog.getByLabel('أقصى كمية بالطلب').fill('2');

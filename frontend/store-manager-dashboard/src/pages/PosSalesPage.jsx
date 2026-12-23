@@ -550,7 +550,7 @@ export default function PosSalesPage({ onNavigate }) {
       const result = await request('posProducts', code);
       const product = result?.products?.find((item) => item.qr_code?.toUpperCase() === code);
       if (!product) {
-        showToast({ message: english ? 'No sellable branch product matches this QR code.' : 'لا يوجد صنف مطابق لهذا الرمز ومتاح للبيع في الفرع.', type: 'warning' });
+        showToast({ message: english ? 'No sellable branch product matches this QR code.' : 'لا يوجد منتج مطابق لهذا الرمز ومتاح للبيع في الفرع.', type: 'warning' });
         return;
       }
       const existing = cartRef.current.find((line) => line.product.id === product.id);
@@ -561,7 +561,7 @@ export default function PosSalesPage({ onNavigate }) {
       await addProduct(product);
     } catch (error) {
       console.error('PosSalesPage.handleScannedCode: product lookup failed', { status: error?.status });
-      showToast({ message: english ? 'Could not read this product code. Try again.' : 'تعذّر العثور على الصنف بهذا الرمز، حاول مرة أخرى.', type: 'error' });
+      showToast({ message: english ? 'Could not read this product code. Try again.' : 'تعذّر العثور على المنتج بهذا الرمز، حاول مرة أخرى.', type: 'error' });
     }
   }
 
@@ -716,7 +716,7 @@ export default function PosSalesPage({ onNavigate }) {
             <strong><bdi>{line.product.name}</bdi></strong>
             <strong className={styles.cartLineTotal}>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
             <p>
-              {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
+              {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا المنتج للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
               {line.product.qr_code ? <small className={styles.qrCodeText}><bdi dir="ltr">{line.product.qr_code}</bdi></small> : null}
             </p>
           </div>
@@ -775,7 +775,7 @@ export default function PosSalesPage({ onNavigate }) {
             <div className={styles.sectionHeading}>
               <div>
                 <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
-                <p>{english ? 'Search by product name, then add the available quantity.' : 'ابحث باسم الصنف، واختر الكمية المتاحة.'}</p>
+                <p>{english ? 'Search by product name, then add the available quantity.' : 'ابحث باسم المنتج، واختر الكمية المتاحة.'}</p>
               </div>
               <span className={styles.countLabel}>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', products.length, english ? 'en' : 'ar')}</span>
             </div>
@@ -789,7 +789,7 @@ export default function PosSalesPage({ onNavigate }) {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'}
+                placeholder={english ? 'Search product name' : 'ابحث باسم المنتج'}
                 autoComplete="off"
               />
             </label>
@@ -805,7 +805,7 @@ export default function PosSalesPage({ onNavigate }) {
             ) : null}
             {isSearching && !catalogError ? <p className={styles.loadingMessage} role="status">{english ? 'Searching…' : 'جاري البحث...'}</p> : null}
             {!isSearching && !catalogError && products.length === 0 ? (
-              <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'ما لقينا صنفاً بهذا الاسم في فرعك.' : 'لا توجد أصناف متاحة في فرعك.'}</p>
+              <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'ما لقينا منتجاً بهذا الاسم في فرعك.' : 'لا توجد منتجات متاحة في فرعك.'}</p>
             ) : null}
 
             <ul className={styles.productList} aria-label={english ? 'Product search results' : 'نتائج البحث عن المنتجات'}>
@@ -845,7 +845,7 @@ export default function PosSalesPage({ onNavigate }) {
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
             <section className={styles.mobileQuick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
               <strong>{english ? 'Add a product from the catalog' : 'أضف قطعة من الكتالوج'}</strong>
-              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
+              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم المنتج'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
                 return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span><bdi>{product.name}</bdi></span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
@@ -865,7 +865,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <div className={styles.desktopCart}>{cartList}</div>
                 <div className={styles.mobileCart}>
                   {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span><bdi>{line.product.name}</bdi> × {displayNumber(line.quantity)}</span><strong>{displayCurrency(lineSubtotal(line))}</strong></div>)}
-                  <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف صنف'}</summary>{cartList}</details>
+                  <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف منتج'}</summary>{cartList}</details>
                 </div>
               </>
             ) : (

@@ -387,7 +387,7 @@ export function galleryErrorMessage(error, lang = 'ar', maxImages = MAX_GALLERY_
     case 'keep-existing':
       return en
         ? 'Saved product photos stay in the request. Use Keep Photo to cancel the removal.'
-        : 'تبقى صور الصنف المحفوظة ضمن الطلب. استخدم «إبقاء الصورة» لإلغاء الحذف.';
+        : 'تبقى صور المنتج المحفوظة ضمن الطلب. استخدم «إبقاء الصورة» لإلغاء الحذف.';
     case 'gallery-changed':
       return en
         ? 'The gallery changed in another window. Check the photos shown now and try again.'

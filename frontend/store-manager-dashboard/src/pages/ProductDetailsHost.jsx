@@ -41,7 +41,7 @@ export default function ProductDetailsHost({ product, english, onlineManager, vi
           name: english ? `Online visibility of ${product.name} from ${label}` : `ظهور ${product.name} من ${label} أونلاين`,
           checked: product.onlineVisible && source.enabled && source.visible,
           disabled: !product.onlineVisible || !source.enabled,
-          disabledText: !product.onlineVisible ? (english ? 'Product hidden' : 'الصنف مخفي بالكامل') : (english ? 'Store hidden' : 'المتجر مخفي بالكامل'),
+          disabledText: !product.onlineVisible ? (english ? 'Product hidden' : 'المنتج مخفي بالكامل') : (english ? 'Store hidden' : 'المتجر مخفي بالكامل'),
           busy: visibility.savingKey === `product-${product.id}-${source.store_id}`,
           onChange: () => visibility.toggleProductSource(product, source),
         };

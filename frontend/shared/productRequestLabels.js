@@ -45,7 +45,7 @@ export function lineStatusLabel(line, english) {
 }
 
 export function requestTitle(item, english) {
-  const fallback = english ? 'Product card' : 'بطاقة صنف';
+  const fallback = english ? 'Product card' : 'بطاقة منتج';
   if (item.type === 'restock') return item.lines?.map((line) => line.product?.name || fallback).join(' · ') || fallback;
   if (item.type === 'modification') return item.product?.name || item.resolved_product?.name || item.proposal?.name || fallback;
   return item.proposal?.name || item.product?.name || item.resolved_product?.name || fallback;

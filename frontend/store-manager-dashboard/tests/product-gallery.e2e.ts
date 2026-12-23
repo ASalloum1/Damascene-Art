@@ -49,7 +49,7 @@ test('an online manager adds a new card with an ordered gallery and an independe
   await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
   const card = (position: number) => gallery.getByRole('article', `صورة المنتج رقم ${position}`);
   await expect(gallery).toHaveAttribute('lang', 'ar');
@@ -91,7 +91,7 @@ test('an online manager adds a new card with an ordered gallery and an independe
   await screen.getByLabel('إغلاق المعاينة').tap();
 
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('الاسم بالإنجليزية (اختياري)').fill('Pierced Brass Lantern');
   await dialog.getByLabel('المادة والمواصفات').fill('فانوس نحاسي مخرّم يدوياً');
   await dialog.getByLabel('السعر المقترح').fill('120');

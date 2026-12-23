@@ -227,7 +227,7 @@ test('a new branch product sends the QR toggle in the multipart request', { sess
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog');
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill('QA Tray');
+  await dialog.getByLabel('اسم المنتج').fill('QA Tray');
   await dialog.getByLabel('المادة والمواصفات').fill('Brass');
   await dialog.getByLabel('السعر المقترح').fill('120');
   await dialog.getByLabel('الكمية المتاحة').fill('2');

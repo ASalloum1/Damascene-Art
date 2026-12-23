@@ -224,7 +224,7 @@ export function transferEventText(event, english = false) {
 export function TransferBalances({ productName, rows, locations, allLocations, english = false }) {
   const qty = (value) => transferQty(value, english);
   return (
-    <section className={styles.balance} aria-label={english ? 'Selected product balances' : 'أرصدة الصنف المختار'}>
+    <section className={styles.balance} aria-label={english ? 'Selected product balances' : 'أرصدة المنتج المختار'}>
       <div className={styles.balanceHeading}>
         <div>
           <h3>{english ? <><bdi>{productName}</bdi> Stock</> : <>رصيد <bdi>{productName}</bdi></>}</h3>

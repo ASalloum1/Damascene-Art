@@ -50,7 +50,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const canClose = line.quantity == null || (line.remaining_quantity ?? 0) > 0;
   const canCompleteEstimate = line.quantity == null && line.status === 'partially_fulfilled';
   const hasTransfers = (line.transferred_quantity ?? 0) > 0;
-  const name = line.product?.name || (english ? 'Product card' : 'بطاقة صنف');
+  const name = line.product?.name || (english ? 'Product card' : 'بطاقة منتج');
   const source = comparison?.locations?.find((location) => location.id === sourceId);
 
   useEffect(() => {
@@ -138,7 +138,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         title: english ? <>Transfer Created (<bdi dir="ltr">{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi dir="ltr">{reference}</bdi>)</>,
         message: english
           ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({qtyText(value, true)} from <bdi>{storeDisplayName(source, english)}</bdi> to <bdi>{requesterName}</bdi>).</>
-          : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{storeDisplayName(source, english)}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
+          : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للمنتج «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{storeDisplayName(source, english)}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
         showTransfers: true,
       });
       clearTransfer();
@@ -356,7 +356,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
               value={closeReason}
               disabled={busy}
               onChange={(event) => setCloseReason(event.target.value)}
-              placeholder={english ? 'e.g. Temporarily out of production or supplier unavailable' : 'مثال: تعذّر التوريد أو توقف إنتاج الصنف مؤقتاً'}
+              placeholder={english ? 'e.g. Temporarily out of production or supplier unavailable' : 'مثال: تعذّر التوريد أو توقف إنتاج المنتج مؤقتاً'}
             />
           </label>
           <div className={styles.restockActions}>

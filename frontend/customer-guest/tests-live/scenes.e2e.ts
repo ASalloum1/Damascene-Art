@@ -211,7 +211,7 @@ test('path A: a branch attaches a generated scene to its product request for cen
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog');
-  await intake.getByLabel('اسم الصنف').fill(name);
+  await intake.getByLabel('اسم المنتج').fill(name);
   await intake.getByLabel('المادة والمواصفات').fill('محفظة يد مطعّمة بالصدف والموزاييك');
   await intake.getByLabel('السعر المقترح').fill('180');
   await intake.getByLabel('الكمية الواردة').fill('2');

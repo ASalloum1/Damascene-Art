@@ -129,7 +129,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
   const t = (arabic, english) => en ? english : arabic;
   const special = section === 'requests';
   const stock = ['transfers', 'intake'].includes(section);
-  const detailTitle = section === 'expenses' ? (en ? 'Description' : 'البيان') : (en ? 'Item' : 'الصنف');
+  const detailTitle = section === 'expenses' ? (en ? 'Description' : 'البيان') : (en ? 'Item' : 'المنتج');
   if (!rows.length) return <Empty en={en} />;
   return (
     <div className={w.tableWrap}>

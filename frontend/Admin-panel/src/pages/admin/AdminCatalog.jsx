@@ -181,7 +181,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
   const { run, busyKey } = visibility;
 
   const actions = (product) => [
-    { label: english ? 'View Product' : 'عرض الصنف', icon: Eye, onClick: () => setDetailsId(product.id) },
+    { label: english ? 'View Product' : 'عرض المنتج', icon: Eye, onClick: () => setDetailsId(product.id) },
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => setSingleQrId(product.id) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
     { label: english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره', icon: Pencil, onClick: () => setEditId(product.id) },

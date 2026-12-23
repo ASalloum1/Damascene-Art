@@ -56,14 +56,14 @@ async function openProducts({ app, browser, screen }) {
 /** Fills the add window with `photos` and returns it. */
 async function fillAddWindow({ screen, main }, product: string, photos: string[]) {
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
   await gallery.getByLabel('اختيار صور المعرض').setInputFiles(photos);
   await expect(gallery.getByRole('article')).toHaveCount(photos.length);
   await expect(gallery.getByText(`${photos.length} / 5`, { exact: true })).toBeVisible();
   await expect(gallery.getByRole('alert')).toHaveCount(0);
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await dialog.getByLabel('السعر المقترح').fill('180');
   await dialog.getByLabel('الكمية المتاحة').fill('2');

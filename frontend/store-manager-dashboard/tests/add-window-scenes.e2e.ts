@@ -49,7 +49,7 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
   const card = (position: number) => gallery.getByRole('article', `صورة المنتج رقم ${position}`);
   await gallery.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO, PHOTO, PHOTO]);
@@ -78,7 +78,7 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   await expect(card(1).getByText('الصورة الأساسية')).toBeVisible();
 
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('مزهرية زجاجية مذهّبة');
   await dialog.getByLabel('السعر المقترح').fill('95');
   await dialog.getByLabel('الكمية المتاحة').fill('2');
@@ -167,7 +167,7 @@ test('an online manager fills the fifth photo with a generated scene in the add 
   await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
   await gallery.getByLabel('اختيار صور المعرض').setInputFiles([PHOTO, PHOTO, PHOTO, PHOTO]);
   await expect(gallery.getByRole('article')).toHaveCount(4);
@@ -182,7 +182,7 @@ test('an online manager fills the fifth photo with a generated scene in the add 
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 5')).toContainText('مشهد تسويقي');
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 1').getByText('الصورة الأساسية')).toBeVisible();
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('صندوق صدف دمشقي');
   await dialog.getByLabel('السعر المقترح').fill('130');
   await dialog.getByLabel('الكمية المتاحة').fill('1');

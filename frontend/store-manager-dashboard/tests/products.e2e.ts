@@ -41,7 +41,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   const intake = screen.getByRole('dialog');
   await expect(intake.getByRole('tab', 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
   await intake.getByRole('tab', 'المعلومات').tap();
-  const qrOption = intake.getByRole('region', 'رمز QR مشترك للصنف (اختياري)');
+  const qrOption = intake.getByRole('region', 'رمز QR مشترك للمنتج (اختياري)');
   await expect(qrOption).toBeVisible();
   const qrToggle = qrOption.getByRole('button', 'مفعّل');
   await expect(qrToggle).toHaveAttribute('aria-pressed', 'true');
@@ -52,7 +52,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await expect(qrOption.getByRole('img')).toHaveCount(0);
   await app.screenshot('qr-option-ar-light');
   await expect(intake.getByLabel('عدد الملصقات')).toHaveCount(0);
-  await intake.getByLabel('اسم الصنف').fill(product);
+  await intake.getByLabel('اسم المنتج').fill(product);
   await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق، حواف محفورة يدويًا');
   await intake.getByLabel('السعر المقترح').fill('240');
   await expect(intake.getByLabel('أقصى كمية بالطلب')).toHaveCount(0);
@@ -194,10 +194,10 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await app.screenshot('existing-intake-picker-mobile');
   await mosaicRow.getByRole('button', 'خيارات').tap();
   await mosaicRow.getByRole('menuitem', 'إضافة دفعة').tap();
-  const dialog = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
+  const dialog = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
   await expect(dialog).toContainText('Mosaic Mirror');
   await expect(dialog).toContainText('QR-DA-001');
-  await expect(dialog.getByRole('img', 'رمز QR للصنف Mosaic Mirror')).toBeVisible();
+  await expect(dialog.getByRole('img', 'رمز QR للمنتج Mosaic Mirror')).toBeVisible();
   await expect(browser.locator('[role="dialog"] form section')).toHaveCount(0);
   await dialog.getByLabel('الكمية الواردة').fill('2');
   await app.screenshot('existing-intake-modal-ar-light-mobile');
@@ -413,7 +413,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect.poll(focusedText).toBe('خيارات');
   await arabicRow.getByRole('button', 'خيارات').tap();
   await arabicRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
-  const arabicDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
+  const arabicDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
   await expect(arabicDialog.getByRole('button', 'A4')).toHaveAttribute('aria-pressed', 'true');
   await expect(arabicDialog).toContainText('QR-DA-001');
   await expect(arabicDialog.getByText(arabicQrPrice, { exact: true })).toBeVisible();
@@ -471,7 +471,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
     await findProduct(main, 'Mosaic Mirror', english);
     const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
-    await row.getByRole('button', english ? 'Select QR label for Mosaic Mirror' : 'تحديد ملصق QR للصنف Mosaic Mirror').tap();
+    await row.getByRole('button', english ? 'Select QR label for Mosaic Mirror' : 'تحديد ملصق QR للمنتج Mosaic Mirror').tap();
     const selectionBar = main.getByRole('region', english ? 'QR label selection' : 'تحديد ملصقات QR');
     await expect(selectionBar).toBeVisible();
     await expect.poll(() => browser.evaluate(() => getComputedStyle(
@@ -494,7 +494,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const arabicDarkRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await arabicDarkRow.getByRole('button', 'خيارات').tap();
   await arabicDarkRow.getByRole('menuitem', 'طباعة ملصقات QR').tap();
-  const arabicDarkDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
+  const arabicDarkDialog = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
   await expect.poll(arabicFormatIsAtToolbarLeft).toBe(true);

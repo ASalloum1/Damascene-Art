@@ -62,10 +62,10 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
 
   await row.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
-  const single = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
-  await expect(single.getByRole('img', 'رمز QR للصنف Mosaic Mirror')).toBeVisible();
+  const single = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
+  await expect(single.getByRole('img', 'رمز QR للمنتج Mosaic Mirror')).toBeVisible();
   await expect(single).toContainText('QR-DA-001');
-  await expect(single).toContainText('رمز QR واحد مشترك لكل وحدات هذا الصنف');
+  await expect(single).toContainText('رمز QR واحد مشترك لكل وحدات هذا المنتج');
   const quantity = single.getByRole('group', 'عدد الملصقات');
   const stock = countIn(await row.getByRole('cell', /قطع/).textContent());
   await expect(quantity).toHaveText(String(stock));
@@ -85,8 +85,8 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
     await expect(details.getByRole('button', action)).toBeVisible();
   }
   await details.getByRole('button', 'طباعة ملصقات QR').tap();
-  await expect(screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد')).toBeVisible();
-  await screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد').getByRole('button', 'إغلاق').tap();
+  await expect(screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد')).toBeVisible();
+  await screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد').getByRole('button', 'إغلاق').tap();
 });
 
 test('the English label windows mirror the reference layout and the dark catalog stays dark', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -200,7 +200,7 @@ test('a multi-photo product shows its photo count in the table and the grid', { 
 test('batch labels keep the R-RS chip and glyph with room for four quiet modules', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'batch-preview');
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
-  await main.getByRole('button', 'تحديد ملصق QR للصنف Mosaic Mirror').tap();
+  await main.getByRole('button', 'تحديد ملصق QR للمنتج Mosaic Mirror').tap();
   await main.getByRole('button', 'مراجعة وطباعة (1)').tap();
   const dialog = screen.getByRole('dialog');
   await expect(dialog.getByText('QR-DA-001', { exact: true })).toBeVisible();
@@ -236,7 +236,7 @@ test('catalog and details show one product code, batch intake shows only the rea
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   const detail = codes(await details.textContent());
   await details.getByRole('button', 'إضافة دفعة').tap();
-  const intake = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
+  const intake = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
   const batch = codes(await intake.textContent());
   expect({ catalog, detail, batch }).toEqual({ catalog: ['DA-001'], detail: ['DA-001'], batch: ['QR-DA-001'] });
 });
@@ -279,9 +279,9 @@ test('a product with a 0 stock row at a store stays in that store\'s list', { se
 test('#179 the add-product window names each wrong field, and asks before it drops typed text', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'add-window-draft');
   const open = main.getByRole('button', 'إضافة منتج', { exact: true });
-  const add = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const add = screen.getByRole('dialog', 'إضافة منتج جديد');
   const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
-  const name = add.getByLabel('اسم الصنف');
+  const name = add.getByLabel('اسم المنتج');
   // Every marked field, with the text its aria-describedby points at.
   const wrongFields = () => browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('[role="dialog"] form [aria-invalid="true"]')]
     .map((field) => [field.getAttribute('name'), (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').at(-1)])));
@@ -359,7 +359,7 @@ test('#179 the product filters stay in the address through a reload and Back, an
 
   // Another tab starts without them.
   await main.getByRole('tab', 'المخزون والمستودع').tap();
-  await expect(main.getByLabel('بحث في أرصدة الأصناف')).toHaveValue('', { timeout: 15_000 });
+  await expect(main.getByLabel('بحث في أرصدة المنتجات')).toHaveValue('', { timeout: 15_000 });
   await expect(browser).not.toHaveURL(/[?&](q|status)=/);
 });
 

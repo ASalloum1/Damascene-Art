@@ -6,13 +6,13 @@ import { expect } from 'e2e';
  */
 export async function directAdd({ browser, screen, main }, productName: string, photos: string[]) {
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const draft = intake.getByRole('region', 'صور المنتج');
   await draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles(photos);
   await expect(draft.getByRole('article')).toHaveCount(photos.length);
   await expect(draft.getByRole('alert')).toHaveCount(0);
   await intake.getByRole('tab', 'المعلومات').tap();
-  await intake.getByLabel('اسم الصنف').fill(productName);
+  await intake.getByLabel('اسم المنتج').fill(productName);
   await intake.getByLabel('السعر المعتمد').fill('210');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
   await intake.getByLabel('الكمية المتاحة').fill('2');

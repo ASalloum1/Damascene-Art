@@ -51,7 +51,7 @@ test('the table pager stays inside a small screen', { session: 'admin' }, async 
 test('a tab strip has one Tab stop, and its arrows go the way they point', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/products');
   await screen.getByRole('main').getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const photos = intake.getByRole('tab', 'الصور والمشهد');
   const facts = intake.getByRole('tab', 'المعلومات');
   await expect(photos).toHaveAttribute('aria-selected', 'true');

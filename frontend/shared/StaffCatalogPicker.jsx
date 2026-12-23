@@ -66,7 +66,7 @@ export default function StaffCatalogPicker({ products, selectedId, excludedIds, 
     <div className={styles.body} onKeyDown={navigate}>
       <label className={styles.search} htmlFor={searchId}>
         <Search size={18} aria-hidden="true" />
-        <span className={styles.srOnly}>{english ? 'Search product by name or SKU' : 'ابحث عن الصنف بالاسم أو الرقم'}</span>
+        <span className={styles.srOnly}>{english ? 'Search product by name or SKU' : 'ابحث عن المنتج بالاسم أو الرقم'}</span>
         <input
           dir="auto"
           ref={search} id={searchId} type="search" autoFocus autoComplete="off"
@@ -77,9 +77,9 @@ export default function StaffCatalogPicker({ products, selectedId, excludedIds, 
       {excludedIds && sorted.length === 0 ? (
         <p className={styles.status} role="status">{english ? 'All products are already in the request.' : 'كل المنتجات مضافة للطلب.'}</p>
       ) : matches.length === 0 ? (
-        <p className={styles.status} role="status">{english ? 'No matching product found.' : 'ما لقينا صنف بهالاسم أو الرقم.'}</p>
+        <p className={styles.status} role="status">{english ? 'No matching product found.' : 'ما لقينا منتج بهالاسم أو الرقم.'}</p>
       ) : (
-        <div ref={grid} className={styles.grid} role="listbox" aria-label={english ? 'Product search results' : 'نتائج البحث عن الأصناف'}>
+        <div ref={grid} className={styles.grid} role="listbox" aria-label={english ? 'Product search results' : 'نتائج البحث عن المنتجات'}>
           {matches.map((p) => (
             <button
               key={p.id} type="button" role="option" aria-selected={p.id === selectedId}

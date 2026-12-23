@@ -176,7 +176,7 @@ export default function MarketingSceneSection({
               <strong>
                 {sourceUrl
                   ? (english ? 'Source photo ready for scene generation' : 'صورة المصدر جاهزة لتوليد المشهد')
-                  : (english ? 'Waiting for product photo' : 'بانتظار صورة الصنف')}
+                  : (english ? 'Waiting for product photo' : 'بانتظار صورة المنتج')}
               </strong>
               <span>
                 {sourceUrl

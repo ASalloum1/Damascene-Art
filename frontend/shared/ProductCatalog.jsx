@@ -49,8 +49,8 @@ function RowActions({ product, english, qrSelected, onToggleQr, actions, ui, qrC
           ? (english ? 'Selected for QR printing (click to remove)' : 'محدّد لطباعة QR (اضغط للإلغاء)')
           : (english ? 'Select for QR label printing' : 'تحديد لطباعة ملصقات QR')}
         aria-label={qrSelected
-          ? (english ? `Remove QR label for ${name}` : `إزالة ملصق QR للصنف ${name}`)
-          : (english ? `Select QR label for ${name}` : `تحديد ملصق QR للصنف ${name}`)}
+          ? (english ? `Remove QR label for ${name}` : `إزالة ملصق QR للمنتج ${name}`)
+          : (english ? `Select QR label for ${name}` : `تحديد ملصق QR للمنتج ${name}`)}
         onClick={() => onToggleQr(product)}
       >
         <QrCode size={16} aria-hidden="true" />
@@ -288,7 +288,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
           <div className={catalog.publicationHeading}>
             <div>
               <h2>{english ? 'Store Online Visibility' : 'ظهور منتجات المتاجر أونلاين'}</h2>
-              <p>{english ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هون بيخفي كل منتجاته أونلاين، وبيحافظ على إعدادات كل صنف.'}</p>
+              <p>{english ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هون بيخفي كل منتجاته أونلاين، وبيحافظ على إعدادات كل منتج.'}</p>
             </div>
             <Eye size={22} aria-hidden="true" />
           </div>

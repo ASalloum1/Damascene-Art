@@ -9,7 +9,7 @@ export function isStoreLabel(code) {
 
 /** The warning the desktop and phone cameras show for a QR code that is not a product label. */
 export function notStoreLabelMessage(english) {
-  return english ? `This code is not a ${STORE_NAME} product label.` : `هذا الرمز ليس ملصق صنف من ${STORE_NAME}.`;
+  return english ? `This code is not a ${STORE_NAME} product label.` : `هذا الرمز ليس ملصق منتج من ${STORE_NAME}.`;
 }
 
 // ZXing's default callback interval is 500 ms. Three consecutive absence

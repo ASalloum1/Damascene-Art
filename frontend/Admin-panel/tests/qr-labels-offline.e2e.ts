@@ -34,13 +34,13 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
   }, href);
 
   // Earlier flows can add products without a QR code at the top of the catalog.
-  const qrPicks = main.getByRole('button', /^تحديد ملصق QR للصنف /, { disabled: false });
+  const qrPicks = main.getByRole('button', /^تحديد ملصق QR للمنتج /, { disabled: false });
   await expect(qrPicks.first()).toBeVisible({ timeout: 15_000 });
   await qrPicks.nth(0).tap();
   await qrPicks.nth(1).tap();
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
-  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصقات)');
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة منتجات (4 ملصقات)');
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
 
   await qrReview.getByRole('button', 'تنزيل PDF للمطبعة').tap();

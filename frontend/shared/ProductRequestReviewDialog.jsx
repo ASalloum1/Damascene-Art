@@ -29,12 +29,14 @@ const isActiveScene = (image) => image.source === 'marketing_scene' && image.dra
 
 const REASONS = [
   ['المعلومات غير مكتملة', 'Incomplete information'],
-  ['الصنف لا يطابق الوصف', 'Item does not match description'],
+  ['المنتج لا يطابق الوصف', 'Item does not match description'],
   ['سبب آخر', 'Other reason'],
 ];
 const OTHER_REASON = REASONS[2][0];
+// The Arabic text is what a rejection stores. Requests rejected before #179 hold the second reason's earlier wording.
+const STORED_REASONS = [...REASONS, ['الصنف لا يطابق الوصف', REASONS[1][1]]];
 
-const reasonText = (reason, english) => (english ? REASONS.find(([ar]) => ar === reason)?.[1] || reason : reason);
+const reasonText = (reason, english) => (english ? STORED_REASONS.find(([ar]) => ar === reason)?.[1] || reason : reason);
 
 function Photo({ src, alt }) {
   const [failed, setFailed] = useState(false);
@@ -495,12 +497,12 @@ export default function ProductRequestReviewDialog({
             </button>
             <button type="button" aria-pressed={mode === 'link'} onClick={() => chooseMode('link')}>
               <GitMerge size={20} aria-hidden="true" />
-              <span><strong>{english ? 'Link to Existing Product' : 'ربط بمنتج موجود'}</strong><small>{english ? 'Same item, add to site stock' : 'نفس الصنف، مع إضافة رصيد المتجر'}</small></span>
+              <span><strong>{english ? 'Link to Existing Product' : 'ربط بمنتج موجود'}</strong><small>{english ? 'Same item, add to site stock' : 'نفس المنتج، مع إضافة رصيد المتجر'}</small></span>
               {mode === 'link' ? <Check size={17} aria-hidden="true" /> : null}
             </button>
           </div>
           {linking ? <section className={styles.linkSection} aria-label={english ? 'Select existing product' : 'اختيار المنتج الموجود'}>
-            <h3>{english ? 'Search and select matching product' : 'ابحث واختر المنتج الذي يمثّل نفس الصنف'}</h3>
+            <h3>{english ? 'Search and select matching product' : 'ابحث عن المنتج المطابق واختره'}</h3>
             <label>
               {english ? 'Search catalog' : 'البحث في الكتالوج'}
               <input type="search" name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />

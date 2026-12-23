@@ -33,7 +33,7 @@ async function expectToast(screen, browser, text: string | RegExp) {
 async function openInventoryDetails(screen, productName: string) {
   const main = screen.getByRole('main');
   await screen.getByRole('tab', 'المخزون والمستودع').tap();
-  await main.getByLabel('بحث في أرصدة الأصناف').fill(productName);
+  await main.getByLabel('بحث في أرصدة المنتجات').fill(productName);
   await main.getByRole('button', new RegExp(`^${productName}`)).tap();
   const details = screen.getByRole('dialog', productName);
   await expect(details).toBeVisible();
@@ -299,8 +299,8 @@ test('Admin inventory prints the selected product in the single QR dialog', { se
   await app.open('/products');
   const details = await openInventoryDetails(screen, 'Mosaic Mirror');
   await details.getByRole('button', 'طباعة ملصقات QR').tap();
-  const labels = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
+  const labels = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
   await expect(labels).toBeVisible();
-  await expect(labels.getByRole('img', 'رمز QR للصنف Mosaic Mirror')).toBeVisible();
+  await expect(labels.getByRole('img', 'رمز QR للمنتج Mosaic Mirror')).toBeVisible();
   await expect(labels).toContainText('QR-DA-001');
 });

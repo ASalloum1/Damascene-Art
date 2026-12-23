@@ -11,7 +11,7 @@ test('branch grouping has one navigation bar and opens My Requests directly', { 
   await tabs.getByRole('tab', 'طلباتي', { exact: true }).tap();
   await expect(browser).toHaveURL(/tab=requests/);
   await expect(main.getByRole('heading', 'طلباتي المرسلة')).toBeVisible();
-  await expect(main.getByRole('heading', 'بطاقات الأصناف')).toHaveCount(0);
+  await expect(main.getByRole('heading', 'بطاقات المنتجات')).toHaveCount(0);
   await app.screenshot('spec127-products-one-tab-bar');
 
   await app.open('/store/reports?tab=treasury');
