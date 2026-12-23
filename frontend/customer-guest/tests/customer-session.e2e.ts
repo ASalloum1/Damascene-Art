@@ -7,7 +7,7 @@ import { toast } from './support/toast.ts';
 async function expectStaffLoginToast(screen: Screen, message: string) {
   const notice = toast(screen, message);
   await expect(notice).toHaveText(message);
-  await expect(notice).toHaveAttribute('aria-live', 'polite');
+  await expect(notice).toHaveAttribute('role', 'alert');
   await expect(notice.getByRole('link')).toHaveCount(0);
   await expect(notice.getByRole('button')).toHaveCount(1);
   await expect(notice.getByRole('button', 'إغلاق الإشعار')).toBeVisible();

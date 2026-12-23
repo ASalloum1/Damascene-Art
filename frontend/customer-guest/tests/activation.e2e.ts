@@ -4,7 +4,7 @@ import { waitForEmail } from '../../tests/support/capturedEmails.mjs';
 import { emailedLink, saveFirstAddress, scanLink, signIn, signUp } from './support/account.ts';
 import { addProductToCart } from './support/customer-api.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast } from './support/toast.ts';
+import { toast, toasts } from './support/toast.ts';
 
 // #383: sign-up answers the same for every email, and an account opens only from the emailed
 // link. The stack keeps its limiter between runs, so each run signs up with its own address.
@@ -80,7 +80,7 @@ test('signing up with an address that has an account looks the same and emails i
   const known = credentials.user('customer').username;
   await signUp(app, screen, known, PASSWORD);
 
-  await expect(screen.getByRole('alert')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
   const email = await waitForEmail({ to: known, subject: 'لديك حساب' });
   expect(email.links.some((link: string) => link.endsWith('/login'))).toBe(true);
   expect(email.links.some((link: string) => link.endsWith('/forgot-password'))).toBe(true);
