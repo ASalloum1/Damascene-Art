@@ -5,7 +5,6 @@ import { apiBaseUrl } from '../config/index.js';
  *
  * - Absolute URLs (http://, https://, data:, blob:) are returned as-is
  * - Local previews from URL.createObjectURL() pass through (blob:)
- * - Mock data using Picsum URLs passes through
  * - Real backend returns "/storage/..." which gets prefixed
  *
  * @param {string|null|undefined} url
