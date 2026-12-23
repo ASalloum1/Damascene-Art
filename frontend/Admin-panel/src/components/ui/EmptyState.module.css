@@ -10,16 +10,6 @@
 
 .iconWrapper {
   color: var(--color-cream-dark);
-  animation: float 3s ease-in-out infinite;
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
 }
 
 .icon {
@@ -31,7 +21,6 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-text-secondary);
   margin: 0;
-  animation: fadeInUp 0.4s ease-out 0.1s backwards;
 }
 
 .description {
@@ -40,7 +29,11 @@
   max-width: 320px;
   line-height: 1.7;
   margin: 0;
-  animation: fadeInUp 0.4s ease-out 0.2s backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .title { animation: fadeInUp 0.4s ease-out 0.1s backwards; }
+  .description { animation: fadeInUp 0.4s ease-out 0.2s backwards; }
 }
 
 @keyframes fadeInUp {

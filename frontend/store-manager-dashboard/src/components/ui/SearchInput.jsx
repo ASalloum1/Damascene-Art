@@ -6,7 +6,7 @@ import styles from './SearchInput.module.css';
  * SearchInput — search field with debounce and clear button
  *
  * @param {string} placeholder — Search placeholder
- * @param {function} onSearch — called after debounce with current value
+ * @param {function} [onSearch] — called with the value once typing pauses, only when it changed
  * @param {number} [debounceMs=300]
  * @param {string} [value] — controlled value (optional)
  * @param {function} [onChange] — controlled change handler (optional)
@@ -26,16 +26,16 @@ export default function SearchInput({
   const isControlled = controlledValue !== undefined;
   const [internalValue, setInternalValue] = useState('');
   const value = isControlled ? controlledValue : internalValue;
-  const timerRef = useRef(null);
+  const searched = useRef(value);
 
   useEffect(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      if (onSearch) onSearch(value);
+    // Only a changed value is a search. A parent's new handler on each render is not.
+    if (!onSearch || searched.current === value) return undefined;
+    const timer = setTimeout(() => {
+      searched.current = value;
+      onSearch(value);
     }, debounceMs);
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
+    return () => clearTimeout(timer);
   }, [value, debounceMs, onSearch]);
 
   const handleChange = (e) => {
@@ -53,6 +53,7 @@ export default function SearchInput({
     } else {
       setInternalValue('');
     }
+    searched.current = '';
     if (onSearch) onSearch('');
   };
 

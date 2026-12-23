@@ -22,13 +22,14 @@ function CookieAdminProvider({ children }) {
       });
     return () => controller.abort();
   }, [identity.user, identityKey, identity.status, hasCurrentProfile]);
+  const unavailable = identity.status === 'unavailable';
   const status = identity.status === 'checking' ? 'checking'
-    : identity.status === 'unavailable' ? 'unreachable'
-      : !identity.user ? 'signed-out'
-        : !isAdminUser(identity.user) ? 'forbidden'
-          : profileState.identityKey !== identityKey ? 'checking'
-            : identity.status === 'refreshing' && profileState.status === 'ready' ? 'refreshing'
-              : profileState.status;
+    : !identity.user ? (unavailable ? 'unreachable' : 'signed-out')
+      : !isAdminUser(identity.user) ? 'forbidden'
+        : profileState.identityKey !== identityKey ? (unavailable ? 'unreachable' : 'checking')
+          : profileState.status !== 'ready' ? profileState.status
+            // The page of a confirmed admin stays mounted through a check, and through one that failed.
+            : unavailable ? 'interrupted' : identity.status;
   // The live connection closes only once the server ended the session (#243). `false` tells the
   // header the sign-out failed and the session, with its live updates, is still open.
   const logout = useCallback(async () => {

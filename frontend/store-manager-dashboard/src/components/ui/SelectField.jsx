@@ -44,6 +44,7 @@ export default function SelectField({
         disabled={disabled}
         required={required}
         aria-invalid={!!error}
+        aria-describedby={error ? `${selectId}-error` : undefined}
         className={[styles.select, error ? styles.selectError : '']
           .filter(Boolean)
           .join(' ')}
@@ -58,7 +59,7 @@ export default function SelectField({
         ))}
       </select>
       {error ? (
-        <span className={styles.errorMsg} role="alert">
+        <span id={`${selectId}-error`} className={styles.errorMsg} role="alert">
           {error}
         </span>
       ) : null}

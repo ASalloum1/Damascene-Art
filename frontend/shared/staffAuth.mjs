@@ -42,12 +42,15 @@ export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, noti
     if (pendingCheck) return pendingCheck;
     const startingRevision = ++revision;
     const startingGeneration = state.generation;
-    const previousUser = state.status === 'ready' ? state.user : null;
+    // Kept through a failed check too, so the retry confirms the same session.
+    const previousUser = state.user;
+    // No answer says who is signed in: only the server's refusal or another identity ends a confirmed session.
+    const fail = () => publish(previousUser, 'unavailable');
     publish(previousUser, previousUser ? 'refreshing' : 'checking');
     pendingCheck = request('/api/staff/me', {}, { purpose: 'session' })
       .then(async (response) => {
         if (state.generation !== startingGeneration || revision !== startingRevision) return;
-        if (response.status === 401) publish(null, 'ready', Boolean(previousUser));
+        if (response.status === 401 || (previousUser && response.status === 403)) publish(null, 'ready', Boolean(previousUser));
         else if (response.ok) {
           const user = (await response.json()).data.user;
           if (state.generation === startingGeneration && revision === startingRevision) {
@@ -55,9 +58,9 @@ export function createStaffSession({ origin, baseUrl = '', cookie, fetcher, noti
             publish(user, 'ready', !sameIdentity);
             if (!sameIdentity) notify();
           }
-        } else publish(null, 'unavailable', Boolean(previousUser));
+        } else fail();
       })
-      .catch(() => { if (state.generation === startingGeneration && revision === startingRevision) publish(null, 'unavailable', Boolean(previousUser)); })
+      .catch(() => { if (state.generation === startingGeneration && revision === startingRevision) fail(); })
       .finally(() => { pendingCheck = null; });
     return pendingCheck;
   }

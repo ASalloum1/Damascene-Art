@@ -24,10 +24,12 @@ const SIZE_MAP = {
  * @param {boolean} [suspended] — hide the form and pause its focus trap during a draft decision
  * @param {function} onClose
  * @param {React.ReactNode} title — Dialog heading
+ * @param {React.ReactNode} [subtitle] — one line under the heading
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
  * @param {boolean} [closeOnBackdrop=true]
+ * @param {Element} [container=document.body] — where the dialog is drawn
  * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
  */
 export default function Modal({
@@ -35,6 +37,7 @@ export default function Modal({
   suspended,
   onClose,
   title,
+  subtitle,
   size = 'md',
   children,
   footer,
@@ -46,6 +49,7 @@ export default function Modal({
   variant,
   initialFocus,
   describedBy,
+  container,
 }) {
   // Every staff dialog follows the staff theme unless its caller names one (owner, 2026-12-20).
   // Read without throwing: a Modal may render outside the preferences provider.
@@ -53,6 +57,7 @@ export default function Modal({
   const resolvedTheme = theme ?? staffTheme;
   const dark = useStaffDark(resolvedTheme);
   const titleId = useId();
+  const subtitleId = useId();
   const dialogRef = useRef(null);
   const lastControl = useRef(null);
 
@@ -153,15 +158,18 @@ export default function Modal({
         lang={lang}
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={describedBy}
+        aria-describedby={describedBy ?? (subtitle ? subtitleId : undefined)}
         tabIndex={-1}
       >
         {/* Header */}
         <div className={styles.header} data-staff-dialog-header={OWN_NAVY_HEADER.has(variant) ? undefined : ''}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          <StaffDialogClose label={closeLabel} onClose={onClose} />
+          {subtitle ? (
+            <div>
+              <h2 id={titleId} className={styles.title}>{title}</h2>
+              <p id={subtitleId} className={styles.subtitle}>{subtitle}</p>
+            </div>
+          ) : <h2 id={titleId} className={styles.title}>{title}</h2>}
+          <StaffDialogClose label={closeLabel} onClose={onClose} disabled={!onClose} />
         </div>
 
         {/* Body */}
@@ -173,5 +181,5 @@ export default function Modal({
     </div>
   );
 
-  return createPortal(content, document.body);
+  return createPortal(content, container ?? document.body);
 }

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
+import ConfirmModal from './components/ui/ConfirmModal.jsx';
 import { useToast } from './components/ui/Toast.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
@@ -7,6 +8,8 @@ import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import StaffSessionHold from '../../shared/StaffSessionHold.jsx';
+import UnsavedChangesProvider from '../../shared/UnsavedChangesProvider.jsx';
 import StaffRouteStatus, { StaffForbiddenPage } from '../../shared/StaffRouteStatus.jsx';
 import {
   buildNavigationOptions,
@@ -138,8 +141,8 @@ function AdminShell() {
       : (english ? 'Page Not Found' : 'الصفحة غير موجودة');
 
   useEffect(() => {
-    document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
-  }, [preferences.language, pageTitle, portalTitle]);
+    document.title = formatDocumentTitle(pageTitle, portalTitle);
+  }, [pageTitle, portalTitle]);
 
   const navigateToPage = useCallback((pageId, options = {}) => {
     const legacy = ADMIN_LEGACY_ALIASES[pageId];
@@ -215,42 +218,45 @@ function AdminShell() {
   const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
 
   return (
-    <AdminLayout
-      activePage={activePageId}
-      pageTitle={pageTitle}
-      setActivePage={navigateToPage}
-      query={routeState.query}
-      changeQuery={replaceQuery}
-      onSelectNotification={handleSelectNotification}
-      adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
-      adminId={profile?.id ?? null}
-      broadcastChannelKey={broadcastChannelKey}
-      onLogout={() => leave(logout)}
-      navigationKey={navigationKey}
-    >
-      {routeState.status === 'ok' && Page ? (
-        <Suspense fallback={(
-          <div role="status" aria-live="polite" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-            {english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}
-          </div>
-        )}>
-          <Page
-            key={revision}
-            draftGuard={draftGuard}
-            onNavigate={navigateToPage}
-            navigationOptions={navigationOptions}
-            onTabChange={handleTabChange}
-            onFilterChange={replaceQuery}
+    <UnsavedChangesProvider guard={draftGuard} ConfirmModal={ConfirmModal}>
+      <AdminLayout
+        activePage={activePageId}
+        pageTitle={pageTitle}
+        setActivePage={navigateToPage}
+        query={routeState.query}
+        changeQuery={replaceQuery}
+        onSelectNotification={handleSelectNotification}
+        adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
+        adminId={profile?.id ?? null}
+        broadcastChannelKey={broadcastChannelKey}
+        onLogout={() => leave(logout)}
+        navigationKey={navigationKey}
+      >
+        {routeState.status === 'ok' && Page ? (
+          <Suspense fallback={(
+            <div role="status" aria-live="polite" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+              {english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}
+            </div>
+          )}>
+            <Page
+              key={revision}
+              draftGuard={draftGuard}
+              onNavigate={navigateToPage}
+              navigationOptions={navigationOptions}
+              onTabChange={handleTabChange}
+              onFilterChange={replaceQuery}
+            />
+          </Suspense>
+        ) : (
+          <StaffRouteStatus
+            headingAs="h1"
+            status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
+            language={preferences.language}
+            onGoHome={() => navigateToPage('dashboard')}
           />
-        </Suspense>
-      ) : (
-        <StaffRouteStatus
-          status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
-          language={preferences.language}
-          onGoHome={() => navigateToPage('dashboard')}
-        />
-      )}
-    </AdminLayout>
+        )}
+      </AdminLayout>
+    </UnsavedChangesProvider>
   );
 }
 
@@ -258,16 +264,9 @@ function AdminShell() {
 function AdminGate() {
   const { status, retry } = useAdmin();
 
-  if (status === 'ready' || status === 'refreshing') {
-    const visible = status === 'ready';
-    return (
-      <>
-        <div hidden={!visible} inert={!visible} aria-hidden={!visible}>
-          <AdminShell />
-        </div>
-        {!visible ? <SessionScreen state="checking" onRetry={retry} /> : null}
-      </>
-    );
+  if (status === 'ready' || status === 'refreshing' || status === 'interrupted') {
+    const screen = <SessionScreen state={status === 'interrupted' ? 'unreachable' : 'checking'} onRetry={retry} />;
+    return <StaffSessionHold held={status !== 'ready'} screen={screen}><AdminShell /></StaffSessionHold>;
   }
   if (status === 'checking' || status === 'unreachable') {
     return <SessionScreen state={status} onRetry={retry} />;
