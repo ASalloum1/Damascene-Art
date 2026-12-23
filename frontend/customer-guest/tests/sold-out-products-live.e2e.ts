@@ -11,14 +11,15 @@ test('the sold-out section and page read as an offer to make the product, not as
   await app.open('/shop?sold_out=1');
   const card = main.getByRole('button', `${TEAPOT} (غير متوفر)`);
   await expect(card).toBeVisible();
-  // The model misses text that overlaps here, so the sentence's place under its heading is measured.
+  // The model misses a hidden badge and text that overlaps here, so both are checked without it.
+  await expect(card.getByText('غير متوفر', { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => {
     const heading = document.querySelector('main h2[data-sold-out]')!;
     const sentence = [...document.querySelectorAll('main p')].find((p) => p.textContent === 'يمكنك اختيار أحد هذه المنتجات لنصنعه خصيصاً لك.')!;
     return sentence.getBoundingClientRect().top >= heading.getBoundingClientRect().bottom;
   })).toBe(true);
   await agent.assert(
-    'The page lists products that are unavailable now: its heading says so, and a sentence under the heading says the customer can choose one to have it made. The product card carries an unavailable badge and shows no price. In the filters sidebar, one full-width button leads back to the available products and is clearly separate from the filter fields. The Arabic text in the heading, the product card and that button is legible.',
+    'The page lists products that are unavailable now: its heading says so, and a sentence under the heading says the customer can choose one to have it made. The product card shows no price. In the filters sidebar, one full-width button leads back to the available products and is clearly separate from the filter fields. The text of the heading, the sentence and that button is easy to read against its background.',
     { vision: 'only', timeout: 120_000 },
   );
 
