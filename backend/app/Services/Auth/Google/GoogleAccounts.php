@@ -44,7 +44,10 @@ class GoogleAccounts
     {
         // An account that nobody activated can still hold the number, from before the address changed at Google.
         User::query()->where('google_id', $google->id)->whereNull('activated_at')->whereKeyNot($account->id)->update(['google_id' => null]);
-        $account->forceFill(['google_id' => $google->id])->save();
+        $account->forceFill([
+            'google_id' => $google->id,
+            'google_unvouched_email' => $google->ownsEmail ? null : $google->email,
+        ])->save();
     }
 
     /**

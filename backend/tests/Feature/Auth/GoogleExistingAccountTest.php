@@ -3,6 +3,8 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\backoffice\BackofficeService;
+use Closure;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -277,6 +279,29 @@ class GoogleExistingAccountTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
+    /** Google first, then a password: the account goes to whoever opens the link, with that password alone. */
+    public function test_signing_up_with_a_password_ends_the_link_that_google_left_on_an_account_that_waits(): void
+    {
+        $this->signInWithGoogle(self::YAHOO);
+        $googles = $this->linkSentTo('rana@example.com', 'activate');
+        $this->signUp('rana@example.com', ['first_name' => 'Rana', 'password' => 'later-password']);
+
+        $this->activate($googles)->assertGone();
+        $this->activate($this->linkSentTo('rana@example.com', 'activate'))->assertOk();
+
+        $this->openWithGoogle($this->askedForPassword(), 'later-password')->assertOk()->assertJsonPath('data.user.first_name', 'Rana');
+    }
+
+    /** The same through «نسيت كلمة المرور؟», which activates the account too. */
+    public function test_a_password_from_an_emailed_link_ends_the_link_that_google_left_on_an_account_that_waits(): void
+    {
+        $this->signInWithGoogle(self::YAHOO);
+        $this->postJson('/api/customers/password-reset-link', ['email' => 'rana@example.com'])->assertAccepted();
+        $this->resetPassword($this->linkSentTo('rana@example.com', 'reset-password'))->assertOk();
+
+        $this->openWithGoogle($this->askedForPassword(), 'new-password')->assertOk();
+    }
+
     public function test_the_latest_google_account_is_the_one_that_the_link_activates(): void
     {
         $this->signInWithGoogle(self::YAHOO);
@@ -376,6 +401,91 @@ class GoogleExistingAccountTest extends TestCase
         $this->signInWithGoogle()->assertForbidden()->assertJsonPath('code', $code);
 
         $this->assertSame($before, $this->accountRow());
+    }
+
+    // Whoever takes an account over by its inbox is alone in it.
+
+    /** Somebody whose old Google account still names the address got into it, or signed up with it first. */
+    #[DataProvider('waysToLinkWithoutGooglesWord')]
+    public function test_a_password_from_the_inbox_ends_a_link_that_google_does_not_vouch_for(Closure $link): void
+    {
+        $this->fromAnotherBrowser(function () use ($link): void {
+            $link($this);
+            $this->signInWithGoogle(self::YAHOO)->assertOk();
+        });
+
+        $this->postJson('/api/customers/password-reset-link', ['email' => 'rana@example.com'])->assertAccepted();
+        $this->resetPassword($this->linkSentTo('rana@example.com', 'reset-password'))->assertOk();
+
+        $this->openWithGoogle($this->askedForPassword(), 'new-password')->assertOk();
+        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle(self::YAHOO)->assertOk());
+    }
+
+    /** @return iterable<string, array{0: Closure(self): void}> */
+    public static function waysToLinkWithoutGooglesWord(): iterable
+    {
+        yield 'by the emailed link' => [function (self $test): void {
+            $test->signInWithGoogle(self::YAHOO);
+            $test->activate($test->linkSentTo('rana@example.com', 'activate'))->assertOk();
+        }];
+        yield 'by the password' => [function (self $test): void {
+            $test->account('rana@example.com');
+            $test->openWithGoogle($test->askedForPassword(), 'password123')->assertOk();
+            $test->postJson('/api/customers/logout')->assertNoContent();
+            $test->bootstrapCustomerCsrf();
+        }];
+    }
+
+    public function test_a_password_that_an_admin_sets_ends_such_a_link_too(): void
+    {
+        $id = $this->account('rana@example.com')->id;
+        $this->fromAnotherBrowser(fn () => $this->openWithGoogle($this->askedForPassword(), 'password123')->assertOk());
+
+        app(BackofficeService::class)->resetUserPassword($id, 'admins-password');
+
+        $this->openWithGoogle($this->askedForPassword(), 'admins-password')->assertOk();
+    }
+
+    /** They know the earlier one, so nobody is taking the account over. */
+    public function test_a_password_that_the_customer_changes_in_the_account_leaves_the_link(): void
+    {
+        $this->account('rana@example.com');
+        $this->openWithGoogle($this->askedForPassword(), 'password123')->assertOk();
+
+        $this->putJson('/api/customers/profile/password', [
+            'current_password' => 'password123', 'password' => 'new-password', 'password_confirmation' => 'new-password',
+        ])->assertOk();
+
+        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle(self::YAHOO)->assertOk());
+    }
+
+    /** The link was never about this address, and without it Google would lead the customer to a second account. */
+    public function test_a_password_from_the_inbox_leaves_the_link_of_an_account_with_another_address_by_now(): void
+    {
+        $this->signInWithGoogle(self::YAHOO);
+        $this->activate($this->linkSentTo('rana@example.com', 'activate'))->assertOk();
+        $id = $this->signInWithGoogle(self::YAHOO)->assertOk()->json('data.user.id');
+        $this->putJson('/api/customers/profile', ['email' => 'rana_new@example.com'])->assertOk();
+        $this->confirmEmail($this->linkSentTo('rana_new@example.com', 'confirm-email'))->assertOk();
+
+        $this->fromAnotherBrowser(function () use ($id): void {
+            $this->postJson('/api/customers/password-reset-link', ['email' => 'rana_new@example.com'])->assertAccepted();
+            $this->resetPassword($this->linkSentTo('rana_new@example.com', 'reset-password'))->assertOk();
+            $this->signInWithGoogle(self::YAHOO)->assertOk()->assertJsonPath('data.user.id', $id);
+        });
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    /** The link was about the address that the account no longer has, and nobody had proven it. */
+    public function test_another_address_from_an_admin_ends_the_link_that_google_left_on_an_account_that_waits(): void
+    {
+        $this->signInWithGoogle(self::YAHOO);
+        app(BackofficeService::class)->updateUser(User::query()->sole()->id, ['email' => 'omar@example.com']);
+        $this->postJson('/api/customers/activation-link', ['email' => 'omar@example.com'])->assertAccepted();
+        $this->activate($this->linkSentTo('omar@example.com', 'activate'))->assertOk();
+
+        $this->assertEmailMustBeOpened($this->signInWithGoogle(self::YAHOO));
+        $this->assertDatabaseCount('users', 2);
     }
 
     // A new email that waits for its link (ADR 0055).
