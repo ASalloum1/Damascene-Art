@@ -6,7 +6,6 @@ import shutil
 
 import pytest
 
-from review_emotion import EMOTIONS
 from review_emotion.benchmark import agreement, drafts, edgecheck, files, freeze, prompt, quota
 from review_emotion.benchmark.files import sha256_file
 
