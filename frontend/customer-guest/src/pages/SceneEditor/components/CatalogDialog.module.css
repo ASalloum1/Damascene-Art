@@ -85,6 +85,11 @@
   object-fit: cover;
 }
 
+/* Inside: the scrolling grid cuts what is drawn outside its edges. */
+.grid .option:focus-visible {
+  outline-offset: -2px;
+}
+
 .option:hover .photo {
   border-color: var(--color-gold-alpha-35);
 }

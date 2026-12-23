@@ -88,6 +88,11 @@
   outline-offset: 2px;
 }
 
+/* Inside: the scrolling list cuts what is drawn outside its first and last rows. */
+.row:focus-visible {
+  outline-offset: -2px;
+}
+
 .search {
   display: flex;
   align-items: center;
