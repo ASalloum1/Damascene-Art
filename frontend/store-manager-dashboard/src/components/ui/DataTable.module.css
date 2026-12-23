@@ -116,7 +116,7 @@
   padding-inline: var(--space-4);
   color: var(--color-text-primary);
   vertical-align: middle;
-  font-size: var(--font-size-base);
+  font-size: 13px;
 }
 
 /* ── Checkbox ── */

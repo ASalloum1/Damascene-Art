@@ -679,7 +679,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 18px 22px;
-  border-block-end: 1px solid rgba(212, 176, 98, 0.28);
+  border-block-end: 1px solid var(--staff-popup-line);
   color: var(--staff-popup-on-bar);
 }
 
