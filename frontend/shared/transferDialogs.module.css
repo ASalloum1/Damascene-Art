@@ -48,7 +48,7 @@
 .history :is(th, td):nth-child(2) { text-align: center; }
 .history th:last-child { inline-size: 32%; }
 .history :is(th, td):last-child { text-align: end; }
-.history time { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.history time { color: var(--color-text-secondary); font-size: 13px; }
 .history strong { font-size: var(--font-size-md); }
 
 @media (max-width: 620px) {

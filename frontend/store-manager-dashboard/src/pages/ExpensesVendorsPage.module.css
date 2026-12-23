@@ -623,7 +623,7 @@
 
 .table td {
   color: var(--color-ink);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
 }
 
 .table td small {

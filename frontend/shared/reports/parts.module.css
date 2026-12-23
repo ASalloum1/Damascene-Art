@@ -342,7 +342,8 @@
 /* Tables shared by the variants */
 .tableWrap { max-inline-size: 100%; overflow-x: auto; }
 
-.table { inline-size: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+/* 13px in both staff apps: --font-size-sm is 13px in Admin and 12px in the store app. */
+.table { inline-size: 100%; border-collapse: collapse; font-size: 13px; }
 .table th, .table td { padding: var(--space-3); border-block-end: 1px solid var(--r-line-soft); text-align: start; vertical-align: middle; white-space: nowrap; }
 .table thead th { color: var(--r-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 .table tbody th { color: var(--r-ink); font-weight: var(--font-weight-semibold); }
