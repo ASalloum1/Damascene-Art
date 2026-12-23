@@ -1,6 +1,7 @@
-import { Mail, MapPin, Phone } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { StoreMark, StoreName } from '../../../shared/StoreBrand.jsx';
 import { useAccountLanguage } from '../pages/customerAccount/format.js';
+import { STORE_CONTACT } from '../utils/storeContact.js';
 import { Ornament } from './Ornament.jsx';
 import { PageLink } from './PageLink.jsx';
 import styles from './Footer.module.css';
@@ -20,9 +21,11 @@ export function Footer({ onNavigate }) {
     { label: english ? 'Contact us' : 'تواصل معنا', pageId: 'contact' },
   ];
 
+  // The icon says which number this is; a screen reader hears `name` instead.
   const contactItems = [
-    { icon: Mail, text: 'info@damascene-art.com', ltr: true },
-    { icon: Phone, text: '+963 11 XXX XXXX', ltr: true },
+    { icon: Mail, ...STORE_CONTACT.email },
+    { icon: Phone, name: english ? 'Phone: ' : 'هاتف: ', ...STORE_CONTACT.phone },
+    { icon: MessageCircle, name: english ? 'WhatsApp: ' : 'واتساب: ', ...STORE_CONTACT.whatsapp, target: '_blank', rel: 'noreferrer' },
   ];
 
   return (
@@ -44,7 +47,7 @@ export function Footer({ onNavigate }) {
 
         {/* Col 2 — Quick Links */}
         <div>
-          <h4 className={styles.colHeading}>{english ? 'Quick links' : 'روابط سريعة'}</h4>
+          <h2 className={styles.colHeading}>{english ? 'Quick links' : 'روابط سريعة'}</h2>
           {quickLinks.map((link) => (
             <PageLink key={link.pageId} page={link.pageId} onNavigate={onNavigate} className={styles.colLink}>
               {link.label}
@@ -54,7 +57,7 @@ export function Footer({ onNavigate }) {
 
         {/* Col 3 — Help */}
         <div>
-          <h4 className={styles.colHeading}>{english ? 'Help' : 'المساعدة'}</h4>
+          <h2 className={styles.colHeading}>{english ? 'Help' : 'المساعدة'}</h2>
           {helpLinks.map((link) => (
             <PageLink key={link.pageId} page={link.pageId} onNavigate={onNavigate} className={styles.colLink}>
               {link.label}
@@ -64,14 +67,17 @@ export function Footer({ onNavigate }) {
 
         {/* Col 4 — Contact */}
         <div>
-          <h4 className={styles.colHeading}>{english ? 'Contact us' : 'تواصل معنا'}</h4>
+          <h2 className={styles.colHeading}>{english ? 'Contact us' : 'تواصل معنا'}</h2>
           {contactItems.map((item) => {
             const ContactIcon = item.icon;
             return (
-              <div key={item.text} className={styles.contactItem}>
-                <ContactIcon size={16} className={styles.contactIcon} />
-                <span>{item.ltr ? <bdi dir="ltr">{item.text}</bdi> : item.text}</span>
-              </div>
+              <a key={item.href} href={item.href} target={item.target} rel={item.rel} className={styles.contactItem}>
+                <ContactIcon size={16} className={styles.contactIcon} aria-hidden="true" />
+                <span>
+                  {item.name ? <span className="visually-hidden">{item.name}</span> : null}
+                  <bdi dir="ltr">{item.text}</bdi>
+                </span>
+              </a>
             );
           })}
           <PageLink page="branches" onNavigate={onNavigate} className={styles.contactItem}>
