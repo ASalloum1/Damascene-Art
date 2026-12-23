@@ -5,6 +5,7 @@ import { saveLook } from './support/looks.ts';
 import { lines } from './support/note-box.ts';
 
 // ADR 0027: a judgment a locator cannot state. CI has no model, so it skips live-model tests.
+// The lines and the height of both boxes are measured in checkout.e2e.ts: the model miscounts lines here.
 test('the payment and notes boxes read easily on an Arabic phone', { tags: ['live-model'], session: 'customer', timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 390, height: 844 });
@@ -18,7 +19,7 @@ test('the payment and notes boxes read easily on an Arabic phone', { tags: ['liv
     await expect(main.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
     await browser.evaluate(() => document.querySelector('main [data-stripe-mount-target]')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await agent.assert(
-      'The white card headed طريقة الدفع holds two boxes. In the first, tinted box the bold words الدفع عند الاستلام stand alone on the first line, with nothing after them on that line, and the sentence تدفع ثمن طلبك نقداً عند وصوله إليك. starts on the line under them. The second box, labelled ملاحظات على الطلب (اختياري), shows three short lines of text, سطر 1, سطر 2 and سطر 3, all three whole and inside its border. The gold button تأكيد الطلب follows and covers neither box.',
+      'In the white card headed طريقة الدفع, the text in the tinted box, الدفع عند الاستلام and a sentence about it, reads easily against its background. Below it, the box labelled ملاحظات على الطلب (اختياري) shows the text سطر 1, سطر 2 and سطر 3, each whole and none cut off by the border. Then comes the gold button تأكيد الطلب. No text or box in this card overlaps another.',
       { vision: 'only', timeout: 120_000 },
     );
   } finally {
