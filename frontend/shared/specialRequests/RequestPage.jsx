@@ -242,13 +242,13 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
                 {t('الزبون وافق', 'Customer approved')}
               </button>
               <button type="button" className={p.btn} disabled={!actions.quote} onClick={() => onDialog('quote', request)}>
-                <Send size={15} aria-hidden="true" />
+                <Send size={15} aria-hidden="true" className={p.sendIcon} />
                 {t('أرسل سعراً آخر', 'Send another price')}
               </button>
             </>
           ) : (
             <button type="button" className={p.btn} data-tone="primary" disabled={!actions.quote} onClick={press(() => onDialog('quote', request))}>
-              <Send size={15} aria-hidden="true" />
+              <Send size={15} aria-hidden="true" className={p.sendIcon} />
               {t('أرسل السعر للزبون', 'Send the price to the customer')}
             </button>
           )}

@@ -300,7 +300,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
           >
             {pending ? t('جارٍ الحفظ...', 'Saving...') : (
               <>
-                <StepIcon size={15} aria-hidden="true" />
+                <StepIcon size={15} aria-hidden="true" className={StepIcon === Send ? p.sendIcon : undefined} />
                 {t(...step.label)}
                 <NextIcon size={14} className={s.stepArrow} aria-hidden="true" />
               </>
