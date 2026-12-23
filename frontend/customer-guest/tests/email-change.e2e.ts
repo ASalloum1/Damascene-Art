@@ -2,7 +2,7 @@ import { test, type Browser } from '@e2e-dev/web';
 import type { App, Screen } from 'e2e';
 import { credentials, expect } from 'e2e';
 import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
-import { emailedLink, scanLink, signIn, signUp } from './support/account.ts';
+import { apiAnswer, emailedLink, scanLink, signIn, signUp } from './support/account.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
 import { toast } from './support/toast.ts';
 
@@ -10,6 +10,7 @@ import { toast } from './support/toast.ts';
 // The tests that really change an email use an account of their own: the seeded customer signs the
 // other files in. The stack keeps its limiter between runs, so each run has its own addresses.
 const PASSWORD = 'EmailChange-385';
+const PROFILE = '/api/customers/profile';
 const run = Date.now();
 const SAVED_WAITING = 'تم حفظ معلوماتك الشخصية. بريدك الجديد بانتظار التأكيد.';
 const CONFIRMED = 'تم تأكيد بريدك الجديد. استخدمه لتسجيل الدخول من الآن.';
@@ -211,13 +212,11 @@ test('the keyboard goes on from the pressed button of a waiting email, or from E
   const waitingFor = (email: string | null) => ({ status: 200, email });
   // The server's answers, in the order of the presses below.
   const answers = [waitingFor('new@example.com'), { status: 500 }, { status: 500 }, waitingFor(null)];
-  let page: { data: { profile: object } };
+  await app.open('/faq');
+  const page = await apiAnswer<{ data: { profile: object } }>(browser, PROFILE);
   const answerWith = (email: string | null) => ({ data: { ...page.data, profile: { ...page.data.profile, pending_email: email } } });
-  await browser.route('**/api/customers/profile', async (route) => {
-    if (route.request.method === 'GET') {
-      page = await (await route.fetch()).json() as typeof page;
-      return route.fulfill({ status: 200, json: answerWith('new@example.com') });
-    }
+  await browser.route(`**${PROFILE}`, (route) => {
+    if (route.request.method === 'GET') return route.fulfill({ status: 200, json: answerWith('new@example.com') });
     const answer = answers.shift()!;
     return route.fulfill({ status: answer.status, json: 'email' in answer ? answerWith(answer.email) : { message: 'Unable to update profile right now.' } });
   });
@@ -260,16 +259,13 @@ for (const [language, theme] of LOOKS) {
     const text = TEXT[language];
     const problems: string[] = [];
     const look = async (where: string) => problems.push(...await problemsAtBothSizes(browser, where, language, theme));
-    await browser.route('**/api/customers/profile', async (route) => {
-      const response = await route.fetch();
-      const body = await response.json() as { data: { profile: object } };
-      Object.assign(body.data.profile, { pending_email: LONG_EMAIL });
-      return route.fulfill({ status: response.status, json: body });
-    });
     const refusals = ['email_taken', 'other_account'];
     await browser.route('**/api/customers/email-confirmation', (route) => route.fulfill({ status: 409, json: { code: refusals.shift() } }));
     await app.open('/faq');
     await saveLook(browser, language, theme);
+    const page = await apiAnswer<{ data: { profile: object } }>(browser, PROFILE);
+    Object.assign(page.data.profile, { pending_email: LONG_EMAIL });
+    await browser.route(`**${PROFILE}`, (route) => route.fulfill({ status: 200, json: page }));
 
     await app.open('/account');
     await expect(main.getByText(text.waiting, { exact: true })).toBeVisible({ timeout: 10_000 });

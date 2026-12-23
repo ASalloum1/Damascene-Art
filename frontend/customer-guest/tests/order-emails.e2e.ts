@@ -3,7 +3,7 @@ import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
 import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { signInAs } from './support/account.ts';
+import { apiAnswer, signInAs } from './support/account.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
 import { toast } from './support/toast.ts';
 
@@ -104,17 +104,13 @@ test('the button of a rating request opens the rating of that order, signed out 
 
   // An order that no longer counts as received explains itself. The status is a stand-in: staff
   // corrected the delivery after the email left.
-  await browser.route(/\/api\/customers\/orders\/\d+$/, async (route) => {
-    const response = await route.fetch();
-    const body = await response.json<{ data: { order: { status: string } } }>();
-    body.data.order.status = 'processing';
-    await route.fulfill({ status: response.status, json: body });
-  });
+  const answer = await apiAnswer<{ data: { order: { status: string } } }>(browser, `/api/customers${new URL(latest.link).pathname}`);
+  answer.data.order.status = 'processing';
+  await browser.route(/\/api\/customers\/orders\/\d+$/, (route) => route.fulfill({ status: 200, json: answer }));
   await browser.goto(latest.link);
   await expect(ratingWindow).toContainText('يمكنك تقييم المتجر بعد استلام الطلب', { timeout: 10_000 });
   await expect(ratingWindow.getByRole('radio')).toHaveCount(0);
   await lookEverywhere(browser, screen, 'rating not open', new URL(latest.link).pathname);
-  await browser.unroute(/\/api\/customers\/orders\/\d+$/);
 });
 
 test('a rating link of another customer opens nothing of the order', async ({ app, browser, screen }) => {

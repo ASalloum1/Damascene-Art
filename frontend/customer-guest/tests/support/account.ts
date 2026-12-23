@@ -1,3 +1,4 @@
+import type { Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { App, Screen } from 'e2e';
 import { waitForEmail } from '../../../tests/support/capturedEmails.mjs';
@@ -50,6 +51,18 @@ const LINKS = {
 export async function emailedLink(page: keyof typeof LINKS, email: string, count = 1): Promise<string> {
   const { links } = await waitForEmail({ to: email, subject: LINKS[page], count });
   return links.find((link: string) => link.includes(`/${page}#`))!;
+}
+
+/**
+ * What the API answers the signed-in customer, for a stand-in that repeats it with a change. Read it before
+ * browser.route(): a handler that still waits for the real answer when its route is removed fails the test.
+ */
+export async function apiAnswer<T>(browser: Browser, path: string) {
+  return await browser.evaluate(async (url: string) => {
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+    return response.json();
+  }, path) as T;
 }
 
 /** An email scanner that only loads the address uses nothing up. */
