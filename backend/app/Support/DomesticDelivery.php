@@ -15,8 +15,13 @@ final class DomesticDelivery
 
     public static function includes(Cart $order): bool
     {
+        return self::isSyria($order->shipping?->country);
+    }
+
+    public static function isSyria(?string $country): bool
+    {
         // Only a missing or blank saved country gets the legacy domestic default.
-        $country = (string) $order->shipping?->country;
+        $country = (string) $country;
         if (mb_trim($country) === '') {
             return true;
         }

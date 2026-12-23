@@ -1634,12 +1634,15 @@ Success `200`:
         "country": "Syria",
         "street": "Baghdad Street",
         "city": "Damascus",
-        "zip_code": "1000"
+        "zip_code": "1000",
+        "is_domestic": true
       }
     ]
   }
 }
 ```
+
+`is_domestic` is `false` for an address outside Syria, by the rule of an order's `is_domestic`. Checkout uses it to say how an order there is shipped and paid.
 
 ### POST `/customers/addresses`
 
@@ -1676,7 +1679,8 @@ Success `201`:
       "country": "SY",
       "street": "Baghdad Street",
       "city": "Damascus",
-      "zip_code": "1000"
+      "zip_code": "1000",
+      "is_domestic": true
     }
   }
 }
@@ -2715,7 +2719,7 @@ Success `200`:
 
 `delivered_at` is the recorded delivery (`completed_at`), or `null` for an order delivered before delivery dates were recorded. `return_window` is set only for a domestic `completed` order and is `null` otherwise: `ends_at` is the last instant (UTC) a return can start, `ends_on` the same last day on the site calendar ([ADR 0040](../decisions/0040-business-day.md)), and `open` whether it has not passed yet. See [Returns, refunds, and damaged inventory](#returns-refunds-and-damaged-inventory) for the window. One order (`GET /customers/orders/{cart}`) carries the same two fields. Each of an order's `product_carts` also carries `returned_ordinals`: the unit ordinals a branch accepted back, so a partly returned order shows them; a return request refuses those units.
 
-`is_domestic` is `false` for an order that leaves Syria, by the rule of its invoice. No courier collects money there: the store agrees shipping and payment with the customer, and the confirmation page says so.
+`is_domestic` is `false` for an order that leaves Syria, by the rule of its invoice. No courier collects money there: the store agrees shipping and payment with the customer, and the confirmation page and the order page say so.
 
 ### GET `/customers/orders/{cart}`
 

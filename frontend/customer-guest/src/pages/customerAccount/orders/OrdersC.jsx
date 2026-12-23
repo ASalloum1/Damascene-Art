@@ -12,9 +12,10 @@ import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.js
 import { useStoreRatingLink } from '../../../components/reviews/useStoreRatingLink.js';
 import { useToast } from '../../../components/toastContext.js';
 import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
+import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
 import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
-  CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, productCount, productName, receiptRows,
+  CURRENT_STATUSES, ORDERS_COPY, addressLine, agreedWithStore, orderCount, orderLines, productCount, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
 import { SplitReceipt } from './layouts/SplitReceipt.jsx';
@@ -275,7 +276,7 @@ function OrderReceipt({ order, lang }) {
               <dd><Money value={order.total_price} lang={lang} /></dd>
             </div>
             <div className={styles.receiptRow}>
-              <dt>{copy.courierShipping}</dt>
+              <dt>{agreedWithStore(order) ? copy.shipping : copy.courierShipping}</dt>
               <dd><Money value={courierPrice} lang={lang} /></dd>
             </div>
             <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
@@ -359,6 +360,9 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
   const orderStatus = statusOf(order, lang);
   const delivered = order.status === 'completed';
   const stopped = orderStatus.step < 0;
+  const abroad = agreedWithStore(order);
+  // An order leaves only after its terms are agreed, and how it is paid is not recorded.
+  const waitsForStore = abroad && (order.status === 'new' || order.status === 'processing');
 
   return (
     <div className={styles.column}>
@@ -391,7 +395,11 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
       <section className={styles.section} aria-labelledby="order-c-delivery">
         <h2 id="order-c-delivery" className={styles.sectionTitle}>{copy.delivery}</h2>
         <dl className={styles.facts}>
-          <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
+          {waitsForStore ? (
+            <div><dt>{copy.payment}</dt><dd className={styles.waits}>{SHIPPING_COPY[lang].abroad}</dd></div>
+          ) : abroad ? null : (
+            <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
+          )}
           {order.shipping ? (
             <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
           ) : null}

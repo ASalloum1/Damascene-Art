@@ -175,4 +175,13 @@ export function receiptRows(order, lang) {
   ].filter(Boolean);
 }
 
+/**
+ * Abroad the store agrees on shipping and payment with the customer, so no courier collects money
+ * and "cash on delivery" is only what checkout saved. An older order can have been paid in another
+ * way, or have its shipping inside the total. The invoice has the same rule (OrderInvoiceMail).
+ */
+export function agreedWithStore(order) {
+  return order.is_domestic === false && order.payment_method === 'cash_on_delivery' && !(Number(order.shipping_cost) > 0);
+}
+
 export const CURRENT_STATUSES = new Set(['new', 'processing', 'shipped']);

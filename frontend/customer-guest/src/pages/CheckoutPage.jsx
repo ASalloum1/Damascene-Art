@@ -309,6 +309,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     }
   };
 
+  // The country of the address in use, the one being typed included. Until there is one, the terms are those of Syria.
+  const abroad = showAddForm ? addressForm.country !== 'SY' : selectedAddress?.is_domestic === false;
   const productCarts = cartSummary?.product_carts ?? [];
   const isCartEmpty = summaryState === 'ready' && productCarts.length === 0;
   const discount = Number(cartSummary?.discount) || 0;
@@ -604,7 +606,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               <span className={styles.radioCardLabel}>{shipping.standard}</span>
               <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
             </label>
-            <p className={styles.quoteStatus}>{shipping.notice}</p>
+            {abroad ? null : <p className={styles.quoteStatus}>{shipping.notice}</p>}
           </div>
 
           {/* 3. Payment */}
@@ -620,14 +622,16 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               </Suspense>
             ) : (
               <>
-                <p className={styles.stateMsg}>
-                  {cartSummary && (
-                    <>
-                      <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
-                      {english ? '. Pay in cash when your order arrives.' : ': تدفع ثمن طلبك نقداً عند وصوله إليك.'}
-                    </>
-                  )}
-                </p>
+                {abroad ? <p className={styles.abroad}>{shipping.abroad}</p> : (
+                  <p className={styles.stateMsg}>
+                    {cartSummary && (
+                      <>
+                        <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
+                        {english ? '. Pay in cash when your order arrives.' : ': تدفع ثمن طلبك نقداً عند وصوله إليك.'}
+                      </>
+                    )}
+                  </p>
+                )}
                 <InputField
                   label={english ? 'Order notes (optional)' : 'ملاحظات على الطلب (اختياري)'}
                   textarea
