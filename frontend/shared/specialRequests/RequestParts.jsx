@@ -49,7 +49,7 @@ export function CustomerSees({ request, english }) {
     : pick(english, ' (لم يصله سعر بعد)', ' (no price sent yet)');
   return (
     <span className={s.customerSees}>
-      {pick(english, 'يراه الزبون في «طلباتي»:', 'The customer sees in My orders:')}
+      {pick(english, 'يراه العميل في «طلباتي»:', 'The customer sees in My orders:')}
       {' '}
       {/* One run of text, so the suffix's comma never starts a line of its own. */}
       <span>
@@ -167,7 +167,7 @@ export function RequestFacts({ request, english }) {
             </span>
           ) : none}
         </Fact>
-        <Fact label={pick(english, 'ملاحظات الزبون', 'Customer notes')} wide>
+        <Fact label={pick(english, 'ملاحظات العميل', 'Customer notes')} wide>
           {request.notes ? <p className={s.prose} dir="auto">{request.notes}</p> : none}
         </Fact>
       </dl>
@@ -271,7 +271,7 @@ export function RequestPhoto({ request, english, size = 'md' }) {
     return (
       <div className={s.photoEmpty} data-size={size}>
         <ImageOff size={18} aria-hidden="true" />
-        <span>{pick(english, 'لم يرفق الزبون صورة', 'No photo attached')}</span>
+        <span>{pick(english, 'لم يرفق العميل صورة', 'No photo attached')}</span>
       </div>
     );
   }
@@ -324,13 +324,13 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
       {conversation ? (
         <button type="button" className={s.btn} data-tone="secondary" disabled={!actions.openConversation} onClick={() => actions.openConversation?.(request)}>
           <MessagesSquare size={15} aria-hidden="true" />
-          {pick(english, 'فتح الرسائل مع الزبون', 'Open messages with the customer')}
+          {pick(english, 'فتح الرسائل مع العميل', 'Open messages with the customer')}
           {conversation.unread ? <span className={`${s.countBadge} centred-digits`}>{conversation.unread}</span> : null}
         </button>
       ) : (
         <button type="button" className={s.btn} data-tone="secondary" disabled={busy || !actions.startConversation} onClick={() => actions.startConversation?.(request)}>
           <MessageSquareText size={15} aria-hidden="true" />
-          {busy ? pick(english, 'جارٍ البدء...', 'Starting...') : pick(english, 'مراسلة الزبون من رسائل الموقع', 'Message the customer on the site')}
+          {busy ? pick(english, 'جارٍ البدء...', 'Starting...') : pick(english, 'مراسلة العميل من رسائل الموقع', 'Message the customer on the site')}
         </button>
       )}
     </div>
@@ -374,7 +374,7 @@ export function ListState({ status, error, english, onRetry, rows = 5 }) {
       <p>
         {pick(
           english,
-          'حين يرسل زبون طلباً مخصصاً أو طلب جملة من الموقع يظهر هنا، ويصلك إشعار يفتحه مباشرة.',
+          'حين يرسل عميل طلباً مخصصاً أو طلب جملة من الموقع يظهر هنا، ويصلك إشعار يفتحه مباشرة.',
           'When a customer sends a custom or wholesale request from the site it appears here, and a notification opens it directly.',
         )}
       </p>
@@ -437,7 +437,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       () => quote(request, price, message),
       pick(
         english,
-        `أُرسل السعر ${formatMoney(price, false)} إلى الزبون في رسائل ${ref(request, false)}. انتقل الطلب إلى «بانتظار الزبون».`,
+        `أُرسل السعر ${formatMoney(price, false)} إلى العميل في رسائل ${ref(request, false)}. انتقل الطلب إلى «بانتظار العميل».`,
         `${formatMoney(price, true)} was sent to the customer in the messages of ${ref(request, true)}. It moved to “Customer’s turn”.`,
       ),
     );

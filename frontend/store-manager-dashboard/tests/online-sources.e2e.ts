@@ -22,7 +22,7 @@ test('an online manager controls global and per-product sales sources', { sessio
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await expect(navigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
+  await expect(navigation.getByRole('link', 'طلبات العملاء')).toBeVisible();
   await expect(navigation.getByRole('link', 'بيع حضوري')).toHaveCount(0);
   await openFromRail(screen, 'إدارة المنتجات');
   // The approved products tab (#86) holds the sales sources: store switches, their order and per-product switches.

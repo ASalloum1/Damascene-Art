@@ -105,7 +105,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         data-layout={variant}
       >
         {tabs && (
-          <div {...listProps} className="od-tabs" aria-label={t('طلبات الزبائن', 'Customer orders')}>
+          <div {...listProps} className="od-tabs" aria-label={t('طلبات العملاء', 'Customer orders')}>
             {tabs.map(([id, ar, en]) => (
               <button key={id} id={`desk-tab-${id}`} {...tabProps(id)} className={`${look.sectionTab} od-tab`}>
                 {t(ar, en)}

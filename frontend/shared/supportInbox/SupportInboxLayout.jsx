@@ -1,4 +1,4 @@
-// The «دعم الزبائن» tab (#230, approved layout B, prototype dda614cd). The list is
+// The «دعم العملاء» tab (#230, approved layout B, prototype dda614cd). The list is
 // grouped by what needs doing (waiting to be claimed, claimed by you, with a colleague,
 // closed). Claiming sits right above the reply box; the header keeps only close.
 // «محادثة دعم جديدة» opens in a native <dialog>.
@@ -29,12 +29,12 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
       data-mobile-view={inbox.selectedId ? 'thread' : 'list'}
       data-edited={inbox.reply.edited}
     >
-      <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
+      <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم العملاء'}>
         <ConversationBar
           search={list.search}
           onSearch={list.setSearch}
-          placeholder={english ? 'Search support threads...' : 'بحث في دعم الزبائن...'}
-          searchLabel={english ? 'Search support threads' : 'بحث في دعم الزبائن'}
+          placeholder={english ? 'Search support threads...' : 'بحث في دعم العملاء...'}
+          searchLabel={english ? 'Search support threads' : 'بحث في دعم العملاء'}
           onStart={start.openForm}
           startLabel={english ? 'New support thread' : 'محادثة دعم جديدة'}
         />

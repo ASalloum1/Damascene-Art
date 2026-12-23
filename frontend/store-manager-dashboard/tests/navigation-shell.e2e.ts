@@ -26,7 +26,7 @@ const EXPECTED_BRANCH_SIDEBAR = [
 const EXPECTED_ONLINE_SIDEBAR = [
   'الرئيسية',
   'إدارة المنتجات',
-  'طلبات الزبائن',
+  'طلبات العملاء',
   'السجل اليومي',
   'المصاريف والدفعات',
   'التقارير والإحصائيات',
@@ -230,9 +230,9 @@ test('online manager sidebar (10 items), history sync, and 403 on POS', { sessio
   await checkShell(screen, EXPECTED_ONLINE_SIDEBAR, 'المتجر الإلكتروني', 'مدير الأونلاين');
 
   // 3-page history scenario: Home -> Customer Orders -> Coupons, then 2x Back & 2x Forward.
-  await openFromRail(screen, 'طلبات الزبائن');
+  await openFromRail(screen, 'طلبات العملاء');
   await expect(browser).toHaveURL(/\/store\/orders$/);
-  expect(await browser.evaluate(() => document.title)).toBe('طلبات الزبائن | لوحة الأونلاين — Damascene Art');
+  expect(await browser.evaluate(() => document.title)).toBe('طلبات العملاء | لوحة الأونلاين — Damascene Art');
 
   await openFromRail(screen, 'الكوبونات');
   await expect(browser).toHaveURL(/\/store\/coupons$/);

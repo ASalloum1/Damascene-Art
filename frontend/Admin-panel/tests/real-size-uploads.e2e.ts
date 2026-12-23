@@ -135,7 +135,7 @@ test('photos uploaded at the size limit show in the edit window', { session: 'ad
 // #230: the «محادثة دعم جديدة» dialog starts a conversation with a photo alone, at the
 // size limit. Its own check refuses a photo one kilobyte over and keeps the chosen one.
 test('an admin starts a support conversation with a photo alone, then replies with one, at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
-  await openMessages({ app, browser, screen }, /دعم الزبائن/);
+  await openMessages({ app, browser, screen }, /دعم العملاء/);
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
   const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
   await expect(startCustomerCombobox(startDialog)).toBeVisible({ timeout: 10_000 });

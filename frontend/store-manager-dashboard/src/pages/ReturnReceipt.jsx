@@ -166,16 +166,16 @@ export function OrderLookupStatus({ error, order, missing, setMissing }) {
   return (
     <>
       <button type="button" className="text-button" id="missing" onClick={() => setMissing(!missing)}>
-        {t('الزبون بلا رقم طلب', 'Customer has no order number')}
+        {t('العميل بلا رقم طلب', 'Customer has no order number')}
       </button>
       <p id="lookup-status" role={error ? 'alert' : 'status'}>
         {error ||
           (missing
             ? t(
-                'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
+                'اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.',
                 'Ask the customer to open their order or bring the receipt.',
               )
-            : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
+            : order && t('طلب مسلّم للعميل.', 'Order delivered to the customer.'))}
       </p>
     </>
   );
@@ -525,7 +525,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
             </strong>
           </div>
           <div className={`${pos.summaryTotal} refund-popup-total`}>
-            <span>{t('المبلغ المُعاد للزبون', 'Refunded to customer')}</span>
+            <span>{t('المبلغ المُعاد للعميل', 'Refunded to customer')}</span>
             <strong id="refunded-amount" aria-live="polite">
               <bdi dir="ltr">{money(payout)}</bdi>
             </strong>

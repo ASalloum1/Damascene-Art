@@ -1,8 +1,8 @@
 // The dialogs on a request (spec #245, prototype round 4). Each button opens the dialog
 // that does what its label says:
-// - «أرسل السعر للزبون»: the price, and the message that carries it to the customer's
+// - «أرسل السعر للعميل»: the price, and the message that carries it to the customer's
 //   conversation about this request, prefilled with the price and editable;
-// - «الزبون وافق»: the agreed price, starting from the price sent, editable;
+// - «العميل وافق»: the agreed price, starting from the price sent, editable;
 // - «تم التسليم»: the amount received, starting from the agreed price (#263);
 // - «رفض الطلب», «إغلاق الطلب», «إلغاء الطلب»: an optional reason or note.
 // A native modal <dialog>, like the review dialogs in the staff apps; it stays open with the
@@ -22,9 +22,9 @@ import s from './RequestDialogs.module.css';
 const COPY = {
   quote: {
     icon: Send,
-    title: ['أرسل السعر للزبون', 'Send the price to the customer'],
+    title: ['أرسل السعر للعميل', 'Send the price to the customer'],
     lead: [
-      'تصل الرسالة إلى الزبون في محادثة هذا الطلب، وينتقل الطلب إلى «بانتظار الزبون» حتى يوافق.',
+      'تصل الرسالة إلى العميل في محادثة هذا الطلب، وينتقل الطلب إلى «بانتظار العميل» حتى يوافق.',
       'The message reaches the customer in this request’s conversation, and the request moves to “Customer’s turn” until they approve.',
     ],
     field: ['السعر ($)', 'Price ($)'],
@@ -34,14 +34,14 @@ const COPY = {
   },
   accept: {
     icon: ThumbsUp,
-    title: ['الزبون وافق على السعر', 'The customer approved the price'],
+    title: ['العميل وافق على السعر', 'The customer approved the price'],
     lead: [
       'يُقبل الطلب بهذا السعر، وينتقل إلى «قيد التنفيذ» بمرحلة «قيد التجهيز».',
       'The request is accepted at this price and moves to “Being made”, at Preparing.',
     ],
     field: ['السعر المتفق عليه ($)', 'Agreed price ($)'],
     // The button repeats what the title says happened (round-4 test, 13 Dec 2026).
-    submit: ['تأكيد: الزبون وافق', 'Confirm: customer approved'],
+    submit: ['تأكيد: العميل وافق', 'Confirm: customer approved'],
     tone: 'primary',
     amount: true,
   },
@@ -61,11 +61,11 @@ const COPY = {
     icon: Ban,
     title: ['رفض الطلب', 'Reject the request'],
     lead: [
-      'المتجر لن ينفّذ هذا الطلب. يخرج من اللوحة ويظهر رفضه في السجلّ، ويراه الزبون «مرفوض» في «طلباتي».',
+      'المتجر لن ينفّذ هذا الطلب. يخرج من اللوحة ويظهر رفضه في السجلّ، ويراه العميل «مرفوض» في «طلباتي».',
       'The store will not make this request. It leaves the board, the rejection shows in the log, and the customer sees Rejected in My orders.',
     ],
     field: ['سبب الرفض (اختياري)', 'Reason (optional)'],
-    hint: ['يراه الزبون مع الرفض، ويُحفظ في السجلّ.', 'The customer sees it with the rejection; it is kept in the log.'],
+    hint: ['يراه العميل مع الرفض، ويُحفظ في السجلّ.', 'The customer sees it with the rejection; it is kept in the log.'],
     submit: ['رفض الطلب', 'Reject the request'],
     tone: 'danger',
   },
@@ -73,11 +73,11 @@ const COPY = {
     icon: Archive,
     title: ['إغلاق الطلب', 'Close the request'],
     lead: [
-      'انتهى الاستفسار، أو قرّر الزبون عدم المتابعة. يخرج الطلب من اللوحة ويظهر إغلاقه في السجلّ، ويراه الزبون «مغلق» في «طلباتي».',
+      'انتهى الاستفسار، أو قرّر العميل عدم المتابعة. يخرج الطلب من اللوحة ويظهر إغلاقه في السجلّ، ويراه العميل «مغلق» في «طلباتي».',
       'The inquiry ended, or the customer chose not to go on. The request leaves the board, the closing shows in the log, and the customer sees Closed in My orders.',
     ],
     field: ['ملاحظة (اختيارية)', 'Note (optional)'],
-    hint: ['للفريق فقط: لا يراها الزبون.', 'For the team only: the customer does not see it.'],
+    hint: ['للفريق فقط: لا يراها العميل.', 'For the team only: the customer does not see it.'],
     submit: ['إغلاق الطلب', 'Close the request'],
     tone: 'neutral',
   },
@@ -85,7 +85,7 @@ const COPY = {
     icon: Undo2,
     title: ['إلغاء الطلب', 'Cancel the request'],
     lead: [
-      'يتوقف تنفيذ الطلب ويخرج من اللوحة ويظهر إلغاؤه في السجلّ، ويراه الزبون «ملغي» في «طلباتي». يبقى السعر المتفق عليه مسجّلاً معه.',
+      'يتوقف تنفيذ الطلب ويخرج من اللوحة ويظهر إلغاؤه في السجلّ، ويراه العميل «ملغي» في «طلباتي». يبقى السعر المتفق عليه مسجّلاً معه.',
       'The work stops and the request leaves the board, the cancellation shows in the log, and the customer sees Cancelled in My orders. The agreed price stays recorded with it.',
     ],
     field: ['سبب الإلغاء (اختياري)', 'Reason (optional)'],
@@ -177,8 +177,8 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
   let hint = copy.hint ? t(copy.hint) : null;
   if (kind === 'quote' || kind === 'accept') {
     hint = budgetText(request, english)
-      ? t([`ميزانية الزبون: ${budgetText(request, false)}`, `Customer’s budget: ${budgetText(request, true)}`])
-      : t(['لم يحدد الزبون ميزانية.', 'The customer gave no budget.']);
+      ? t([`ميزانية العميل: ${budgetText(request, false)}`, `Customer’s budget: ${budgetText(request, true)}`])
+      : t(['لم يحدد العميل ميزانية.', 'The customer gave no budget.']);
     if (kind === 'accept' && request.quote) {
       hint = t([
         `السعر المرسل: ${formatMoney(request.quote.price, false)}. ${hint}`,
@@ -237,7 +237,7 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
 
         {kind === 'quote' ? (
           <label className={s.field} htmlFor={`${id}-message`}>
-            <span>{english ? 'Message to the customer' : 'الرسالة إلى الزبون'}</span>
+            <span>{english ? 'Message to the customer' : 'الرسالة إلى العميل'}</span>
             <textarea
               id={`${id}-message`}
               rows={4}

@@ -1943,7 +1943,7 @@ export default function DailyWorkbench({
     if (actionType === 'ship_order') {
       return runMutation(
         () => actions.shipOrder?.(payload.order_id, payload.agreedShippingPrice),
-        'تم تأكيد شحن الطلب للزبون.',
+        'تم تأكيد شحن الطلب للعميل.',
         'Customer order shipment confirmed.',
         { onError: notify },
       );

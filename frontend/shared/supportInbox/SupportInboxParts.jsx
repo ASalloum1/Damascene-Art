@@ -1,4 +1,4 @@
-// Parts of the «دعم الزبائن» tab (#230 layout B), with the #251 B composer (#166).
+// Parts of the «دعم العملاء» tab (#230 layout B), with the #251 B composer (#166).
 import { Lock, MessageSquare } from 'lucide-react';
 import LoadFailure from '../LoadFailure.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
@@ -149,7 +149,7 @@ export function ListStatus({ english, loading }) {
       <p>
         {english
           ? 'Registered customer Contact Us messages and proactive support threads appear here.'
-          : 'تظهر هنا محادثات تواصل معنا للزبائن المسجّلين ومحادثات الدعم الاستباقية.'}
+          : 'تظهر هنا محادثات تواصل معنا للعملاء المسجّلين ومحادثات الدعم الاستباقية.'}
       </p>
     </div>
   );
@@ -188,7 +188,7 @@ export function StartFields({ inbox }) {
             className="im-search-input"
             value={start.subject}
             onChange={(e) => start.setSubject(e.target.value)}
-            placeholder={english ? 'What is this conversation about?' : 'عن ماذا تتحدث مع الزبون؟'}
+            placeholder={english ? 'What is this conversation about?' : 'عن ماذا تتحدث مع العميل؟'}
             aria-label={english ? 'Support subject' : 'موضوع الدعم'}
             aria-invalid={start.errors.subject ? true : undefined}
             aria-describedby={start.errors.subject ? 'support-start-subject-error' : undefined}

@@ -173,7 +173,7 @@ test('an overdue review leads the queue, and the header counts every review awai
   // never publishes itself, so its deadline promises no auto-publish.
   await overdueRow.tap();
   const contact = panel.getByRole('region', 'تواصل خاص');
-  await expect(contact.getByText('هذا التقييم غير مرتبط بحساب زبون، فلا يمكن مراسلته.')).toBeVisible();
+  await expect(contact.getByText('هذا التقييم غير مرتبط بحساب عميل، فلا يمكن مراسلته.')).toBeVisible();
   await expect(contact.getByRole('button')).toHaveCount(0);
   await expect(panel.getByText('متأخر 5 ساعات')).toBeVisible();
   await expect(panel.getByText(/يُنشر تلقائياً/)).toHaveCount(0);

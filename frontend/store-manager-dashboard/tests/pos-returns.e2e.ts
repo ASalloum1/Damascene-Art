@@ -29,18 +29,18 @@ test('invoice errors stay under the input and failed invoice loads can be retrie
 test('combined entry keeps online receipt guidance and the delivery status', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/returns');
   const main = screen.getByRole('main');
-  const help = main.getByRole('button', 'الزبون بلا رقم طلب');
+  const help = main.getByRole('button', 'العميل بلا رقم طلب');
   await expect(help).toBeVisible();
   await help.tap();
-  await expect(main.getByText('اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.')).toBeVisible();
+  await expect(main.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toBeVisible();
   const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
   const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
   const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await field.fill(number);
   await field.press('Enter');
   await expect(main.getByRole('heading', 'قطع الطلب ' + number)).toBeVisible();
-  await expect(main.getByText('طلب مسلّم للزبون.', { exact: true })).toBeVisible();
-  await expect(main.getByText('اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
+  await expect(main.getByText('طلب مسلّم للعميل.', { exact: true })).toBeVisible();
+  await expect(main.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
 });
 
 test('receipt search routes both number types and offers recent sales in a dialog', { session: 'store-manager' }, async ({ app, screen }) => {

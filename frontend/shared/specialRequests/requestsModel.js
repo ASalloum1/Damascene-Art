@@ -5,7 +5,7 @@ import { timeText } from '../staffDateTime.mjs';
 // API's request (SpecialOrderPresenter::forAdmin) to the shape the board's components read.
 //
 // Prototype round 4 (owner, 12 Dec 2026): the board answers «الدور عند مين؟» (whose turn is it?).
-// Three columns: «بانتظارنا» (new, in progress, replied, awaiting a quote), «بانتظار الزبون»
+// Three columns: «بانتظارنا» (new, in progress, replied, awaiting a quote), «بانتظار العميل»
 // (the price was sent) and «قيد التنفيذ» (preparing, shipped). Delivered, rejected, closed and
 // cancelled requests leave the board for the log. The 11 stored statuses are unchanged; the
 // follow-up stages move by themselves on the server (opening, messages, sending the price).
@@ -20,17 +20,17 @@ export const LANE_META = {
   ours: {
     ar: 'بانتظارنا',
     en: 'Our turn',
-    hint: { ar: 'جديد، أو نتواصل مع الزبون ونسعّر.', en: 'New, or we are talking with the customer and pricing.' },
+    hint: { ar: 'جديد، أو نتواصل مع العميل ونسعّر.', en: 'New, or we are talking with the customer and pricing.' },
   },
   customer: {
-    ar: 'بانتظار الزبون',
+    ar: 'بانتظار العميل',
     en: 'Customer’s turn',
     hint: { ar: 'أرسلنا السعر، وننتظر موافقته.', en: 'We sent the price and are waiting for their approval.' },
   },
   execution: {
     ar: 'قيد التنفيذ',
     en: 'Being made',
-    hint: { ar: 'وافق الزبون: تجهيز، ثم شحن، ثم تسليم.', en: 'The customer approved: prepare, ship, then deliver.' },
+    hint: { ar: 'وافق العميل: تجهيز، ثم شحن، ثم تسليم.', en: 'The customer approved: prepare, ship, then deliver.' },
   },
 };
 
@@ -38,7 +38,7 @@ export const LANE_META = {
 export const ROUTE = [
   { lane: 'ours', ar: 'جديد', en: 'New' },
   { lane: 'ours', ar: 'نتواصل ونسعّر', en: 'Talk and price' },
-  { lane: 'customer', ar: 'موافقة الزبون', en: 'Customer approves' },
+  { lane: 'customer', ar: 'موافقة العميل', en: 'Customer approves' },
   { lane: 'execution', ar: 'تجهيز', en: 'Prepare' },
   { lane: 'execution', ar: 'شحن', en: 'Ship' },
   { lane: 'execution', ar: 'تسليم', en: 'Deliver' },
@@ -85,7 +85,7 @@ export const STATUS_META = {
   replied: { ar: 'تم الرد', en: 'Replied' },
   awaiting_quote: { ar: 'بانتظار التسعير', en: 'Awaiting a quote' },
   // One name wherever a status shows (round-4 test, 13 Dec 2026).
-  awaiting_customer: { ar: 'بانتظار موافقة الزبون', en: 'Awaiting the customer’s approval' },
+  awaiting_customer: { ar: 'بانتظار موافقة العميل', en: 'Awaiting the customer’s approval' },
   processing: { ar: 'قيد التجهيز', en: 'Preparing' },
   shipped: { ar: 'تم الشحن', en: 'Shipped' },
   completed: { ar: 'تم التسليم', en: 'Delivered' },

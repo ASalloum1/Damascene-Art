@@ -684,7 +684,7 @@ export default function InternalMessagesWorkspace({
               {activeTab === 'support'
                 ? (english
                   ? 'Registered customers\' support conversations. Claim one before replying so replies do not clash.'
-                  : 'محادثات دعم الزبائن المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود.')
+                  : 'محادثات دعم العملاء المسجّلين. استلم المحادثة قبل الرد حتى لا تتضارب الردود.')
                 : (english
                   ? 'Private manager-to-manager conversations with instant delivery and audit history.'
                   : 'محادثات داخلية خاصة بين المدراء بتسليم فوري وسجل ثابت للتدقيق.')}
@@ -716,7 +716,7 @@ export default function InternalMessagesWorkspace({
 
         {showSupportTab ? (
           <button {...tabProps('support')} id="messages-tab-support" className={`im-tab-btn ${look.sectionTab}`}>
-            <span>{english ? 'Customer support' : 'دعم الزبائن'}</span>
+            <span>{english ? 'Customer support' : 'دعم العملاء'}</span>
             {supportUnread > 0 ? (
               <span className={`im-tab-count ${look.count}`} aria-label={countWords('unreadMessage', supportUnread, lang)}>
                 {supportUnread}

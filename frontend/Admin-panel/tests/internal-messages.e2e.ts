@@ -14,7 +14,7 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
 
   await screen.getByRole('navigation').getByRole('link', 'الرسائل').tap();
   await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
-  await expect(screen.getByRole('tab', 'دعم الزبائن')).toBeVisible();
+  await expect(screen.getByRole('tab', 'دعم العملاء')).toBeVisible();
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
 
   await screen.getByRole('button', 'محادثة جديدة').tap();
@@ -146,13 +146,13 @@ test('#179 a half-written reply or support thread asks before it is lost', { ses
   await main.getByRole('button', /DA-E2E-70-001/).filter({ hasText: 'Damascene Art Downtown' }).tap();
   const reply = main.getByLabel('نص رسالة التجهيز');
   await reply.fill('ملاحظة لم تُرسل');
-  await main.getByRole('tab', /دعم الزبائن/).tap();
+  await main.getByRole('tab', /دعم العملاء/).tap();
   await expect(question).toBeVisible();
   await screen.getByRole('button', 'متابعة التعديل').tap();
   await expect(reply).toHaveValue('ملاحظة لم تُرسل');
-  await main.getByRole('tab', /دعم الزبائن/).tap();
+  await main.getByRole('tab', /دعم العملاء/).tap();
   await screen.getByRole('button', 'تجاهل التغييرات').tap();
-  await expect(main.getByRole('tab', /دعم الزبائن/)).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('tab', /دعم العملاء/)).toHaveAttribute('aria-selected', 'true');
 
   // The start form names each missing field under it, goes to the first, and asks before typed text closes.
   await main.getByRole('button', 'محادثة دعم جديدة').tap();
@@ -160,7 +160,7 @@ test('#179 a half-written reply or support thread asks before it is lost', { ses
   await dialog.getByRole('button', 'بدء المحادثة').tap();
   await expect(dialog.getByText('اختر العميل.')).toBeVisible();
   await expect(dialog.getByText('اكتب الموضوع.')).toBeVisible();
-  await expect(dialog.getByRole('combobox', 'اختر الزبون')).toBeFocused();
+  await expect(dialog.getByRole('combobox', 'اختر العميل')).toBeFocused();
   await browser.keyboard.press('Escape');
   await dialog.getByLabel('موضوع الدعم').fill('موضوع لم يُرسل');
   await expect(dialog.getByText('اكتب الموضوع.')).toHaveCount(0);
@@ -322,7 +322,7 @@ test('#179 a half-written reply stays with its own conversation in the three mes
   await expect(task).toHaveValue('ملاحظة لمهمة واحدة فقط');
   await task.fill('');
 
-  await main.getByRole('tab', /دعم الزبائن/).tap();
+  await main.getByRole('tab', /دعم العملاء/).tap();
   const start = screen.getByRole('dialog', 'محادثة دعم جديدة');
   for (const subject of ['موضوع أول للمسودات', 'موضوع ثانٍ للمسودات']) {
     await main.getByRole('button', 'محادثة دعم جديدة').tap();

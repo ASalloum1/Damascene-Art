@@ -41,15 +41,15 @@ function returnLabels(t) {
   ];
 
   const REASONS = [
-    ['customer_preference', t('رغبة الزبون', 'Customer preference')],
+    ['customer_preference', t('رغبة العميل', 'Customer preference')],
     ['store_error', t('خطأ من المتجر', 'Store error')],
     ['arrival_damage', t('تلف عند الوصول', 'Damaged on arrival')],
-    ['customer_damage', t('تلف من الزبون', 'Customer damage')],
+    ['customer_damage', t('تلف من العميل', 'Customer damage')],
     ['other', t('سبب آخر', 'Other')],
   ];
 
   const REQUEST_REASONS = {
-    customer_preference: t('رغبة الزبون', 'Customer preference'),
+    customer_preference: t('رغبة العميل', 'Customer preference'),
     store_error: t('خطأ من المتجر', 'Store error'),
     arrival_damage: t('تلف عند الوصول', 'Damaged on arrival'),
   };
@@ -430,7 +430,7 @@ function BranchReturns({ catalog }) {
       visitItem({ ...value, product_cart_id: line.product_cart_id, unit_ordinal: unit.unit_ordinal }),
     );
     if (!items.length) {
-      setError(t('اختر القطع التي أحضرها الزبون للفحص.', 'Select the pieces the customer brought.'));
+      setError(t('اختر القطع التي أحضرها العميل للفحص.', 'Select the pieces the customer brought.'));
       return;
     }
     if (items.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))) {
@@ -697,7 +697,7 @@ function BranchReturns({ catalog }) {
   const pos = section === 'receipt' && Boolean(invoice);
   const busy = Boolean(savingKey) || isSearching;
   const sectionMeta = {
-    receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
+    receipt: t('فحص إيصال العميل', 'Inspect customer receipt'),
     parcels:
       incoming > 0
         ? t(`${toLatinNum(incoming)} بانتظار الاستلام`, `${toLatinNum(incoming)} awaiting`)

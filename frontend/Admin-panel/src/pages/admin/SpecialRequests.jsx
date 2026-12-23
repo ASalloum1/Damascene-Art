@@ -2,7 +2,7 @@
 // admin API. `?request=<id>` opens one request (a notification link carries it); `?view=log`
 // shows the log, `&period=` one of its weeks or months. `&q=`, `&type=` and `&turn=` keep the
 // board's search, its type and the column a phone shows, also while a request or the log is open.
-// «أرسل السعر للزبون» posts the price in the request's support conversation (#262); «تم التسليم»
+// «أرسل السعر للعميل» posts the price in the request's support conversation (#262); «تم التسليم»
 // sends the amount received (#263). «الرسائل» opens the request's site conversation in
 // Messages, or the start form for one.
 import { useCallback, useMemo } from 'react';

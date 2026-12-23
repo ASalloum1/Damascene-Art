@@ -90,7 +90,7 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   await expectCompactBadges(browser);
   await profile.getByRole('button', 'إغلاق').first().tap();
 
-  // The order window (GET /api/admin/orders/{id}) shows the same count beside «الزبون».
+  // The order window (GET /api/admin/orders/{id}) shows the same count beside «العميل».
   const orders: Order[] = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
   const jug = orders.find((order) => order.items.some((item) => item.product_name === 'Refusal Count Jug'))!;

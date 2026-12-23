@@ -13,7 +13,7 @@ const discardLayout = () => {
 test('an admin can keep a warehouse message when leaving, or discard it and go back', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await openFromRail(screen, 'طلبات الزبائن');
+  await openFromRail(screen, 'طلبات العملاء');
   const queue = screen.getByRole('navigation', 'قائمة الطلبات');
   await queue.getByRole('button').filter({ hasText: 'DA-E2E-70-001' }).tap();
   await expect(browser).toHaveURL(/[?&]open=\d+/);
@@ -48,7 +48,7 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   }
 
   const rail = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await rail.getByRole('link', 'طلبات الزبائن').tap();
+  await rail.getByRole('link', 'طلبات العملاء').tap();
   await expect(popup).toHaveCount(0);
   await expect(browser).toHaveURL(taskUrl);
   await expect(message).toHaveValue(draft);
