@@ -171,6 +171,75 @@ class EmailOnSqliteTest extends TestCase
         Exceptions::assertReportedCount(1);
     }
 
+    public function test_the_worker_waits_for_requests_that_are_writing_so_every_email_leaves_once(): void
+    {
+        $customers = array_map(fn (int $number): string => "customer{$number}@example.com", range(1, 10));
+        foreach ($customers as $customer) {
+            Mail::to($customer)->send(new ReviewReplyMail('store', 1, 'شكراً لملاحظتك', 'نقدّر مشاركتك.', 'رنا'));
+        }
+        $requests = $this->keepWriting();
+        $worker = $this->startDevWorker();
+
+        for ($waited = 0; DB::table('jobs')->exists() && $waited < 60; $waited += 0.1) {
+            usleep(100_000);
+        }
+        $this->assertTrue($requests->isRunning(), $requests->getErrorOutput());
+        $worker->stop();
+        $requests->stop();
+        $log = $worker->getOutput().$worker->getErrorOutput();
+
+        $this->assertSame([], DB::table('failed_jobs')->pluck('exception')->map(fn (string $exception): string => strtok($exception, "\n"))->all());
+        $sentTo = array_map(fn (string $file): string => json_decode(file_get_contents($file), true)['to'][0], glob($this->folder.'/mail/*.json'));
+        $this->assertEqualsCanonicalizing($customers, $sentTo, $log);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertStringNotContainsString('database is locked', $log);
+    }
+
+    /**
+     * The worker of `npm run dev` (tools/dev/parts.mjs) with the database settings of .env.example.
+     * `timeout` gives it a process group of its own, so stop() also ends the child it started.
+     */
+    private function startDevWorker(): Process
+    {
+        mkdir($this->folder.'/storage/framework/views', recursive: true);
+        $worker = new Process(['timeout', '90', PHP_BINARY, 'artisan', 'queue:listen', '--tries=1', '--timeout=0'], base_path(), [
+            'APP_KEY' => config('app.key'),
+            'DB_DATABASE' => $this->folder.'/store.sqlite',
+            'DB_BUSY_TIMEOUT' => '250',
+            'QUEUE_CONNECTION' => 'database',
+            'CACHE_STORE' => 'database',
+            'MAIL_MAILER' => 'capture',
+            'MAIL_CAPTURE_PATH' => $this->folder.'/mail',
+            'LARAVEL_STORAGE_PATH' => $this->folder.'/storage',
+            'LOG_CHANNEL' => 'stderr',
+        ]);
+        $worker->start();
+
+        return $worker;
+    }
+
+    /**
+     * Other requests: one holds the write lock for a second, the next ones for a moment. The durations are
+     * random, because SQLite asks again every 100 ms and could stay in step with a regular rhythm.
+     */
+    private function keepWriting(): Process
+    {
+        $requests = new Process([PHP_BINARY, '-r', <<<'PHP'
+            $database = new PDO('sqlite:'.$argv[1]);
+            for ($milliseconds = 1000; ; $milliseconds = random_int(10, 50)) {
+                $database->exec('BEGIN IMMEDIATE');
+                echo 'locked';
+                usleep($milliseconds * 1000);
+                $database->exec('ROLLBACK');
+                usleep(random_int(10_000, 30_000));
+            }
+            PHP, $this->folder.'/store.sqlite']);
+        $requests->start();
+        $requests->waitUntil(fn (string $type, string $output): bool => str_contains($output, 'locked'));
+
+        return $requests;
+    }
+
     /** Another process takes the write lock before this returns, and gives it back by itself. */
     private function holdWriteLockFor(int $milliseconds): Process
     {

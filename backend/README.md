@@ -91,6 +91,8 @@ php artisan queue:retry all       # send them again; this also retries other kin
 php artisan queue:retry <id>      # or one of them
 ```
 
+To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running stops sending until it is restarted if SQLite ever refuses one of its commits.
+
 Queued emails are encrypted with `APP_KEY`, so changing the key makes the waiting ones unreadable.
 
 **Pictures in invoices** are small JPEG copies that PHP's GD makes when the email is sent; `composer install` refuses a PHP without GD or EXIF. GD also needs WebP support (`php -r 'var_dump(gd_info()["WebP Support"]);'`), or WebP photos are left out. The copies stay in `storage/app/private/email-pictures`: move and back up that folder with the database, because an invoice sent again takes its pictures from there.

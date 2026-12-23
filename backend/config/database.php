@@ -41,6 +41,7 @@ return [
             'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 250),
             'journal_mode' => null,
             'synchronous' => null,
+            // For requests. A queue worker takes the write lock first and waits longer (AppServiceProvider).
             'transaction_mode' => 'DEFERRED',
         ],
 

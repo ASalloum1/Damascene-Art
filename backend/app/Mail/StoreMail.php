@@ -77,8 +77,8 @@ abstract class StoreMail extends Mailable implements ShouldBeEncrypted, ShouldQu
 
     public function send($mailer)
     {
-        // SQLite can refuse to delete the finished job while another request writes, and the job then
-        // runs again. The file cache does not depend on the database that was busy.
+        // SQLite refuses to delete the finished job when other requests keep the worker waiting too long,
+        // and the job then runs again. The file cache does not depend on the database that was busy.
         $done = $this->queuedId === null ? null : 'store-email-done:'.$this->queuedId;
         if ($done && Cache::store('file')->has($done)) {
             return null;
