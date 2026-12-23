@@ -315,8 +315,16 @@ test('an admin reviews a branch request and directly adds a product into the war
   await browser.setViewport({ width: 1280, height: 720 });
   await restockDetails.getByRole('button', 'إغلاق دون تلبية').tap();
   await expect(comparison).toHaveCount(0);
-  await expect(restockDetails.getByLabel(/^سبب الإغلاق/)).toBeVisible();
+  // #179: the panels of a line replace each other, so a typed reason asks before its panel closes.
+  const closeReason = restockDetails.getByLabel(/^سبب الإغلاق/);
+  const unsaved = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await closeReason.fill('توقف إنتاجه');
+  await restockDetails.getByRole('button', 'مقارنة الفروع').tap();
+  await unsaved.getByRole('button', 'متابعة التعديل').tap();
+  await expect(closeReason).toHaveValue('توقف إنتاجه');
   await restockDetails.getByRole('button', 'إلغاء').tap();
+  await unsaved.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(closeReason).toHaveCount(0);
   await restockDetails.getByRole('button', 'إغلاق').tap();
 
   await browser.evaluate(() => {
