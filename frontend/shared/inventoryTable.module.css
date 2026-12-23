@@ -151,5 +151,8 @@
   .stockTable :global(td:last-child button) { min-height: 44px; padding-inline: var(--space-2); }
   .productCell > .image, .productCell > .imagePlaceholder, .productName small { display: none; }
   .productName strong { font-weight: var(--font-weight-semibold); line-height: 1.7; }
+  /* Only the name's line is left of the button here; the touch area stays 44px high. */
+  .productName { position: relative; }
+  .productName::after { content: ''; position: absolute; inset: -12px 0; }
   .mobileStatus { display: block; margin-block-start: var(--space-2); }
 }

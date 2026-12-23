@@ -224,6 +224,10 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .catalogTable > div > div:last-child button { border-color:var(--dark-line-strong); background:var(--dark-surface); color:var(--color-on-media); }
 .catalogTable > div > div:last-child button:hover:not(:disabled) { border-color:var(--dark-gold); background:var(--dark-hover); color:var(--color-on-media); }
 .catalogTable > div > div:last-child button:disabled { color:var(--color-on-media); }
+/* The 28px page buttons answer to a 44px high touch; the ring is light on the navy bar. */
+.catalogTable > div > div:last-child button { position:relative; }
+.catalogTable > div > div:last-child button::after { content:''; position:absolute; inset:-9px -3px; }
+.catalogTable > div > div:last-child :is(button,select):focus-visible { outline-color:var(--color-gold); }
 .catalogTable > div > div:last-child select { border-color:var(--color-field-border); background:var(--color-white); color:var(--color-navy); }
 .detailGlobalVisibility { display:flex; align-items:center; }
 .siteList { display:grid; gap:6px; min-width:138px; }
