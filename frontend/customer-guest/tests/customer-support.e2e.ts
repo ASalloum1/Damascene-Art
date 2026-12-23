@@ -714,6 +714,46 @@ test('failed support requests show Arabic or English copy, never the server text
   await expect(screen.getByText('Unable to send support message')).toHaveCount(0);
 });
 
+// #179: a message shown before the language is switched used to stay in the old language.
+test('the messages of the contact page follow a language switch', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  let lists = 0;
+  await browser.route(/\/api\/customers\/support-conversations(?:\/linkables)?$/, (route) => {
+    lists += 1;
+    return route.fulfill({ status: 503, json: { message: 'Service Unavailable' } });
+  });
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل محادثات الدعم' });
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
+  await main.getByLabel('ملف الصورة').setInputFiles('tests/support/toast.ts');
+  await main.getByRole('button', 'إرسال الرسالة').tap();
+  await expect(main.getByText('هذا الحقل مطلوب.')).toHaveCount(2);
+  await expect(main.getByText('اكتب الموضوع والرسالة لإرسالها.')).toBeVisible();
+  await expect(main.getByText('يُقبل JPG أو PNG أو WebP فقط.')).toBeVisible();
+
+  const asked = lists;
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load your support conversations' })).toContainText('Something went wrong on the server. Try again shortly.');
+  await expect(main.getByText('This field is required.')).toHaveCount(2);
+  await expect(main.getByText('Write a subject and a message to send it.')).toBeVisible();
+  await expect(main.getByText('Only JPG, PNG or WebP photos are accepted.')).toBeVisible();
+  await expect(main).not.toContainText(/حدث خطأ|هذا الحقل|يُقبل/);
+  // Only the words change: nothing is asked from the server again.
+  expect(lists).toBe(asked);
+
+  // The server's own refusal of a field follows the switch too.
+  await main.getByLabel('Subject').fill('S'.repeat(256));
+  await main.getByLabel('Message', { exact: true }).fill('A subject longer than the server accepts.');
+  await main.getByRole('button', 'Send message').tap();
+  await expect(main.getByText('The subject is too long. Shorten it and try again.')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('button', / account menu$/i).tap();
+  await header.getByRole('radio', 'العربية').tap();
+  await expect(main.getByText('الموضوع طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible();
+});
+
 // Round 2: a conversation that fails to load is a card with «إعادة المحاولة»; a refused reply body
 // is named under the reply box; a reply that fails to send for any other reason is a Toast; a failed
 // refresh shows the cards above what is already on screen instead of replacing it.

@@ -1,6 +1,6 @@
 import { API_CONFIG } from '../../config/api.config.js';
 import { fetchImageFile, galleryImages } from '../../utils/imageUrl.js';
-import { CONTACT_COPY, t } from './contactCopy.js';
+import { CONTACT_COPY } from './contactCopy.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -25,10 +25,10 @@ export async function loadProductPhoto(productId, signal) {
   }
 }
 
-/** The image the customer picked, or an error message when it cannot be sent. */
-export function checkImage(file, english) {
-  if (!file) return { file: null, error: '' };
-  if (!IMAGE_TYPES.includes(file.type)) return { file: null, error: t(CONTACT_COPY.imageType, english) };
-  if (file.size > MAX_IMAGE_BYTES) return { file: null, error: t(CONTACT_COPY.imageTooLarge, english) };
-  return { file, error: '' };
+/** The image the customer picked, or the `{ ar, en }` reason it cannot be sent. */
+export function checkImage(file) {
+  if (!file) return { file: null, error: null };
+  if (!IMAGE_TYPES.includes(file.type)) return { file: null, error: CONTACT_COPY.imageType };
+  if (file.size > MAX_IMAGE_BYTES) return { file: null, error: CONTACT_COPY.imageTooLarge };
+  return { file, error: null };
 }
