@@ -636,3 +636,39 @@ test('the cart and the checkout are headed by their own title, with their parts 
   await expect(screen.getByRole('main').getByRole('heading', 'ملخص الطلب')).toBeVisible({ timeout: 10_000 });
   expect(await headings()).toEqual(['H1 إتمام الطلب', 'H2 معلومات الشحن', 'H2 طريقة الشحن', 'H2 ملخص الطلب', 'H2 طريقة الدفع']);
 });
+
+test('the keyboard keeps its place while the address and the order are sent', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const save = main.getByRole('button', 'حفظ العنوان');
+  const confirm = main.getByRole('button', 'تأكيد الطلب');
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
+  await browser.route(ADDRESSES, (route) => route.fulfill(route.request.method === 'POST'
+    ? { status: 201, json: { data: { address: savedAddress('Straight Street') } } }
+    : { status: 200, json: { data: { addresses: [] } } }));
+  await app.open('/checkout');
+  await expect(save).toBeVisible({ timeout: 10_000 });
+  await main.getByLabel('الشارع').fill('Straight Street');
+  await main.getByLabel('المدينة').fill('Damascus');
+  await main.getByLabel('الرمز البريدي').fill('12345');
+  await save.focus();
+  await browser.keyboard.press('Enter');
+  // The form is gone, so the focus moves to the list that now holds the new address.
+  await expect(main.getByLabel('عنوان التوصيل')).toBeFocused({ timeout: 10_000 });
+
+  const held = Promise.withResolvers<void>();
+  let orders = 0;
+  await browser.route('**/api/customers/checkout', async (route) => {
+    orders += 1;
+    await held.promise;
+    return route.fulfill({ status: 500, json: {} });
+  });
+  await confirm.focus();
+  await browser.keyboard.press('Enter');
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => orders).toBe(1);
+  held.resolve();
+  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(confirm).toBeFocused();
+  await expect(confirm).toBeEnabled();
+  expect(orders).toBe(1);
+});

@@ -93,11 +93,10 @@ export function OrderSummary({
                 type="submit"
                 variant="primary"
                 size="sm"
-                disabled={isApplyingCoupon}
+                loading={isApplyingCoupon}
+                ariaLabel={isApplyingCoupon ? (english ? 'Applying…' : 'جاري…') : undefined}
               >
-                {isApplyingCoupon
-                  ? (english ? 'Applying…' : 'جاري…')
-                  : (english ? 'Apply' : 'تطبيق')}
+                {isApplyingCoupon ? null : (english ? 'Apply' : 'تطبيق')}
               </Button>
             </form>
           )}

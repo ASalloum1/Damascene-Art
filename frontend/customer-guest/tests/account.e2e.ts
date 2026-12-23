@@ -317,6 +317,7 @@ test('an address the server refuses shows Arabic copy, never «Validation failed
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByLabel('الرمز البريدي')).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByLabel('الرمز البريدي')).toBeFocused();
   await expect(main.getByLabel('الشارع والبناء')).toHaveAttribute('aria-invalid', 'false');
   await expect(main).not.toContainText('Validation failed');
   await expect(main.getByText('Straight Street')).toHaveCount(0);

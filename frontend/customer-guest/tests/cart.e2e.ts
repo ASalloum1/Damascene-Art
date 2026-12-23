@@ -985,6 +985,14 @@ test('Enter in the coupon field applies the coupon once', { session: 'customer' 
   await expect(coupon).toBeFocused();
   await expect(browser).toHaveURL('/cart');
   expect(codes).toEqual(['NOPE179']);
+
+  // «تطبيق» keeps the focus too.
+  const apply = main.getByRole('button', 'تطبيق');
+  await apply.focus();
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => codes.length).toBe(2);
+  await expect(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toBeVisible();
+  await expect(apply).toBeFocused();
 });
 
 test('the checkout arrow points forward in both languages, and an applied coupon has the red bin of a cart line', { session: 'customer' }, async ({ app, browser, screen }) => {

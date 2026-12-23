@@ -311,6 +311,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       setAddressForm(emptyAddressForm);
       setShowAddForm(false);
       clearCheckoutError('address_id');
+      // The pressed button goes with the form.
+      requestAnimationFrame(() => formRef.current?.querySelector('[name="address_choice"]')?.focus());
     } catch (err) {
       // #243 round 2: a refused field is named under it; any other failure is a Toast.
       const field = refusedField(err, ADDRESS_FIELDS);
@@ -611,7 +613,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       type="button"
                       icon={<Plus size={16} aria-hidden="true" />}
                       onClick={handleAddAddress}
-                      disabled={isSubmittingAddress}
+                      loading={isSubmittingAddress}
                     >
                       {isSubmittingAddress
                         ? (english ? 'Saving…' : 'جاري الحفظ…')
@@ -729,7 +731,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 variant="primary"
                 full
                 onClick={handlePlaceOrder}
-                disabled={isPlacingOrder || summaryState !== 'ready' || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
+                loading={isPlacingOrder}
+                disabled={summaryState !== 'ready' || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
                 aria-describedby={showAddForm ? waitId : undefined}
               >
                 {isPlacingOrder

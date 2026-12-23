@@ -10,6 +10,7 @@ import { useToast } from '../../../components/toastContext.js';
 import { useAccountLanguage } from '../format.js';
 import { countryName, editCountry, suggestedCountry } from '../../../../../shared/countries.mjs';
 import { shownErrorMessage } from '../../../utils/customerApi.js';
+import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
 import { ADDRESSES_COPY } from './addressesCopy.js';
 import { AddressFields } from './AddressFields.jsx';
 import { useLabelExit } from './disintegrate.js';
@@ -98,6 +99,7 @@ export default function AddressesB() {
       showToast({ message: open === NEW ? t.added : t.edited, type: 'success' });
     } else if (result.field) {
       setErrors({ [result.field]: 'refused' });
+      focusFirstInvalid(openCardRef);
     } else {
       showToast({ message: result.message, type: 'error' });
     }
