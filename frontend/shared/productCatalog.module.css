@@ -237,7 +237,7 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .publicationHeading>svg { color:var(--color-gold-dark); flex-shrink:0; }
 .storeSwitches { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
 .cardPublication { border-block-start:1px solid var(--color-cream-deep); padding-block-start:12px; margin-block-start:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.cardPublication h4 { font-size:var(--font-size-sm); margin:0; }
+.cardPublication h3 { font-size:var(--font-size-sm); margin:0; }
 @media(max-width:1000px) { .storeSwitches { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme="system"]) .visibilitySwitch[aria-checked=true] { color:var(--color-text-primary); }

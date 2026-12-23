@@ -270,7 +270,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                   )}
                 </button>
                 <div className={catalog.cardContent}>
-                  <h3 className={catalog.cardName}><bdi>{card.name}</bdi></h3>
+                  <h2 className={catalog.cardName}><bdi>{card.name}</bdi></h2>
                   <div className={catalog.cardMeta}>
                     <Badge text={card.categoryName ? <bdi>{english ? card.categoryNameEn : card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
                     <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
@@ -281,7 +281,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                   </div>
                   {canPublish && (
                     <section className={catalog.cardPublication} aria-label={card.name}>
-                      <h4>{english ? 'Online Visibility' : 'الظهور أونلاين'}</h4>
+                      <h3>{english ? 'Online Visibility' : 'الظهور أونلاين'}</h3>
                       {productSwitch(card, false)}
                     </section>
                   )}
