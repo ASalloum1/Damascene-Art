@@ -270,6 +270,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   expect.soft(await browser.evaluate(() => document.querySelector('[role="dialog"] option[value="43"]')!.textContent))
     .toBe('Aleppo branch (\u2068−$4\u2069)');
   await dialog.getByRole('button', 'إلغاء').tap();
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
 
   await treasuryCard.getByRole('button', 'سحب من متجر').tap();
   withdrawalDialog = screen.getByRole('dialog');
@@ -282,6 +283,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
     { text: '−$4', sign: 'left' }, { text: '−$4', sign: 'left' }, { text: '+$14', sign: 'left' }, { text: '−$20', sign: 'left' },
   ]);
   await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
   state.managementBalance = 70;
   state.siteBalances.set(43, 50);
 

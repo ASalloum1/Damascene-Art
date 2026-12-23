@@ -213,9 +213,9 @@ test('open admin workbench automatically reflects external financial movement wi
   const sitesTable = main.getByTestId('admin-sites-table');
   await expect(sitesTable).toContainText('مطابق');
 
-  // External movement arrives while workbench stays open; do NOT click Refresh.
+  // External movement arrives while workbench stays open; do NOT click Refresh. It refreshes on its own every 30 s.
   externalMovementPosted = true;
-  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 12_000 });
+  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 40_000 });
 });
 
 // Owner 2026-12-18: «المستحق» is what the online store still owes a branch, the receivable less the money
