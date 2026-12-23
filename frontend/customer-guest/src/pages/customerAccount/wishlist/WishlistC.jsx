@@ -8,7 +8,8 @@ import { PolicyLink } from '../../../components/PolicyLink.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { useToast } from '../../../components/toastContext.js';
-import { formatMoney, useAccountLanguage } from '../format.js';
+import { useAccountLanguage } from '../format.js';
+import { formatCurrency } from '../../../utils/currency.js';
 import { useWishlistPage } from './useWishlistPage.js';
 import { WISHLIST_COPY, savedCount } from './wishlistCopy.js';
 import '../accountSurface.css';
@@ -41,11 +42,11 @@ function Tile({ product, lang, feature, removing, disabled, onNavigate, onRemove
         {/* A sold-out product stays saved, without its price (#375). */}
         {product.inStock ? (
           <p className={styles.price}>
-            <bdi dir="ltr" className="tabular">{formatMoney(product.price, lang)}</bdi>
+            <bdi dir="ltr" className="tabular">{formatCurrency(product.price)}</bdi>
             {product.oldPrice ? (
               <s className={styles.oldPrice}>
                 <span className={styles.visuallyHidden}>{copy.oldPrice}: </span>
-                <bdi dir="ltr" className="tabular">{formatMoney(product.oldPrice, lang)}</bdi>
+                <bdi dir="ltr" className="tabular">{formatCurrency(product.oldPrice)}</bdi>
               </s>
             ) : null}
           </p>

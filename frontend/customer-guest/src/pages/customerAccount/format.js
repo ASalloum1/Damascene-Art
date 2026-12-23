@@ -17,8 +17,6 @@ export function formatNumber(value, lang) {
   return Number.isFinite(n) ? n.toLocaleString(localeFor(lang)) : '';
 }
 
-export { formatMoney } from '../../utils/currency.js';
-
 export function formatDate(iso, lang, options = { year: 'numeric', month: 'long', day: 'numeric' }) {
   if (!iso) return '';
   const date = new Date(iso);

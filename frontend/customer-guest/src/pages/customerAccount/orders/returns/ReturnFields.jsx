@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react';
-import { formatMoney } from '../../format.js';
+import { formatCurrency } from '../../../../utils/currency.js';
 import ui from './ReturnFields.module.css';
 
-export function UnitChoice({ row, copy, firstUnit, updateUnit, lang }) {
+export function UnitChoice({ row, copy, firstUnit, updateUnit }) {
   const { id, line, unit, number, total } = row;
   return (
     <label className={ui.choice}>
@@ -25,7 +25,7 @@ export function UnitChoice({ row, copy, firstUnit, updateUnit, lang }) {
         <span className="tabular">{copy.unit(number, total)}</span>
       </span>
       {unit.selected ? <Check size={20} aria-hidden="true" /> : null}
-      <bdi dir="ltr" className="tabular">{formatMoney(line.unit, lang)}</bdi>
+      <bdi dir="ltr" className="tabular">{formatCurrency(line.unit)}</bdi>
     </label>
   );
 }

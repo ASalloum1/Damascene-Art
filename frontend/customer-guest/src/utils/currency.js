@@ -20,8 +20,6 @@ export function formatCurrency(value) {
   return `${sign}$${digits}`;
 }
 
-export const formatMoney = formatCurrency;
-
 /** A cart, checkout or confirmation amount always shows: a missing one is $0. */
 export function formatPrice(value) {
   return formatCurrency(value) || '$0';
