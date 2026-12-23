@@ -3,7 +3,7 @@
 // orders, the personal details (read first, edited in place) and the password.
 import { Fragment, useRef, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star,
+  ChevronLeft, ChevronRight, Heart, LogOut, Mail, MapPin, Package, Pencil, Phone, Star,
 } from 'lucide-react';
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
@@ -13,10 +13,11 @@ import { useApi } from '../../../context/apiContext.js';
 import { useKeptFocus } from '../../../hooks/useKeptFocus.js';
 import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
-import { FirstPassword } from './FirstPassword.jsx';
+import { ChangePassword, FirstPassword } from './PasswordSection.jsx';
 import { ProfilePhoto } from './ProfilePhoto.jsx';
+import { StatusLine } from './StatusLine.jsx';
 import {
-  initialsOf, useAccountCounts, useLatestOrders, usePasswordChange, useProfile, useProfilePhoto,
+  initialsOf, useAccountCounts, useLatestOrders, useProfile, useProfilePhoto,
 } from './useAccountData.js';
 import '../accountSurface.css';
 import styles from './AccountB.module.css';
@@ -28,15 +29,6 @@ const SHORTCUTS = [
   { key: 'addresses', page: 'addresses', icon: MapPin },
 ];
 const LTR_FIELDS = new Set(['email', 'phone']);
-
-function StatusLine({ status, t }) {
-  if (!status) return null;
-  return (
-    <p className={status.type === 'error' ? styles.statusError : styles.statusSuccess} role={status.type === 'error' ? 'alert' : 'status'}>
-      {t.status[status.code]}
-    </p>
-  );
-}
 
 /** Under the email field: what a change does, or the email that already waits (#385). */
 function EmailHint({ waiting, copy }) {
@@ -75,9 +67,7 @@ export default function AccountB({ onNavigate, onLogout }) {
   const { counts, settled } = useAccountCounts();
   const orders = useLatestOrders();
   const profile = useProfile(t.emailChange);
-  const password = usePasswordChange();
   const [editing, setEditing] = useState(false);
-  const [passwordOpen, setPasswordOpen] = useState(false);
   const editButton = useRef(null);
   const photo = useProfilePhoto({ limits: profile.photoLimits, copy: t.photo });
 
@@ -103,14 +93,6 @@ export default function AccountB({ onNavigate, onLogout }) {
   const answerWaitingEmail = async (action) => {
     // The button that had the focus is gone with the waiting email.
     if (await action()) editButton.current?.focus();
-  };
-  const togglePassword = () => {
-    password.reset();
-    setPasswordOpen((open) => !open);
-  };
-  const savePassword = (event) => {
-    event.preventDefault();
-    password.submit();
   };
 
   return (
@@ -322,55 +304,7 @@ export default function AccountB({ onNavigate, onLogout }) {
               )}
             </section>
 
-            {session.user?.has_password === false ? <FirstPassword title={t.password} lang={lang} /> : (
-              <section className={styles.section} aria-labelledby="account-b-password">
-                <div className={styles.sectionHead}>
-                  <div className={styles.passwordHead}>
-                    <KeyRound size={18} aria-hidden="true" className={styles.headIcon} />
-                    <div>
-                      <h2 id="account-b-password" className={styles.sectionTitle}>{t.password}</h2>
-                      <p className={styles.muted}>{t.passwordSummary}</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant={passwordOpen ? 'ghost' : 'outline'}
-                    size="sm"
-                    className={passwordOpen ? undefined : styles.outlineButton}
-                    onClick={togglePassword}
-                    aria-expanded={passwordOpen}
-                    aria-controls="account-b-password-form"
-                  >
-                    {passwordOpen ? t.cancel : t.change}
-                  </Button>
-                </div>
-                {passwordOpen ? (
-                  <form id="account-b-password-form" onSubmit={savePassword} noValidate className={styles.passwordForm}>
-                    <div className={styles.formGrid}>
-                      {['current_password', 'password', 'password_confirmation'].map((field) => (
-                        <div key={field} className={field === 'current_password' ? styles.fullRow : undefined}>
-                          <InputField
-                            label={t.fields[field]}
-                            name={field}
-                            type="password"
-                            autoComplete={field === 'current_password' ? 'current-password' : 'new-password'}
-                            value={password.form[field]}
-                            onChange={(event) => password.setField(field, event.target.value)}
-                            error={password.errors[field] ? t.fieldErrors[password.errors[field]] : undefined}
-                            hint={field === 'password' ? t.passwordHint : undefined}
-                            disabled={password.saving}
-                            required
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    <StatusLine status={password.status} t={t} />
-                    <div className={styles.actions}>
-                      <Button type="submit" variant="primary" loading={password.saving}>{t.changePassword}</Button>
-                    </div>
-                  </form>
-                ) : null}
-              </section>
-            )}
+            {session.user?.has_password === false ? <FirstPassword title={t.password} lang={lang} /> : <ChangePassword t={t} />}
           </div>
         </div>
       </div>
