@@ -57,7 +57,7 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   await keepDraft(() => home.tap());
   await expect(home).toBeFocused();
   await screen.getByRole('banner').hover();
-  const tab = screen.getByRole('button', 'كل الطلبات');
+  const tab = screen.getByRole('tab', 'كل الطلبات');
   await keepDraft(() => tab.tap(), () => browser.keyboard.press('Escape'));
   await expect(tab).toBeFocused();
   await keepDraft(() => browser.evaluate(() => window.history.back()), () => popup.getByRole('button', 'إغلاق').tap());

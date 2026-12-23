@@ -16,6 +16,7 @@ import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { countWords } from '../countWords.mjs';
+import look from '../tabLook.module.css';
 import './orders.css';
 import './variants.css';
 
@@ -348,7 +349,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
                 <strong>{t('تصفية النتائج', 'Refine orders')}</strong>
                 {activeCount > 0 ? (
                   <button type="button" className="od-filter-reset" onClick={clearSecondary}>
-                    {t('مسح الكل', 'Clear all')}
+                    {t('مسح الفلاتر', 'Clear filters')}
                   </button>
                 ) : null}
               </div>
@@ -504,6 +505,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   );
   return (
     <div className="od-stack od-orders">
+      {repeatsHeader ? <h1 className="visually-hidden">{title}</h1> : null}
       {listError && !orderDialog && <State error retry={refresh} />}
       {!repeatsHeader || (showSort && !admin) ? (
         <header className="od-line">
@@ -563,7 +565,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             {task && repeatsHeader ? (
               <span className="od-list-count">
                 {title}
-                <span className="od-tab-count">{results.length}</span>
+                <span className={`${look.count} od-tab-count`}>{results.length}</span>
               </span>
             ) : null}
           </div>

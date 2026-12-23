@@ -5,7 +5,6 @@ import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency as money, formatDate as date } from '../utils/formatters.js';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
-import tabs from './HubTabs.module.css';
 import Desk, { State } from '../../../shared/staff-orders/Desk.jsx';
 
 const OnlineOrdersPage = lazy(() => import('./OnlineOrdersPage.jsx'));
@@ -29,7 +28,6 @@ export default function CustomerOrdersHubPage({ navigationOptions: query, onFilt
       tabs={sections}
       kit={{
         products: catalog.data?.products,
-        tabs,
         showToast,
         Button,
         ConfirmModal,

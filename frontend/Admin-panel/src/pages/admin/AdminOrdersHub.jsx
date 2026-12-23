@@ -4,7 +4,6 @@ import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
 import { fetchProducts, fetchOrder } from '../../api/adminApi.js';
-import tabs from './HubTabs.module.css';
 import Desk, { State } from '../../../../shared/staff-orders/Desk.jsx';
 import AdminRecords from './OrdersManagement.jsx';
 
@@ -42,7 +41,7 @@ export default function AdminOrdersHub({ navigationOptions: query = {}, onFilter
       change={onFilterChange}
       variant={approvedVariant}
       tabs={sections}
-      kit={{ products, Button, ConfirmModal, money, date, showToast, tabs, getOrder: fetchOrder }}
+      kit={{ products, Button, ConfirmModal, money, date, showToast, getOrder: fetchOrder }}
     >
       {catalogError && <State error retry={() => setCatalogVersion((value) => value + 1)} />}
       <AdminRecords key={query.tab} all={allOrders} />

@@ -180,7 +180,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await signOut(app, screen, main);
   await signInStaff({ app, browser, screen }, onlineManager);
   await openFromRail(screen, 'طلبات الزبائن');
-  await main.getByRole('button', 'المرتجعات').tap();
+  await main.getByRole('tab', 'المرتجعات').tap();
   await expect(main.getByRole('heading', 'المرتجعات', { level: 1 })).toBeVisible();
   await main.getByRole('button', /قطع موعودة/).tap();
   await main.getByRole('searchbox', 'بحث').fill(orderNumber);
@@ -201,7 +201,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
   await openFromRail(screen, 'طلبات الزبائن');
-  await main.getByRole('button', 'المرتجعات').tap();
+  await main.getByRole('tab', 'المرتجعات').tap();
   await main.getByRole('button', /طلبات الإرجاع/).tap();
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
