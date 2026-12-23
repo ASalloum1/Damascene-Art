@@ -60,7 +60,8 @@ test('an admin opens a new wholesale request from its notification and sees the 
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(popover).toBeVisible({ timeout: 10_000 });
-  await popover.getByRole('button', { name: new RegExp(`طلب جملة جديد #${id} من ${CUSTOMER_NAME}: ${organization}`) }).first().tap();
+  // ADR 0039: each name sits in a Unicode isolate.
+  await popover.getByRole('button', { name: new RegExp(`طلب جملة جديد #${id} من \u2068${CUSTOMER_NAME}\u2069: \u2068${organization}\u2069`) }).first().tap();
 
   await expect(browser).toHaveURL(new RegExp(`/special-requests\\?request=${id}$`), { timeout: 15_000 });
   const main = screen.getByRole('main');
