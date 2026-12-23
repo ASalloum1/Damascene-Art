@@ -318,7 +318,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                 >
                   <span className={withdraw.presetModeTitle}>{isEn ? 'Partial (Keep Float)' : 'سحب جزئي (مع عهدة)'}</span>
                   <span className={withdraw.presetModeSub}>
-                    {isEn ? 'Enter amount to withdraw' : 'إبقاء فكة في الصندوق'}
+                    {isEn ? 'Enter amount to withdraw' : 'إبقاء عهدة في الصندوق'}
                   </span>
                 </button>
               </div>

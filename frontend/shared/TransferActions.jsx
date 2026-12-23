@@ -56,7 +56,7 @@ export default function TransferActions({
         <div className={t.actionBlock}>
           <p>{english
             ? <><strong>Sender action:</strong> {actualActor(transfer.from, true)} confirms handover. Stock is reserved upon confirmation.</>
-            : <><strong>إجراء المرسل الفعلي:</strong> {actualActor(transfer.from)} يثبت التسليم. الحجز يصير بعد التأكيد.</>}</p>
+            : <><strong>إجراء المرسل الفعلي:</strong> {actualActor(transfer.from)} يؤكد التسليم. تُحجز الكمية بعد التأكيد.</>}</p>
           <button type="button" disabled={busy} aria-busy={busy} onClick={onShip}>
             <Truck size={17} aria-hidden="true" />{tx(`تأكيد إرسال ${quantity}`, `Confirm Dispatch (${quantity})`)}
           </button>

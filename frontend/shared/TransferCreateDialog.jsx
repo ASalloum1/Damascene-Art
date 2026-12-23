@@ -58,7 +58,7 @@ export default function TransferCreateDialog({
         <PickerFooter Button={Button} english={english} onBack={closePicker} />
       ) : (
         <div className={t.transferFooter}>
-          <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
+          <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'تُحجز الكمية بعد تأكيد المرسل الفعلي.'}</span>
           <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
             {english ? 'Create Transfer' : 'إنشاء تحويل'}
             <ForwardArrow size={17} aria-hidden="true" />

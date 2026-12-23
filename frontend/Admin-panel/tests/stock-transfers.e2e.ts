@@ -45,7 +45,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('صلاحية مدير المتاجر: كل الأرصدة');
-  await expect(main).toContainText('مدير المتاجر يشوف كل المواقع.');
+  await expect(main).toContainText('يرى مدير المتاجر كل المواقع.');
   await expect(main).not.toContainText('من دون كشف رصيدها');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
@@ -63,7 +63,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(screen.getByRole('dialog')).toHaveCount(1);
   await expect(picker.getByRole('button', 'إنشاء تحويل')).toHaveCount(0);
   await search.fill('no-such-product');
-  await expect(picker.getByRole('status')).toContainText('ما لقينا منتج');
+  await expect(picker.getByRole('status')).toContainText('لا يوجد منتج بهذا الاسم أو الرقم.');
   await search.fill('DA-001');
   const mirror = picker.getByRole('option', /Mosaic Mirror/);
   await expect(mirror).toContainText('DA-001');

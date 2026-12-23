@@ -77,7 +77,7 @@ export default function StaffCatalogPicker({ products, selectedId, excludedIds, 
       {excludedIds && sorted.length === 0 ? (
         <p className={styles.status} role="status">{english ? 'All products are already in the request.' : 'كل المنتجات مضافة للطلب.'}</p>
       ) : matches.length === 0 ? (
-        <p className={styles.status} role="status">{english ? 'No matching product found.' : 'ما لقينا منتج بهالاسم أو الرقم.'}</p>
+        <p className={styles.status} role="status">{english ? 'No matching product found.' : 'لا يوجد منتج بهذا الاسم أو الرقم.'}</p>
       ) : (
         <div ref={grid} className={styles.grid} role="listbox" aria-label={english ? 'Product search results' : 'نتائج البحث عن المنتجات'}>
           {matches.map((p) => (

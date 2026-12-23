@@ -182,7 +182,7 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
       <div className={styles.sectionHeading}>
         <div>
           <h3>{english ? 'Review Decision' : 'قرار المراجعة'}</h3>
-          <p>{english ? 'Recorded once and visible to the other reviewer along with its impact.' : 'القرار يسجّل مرة واحدة، وبيظهر للمراجع الثاني مع أثره.'}</p>
+          <p>{english ? 'Recorded once and visible to the other reviewer along with its impact.' : 'يُسجَّل القرار مرة واحدة، ويظهر للمراجع الثاني مع أثره.'}</p>
         </div>
       </div>
       <div className={styles.rejectionForm}>
@@ -543,7 +543,7 @@ export default function ProductRequestReviewDialog({
             <div className={styles.sectionHeading}>
               <div>
                 <h3>{addition ? (english ? 'Proposed Card Details' : 'بيانات البطاقة المقترحة') : (english ? 'Values After Decision' : 'القيم بعد القرار')}</h3>
-                {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هون إذا لزم، ثم اعتمدها بنفس القرار.'}</p> : null}
+                {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هنا إذا لزم الأمر، ثم اعتمدها بالقرار نفسه.'}</p> : null}
               </div>
             </div>
             <fieldset ref={fields} className={styles.fieldsGrid} disabled={rejecting}>

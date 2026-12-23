@@ -287,7 +287,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   for (const source of [warehouseSource, branchSource]) {
     if (source === branchSource) await mosaicReview.getByRole('button', 'مقارنة الفروع').tap();
     const sourceRow = comparisonPanel.getByRole('row').filter({ hasText: source.name });
-    await sourceRow.getByRole('button', 'تحويل من هالفرع').tap();
+    await sourceRow.getByRole('button', 'تحويل من هذا الفرع').tap();
     await mosaicReview.getByLabel(/الكمية/).fill('2');
     await mosaicReview.getByRole('button', 'تأكيد وإشعار المرسل').tap();
     await expect(reviewDialog.getByRole('status').filter({ hasText: 'تم إنشاء التحويل' })).toContainText(`من ${source.name} إلى`);
@@ -406,7 +406,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   const overLine = screen.getByRole('dialog', /مراجعة الطلب/).getByRole('group', 'بند التعبئة: Mosaic Mirror');
   await overLine.getByRole('button', 'مقارنة الفروع').tap();
   const overPanel = overLine.getByRole('region', 'مقارنة الفروع');
-  await overPanel.getByRole('row').filter({ hasText: overSource.name }).getByRole('button', 'تحويل من هالفرع').tap();
+  await overPanel.getByRole('row').filter({ hasText: overSource.name }).getByRole('button', 'تحويل من هذا الفرع').tap();
   await expect(overLine.getByRole('note')).toHaveCount(0);
   await overLine.getByLabel(/الكمية/).fill('2');
   await expect(overLine.getByRole('note')).toContainText('تتجاوز المتبقي المطلوب');

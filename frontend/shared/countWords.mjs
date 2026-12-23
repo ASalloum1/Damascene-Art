@@ -23,6 +23,7 @@ const WORDS = {
   branch: { one: 'فرع واحد', two: 'فرعان', few: 'فروع', many: 'فرعاً', other: 'فرع', en: ['branch', 'branches'] },
   account: { one: 'حساب واحد', two: 'حسابان', few: 'حسابات', many: 'حساباً', other: 'حساب', en: ['account', 'accounts'] },
   unreadMessage: { one: 'رسالة واحدة لم تُقرأ', two: 'رسالتان لم تُقرآ', few: 'رسائل لم تُقرأ', many: 'رسالة لم تُقرأ', other: 'رسالة لم تُقرأ', en: ['unread message', 'unread messages'] },
+  reviewToDecide: { one: 'تقييم واحد ينتظر قراراً', two: 'تقييمان ينتظران قراراً', few: 'تقييمات تنتظر قراراً', many: 'تقييماً ينتظر قراراً', other: 'تقييم ينتظر قراراً', en: ['review needs a decision', 'reviews need a decision'] },
   connectedPhone: { one: 'هاتف واحد متصل', two: 'هاتفان متصلان', few: 'هواتف متصلة', many: 'هاتفاً متصلاً', other: 'هاتف متصل', en: ['phone connected', 'phones connected'] },
   second: { one: 'ثانية واحدة', two: 'ثانيتان', few: 'ثوانٍ', many: 'ثانية', other: 'ثانية', en: ['second', 'seconds'] },
   minute: { one: 'دقيقة واحدة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة', other: 'دقيقة', en: ['minute', 'minutes'] },

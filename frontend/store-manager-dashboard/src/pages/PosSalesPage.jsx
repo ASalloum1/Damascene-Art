@@ -805,7 +805,7 @@ export default function PosSalesPage({ onNavigate }) {
             ) : null}
             {isSearching && !catalogError ? <p className={styles.loadingMessage} role="status">{english ? 'Searching…' : 'جاري البحث...'}</p> : null}
             {!isSearching && !catalogError && products.length === 0 ? (
-              <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'ما لقينا منتجاً بهذا الاسم في فرعك.' : 'لا توجد منتجات متاحة في فرعك.'}</p>
+              <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'لا يوجد منتج بهذا الاسم في فرعك.' : 'لا توجد منتجات متاحة في فرعك.'}</p>
             ) : null}
 
             <ul className={styles.productList} aria-label={english ? 'Product search results' : 'نتائج البحث عن المنتجات'}>

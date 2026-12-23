@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { countWords } from '../../shared/countWords.mjs';
 import { discardTyped } from '../../tests/support/unsavedText.mjs';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php and CatalogSeeder.php:
@@ -162,7 +163,7 @@ test('an overdue review leads the queue, and the header counts every review awai
   const storeDecide = await decideCount();
   expect(productDecide).toBeGreaterThan(0);
   expect(storeDecide).toBeGreaterThan(0);
-  await expect(main.getByText(`${productDecide + storeDecide} تنتظر قراراً`, { exact: true })).toBeVisible();
+  await expect(main.getByText(countWords('reviewToDecide', productDecide + storeDecide), { exact: true })).toBeVisible();
   // «تحتاج قراراً» holds the overdue review and leaves out a published one.
   await showKind(main, 'product');
   await main.getByRole('button', /^تحتاج قراراً/).tap();

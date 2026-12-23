@@ -288,7 +288,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
           <div className={catalog.publicationHeading}>
             <div>
               <h2>{english ? 'Store Online Visibility' : 'ظهور منتجات المتاجر أونلاين'}</h2>
-              <p>{english ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هون بيخفي كل منتجاته أونلاين، وبيحافظ على إعدادات كل منتج.'}</p>
+              <p>{english ? 'Hiding a store hides all its products online while preserving per-item settings.' : 'إخفاء متجر هنا يُخفي كل منتجاته أونلاين، ويحافظ على إعدادات كل منتج.'}</p>
             </div>
             <Eye size={22} aria-hidden="true" />
           </div>

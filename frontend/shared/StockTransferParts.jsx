@@ -229,8 +229,8 @@ export function TransferBalances({ productName, rows, locations, allLocations, e
         <div>
           <h3>{english ? <><bdi>{productName}</bdi> Stock</> : <>رصيد <bdi>{productName}</bdi></>}</h3>
           <p>{allLocations
-            ? (english ? 'Stores Manager sees all locations.' : 'مدير المتاجر يشوف كل المواقع.')
-            : (english ? 'Only your site balance is shown.' : 'المعروض رصيد موقعك فقط. أسماء الوجهات ما بتكشف أرصدتها.')}</p>
+            ? (english ? 'Stores Manager sees all locations.' : 'يرى مدير المتاجر كل المواقع.')
+            : (english ? 'Only your site balance is shown.' : 'المعروض رصيد موقعك فقط. أسماء الوجهات لا تكشف أرصدتها.')}</p>
         </div>
         <Package size={20} aria-hidden="true" />
       </div>

@@ -283,7 +283,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                     <td>
                       {location.is_requester ? '—' : location.available_quantity > 0 ? (
                         <button type="button" className={`${styles.compareActionBtn} ${location.is_recommended ? styles.restockBtnPrimary : ''}`} disabled={busy || Boolean(allocationKey)} onClick={() => startTransfer(location)}>
-                          <ArrowLeftRight size={13} aria-hidden="true" />{english ? 'Transfer from here' : 'تحويل من هالفرع'}
+                          <ArrowLeftRight size={13} aria-hidden="true" />{english ? 'Transfer from here' : 'تحويل من هذا الفرع'}
                         </button>
                       ) : <span className={styles.noSurplusText}>{english ? 'No surplus' : 'لا يوجد فائض'}</span>}
                     </td>

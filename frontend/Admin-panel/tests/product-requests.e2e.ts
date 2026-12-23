@@ -293,7 +293,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(restockDetails.getByLabel(/^سبب الإغلاق/)).toBeVisible();
   await restockDetails.getByRole('button', 'إلغاء').tap();
   await restockDetails.getByRole('button', 'مقارنة الفروع').tap();
-  const transferSourceButton = comparison.getByRole('button', 'تحويل من هالفرع').first();
+  const transferSourceButton = comparison.getByRole('button', 'تحويل من هذا الفرع').first();
   await transferSourceButton.tap();
   const transferFormLayout = await browser.evaluate(() => {
     const form = document.querySelector('[role="dialog"] form');

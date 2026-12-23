@@ -2433,7 +2433,7 @@ test('the users table and its details panel sit side by side as approved', { ses
   );
 });
 
-const noLocationWarning = 'ما في موقع، الفرع ما رح يظهر بصفحة الفروع';
+const noLocationWarning = 'لا يوجد موقع، لذلك لن يظهر الفرع في صفحة الفروع';
 
 test('branch visit data survives section changes and reloads even when the map is offline', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
@@ -2560,7 +2560,7 @@ test('store visit mistakes are caught before saving, in form order, and keep the
   const { dialog, button, tab, coords, opens, closes, englishName } = await openSeedStoreDialog(browser, app, screen);
   const save = () => button('حفظ التغييرات').tap();
   // Owner round 2 (#368): one hint at the end of the store section describes all three English fields.
-  const hint = 'إذا تركت أي حقل بالإنجليزية فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.';
+  const hint = 'إذا تركت أي حقل بالإنجليزية فارغاً، يظهر النص المترجم تلقائياً، أو النص العربي إذا لم تتوفّر ترجمة.';
   await expect(dialog.getByText(hint)).toHaveCount(1);
   const describedBy = (name) => browser.evaluate((field) => (document.querySelector(`[name="${field}"]`)
     ?.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
@@ -2586,7 +2586,7 @@ test('store visit mistakes are caught before saving, in form order, and keep the
   await expect(coords).toHaveValue('33, 181');
   await expect(coords).toHaveAttribute('aria-invalid', 'true');
   await expect(dialog.getByText('أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح')).toBeVisible();
-  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
+  await expect(dialog.getByText('يجب أن يكون الإغلاق بعد الفتح')).toBeVisible();
   await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
   await coords.fill('33, 36');
   await expect(coords).toHaveAttribute('aria-invalid', 'false');
@@ -2594,7 +2594,7 @@ test('store visit mistakes are caught before saving, in form order, and keep the
   await closes.fill('10:00');
   await save();
   await expect(closes).toBeFocused();
-  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
+  await expect(dialog.getByText('يجب أن يكون الإغلاق بعد الفتح')).toBeVisible();
   await expect(button('الأحد')).toHaveAttribute('aria-pressed', 'false');
   await expect(button('السبت')).toHaveAttribute('aria-pressed', 'true');
   await opens.fill('');
@@ -2642,7 +2642,7 @@ test('a refused store save shows each server error beside its field and opens th
   await expect(coords).toHaveAttribute('aria-invalid', 'true');
   await expect(dialog.getByText('أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح')).toBeVisible();
   await expect(closes).toHaveAttribute('aria-invalid', 'true');
-  await expect(dialog.getByText('لازم يكون الإغلاق بعد الفتح')).toBeVisible();
+  await expect(dialog.getByText('يجب أن يكون الإغلاق بعد الفتح')).toBeVisible();
   await expect(dialog.getByText('اترك يوم عمل واحد على الأقل')).toBeVisible();
   await tab('بيانات المتجر').tap();
   await expect(englishName).toHaveValue('Coast');
