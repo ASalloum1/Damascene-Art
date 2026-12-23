@@ -47,7 +47,7 @@ const WORKBENCH_ICONS = {
   X,
 };
 
-export default function DashboardPage({ onNavigate = () => {}, navigationOptions = {}, onFilterChange }) {
+export default function DashboardPage({ onNavigate = () => {} }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const { request } = useStoreManager();
@@ -102,8 +102,6 @@ export default function DashboardPage({ onNavigate = () => {}, navigationOptions
       onRefresh={refresh}
       onNavigate={onNavigate}
       actions={actions}
-      taskFilter={navigationOptions.tasks}
-      onTaskFilter={(tasks) => onFilterChange({ tasks })}
     />
   );
 }

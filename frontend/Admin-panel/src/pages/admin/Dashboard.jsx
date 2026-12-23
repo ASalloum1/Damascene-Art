@@ -71,7 +71,7 @@ const WORKBENCH_ICONS = {
   X,
 };
 
-export default function DashboardPage({ onNavigate = () => {}, navigationOptions = {}, onFilterChange }) {
+export default function DashboardPage({ onNavigate = () => {} }) {
   const { profile } = useAdmin();
   const { preferences } = useAuthPreferences();
   const adminScopeKey = profile?.id ? `${profile.id}:admin` : 'admin';
@@ -230,8 +230,6 @@ export default function DashboardPage({ onNavigate = () => {}, navigationOptions
         treasuryActions={treasuryActions}
         notice={notice}
         onDismissNotice={() => setNotice('')}
-        taskFilter={navigationOptions.tasks}
-        onTaskFilter={(tasks) => onFilterChange({ tasks })}
       />
       {treasurySites ? (
         <>

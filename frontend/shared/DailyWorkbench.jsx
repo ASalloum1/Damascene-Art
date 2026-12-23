@@ -825,11 +825,12 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
 // SplitWorkbenchHome (R-HOME, fd5a5ef1). The page closes the active task after a successful operation.
 function WorkbenchTasks({
   icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, busy, onAction, onNavigate, onAuditSite,
-  taskFilter: requestedFilter, onTaskFilter,
 }) {
   const { ChevronDown, ChevronUp } = icons;
   const isEn = lang === 'en';
   const roleCopy = ROLE_COPY[role][lang];
+  // Not in the address: an address change asks about the text typed in the home's own fields.
+  const [taskFilter, setTaskFilter] = useState('all');
   const filterCategories = useMemo(() => {
     const counts = allTasks.reduce((acc, item) => {
       acc[item.category] = (acc[item.category] || 0) + 1;
@@ -859,8 +860,6 @@ function WorkbenchTasks({
     ];
   }, [role, allTasks]);
 
-  // An unknown filter in the address shows every task.
-  const taskFilter = filterCategories.some((cat) => cat.id === requestedFilter) ? requestedFilter : 'all';
   const scopedTasks = useMemo(() => {
     if (taskFilter === 'all') return allTasks;
     return allTasks.filter((t) => t.category === taskFilter);
@@ -934,7 +933,7 @@ function WorkbenchTasks({
               type="button"
               className={`${look.chip} ${styles.chip}`}
               aria-pressed={taskFilter === cat.id}
-              onClick={() => onTaskFilter(cat.id === 'all' ? undefined : cat.id)}
+              onClick={() => setTaskFilter(cat.id)}
             >
               <span>{isEn ? cat.en : cat.ar}</span>
               <span className={look.chipCount}>{formatNum(cat.count)}</span>
@@ -977,12 +976,15 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
   const { Send, Eye } = icons;
   const payload = task.action_payload || {};
   const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
-  const [countedCash, setCountedCash] = useState(String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0'));
-  const [countedQty, setCountedQty] = useState(String(payload.sent_quantity || payload.quantity || '1'));
+  // What the fields held when the task opened: a live refresh can change the payload under them.
+  const [opened] = useState({
+    cash: String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0'),
+    qty: String(payload.sent_quantity || payload.quantity || '1'),
+  });
+  const [countedCash, setCountedCash] = useState(opened.cash);
+  const [countedQty, setCountedQty] = useState(opened.qty);
   const [reason, setReason] = useState('');
-  const edited = reason !== '' || agreedShippingPrice !== null
-    || countedCash !== String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0')
-    || countedQty !== String(payload.sent_quantity || payload.quantity || '1');
+  const edited = reason !== '' || agreedShippingPrice !== null || countedCash !== opened.cash || countedQty !== opened.qty;
 
   return <div className={styles.inlineActionPane} data-edited={edited}>{controls()}</div>;
 
@@ -1800,8 +1802,6 @@ export default function DailyWorkbench({
   treasuryActions = null,
   notice = null,
   onDismissNotice,
-  taskFilter,
-  onTaskFilter,
 }) {
   const {
     ArrowDownToLine,
@@ -2126,8 +2126,6 @@ export default function DailyWorkbench({
               onAction={handleTaskAction}
               onNavigate={onNavigate}
               onAuditSite={(siteId) => setModal({ type: 'site', siteId })}
-              taskFilter={taskFilter}
-              onTaskFilter={onTaskFilter}
             />
 
             {role === 'online' ? (

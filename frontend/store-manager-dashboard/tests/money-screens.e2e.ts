@@ -94,18 +94,18 @@ test('the open home asks the server again on return to the tab, not every few se
   await browser.unroute(address);
 });
 
-test('the task filter of the home stays in the address', { session: 'online-manager' }, async ({ app, browser, screen }) => {
-  const chosen = () => screen.getByRole('main').getByRole('button', { pressed: true });
-  await openHome(app, screen, '/store/?tasks=nonsense');
-  const fallback = await chosen().textContent();
-  await screen.getByRole('main').getByRole('group', 'تصفية المهام').getByRole('button').nth(1).tap();
-  await expect.poll(async () => new URL(await browser.url()).searchParams.get('tasks')).not.toBe('nonsense');
-  const picked = await chosen().textContent();
-  await openHome(app, screen, await browser.url());
+test('choosing a task filter on the home keeps a typed cash count and asks nothing', { session: 'store-manager' }, async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+  await openHome(app, screen);
+  await main.getByTestId('quick-cash-count-toggle').tap();
+  const count = main.getByLabel(/^المبلغ المعدود فعلياً/);
+  await count.fill('12.5');
+  const filter = main.getByRole('group', 'تصفية المهام').getByRole('button').nth(1);
+  await filter.tap();
 
-  expect(fallback).toContain('الكل');
-  expect(picked).not.toContain('الكل');
-  expect(await chosen().textContent()).toBe(picked);
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await expect(count).toHaveValue('12.5');
 });
 
 test('a home that fails to load says why and shows no amounts', { session: 'online-manager' }, async ({ app, browser, screen }) => {
