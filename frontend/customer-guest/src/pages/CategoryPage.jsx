@@ -16,6 +16,7 @@ const COPY = {
     category: 'التصنيف',
     categories: 'التصنيفات',
     choose: 'اختر تصنيفًا لتتصفّح منتجاته',
+    products: 'المنتجات',
     loading: 'جارٍ تحميل المنتجات',
     errorTitle: 'تعذّر تحميل التصنيف',
     errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
@@ -28,6 +29,7 @@ const COPY = {
     category: 'Category',
     categories: 'Categories',
     choose: 'Choose a category to browse its products',
+    products: 'Products',
     loading: 'Loading products',
     errorTitle: 'Could not load the category',
     errorText: 'We could not reach the store. Please try again in a moment.',
@@ -174,7 +176,11 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   return (
     <StoreSurface className={styles.page}>
       <PageHero icon={Layers} title={category?.name || params?.categoryName ? <bdi>{title}</bdi> : title} subtitle={subtitle} />
-      <div className={styles.container}>{body}</div>
+      <div className={styles.container}>
+        {/* The heading level between the page's title and the product names. */}
+        {categoryId ? <h2 className="visually-hidden">{t.products}</h2> : null}
+        {body}
+      </div>
     </StoreSurface>
   );
 }

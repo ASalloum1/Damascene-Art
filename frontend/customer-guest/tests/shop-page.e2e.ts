@@ -22,7 +22,8 @@ test('the shop has a three-column grid beside filters and a two-column grid abov
   await app.open('/shop');
   await expect(main.getByRole('list', 'المنتجات').getByRole('listitem')).toHaveCount(9);
   await expect(main.getByRole('complementary', 'الفلاتر')).toBeVisible();
-  await expect(main.getByRole('heading', 'المتجر')).toHaveCount(0);
+  // The page's own title is for screen readers: the design shows none.
+  await expect(main.getByRole('heading', 'المتجر', { level: 1 })).toHaveCount(1);
 
   for (const [width, columns] of [[1440, 3], [390, 2]]) {
     if (width === 390) await browser.setViewport({ width, height: 844 });

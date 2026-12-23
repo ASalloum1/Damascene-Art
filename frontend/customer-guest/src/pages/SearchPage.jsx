@@ -18,6 +18,7 @@ const COPY = {
     label: 'ابحث عن منتج',
     submit: 'بحث',
     results: (n) => `${n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${formatCount(n)} ${n <= 10 ? 'نتائج' : 'نتيجة'}`} للبحث عن`,
+    resultsTitle: 'نتائج البحث',
     hint: 'اكتب اسم منتج أو تصنيف ثم اضغط بحث',
     searching: 'جارٍ البحث',
     errorTitle: 'تعذّر البحث الآن',
@@ -33,6 +34,7 @@ const COPY = {
     label: 'Search for a product',
     submit: 'Search',
     results: (n) => `${formatCount(n)} ${n === 1 ? 'result' : 'results'} for`,
+    resultsTitle: 'Search results',
     hint: 'Type a product or category name, then select Search',
     searching: 'Searching',
     errorTitle: 'Search is unavailable right now',
@@ -119,6 +121,9 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
             <Button variant="primary" type="submit">{t.submit}</Button>
           </form>
         </div>
+
+        {/* The heading level between the page's title and the product names. */}
+        {status === 'idle' ? null : <h2 className="visually-hidden">{t.resultsTitle}</h2>}
 
         {status === 'ready' && results.length > 0 ? (
           <p className={styles.resultsMeta} aria-live="polite">

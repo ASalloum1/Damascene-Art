@@ -256,6 +256,8 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   return (
     <div className={`${styles.page} smart-surface`} dir={english ? 'ltr' : 'rtl'}
       lang={english ? 'en' : 'ar'} data-auth-theme={preferences.theme} data-shop="">
+      {/* The approved design shows no page title; a screen reader still needs one. */}
+      <h1 className="visually-hidden">{english ? 'Shop' : 'المتجر'}</h1>
       <div className={styles.layout}>
         <aside className={styles.sidebar} aria-label={filterTitle}>
           <h2 className={styles.sidebarHeading}><SlidersHorizontal size={16} />{filterTitle}</h2>

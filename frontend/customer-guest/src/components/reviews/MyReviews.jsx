@@ -100,7 +100,7 @@ export function MyReviewsSlot({ onNavigate }) {
 
   return (
     <div {...surfaceProps} className={`${surfaceProps.className} ${styles.page}`}>
-      <SectionHeader title={pick(english, COPY.title)} subtitle={pick(english, COPY.subtitle)} />
+      <SectionHeader as="h1" title={pick(english, COPY.title)} subtitle={pick(english, COPY.subtitle)} />
       {body}
     </div>
   );

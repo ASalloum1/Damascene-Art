@@ -445,6 +445,7 @@ test('«تقييماتي» lists product reviews and store ratings side by side,
   const storeRatings = main.getByRole('region', /^تقييماتي للمتجر/);
 
   await app.open('/reviews');
+  await expect(main.getByRole('heading', 'تقييماتي', { level: 1, exact: true })).toBeVisible({ timeout: 10_000 });
   const mirror = productReviews.getByRole('article').filter({ hasText: 'Mosaic Mirror' });
   await expect(mirror).toBeVisible({ timeout: 10_000 });
   await expect(mirror.getByText('منشور', { exact: true })).toBeVisible();
