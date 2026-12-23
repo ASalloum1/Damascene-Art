@@ -153,4 +153,12 @@ test('an admin corrects a vendor discount', { session: 'admin' }, async ({ app, 
   await expect(corrected).toHaveText(/\$40,000\.50.*E2E discount corrected.*Admin User.*\$50,000.*\$40,000\.50.*E2E discount before correction.*E2E discount corrected/s);
   await expect(main.getByRole('article')).toContainText('$459,999.50');
   await expect(dialog).toBeHidden();
+
+  // The reason alone can be corrected too: the amount stays as the server sent it.
+  await corrected.getByRole('button', 'تصحيح حسم').tap();
+  await dialog.getByLabel('سبب الحسم المصحح').fill('E2E two chipped pieces');
+  await dialog.getByLabel('سبب التصحيح').fill('E2E clearer words');
+  await save.tap();
+  await expect(corrected).toContainText('E2E clearer words', { timeout: 10_000 });
+  await expect(corrected).toHaveText(/\$40,000\.50.*E2E two chipped pieces/s);
 });
