@@ -12,7 +12,7 @@ import { AuthSplitFrame } from './AuthSplitFrame.jsx';
 import { finishGoogleSignIn, openWithGoogle } from './finishGoogleSignIn.js';
 import { GOOGLE_COPY } from './googleCopy.js';
 import { GooglePassword } from './GooglePassword.jsx';
-import { takeGoogleReturn } from './googleReturn.js';
+import { takeGoogleReturn } from './googleReturnAddress.js';
 import button from '../../../components/Button.module.css';
 import styles from './authForm.module.css';
 

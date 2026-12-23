@@ -18,7 +18,7 @@ KB = json.loads((SERVICE / "damascene_knowledge_base.json").read_text(encoding="
 
 # Where each name is written, first in Arabic and then in English.
 NAMES = {
-    "the Google button": ("pages/customerAccount/login/GoogleSignIn.jsx", "button"),
+    "the Google button": ("pages/customerAccount/login/GoogleSignInButton.jsx", "button"),
     "a first password": ("pages/customerAccount/password/passwordCopy.js", "create"),
     "a forgotten password": ("pages/customerAccount/login/authCopy.js", "forgotPassword"),
     "the staff sign-in": ("pages/customerAccount/login/authCopy.js", "staff"),
