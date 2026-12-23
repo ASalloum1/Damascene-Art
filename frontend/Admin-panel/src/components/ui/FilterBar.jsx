@@ -15,8 +15,8 @@ export default function FilterBar({ filters = [], onReset, activeCount = 0, clas
   const isEn = lang === 'en';
   const resetLabel = isEn
     ? activeCount > 0
-      ? `Reset filters (${activeCount} active)`
-      : 'Reset filters'
+      ? `Clear filters (${activeCount} active)`
+      : 'Clear filters'
     : activeCount > 0
       ? `مسح الفلاتر (${activeCount} نشط)`
       : 'مسح الفلاتر';
@@ -80,7 +80,7 @@ export default function FilterBar({ filters = [], onReset, activeCount = 0, clas
             aria-label={resetLabel}
             title={resetLabel}
           >
-            <span className={styles.resetText}>{isEn ? 'Reset Filters' : 'مسح الفلاتر'}</span>
+            <span className={styles.resetText}>{isEn ? 'Clear filters' : 'مسح الفلاتر'}</span>
             {activeCount > 0 ? (
               <span className={styles.badge} aria-hidden="true">
                 {activeCount}
