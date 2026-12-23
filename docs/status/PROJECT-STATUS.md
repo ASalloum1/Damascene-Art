@@ -57,6 +57,12 @@ The test and screen columns record consumers identified during the inventory and
 | GET | `/api/customers/me` | `Auth/PortalSessionController@me` | customer session | Auth/PortalLoginTest | Customer session check |
 | GET | `/api/staff/me` | `Auth/PortalSessionController@me` | staff session | Auth/PortalLoginTest | Staff session check |
 | POST | `/api/customers/register` | `Auth/CustomerRegisterController@store` | **none** | Auth/CustomerRegisterTest, System/WholeSystemFlowTest | CG Register |
+| POST | `/api/customers/activation-link` | `Auth/CustomerActivationController@requestLink` | none | Auth/CustomerActivationTest | CG Login, Check email, Activate |
+| POST | `/api/customers/activation` | `Auth/CustomerActivationController@activate` | none | Auth/CustomerActivationTest | CG Activate |
+| POST | `/api/customers/password-reset-link` | `Auth/CustomerPasswordResetController@requestLink` | none | Auth/CustomerPasswordResetTest | CG Forgot password |
+| POST | `/api/customers/password-reset/check` | `Auth/CustomerPasswordResetController@check` | none | Auth/CustomerPasswordResetTest | CG Reset password |
+| POST | `/api/customers/password-reset` | `Auth/CustomerPasswordResetController@reset` | none | Auth/CustomerPasswordResetTest | CG Reset password |
+| POST | `/api/customers/email-confirmation` | `Auth/CustomerEmailChangeController@confirm` | none | Auth/CustomerEmailChangeTest | CG Confirm email |
 | POST | `/api/chat` | `ChatbotController@send` | none | Chatbot/ChatbotProxyTest | CG chatbot drawer |
 | GET | `/api/chat/health` | `ChatbotController@health` | none | Chatbot/ChatbotProxyTest | CG chatbot client |
 | GET | `/api/customers/scene/themes` | `SceneController@themes` | customer session | Scene/SceneProxyTest | Customer scene editor |
@@ -114,12 +120,14 @@ The test and screen columns record consumers identified during the inventory and
 | GET | `/api/customers/categories/{category}/products` | `customers/PortalController@categoryProducts` | **none** | **none** | CG Category |
 | GET | `/api/customers/account` | `customers/PortalController@account` | customer | Api/ApiAccessMatrixTest, customers/CustomerPortalTest | — |
 | GET | `/api/customers/profile` | `customers/PortalController@showProfile` | customer | Api/ApiAccessMatrixTest | CG Account and Checkout |
-| PUT | `/api/customers/profile` | `customers/PortalController@updateProfile` | customer | **none** | CG Account |
+| PUT | `/api/customers/profile` | `customers/PortalController@updateProfile` | customer | Auth/CustomerEmailChangeTest | CG Account |
+| DELETE | `/api/customers/profile/pending-email` | `customers/PortalController@cancelEmailChange` | customer | Auth/CustomerEmailChangeTest | CG Account |
 | PUT | `/api/customers/profile/password` | `customers/PortalController@updatePassword` | customer | **none** | CG Account |
 | GET | `/api/customers/cart-summary` | `customers/PortalController@cartSummary` | customer | System/WholeSystemFlowTest | CG navbar cart badge, Checkout summary |
 | GET | `/api/customers/orders` | `customers/PortalController@orders` | customer | **none** | CG My orders, Account count, Tracking (latest order) |
 | GET | `/api/customers/orders/latest` | `customers/CartController@indexLatestOrders` | customer | System/WholeSystemFlowTest, customers/LatestOrdersTest | CG Account |
 | GET | `/api/customers/orders/{cart}` | `customers/PortalController@showOrder` | customer | **none** | CG My orders (details) |
+| POST | `/api/customers/orders/{cart}/invoice` | `customers/PortalController@resendInvoice` | customer | Email/InvoiceResendTest | CG My orders (details) |
 | GET | `/api/customers/orders/{cart}/tracking` | `customers/PortalController@trackOrder` | customer | customers/CustomerPortalTest | CG Tracking |
 | POST | `/api/customers/checkout` | `customers/PortalController@checkout` | customer | System/WholeSystemFlowTest, customers/CustomerPortalTest | CG Checkout |
 | GET | `/api/customers/carts/in-progres` | `customers/CartController@showInProgress` | customer | customers/ShowInProgressCartTest | CG Cart |
@@ -170,7 +178,7 @@ The test and screen columns record consumers identified during the inventory and
 | Logout / token revocation | missing | No logout route. Login deletes all earlier tokens of the user (`app/Services/Auth/ActorLoginService.php:46`), so each login ends other sessions. |
 | Login rate limiting (NFR-S01) | missing | The login route has no login-specific throttle in `backend/routes/Api.php`. Chat and scene routes apply their own limits. |
 | Payments (FR-008) | missing | No Stripe or other gateway code; `payment_method` is a stored string. |
-| Email notifications (FR-015) | missing | No mailables or `Mail::` calls; `MAIL_MAILER=log`. In-app notifications exist (`app/Services/shared/NotificationService.php`). |
+| Email notifications (FR-015) | done | The order invoice, cancellation and store rating request, the account emails and the store's reply to a review go through the queue ([ADR 0054](../../decisions/0054-store-emails-through-gmail.md), #379). They reach a real inbox only with `MAIL_MAILER=gmail`; a real Gmail delivery is not tried yet. |
 | Recommendations (FR-021, FR-023) | missing | No recommendation code in `app/`. |
 | AI proxies (chat, visual search, scene) | partial | Chat proxy done ([PR #21](https://github.com/ASalloum1/Damascene-Art/pull/21)): `ChatbotService`, `ChatbotController`, `CHATBOT_URL` and `CHATBOT_API_KEY` in `config/services.php` (`INTEGRATION.md` still says `CHATBOT_SERVICE_URL`). Scene proxy, customer half, done ([PR #31](https://github.com/ASalloum1/Damascene-Art/pull/31)): `SceneController`, `SceneGenerationService`, `SCENE_SERVICE_URL` and `SCENE_SERVICE_API_KEY`, `customer_scene_edits` table; the marketing routes are missing. No routes, services or config for visual search. |
 | API versioning (FR-030) | missing | Routes are under `/api/`, not `/api/v1/`. Several reads and deletes use `POST` (`products/details`, `addresses/delete`, `product-carts/delete`). |
@@ -192,10 +200,11 @@ Navigation is in-app state (no URL routing), so every screen lives at `/`. 25 sc
 | Checkout | done | Summary from `cart-summary`, form pre-filled from `GET profile`, addresses wired, `POST /api/customers/checkout` with `cash_on_delivery`; 422 errors shown under the fields ([PR #29](https://github.com/ASalloum1/Damascene-Art/pull/29)). The Stripe step stays in code behind `PAYMENTS_ENABLED = false`, and Stripe.js is not loaded. Checkout writes the name, phone and address back onto the user. Covered by `tests/checkout.e2e.ts`. |
 | Order confirmation | done | Shows the order returned by checkout: `ORD-` number, items, the note that shipping is paid to the courier, discount, total, payment method and address, in both languages ([PR #29](https://github.com/ASalloum1/Damascene-Art/pull/29), #298). The payment label "الدفع عند الاستلام" / "Cash on delivery" comes from `ApiPresenter`, the same name checkout shows. Opened without an order it points to My orders. |
 | Login | done | `POST /api/customers/login` establishes the customer cookie session; admins and store managers use `/api/staff/login` and the separate staff session. The signed-in identity is not stored as a browser token. |
-| Register | done | `POST /api/customers/register`, then sends the user to login (`RegisterPage.jsx`). Covered by `tests/Feature/Auth/CustomerRegisterTest.php`; not clicked through in the browser. |
-| Account | done | Wired in [PR #18](https://github.com/ASalloum1/Damascene-Art/pull/18): the profile form loads from `GET /api/customers/profile` and saves with `PUT profile`, a password form uses `PUT profile/password`, recent orders come from `orders/latest`, and the reviews count from `carts/rate-feedbacks`. Validation errors come back as 422 with field errors since [PR #23](https://github.com/ASalloum1/Damascene-Art/pull/23). Covered by `tests/account.e2e.ts`. Known gaps: phone and address cannot be cleared, and `orders/latest` shows `#<id>` and the raw status. `GET account` is still unused. |
+| Register | done | `POST /api/customers/register`, then `/check-email`; the emailed link opens `/activate`, which activates the account and leads to login (#383). Covered by `tests/activation.e2e.ts`. |
+| Forgot password | done | `/login` leads to `/forgot-password`, which emails a link through `POST /api/customers/password-reset-link`. The link opens `/reset-password`, which saves the new password and leads to login (#384). Covered by `tests/password-reset.e2e.ts`. |
+| Account | done | Wired in [PR #18](https://github.com/ASalloum1/Damascene-Art/pull/18): the profile form loads from `GET /api/customers/profile` and saves with `PUT profile`, a password form uses `PUT profile/password`, recent orders come from `orders/latest`, and the reviews count from `carts/rate-feedbacks`. Validation errors come back as 422 with field errors since [PR #23](https://github.com/ASalloum1/Damascene-Art/pull/23). A new email waits until the link sent to it opens `/confirm-email` (#385), covered by `tests/email-change.e2e.ts`. Covered by `tests/account.e2e.ts`. Known gaps: phone and address cannot be cleared, and `orders/latest` shows `#<id>` and the raw status. `GET account` is still unused. |
 | Addresses | done | `GET` → 200, add and delete wired (`AddressesPage.jsx:34-123`). Delete has no confirmation step. |
-| My orders | done | `GET /api/customers/orders` → list from `data.orders` (`MyOrdersPage.jsx:201-215`); "View details" opens the order on `GET /api/customers/orders/{cart}` (`:68`). Fixed in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14); covered by `tests/orders.e2e.ts`. |
+| My orders | done | `GET /api/customers/orders` → list from `data.orders` (`MyOrdersPage.jsx:201-215`); "View details" opens the order on `GET /api/customers/orders/{cart}` (`:68`). Fixed in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14); covered by `tests/orders.e2e.ts`. The order's page sends its invoice again, and the link in the rating email opens the store rating of that order (#382); covered by `tests/order-emails.e2e.ts`. |
 | My reviews | partial | Read-only list from `GET /api/customers/carts/rate-feedbacks`, filtered on the client to the customer's own orders from `GET orders` (`src/utils/customerApi.js`, [PR #18](https://github.com/ASalloum1/Damascene-Art/pull/18)). The route returns every customer's ratings and names to any signed-in customer. No edit or delete route exists. |
 | Wishlist | partial | `GET /api/customers/wish-lists` → 200 and seeded items render. Removing an item only changes local state; there is no delete route (`WishlistPage.jsx:67`). |
 | Order tracking | done | `GET /api/customers/orders/{cart}/tracking`; opened without an order id it falls back to the latest order from `GET orders` (`TrackingPage.jsx:43-50`). Now requires login (in `AUTH_REQUIRED_PAGES`). Wired in [PR #14](https://github.com/ASalloum1/Damascene-Art/pull/14). The unused mock `trackingSteps` is still in `src/data/index.js`. |
@@ -333,7 +342,7 @@ Priorities from `docs/requirements/functional-requirements.md` (P1 = MVP).
 | FR-030 RESTful API | P1 | JSON API with consistent `{message, data}`; no `/v1`; reads and deletes via POST | n/a | partial |
 | FR-031 Error handling and logging | P1 | try/catch with sanitized messages in controllers; debug traces on in `.env.example` | generic error toasts | partial |
 | FR-032 Validation | P1 | Form Requests on write routes | client checks on forms | done |
-| FR-015 Email notifications | P2 | missing (in-app notifications only) | n/a | missing |
+| FR-015 Email notifications | P2 | done: order, account and review reply emails ([ADR 0054](../../decisions/0054-store-emails-through-gmail.md)); real Gmail delivery not tried yet | n/a | done |
 
 MVP non-functional requirements that this check touched:
 

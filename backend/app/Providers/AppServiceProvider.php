@@ -4,23 +4,30 @@ namespace App\Providers;
 
 use App\Auth\PortalSessionManager;
 use App\Http\Controllers\ChatbotController;
+use App\Queue\PatientDatabaseConnector;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
+use Closure;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    private const TOO_MANY_ACCOUNT_EMAILS = 'Too many requests for an email. Try again later.';
+
     /**
      * Register any application services.
      */
     public function register(): void
     {
+        $this->letTheQueueWorkerWaitForSqlite();
         $this->app->scoped(PortalSessionManager::class);
         $this->app->bind(ReviewEmotionAnalyser::class, function (): ReviewEmotionAnalyser {
             $configured = config('services.typesafe.api_key');
@@ -39,13 +46,10 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute((int) config('auth.portal_login_per_minute', 10))
             ->by($request->ip().'|'.$request->path()));
-        // POST /api/customers/register: a taken email answers 422 `taken`, so attempts are
-        // capped per IP, failed ones included (#243). RegisterPage.jsx shows the 429 as a Toast.
+        // POST /api/customers/register: each attempt costs a password hash and can send an email, so
+        // attempts are capped per IP, failed ones included (#243). RegisterB.jsx shows the 429 as a Toast.
         RateLimiter::for('customer-register', function (Request $request): array {
-            $tooMany = fn (Request $request, array $headers) => response()->json([
-                'error_code' => 'rate_limited',
-                'message' => 'Too many registration attempts. Try again later.',
-            ], 429, $headers);
+            $tooMany = $this->tooMany('Too many registration attempts. Try again later.');
 
             return [
                 Limit::perMinute((int) config('auth.customer_register_per_minute'))
@@ -56,6 +60,28 @@ class AppServiceProvider extends ServiceProvider
                     ->response($tooMany),
             ];
         });
+        // Pages that ask for an account email (an activation link, #383, or a password link, #384): per
+        // IP. The limit per address is AccountEmailLimit, which must not show in the answer.
+        RateLimiter::for('account-email', $this->accountEmailLimits(...));
+        // PUT /api/customers/profile (#385): only a save with another email asks for one.
+        RateLimiter::for('email-change', function (Request $request): Limit|array {
+            $email = $request->input('email');
+            $customer = $request->user();
+            if (! is_string($email) || $customer->hasEmail($email)) {
+                return Limit::none();
+            }
+
+            return [
+                Limit::perHour((int) config('auth.email_changes_per_account'))
+                    ->by('email-change:'.$customer->id)
+                    ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+                ...$this->accountEmailLimits($request),
+            ];
+        });
+        // Pages that open an emailed one-time link. The token cannot be guessed; this only bounds the work.
+        RateLimiter::for('account-link', fn (Request $request): Limit => Limit::perMinute((int) config('auth.account_link_requests_per_minute'))
+            ->by('account-link:'.$request->ip())
+            ->response($this->tooMany('Too many attempts. Try again later.')));
         Auth::extend('portal_session', function ($app, string $name, array $config): SessionGuard {
             $guard = new SessionGuard(
                 $name,
@@ -113,6 +139,48 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         require base_path('routes/channels.php');
+    }
+
+    /**
+     * Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
+     * that update at once while a request is writing, and Laravel then fails the job before its first
+     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it. Most
+     * requests do not: a portal request is one transaction from start to finish, and all of them would wait
+     * in a line. BootstrapPortalSession names the ones that do.
+     * Not in config/database.php, where `php artisan config:cache` would keep the value for requests.
+     */
+    private function letTheQueueWorkerWaitForSqlite(): void
+    {
+        // `queue:listen` starts one of these for each job.
+        if ($this->app->runningConsoleCommand('queue:work')) {
+            config([
+                'database.connections.sqlite.transaction_mode' => 'IMMEDIATE',
+                'database.connections.sqlite.busy_timeout' => 5000,
+            ]);
+            $this->callAfterResolving('queue', fn (QueueManager $queue) => $queue->addConnector('database', fn () => new PatientDatabaseConnector($this->app['db'])));
+        }
+    }
+
+    /** @return array<int, Limit> */
+    private function accountEmailLimits(Request $request): array
+    {
+        return [
+            Limit::perMinute((int) config('auth.account_email_requests_per_minute'))
+                ->by('account-email:minute:'.$request->ip())
+                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+            Limit::perHour((int) config('auth.account_email_requests_per_hour'))
+                ->by('account-email:hour:'.$request->ip())
+                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+        ];
+    }
+
+    /** @return Closure(Request, array<string, int>): JsonResponse */
+    private function tooMany(string $message): Closure
+    {
+        return fn (Request $request, array $headers): JsonResponse => response()->json([
+            'error_code' => 'rate_limited',
+            'message' => $message,
+        ], 429, $headers);
     }
 
     /**

@@ -16,6 +16,15 @@ export const API_CONFIG = {
     productDetails: '/api/customers/products/details',
     login: '/api/customers/login',
     register: '/api/customers/register',
+    // Account activation (#383, ADR 0055)
+    activation: '/api/customers/activation',
+    activationLink: '/api/customers/activation-link',
+    // Forgotten password (#384, ADR 0055)
+    passwordResetLink: '/api/customers/password-reset-link',
+    passwordResetCheck: '/api/customers/password-reset/check',
+    passwordReset: '/api/customers/password-reset',
+    // The link sent to a new email (#385, ADR 0055)
+    emailConfirmation: '/api/customers/email-confirmation',
     visualSearch: '/api/visual-search',
     visualSearchClick: '/api/visual-search/click',
     chat: '/api/chat',

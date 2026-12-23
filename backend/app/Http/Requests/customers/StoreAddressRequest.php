@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Support\Countries;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -31,9 +32,9 @@ class StoreAddressRequest extends FormRequest
     {
         return [
             'country' => Countries::rules(),
-            'street' => ['required', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:255'],
-            'zip_code' => ['required', 'string', 'max:255'],
+            'street' => ['required', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+            'city' => ['required', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+            'zip_code' => ['required', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
         ];
     }
 

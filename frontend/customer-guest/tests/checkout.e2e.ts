@@ -5,6 +5,8 @@ import { addProductToCart, customerRequest, emptyCart } from './support/customer
 import { credentials, expect } from 'e2e';
 import { priceChangeTest } from './support/price-change-fixture.ts';
 import { toast } from './support/toast.ts';
+import { saveLook } from './support/looks.ts';
+import { lines, noteBox } from './support/note-box.ts';
 
 // Seeded by backend/database/seeders/CatalogSeeder.php (new_price 42) and
 // CustomerActivitySeeder.php (the demo customer's only address).
@@ -55,7 +57,6 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama', { timeout: 10_000 });
   await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(SEEDED_ADDRESS, { timeout: 10_000 });
   await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
-  await expect.soft(main).toContainText('الدفع عند الاستلام: تدفع ثمن طلبك نقداً');
   await expect.soft(main.getByLabel('ملاحظات على الطلب (اختياري)')).toHaveAttribute('placeholder', /^مثلاً: اتصل/);
   await header.getByRole('button', /قائمة الحساب/).tap();
   await header.getByRole('radio', 'English').tap();
@@ -133,7 +134,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
   // The new order is in My orders.
-  await main.getByRole('button', 'طلباتي').tap();
+  await app.open('/orders');
   await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
   const viewOrder = main.getByRole('button', `عرض الطلب ${orderNumber}`);
   await expect(viewOrder).toBeVisible({ timeout: 10_000 });
@@ -325,6 +326,104 @@ test('a saved cart above the new order limit survives checkout refusal and can b
     await emptyCart(browser);
   }
 });
+
+// Owner, 23 Dec 2026: the payment method alone on its line, then the sentence whole on the next.
+for (const [language, title, sentence] of [
+  ['ar', 'الدفع عند الاستلام', 'تدفع ثمن طلبك نقداً عند وصوله إليك.'],
+  ['en', 'Cash on delivery', 'Pay in cash when your order arrives.'],
+] as const) {
+  test(`the payment box takes two lines at every width (${language})`, { session: 'customer' }, async ({ app, browser, screen }) => {
+    await app.open('/');
+    await emptyCart(browser);
+    await addProductToCart(browser, PRODUCT.name);
+    await saveLook(browser, language, 'light');
+    try {
+      for (const width of [1280, 390, 360]) {
+        await browser.setViewport({ width, height: 844 });
+        await app.open('/checkout');
+        await expect(screen.getByRole('main').getByText(title, { exact: true })).toBeVisible({ timeout: 10_000 });
+        const box = await browser.evaluate(async (label: string) => {
+          await document.fonts.ready;
+          const name = [...document.querySelectorAll('main section strong')].find((item) => item.textContent === label)!;
+          const lines = new Map<number, string>();
+          const texts = document.createTreeWalker(name.parentElement!, NodeFilter.SHOW_TEXT);
+          for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            for (const line of range.getClientRects()) lines.set(Math.round(line.top), text.textContent!);
+          }
+          return { lines: [...lines.values()], wider: document.documentElement.scrollWidth > window.innerWidth };
+        }, title);
+        expect(box, `at ${width}px`).toEqual({ lines: [title, sentence], wider: false });
+      }
+    } finally {
+      await emptyCart(browser);
+    }
+  });
+}
+
+// Owner, 23 Dec 2026: the box takes one line until the customer writes, as «ملاحظتك» does on a wholesale request.
+const NOTE_BOX = [
+  { language: 'ar', word: 'سطر', label: 'ملاحظات على الطلب (اختياري)', confirm: 'تأكيد الطلب', error: 'الملاحظات غير صالحة', long: 'اتصل بي قبل التوصيل بساعة من فضلك. ' },
+  { language: 'en', word: 'Line', label: 'Order notes (optional)', confirm: 'Confirm order', error: 'Check the order notes.', long: 'Please call me one hour before delivery. ' },
+] as const;
+
+for (const { language, word, label, confirm, error, long } of NOTE_BOX) {
+  test(`the order notes box grows with its text and keeps it when the order is refused (${language})`, { session: 'customer' }, async ({ app, browser, screen }) => {
+    const main = screen.getByRole('main');
+    const note = main.getByLabel(label);
+    const checkout = '**/api/customers/checkout';
+    const expectLines = async (count: number, scrolls = false) => {
+      const box = await noteBox(browser, 'note', word);
+      expect(Math.abs(box.lines - count), `${count} lines: ${JSON.stringify(box)}`).toBeLessThanOrEqual(0.1);
+      expect(box.scrolls).toBe(scrolls);
+    };
+    await app.open('/');
+    await emptyCart(browser);
+    await addProductToCart(browser, PRODUCT.name);
+    await saveLook(browser, language, 'light');
+    try {
+      for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+        await browser.setViewport(viewport);
+        await app.open('/checkout');
+        await expect(note).toBeVisible({ timeout: 10_000 });
+        await expectLines(1);
+        await note.fill(lines(3, word));
+        await expectLines(3);
+        await note.fill(lines(12, word));
+        await expectLines(8, true);
+        await note.fill('');
+        await expectLines(1);
+      }
+
+      // The same text needs more lines on a phone than on a computer, and none may be hidden.
+      await note.fill(long.repeat(4).trim());
+      const phone = await noteBox(browser, 'note', word);
+      expect(phone.lines).toBeGreaterThan(1.9);
+      expect(phone.scrolls).toBe(false);
+      await browser.setViewport({ width: 1280, height: 900 });
+      await expect.poll(async () => (await noteBox(browser, 'note', word)).lines).toBeLessThan(phone.lines - 0.9);
+      await browser.setViewport({ width: 390, height: 844 });
+      await expect.poll(async () => (await noteBox(browser, 'note', word)).height).toBe(phone.height);
+      expect((await noteBox(browser, 'note', word)).scrolls).toBe(false);
+
+      // The server refuses a note that is not text, and the page names the field.
+      await note.fill(lines(3, word));
+      await browser.route(checkout, (route) => route.continue({
+        postData: JSON.stringify({ ...JSON.parse(route.request.postData!), note: [lines(3, word)] }),
+      }));
+      const refused = browser.waitForResponse(checkout);
+      await main.getByRole('button', confirm).tap();
+      expect((await refused).status).toBe(422);
+      await expect(main.getByRole('alert').filter({ hasText: error })).toBeVisible();
+      await expect(note).toHaveValue(lines(3, word));
+      await expectLines(3);
+    } finally {
+      await browser.unroute(checkout);
+      await emptyCart(browser);
+    }
+  });
+}
 
 // #243: the add-address form inside the checkout shows Arabic copy for the server's 422.
 test('the checkout address form shows Arabic copy when the server refuses the address', { session: 'customer' }, async ({ app, browser, screen }) => {

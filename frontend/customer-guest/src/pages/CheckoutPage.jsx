@@ -13,6 +13,7 @@ import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-reac
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
+import { GrowingNote } from '../components/GrowingNote.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
@@ -319,6 +320,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     }
   };
 
+  // The country of the address in use, the one being typed included. Until there is one, the terms are those of Syria.
+  const abroad = showAddForm ? addressForm.country !== 'SY' : selectedAddress?.is_domestic === false;
   const productCarts = cartSummary?.product_carts ?? [];
   const isCartEmpty = summaryState === 'ready' && productCarts.length === 0;
   // The refused products are all sold out, so lowering a quantity cannot help.
@@ -625,7 +628,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               <span className={styles.radioCardLabel}>{shipping.standard}</span>
               <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
             </label>
-            <p className={styles.quoteStatus}>{shipping.notice}</p>
+            {abroad ? null : <p className={styles.quoteStatus}>{shipping.notice}</p>}
           </div>
 
           {/* 3. Payment */}
@@ -641,17 +644,18 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               </Suspense>
             ) : (
               <>
-                <p className={styles.stateMsg}>
-                  {cartSummary && (
-                    <>
-                      <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
-                      {english ? '. Pay in cash when your order arrives.' : ': تدفع ثمن طلبك نقداً عند وصوله إليك.'}
-                    </>
-                  )}
-                </p>
-                <InputField
+                {abroad ? <p className={styles.abroad}>{shipping.abroad}</p> : (
+                  <p className={styles.stateMsg}>
+                    {cartSummary && (
+                      <>
+                        <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
+                        {english ? 'Pay in cash when your order arrives.' : 'تدفع ثمن طلبك نقداً عند وصوله إليك.'}
+                      </>
+                    )}
+                  </p>
+                )}
+                <GrowingNote
                   label={english ? 'Order notes (optional)' : 'ملاحظات على الطلب (اختياري)'}
-                  textarea
                   name="note"
                   value={orderNotes}
                   onChange={(e) => {

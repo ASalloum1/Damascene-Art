@@ -9,6 +9,13 @@ abstract class TestCase extends BaseTestCase
 {
     private int $portalDevice = 0;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Sent emails are marked in the file cache, which would otherwise write into the checkout.
+        config(['cache.stores.file' => ['driver' => 'array']]);
+    }
+
     protected function bootstrapCustomerCsrf(): void
     {
         $this->withHeader('Origin', 'http://localhost')->withCredentials();

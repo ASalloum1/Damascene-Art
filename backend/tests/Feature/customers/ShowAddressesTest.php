@@ -74,6 +74,21 @@ class ShowAddressesTest extends TestCase
         $this->assertNotContains($otherCustomer->id, array_column($response->json('data.addresses'), 'customer_id'));
     }
 
+    /** Checkout tells a customer abroad that the store will contact them, by the rule of the orders. */
+    public function test_an_address_says_whether_it_is_in_syria(): void
+    {
+        [$user, $customer] = $this->createCustomer('customer@example.com');
+        $countries = ['SY' => true, 'سوريا' => true, 'DE' => false, 'Germany' => false];
+        foreach (array_keys($countries) as $country) {
+            Address::query()->create(['customer_id' => $customer->id, 'country' => $country, 'street' => 'Main Road', 'city' => 'City', 'zip_code' => '10011']);
+        }
+        $this->signInPortal($user);
+
+        $addresses = $this->getJson('/api/customers/addresses')->assertOk()->json('data.addresses');
+
+        $this->assertSame($countries, array_column(array_reverse($addresses), 'is_domestic', 'country'));
+    }
+
     public function test_customer_gets_empty_addresses_when_he_has_no_saved_address(): void
     {
         [$customerUser] = $this->createCustomer('customer@example.com');

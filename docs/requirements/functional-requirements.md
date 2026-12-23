@@ -507,7 +507,7 @@ The system shall authenticate users via email and password using Laravel Sanctum
 **Notes:**
 - MVP uses Laravel Sanctum for stateless API authentication
 - Token sent as: `Authorization: Bearer {token}`
-- Priority 2: add "Forgot Password" feature
+- "Forgot Password" was added in [#384](https://github.com/ASalloum1/Damascene-Art/issues/384), through a link sent to the customer's email
 
 ---
 

@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -149,6 +150,7 @@ class SpecialRequestTransitionsTest extends TestCase
 
     public function test_an_accepted_request_steps_through_execution_without_skipping(): void
     {
+        Mail::fake();
         $order = $this->accepted();
         $base = "/api/admin/special-requests/{$order->id}";
 
@@ -177,6 +179,8 @@ class SpecialRequestTransitionsTest extends TestCase
         // The acceptance record stays as it was.
         $this->assertSame($this->admin->id, $order->fresh()->decided_by);
         $this->assertEquals(450, (float) $order->fresh()->agreed_price);
+        // The emails of an online order (#382) are not for custom and wholesale requests.
+        Mail::assertNothingOutgoing();
     }
 
     public function test_a_request_before_acceptance_has_no_execution_step(): void
@@ -191,6 +195,7 @@ class SpecialRequestTransitionsTest extends TestCase
 
     public function test_the_admin_cancels_an_accepted_request_before_delivery(): void
     {
+        Mail::fake();
         foreach (['processing', 'shipped'] as $status) {
             $order = $this->accepted($status);
             $this->postJson("/api/admin/special-requests/{$order->id}/cancel", ['reason' => 'The customer moved abroad'])
@@ -215,6 +220,7 @@ class SpecialRequestTransitionsTest extends TestCase
         $this->getJson("/api/admin/special-requests/{$this->accepted()->id}")
             ->assertOk()
             ->assertJsonPath('data.request.cancellation', null);
+        Mail::assertNothingOutgoing();
     }
 
     /** Deciding a request reads it, as in the prototype: the card loses its unread dot. */

@@ -19,6 +19,7 @@ import { accessSync, constants, existsSync, mkdirSync, readFileSync, rmSync, wri
 import { createServer as createHttpServer } from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
+import { databasePathFor, emailFolderFor } from './e2e-database.mjs';
 import { BACKEND_DIR, linkPublicStorage, startBackendServer } from '../tools/dev/php-server.mjs';
 import { sceneThemes } from '../tools/dev/scene-themes.mjs';
 
@@ -69,7 +70,8 @@ export async function createE2EStack({ databaseName }) {
   if (!existsSync(path.join(backendDir, 'vendor', 'autoload.php'))) {
     fail('createE2EStack', `backend dependencies are missing; run "composer install" in ${backendDir}`);
   }
-  const databasePath = process.env.E2E_DATABASE_PATH || path.join(backendDir, 'database', databaseName);
+  const databasePath = databasePathFor(databaseName);
+  const emailFolder = emailFolderFor(databasePath);
   // Checked again just before the database is replaced; this one stops the run before anything starts.
   refuseExplicitDatabase(databasePath, fail, 'createE2EStack');
   // PHP and Reverb share this file cache, so Reverb's restart polling never waits on the business database.
@@ -156,7 +158,8 @@ export async function createE2EStack({ databaseName }) {
       CACHE_STORE: 'file',
       CACHE_FILE_PATH: cachePath,
       LOG_CHANNEL: 'stderr',
-      MAIL_MAILER: 'log',
+      // Links in emails open the customer site: this app here, its own server in the staff stacks.
+      STOREFRONT_URL: `http://127.0.0.1:${appPort}`,
       BROADCAST_CONNECTION: 'reverb',
       REVERB_APP_ID: 'damascene-e2e',
       REVERB_APP_KEY,
@@ -167,7 +170,17 @@ export async function createE2EStack({ databaseName }) {
       REVERB_SERVER_HOST: '127.0.0.1',
       REVERB_SERVER_PORT: String(reverbPort),
       ...appEnv,
+      // A configuration cached on this machine would win over everything here. No file can exist at this path.
+      APP_CONFIG_CACHE: '/dev/null/config.php',
       TYPESAFE_API_KEY: '', // Never spend a paid Jev request in an E2E stack.
+      // Never send an email either: each becomes a file that tests read (tests/support/capturedEmails.mjs).
+      // Emails alone run inside the request that queued them, after its commit. A worker would
+      // write to the same SQLite file and make it refuse requests under way (ADR 0054).
+      MAIL_MAILER: 'capture',
+      MAIL_CAPTURE_PATH: emailFolder,
+      MAIL_QUEUE_CONNECTION: 'sync',
+      GMAIL_ADDRESS: '',
+      GMAIL_APP_PASSWORD: '',
     };
 
     // The shared PHP part links public/storage, loads backend/php/uploads.ini and refuses to
@@ -220,6 +233,7 @@ export async function createE2EStack({ databaseName }) {
   function resetDatabase(env, seeders) {
     refuseExplicitDatabase(databasePath, fail, 'resetDatabase');
     rmSync(databasePath, { force: true });
+    rmSync(emailFolder, { recursive: true, force: true });
     writeFileSync(databasePath, '');
     runArtisan(env, ['migrate:fresh', '--seed']);
     for (const entry of seeders) {
@@ -285,6 +299,7 @@ export async function prepareStaffStorefront(stack, { standalone }) {
     env: {
       CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${stack.appPort},${url}`,
       SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${stack.appPort},127.0.0.1:${port}`,
+      STOREFRONT_URL: url,
     },
     async start(createServer) {
       const customer = await createServer({

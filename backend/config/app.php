@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Where emails send customers. Empty means APP_URL, which npm run dev points at the customer
+    // site; the E2E stacks serve that site on another origin than the backend's and set this.
+    'storefront_url' => env('STOREFRONT_URL') ?: env('APP_URL', 'http://localhost'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

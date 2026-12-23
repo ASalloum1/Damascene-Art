@@ -16,7 +16,7 @@ const stackModule = pathToFileURL(path.join(root, 'frontend/e2e-stack.mjs')).hre
 
 test('the backend starts with Jev disabled even if the caller supplies a key', (t) => {
   const { root: dir } = makeFixture({
-    ...Object.fromEntries(['frontend/e2e-stack.mjs', 'tools/dev/layout.mjs', 'tools/dev/php-server.mjs', 'tools/dev/scene-themes.mjs']
+    ...Object.fromEntries(['frontend/e2e-database.mjs', 'frontend/e2e-stack.mjs', 'tools/dev/layout.mjs', 'tools/dev/php-server.mjs', 'tools/dev/scene-themes.mjs']
       .map((file) => [file, readFileSync(path.join(root, file))])),
     'backend/vendor/autoload.php': '',
     'backend/artisan': '<?php exit(getenv("TYPESAFE_API_KEY") === "" ? 0 : 1);',

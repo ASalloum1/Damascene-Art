@@ -59,6 +59,50 @@ php artisan reverb:start --host=127.0.0.1 --port=8080
 
 The frontend E2E stacks use a per-database file-cache directory shared by PHP and Reverb. `CACHE_FILE_PATH` overrides both the file store's data and lock paths; without it, their existing storage paths remain unchanged. This keeps Reverb's periodic restart-cache reads independent of locked business SQLite transactions while preserving cross-process cache and login-throttle state. Queue configuration is unchanged.
 
+### Emails
+
+Every email extends `App\Mail\StoreMail` and leaves through the queue ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)). `MAIL_MAILER` in `backend/.env` decides where it goes:
+
+- `log` (default): the whole email is written to `storage/logs/laravel.log`. Nothing is sent.
+- `gmail`: real emails from the store's Gmail account. Addresses reserved for tests, such as the demo accounts' `example.com`, still get nothing.
+
+`npm run doctor` says which one is active and names any missing setting.
+
+**Set up Gmail once.**
+
+1. Turn on [2-Step Verification](https://support.google.com/accounts/answer/185839) for the store's Google account. App passwords need it.
+2. Create an [app password](https://myaccount.google.com/apppasswords). Google shows it once ([help](https://support.google.com/accounts/answer/185833)).
+3. Put both values in `~/.config/damascene-art/gmail.env` (another file through `DAMASCENE_GMAIL_SECRETS_FILE`), readable only by you (`chmod 600`). Write the password without spaces:
+
+   ```
+   GMAIL_ADDRESS=
+   GMAIL_APP_PASSWORD=
+   ```
+
+4. Run `npm run secrets:sync` in each checkout that should be able to send.
+
+**Turn sending on or off.** Set `MAIL_MAILER=gmail` or `MAIL_MAILER=log` in `backend/.env`, then restart `npm run dev`. Emails still waiting in the queue follow the new setting: after a change to `log` they are written to the local log and count as sent, so they never reach the customer, even when Gmail is turned on again. If someone changes the Google account's password, Google revokes its app passwords: create a new one and repeat steps 3 and 4. A personal account can send [500 emails a day](https://support.google.com/mail/answer/22839).
+
+**When an email fails.** The queue worker tries it again for hours (`RETRY_AFTER` in `App\Mail\StoreMail`), so a lost connection repairs itself. Each failed attempt writes one `EmailNotSent` line to the log with the email type, the record and the error code, without the address (code 535 is a refused login). After the last attempt the job stays in `failed_jobs`:
+
+```bash
+php artisan queue:failed          # list them
+php artisan queue:retry all       # send them again; this also retries other kinds of failed job
+php artisan queue:retry <id>      # or one of them
+```
+
+To start a worker by hand, use `php artisan queue:listen --tries=1 --timeout=0`, as `npm run dev` does. A `queue:work` that keeps running stops sending until it is restarted if SQLite ever refuses one of its commits.
+
+Queued emails are encrypted with `APP_KEY`, so changing the key makes the waiting ones unreadable.
+
+**See an email in a browser** without sending it (here the invoice of order 12):
+
+```bash
+php artisan tinker --execute='file_put_contents("/tmp/email.html", (new App\Mail\OrderInvoiceMail(App\Models\Cart::find(12)))->render());'
+```
+
+**Links in emails** open `STOREFRONT_URL`, or `APP_URL` when it is empty.
+
 ## Tests
 
 PHP formatting follows Pint's default Laravel preset. Check the entire backend without changing files:

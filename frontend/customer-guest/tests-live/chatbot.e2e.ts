@@ -6,8 +6,8 @@ import { ARABIC_INDIC_DIGITS, fitsViewport, judgeScreen, usePreferences } from '
 // Each test sends one question that reaches the model. Policy accuracy and latency were measured
 // in the #118 rounds; these tests cover the drawer around a real reply. Keep the limit test last:
 // it uses up the chat limit, which is per IP (RateLimiter::for('chat') in AppServiceProvider)
-// and counted in Laravel's default cache store (CacheServiceProvider builds RateLimiter on the
-// `cache.limiter` store, which is unset; config/cache.php defaults CACHE_STORE to the database).
+// and counted in the store that `cache.limiter` names in config/cache.php: with SQLite, files in
+// this checkout's storage/framework/cache, so the counters outlive the round's database copy.
 const AR = { fab: 'المساعد الذكي، Damascene Art', dialog: 'نافذة المساعد الذكي', input: 'رسالة إلى المساعد الذكي', send: 'إرسال' };
 const EN = { fab: 'Smart assistant, Damascene Art', dialog: 'Smart assistant window', input: 'Message to the smart assistant', send: 'Send' };
 const QUESTION = 'كيف يتم الدفع والتوصيل؟ أجب بقائمة نقاط، وابدأ كل نقطة بعنوان قصير بخط عريض.';

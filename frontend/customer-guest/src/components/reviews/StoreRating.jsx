@@ -1,6 +1,7 @@
 // The quick store rating after delivery (#96, element D, owner-approved variant C):
 // a small floating prompt in the page corner, mounted once in the app shell, and a
-// rating action on each received order in «طلباتي» that opens the same prompt.
+// rating action on each received order in «طلباتي» that opens the same prompt. The email
+// after a delivery opens it too (#382, useStoreRatingLink.js).
 // It rates the store's service, not the products (owner's wording).
 import { useEffect, useId, useState } from 'react';
 import { CheckCircle2, Star, X } from 'lucide-react';
@@ -40,8 +41,34 @@ const COPY = {
   retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   rateAction: { ar: 'قيّم تعاملك مع المتجر', en: 'Rate the store' },
   ratedLabel: { ar: 'تقييمك للمتجر', en: 'Your store rating' },
+  ratedOrder: { ar: 'تقييمك للمتجر في طلب {order}', en: 'Your store rating for order {order}' },
+  notReceived: { ar: 'يمكنك تقييم المتجر بعد استلام الطلب. لم نسجّل استلام الطلب {order}.', en: 'You can rate the store once an order is received. Order {order} is not recorded as received.' },
   rateLabel: { ar: 'تقييم المتجر لهذا الطلب', en: 'Store rating for this order' },
 };
+
+function OrderSentence({ copy, order, english, id }) {
+  const [before, after] = fill(pick(english, copy), { order: '\u0000' }).split('\u0000');
+  return <p id={id} className={styles.question}>{before}<bdi dir="ltr">{order.order_number}</bdi>{after}</p>;
+}
+
+/* ── An order the email asked about that has nothing to ask any more ── */
+function NothingToRate({ order, english, onDismiss }) {
+  const review = order.store_review;
+  return (
+    <div className={styles.quick}>
+      <OrderSentence copy={review ? COPY.ratedOrder : COPY.notReceived} order={order} english={english} />
+      {review ? (
+        <div className={styles.rowRated}>
+          <Stars rating={review.rating} size={20} english={english} />
+          <StatusPill status={review.status} english={english} />
+        </div>
+      ) : null}
+      <div className={styles.actions}>
+        <button type="button" className={styles.textButton} onClick={onDismiss}>{pick(english, COPY.close)}</button>
+      </div>
+    </div>
+  );
+}
 
 /* ── The quick rating inside the prompt ── */
 // `textMax` comes with the pending order's rules; without them the server still checks the length.
@@ -87,12 +114,10 @@ function QuickRating({ order, rated, textMax, english, onDismiss }) {
     setPhase('error');
   }
 
-  const [before, after] = fill(pick(english, COPY.question), { order: '\u0000' }).split('\u0000');
-
   return (
     <form className={styles.quick} onSubmit={submit} aria-labelledby={`${baseId}-q`}>
       <div className={styles.quickHead}>
-        <p id={`${baseId}-q`} className={styles.question}>{before}<bdi dir="ltr">{order.order_number}</bdi>{after}</p>
+        <OrderSentence copy={COPY.question} order={order} english={english} id={`${baseId}-q`} />
         <p className={styles.hint}>{pick(english, COPY.scope)}</p>
         <p className={styles.hint}>{pick(english, COPY.scopeProducts)}</p>
       </div>
@@ -148,23 +173,29 @@ export function StoreFeedbackPrompt({ hidden = false }) {
   if (hidden || !current) return null;
   const { order, opened } = current;
   const rated = state.rated[order.id] ?? null;
+  // The pending order comes without a status: the server only suggests one that can be rated.
+  const nothingToRate = !rated && (order.store_review || (order.status && !RECEIVED_STATUSES.has(order.status)));
   // Closing a prompt opened from «طلباتي» stores nothing; «ليس الآن» on the one
   // that opened by itself keeps it closed for this order.
   const dismiss = () => (opened ? closePrompt() : dismissOrder(order.id));
 
   return (
     <aside {...surfaceProps} className={`${surfaceProps.className} ${styles.toast}`} aria-label={pick(english, COPY.rateLabel)}>
-      <button type="button" className={styles.toastClose} onClick={dismiss} aria-label={pick(english, COPY.notNow)}>
+      <button type="button" className={styles.toastClose} onClick={dismiss} aria-label={pick(english, nothingToRate ? COPY.close : COPY.notNow)}>
         <X size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
-      <QuickRating
-        key={order.id}
-        order={order}
-        rated={rated}
-        textMax={state.pending.rules?.store_text_max}
-        english={english}
-        onDismiss={dismiss}
-      />
+      {nothingToRate ? (
+        <NothingToRate order={order} english={english} onDismiss={dismiss} />
+      ) : (
+        <QuickRating
+          key={order.id}
+          order={order}
+          rated={rated}
+          textMax={state.pending.rules?.store_text_max}
+          english={english}
+          onDismiss={dismiss}
+        />
+      )}
     </aside>
   );
 }

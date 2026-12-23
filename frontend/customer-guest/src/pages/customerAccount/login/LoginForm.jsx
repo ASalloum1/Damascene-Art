@@ -4,6 +4,8 @@ import { InputField } from '../../../components/InputField.jsx';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY, requiredForHint } from './authCopy.js';
 import { AuthNotice } from './AuthNotice.jsx';
+import { ACTIVATION_COPY } from '../activation/activationCopy.js';
+import { NewLinkButton } from '../activation/NewLink.jsx';
 import { useCustomerLogin } from './useCustomerLogin.js';
 import styles from './authForm.module.css';
 
@@ -54,7 +56,21 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
       <Button type="submit" variant="primary" full loading={login.submitting} className={styles.submit}>
         {login.submitting ? copy.submitting : copy.submit}
       </Button>
+      {/* Always there, so that a screen reader announces the button when it appears. */}
+      <div role="status" aria-atomic="false" className={styles.newLink}>
+        {login.error?.code === 'not_activated' ? (
+          <>
+            <p className={styles.lede}>{ACTIVATION_COPY[lang].newLink.afterSignIn}</p>
+            <NewLinkButton email={login.error.email} />
+          </>
+        ) : null}
+      </div>
       <p className={styles.links}>
+        <span>
+          <button type="button" className={styles.linkButton} onClick={() => onNavigate?.('forgot-password')} disabled={login.submitting}>
+            {copy.forgotPassword}
+          </button>
+        </span>
         <span>
           {copy.noAccount}{' '}
           <button type="button" className={styles.linkButton} onClick={goRegister} disabled={login.submitting}>

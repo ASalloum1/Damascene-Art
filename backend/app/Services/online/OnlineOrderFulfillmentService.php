@@ -2,6 +2,8 @@
 
 namespace App\Services\online;
 
+use App\Mail\OrderCancelledMail;
+use App\Mail\StoreRatingMail;
 use App\Models\Cart;
 use App\Models\OnlineWarehouseAllowance;
 use App\Models\OrderFulfillmentMessage;
@@ -21,6 +23,7 @@ use App\Support\ApiPresenter;
 use App\Support\DomesticDelivery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -289,6 +292,7 @@ class OnlineOrderFulfillmentService
                 'cancelled_by_user_id' => $actor->id,
                 'cancelled_at' => now(),
             ])->save();
+            Mail::send(new OrderCancelledMail($cart));
 
             return $this->mapOrder($this->findOnlineOrder($orderId));
         }, attempts: 3);
@@ -360,11 +364,15 @@ class OnlineOrderFulfillmentService
             throw new HttpException(409, 'يُسجَّل التسليم لطلب مشحون فقط.');
         }
 
+        $firstDelivery = $lockedCart->completed_at === null;
         $lockedCart->forceFill([
             'status' => 'completed',
             'completed_at' => now(),
             'delivered_by_user_id' => $actor?->id,
         ])->save();
+        if ($firstDelivery) {
+            Mail::send(new StoreRatingMail($lockedCart));
+        }
     }
 
     private function announceStatus(int $orderId): void

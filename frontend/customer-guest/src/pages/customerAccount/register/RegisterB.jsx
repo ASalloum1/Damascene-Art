@@ -15,7 +15,7 @@ export default function RegisterB({ onNavigate }) {
   const goLogin = () => {
     onNavigate?.('login');
   };
-  const form = useCustomerRegister(goLogin);
+  const form = useCustomerRegister((email) => onNavigate?.('check-email', { email }));
   const field = (name) => registerFieldProps(form, copy, name);
 
   const handleSubmit = async (event) => {

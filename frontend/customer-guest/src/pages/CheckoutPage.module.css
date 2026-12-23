@@ -190,7 +190,16 @@
 }
 
 .stateMsg strong {
+  display: block;
   color: var(--color-navy);
+}
+
+/* An order abroad: what the store will settle with the customer, in place of the box above. */
+.abroad {
+  margin-block-end: var(--space-4);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
 }
 
 .errorMsg {

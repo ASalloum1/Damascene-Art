@@ -35,6 +35,9 @@ export function ConfirmationPage({ onNavigate, params }) {
 
   const items = order.product_carts ?? [];
   const shipping = order.shipping;
+  // No courier collects money abroad: the store agrees shipping and payment with the customer,
+  // which is also what the order's invoice says.
+  const abroad = order.is_domestic === false;
   const address = shipping
     ? [shipping.street, shipping.city, countryName(shipping.country, lang)].filter(Boolean)
     : [];
@@ -48,6 +51,10 @@ export function ConfirmationPage({ onNavigate, params }) {
 
         <p className={styles.orderNum}>
           {english ? 'Order number' : 'رقم الطلب'}: <span><bdi dir="ltr">{order.order_number}</bdi></span>
+        </p>
+        {/* The email leaves after the order is saved, so the page never says that it arrived (#381). */}
+        <p className={styles.orderNum}>
+          {english ? 'Your order invoice is on its way to' : 'فاتورة طلبك في طريقها إلى بريدك الإلكتروني'} <bdi dir="ltr">{order.customer?.email}</bdi>
         </p>
 
         <section className={styles.detailsCard} aria-labelledby="confirmation-details-heading">
@@ -65,10 +72,12 @@ export function ConfirmationPage({ onNavigate, params }) {
           </ul>
 
           <dl className={styles.detailList}>
-            <div className={styles.detailRow}>
-              <dt className={styles.detailLabel}>{SHIPPING_COPY[lang].label}</dt>
-              <dd className={styles.detailValue}>{SHIPPING_COPY[lang].payment}</dd>
-            </div>
+            {abroad ? null : (
+              <div className={styles.detailRow}>
+                <dt className={styles.detailLabel}>{SHIPPING_COPY[lang].label}</dt>
+                <dd className={styles.detailValue}>{SHIPPING_COPY[lang].payment}</dd>
+              </div>
+            )}
             {Number(order.discount) > 0 ? (
               <div className={styles.detailRow}>
                 <dt className={styles.detailLabel}>{english ? 'Discount' : 'الخصم'}</dt>
@@ -78,11 +87,14 @@ export function ConfirmationPage({ onNavigate, params }) {
             <div className={styles.detailRow}>
               <dt className={styles.detailLabel}>{english ? 'Total' : 'الإجمالي'}</dt>
               <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(order.total_price)}</bdi></dd>
+              {abroad ? <dd className={styles.detailNote}>{SHIPPING_COPY[lang].abroad}</dd> : null}
             </div>
-            <div className={styles.detailRow}>
-              <dt className={styles.detailLabel}>{english ? 'Payment method' : 'طريقة الدفع'}</dt>
-              <dd className={styles.detailValue}><bdi>{paymentLabel(order, lang)}</bdi></dd>
-            </div>
+            {abroad ? null : (
+              <div className={styles.detailRow}>
+                <dt className={styles.detailLabel}>{english ? 'Payment method' : 'طريقة الدفع'}</dt>
+                <dd className={styles.detailValue}><bdi>{paymentLabel(order, lang)}</bdi></dd>
+              </div>
+            )}
             {address.length ? (
               <div className={styles.detailRow}>
                 <dt className={styles.detailLabel}>{english ? 'Delivery address' : 'عنوان التوصيل'}</dt>
@@ -96,9 +108,6 @@ export function ConfirmationPage({ onNavigate, params }) {
           {/* The order page holds the tracking stages; the separate tracking page is gone (#253). */}
           <Button variant="primary" onClick={() => onNavigate?.('my-orders', { orderId: order.id })}>
             {english ? 'View order' : 'عرض الطلب'}
-          </Button>
-          <Button variant="outline" onClick={() => onNavigate?.('my-orders')}>
-            {english ? 'My orders' : 'طلباتي'}
           </Button>
           <Button variant="outline" onClick={() => onNavigate?.('shop')}>
             {english ? 'Continue shopping' : 'متابعة التسوق'}

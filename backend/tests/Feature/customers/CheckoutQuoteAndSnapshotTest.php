@@ -13,13 +13,16 @@ use App\Models\User;
 use App\Services\customers\ShippingQuoteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
 
 class CheckoutQuoteAndSnapshotTest extends TestCase
 {
     use CreatesPortalFixtures;
+    use PlacesOnlineOrders;
     use RefreshDatabase;
 
     public function test_preview_shipping_keeps_name_based_city_and_country_rates_for_codes(): void
@@ -57,11 +60,32 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         }
     }
 
+    /** The confirmation page asks no money for the courier outside Syria. A saved address can still hold older free text. */
+    #[DataProvider('deliveryCountries')]
+    public function test_a_confirmed_order_says_whether_it_stays_inside_syria(string $country, bool $inside): void
+    {
+        Storage::fake('public');
+        [$user, $cart] = $this->fillCart($country);
+
+        $this->confirmOrder($user, $cart)->assertCreated()->assertJsonPath('data.order.is_domestic', $inside);
+        $this->getJson("/api/customers/orders/{$cart->id}")->assertOk()->assertJsonPath('data.order.is_domestic', $inside);
+    }
+
+    /** @return iterable<string, array{0: string, 1: bool}> */
+    public static function deliveryCountries(): iterable
+    {
+        yield 'Syria' => ['SY', true];
+        yield 'Syria in older free text' => ['سوريا - دمشق', true];
+        yield 'Germany' => ['DE', false];
+        yield 'Germany in older free text' => ['Deutschland', false];
+    }
+
     public function test_cart_quote_and_confirmed_order_charge_only_products_and_keep_the_product_snapshot(): void
     {
         [$customerUser, $customer] = $this->createCustomer();
         [$storeManagerUser, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store, 'Damascus Mosaic Bowl', oldPrice: 150, newPrice: 120, amount: 5);
+        $product->forceFill(['name_en' => 'Mosaic Bowl in English'])->save();
         $productDetails = Schema::hasColumn('products', 'details') ? 'Copper and walnut finish' : null;
         if ($productDetails !== null) {
             $product->forceFill(['details' => $productDetails])->save();
@@ -125,6 +149,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
             ->assertJsonPath('data.order.shipping.shipping_fee', null)
             ->assertJsonPath('data.order.shipping.wrapping_type', null)
             ->assertJsonPath('data.order.product_carts.0.product.name', 'Damascus Mosaic Bowl')
+            ->assertJsonPath('data.order.product_carts.0.product.english_name', 'Mosaic Bowl in English')
             ->assertJsonPath('data.order.product_carts.0.product.code', (string) $product->id)
             ->assertJsonPath('data.order.product_carts.0.product.price', 120)
             ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
@@ -132,6 +157,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
 
         $product->forceFill([
             'name' => 'Renamed Bowl',
+            'name_en' => 'Renamed in English',
             'new_price' => 250,
             'image' => 'renamed-bowl.jpg',
         ])->save();
@@ -139,6 +165,7 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         $this->getJson('/api/customers/orders/'.$cart->id)
             ->assertOk()
             ->assertJsonPath('data.order.product_carts.0.product.name', 'Damascus Mosaic Bowl')
+            ->assertJsonPath('data.order.product_carts.0.product.english_name', 'Mosaic Bowl in English')
             ->assertJsonPath('data.order.product_carts.0.product.price', 120)
             ->assertJsonPath('data.order.product_carts.0.product.image', 'mosaic-mirror.jpg')
             ->assertJsonPath('data.order.product_carts.0.product.specifications', $productDetails)

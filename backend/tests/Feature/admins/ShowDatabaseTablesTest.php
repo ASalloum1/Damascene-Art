@@ -4,6 +4,7 @@ namespace Tests\Feature\admins;
 
 use App\Models\Admin;
 use App\Models\Customer;
+use App\Models\OneTimeLink;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -136,11 +137,14 @@ class ShowDatabaseTablesTest extends TestCase
             'created_at' => now(),
         ]);
 
+        OneTimeLink::issue($adminUser, OneTimeLink::ACTIVATION, 'admin@example.com');
+
         $secrets = [
             $adminUser->getAuthPassword(),
             'remember-me-secret',
             DB::table('personal_access_tokens')->value('token'),
             'reset-token-secret',
+            DB::table('one_time_links')->value('token_hash'),
         ];
 
         $this->signInPortal($adminUser);

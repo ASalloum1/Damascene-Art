@@ -23,6 +23,7 @@
   color: var(--color-stone);
   font-size: var(--font-size-base);
   margin-block-end: var(--space-6);
+  overflow-wrap: anywhere;
 }
 
 .orderNum span {
@@ -64,17 +65,28 @@
   color: var(--color-stone);
 }
 
+/* A sentence under a row's label and value, as wide as the card. */
+.detailRow:has(.detailNote) {
+  flex-wrap: wrap;
+}
+
+.detailNote {
+  flex-basis: 100%;
+  padding-block-start: var(--space-2);
+  color: var(--color-error);
+}
+
 .detailValue {
   font-weight: var(--font-weight-semibold);
   color: var(--color-navy);
 }
 
 /* ── CTA ─────────────────────────────────────────────── */
+/* Side by side with one width, or under each other where two do not fit. */
 .ctaRow {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 /* ── Item and total lists ────────────────────────────── */

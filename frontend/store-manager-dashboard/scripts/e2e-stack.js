@@ -21,6 +21,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { databaseNames } from '../../e2e-database.mjs';
 import { createE2EStack, listenVite, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,7 +31,7 @@ const standalone = process.env.E2E_STANDALONE === 'true';
 const crossPanelTreasury = process.env.E2E_TREASURY_CROSS_PANEL === 'true';
 const APP_BASE = standalone ? '/' : '/store/';
 
-const stack = await createE2EStack({ databaseName: 'e2e-store.sqlite' });
+const stack = await createE2EStack({ databaseName: databaseNames['store-manager-dashboard'] });
 const { appPort, fail } = stack;
 if (!standalone && !existsSync(path.join(adminDir, 'node_modules', 'vite'))) {
   fail('main', `the admin reviewer portal serves /admin/ in this stack; run "npm ci" in ${adminDir}`);

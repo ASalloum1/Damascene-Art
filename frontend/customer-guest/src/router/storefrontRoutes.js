@@ -13,6 +13,9 @@ export const AUTH_REQUIRED_PAGES = new Set([
 
 export const GUEST_ONLY_PAGES = new Set(['login', 'register']);
 
+// The pages a visitor passes on the way to signing in. The page that asked for it is kept on all of them.
+export const SIGN_IN_PAGES = new Set(['login', 'register', 'check-email', 'forgot-password']);
+
 // Customers never choose or see the supplying branch (ADR 0041), so the shop has no branch filter.
 export const DEFAULT_SHOP_FILTERS = Object.freeze({
   // «منتجات غير متوفرة حالياً» (#375): the sold-out products instead of the available ones.
@@ -41,6 +44,11 @@ const STATIC_PATH_TO_PAGE = {
   '/confirmation': 'confirmation',
   '/login': 'login',
   '/register': 'register',
+  '/check-email': 'check-email',
+  '/activate': 'activate',
+  '/forgot-password': 'forgot-password',
+  '/reset-password': 'reset-password',
+  '/confirm-email': 'confirm-email',
   '/staff/login': 'staff-login',
   '/account': 'account',
   '/addresses': 'addresses',
@@ -70,6 +78,11 @@ const PAGE_TO_STATIC_PATH = {
   confirmation: '/confirmation',
   login: '/login',
   register: '/register',
+  'check-email': '/check-email',
+  activate: '/activate',
+  'forgot-password': '/forgot-password',
+  'reset-password': '/reset-password',
+  'confirm-email': '/confirm-email',
   'staff-login': '/staff/login',
   account: '/account',
   addresses: '/addresses',
@@ -98,6 +111,11 @@ const PAGE_TITLES = {
   confirmation: { ar: 'تأكيد الطلب', en: 'Order Confirmation' },
   login: { ar: 'تسجيل الدخول', en: 'Sign in' },
   register: { ar: 'إنشاء حساب', en: 'Create an account' },
+  'check-email': { ar: 'افتح بريدك الإلكتروني', en: 'Check your email' },
+  activate: { ar: 'تفعيل الحساب', en: 'Activate your account' },
+  'forgot-password': { ar: 'نسيت كلمة المرور', en: 'Forgot password' },
+  'reset-password': { ar: 'كلمة مرور جديدة', en: 'New password' },
+  'confirm-email': { ar: 'تأكيد البريد الجديد', en: 'Confirm your new email' },
   'staff-login': { ar: 'دخول المدراء', en: 'Staff sign in' },
   account: { ar: 'حسابي', en: 'My Account' },
   addresses: { ar: 'عناويني', en: 'My Addresses' },
@@ -238,6 +256,11 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
       const order = historyState && typeof historyState === 'object' ? (historyState.order ?? null) : null;
       return { pageId: 'confirmation', params: order ? { order } : null, query };
     }
+    if (staticPageId === 'check-email') {
+      // The address a customer just signed up with: in this tab's history, never in the URL.
+      const email = historyState && typeof historyState === 'object' ? historyState.email : null;
+      return { pageId: 'check-email', params: typeof email === 'string' && email ? { email } : null, query };
+    }
     return { pageId: staticPageId, params: null, query };
   }
 
@@ -268,7 +291,8 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
   if (orderMatch) {
     const orderId = normalizePositiveId(orderMatch[1]);
     if (orderId) {
-      return { pageId: 'my-orders', params: { orderId }, query };
+      // `?rate=store` is the button of the email that asks for a store rating (#382).
+      return { pageId: 'my-orders', params: query.rate === 'store' ? { orderId, rateStore: true } : { orderId }, query };
     }
     return { pageId: 'not-found', params: null, query };
   }
@@ -323,7 +347,8 @@ export function buildStorefrontUrl(pageId, params = null) {
   }
   if (pageId === 'my-orders') {
     const orderId = normalizePositiveId(params?.orderId);
-    return orderId ? `/orders/${orderId}` : '/orders';
+    if (!orderId) return '/orders';
+    return params.rateStore ? `/orders/${orderId}?rate=store` : `/orders/${orderId}`;
   }
   if (pageId === 'search') {
     const q = (params?.query ?? '').trim();

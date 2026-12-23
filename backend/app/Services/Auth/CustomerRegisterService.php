@@ -3,29 +3,63 @@
 namespace App\Services\Auth;
 
 use App\Models\Customer;
+use App\Models\OneTimeLink;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
+/**
+ * Sign-up never tells who has an account (ADR 0055): the answer is always the same, and every
+ * address costs one password hash and one queued email. Only the owner of the address learns more,
+ * from that email.
+ */
 class CustomerRegisterService
 {
-    public function register(array $data): Customer
+    public function __construct(private readonly CustomerActivationService $activation) {}
+
+    /** @param  string  $language  of the site the customer was reading, for the email */
+    public function register(array $data, string $language): void
     {
-        return DB::transaction(function () use ($data): Customer {
-            $user = User::create([
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'phone' => $data['phone'] ?? null,
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'address' => $data['address'],
-                'type' => 'customers',
-            ]);
+        $email = User::normalizeEmail($data['email']);
+        $details = [
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'],
+            'phone' => $data['phone'] ?? null,
+            'password' => Hash::make($data['password']),
+            'address' => $data['address'],
+        ];
 
-            $customer = Customer::create([
-                'user_id' => $user->id,
-            ]);
+        $allowed = AccountEmailLimit::allows('sign-up', $email);
 
-            return $customer->load('user');
+        DB::transaction(function () use ($email, $details, $language, $allowed): void {
+            $user = User::whoseEmailIs($email)->lockForUpdate()->first()
+                ?? $this->create($email, $details)
+                // Another sign-up stored the address first. This one is now the later of the two.
+                ?? User::whoseEmailIs($email)->lockForUpdate()->firstOrFail();
+
+            if (! $user->wasRecentlyCreated && $user->isWaitingForActivation()) {
+                $user->forceFill($details)->save();
+                // Also past the limit, when no new link follows: the old one belongs to the old details.
+                OneTimeLink::revokeUnused($user, OneTimeLink::ACTIVATION);
+            }
+            $this->activation->emailTo($email, $allowed ? $user : null, $language);
         });
+    }
+
+    /** @return User|null null when the address was taken meanwhile */
+    private function create(string $email, array $details): ?User
+    {
+        try {
+            return DB::transaction(function () use ($email, $details): User {
+                $user = (new User)->forceFill([...$details, 'email' => $email, 'type' => 'customers', 'activated_at' => null]);
+                $user->save();
+                Customer::query()->create(['user_id' => $user->id]);
+
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return null;
+        }
     }
 }

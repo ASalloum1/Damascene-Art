@@ -1,0 +1,71 @@
+import type { Browser } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+import type { App, Screen } from 'e2e';
+import { waitForEmail } from '../../../tests/support/capturedEmails.mjs';
+
+/** Signs up a new customer in Arabic. The account then waits for the link that it was sent. */
+export async function signUp(app: App, screen: Screen, email: string, password: string) {
+  const main = screen.getByRole('main');
+  await app.open('/register');
+  await main.getByLabel('الاسم الأول').fill('Huda');
+  await main.getByLabel('اسم العائلة').fill('Haddad');
+  await main.getByLabel('البريد الإلكتروني').fill(email);
+  await main.getByLabel('رقم الهاتف').fill('0999000379');
+  await main.getByLabel('العنوان').fill('Damascus');
+  await main.getByLabel('كلمة المرور', { exact: true }).fill(password);
+  await main.getByLabel('تأكيد كلمة المرور').fill(password);
+  await main.getByRole('button', 'إنشاء الحساب').tap();
+  await expectEmailSent(screen, email);
+}
+
+/** The page that says an email was sent, after sign-up or a forgotten password. */
+export async function expectEmailSent(screen: Screen, email: string) {
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(email)).toBeVisible();
+  // An outage of the mail service can hold the message for hours, so the page gives no time.
+  await expect(main).not.toContainText('دقائق');
+}
+
+/** Signs in on the sign-in page, which must be open in Arabic. */
+export async function signIn(screen: Screen, email: string, password: string) {
+  const main = screen.getByRole('main');
+  await main.getByLabel('البريد الإلكتروني').fill(email);
+  await main.getByLabel('كلمة المرور').fill(password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+}
+
+/** Signs in a seeded customer by the name e2e.config.ts gives them. */
+export function signInAs(screen: Screen, name: string) {
+  const { username, password } = credentials.user(name);
+  return signIn(screen, username, password);
+}
+
+const LINKS = {
+  activate: 'فعّل حسابك',
+  'reset-password': 'اختر كلمة مرور جديدة',
+  'confirm-email': 'أكّد بريدك الجديد',
+};
+
+/** The link to one of the pages behind an emailed link, from the latest of `count` such emails. */
+export async function emailedLink(page: keyof typeof LINKS, email: string, count = 1): Promise<string> {
+  const { links } = await waitForEmail({ to: email, subject: LINKS[page], count });
+  return links.find((link: string) => link.includes(`/${page}#`))!;
+}
+
+/**
+ * What the API answers the signed-in customer, for a stand-in that repeats it with a change. Read it before
+ * browser.route(): a handler that still waits for the real answer when its route is removed fails the test.
+ */
+export async function apiAnswer<T>(browser: Browser, path: string) {
+  return await browser.evaluate(async (url: string) => {
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+    return response.json();
+  }, path) as T;
+}
+
+/** An email scanner that only loads the address uses nothing up. */
+export async function scanLink(link: string) {
+  expect((await fetch(link)).status).toBe(200);
+}

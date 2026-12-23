@@ -53,6 +53,11 @@ The requested quantity exceeds **Available online stock**. The customer can redu
 
 The point at which the customer secures all the requested quantities together and those quantities leave available stock.
 
+**Order invoice**
+
+The email a customer gets after confirming an online order: what they bought and at what price, the **Order total**, where it goes and how it is paid. It repeats what was accepted at **Order confirmation**, in the language the customer used then, so a second copy says the same. Custom orders, wholesale requests and in-store sales have none. The Arabic interface calls it فاتورة الطلب.
+_Avoid_: Receipt, vendor invoice, confirmation email
+
 **Agreed shipping price**
 
 The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products. On a **Refused delivery**, the customer owes only the courier charge if there is no defect and owes nothing if there is a defect.
@@ -447,6 +452,18 @@ _Avoid_: shop, outlet, showroom
 
 The time a **Branch** opens and the time it closes, the same on every day it works, plus its weekly days off, on the Damascus clock. A branch is open now when today is not a day off and the current Damascus time falls between the two. The Arabic interface calls them ساعات الدوام.
 _Avoid_: working hours, business hours (the **Business day** is a different idea)
+
+## Customer accounts
+
+**Account activation**
+
+The step that opens a new customer account: the customer opens the link sent to their email, which proves the address is theirs. Choosing a new password through an emailed link proves it too. Until then the account cannot sign in. Staff accounts and customers an Admin creates need none. The Arabic interface calls it تفعيل الحساب.
+_Avoid_: Email verification, confirmation, توثيق الحساب
+
+**Waiting email**
+
+The new email a customer saved for their account and has not confirmed yet. The account keeps its current email, for sign-in and for every message, until the customer opens the link sent to the waiting one. The Arabic interface says البريد الجديد, بانتظار التأكيد.
+_Avoid_: Unverified email, temporary email
 
 ## Staff roles
 

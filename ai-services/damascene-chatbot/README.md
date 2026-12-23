@@ -68,11 +68,24 @@ This embeds all 2,035 QA pairs into ChromaDB. Takes ~5-10 minutes on CPU.
 After editing `damascene_knowledge_base.json`, rebuild the index with
 `python scripts/ingest.py --force`; without it an index of the same size is kept.
 
-The policy answers (payment, shipping, returns, tracking) follow the app: cash
-on delivery only, the fee and delivery estimate shown at checkout, and returns
-through an optional return request and a return visit at any branch.
-`tests/test_knowledge_base.py` fails when an answer promises cards, PayPal,
-store credit, SMS/WhatsApp tracking, refund timeframes or a fixed return window.
+The policy answers follow the app, and the policy block in `app/prompts.py`
+states the same facts in both languages. The docstring of
+`tests/test_knowledge_base.py` lists the approved policy, and its tests fail when
+an answer contradicts it. A prompt change needs only a restart of the service.
+
+What the chatbot says about the store's emails (invoice, cancellation, rating
+request, account links) changes together with them. When you add, change or remove
+an email in `backend/app/Mail/`:
+
+1. Update the email lines of both prompts and `EMAIL_FACTS`
+   (`tests/test_prompts.py`).
+2. Update the answers listed in `ABOUT_EMAILS` (`tests/test_knowledge_base.py`).
+   No other answer may name an email or an invoice.
+3. Rebuild the index with `--force`. The embedding model runs locally, so this
+   makes no paid call.
+
+`tests/test_backend_limits.py` fails when a link's lifetime changes in the backend
+and the texts still state the old one.
 
 ### 5. Start the server
 

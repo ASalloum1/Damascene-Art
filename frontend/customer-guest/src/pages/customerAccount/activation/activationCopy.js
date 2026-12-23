@@ -1,0 +1,76 @@
+// Arabic and English copy of account activation (#383). The words are the same for every address:
+// the page never learns whether one has an account (ADR 0055).
+export const ACTIVATION_COPY = {
+  ar: {
+    checkEmail: {
+      title: 'افتح بريدك الإلكتروني',
+      lineTo: ['ستصلك قريباً رسالة على ', '. افتحها واضغط الزر الذي فيها، ثم سجّل الدخول.'],
+      line: 'ستصلك قريباً رسالة من متجرنا. افتحها واضغط الزر الذي فيها، ثم سجّل الدخول.',
+      help: 'لم تصلك الرسالة؟ ابحث في مجلد البريد غير المرغوب، أو اطلب رابطاً جديداً. الرابط صالح لمدة 24 ساعة.',
+      wrongAddress: 'كتبت بريداً خاطئاً؟',
+      register: 'سجّل من جديد',
+      ready: 'فعّلت حسابك؟',
+      login: 'سجّل الدخول',
+    },
+    activate: {
+      working: { title: 'جارٍ تفعيل حسابك...' },
+      already_active: { title: 'حسابك مفعّل', line: 'سجّل الدخول متى شئت.' },
+      link_expired: { title: 'انتهت صلاحية الرابط', line: 'يعمل رابط التفعيل لمدة 24 ساعة. اكتب بريدك لنرسل إليك رابطاً جديداً.' },
+      link_invalid: { title: 'هذا الرابط لا يعمل', line: 'افتح الرابط من آخر رسالة وصلتك منا. إن لم تجدها، فاكتب بريدك لنرسل إليك رابطاً جديداً.' },
+      failed: { title: 'تعذّر تفعيل الحساب' },
+      activated: 'تم تفعيل حسابك، سجّل الدخول الآن.',
+      activatedElsewhere: 'تم تفعيل الحساب الجديد. أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.',
+      retry: 'إعادة المحاولة',
+      login: 'تسجيل الدخول',
+    },
+    newLink: {
+      afterSignIn: 'افتح رابط التفعيل من الرسالة التي أرسلناها إليك، أو اطلب رابطاً جديداً.',
+      email: 'البريد الإلكتروني',
+      send: 'إرسال رابط جديد',
+      sending: 'جارٍ الإرسال...',
+      sent: 'إن كان حسابك بانتظار التفعيل، فسيصلك رابط جديد قريباً.',
+      errors: {
+        required: 'هذا الحقل مطلوب',
+        invalid: 'أدخل بريداً إلكترونياً صحيحاً.',
+        rate_limited: 'طلبات كثيرة لرابط جديد، انتظر بضع دقائق ثم أعد المحاولة.',
+        failed: 'تعذّر إرسال الرابط، حاول مرة أخرى.',
+      },
+    },
+  },
+  en: {
+    checkEmail: {
+      title: 'Check your email',
+      lineTo: ['A message will reach you soon at ', '. Open it, press the button inside, then sign in.'],
+      line: 'A message from our store will reach you soon. Open it, press the button inside, then sign in.',
+      help: 'No message? Look in your spam folder, or ask for a new link. The link is valid for 24 hours.',
+      wrongAddress: 'Wrong email address?',
+      register: 'Register again',
+      ready: 'Already activated?',
+      login: 'Sign in',
+    },
+    activate: {
+      working: { title: 'Activating your account...' },
+      already_active: { title: 'Your account is active', line: 'Sign in whenever you like.' },
+      link_expired: { title: 'This link has expired', line: 'An activation link works for 24 hours. Enter your email and we will send you a new one.' },
+      link_invalid: { title: 'This link does not work', line: 'Open the link in the latest message we sent you. If you cannot find it, enter your email and we will send you a new one.' },
+      failed: { title: 'Could not activate the account' },
+      activated: 'Your account is active. Sign in now.',
+      activatedElsewhere: 'The new account is active. You are signed in to another account, so sign out of it first.',
+      retry: 'Try again',
+      login: 'Sign in',
+    },
+    newLink: {
+      afterSignIn: 'Open the activation link in the message we sent you, or ask for a new one.',
+      email: 'Email address',
+      send: 'Send a new link',
+      sending: 'Sending...',
+      sent: 'If your account is waiting for activation, a new link will reach you soon.',
+      errors: {
+        required: 'This field is required',
+        invalid: 'Enter a valid email address.',
+        rate_limited: 'Too many requests for a new link. Wait a few minutes and try again.',
+        failed: 'Could not send the link. Please try again.',
+      },
+    },
+  },
+};

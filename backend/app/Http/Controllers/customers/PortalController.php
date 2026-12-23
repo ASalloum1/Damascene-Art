@@ -5,6 +5,7 @@ namespace App\Http\Controllers\customers;
 use App\Exceptions\StockUnavailableException;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CustomerAccountRequest;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
@@ -106,20 +107,29 @@ class PortalController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'first_name' => ['sometimes', 'string', 'max:255'],
-                'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
-                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string'],
+                'first_name' => ['sometimes', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+                'last_name' => ['sometimes', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+                'email' => ['sometimes', ...CustomerAccountRequest::EMAIL],
+                'phone' => ['sometimes', 'nullable', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
+                'address' => ['sometimes', 'nullable', 'string', CustomerAccountRequest::NO_NUL_BYTE],
             ]);
+
+            $profile = $this->customerPortalService->updateProfile($request->user()->customer, $data, $request->getPreferredLanguage(['ar', 'en']));
 
             return response()->json([
                 'message' => 'Profile updated successfully.',
-                'data' => [
-                    'profile' => ProfilePhotoService::withPhoto($this->customerPortalService->updateProfile($request->user()->customer, $data), $request->user()),
-                ],
+                'data' => ['profile' => ProfilePhotoService::withPhoto($profile, $request->user())],
             ]);
         }, 'Unable to update profile right now.', 'Customer profile update failed.');
+    }
+
+    /** The link sent to the new email stops working. */
+    public function cancelEmailChange(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Email change cancelled.',
+            'data' => ['profile' => ProfilePhotoService::withPhoto($this->customerPortalService->cancelEmailChange($request->user()->customer), $request->user())],
+        ]), 'Unable to cancel the email change right now.', 'Customers.PortalController.cancelEmailChange');
     }
 
     public function updatePassword(Request $request): JsonResponse
@@ -127,7 +137,7 @@ class PortalController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'current_password' => ['required', 'string'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
+                'password' => CustomerAccountRequest::NEW_PASSWORD,
             ]);
 
             $this->customerPortalService->updatePassword(
@@ -197,6 +207,14 @@ class PortalController extends Controller
         }, 'Unable to retrieve order right now.', 'Customer order retrieval failed.', translateHttpExceptions: true);
     }
 
+    public function resendInvoice(Request $request, int $cart): JsonResponse
+    {
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'The invoice is on its way.',
+            'data' => ['email' => $this->customerPortalService->resendInvoice($request->user()->customer, $cart)],
+        ], 202), 'Unable to send the invoice right now.', 'Customers.PortalController.resendInvoice', translateHttpExceptions: true, context: ['order_id' => $cart]);
+    }
+
     public function createReturnRequest(Request $request, int $cart): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
@@ -247,6 +265,8 @@ class PortalController extends Controller
                 'note' => ['nullable', 'string'],
                 'price_review_token' => ['nullable', 'string', 'size:64'],
             ], Countries::messages($request));
+            // The language the customer is reading the site in; the order's emails use it.
+            $data['language'] = $request->getPreferredLanguage(['ar', 'en']);
 
             try {
                 $order = $this->customerPortalService->checkout($request->user()->customer, $data);

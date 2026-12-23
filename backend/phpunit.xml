@@ -26,7 +26,19 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
-        <env name="MAIL_MAILER" value="array"/>
+        <!-- A configuration cached on this machine would win over every line here, the database
+             included. No file can exist at this path. -->
+        <env name="APP_CONFIG_CACHE" value="/dev/null/config.php" force="true"/>
+        <server name="APP_CONFIG_CACHE" value="/dev/null/config.php"/>
+        <!-- The tests never reach Gmail, whatever the machine's own settings say. -->
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <server name="MAIL_MAILER" value="array"/>
+        <env name="GMAIL_ADDRESS" value="" force="true"/>
+        <server name="GMAIL_ADDRESS" value=""/>
+        <env name="GMAIL_APP_PASSWORD" value="" force="true"/>
+        <server name="GMAIL_APP_PASSWORD" value=""/>
+        <env name="MAIL_QUEUE_CONNECTION" value="" force="true"/>
+        <server name="MAIL_QUEUE_CONNECTION" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="TYPESAFE_API_KEY" value="" force="true"/>
         <server name="TYPESAFE_API_KEY" value=""/>

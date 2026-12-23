@@ -1,4 +1,5 @@
 // #250 C, round 1 (f1d4ba25) with the owner's round 3 changes.
+import { useCallback, useState } from 'react';
 import { RequestNotes } from '../../myOrders/SentRequests.jsx';
 import { useSentRequests } from '../../myOrders/useSentRequests.js';
 import { requestStatus, sentRequestsCopyFor } from '../../myOrders/sentRequestsModel.js';
@@ -8,9 +9,13 @@ import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
+import { useStoreRatingLink } from '../../../components/reviews/useStoreRatingLink.js';
+import { useToast } from '../../../components/toastContext.js';
+import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
+import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
 import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
-  CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, productCount, productName, receiptRows,
+  CURRENT_STATUSES, ORDERS_COPY, addressLine, agreedWithStore, orderCount, orderLines, productCount, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
 import { SplitReceipt } from './layouts/SplitReceipt.jsx';
@@ -99,11 +104,12 @@ function OrderAmount({ order, lang }) {
   if (order.status !== 'shipped') return amount;
   const price = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
   if (price == null) return amount;
+  const copy = ORDERS_COPY[lang];
   return (
     <div className={styles.total}>
       {amount}
       <p className={styles.courierPrice}>
-        <Money value={price} lang={lang} /> {ORDERS_COPY[lang].toCourierOnDelivery}
+        <Money value={price} lang={lang} /> {agreedWithStore(order) ? copy.shippingCost : copy.toCourierOnDelivery}
       </p>
     </div>
   );
@@ -271,7 +277,7 @@ function OrderReceipt({ order, lang }) {
               <dd><Money value={order.total_price} lang={lang} /></dd>
             </div>
             <div className={styles.receiptRow}>
-              <dt>{copy.courierShipping}</dt>
+              <dt>{agreedWithStore(order) ? copy.shipping : copy.courierShipping}</dt>
               <dd><Money value={courierPrice} lang={lang} /></dd>
             </div>
             <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
@@ -292,10 +298,34 @@ function OrderReceipt({ order, lang }) {
   return <SplitReceipt products={products} summary={summary} summaryLabel={copy.summary} />;
 }
 
-function OrderPage({ orderId, onNavigate, lang }) {
+/** #382: the button only asks; the Toast says where the invoice is going or why it is not. */
+function ResendInvoice({ sendInvoice, lang }) {
+  const copy = ORDERS_COPY[lang];
+  const { showToast } = useToast();
+  const [sending, setSending] = useState(false);
+
+  const send = async () => {
+    setSending(true);
+    const { ok, email, message } = await sendInvoice();
+    showToast(ok
+      ? { type: 'success', duration: 8000, message: <>{copy.invoiceOnItsWay} <bdi dir="ltr">{email}</bdi></> }
+      : { type: 'error', duration: 8000, message });
+    setSending(false);
+  };
+
+  return (
+    <Button variant="outline" size="sm" loading={sending} onClick={send}>
+      {sending ? copy.sendingInvoice : copy.resendInvoice}
+    </Button>
+  );
+}
+
+function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
   const copy = ORDERS_COPY[lang];
   const live = useOrder(orderId);
   const { status, order } = live;
+  const leaveRatingLink = useCallback(() => onReplaceUrl(buildStorefrontUrl('my-orders', { orderId })), [onReplaceUrl, orderId]);
+  useStoreRatingLink({ asked: rateStore, order, onClosed: leaveRatingLink });
   const dates = stepDates(order);
   const Back = lang === 'en' ? ArrowLeft : ArrowRight;
 
@@ -331,6 +361,9 @@ function OrderPage({ orderId, onNavigate, lang }) {
   const orderStatus = statusOf(order, lang);
   const delivered = order.status === 'completed';
   const stopped = orderStatus.step < 0;
+  const abroad = agreedWithStore(order);
+  // An order leaves only after its terms are agreed, and how it is paid is not recorded.
+  const waitsForStore = abroad && (order.status === 'new' || order.status === 'processing');
 
   return (
     <div className={styles.column}>
@@ -343,6 +376,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
               {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)} · <Money value={order.total_price} lang={lang} />
             </p>
           </div>
+          {order.status !== 'cancelled' ? <ResendInvoice sendInvoice={live.sendInvoice} lang={lang} /> : null}
         </div>
         {stopped ? (
           <div className={styles.stopped} role="status">
@@ -362,7 +396,11 @@ function OrderPage({ orderId, onNavigate, lang }) {
       <section className={styles.section} aria-labelledby="order-c-delivery">
         <h2 id="order-c-delivery" className={styles.sectionTitle}>{copy.delivery}</h2>
         <dl className={styles.facts}>
-          <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
+          {waitsForStore ? (
+            <div><dt>{copy.payment}</dt><dd className={styles.waits}>{SHIPPING_COPY[lang].abroad}</dd></div>
+          ) : abroad ? null : (
+            <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
+          )}
           {order.shipping ? (
             <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
           ) : null}
@@ -378,7 +416,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
   );
 }
 
-export default function OrdersC({ onNavigate, params }) {
+export default function OrdersC({ onNavigate, onReplaceUrl, params }) {
   const { lang, dir, theme } = useAccountLanguage();
   const orderId = params?.orderId ? Number(params.orderId) : null;
 
@@ -386,7 +424,7 @@ export default function OrdersC({ onNavigate, params }) {
     <div className="account-surface" lang={lang} dir={dir} data-auth-theme={theme}>
       <div className={styles.page}>
         {orderId
-          ? <OrderPage key={orderId} orderId={orderId} onNavigate={onNavigate} lang={lang} />
+          ? <OrderPage key={orderId} orderId={orderId} rateStore={Boolean(params.rateStore)} onNavigate={onNavigate} onReplaceUrl={onReplaceUrl} lang={lang} />
           : <OrdersGroups onNavigate={onNavigate} lang={lang} />}
       </div>
     </div>

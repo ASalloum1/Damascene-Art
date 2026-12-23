@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   AUTH_REQUIRED_PAGES,
+  GUEST_ONLY_PAGES,
   buildStorefrontUrl,
   formatStorefrontTitle,
   getActiveNavId,
@@ -25,6 +26,15 @@ test('only a product contact link carries a product through navigation and sign-
   assert.equal(buildStorefrontUrl(pageId, params), '/contact?product=42');
   assert.equal(buildStorefrontUrl('contact'), '/contact');
   assert.equal(parseStorefrontLocation('/contact', '?product=https://example.com/image.jpg').params, null);
+});
+
+test('an email link to rate the store for an order survives navigation and sign-in', () => {
+  const { pageId, params } = parseStorefrontLocation('/orders/12', '?rate=store');
+  assert.deepEqual(params, { orderId: '12', rateStore: true });
+  assert.equal(buildStorefrontUrl(pageId, params), '/orders/12?rate=store');
+  assert.equal(buildStorefrontUrl('my-orders', { orderId: '12' }), '/orders/12');
+  assert.deepEqual(parseStorefrontLocation('/orders/12', '?rate=products').params, { orderId: '12' });
+  assert.equal(parseStorefrontLocation('/orders', '?rate=store').params, null);
 });
 
 test('sold-out products open the custom order with those products, also after sign-in', () => {
@@ -62,6 +72,34 @@ test('the public branches directory has its own URL, navigation entry and biling
   assert.equal(getActiveNavId('branches'), 'branches');
   assert.equal(formatStorefrontTitle('branches'), 'فروعنا | متجر الزبائن: فن دمشقي');
   assert.equal(formatStorefrontTitle('branches', { language: 'en' }), 'Our branches | Customer Storefront: Damascene Art');
+});
+
+test('the page after sign-up knows the address from the tab history, never from the URL', () => {
+  assert.deepEqual(parseStorefrontLocation('/check-email', '', { email: 'huda@example.com' }).params, { email: 'huda@example.com' });
+  assert.equal(parseStorefrontLocation('/check-email', '?email=huda@example.com').params, null);
+  assert.equal(parseStorefrontLocation('/check-email', '', { email: 42 }).params, null);
+  assert.equal(buildStorefrontUrl('check-email', { email: 'huda@example.com' }), '/check-email');
+  assert.equal(buildStorefrontUrl('activate'), '/activate');
+  assert.equal(formatStorefrontTitle('activate'), 'تفعيل الحساب | متجر الزبائن: فن دمشقي');
+});
+
+test('a forgotten password has its two addresses, open to visitors and to a signed-in customer', () => {
+  for (const [page, path, title] of [
+    ['forgot-password', '/forgot-password', 'نسيت كلمة المرور'],
+    ['reset-password', '/reset-password', 'كلمة مرور جديدة'],
+  ]) {
+    assert.deepEqual(parseStorefrontLocation(path), { pageId: page, params: null, query: {} });
+    assert.equal(buildStorefrontUrl(page), path);
+    assert.equal(AUTH_REQUIRED_PAGES.has(page) || GUEST_ONLY_PAGES.has(page), false);
+    assert.equal(formatStorefrontTitle(page), `${title} | متجر الزبائن: فن دمشقي`);
+  }
+});
+
+test('the link of a new email opens its page signed in or signed out', () => {
+  assert.equal(parseStorefrontLocation('/confirm-email').pageId, 'confirm-email');
+  assert.equal(buildStorefrontUrl('confirm-email'), '/confirm-email');
+  assert.equal(formatStorefrontTitle('confirm-email', { language: 'en' }), 'Confirm your new email | Customer Storefront: Damascene Art');
+  assert.equal(AUTH_REQUIRED_PAGES.has('confirm-email') || GUEST_ONLY_PAGES.has('confirm-email'), false);
 });
 
 test('parses clean static storefront paths and dynamic detail paths', () => {
@@ -284,4 +322,21 @@ test('old tracking links are replaced by the order they track', () => {
   assert.equal(legacyStorefrontRedirect('/tracking/bad'), null);
   assert.equal(legacyStorefrontRedirect('/orders/19'), null);
   assert.equal(AUTH_REQUIRED_PAGES.has('tracking'), false);
+});
+
+// #381: the invoice email's button, opened signed out, returns to its order after sign-in. What is
+// kept in between is the page and its ID, so the address it builds is always one of this site's.
+test('the page sign-in returns to is always one of this site', () => {
+  const afterSignIn = (address) => {
+    const { pathname, search } = new URL(address, 'https://shop.test');
+    const { pageId, params } = parseStorefrontLocation(pathname, search);
+    return new URL(buildStorefrontUrl(pageId, params), 'https://shop.test').href;
+  };
+  assert.equal(afterSignIn('/orders/12'), 'https://shop.test/orders/12');
+  assert.equal(afterSignIn('/orders/12?next=https://evil.test'), 'https://shop.test/orders/12');
+  for (const orderId of ['//evil.test', '/\\evil.test', 'https://evil.test', '%2F%2Fevil.test', '12/../..//evil.test']) {
+    assert.equal(buildStorefrontUrl('my-orders', { orderId }), '/orders');
+    assert.equal(new URL(afterSignIn(`/orders/${orderId}`)).origin, 'https://shop.test');
+    assert.equal(buildStorefrontUrl(orderId), '/');
+  }
 });

@@ -3,12 +3,14 @@
 namespace App\Http\Middleware;
 
 use App\Auth\PortalAdmissionBusy;
+use App\Auth\PortalRenewalBusy;
 use App\Auth\PortalResponseRollback;
 use App\Auth\PortalSessionManager;
 use Closure;
 use Illuminate\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +47,20 @@ class BootstrapPortalSession
         Auth::forgetGuards();
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
-        $login = $request->isMethod('POST') && $request->is('api/customers/login', 'api/staff/login');
+        // Each of these reads before it writes, and SQLite refuses such a write at once while anybody else, such
+        // as the queue worker, is writing (ADR 0054). So they take the write lock before the first read and wait for it.
+        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is(
+            'api/customers/login',
+            'api/staff/login',
+            'api/customers/register',
+            'api/customers/activation-link',
+            'api/customers/activation',
+            'api/customers/password-reset-link',
+            'api/customers/password-reset',
+            'api/customers/email-confirmation',
+            'api/customers/product-carts',
+            'api/customers/checkout',
+        );
         $domainCommitsBeforePublication = $request->isMethod('POST') && $request->is(
             'api/staff/scene/marketing/*/save',
             'api/admin/product-requests/*/review',
@@ -55,8 +70,8 @@ class BootstrapPortalSession
         $attempt = 0;
         while (true) {
             try {
-                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $login, $connection, $domainCommitsBeforePublication): array {
-                    if ($login && $connection->getDriverName() === 'sqlite') {
+                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $connection, $domainCommitsBeforePublication): array {
+                    if ($locksFirst && $connection->getDriverName() === 'sqlite') {
                         try {
                             $connection->table(config('session.table'))->where('id', $request->cookies->get($store->getName()))
                                 ->where('scope', $scope)->whereNull('user_id')->update(['last_activity' => DB::raw('last_activity')]);
@@ -94,6 +109,10 @@ class BootstrapPortalSession
                         try {
                             $store->save();
                         } catch (\Throwable $exception) {
+                            if ($activity && $request->isMethodSafe() && $connection->getDriverName() === 'sqlite'
+                                && (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
+                                throw new PortalRenewalBusy($response);
+                            }
                             if (! $domainCommitsBeforePublication) {
                                 throw $exception;
                             }
@@ -126,6 +145,21 @@ class BootstrapPortalSession
                     return response()->json(['message' => 'Session storage is busy.'], 503)->header('Retry-After', '1');
                 }
                 usleep(50000 * $attempt);
+            } catch (PortalRenewalBusy $exception) {
+                // SQLite refuses only a request's first write this way, so the page had written nothing and its answer
+                // stands. The renewal alone is repeated, and it changes nothing if the session has ended since.
+                $renewed = $startingLevel === 0 ? $this->renewAgain($store) : null;
+                if ($renewed === null) {
+                    return response()->json(['message' => 'Session storage is busy.'], 503)->header('Retry-After', '1');
+                }
+                if (! $renewed) {
+                    return response()->json(['message' => 'Unauthenticated.'], 401);
+                }
+                $response = $exception->response;
+                $ended = false;
+                $issueCookies = $store->getHandler()->renewsCookie();
+                $minutes = $issueCookies ? $store->getHandler()->renewalMinutes() : 0;
+                break;
             } catch (PortalResponseRollback $exception) {
                 return $exception->response;
             } catch (\Throwable $exception) {
@@ -147,5 +181,27 @@ class BootstrapPortalSession
         $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
+    }
+
+    /**
+     * Now that nothing is read before it, this write waits for the other writer (`busy_timeout`).
+     *
+     * @return ?bool false when the session has ended, null when SQLite is still busy
+     */
+    private function renewAgain(Store $store): ?bool
+    {
+        for ($attempt = 2; $attempt <= 3; $attempt++) {
+            try {
+                $store->save();
+
+                return $store->getHandler()->saved();
+            } catch (QueryException $exception) {
+                if (! (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
+                    throw $exception;
+                }
+            }
+        }
+
+        return null;
     }
 }

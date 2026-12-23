@@ -2,13 +2,14 @@
 // returning error codes so each variant words them in Arabic or English.
 // #91 §1: a wrong email or password is one generic 401; a staff account at the customer
 // portal is 403 `wrong_portal` (the variant links to /staff/login); a disabled account
-// is 403 `account_disabled`. «تذكرني» is sent as `remember` (#91 §4).
+// is 403 `account_disabled`; the correct password of an account that is not activated is 403
+// `not_activated` (#383), and `error.email` keeps its address for a new link. «تذكرني» is sent as `remember` (#91 §4).
 import { useState } from 'react';
 import { useApi } from '../../../context/apiContext.js';
 import { checkCustomerSession, customerFetch } from '../../../api/customerAuth.js';
 import { API_CONFIG } from '../../../config/api.config.js';
 
-/** Error codes: 'empty' | 'invalid' | 'wrong_portal' | 'disabled' | 'failed' | 'network'. */
+/** Error codes: 'empty' | 'invalid' | 'wrong_portal' | 'disabled' | 'not_activated' | 'failed' | 'network'. */
 export function useCustomerLogin(onLoginSuccess) {
   const { baseUrl, buildRequestInit } = useApi();
   const [email, setEmail] = useState('');
@@ -19,7 +20,7 @@ export function useCustomerLogin(onLoginSuccess) {
   const [missing, setMissing] = useState({ email: false, password: false });
 
   // A repeated failure must still trigger a fresh live announcement.
-  const reportError = (code) => setError({ code });
+  const reportError = (code) => setError({ code, email });
 
   const submit = async (event) => {
     event?.preventDefault();
@@ -44,6 +45,7 @@ export function useCustomerLogin(onLoginSuccess) {
         if (data.code === 'already_authenticated') checkCustomerSession();
         reportError(data.code === 'wrong_portal' ? 'wrong_portal'
           : data.code === 'account_disabled' ? 'disabled'
+          : data.code === 'not_activated' ? 'not_activated'
             : response.status === 401 ? 'invalid'
               : 'failed');
         return;

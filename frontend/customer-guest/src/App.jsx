@@ -13,6 +13,7 @@ import { Footer } from './components/Footer.jsx';
 import {
   AUTH_REQUIRED_PAGES,
   GUEST_ONLY_PAGES,
+  SIGN_IN_PAGES,
   buildStorefrontUrl,
   formatStorefrontTitle,
   getActiveNavId,
@@ -37,6 +38,11 @@ const StoreFeedbackPrompt = lazy(() => import('./components/reviews/StoreRating.
 // product pages, where it would cover the review form (owner, #96).
 const STORE_PROMPT_HIDDEN_PAGES = new Set(['cart', 'checkout', 'confirmation', 'product']);
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
+const CheckEmailPage = lazy(() => import('./pages/CheckEmailPage.jsx'));
+const ActivatePage = lazy(() => import('./pages/ActivatePage.jsx'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
+const ConfirmEmailPage = lazy(() => import('./pages/ConfirmEmailPage.jsx'));
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
 const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
 const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage.jsx'));
@@ -68,6 +74,11 @@ const pages = {
   login: LoginPage,
   'staff-login': StaffLoginPage,
   register: RegisterPage,
+  'check-email': CheckEmailPage,
+  activate: ActivatePage,
+  'forgot-password': ForgotPasswordPage,
+  'reset-password': ResetPasswordPage,
+  'confirm-email': ConfirmEmailPage,
   account: AccountPage,
   addresses: AddressesPage,
   category: CategoryPage,
@@ -162,7 +173,12 @@ function AppContent() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
   const cartCountRequestRef = useRef(null);
-  const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
+  // Where sign-in returns to. It is also kept on the history entry of each page on the way there, so
+  // a reload (a phone that dropped the tab) still opens the order an email's button asked for (#381).
+  // It is a page of this app with its ID, never an address, so no link can point it at another site.
+  const [loginRedirectInfo, setLoginRedirectInfo] = useState(
+    () => (SIGN_IN_PAGES.has(route.pageId) ? window.history.state?.returnTo ?? null : null),
+  );
 
   // A page whose record is gone (a deleted or inactive category, a hidden product) reports it,
   // and this route then shows the 404 page at its own address; any navigation clears it.
@@ -175,6 +191,10 @@ function AppContent() {
   const activePage = route.pageId;
   const pageParams = route.params;
   const routeQuery = route.query;
+
+  useEffect(() => {
+    if (SIGN_IN_PAGES.has(activePage)) window.history.replaceState({ ...window.history.state, returnTo: loginRedirectInfo }, '');
+  }, [activePage, loginRedirectInfo]);
 
   // Keep ApiProvider's selectedProductId synchronized with /products/:productId routes.
   useEffect(() => {
@@ -234,7 +254,8 @@ function AppContent() {
     window.scrollTo(0, 0);
     const mainContent = document.getElementById('main-content');
     if (mainContent) {
-      mainContent.focus();
+      // A plain focus scrolls the page until the sticky header covers its first lines.
+      mainContent.focus({ preventScroll: true });
     }
   }, [detailKey]);
 
@@ -320,7 +341,7 @@ function AppContent() {
       forceReplace = true;
     }
 
-    if (targetPage !== 'login' && loginRedirectInfo) {
+    if (!SIGN_IN_PAGES.has(targetPage) && loginRedirectInfo) {
       setLoginRedirectInfo(null);
     }
     // A page that offers sign-in for one of its own actions (the product page's
@@ -339,7 +360,9 @@ function AppContent() {
       ? { order: targetParams.order }
       : targetPage === 'category' && targetParams?.categoryName
         ? { categoryName: targetParams.categoryName }
-        : null;
+        : targetPage === 'check-email' && targetParams?.email
+          ? { email: targetParams.email }
+          : null;
 
     const action = resolveHistoryAction({
       fromUrl: currentBrowserUrl(),

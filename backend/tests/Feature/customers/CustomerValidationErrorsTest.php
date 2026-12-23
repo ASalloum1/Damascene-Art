@@ -5,6 +5,7 @@ namespace Tests\Feature\customers;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -15,21 +16,35 @@ class CustomerValidationErrorsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_update_with_taken_email_returns_422(): void
+    /** A free address and one of another account answer the same (CustomerEmailChangeTest). */
+    #[DataProvider('malformedEmails')]
+    public function test_profile_update_with_a_malformed_email_returns_422_and_saves_nothing(string $email): void
     {
-        $this->createCustomer('other@example.com');
         [$user] = $this->createCustomer('customer@example.com');
 
         $this->signInPortal($user);
 
         $this->putJson('/api/customers/profile', [
-            'first_name' => 'Rama',
+            'first_name' => 'Huda',
             'last_name' => 'Ali',
-            'email' => 'other@example.com',
+            'email' => $email,
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonValidationErrors(['email']);
+            ->assertJsonValidationErrors(['email'])
+            ->assertJsonMissingValidationErrors(['first_name', 'last_name']);
+        $this->assertSame('Rama', $user->fresh()->first_name);
+        $this->getJson('/api/customers/profile')->assertJsonPath('data.profile.pending_email', null);
+    }
+
+    /** @return iterable<string, array{0: string}> */
+    public static function malformedEmails(): iterable
+    {
+        yield 'not an address' => ['not-an-email'];
+        yield 'empty' => [''];
+        yield 'too long' => [str_repeat('a', 250).'@example.com'];
+        // Laravel's email rule lets it through.
+        yield 'NUL byte' => ["a\0b@example.com"];
     }
 
     public function test_password_update_with_short_password_returns_422(): void
@@ -97,7 +112,7 @@ class CustomerValidationErrorsTest extends TestCase
             ->assertJsonValidationErrors(['lines.0.description']);
     }
 
-    public function test_register_with_taken_email_and_short_password_returns_422(): void
+    public function test_register_with_a_short_password_does_not_mention_that_the_email_has_an_account(): void
     {
         $this->createCustomer('taken@example.com');
 
@@ -114,7 +129,8 @@ class CustomerValidationErrorsTest extends TestCase
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonValidationErrors(['email', 'password']);
+            ->assertJsonValidationErrors(['password'])
+            ->assertJsonMissingValidationErrors(['email']);
     }
 
     /**

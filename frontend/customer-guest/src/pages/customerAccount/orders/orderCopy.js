@@ -17,6 +17,7 @@ export const ORDERS_COPY = {
     details: 'التفاصيل',
     viewOrder: 'عرض الطلب',
     toCourierOnDelivery: 'للمندوب عند الاستلام',
+    shippingCost: 'تكلفة الشحن',
     back: 'العودة إلى الطلبات',
     order: 'الطلب',
     current: 'طلبات جارية',
@@ -50,6 +51,9 @@ export const ORDERS_COPY = {
     stoppedTitle: (label) => `هذا الطلب ${label}`,
     stoppedText: 'لن تتقدم حالته بعد الآن.',
     stages: 'مراحل الطلب',
+    resendInvoice: 'إعادة إرسال الفاتورة',
+    sendingInvoice: 'جارٍ إرسال الفاتورة…',
+    invoiceOnItsWay: 'فاتورة طلبك في طريقها إلى بريدك الإلكتروني',
   },
   en: {
     title: 'My orders',
@@ -64,6 +68,7 @@ export const ORDERS_COPY = {
     details: 'Details',
     viewOrder: 'View order',
     toCourierOnDelivery: 'to the courier on delivery',
+    shippingCost: 'shipping cost',
     back: 'Back to orders',
     order: 'Order',
     current: 'Current orders',
@@ -97,6 +102,9 @@ export const ORDERS_COPY = {
     stoppedTitle: (label) => `This order is ${label.toLowerCase()}`,
     stoppedText: 'Its status will not change any further.',
     stages: 'Order stages',
+    resendInvoice: 'Send invoice again',
+    sendingInvoice: 'Sending the invoice…',
+    invoiceOnItsWay: 'Your order invoice is on its way to',
   },
 };
 
@@ -172,6 +180,15 @@ export function receiptRows(order, lang) {
     Number(order.shipping_cost) > 0 ? { key: 'shipping', label: copy.shipping, value: order.shipping_cost } : null,
     Number(order.wrapping_cost) > 0 ? { key: 'wrapping', label: copy.wrapping, value: order.wrapping_cost } : null,
   ].filter(Boolean);
+}
+
+/**
+ * Abroad the store agrees on shipping and payment with the customer, so no courier collects money
+ * and "cash on delivery" is only what checkout saved. An older order can have been paid in another
+ * way, or have its shipping inside the total. The invoice has the same rule (OrderInvoiceMail).
+ */
+export function agreedWithStore(order) {
+  return order.is_domestic === false && order.payment_method === 'cash_on_delivery' && !(Number(order.shipping_cost) > 0);
 }
 
 export const CURRENT_STATUSES = new Set(['new', 'processing', 'shipped']);

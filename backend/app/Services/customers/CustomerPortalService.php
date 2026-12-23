@@ -2,25 +2,31 @@
 
 namespace App\Services\customers;
 
+use App\Mail\OrderInvoiceMail;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
+use App\Models\OneTimeLink;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\User;
+use App\Services\Auth\CustomerEmailChangeService;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\returns\OrderReturnWindow;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
+use App\Support\BusinessDay;
+use App\Support\DomesticDelivery;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -42,6 +48,7 @@ class CustomerPortalService
         private readonly ProductShapeRanking $productShapeRanking,
         private readonly OrderTotals $orderTotals,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
+        private readonly CustomerEmailChangeService $emailChange,
     ) {}
 
     /**
@@ -83,22 +90,37 @@ class CustomerPortalService
     }
 
     /**
+     * Saves everything at once except a new email, which waits until the customer confirms it.
+     *
      * @param  array<string, mixed>  $data
+     * @param  string  $language  of the site the customer is reading, for the email
      * @return array<string, mixed>
      */
-    public function updateProfile(Customer $customer, array $data): array
+    public function updateProfile(Customer $customer, array $data, string $language): array
     {
-        $user = $customer->user()->firstOrFail();
+        return DB::transaction(function () use ($customer, $data, $language): array {
+            $user = $customer->user()->lockForUpdate()->firstOrFail();
 
-        $user->forceFill([
-            'first_name' => $data['first_name'] ?? $user->first_name,
-            'last_name' => $data['last_name'] ?? $user->last_name,
-            'email' => $data['email'] ?? $user->email,
-            'phone' => $data['phone'] ?? $user->phone,
-            'address' => $data['address'] ?? $user->address,
-        ])->save();
+            $user->forceFill([
+                'first_name' => $data['first_name'] ?? $user->first_name,
+                'last_name' => $data['last_name'] ?? $user->last_name,
+                'phone' => $data['phone'] ?? $user->phone,
+                'address' => $data['address'] ?? $user->address,
+            ])->save();
+            if (isset($data['email']) && ! $user->hasEmail($data['email'])) {
+                $this->emailChange->request($user, $data['email'], $language);
+            }
 
-        return $this->mapProfile($user->fresh());
+            return $this->mapProfile($user->fresh());
+        });
+    }
+
+    /** @return array<string, mixed> */
+    public function cancelEmailChange(Customer $customer): array
+    {
+        $this->emailChange->cancel($customer->user()->firstOrFail());
+
+        return $this->profile($customer);
     }
 
     public function updatePassword(User $user, string $currentPassword, string $newPassword): void
@@ -394,6 +416,7 @@ class CustomerPortalService
                 'secondary_phone' => $data['phone'] ?? $user->phone,
                 'note' => $data['note'] ?? $cart->note,
                 'placed_at' => now(),
+                'language' => $data['language'] ?? null,
             ])->save();
 
             $cart->forceFill([
@@ -415,7 +438,10 @@ class CustomerPortalService
                 ],
             );
 
-            return $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            $placed = $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            Mail::send(new OrderInvoiceMail($placed));
+
+            return $placed;
         }, attempts: 5);
 
         $this->notificationService->notifyNewOrder($cart);
@@ -441,6 +467,42 @@ class CustomerPortalService
         }
 
         return $customer->addresses()->latest('id')->first();
+    }
+
+    /**
+     * Sends the invoice of the customer's own order again (#382).
+     *
+     * @return string the address it goes to: the account's address of now
+     */
+    public function resendInvoice(Customer $customer, int $cartId): string
+    {
+        $order = $this->findOrderForCustomer($customer, $cartId);
+        if (ApiPresenter::normalizeOrderStatus($order->status) === 'cancelled') {
+            abort(response()->json(['code' => 'order_cancelled', 'message' => 'This order was cancelled, so it has no invoice to send.'], 409));
+        }
+
+        if (! $this->countInvoiceResend($order->id)) {
+            abort(response()->json(['code' => 'invoice_resend_limit', 'message' => 'The invoice of this order was sent again as often as one day allows. Try again tomorrow.'], 429));
+        }
+
+        Mail::send((new OrderInvoiceMail($order))->afterCommit());
+
+        return $order->customer->user->email;
+    }
+
+    /**
+     * Takes one of the order's resends of today, a calendar day in site time. The database decides
+     * in the update itself, so two clicks at once cannot pass the limit. Written without the model:
+     * `updated_at` dates the delivery of older orders (OrderReturnWindow).
+     */
+    private function countInvoiceResend(int $orderId): bool
+    {
+        $today = BusinessDay::today()->date();
+        $order = DB::table('carts')->where('id', $orderId);
+        (clone $order)->where(fn ($query) => $query->whereNull('invoice_resent_on')->orWhere('invoice_resent_on', '!=', $today))
+            ->update(['invoice_resent_on' => $today, 'invoice_resends' => 0]);
+
+        return (clone $order)->where('invoice_resends', '<', config('mail.invoice_resends_per_day'))->increment('invoice_resends') === 1;
     }
 
     private function findOrderForCustomer(Customer $customer, int $cartId): Cart
@@ -478,6 +540,7 @@ class CustomerPortalService
             'last_name' => $user->last_name,
             'full_name' => ApiPresenter::fullName($user->first_name, $user->last_name),
             'email' => $user->email,
+            'pending_email' => OneTimeLink::pendingEmail($user),
             'phone' => $user->phone,
             'address' => $user->address,
             'type' => $user->type,
@@ -568,6 +631,7 @@ class CustomerPortalService
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
             'shipping' => $shipping,
+            'is_domestic' => DomesticDelivery::includes($cart),
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
                 'status' => ReviewVisibility::customerStatus($cart->storeReview),
@@ -658,6 +722,7 @@ class CustomerPortalService
                     'product_id' => (int) $product->id,
                     'code' => (string) ($product->getAttribute('code') ?? $product->getAttribute('sku') ?? $product->id),
                     'name' => $product->name,
+                    'english_name' => $product->english_name,
                     'image' => $product->image,
                     'price' => $unitPrice,
                     'refundable_unit_prices' => $refundablePrices[$line->id] ?? [],

@@ -1,8 +1,5 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<body>
-    <p>مرحباً @if ($customerName)<bdi>{{ $customerName }}</bdi>@else{{ 'عزيزنا العميل' }}@endif،</p>
-    <p dir="auto">{{ $reply }}</p>
-    <p>الفن الدمشقي</p>
-</body>
-</html>
+@use('App\Support\EmailText', 'Text')
+<x-email.layout :message="$message" :title="$emailSubject">
+    <x-email.text>مرحباً {{ $customerName ? Text::value($customerName) : 'عزيزنا العميل' }}،</x-email.text>
+    {{ Text::paragraph($reply) }}
+</x-email.layout>

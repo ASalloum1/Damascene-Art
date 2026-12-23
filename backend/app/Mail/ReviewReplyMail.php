@@ -2,21 +2,28 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-class ReviewReplyMail extends Mailable
+/** A staff member's private answer to a customer's review. */
+class ReviewReplyMail extends StoreMail
 {
-    use Queueable, SerializesModels;
+    /** The reply saves nothing else, so its first write must be able to wait for another request's. */
+    public $afterCommit = true;
 
+    /** @param string $reviewKind 'store' or 'product'; the two kinds number their reviews separately */
     public function __construct(
+        public readonly string $reviewKind,
+        public readonly int $reviewId,
         public readonly string $emailSubject,
-        public readonly string $message,
+        public readonly string $reply,
         public readonly string $customerName,
     ) {}
+
+    public function record(): string
+    {
+        return "{$this->reviewKind} review {$this->reviewId}";
+    }
 
     public function envelope(): Envelope
     {
@@ -25,12 +32,6 @@ class ReviewReplyMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(
-            view: 'emails.review-reply',
-            with: [
-                'reply' => $this->message,
-                'customerName' => $this->customerName,
-            ],
-        );
+        return new Content(view: 'emails.review-reply');
     }
 }

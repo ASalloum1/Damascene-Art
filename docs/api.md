@@ -99,7 +99,7 @@ A hand-off or shortage report on a task, a receipt or replacement on the online 
 
 ## Quick Postman Flow
 
-1. Register a customer with `POST {{base_url}}/customers/register`.
+1. Register a customer with `POST {{base_url}}/customers/register`, then activate the account from the emailed link ([where emails go](../backend/README.md#emails)).
 2. Call `GET /sanctum/customers/csrf-cookie`, then `POST {{base_url}}/customers/login`; keep the returned cookies in Postman's cookie jar.
 3. For a protected mutation, URL-decode the matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie into `X-XSRF-TOKEN`.
 4. For staff tests, create the account as an admin, bootstrap `/sanctum/staff/csrf-cookie`, and log in through `/staff/login`. Do not reuse customer cookies for staff routes.
@@ -116,7 +116,13 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/staff/login` | Shared staff sign-in; establishes the separate staff cookie session. |
 | `GET` | `/customers/me` | Customer session bootstrap and identity check. |
 | `GET` | `/staff/me` | Staff session bootstrap and identity check. |
-| `POST` | `/customers/register` | Customer registration page. Sign in through `/customers/login` after registration. |
+| `POST` | `/customers/register` | Customer registration page. Leads to `/check-email`: the account opens from the emailed link, then signs in through `/customers/login`. |
+| `POST` | `/customers/activation-link` | «إرسال رابط جديد» on the sign-in, `/check-email` and `/activate` pages. |
+| `POST` | `/customers/activation` | The `/activate` page sends the token of the emailed link. |
+| `POST` | `/customers/password-reset-link` | «نسيت كلمة المرور؟» on the sign-in page opens `/forgot-password`, which asks for the link. |
+| `POST` | `/customers/password-reset/check` | The `/reset-password` page asks when it opens whether its link still works. |
+| `POST` | `/customers/password-reset` | The `/reset-password` page saves the new password, then leads to `/login`. |
+| `POST` | `/customers/email-confirmation` | The `/confirm-email` page sends the token of the link to a customer's new email. |
 | `POST` | `/chat` | Customer site chatbot drawer (`src/api/chatbotApi.js`, `sendMessage`). Open to guests, rate-limited. |
 | `GET` | `/chat/health` | Readiness probe for operators and monitoring; the customer drawer shows its "service down" banner after three consecutive failed messages without calling it (ADR 0025). |
 | `GET` | `/customers/scene/themes` | Customer scene editor; requires a customer session. |
@@ -203,7 +209,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PATCH` | `/admin/special-requests/{specialOrder}/read` | Mark a request read or unread. |
 | `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see, the 72-hour deadline and each review's emotion analysis. |
 | `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
-| `POST` | `/admin/reviews/{source}/{review}/reply` | Private email reply to the customer who wrote the review. |
+| `POST` | `/admin/reviews/{source}/{review}/reply` | Queue a private email reply to the customer who wrote the review. |
 | `POST` | `/admin/reviews/{source}/{review}/public-reply` | The store's public reply shown under the review. |
 | `DELETE` | `/admin/reviews/{source}/{review}/public-reply` | Remove the store's public reply. |
 | `GET` | `/admin/reviews/{source}/{review}/events` | Decision log: who hid, published or replied, when and why. |
@@ -237,7 +243,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | --- | --- | --- |
 | `GET` | `/customers/account` | Customer account dashboard summary page with stats and recent orders. |
 | `GET` | `/customers/profile` | Customer profile/settings page load. |
-| `PUT` | `/customers/profile` | Customer profile/settings form save. |
+| `PUT` | `/customers/profile` | Customer profile/settings form save, and «إرسال رابط جديد» for a new email that waits. |
+| `DELETE` | `/customers/profile/pending-email` | «إلغاء التغيير» for a new email that waits. |
 | `PUT` | `/customers/profile/password` | Customer password change form submit. |
 | `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
 | `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
@@ -246,6 +253,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
 | `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
+| `POST` | `/customers/orders/{cart}/invoice` | «إعادة إرسال الفاتورة» in order details: emails the order's invoice again. |
 | `POST` | `/customers/orders/{cart}/return-requests` | Optional customer request for selected units of a delivered order; records intent only. |
 | `GET` | `/customers/orders/{cart}/tracking` | Legacy access to the timeline shown on the order card and in order details. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
@@ -342,9 +350,9 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | Online orders with their items, allocations and outcome fields; see [Online order outcome](#online-order-outcome-deliver-and-refuse). |
 | `POST` | `/online-manager/orders/{order}/allocations/{allocation}/receive`, `…/replace`, `…/messages` | Confirm a counted receipt, approve a replacement source, or message a source about one allocation. |
-| `POST` | `/online-manager/orders/{order}/cancel` | Cancel before shipment. |
+| `POST` | `/online-manager/orders/{order}/cancel` | Cancel before shipment, and email the customer that the order is cancelled. |
 | `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
-| `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297). |
+| `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297), and email the customer a request to rate the store. |
 | `POST` | `/online-manager/orders/{order}/refuse` | Record that the customer refused the whole shipped parcel at the door (#297). |
 | `GET` | `/online-manager/refused-parcels` | Every refused parcel, pending first; only those sent back to the Online store can be received here. See [Refused parcels](#refused-parcels-receive-and-inspect). |
 | `POST` | `/online-manager/refused-parcels/{refusal}/receive` | Receive a parcel sent back to the Online store and record each piece's condition (#302). |
@@ -484,12 +492,13 @@ URL-decoded matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie in
 
 Possible errors: `401` invalid credentials; `403` wrong portal, disabled
 account, or invalid actor configuration; `409` a different account is already
-signed in to that portal.
+signed in to that portal. The correct password of a customer account that is not
+activated answers `403` with `"code": "not_activated"` and opens no session.
 - `422` validation failed
 
 ### POST `/customers/register`
 
-Create a customer user and linked customer record.
+Ask for a customer account. It opens from the link sent to the address ([ADR 0055](../decisions/0055-account-activation-by-email.md)). `Accept-Language` (`ar` or `en`) sets the language of the email.
 
 Auth: none
 
@@ -511,27 +520,10 @@ Also accepted:
 
 - `name` instead of separate `first_name` and `last_name`
 
-Success `201`:
+Success `202`, the same for every address, whether or not it has an account:
 
 ```json
-{
-  "message": "Customer registered successfully.",
-  "data": {
-    "customer": {
-      "id": 1,
-      "user_id": 1,
-      "user": {
-        "id": 1,
-        "first_name": "Ahmad",
-        "last_name": "Ali",
-        "phone": "0999999999",
-        "email": "customer@example.com",
-        "address": "Damascus, Syria",
-        "type": "customers"
-      }
-    }
-  }
-}
+{ "message": "Check your email to continue." }
 ```
 
 Validation failed `422`: `errors` holds Laravel's English messages and `error_codes` one code per refused field, which the page reads instead of the text (#243):
@@ -539,8 +531,8 @@ Validation failed `422`: `errors` holds Laravel's English messages and `error_co
 ```json
 {
   "message": "Validation failed.",
-  "errors": { "email": ["The email has already been taken."] },
-  "error_codes": { "email": "taken" }
+  "errors": { "email": ["The email field must be a valid email address."] },
+  "error_codes": { "email": "invalid" }
 }
 ```
 
@@ -549,17 +541,111 @@ Validation failed `422`: `errors` holds Laravel's English messages and `error_co
 | `required` | missing or empty |
 | `too_long` | over the field's `max` (an email longer than the rule allows gets this code even when it is also malformed) |
 | `too_short` | under the field's `min` (the password) |
-| `invalid` | not a valid email, or not a string |
+| `invalid` | not a valid email, not a string, or a NUL byte in the value |
 | `mismatch` | `password_confirmation` differs |
-| `taken` | the email already has an account |
 
-Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). It slows checking which emails have accounts (OWASP Authentication Cheat Sheet). Over either limit, with a `Retry-After` header:
+Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). Over either limit, with a `Retry-After` header:
 
 ```json
 { "error_code": "rate_limited", "message": "Too many registration attempts. Try again later." }
 ```
 
 Possible errors: `419` missing or stale CSRF token, `422` validation failed, `429` too many attempts, `500` `Unable to register customer right now.`
+
+One address gets at most `ACCOUNT_EMAILS_PER_ADDRESS` sign-up emails an hour (`backend/config/auth.php`). Past that the answer is the same and nothing is sent.
+
+### POST `/customers/activation-link`
+
+Send a new activation link. The earlier one stops working. An active account gets the "you have an account" email instead.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "email": "customer@example.com" }`. `Accept-Language` sets the language of the email.
+
+Success `202`, the same for every address: `{ "message": "Check your email to continue." }`
+
+Rate limits (`backend/config/auth.php`): per IP, `ACCOUNT_EMAIL_REQUESTS_PER_MINUTE` and `ACCOUNT_EMAIL_REQUESTS_PER_HOUR`, answered with `429` and `"error_code": "rate_limited"`; per address, `ACCOUNT_EMAILS_PER_ADDRESS` an hour, which the answer never shows.
+
+Possible errors: `419` missing or stale CSRF token, `422` not a valid email, `429` too many requests, `500` `Unable to send the email right now.`
+
+### POST `/customers/activation`
+
+Activate the account behind an emailed link. The link opens `/activate#<token>` on the storefront, and that page sends the token. It opens no session.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "token": "..." }`
+
+Success `200`: `{ "data": { "status": "activated" } }`, or `already_active` for the link of an account that is active.
+
+Refused `410`: `{ "message": "This link has expired.", "code": "link_expired" }` after `OneTimeLink::HOURS` (`backend/app/Models/OneTimeLink.php`), or `link_invalid` for a link that a newer one replaced or that never existed.
+
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to activate the account right now.`
+
+### POST `/customers/password-reset-link`
+
+Send a link to choose a new password. The earlier one stops working. Only a customer whose account is not disabled gets the email, activated or not.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "email": "customer@example.com" }`. `Accept-Language` sets the language of the email.
+
+Success `202`, the same for every address: `{ "message": "Check your email to continue." }`
+
+Rate limits: the same as `/customers/activation-link`, and both share the count per IP. Each has its own count per address.
+
+Possible errors: `419` missing or stale CSRF token, `422` not a valid email, `429` too many requests, `500` `Unable to send the email right now.`
+
+### POST `/customers/password-reset/check`
+
+Whether an emailed password link still works. Asking does not use it up. The link opens `/reset-password#<token>` on the storefront, and that page sends the token.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "token": "..." }`
+
+Success `204`, without a body.
+
+Refused `410`: `{ "message": "This link does not work any more.", "code": "link_invalid" }`. One answer covers a link that is older than `auth.passwords.users.expire` minutes (`backend/config/auth.php`), was used or replaced, or never existed, and an account that since then got another password, role or email address or was disabled.
+
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP, `500` `Unable to check the link right now.`
+
+### POST `/customers/password-reset`
+
+Save the new password. This uses up the link, ends every session and access token of the account, as `PUT /customers/profile/password` does, and activates an account that was waiting for it. It opens no session.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`
+
+Body: `{ "token": "...", "password": "...", "password_confirmation": "..." }`
+
+Success `200`: `{ "message": "Password updated successfully." }`
+
+Validation failed `422`: the password rules and the shape of `/customers/register`, `error_codes` included. The link stays usable.
+
+Refused `410`: as for `/customers/password-reset/check`.
+
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP, counted together with `/customers/activation` and the check, `500` `Unable to update password right now.`
+
+### POST `/customers/email-confirmation`
+
+Give an account the new email that its link was sent to. The link opens `/confirm-email#<token>` on the storefront, and that page sends the token. It opens no session, and an open one stays.
+
+Auth: none, with the customer CSRF cookie and `X-XSRF-TOKEN`. A customer who is signed in can open only the links of their own account.
+
+Body: `{ "token": "..." }`
+
+Success `200`: `{ "data": { "status": "confirmed" } }`, or `already_confirmed` for the used link of the email that the account has.
+
+Refused, and nothing changes: `{ "message": "...", "code": "..." }`
+
+| Status | `code` | When |
+| --- | --- | --- |
+| `410` | `link_expired` | `OneTimeLink::HOURS` passed. |
+| `410` | `link_invalid` | A newer link replaced it, the change was cancelled, the account is disabled, or it never existed. |
+| `409` | `other_account` | Another customer is signed in. |
+| `409` | `email_taken` | Another account got the email meanwhile, also when the link has expired. An account that nobody activated does not count: it is removed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). |
+
+Possible errors: `419` missing or stale CSRF token, `429` more than `ACCOUNT_LINK_REQUESTS_PER_MINUTE` attempts from one IP (`backend/config/auth.php`), `500` `Unable to confirm the email right now.`
 
 ## Chatbot
 
@@ -859,7 +945,7 @@ Auth: staff cookie session for an admin. Local environment only (`404` elsewhere
 
 Notes:
 
-- Password and token columns are never returned, in any table: a column is left out when its name contains `password`, is `token`, or ends in `_token` (for example `users.password`, `users.remember_token`, `personal_access_tokens.token`, `password_reset_tokens.token`). The rest of each row is returned.
+- Password and token columns are never returned, in any table: a column is left out when its name contains `password`, is `token` or `token_hash`, or ends in `_token` (for example `users.password`, `users.remember_token`, `personal_access_tokens.token`, `password_reset_tokens.token`). The rest of each row is returned.
 
 Body: none
 
@@ -976,7 +1062,7 @@ Body:
 
 Notes:
 
-- The service blocks inserts into these tables, in every environment: `admins`, `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`, `users`. A blocked table returns `422` with `errors.table_name`: `The selected table is not allowed for admin inserts.`
+- The service blocks inserts into these tables, in every environment: `admins`, `cache`, `cache_locks`, `failed_jobs`, `job_batches`, `jobs`, `migrations`, `one_time_links`, `password_reset_tokens`, `personal_access_tokens`, `users`. A blocked table returns `422` with `errors.table_name`: `The selected table is not allowed for admin inserts.`
 - Create users and admins through the normal flows instead (`POST /customers/register`, `POST /admin/users`, `POST /admin/store-managers`), which validate the input and hash the password.
 - `id`, `created_at`, and `updated_at` are managed automatically
 
@@ -1552,12 +1638,15 @@ Success `200`:
         "country": "Syria",
         "street": "Baghdad Street",
         "city": "Damascus",
-        "zip_code": "1000"
+        "zip_code": "1000",
+        "is_domestic": true
       }
     ]
   }
 }
 ```
+
+`is_domestic` is `false` for an address outside Syria, by the rule of an order's `is_domestic`. Checkout uses it to say how an order there is shipped and paid.
 
 ### POST `/customers/addresses`
 
@@ -1594,7 +1683,8 @@ Success `201`:
       "country": "SY",
       "street": "Baghdad Street",
       "city": "Damascus",
-      "zip_code": "1000"
+      "zip_code": "1000",
+      "is_domestic": true
     }
   }
 }
@@ -2340,6 +2430,7 @@ Success `200`:
       "last_name": "Ali",
       "full_name": "Rama Ali",
       "email": "customer@example.com",
+      "pending_email": null,
       "phone": "0999555555",
       "address": "Damascus",
       "type": "customers",
@@ -2355,6 +2446,8 @@ Success `200`:
 }
 ```
 
+`pending_email` is the new email that waits for its confirmation, or `null`: also
+when its link has expired.
 `profile_photo_url` is `null` when the customer has no photo.
 `profile_photo_limits` is the upload rule of `POST /customers/profile/photo`
 (`ProfilePhotoService` in the backend), so the form checks the same limit.
@@ -2373,13 +2466,20 @@ Body:
 {
   "first_name": "Rama",
   "last_name": "Ali",
-  "email": "customer@example.com",
+  "email": "new@example.com",
   "phone": "0999555555",
   "address": "Bab Touma, Damascus"
 }
 ```
 
-All fields are optional.
+All fields are optional. Everything except `email` is saved at once. A new `email` waits in `pending_email`, and the
+account keeps the current one until the customer opens the link sent to the new one, within `OneTimeLink::HOURS`
+([ADR 0055](../decisions/0055-account-activation-by-email.md)). `Accept-Language` sets the language of that email.
+
+- The same new `email` again: a new link. Another one: a new link, and the earlier address no longer waits. Either way the
+  earlier link stops working.
+- The current `email`, in any letter case: neither starts nor ends a change.
+- An `email` of another account: the same answer. No email goes out, unless nobody activated that account.
 
 Success `200`:
 
@@ -2390,15 +2490,28 @@ Success `200`:
     "profile": {
       "id": 1,
       "full_name": "Rama Ali",
-      "email": "customer@example.com"
+      "email": "customer@example.com",
+      "pending_email": "new@example.com"
     }
   }
 }
 ```
 
+Rate limits (`backend/config/auth.php`), for requests with a new `email` only: per account, `EMAIL_CHANGES_PER_ACCOUNT` an hour, and per IP as
+for `POST /customers/activation-link`, answered with `429` and `"error_code": "rate_limited"`, and nothing is saved; per
+address, `ACCOUNT_EMAILS_PER_ADDRESS` an hour, which the answer never shows.
+
+### DELETE `/customers/profile/pending-email`
+
+Cancel a new email that waits. Its link stops working. Without one, nothing happens.
+
+Auth: customer cookie session
+
+Success `200`: `{ "message": "Email change cancelled.", "data": { "profile": { ... } } }`, as `PUT /customers/profile`.
+
 ### PUT `/customers/profile/password`
 
-Change the logged-in customer password.
+Change the logged-in customer password. It ends every session of the account and a new email that waits (`pending_email`).
 
 Integration note: use on the account password-change form.
 
@@ -2617,6 +2730,8 @@ Success `200`:
 
 `delivered_at` is the recorded delivery (`completed_at`), or `null` for an order delivered before delivery dates were recorded. `return_window` is set only for a domestic `completed` order and is `null` otherwise: `ends_at` is the last instant (UTC) a return can start, `ends_on` the same last day on the site calendar ([ADR 0040](../decisions/0040-business-day.md)), and `open` whether it has not passed yet. See [Returns, refunds, and damaged inventory](#returns-refunds-and-damaged-inventory) for the window. One order (`GET /customers/orders/{cart}`) carries the same two fields. Each of an order's `product_carts` also carries `returned_ordinals`: the unit ordinals a branch accepted back, so a partly returned order shows them; a return request refuses those units.
 
+`is_domestic` is `false` for an order that leaves Syria, by the rule of its invoice. No courier collects money there: the store agrees shipping and payment with the customer, and the confirmation page and the order page say so.
+
 ### GET `/customers/orders/{cart}`
 
 Return one order for the logged-in customer.
@@ -2654,6 +2769,18 @@ Possible errors:
 
 - `404` order not found for your account
 
+### POST `/customers/orders/{cart}/invoice`
+
+Email the invoice of the signed-in customer's own order again, to the account's current address and in the order's language ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)). No body.
+
+Success `202`: `{ "message": "The invoice is on its way.", "data": { "email": "customer@example.com" } }`. The email is queued, so the answer does not mean it was delivered.
+
+Possible errors:
+
+- `404` order not found for your account
+- `409` with `code: "order_cancelled"`: a cancelled order has no invoice to send
+- `429` with `code: "invoice_resend_limit"`: the order reached `invoice_resends_per_day` (`config/mail.php`) for this calendar day in site time
+
 ### GET `/customers/orders/{cart}/tracking`
 
 Return one order with its `tracking_steps`. The order list (`GET /customers/orders`) and one order (`GET /customers/orders/{cart}`) carry the same `tracking_steps`, so «طلباتي» reads them from there; this route stays for older callers.
@@ -2662,7 +2789,7 @@ The first source receipt confirmed by the online manager (`POST /online-manager/
 
 Once every allocation has been received or replaced, the online manager dispatches the order with `POST /online-manager/orders/{order}/ship` and a body such as `{"agreed_shipping_price":"12.50"}`. The required price is a positive USD amount in whole cents. The online manager's order and the dashboard's shipping task payload expose `max_agreed_shipping_price`, the maximum the shipment can store. Invalid prices return `422`. Incomplete assembly or missing shipping details return `409`. The response includes `data.parcel_count` of 1 and `data.order.shipping.agreed_shipping_price`. Retrying while shipped returns the saved price without changing the parcel or sending another announcement.
 
-Customer order details expose `shipping.agreed_shipping_price` separately from the merchandise total. It is null before dispatch and on historical shipments without a recorded agreement. When `shipping.pay_courier_separately` is true, the customer pays this amount directly to the courier on delivery. For an older order with a saved checkout fee, the agreement is informational and the original fee remains in the total. The agreed price never increases the order total or store revenue.
+Customer order details expose `shipping.agreed_shipping_price` separately from the merchandise total. It is null before dispatch and on historical shipments without a recorded agreement. When `shipping.pay_courier_separately` is true, the customer pays this amount directly to the courier on delivery; with `is_domestic: false` no courier collects it, and how it is paid was agreed with the store. For an older order with a saved checkout fee, the agreement is informational and the original fee remains in the total. The agreed price never increases the order total or store revenue.
 
 For both refusal reasons, customer order lists, details and tracking return `shipping.agreed_shipping_price: null` and `shipping.pay_courier_separately: false`. Only staff receive the recorded price and refusal details.
 
@@ -2716,6 +2843,8 @@ Success `200`:
 Convert the latest `in-progres` cart into an order and create/update shipping details.
 
 Integration note: use on the checkout page submit button and final confirmation flow.
+
+Send `Accept-Language` (`ar` or `en`) with the site's current language. It is saved with the order and sets the language of its emails; a missing or other language means Arabic. A `201` answer has queued one invoice to the account's email ([where emails go](../backend/README.md#emails)), and the order stands even while sending is down. The invoice's button opens `/orders/{id}` on the storefront, which asks a signed-out customer to sign in first.
 
 Send a saved `address_id` or an inline address with the same country code rule as `POST /customers/addresses`. A saved address supplies the country unchanged, including legacy text. If also supplied, an inline country must still be a valid code.
 
@@ -2794,6 +2923,7 @@ Success `201`:
         "shipping_fee": null,
         "wrapping_type": null
       },
+      "is_domestic": true,
       "product_carts": [
         { "cart_id": 5, "product_id": 1, "count": 2, "sum_price": 120 }
       ]
@@ -2859,7 +2989,7 @@ Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": �
 
 #### POST `/customers/store-feedback`
 
-Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 characters" }`. Returns `201` with `data.review`. An order that is not the customer's, not received, or already rated returns `422` with `errors.order_id`.
+Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 characters" }`. Returns `201` with `data.review`. An order that is not the customer's, not received, or already rated returns `422` with `errors.order_id`. The email sent after a delivery links to `/orders/{id}?rate=store` on the storefront, which opens the rating window for that order.
 
 #### GET `/customers/reviews/mine`
 
@@ -3072,7 +3202,7 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
-Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store. A branch that already has a manager takes the new one, and the old manager keeps the account without a store. `store_id` must name a physical branch: the Online store, the central warehouse or a missing id returns `422` with `errors.store_id`. Other roles ignore `store_id`. A store manager whose role changes to `admin` or `customers` releases its branch, and a role change to `store-manager` keeps the `store_id` sent in the same request.
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. An `email` that another account has, in any letter case, returns `422` with `errors.email`, on create too. A new `email` counts at once, without the customer's confirmation, and ends a change that the customer asked for and has not confirmed ([ADR 0055](../decisions/0055-account-activation-by-email.md)). On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store. A branch that already has a manager takes the new one, and the old manager keeps the account without a store. `store_id` must name a physical branch: the Online store, the central warehouse or a missing id returns `422` with `errors.store_id`. Other roles ignore `store_id`. A store manager whose role changes to `admin` or `customers` releases its branch, and a role change to `store-manager` keeps the `store_id` sent in the same request.
 
 Each user in `GET /admin/users`, `GET /admin/users/{user}` and the other user responses carries `no_defect_refusals`: for a customer, how many of their orders were refused at delivery with reason `no_defect` (#303; `0` when none); `null` for staff. The «عرض بيانات المستخدم» window reads it from the list row. To stop a repeat refuser, the Admin disables the account with `POST /admin/users/{user}/status` (#194); there is no automatic block.
 
@@ -3092,6 +3222,8 @@ Reset password body for `POST /admin/users/{user}/reset-password`:
   "password_confirmation": "new-password123"
 }
 ```
+
+A new password, `disabled` and another `role` each end every session of the account, and a customer's new email that waits (`pending_email`).
 
 Success shape:
 
@@ -3395,6 +3527,8 @@ Admin and store status updates return `409` when asked to start preparation, dis
 
 On an online order (one with allocations) the Admin records «تم التسليم» only (FR-014, #297): `{ "status": "completed" }` on a `shipped` order saves who delivered it and when, under the online manager's rule; any other change, a second delivery included, answers `409`. Refusing a parcel belongs to the online manager, so `refused` answers `409` for every order. Legacy branch orders keep their other status changes.
 
+Recording a delivery emails the customer one request to rate the store, and cancelling a legacy order emails that it is cancelled. Both also apply to the store manager's status route. Repeating a status sends nothing, and neither do refusals and returns ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)).
+
 Each order also carries `delivered_at` (the delivery date, `null` before delivery and on legacy orders), `delivered_by` (`{ "id", "name" }` or `null`), `refusal` (see [Online order outcome](#online-order-outcome-deliver-and-refuse)) and `can_deliver` (`true` on a shipped order the Admin can deliver). Each item carries `returned_ordinals`, the unit ordinals a branch accepted back; the online manager's order items carry the same field.
 
 Success shape:
@@ -3687,6 +3821,8 @@ Update body for `POST /admin/reviews/{source}/{review}/status`:
 ```
 
 `status` is `published`, `pending` or `rejected` (a stored spelling such as `approved` also works); any other value returns `422` on `status`. `reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`. Hiding (`rejected`) without one returns `422` on `reason`; other statuses ignore it. Hiding never changes the customer's text.
+
+The email reply answers `200` with `{ "sent": true }` once the email is queued. It leaves in the background and is tried again for 24 hours if sending fails ([ADR 0054](../decisions/0054-store-emails-through-gmail.md)), so the answer does not mean it was delivered.
 
 Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review. A hidden review takes no new or changed public reply (`422`); its earlier reply can still be removed.
 

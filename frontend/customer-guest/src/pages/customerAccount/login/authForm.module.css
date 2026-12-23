@@ -17,6 +17,12 @@
   max-width: 46ch;
 }
 
+/* A long email address wraps instead of widening a phone. */
+.address {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
 .form {
   display: grid;
   gap: var(--space-4);
@@ -103,6 +109,16 @@
 
 .submit {
   min-height: 48px;
+}
+
+/* The place of the button for a new link. While empty it leaves the grid, so it adds no gap. */
+.newLink {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.newLink:empty {
+  position: absolute;
 }
 
 .links {

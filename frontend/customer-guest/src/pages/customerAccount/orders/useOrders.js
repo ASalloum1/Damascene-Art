@@ -52,8 +52,10 @@ export function useOrders() {
 }
 
 /**
- * One order and its optional return request (POST /orders/:id/return-requests).
+ * One order, its optional return request (POST /orders/:id/return-requests), and its invoice sent
+ * again by email (POST /orders/:id/invoice).
  * @returns {{ status: 'loading' | 'error' | 'missing' | 'ready', order: object | null, reload: () => void,
+ *   sendInvoice: () => Promise<{ ok: boolean, email?: string, message?: string }>,
  *   submitReturn: (items: object[]) => Promise<{ ok: boolean, request?: object, message?: string }> }}
  */
 export function useOrder(orderId) {
@@ -101,7 +103,14 @@ export function useOrder(orderId) {
     return result;
   };
 
-  return { ...state, reload, submitReturn };
+  const sendInvoice = async () => {
+    const result = await resendInvoice({ baseUrl, buildRequestInit }, orderId);
+    // Cancelled while the page was open: show it as it is now.
+    if (result.cancelled) setState((current) => ({ ...current, order: { ...current.order, status: 'cancelled' } }));
+    return result;
+  };
+
+  return { ...state, reload, submitReturn, sendInvoice };
 }
 
 export function progressSteps(step, dates) {
@@ -115,6 +124,39 @@ export function progressSteps(step, dates) {
 
 export function stepDates(order) {
   return Object.fromEntries((order?.tracking_steps ?? []).filter((step) => step.date).map((step) => [step.key, step.date]));
+}
+
+const RESEND_INVOICE_COPY = {
+  byCode: {
+    invoice_resend_limit: {
+      ar: 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. حاول مرة أخرى غداً.',
+      en: 'You have reached today’s limit for sending the invoice of this order again. Try again tomorrow.',
+    },
+    order_cancelled: { ar: 'أُلغي هذا الطلب، فلا تُرسل فاتورته.', en: 'This order was cancelled, so its invoice is not sent.' },
+  },
+  byStatus: {
+    404: { ar: 'لم نجد هذا الطلب في حسابك.', en: 'We could not find this order in your account.' },
+    '5xx': { ar: 'تعذّر إرسال الفاتورة. حاول مرة أخرى بعد قليل.', en: 'The invoice could not be sent. Try again shortly.' },
+  },
+};
+
+/** Asks for the order's invoice again (#382): the address it is going to, or why it is not. */
+export async function resendInvoice({ baseUrl, buildRequestInit }, orderId) {
+  try {
+    const response = await customerFetch(
+      `${baseUrl}/api/customers/orders/${orderId}/invoice`,
+      buildRequestInit({ method: 'POST' }),
+    );
+    const { data } = await readCustomerResponse(response, RESEND_INVOICE_COPY);
+    return { ok: true, email: data.email };
+  } catch (error) {
+    console.error('resendInvoice: invoice request failed', { orderId, status: error?.status });
+    return {
+      ok: false,
+      cancelled: error?.body?.code === 'order_cancelled',
+      message: customerErrorMessage(error, RESEND_INVOICE_COPY),
+    };
+  }
 }
 
 const RETURN_WINDOW_ENDED = {
