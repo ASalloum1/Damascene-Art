@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { choosePreference } from './support/staffShell';
 import { browserApi, signInStaff, switchStaff } from './support/staffSignIn';
 
 for (const recipient of ['manager', 'online']) {
@@ -101,6 +102,13 @@ for (const recipient of ['manager', 'online']) {
     await browser.reload();
     await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 آذار 2026', '19 آذار 2026']);
     await expect(main.getByRole('list')).toContainText([second, first]);
+    await expect(main.getByRole('list')).toContainText(['12:01 ص', '11:59 م']);
+    await expect(main.getByRole('list').first()).toContainText(/رسالة داخلية من \u2068[^\u2069]+\u2069/);
+    // The sentence is in the reader's language; the message inside it stays as it was written.
+    await choosePreference(screen, 'اللغة', 'English');
+    await expect(main.getByRole('list')).toContainText([/Internal message from \u2068[^\u2069]+\u2069/, /Internal message from/]);
+    await expect(main.getByRole('list')).toContainText([/12:01\sAM/, /11:59\sPM/]);
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 March 2026', '19 March 2026']);
     await main.getByText(second).tap();
     await expect(browser).toHaveURL(new RegExp('/store/messages\\?.*conversation=' + id + '(?:&|$)'));
     await expect(main.getByText(first).first()).toBeVisible();
