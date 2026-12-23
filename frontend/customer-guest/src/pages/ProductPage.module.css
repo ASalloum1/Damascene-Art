@@ -197,12 +197,6 @@ main:has(> .page[data-auth-theme="dark"]) {
   border-color: var(--color-gold-light, var(--color-gold));
 }
 
-.thumb:focus-visible,
-.thumbActive:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .thumbActive {
   border-color: var(--color-gold);
 }

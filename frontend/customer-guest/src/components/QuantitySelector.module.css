@@ -27,9 +27,8 @@
 }
 
 .btn:focus-visible {
-  outline: none;
-  /* Inset glow keeps the ring visible inside the rounded clipping container. */
-  box-shadow: inset 0 0 0 2px var(--color-gold);
+  /* Inside the button, because the rounded frame cuts what is outside it. */
+  outline-offset: -2px;
 }
 
 .btn:disabled {

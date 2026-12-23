@@ -126,9 +126,7 @@
 .productButton:hover { border-color: var(--color-gold-alpha-35); }
 
 .productButton:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .productButtonInvalid { border-color: var(--color-error); }

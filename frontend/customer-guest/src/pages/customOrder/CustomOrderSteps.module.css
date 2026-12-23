@@ -153,11 +153,6 @@
   background: var(--color-gold-alpha-08);
 }
 
-.choice:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 /* The card moves on when pressed: an arrow says so, and nudges forward on hover. */
 .choiceGo {
   position: absolute;
@@ -300,13 +295,11 @@
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
   cursor: pointer;
-  outline: none;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .select:focus-visible {
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .selectInvalid { border-color: var(--color-error); }

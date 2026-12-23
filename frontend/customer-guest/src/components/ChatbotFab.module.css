@@ -51,11 +51,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.fab:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold), var(--shadow-md);
-}
-
 .active {
   /* When the drawer is open, soften the FAB so it stops competing for attention. */
   background:

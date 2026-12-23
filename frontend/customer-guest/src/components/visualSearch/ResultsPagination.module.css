@@ -30,11 +30,6 @@
   background: var(--color-cream-dark);
 }
 
-.pageBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .pageBtn:disabled {
   opacity: 0.4;
   cursor: not-allowed;

@@ -133,11 +133,6 @@
   background: var(--dark-page);
 }
 
-.quickBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .quickActions {
     transition: none;

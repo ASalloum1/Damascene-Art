@@ -289,7 +289,8 @@ a.readableOutline {
 }
 
 .segment:has(input:focus-visible) {
-  box-shadow: var(--glow-gold);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .segment:has(input:disabled) {
@@ -332,7 +333,10 @@ a.readableOutline {
   color: var(--color-navy);
 }
 
-.check:has(input:focus-visible) { box-shadow: var(--glow-gold); }
+.check:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
 
 /* ── Photo ────────────────────────────────────────────────────────────── */
 .photo {
@@ -358,7 +362,8 @@ a.readableOutline {
 
 .photoZone:has(input:focus-visible) {
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .photoZoneInvalid { border-color: var(--color-error); }
@@ -418,9 +423,10 @@ a.readableOutline {
 
 .stepperButton:hover:not(:disabled) { background-color: var(--color-cream-mid); }
 
-.stepperButton:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-gold);
+.stepperButton:focus-visible,
+.stepperInput:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 .stepperButton:disabled {
@@ -441,7 +447,6 @@ a.readableOutline {
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
   text-align: center;
-  outline: none;
 }
 
 /* ── Sections (variants B and C) ──────────────────────────────────────── */

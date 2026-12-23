@@ -278,8 +278,8 @@ button {
 }
 
 .input-error:focus {
-  outline: none !important;
-  box-shadow: var(--glow-error) !important;
+  outline: 2px solid var(--color-error) !important;
+  outline-offset: 2px;
   border-color: var(--color-error) !important;
 }
 

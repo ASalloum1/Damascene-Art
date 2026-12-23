@@ -229,11 +229,6 @@
   cursor: pointer;
 }
 
-.textLink:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 /* ── Column titles ─────────────────────────────────────── */
 
 .groupTitle {

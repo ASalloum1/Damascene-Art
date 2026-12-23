@@ -172,6 +172,8 @@
 }
 
 .searchField:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
   border-color: var(--color-gold);
   background: var(--color-navy-deep);
 }

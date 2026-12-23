@@ -66,11 +66,6 @@
   transform: scale(1.08);
 }
 
-.pickerStar:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .pickerStar:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -137,11 +132,6 @@ button.distRow[aria-pressed='true'] {
 button.distRow:disabled {
   cursor: default;
   opacity: 0.55;
-}
-
-button.distRow:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .distributionCompact .distRow {
@@ -269,11 +259,6 @@ button.distRow:focus-visible {
 
 .replyToggle:hover {
   background: var(--color-gold-alpha-08);
-}
-
-.replyToggle:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .chevron,
@@ -409,9 +394,7 @@ button.distRow:focus-visible {
 }
 
 .textarea:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .textarea:disabled {

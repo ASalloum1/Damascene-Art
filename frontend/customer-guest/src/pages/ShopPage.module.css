@@ -148,9 +148,7 @@
 }
 
 .priceInput:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .sortSelect {
@@ -174,9 +172,7 @@
 }
 
 .sortSelect:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .sheetClose {
@@ -192,11 +188,6 @@
 
 .sheetClose:hover {
   background: var(--color-cream-dark);
-}
-
-.sheetClose:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .productGrid {
@@ -264,11 +255,6 @@
   border-color: var(--color-gold-light);
   background: var(--color-gold-bg);
   box-shadow: var(--shadow-xs);
-}
-
-.pageBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .pageBtn[aria-current] {

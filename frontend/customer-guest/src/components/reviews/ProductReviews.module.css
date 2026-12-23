@@ -39,12 +39,6 @@
   text-decoration-color: currentColor;
 }
 
-.headerLink:focus-visible,
-.headerLinkQuiet:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 /* ── Reviews slot ─────────────────────────────────────── */
 .slot {
   margin-block-start: var(--space-12);
@@ -311,11 +305,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
-}
-
-.linkButton:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 @media (max-width: 900px) {
