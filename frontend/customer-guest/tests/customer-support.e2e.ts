@@ -143,7 +143,7 @@ test('registered customer submits Contact Us with private image, receives live S
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
   // 2. Navigate to Contact Us page (no conversation yet: empty list beside the new-message form).
-  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا').tap();
   const main = screen.getByRole('main');
   await expect(main.getByText('لا محادثات بعد', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('heading', 'رسالة جديدة إلى فريق الدعم')).toBeVisible();
@@ -366,8 +366,8 @@ test('registered customer submits Contact Us with private image, receives live S
 
   // 7. Customer reloads -> thread persists as closed; customer sends a reply -> auto-reopens to open!
   await browser.reload();
-  await expect(screen.getByRole('button', /تواصل معنا/).first()).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await expect(screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا').tap();
   await screen.getByRole('button', new RegExp(subjectText)).tap();
   await expect(thread.getByText('مغلقة', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(thread.getByText('هذه المحادثة مغلقة. يعيد ردّك فتحها، أو ابدأ رسالة جديدة.')).toBeVisible();
@@ -801,8 +801,8 @@ test('a support conversation that fails to load offers a retry, a refused reply 
   await main.getByRole('button', 'إرسال', { exact: true }).tap();
   await expect(main.getByText('الرد طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(replyBox).toHaveAttribute('aria-invalid', 'true');
-  // The only alert with this text is the one under the box inside <main>: no Toast as well.
-  await expect(toast(screen, 'الرد طويل جداً')).toHaveCount(1);
+  // The box names it, and no Toast says it as well.
+  await expect(toast(screen, 'الرد طويل جداً')).toHaveCount(0);
   await expect(screen.getByText('must not be greater than')).toHaveCount(0);
 
   await main.getByRole('button', 'إرسال', { exact: true }).tap();
