@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
 import { isolateMoney } from '../../../../shared/inlineValue.jsx';
 import { formatCurrency } from '../../utils/formatters.js';
 import { toLatinDecimal } from '../../../../shared/toLatinDigits.mjs';
@@ -30,6 +32,7 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
   const [form, setForm] = useState(opened);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const formRef = useRef(null);
   const amountRef = useRef(null);
   const edited = Object.keys(form).some((name) => form[name] !== opened[name]);
   const { asking, requestClose } = useUnsavedChanges(edited, onClose);
@@ -86,9 +89,13 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
           if (copy[field]) fields[field] = copy[field];
         }
       }
-      if (Object.keys(fields).length) setErrors(fields);
+      // The fields are marked and enabled on screen before the focus moves to the first wrong one.
+      flushSync(() => {
+        setErrors(fields);
+        setSaving(false);
+      });
+      if (Object.keys(fields).length) focusFirstInvalid(formRef);
       else showToast({ type: 'error', message: apiErrorMessage(error, { lang: preferences.language }) });
-      setSaving(false);
     }
   }
 
@@ -101,7 +108,7 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
           <Button type="submit" form="expense-vendor-correction" loading={saving}>{en ? 'Save correction' : 'حفظ التصحيح'}</Button>
         </>
       }>
-      <form id="expense-vendor-correction" className={styles.form} data-edited={edited} onSubmit={submit} autoComplete="off" noValidate>
+      <form id="expense-vendor-correction" ref={formRef} className={styles.form} data-edited={edited} onSubmit={submit} autoComplete="off" noValidate>
         {expense && <>
           <InputField name="description" autoComplete="off" label={en ? 'Corrected expense description' : 'وصف المصروف المصحح'} value={form.description} onChange={change} error={errors.description} required maxLength={255} disabled={saving} />
           <SelectField name="category" label={en ? 'Category' : 'التصنيف'} value={form.category} onChange={change} options={categories} required disabled={courier || saving} error={errors.category} />

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AlertTriangle, ArrowDownLeft, Check, CircleSlash, RefreshCw, Send } from 'lucide-react';
 import { STATUS } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, presetOf, presetRange } from './reportFormat.js';
@@ -145,9 +146,11 @@ export function SettlementTimeline({ settlement, english }) {
   );
 }
 
+const isRefused = (error) => error?.status === 422 || error?.status === 409;
+
 function errorText(error, english, kind) {
   const t = tr(english);
-  if (error?.status === 422 || error?.status === 409) {
+  if (isRefused(error)) {
     return kind === 'send'
       ? t('المبلغ أكبر من المتاح الآن. حدّث القائمة وراجع الرصيد.', 'The amount is more than is available now. Refresh and check the balance.')
       : t('المبلغ أكبر من المتبقي على الدفعة. حدّث القائمة وراجعه.', 'The amount is more than what remains on this payment. Refresh and check it.');
@@ -193,7 +196,12 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
       onDone?.();
     } catch (failure) {
       console.error(`AmountForm.${kind}: request failed`, { id, status: failure?.status });
-      setError(failure);
+      // The field is marked and enabled on screen before the focus moves to it.
+      flushSync(() => {
+        setError(failure);
+        setBusy(false);
+      });
+      focusFirstInvalid(formRef);
     } finally {
       setBusy(false);
     }
@@ -216,7 +224,7 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
             required
             value={amount}
             disabled={busy || disabled}
-            aria-invalid={Boolean(message)}
+            aria-invalid={invalid || isRefused(error)}
             aria-describedby={message ? `report-${kind}-${id}-error` : (hint ? `report-${kind}-${id}-hint` : undefined)}
             onChange={(event) => { keyRef.current = null; setAmount(event.target.value); setError(null); setInvalid(false); }}
           />

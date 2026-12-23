@@ -212,3 +212,49 @@ test('an empty invoice says under each field what is missing, and closing asks b
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
+
+// The server has the last word: a field it refuses takes the focus, like one that is empty.
+const refuse = (field) => (route) => (route.request.method === 'POST'
+  ? route.fulfill({ status: 422, json: { message: 'refused', errors: { [field]: ['refused'] } } })
+  : route.continue());
+
+test('a coupon code that is taken gets the focus back', { session: 'online-manager' }, async ({ app, screen }) => {
+  const dialog = screen.getByRole('dialog');
+  await app.open('/store/coupons');
+  await screen.getByRole('main').getByRole('button', 'إضافة كوبون جديد').tap();
+  await dialog.getByLabel('اسم الكوبون').fill('Welcome again');
+  const code = dialog.getByLabel('رمز الكوبون');
+  await code.fill('WELCOME10');
+  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+
+  await expect(code).toHaveAttribute('aria-invalid', 'true');
+  await expect(code).toBeFocused();
+});
+
+test('an expense amount the server refuses gets the focus back', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const dialog = screen.getByRole('dialog');
+  await browser.route(/\/api\/store-manager\/expenses$/, refuse('amount'));
+  await app.open('/store/expenses-vendors');
+  await screen.getByRole('main').getByRole('button', 'تسجيل مصروف').tap({ timeout: 15_000 });
+  await dialog.getByLabel('وصف المصروف').fill('Gift boxes');
+  await dialog.getByLabel('التصنيف').selectOption({ value: 'supplies' });
+  const amount = dialog.getByLabel('المبلغ المدفوع');
+  await amount.fill('12');
+  await dialog.getByRole('button', 'حفظ المصروف').tap();
+
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(amount).toBeFocused();
+});
+
+test('a settlement amount the server refuses gets the focus back', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await browser.route(/\/api\/online-manager\/settlements$/, refuse('sent_amount'));
+  await app.open('/store/reports?tab=settlements');
+  const payment = screen.getByRole('main').getByRole('region', 'دفعة جديدة');
+  const amount = payment.getByLabel(/^مبلغ الدفعة إلى/);
+  await amount.fill('1', { timeout: 15_000 });
+  await payment.getByRole('button', 'إرسال الدفعة').tap();
+
+  await expect(payment.getByRole('alert')).toContainText('المبلغ أكبر من المتاح الآن');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+  await expect(amount).toBeFocused();
+});

@@ -1,4 +1,5 @@
 import { createElement, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
@@ -143,7 +144,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   }
 
   function markWrong(names) {
-    setWrongFields(names);
+    // The fields are marked on screen before the focus moves, after a server refusal too.
+    flushSync(() => setWrongFields(names));
     focusFirstInvalid(formRef);
   }
 

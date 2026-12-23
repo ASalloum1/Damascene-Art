@@ -130,3 +130,25 @@ test('the treasury forms wait until the balances are known', { session: 'admin' 
   expect(waiting.text).toContain('نقد المتاجر (—)');
   expect(waiting.text).not.toContain('$0');
 });
+
+// The server has the last word: a field it refuses takes the focus, like one that is empty.
+for (const correction of [
+  { name: 'expense', section: 'expenses', open: 'تصحيح المصروف' },
+  { name: 'vendor payment', section: 'invoices', invoice: /E2E Cedar Supplier.*Damascene Art Downtown/, open: 'تصحيح دفعة' },
+]) {
+  test(`a corrected ${correction.name} amount the server refuses gets the focus back`, { session: 'admin' }, async ({ app, browser, screen }) => {
+    const main = screen.getByRole('main');
+    const dialog = screen.getByRole('dialog');
+    await browser.route(/\/api\/admin\/expenses-vendors\/.*\/correction$/, (route) => route.fulfill({ status: 422, json: { message: 'refused', errors: { amount: ['refused'] } } }));
+    await app.open(`/expenses-vendors?section=${correction.section}`);
+    if (correction.invoice) await main.getByRole('button', correction.invoice).tap({ timeout: 15_000 });
+    await main.getByRole('button', correction.open).first().tap({ timeout: 15_000 });
+    const amount = dialog.getByLabel('المبلغ المصحح');
+    await amount.fill('12');
+    await dialog.getByLabel('سبب التصحيح').fill('Counted again');
+    await dialog.getByRole('button', 'حفظ التصحيح').tap();
+
+    await expect(amount).toHaveAttribute('aria-invalid', 'true');
+    await expect(amount).toBeFocused();
+  });
+}
