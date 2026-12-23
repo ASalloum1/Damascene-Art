@@ -38,8 +38,11 @@ const StaffLoginForm = lazy(() => import('../../shared/StaffLoginForm.jsx'));
 const StoreFeedbackPrompt = lazy(() => import('./components/reviews/StoreRating.jsx')
   .then((module) => ({ default: module.StoreFeedbackPrompt })));
 // The store rating prompt never interrupts an order in progress, and stays off
-// product pages, where it would cover the review form (owner, #96).
-const STORE_PROMPT_HIDDEN_PAGES = new Set(['cart', 'checkout', 'confirmation', 'product']);
+// product pages, where it would cover the review form (owner, #96), and off every page
+// with a form to fill, where it covers a third of a phone (#179).
+const STORE_PROMPT_HIDDEN_PAGES = new Set([
+  'cart', 'checkout', 'confirmation', 'product', 'custom', 'scene-editor', 'contact', 'addresses',
+]);
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
 const CheckEmailPage = lazy(() => import('./pages/CheckEmailPage.jsx'));
 const ActivatePage = lazy(() => import('./pages/ActivatePage.jsx'));
