@@ -27,7 +27,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await changeProductPrice(PRODUCT.name, 60);
 
   // Add the product from the shop.
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await main.getByRole('link', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('group', 'سعر المنتج').getByText('$60', { exact: true })).toBeVisible();
@@ -36,7 +36,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await changeProductPrice(PRODUCT.name, 55);
 
   // The current cart quote must show the product's live price.
-  await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
+  await header.getByRole('link', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('السعر: $55', { exact: true })).toBeVisible();
   const desktopCartLayout = await browser.evaluate(() => ({
@@ -131,7 +131,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
 
   // The cart is now empty, and the header badge says so.
-  await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
   // The new order is in My orders.
   await app.open('/orders');
@@ -152,7 +152,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
 
   // The account page's latest orders keep the same merchandise total.
   await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('button', 'حسابي').tap();
+  await header.getByRole('link', 'حسابي').tap();
   const latest = main.getByRole('region', 'آخر الطلبات').getByRole('listitem').filter({ hasText: orderNumber });
   await expect(latest).toHaveCount(1, { timeout: 10_000 });
   await expect(latest.getByText(total, { exact: true })).toBeVisible();
@@ -165,13 +165,13 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
 
   await app.open('/');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/)).toBeVisible({ timeout: 10_000 });
 
-  await header.getByRole('button', /^السلة/).tap();
+  await header.getByRole('link', /^السلة/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
   const productLine = main.getByRole('listitem').filter({ hasText: 'Limited Quantity Bowl' });
   await expect(productLine).toContainText('Limited Quantity Bowl');
@@ -614,16 +614,28 @@ test('a phone moves to the first field that needs a correction', { session: 'cus
   await expectFocus('zip_code');
 });
 
-test('one long word in the address or a product name stays inside the checkout', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('one long word in the address or a product name stays inside the checkout and its confirmation', { session: 'customer' }, async ({ app, browser, screen }) => {
   const word = 'شارعطويلجدابدونفراغات'.repeat(3);
   const cart = cartOf42();
   cart.data.product_carts[0].product.name = word;
   await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cart }));
   await browser.route(ADDRESSES, (route) => route.fulfill({ status: 200, json: { data: { addresses: [savedAddress(word)] } } }));
   await browser.setViewport({ width: 390, height: 844 });
+  await browser.route('**/api/customers/checkout', (route) => route.fulfill({
+    status: 201,
+    json: { data: { order: {
+      id: 9401, order_number: 'ORD-9401', is_domestic: true, total_price: 42, discount: 0, payment_method: 'cash_on_delivery',
+      product_carts: cart.data.product_carts, shipping: savedAddress(word), customer: { email: `${'longaddress'.repeat(5)}@example.com` },
+    } } },
+  }));
   await app.open('/checkout');
-  await expect(screen.getByRole('main').getByRole('button', 'تأكيد الطلب')).toBeEnabled({ timeout: 10_000 });
-  expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const confirm = screen.getByRole('main').getByRole('button', 'تأكيد الطلب');
+  await expect(confirm).toBeEnabled({ timeout: 10_000 });
+  const width = () => browser.evaluate(() => document.documentElement.scrollWidth);
+  expect(await width()).toBe(390);
+  await confirm.tap();
+  await expect(screen.getByRole('heading', 'شكراً لك! تم تأكيد طلبك')).toBeVisible({ timeout: 10_000 });
+  expect(await width()).toBe(390);
 });
 
 test('the cart and the checkout are headed by their own title, with their parts one level under it', { session: 'customer' }, async ({ app, browser, screen }) => {

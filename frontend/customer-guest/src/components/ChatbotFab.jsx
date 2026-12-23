@@ -74,7 +74,7 @@ export function ChatbotFab({ open, onToggle, hidden = false, unreadCount = 0, en
         />
       </span>
       {showBadge ? (
-        <span className={styles.badge} aria-label={english ? `${unreadCount} new messages` : `${unreadCount} رسالة جديدة`}>
+        <span className={`centred-digits ${styles.badge}`} aria-label={english ? `${unreadCount} new messages` : `${unreadCount} رسالة جديدة`}>
           {unreadCount > 9 ? '9+' : unreadCount}
         </span>
       ) : null}

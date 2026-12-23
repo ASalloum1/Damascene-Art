@@ -32,6 +32,13 @@
   font-weight: var(--font-weight-black);
   color: var(--color-ivory);
   margin-bottom: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: var(--font-size-2xl);
+  }
 }
 
 .subtitle {

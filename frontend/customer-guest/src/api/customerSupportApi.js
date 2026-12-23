@@ -1,5 +1,6 @@
 import { customerFetch } from './customerAuth.js';
-import { readCustomerResponse } from '../utils/customerApi.js';
+import { customerErrorMessage, localizeCopy, readCustomerResponse } from '../utils/customerApi.js';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 
 // The page's copy for each failed request, in Arabic and English (#243). The
 // server's own message never reaches the page.
@@ -30,8 +31,25 @@ const COPY = {
 };
 
 async function readEnvelope(response, copy) {
-  const payload = await readCustomerResponse(response, copy);
-  return payload?.data ?? {};
+  try {
+    const payload = await readCustomerResponse(response, copy);
+    return payload?.data ?? {};
+  } catch (error) {
+    // For supportErrorCopy, which words the failure again in the other language.
+    if (error && typeof error === 'object') error.copy = copy;
+    throw error;
+  }
+}
+
+/**
+ * What to show for a failed support request, as `{ ar, en }`: a message that stays on the page
+ * follows a language switch (#179). `fallback` is the page's own `{ ar, en }` copy.
+ */
+export function supportErrorCopy(error, fallback) {
+  const inLanguage = (lang) => (error?.copy
+    ? apiErrorMessage({ status: error.status, body: error.body }, localizeCopy({ ...error.copy, lang }))
+    : customerErrorMessage(error, { lang, fallback }));
+  return { ar: inLanguage('ar'), en: inLanguage('en') };
 }
 
 export async function fetchCustomerSupportLinkables({ signal } = {}) {

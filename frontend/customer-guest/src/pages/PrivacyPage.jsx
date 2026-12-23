@@ -45,7 +45,7 @@ export function PrivacyPage() {
   return (
     <StoreSurface>
       <div className={styles.container}>
-        <SectionHeader title={english ? 'Privacy Policy and Terms' : 'سياسة الخصوصية والشروط'} />
+        <SectionHeader as="h1" title={english ? 'Privacy Policy and Terms' : 'سياسة الخصوصية والشروط'} />
         <div className={styles.card}>
           {sections.map(({ icon, title, description }) => (
             <PolicySection key={title.en} icon={icon} title={title[language]} description={description[language]} />

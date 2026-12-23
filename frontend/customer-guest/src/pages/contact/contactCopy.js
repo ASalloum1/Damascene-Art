@@ -1,4 +1,5 @@
 import { toLatinDigits } from '../../utils/locale.js';
+import { STORE_CONTACT } from '../../utils/storeContact.js';
 
 export const CONTACT_COPY = {
   title: { ar: 'تواصل معنا', en: 'Contact us' },
@@ -110,9 +111,10 @@ export function linkedPrefix(record, english) {
 }
 
 export const CONTACT_FACTS = [
-  { icon: 'mail', value: { ar: 'info@damascene-art.com', en: 'info@damascene-art.com' }, ltr: true },
-  { icon: 'phone', value: { ar: '+963 11 000 0000', en: '+963 11 000 0000' }, ltr: true },
-  { icon: 'whatsapp', value: { ar: 'واتساب: \u2066+963 900 000 000\u2069', en: 'WhatsApp: +963 900 000 000' } },
+  // `text` is the address or number itself, which reads left to right; `value` is the words before it.
+  { icon: 'mail', ...STORE_CONTACT.email },
+  { icon: 'phone', ...STORE_CONTACT.phone },
+  { icon: 'whatsapp', value: { ar: 'واتساب: ', en: 'WhatsApp: ' }, ...STORE_CONTACT.whatsapp },
   { icon: 'place', value: { ar: 'عناوين فروعنا', en: 'Branch locations' }, href: '/branches' },
   { icon: 'hours', value: { ar: 'ساعات دوام الفروع', en: 'Branch opening hours' }, href: '/branches' },
 ];

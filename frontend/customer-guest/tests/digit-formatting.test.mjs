@@ -11,10 +11,10 @@ import {
 } from '../src/components/reviews/reviewCopy.js';
 import { AR_LOCALE } from '../src/utils/locale.js';
 import { getVisualSearchPageCopy } from '../src/components/visualSearch/visualSearchPageCopy.js';
-import { formatCurrency, formatMoney, formatPrice } from '../src/utils/currency.js';
+import { formatCurrency, formatPrice } from '../src/utils/currency.js';
 
 // The owner's 2026-12-23 ruling (#179): one money rule for the whole store.
-const PRICES = [formatCurrency, formatPrice, (value) => formatMoney(value, 'ar'), (value) => formatMoney(value, 'en')];
+const PRICES = [formatCurrency, formatPrice];
 
 test('a whole amount has no cents, any other amount has two, and thousands are grouped', () => {
   for (const format of PRICES) {
@@ -53,7 +53,6 @@ test('an amount with more than two decimals rounds half up to the cent', () => {
 test('a missing amount shows nothing, and a missing cart or checkout total shows $0', () => {
   for (const nothing of [null, undefined, '', 'abc']) {
     assert.equal(formatCurrency(nothing), '');
-    assert.equal(formatMoney(nothing, 'ar'), '');
     assert.equal(formatPrice(nothing), '$0');
   }
 });

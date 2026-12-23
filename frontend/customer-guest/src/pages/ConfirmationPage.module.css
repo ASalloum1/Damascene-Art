@@ -87,6 +87,13 @@
   color: var(--color-navy);
 }
 
+/* A long word without a space breaks inside the card. The amounts and the short labels stay whole. */
+.orderNum,
+.itemList .detailLabel,
+.detailList .detailValue {
+  overflow-wrap: anywhere;
+}
+
 /* ── CTA ─────────────────────────────────────────────── */
 /* Side by side with one width, or under each other where two do not fit. */
 .ctaRow {

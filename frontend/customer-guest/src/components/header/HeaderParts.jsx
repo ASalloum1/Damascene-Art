@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
-import { Camera, Gem, Search, ShoppingCart } from 'lucide-react';
+import { Camera, Search, ShoppingCart } from 'lucide-react';
+import { StoreMark, StoreName } from '../../../../shared/StoreBrand.jsx';
+import { PageLink } from '../PageLink.jsx';
 import { NAV_IDS, navLabel } from './headerCopy.js';
 import { useHeaderPreferences } from './headerHooks.js';
 import styles from './Header.module.css';
@@ -8,13 +10,10 @@ const THEMES = ['light', 'dark', 'system'];
 
 export function Logo({ onNavigate, t }) {
   return (
-    <button type="button" className={styles.logo} onClick={() => onNavigate?.('home')} aria-label={t.home}>
-      <Gem size={24} className={styles.logoGem} aria-hidden="true" />
-      <span className={styles.logoText} dir="rtl">
-        <span className={styles.logoAr} lang="ar">الفن الدمشقي</span>
-        <span className={styles.logoEn} lang="en" dir="ltr">Damascene Art</span>
-      </span>
-    </button>
+    <PageLink page="home" onNavigate={onNavigate} className={styles.logo} aria-label={t.home}>
+      <StoreMark place="storeHeader" size={24} className={styles.logoGem} />
+      <span className={styles.logoName}><StoreName /></span>
+    </PageLink>
   );
 }
 
@@ -22,33 +21,28 @@ export function NavLinks({ activePage, onNavigate, lang, t, className = '' }) {
   return (
     <nav className={`${styles.nav} ${className}`} aria-label={t.mainNav}>
       {NAV_IDS.map((id) => (
-        <button
+        <PageLink
           key={id}
-          type="button"
+          page={id}
+          onNavigate={onNavigate}
           className={activePage === id ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink}
-          onClick={() => onNavigate?.(id)}
           aria-current={activePage === id ? 'page' : undefined}
         >
           {navLabel(id, lang)}
-        </button>
+        </PageLink>
       ))}
     </nav>
   );
 }
 
-export function CartButton({ count, onNavigate, t }) {
+export function CartLink({ count, onNavigate, t }) {
   return (
-    <button
-      type="button"
-      className={styles.iconButton}
-      onClick={() => onNavigate?.('cart')}
-      aria-label={t.cartLabel(count)}
-    >
+    <PageLink page="cart" onNavigate={onNavigate} className={styles.iconButton} aria-label={t.cartLabel(count)}>
       <span className={styles.iconWrap}>
         <ShoppingCart size={19} aria-hidden="true" />
-        {count > 0 ? <span className={styles.badge} aria-hidden="true">{count > 99 ? '99+' : count}</span> : null}
+        {count > 0 ? <span className={`${styles.badge} centred-digits`} aria-hidden="true">{count > 99 ? '99+' : count}</span> : null}
       </span>
-    </button>
+    </PageLink>
   );
 }
 
@@ -79,9 +73,9 @@ export function SearchField({ onNavigate, t, className = '' }) {
         onChange={(event) => setQuery(event.target.value)}
         enterKeyHint="search"
       />
-      <button type="button" className={styles.cameraButton} onClick={() => onNavigate?.('visual')} aria-label={t.visualSearch} title={t.visualSearch}>
+      <PageLink page="visual" onNavigate={onNavigate} className={styles.cameraButton} aria-label={t.visualSearch} title={t.visualSearch}>
         <Camera size={17} aria-hidden="true" />
-      </button>
+      </PageLink>
     </form>
   );
 }

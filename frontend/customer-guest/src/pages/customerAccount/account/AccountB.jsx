@@ -11,7 +11,8 @@ import { InputField } from '../../../components/InputField.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useApi } from '../../../context/apiContext.js';
 import { useKeptFocus } from '../../../hooks/useKeptFocus.js';
-import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
+import { formatDate, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
+import { formatCurrency } from '../../../utils/currency.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
 import { ChangePassword, FirstPassword } from './PasswordSection.jsx';
 import { ProfilePhoto } from './ProfilePhoto.jsx';
@@ -210,7 +211,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                           {formatDate(order.date, lang)}
                           {order.items_count ? <span className={styles.dot}>{t.items(order.items_count)}</span> : null}
                         </span>
-                        <span className={`${styles.orderTotal} tabular`}><bdi dir="ltr">{formatMoney(order.total_price, lang)}</bdi></span>
+                        <span className={`${styles.orderTotal} tabular`}><bdi dir="ltr">{formatCurrency(order.total_price)}</bdi></span>
                         <span className={styles.orderStatus}><Badge text={status[lang]} variant={status.tone} /></span>
                         <button
                           type="button"

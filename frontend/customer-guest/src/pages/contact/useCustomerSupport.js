@@ -7,13 +7,16 @@ import {
   markCustomerSupportRead,
   sendCustomerSupportMessage,
   submitContactUsSupport,
+  supportErrorCopy,
 } from '../../api/customerSupportApi.js';
 import { ensureCustomerEcho } from '../../utils/customerEcho.js';
-import { customerErrorMessage, refusedField } from '../../utils/customerApi.js';
+import { refusedField } from '../../utils/customerApi.js';
 import { checkImage, loadProductPhoto } from './photo.js';
 import { CONTACT_COPY, t } from './contactCopy.js';
 
-const NO_FIELD_ERRORS = { subject: '', message: '', image: '' };
+const NO_FIELD_ERRORS = { subject: null, message: null, image: null };
+// What to show when a failure is neither the server's answer nor the connection.
+const REPLY_FAILED = { ar: 'تعذّر إرسال الرد.', en: 'Failed to send reply.' };
 
 function dedupeMessages(list) {
   const seen = new Set();
@@ -51,18 +54,19 @@ export function useCustomerSupport(customerUser, english, productId) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   // `error` holds only the form's own check; failed requests follow #243 round 2: a load
   // failure is a card with «إعادة المحاولة», a refused field sits under it, anything else is a Toast.
-  const [error, setError] = useState('');
-  const [listError, setListError] = useState('');
-  const [threadError, setThreadError] = useState('');
-  const [replyError, setReplyError] = useState('');
-  const [replyImageError, setReplyImageError] = useState('');
-  const [success, setSuccess] = useState('');
+  // Each message is kept as its `{ ar, en }` copy, so it follows a language switch (#179).
+  const [error, setError] = useState(null);
+  const [listError, setListError] = useState(null);
+  const [threadError, setThreadError] = useState(null);
+  const [replyError, setReplyError] = useState(null);
+  const [replyImageError, setReplyImageError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [fieldErrors, setFieldErrors] = useState(NO_FIELD_ERRORS);
   const { showToast } = useToast();
 
   // Support inbox state
   const [linkables, setLinkables] = useState({ orders: [], return_requests: [], special_orders: [] });
-  const [linkError, setLinkError] = useState('');
+  const [linkError, setLinkError] = useState(null);
   const [conversations, setConversations] = useState([]);
   const [totalUnread, setTotalUnread] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
@@ -109,15 +113,15 @@ export function useCustomerSupport(customerUser, english, productId) {
       const items = data.conversations ?? [];
       setConversations(items);
       setTotalUnread(Number(data.total_unread_count ?? 0));
-      setListError('');
+      setListError(null);
     } catch (err) {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
-        setListError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load support conversations.' : 'تعذّر تحميل محادثات الدعم.' }));
+        setListError(supportErrorCopy(err, CONTACT_COPY.listError));
       }
     } finally {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingList(false);
     }
-  }, [isLoggedIn, english]);
+  }, [isLoggedIn]);
 
   const loadThread = useCallback(async (conversationId, signal) => {
     if (!conversationId || !isLoggedIn) {
@@ -127,7 +131,7 @@ export function useCustomerSupport(customerUser, english, productId) {
     const identityAtStart = identityTokenRef.current;
     const stale = () => signal?.aborted || identityTokenRef.current !== identityAtStart || selectedIdRef.current !== conversationId;
     setLoadingThread(true);
-    setThreadError('');
+    setThreadError(null);
     try {
       const data = await fetchCustomerSupportConversation(conversationId, { signal });
       if (stale()) return;
@@ -151,12 +155,12 @@ export function useCustomerSupport(customerUser, english, productId) {
       }
     } catch (err) {
       if (!stale()) {
-        setThreadError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load conversation.' : 'تعذّر تحميل المحادثة.' }));
+        setThreadError(supportErrorCopy(err, CONTACT_COPY.threadError));
       }
     } finally {
       if (!stale()) setLoadingThread(false);
     }
-  }, [isLoggedIn, english, isCustomerThreadDisplayed]);
+  }, [isLoggedIn, isCustomerThreadDisplayed]);
 
   const triggerAuthoritativeCatchUp = useCallback(() => {
     if (!isLoggedIn) return;
@@ -182,11 +186,11 @@ export function useCustomerSupport(customerUser, english, productId) {
         return_requests: data.return_requests ?? [],
         special_orders: data.special_orders ?? [],
       });
-      setLinkError('');
+      setLinkError(null);
     } catch (err) {
-      if (!signal?.aborted) setLinkError(customerErrorMessage(err, { lang: english ? 'en' : 'ar' }));
+      if (!signal?.aborted) setLinkError(supportErrorCopy(err));
     }
-  }, [english]);
+  }, []);
 
   useEffect(() => {
     if (!isLoggedIn) return undefined;
@@ -271,35 +275,35 @@ export function useCustomerSupport(customerUser, english, productId) {
   const updateDraft = useCallback((field, value) => {
     setDraft((prev) => ({ ...prev, [field]: value, ...(field === 'linkType' ? { linkId: '' } : null) }));
     if (field === 'subject' || field === 'message') {
-      setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: '' } : prev));
+      setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: null } : prev));
     }
   }, []);
 
   const pickNewImage = useCallback((file) => {
-    const checked = checkImage(file, english);
+    const checked = checkImage(file);
     setNewImageFile(checked.file);
     setFieldErrors((prev) => ({ ...prev, image: checked.error }));
-  }, [english]);
+  }, []);
 
   const handleSubmitNew = async (event) => {
     event?.preventDefault?.();
     if (isSubmitting || loadingPhoto) return false;
-    setError('');
-    setSuccess('');
+    setError(null);
+    setSuccess(null);
     const subject = draft.subject.trim();
     const message = draft.message.trim();
     const nextFieldErrors = {
-      subject: subject ? '' : t(CONTACT_COPY.required, english),
-      message: message ? '' : t(CONTACT_COPY.required, english),
+      subject: subject ? null : CONTACT_COPY.required,
+      message: message ? null : CONTACT_COPY.required,
       image: fieldErrors.image,
     };
     setFieldErrors(nextFieldErrors);
     if (!subject || !message) {
-      setError(t(CONTACT_COPY.fillBoth, english));
+      setError(CONTACT_COPY.fillBoth);
       return false;
     }
     if (draft.linkType && !draft.linkId) {
-      setError(t(CONTACT_COPY.pickRecord, english));
+      setError(CONTACT_COPY.pickRecord);
       return false;
     }
 
@@ -313,7 +317,7 @@ export function useCustomerSupport(customerUser, english, productId) {
         linkedId: draft.linkId ? Number(draft.linkId) : null,
         image: newImageFile,
       });
-      setSuccess(t(CONTACT_COPY.sent, english));
+      setSuccess(CONTACT_COPY.sent);
       setDraft({ subject: '', message: '', description: '', linkType: '', linkId: '' });
       setNewImageFile(null);
       setFieldErrors(NO_FIELD_ERRORS);
@@ -325,12 +329,12 @@ export function useCustomerSupport(customerUser, english, productId) {
       return true;
     } catch (err) {
       console.error('ContactPage.handleSubmitNew: submit failed', { status: err?.status });
-      const text = customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: t(CONTACT_COPY.sendFailed, english) });
+      const copy = supportErrorCopy(err, CONTACT_COPY.sendFailed);
       const field = refusedField(err, ['subject', 'message', 'image']);
       if (field) {
-        setFieldErrors((prev) => ({ ...prev, [field]: text }));
+        setFieldErrors((prev) => ({ ...prev, [field]: copy }));
       } else {
-        showToast({ message: text, type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
+        showToast({ message: t(copy, english), type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
       }
       return false;
     } finally {
@@ -344,7 +348,7 @@ export function useCustomerSupport(customerUser, english, productId) {
     if (!replyBody.trim() && !replyImage) return;
 
     setSendingReply(true);
-    setReplyError('');
+    setReplyError(null);
     try {
       const data = await sendCustomerSupportMessage(selectedId, { body: replyBody, image: replyImage });
       if (selectedIdRef.current !== selectedId) return;
@@ -367,14 +371,14 @@ export function useCustomerSupport(customerUser, english, productId) {
       setReplyImage(null);
     } catch (err) {
       if (selectedIdRef.current !== selectedId) return;
-      const text = customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.' });
+      const copy = supportErrorCopy(err, REPLY_FAILED);
       const field = refusedField(err, ['body', 'image']);
       if (field === 'image') {
-        setReplyImageError(text);
+        setReplyImageError(copy);
       } else if (field === 'body') {
-        setReplyError(text);
+        setReplyError(copy);
       } else {
-        showToast({ message: text, type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
+        showToast({ message: t(copy, english), type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
       }
     } finally {
       setSendingReply(false);
@@ -391,34 +395,38 @@ export function useCustomerSupport(customerUser, english, productId) {
     if (id !== selectedId) {
       setReplyBody('');
       setReplyImage(null);
-      setReplyError('');
-      setReplyImageError('');
+      setReplyError(null);
+      setReplyImageError(null);
       setMessages([]);
-      setThreadError('');
+      setThreadError(null);
     }
-    setSuccess('');
-    setError('');
+    setSuccess(null);
+    setError(null);
     setSelectedId(id);
     setViewMode(mode);
   }
 
   function pickReplyImage(input) {
-    const { file, error } = checkImage(input, english);
+    const { file, error } = checkImage(input);
     setReplyImage(file);
     setReplyImageError(error);
   }
 
+  const say = (copy) => (copy ? t(copy, english) : '');
+
   return {
     isLoggedIn, echoReady, broadcastChannelKey, viewMode, selectedId, activeConversation,
-    loadConversations, loadingList, listError, conversations, totalUnread,
-    loadThread, loadingThread, threadError, messages, success,
+    loadConversations, loadingList, listError: say(listError), conversations, totalUnread,
+    loadThread, loadingThread, threadError: say(threadError), messages, success: say(success),
     startNew: () => selectConversation(null, 'new'),
     showList: () => selectConversation(null),
     openConversation: selectConversation,
     triggerAuthoritativeCatchUp, handleCustomerInboxUpdate, handleRealtimeSupportMessage,
-    draft, updateDraft, linkables, linkError, loadLinkables,
-    newImageFile, loadingPhoto, pickNewImage, fieldErrors, error, isSubmitting, handleSubmitNew,
-    replyBody, setReplyBody: (body) => { setReplyBody(body); setReplyError(''); },
-    replyImage, pickReplyImage, replyError, replyImageError, sendingReply, handleSendReply,
+    draft, updateDraft, linkables, linkError: say(linkError), loadLinkables,
+    newImageFile, loadingPhoto, pickNewImage, isSubmitting, handleSubmitNew, error: say(error),
+    fieldErrors: { subject: say(fieldErrors.subject), message: say(fieldErrors.message), image: say(fieldErrors.image) },
+    replyBody, setReplyBody: (body) => { setReplyBody(body); setReplyError(null); },
+    replyImage, pickReplyImage, sendingReply, handleSendReply,
+    replyError: say(replyError), replyImageError: say(replyImageError),
   };
 }

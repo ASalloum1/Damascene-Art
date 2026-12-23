@@ -1,6 +1,7 @@
 // Variant B frame of the #250 sign-in and register screens: a navy brand panel with
 // a Damascene inlay lattice beside the open form; on a phone the panel is a short band.
-import { Gem, Heart, MapPin, Package } from 'lucide-react';
+import { Heart, MapPin, Package } from 'lucide-react';
+import { StoreMark, StoreName } from '../../../../../shared/StoreBrand.jsx';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY } from './authCopy.js';
 import { InlayPattern } from './InlayPattern.jsx';
@@ -19,8 +20,8 @@ export function AuthSplitFrame({ line, children }) {
           <InlayPattern className={styles.pattern} />
           <div className={styles.panelBody}>
             <p className={styles.brand}>
-              <Gem size={32} strokeWidth={1.5} className={styles.mark} aria-hidden="true" />
-              {copy.brand}
+              <StoreMark place="signIn" size={32} strokeWidth={1.5} className={styles.mark} />
+              <StoreName />
             </p>
             <p className={styles.line}>{line}</p>
             <ul className={styles.keeps} aria-label={lang === 'en' ? 'Your account keeps' : 'ما يحفظه حسابك'}>

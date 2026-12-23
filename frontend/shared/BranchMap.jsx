@@ -55,7 +55,7 @@ export default function BranchMap({ en, dark, branches, selected, onSelect, poin
       bounds.extend([lng, lat]);
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = styles.pin;
+      button.className = `${styles.pin} centred-digits`;
       button.dataset.branch = id;
       button.textContent = index + 1;
       button.setAttribute('aria-label', name);

@@ -14,7 +14,7 @@ export async function checkPurchaseRow(browser: Browser, label: string, english:
         rowWidth: favorite.parentElement!.clientWidth,
         sameLine: box.top === cart.getBoundingClientRect().top,
         fits: [cart, favorite, favorite.parentElement!, document.documentElement].every((el) => el.scrollWidth <= el.clientWidth),
-        headerFits: [...document.querySelectorAll('header[role="banner"] button')].every((button) => {
+        headerFits: [...document.querySelectorAll('header[role="banner"] :is(a, button)')].every((button) => {
           const rect = button.getBoundingClientRect();
           return rect.left >= 0 && rect.right <= innerWidth;
         }),

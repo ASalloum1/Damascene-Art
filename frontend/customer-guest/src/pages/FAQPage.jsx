@@ -43,7 +43,8 @@ export function FAQPage({ onNavigate }) {
   return (
     <StoreSurface>
       <div className={styles.container}>
-        <SectionHeader title={english ? 'Frequently asked questions' : 'الأسئلة الشائعة'} />
+        <SectionHeader
+          as="h1" title={english ? 'Frequently asked questions' : 'الأسئلة الشائعة'} />
         <div className={styles.list}>
           {faqs.map(({ question, answer }) => (
             <FAQItem key={question.en} question={question[language]} answer={answer[language]} />

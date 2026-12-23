@@ -50,7 +50,7 @@ async function openEditorFromHeader(screen: Screen) {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   return main;
 }

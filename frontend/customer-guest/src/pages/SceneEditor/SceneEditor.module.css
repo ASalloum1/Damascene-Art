@@ -20,6 +20,12 @@
   padding-inline: var(--space-6);
 }
 
+@media (max-width: 480px) {
+  .container {
+    padding-inline: var(--space-4);
+  }
+}
+
 .pageHeader {
   display: flex;
   justify-content: flex-end;
@@ -230,6 +236,7 @@
   font-size: var(--font-size-sm);
   color: var(--color-navy);
   text-align: start;
+  overflow-wrap: anywhere;
 }
 
 .thumbClear {

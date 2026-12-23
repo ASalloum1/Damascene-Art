@@ -66,7 +66,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     const toastClose = (await showVisitorWishlistToast(app, screen)).getByRole('button', 'إغلاق الإشعار');
     await expect(toastClose).toBeVisible();
-    await expectPlainX(browser, toastClose, '[role="alert"] button[aria-label="إغلاق الإشعار"]');
+    await expectPlainX(browser, toastClose, '[role="status"] button[aria-label="إغلاق الإشعار"]');
     await toastClose.tap();
 
     await screen.getByRole('button', 'المساعد الذكي، Damascene Art').tap();

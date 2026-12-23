@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
-import { showVisitorWishlistToast, VISITOR_WISHLIST_TOAST } from './support/toast.ts';
+import { showVisitorWishlistToast, toasts } from './support/toast.ts';
 
 // The chat drawer against the real /api/chat proxy and the chatbot stand-in
 // (scripts/chatbot-stand-in.js). Keep the usage-limit test last: it uses up
@@ -33,6 +33,8 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+  // #179: the store has one name, also inside an Arabic sentence.
+  await expect(drawer.getByRole('heading', 'أهلاً بك في Damascene Art')).toBeVisible();
 
   await expect(drawer.getByRole('button', 'كيف يتم الدفع والتوصيل؟')).toBeVisible();
   await expect(drawer.getByText('هل تشحنون للسعودية؟')).toBeHidden();
@@ -228,7 +230,7 @@ async function boxes(browser) {
       const r = el.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
     };
-    const toast = document.querySelector('[role="alert"]');
+    const toast = document.querySelector('[role="region"] > :is([role="alert"], [role="status"])');
     return {
       width: window.innerWidth,
       height: window.innerHeight,
@@ -283,9 +285,8 @@ test('on a phone the failure toast sits below the header, clear of the chat inpu
   // Closing the chat takes its failure toast away; a visitor's wishlist heart shows another toast
   // to check the closed layout.
   await drawer.getByRole('button', 'إغلاق').tap();
-  await expect(screen.getByRole('alert')).toHaveCount(0);
-  await showVisitorWishlistToast(app, screen);
-  await expect(screen.getByRole('alert').getByText(VISITOR_WISHLIST_TOAST)).toBeVisible();
+  await expect(toasts(screen)).toHaveCount(0);
+  await expect(await showVisitorWishlistToast(app, screen)).toBeVisible();
   await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
   const closed = await boxes(browser);
   expect(closed.toast.top).toBeGreaterThanOrEqual(closed.header.bottom);
@@ -352,6 +353,32 @@ test('in English on desktop the drawer opens beside its button', async ({ app, b
   // Left-to-right reading ends on the right, where both belong.
   expect(sides).toEqual({ fab: 'right', drawer: 'right' });
 });
+
+// #179: on a low screen the window used to reach above the header, and its close button left the page.
+for (const height of [720, 480]) {
+  test(`on a desktop screen ${height}px high the chat opens below the header with its close button in view`, async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 1280, height });
+    await usePreferences(browser, { language: 'ar', theme: 'light' });
+    await app.open('/');
+    const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+    await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+    const b = await boxes(browser);
+    expect(b.drawer.top).toBeGreaterThanOrEqual(b.header.bottom);
+    expect(b.drawer.bottom).toBeLessThanOrEqual(b.fab.top);
+    // The greeting starts inside its scrolling part, so nothing above it is cut off for good.
+    const greeting = await browser.evaluate(() => {
+      const icon = document.querySelector('#chatbot-drawer [class*="medallion"]')!;
+      const part = icon.parentElement!;
+      const { top, height: size } = icon.getBoundingClientRect();
+      return { fromTop: top - part.getBoundingClientRect().top + part.scrollTop, size };
+    });
+    expect(greeting.fromTop).toBeGreaterThanOrEqual(0);
+    expect(greeting.size).toBe(56);
+    await drawer.getByRole('button', 'إغلاق').tap();
+    await expect(screen.getByRole('dialog', 'نافذة المساعد الذكي')).toHaveCount(0);
+  });
+}
 
 test('the chat limit shows a usage-limit message, not offline', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });

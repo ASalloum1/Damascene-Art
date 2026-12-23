@@ -33,6 +33,13 @@ KB_PATH = Path(__file__).resolve().parents[1] / "damascene_knowledge_base.json"
 KB = json.loads(KB_PATH.read_text(encoding="utf-8"))
 
 
+def test_the_store_is_called_damascene_art_in_arabic_too():
+    """The owner's rule of 2026-12-23. «الفن الدمشقي» stays the name of the craft."""
+    old_name = re.compile(r"(?<!ال)فن دمشقي?|دمشق آرت|'الفن الدمشقي'")
+    named = [entry["id"] for entry in KB for field in ("question_ar", "answer_ar") if old_name.search(entry[field])]
+    assert named == []
+
+
 @pytest.mark.parametrize("entry_id", ["CAT-012", "ORD-011", "SVC-121"])
 def test_currency_answers_explain_the_dollar_prefix(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)

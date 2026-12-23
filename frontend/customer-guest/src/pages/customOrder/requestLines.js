@@ -108,18 +108,18 @@ export const photoProblem = (photo) => Boolean(photo) && (!PHOTO_TYPES.includes(
 const phoneDigits = (value) => String(value).replace(/\D/g, '').length;
 
 /** Line errors are keyed `<line key>.<product|quantity|description>`. */
-function checkLines(lines, type, t, errors) {
+function checkLines(lines, type, errors) {
   const min = minPerProduct(type);
   for (const line of lines) {
-    if (!line.choice) errors[`${line.key}.product`] = t.lineChooseProduct;
+    if (!line.choice) errors[`${line.key}.product`] = 'lineChooseProduct';
     const quantity = Number(line.quantity);
     if (!isWholeNumber(line.quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
-      errors[`${line.key}.quantity`] = t.quantityInvalid;
+      errors[`${line.key}.quantity`] = 'quantityInvalid';
     } else if (quantity < min) {
-      errors[`${line.key}.quantity`] = t.lineWholesaleMin(min);
+      errors[`${line.key}.quantity`] = 'lineWholesaleMin';
     }
     if (line.choice === 'other' && !line.description.trim()) {
-      errors[`${line.key}.description`] = t.lineDescribeOther;
+      errors[`${line.key}.description`] = 'lineDescribeOther';
     }
   }
 }
@@ -127,41 +127,42 @@ function checkLines(lines, type, t, errors) {
 /**
  * Checks one step's fields: `lines`, `budget` (required), `optionalBudget`, `photo`, and
  * the wholesale `orgName`, `orgType`, `phone`, `city`, `date` and `otherNote`. Sets `form` to the
- * summary message when anything fails.
+ * summary message when anything fails. An error is the name of its text in requestCopy.js, which
+ * `errorTexts` words when it shows, so it follows a language switch (#179).
  */
-export function checkRequestStep(values, names, t, type = 'custom') {
+export function checkRequestStep(values, names, type = 'custom') {
   const errors = {};
   for (const name of names) {
     const value = values[name];
     switch (name) {
       case 'lines':
-        checkLines(values.lines, type, t, errors);
+        checkLines(values.lines, type, errors);
         break;
       case 'orgName':
       case 'orgType':
       case 'city':
-        if (!String(value).trim()) errors[name] = t.required;
+        if (!String(value).trim()) errors[name] = 'required';
         break;
       case 'phone':
-        if (!String(value).trim()) errors.phone = t.required;
-        else if (!/^\+?[\d\s()-]+$/.test(value.trim()) || phoneDigits(value) < 7) errors.phone = t.phoneInvalid;
+        if (!String(value).trim()) errors.phone = 'required';
+        else if (!/^\+?[\d\s()-]+$/.test(value.trim()) || phoneDigits(value) < 7) errors.phone = 'phoneInvalid';
         break;
       case 'date':
-        if (value && value < earliestDelivery()) errors.date = t.deliveryDatePast;
+        if (value && value < earliestDelivery()) errors.date = 'deliveryDatePast';
         break;
       case 'budget':
-        if (!String(value).trim()) errors.budget = t.required;
-        else if (!positiveAmount(value)) errors.budget = t.budgetInvalid;
+        if (!String(value).trim()) errors.budget = 'required';
+        else if (!positiveAmount(value)) errors.budget = 'budgetInvalid';
         break;
       case 'optionalBudget':
-        if (String(values.budget).trim() && !positiveAmount(values.budget)) errors.budget = t.budgetInvalid;
+        if (String(values.budget).trim() && !positiveAmount(values.budget)) errors.budget = 'budgetInvalid';
         break;
       case 'otherNote':
         // Round 3 (owner, 58): «أخرى» under «ملاحظات على الطلب» opens a note box.
-        if (values.customizations?.includes('other') && !String(values.notes).trim()) errors.notes = t.customizationOtherRequired;
+        if (values.customizations?.includes('other') && !String(values.notes).trim()) errors.notes = 'customizationOtherRequired';
         break;
       case 'photo':
-        if (photoProblem(values.photo)) errors.photo = t.photoError;
+        if (photoProblem(values.photo)) errors.photo = 'photoError';
         break;
       default:
         break;
@@ -169,11 +170,15 @@ export function checkRequestStep(values, names, t, type = 'custom') {
   }
   const problems = Object.values(errors);
   if (problems.length) {
-    const missing = problems.some((message) => [t.required, t.lineChooseProduct, t.lineDescribeOther].includes(message));
-    errors.form = missing ? t.fillRequired : t.reviewFields;
+    const missing = problems.some((problem) => ['required', 'lineChooseProduct', 'lineDescribeOther'].includes(problem));
+    errors.form = missing ? 'fillRequired' : 'reviewFields';
   }
   return errors;
 }
+
+/** The errors of `checkRequestStep` in the page's language. */
+export const errorTexts = (errors, t, type) => Object.fromEntries(Object.entries(errors)
+  .map(([name, problem]) => [name, problem === 'lineWholesaleMin' ? t.lineWholesaleMin(minPerProduct(type)) : t[problem]]));
 
 /** After a failed check, move focus to the first invalid field (or a marked anchor). */
 export const focusFirstInvalid = (root) => {

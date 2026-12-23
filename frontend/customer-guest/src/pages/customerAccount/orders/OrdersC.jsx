@@ -15,7 +15,8 @@ import { useToast } from '../../../components/toastContext.js';
 import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
 import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
-import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
+import { formatDate, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
+import { formatCurrency } from '../../../utils/currency.js';
 import {
   CURRENT_STATUSES, ORDERS_COPY, addressLine, agreedWithStore, orderCount, orderLines, productCount, productName, receiptRows,
   statusOf,
@@ -28,8 +29,8 @@ import { pastRowDate } from './pastRowDate.mjs';
 import '../accountSurface.css';
 import styles from './OrdersC.module.css';
 
-function Money({ value, lang }) {
-  return <bdi dir="ltr" className="tabular">{formatMoney(value, lang)}</bdi>;
+function Money({ value }) {
+  return <bdi dir="ltr" className="tabular">{formatCurrency(value)}</bdi>;
 }
 
 function ProductNames({ lines, lang }) {
@@ -58,7 +59,7 @@ function RequestCard({ request, lang, t, onNavigate }) {
           </p>
         </div>
         {request.agreed_price != null ? (
-          <p className={styles.amount}>{t.agreedPriceInline} <bdi dir="ltr">{formatMoney(request.agreed_price, lang)}</bdi></p>
+          <p className={styles.amount}>{t.agreedPriceInline} <bdi dir="ltr">{formatCurrency(request.agreed_price)}</bdi></p>
         ) : null}
         {step < 0 ? <Badge text={status.label} variant={status.variant} /> : null}
       </div>
@@ -100,7 +101,7 @@ function RequestsGroup({ lang, onNavigate, live }) {
 }
 
 function OrderAmount({ order, lang }) {
-  const amount = <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>;
+  const amount = <p className={styles.amount}><Money value={order.total_price} /></p>;
   if (order.status !== 'shipped') return amount;
   const price = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
   if (price == null) return amount;
@@ -109,7 +110,7 @@ function OrderAmount({ order, lang }) {
     <div className={styles.total}>
       {amount}
       <p className={styles.courierPrice}>
-        <Money value={price} lang={lang} /> {agreedWithStore(order) ? copy.shippingCost : copy.toCourierOnDelivery}
+        <Money value={price} /> {agreedWithStore(order) ? copy.shippingCost : copy.toCourierOnDelivery}
       </p>
     </div>
   );
@@ -249,11 +250,11 @@ function OrderReceipt({ order, lang }) {
               <p className={styles.lineName}><bdi>{line.name}</bdi></p>
               <p className={styles.meta}>
                 {copy.quantity(formatNumber(line.count, lang))}
-                {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
+                {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatCurrency(line.unit)}</bdi> {copy.unitPrice}</span></> : null}
               </p>
               {line.returnedOrdinals.length ? <Badge text={copy.returned(formatNumber(line.returnedOrdinals.length, lang))} variant="neutral" /> : null}
             </div>
-            <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>
+            <span className={styles.amount}><Money value={line.sum} /></span>
           </li>
         ))}
       </ul>
@@ -266,7 +267,7 @@ function OrderReceipt({ order, lang }) {
         {receiptRows(order, lang).map((row) => (
           <div key={row.key} className={styles.receiptRow}>
             <dt>{row.label}</dt>
-            <dd><Money value={row.value} lang={lang} /></dd>
+            <dd><Money value={row.value} /></dd>
           </div>
         ))}
         {courierPrice != null ? (
@@ -274,21 +275,21 @@ function OrderReceipt({ order, lang }) {
           <>
             <div className={`${styles.receiptRow} ${styles.receiptTotal}`} data-receipt-total>
               <dt>{copy.orderTotal}</dt>
-              <dd><Money value={order.total_price} lang={lang} /></dd>
+              <dd><Money value={order.total_price} /></dd>
             </div>
             <div className={styles.receiptRow}>
               <dt>{agreedWithStore(order) ? copy.shipping : copy.courierShipping}</dt>
-              <dd><Money value={courierPrice} lang={lang} /></dd>
+              <dd><Money value={courierPrice} /></dd>
             </div>
             <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
               <dt>{copy.grandTotal}</dt>
-              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
+              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} /></dd>
             </div>
           </>
         ) : (
           <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
             <dt>{copy.total}</dt>
-            <dd><Money value={order.total_price} lang={lang} /></dd>
+            <dd><Money value={order.total_price} /></dd>
           </div>
         )}
       </dl>
@@ -373,7 +374,7 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
           <div>
             <h1 className={styles.title}>{copy.order} <bdi dir="ltr">{order.order_number}</bdi></h1>
             <p className={styles.subtitle}>
-              {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)} · <Money value={order.total_price} lang={lang} />
+              {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)} · <Money value={order.total_price} />
             </p>
           </div>
           {order.status !== 'cancelled' ? <ResendInvoice sendInvoice={live.sendInvoice} lang={lang} /> : null}

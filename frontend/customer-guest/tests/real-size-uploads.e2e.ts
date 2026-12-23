@@ -26,7 +26,7 @@ async function openCustomOrder({ app, screen }) {
   const main = screen.getByRole('main');
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'طلب مخصص').tap();
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
   await chooseCustomOrder(main);
   await fillOtherLineAndContinue(screen, main, 'صندوق مجوهرات مطعّم بالصدف');
@@ -80,7 +80,7 @@ test('a customer generates a scene from a photo at the size limit', { session: '
   const main = screen.getByRole('main');
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
 
   await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(realSizePhoto(SOURCE, 'scene-editor-max.png', MAX_PHOTO_BYTES));
@@ -100,7 +100,7 @@ test('a customer sends a support request and a reply, each with a photo at the s
   const main = screen.getByRole('main');
   await app.open('/');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
