@@ -522,3 +522,14 @@ test('on a phone the customer meets the total, then the payment, then the confir
   expect(wide.inPage).toEqual(order);
   expect(wide.columns).toEqual({ payment: true, summaryBeside: true, summaryTop: 0 });
 });
+
+test('the cart and the checkout are headed by their own title, with their parts one level under it', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
+  const headings = () => browser.evaluate(() => [...document.querySelectorAll('main :is(h1, h2, h3, h4)')].map((item) => `${item.tagName} ${item.textContent?.trim()}`));
+  await app.open('/cart');
+  await expect(screen.getByRole('main').getByRole('heading', 'ملخص الطلب')).toBeVisible({ timeout: 10_000 });
+  expect(await headings()).toEqual(['H1 سلة المشتريات', 'H2 ملخص الطلب']);
+  await app.open('/checkout');
+  await expect(screen.getByRole('main').getByRole('heading', 'ملخص الطلب')).toBeVisible({ timeout: 10_000 });
+  expect(await headings()).toEqual(['H1 إتمام الطلب', 'H2 معلومات الشحن', 'H2 طريقة الشحن', 'H2 ملخص الطلب', 'H2 طريقة الدفع']);
+});

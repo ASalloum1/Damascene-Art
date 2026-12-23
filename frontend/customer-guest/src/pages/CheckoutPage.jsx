@@ -69,7 +69,7 @@ function CheckoutLayout({ children }) {
   return (
     <div className="account-surface" lang={lang} dir={dir} data-auth-theme={theme}>
       <div className={styles.page}>
-        <SectionHeader title={english ? 'Checkout' : 'إتمام الطلب'} />
+        <SectionHeader as="h1" title={english ? 'Checkout' : 'إتمام الطلب'} />
         {children}
       </div>
     </div>
@@ -490,10 +490,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         <div className={styles.details}>
           {/* 1. Shipping info */}
           <div className={`${styles.card} ${styles.shippingInfo}`}>
-            <h3 className={styles.cardHeading}>
+            <h2 className={styles.cardHeading}>
               <MapPin size={18} aria-hidden="true" />
               {english ? 'Shipping information' : 'معلومات الشحن'}
-            </h3>
+            </h2>
 
             <div className={styles.twoCol}>
               <InputField
@@ -619,10 +619,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
           {/* 2. Shipping method */}
           <div className={styles.card}>
-            <h3 className={styles.cardHeading}>
+            <h2 className={styles.cardHeading}>
               <Truck size={18} aria-hidden="true" />
               {shipping.method}
-            </h3>
+            </h2>
             <label className={`${styles.radioCard} ${styles.radioCardChecked}`}>
               <input type="radio" name="shipping" value="standard" checked readOnly />
               <span className={styles.radioCardLabel}>{shipping.standard}</span>
@@ -637,10 +637,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
         {/* 4. Payment */}
         <section data-stripe-mount-target className={`${styles.card} ${styles.payment}`}>
-          <h3 className={styles.cardHeading}>
+          <h2 className={styles.cardHeading}>
             <CreditCard size={18} aria-hidden="true" />
             {english ? 'Payment method' : 'طريقة الدفع'}
-          </h3>
+          </h2>
 
           {PAYMENTS_ENABLED && clientSecret ? (
             <Suspense fallback={<p role="status">{english ? 'Preparing payment…' : 'جارٍ إعداد الدفع…'}</p>}>
@@ -671,7 +671,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               />
               {quantityRefusal && (
                 <div className={styles.stockConflict} role="alert">
-                  <h4>{soldOutRefusal ? soldOutCopy[lang].section : (english ? 'Review quantities' : 'راجع الكميات')}</h4>
+                  <h3>{soldOutRefusal ? soldOutCopy[lang].section : (english ? 'Review quantities' : 'راجع الكميات')}</h3>
                   <ul>
                     {(quantityRefusal.items ?? quantityRefusal.limits).map((item, index) => {
                       const line = productCarts.find((row) => row.product_id === item.product_id);

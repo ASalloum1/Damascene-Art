@@ -28,7 +28,7 @@ export function OrderSummary({
   const couponLabel = english ? 'Coupon code' : 'كوبون الخصم';
   return (
     <aside className={showCoupon ? `${styles.card} ${styles.cartSummary}` : styles.card}>
-      <h3 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h3>
+      <h2 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h2>
 
       {totalItems !== undefined && (
         <div className={styles.productCount}>

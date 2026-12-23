@@ -43,7 +43,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.page aside h3 {
+.page aside h2 {
   margin-block-end: var(--space-5);
 }
 
@@ -272,7 +272,7 @@
   background: var(--color-error-bg);
 }
 
-.stockConflict h4 {
+.stockConflict h3 {
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-base);
 }

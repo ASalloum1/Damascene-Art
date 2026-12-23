@@ -261,7 +261,7 @@ test('order hints stay readable on product, cart and checkout in both themes', {
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
           const cart = document.querySelector('main .cart-surface');
-          const fields = cart ? [...cart.querySelectorAll('h2, aside h3, input, button, aside bdi')] : [];
+          const fields = cart ? [...cart.querySelectorAll('h1, aside h2, input, button, aside bdi')] : [];
           return [hint, ...hint.querySelectorAll('a'), ...(badge ? [badge] : []), ...fields].map((element) => {
             let surface = element;
             while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement!;
@@ -329,7 +329,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
         centerSpread: Math.max(...centers) - Math.min(...centers),
         fieldHeight: field.getBoundingClientRect().height,
         applyHeight: apply.getBoundingClientRect().height,
-        dir: getComputedStyle(root.querySelector('h2')!).direction,
+        dir: getComputedStyle(root.querySelector('h1')!).direction,
         copy: [root.textContent, ...labels].join(' '),
         money: [...root.querySelectorAll('bdi')].map(el => el.textContent!).filter(text => text.includes('$')),
         background: getComputedStyle(card).backgroundColor,
@@ -913,3 +913,11 @@ test('an applied coupon stays shown and can be removed', { session: 'customer' }
     await emptyCart(browser);
   }
 });
+
+// #179: the cart with a stand-in summary, for what a fast server never shows.
+const counted = (count: number) => {
+  const summary = cartSummary([cartLine({ count, sum_price: 60 * count, current_sum_price: 60 * count, max_quantity: 5 })]);
+  return { ...summary, data: { ...summary.data, cart: { ...summary.data.cart, product_carts: summary.data.product_carts } } };
+};
+
+

@@ -27,7 +27,7 @@ function CartLayout({ children }) {
   return (
     <div className="account-surface cart-surface" lang={lang} dir={dir} data-auth-theme={theme}>
       <div className={styles.page}>
-        <SectionHeader title={english ? 'Shopping cart' : 'سلة المشتريات'} />
+        <SectionHeader as="h1" title={english ? 'Shopping cart' : 'سلة المشتريات'} />
         {children}
       </div>
     </div>
