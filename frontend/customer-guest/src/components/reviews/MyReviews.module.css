@@ -214,19 +214,17 @@
 }
 
 .textLink {
+  display: inline-flex;
+  align-items: center;
   min-height: 36px;
   padding: 0 var(--space-1);
-  border: none;
   border-radius: var(--radius-sm);
-  background: none;
-  font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--color-gold-dark);
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-color: var(--color-gold-alpha-35);
-  cursor: pointer;
 }
 
 /* ── Column titles ─────────────────────────────────────── */

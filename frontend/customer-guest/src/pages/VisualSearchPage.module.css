@@ -262,18 +262,13 @@
   color: var(--color-gold-dark);
 }
 
-.bestButton {
+.bestLink {
   position: relative;
   display: grid;
   overflow: hidden;
-  padding: 0;
-  border: none;
   border-radius: var(--radius-lg);
   background: var(--color-cream-mid);
   color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
 
 .bestMedia {
@@ -291,16 +286,16 @@
 
 /* C1 (#252): the caption is one row along the photo's bottom edge, inset, in the same
    rounded light pill: name, match with its bar, price, arrow. */
-.bestButton {
+.bestLink {
   aspect-ratio: 4 / 3;
   grid-template-areas: 'stack';
 }
 
-.bestButton > * {
+.bestLink > * {
   grid-area: stack;
 }
 
-.bestButton .bestCaption {
+.bestLink .bestCaption {
   display: flex;
   align-items: center;
   align-self: end;
@@ -313,7 +308,7 @@
   box-shadow: var(--shadow-sm);
 }
 
-.bestButton .bestName {
+.bestLink .bestName {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -322,19 +317,19 @@
   white-space: nowrap;
 }
 
-.bestButton .bestPrice,
-.bestButton .soldOut,
-.bestButton .bestArrow {
+.bestLink .bestPrice,
+.bestLink .soldOut,
+.bestLink .bestArrow {
   flex: none;
   white-space: nowrap;
 }
 
-.bestButton .meter {
+.bestLink .meter {
   flex: 0 1 160px;
   min-width: 0;
 }
 
-.bestButton .meterTrack {
+.bestLink .meterTrack {
   min-inline-size: 40px;
 }
 
@@ -343,12 +338,12 @@
   color: var(--color-gold-dark);
 }
 
-.bestButton .frameImage,
+.bestLink .frameImage,
 .bestMedia > .frameImage {
   transition: transform var(--transition-slow);
 }
 
-.bestButton:hover .frameImage {
+.bestLink:hover .frameImage {
   transform: scale(1.03);
 }
 
@@ -481,14 +476,8 @@
   gap: var(--space-4);
   align-self: stretch;
   min-width: 0;
-  padding: 0;
-  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
   color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
 
 .rowThumb {
@@ -562,6 +551,7 @@
 }
 
 .rowCategory {
+  order: -1;
   color: var(--color-stone-mid);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
@@ -647,33 +637,33 @@
   }
 
   .frameBody,
-  .bestButton,
+  .bestLink,
   .frameMessage {
     aspect-ratio: 3 / 4;
   }
 
   /* About 170 px wide on a 390 phone: one row cannot hold the name, so the name takes its
      own line above match, price and arrow (round 2's phone caption), and the bar hides. */
-  .bestButton .bestCaption {
+  .bestLink .bestCaption {
     flex-wrap: wrap;
     gap: 2px var(--space-2);
     margin: var(--space-2);
     padding: var(--space-1) var(--space-2);
   }
 
-  .bestButton .bestName {
+  .bestLink .bestName {
     flex-basis: 100%;
   }
 
-  .bestButton .meter {
+  .bestLink .meter {
     flex: none;
   }
 
-  .bestButton .meterTrack {
+  .bestLink .meterTrack {
     display: none;
   }
 
-  .bestButton .bestArrow {
+  .bestLink .bestArrow {
     margin-inline-start: auto;
   }
 

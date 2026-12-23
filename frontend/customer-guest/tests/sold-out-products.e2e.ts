@@ -36,13 +36,13 @@ test('the sold-out section lists only sold-out products, without prices or savin
   const cards = main.getByRole('list', 'المنتجات').getByRole('listitem');
   await expect(cards).toHaveCount(1);
   const card = cards.first();
-  await expect(card.getByRole('button', `${TEAPOT} (غير متوفر)`)).toBeVisible();
+  await expect(card.getByRole('link', `${TEAPOT} (غير متوفر)`)).toBeVisible();
   await expect(card.getByText('غير متوفر', { exact: true })).toBeVisible();
   await expect(card).not.toContainText(PRICE);
-  await expect(card.getByRole('button', 'إضافة للمفضلة')).toHaveCount(0);
+  await expect(card.getByRole('button')).toHaveCount(0);
   await expect(main.getByLabel('ترتيب حسب').getByRole('option')).toHaveText(['الأحدث', 'الأعلى تقييمًا']);
 
-  await card.getByRole('button', `${TEAPOT} (غير متوفر)`).tap();
+  await card.getByRole('link', `${TEAPOT} (غير متوفر)`).tap();
   await expect(browser).toHaveURL(`/products/${await teapotId(app.baseUrl)}`);
   await expect(main.getByText(OFFER)).toBeVisible();
 });
@@ -68,11 +68,11 @@ test('the filters panel opens the sold-out section and goes back to the availabl
   await expect(main.getByText(NOTE)).toHaveCount(0);
   await clear.tap();
   await expect(browser).toHaveURL('/shop?sold_out=1');
-  await expect(main.getByRole('button', `${TEAPOT} (غير متوفر)`)).toBeVisible();
+  await expect(main.getByRole('link', `${TEAPOT} (غير متوفر)`)).toBeVisible();
   await panel.getByRole('button', 'المنتجات المتوفرة').tap();
   await expect(browser).toHaveURL('/shop');
   await expect(minimum).toBeVisible();
-  await expect(main.getByRole('button', `${TEAPOT} (غير متوفر)`)).toHaveCount(0);
+  await expect(main.getByRole('link', `${TEAPOT} (غير متوفر)`)).toHaveCount(0);
 });
 
 test('the phone filter sheet opens the sold-out section, which says so when nothing is sold out', async ({ app, browser, screen }) => {
@@ -339,7 +339,7 @@ test('a saved product that sold out stays in the wishlist until the customer rem
   const tile = main.getByRole('listitem').filter({ hasText: TEAPOT });
   await expect(tile.getByText('غير متوفر حالياً')).toBeVisible();
   await expect(tile).not.toContainText(PRICE);
-  await tile.getByRole('button', TEAPOT, { exact: true }).tap();
+  await tile.getByRole('link', TEAPOT, { exact: true }).tap();
   await expect(browser).toHaveURL(`/products/${id}`);
   await expect(main.getByText(OFFER)).toBeVisible();
 

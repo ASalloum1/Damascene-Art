@@ -70,7 +70,7 @@ for (const session of [undefined, 'customer'] as const) {
     const main = screen.getByRole('main');
     const grid = main.getByRole('list', 'المنتجات');
     const pages = main.getByRole('navigation', 'صفحات المنتجات');
-    const card = grid.getByRole('button', CANDLE);
+    const card = grid.getByRole('article').filter({ hasText: CANDLE });
     await app.open(`${SHOP}&variant=C&in_stock=1`);
     if (session) await expect(screen.getByRole('banner').getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
     await expect(grid.getByRole('listitem')).toHaveCount(9);
@@ -86,9 +86,8 @@ for (const session of [undefined, 'customer'] as const) {
     await expect(card.getByRole('img', '4 من 5 نجوم')).toBeVisible();
     await expect(card.getByText('$29')).toBeVisible();
     await expect(card.getByText('$35')).toBeVisible();
-    await expect(card.getByRole('img', CANDLE)).toHaveAttribute('src', /\/storage\/ramadan-candle-set\.jpg$/);
     expect(await browser.evaluate(async () => {
-      const image = document.querySelector<HTMLImageElement>('main img[alt="Ramadan Candle Set"]');
+      const image = document.querySelector<HTMLImageElement>('main article img[src$="/storage/ramadan-candle-set.jpg"]');
       await image?.decode();
       const prices = image?.closest('article')?.querySelectorAll('bdi[dir=ltr]') ?? [];
       return {
@@ -99,23 +98,26 @@ for (const session of [undefined, 'customer'] as const) {
       };
     })).toEqual({ loaded: true, struck: ['$35'] });
 
-    const heart = card.getByRole('button', 'إضافة للمفضلة');
-    await expect(heart).toBeEnabled();
-    await heart.press('Enter');
+    // The heart's label names the product and what a press does.
+    const save = card.getByRole('button', `إضافة ${CANDLE} إلى المفضلة`);
+    const remove = card.getByRole('button', `إزالة ${CANDLE} من المفضلة`);
+    await expect(save).toBeEnabled();
+    await save.press('Enter');
     if (session) {
-      await expect(heart).toHaveAttribute('aria-pressed', 'true');
+      await expect(remove).toBeEnabled();
       await browser.reload();
-      await expect(heart).toHaveAttribute('aria-pressed', 'true');
-      await heart.press('Space');
-      await expect(heart).toHaveAttribute('aria-pressed', 'false');
+      await expect(remove).toBeEnabled();
+      await remove.press('Space');
+      await expect(save).toBeEnabled();
     } else {
       await expect(toast(screen, VISITOR_WISHLIST_TOAST)).toBeVisible();
-      await expect(heart).toHaveAttribute('aria-pressed', 'false');
+      await expect(save).toBeEnabled();
     }
     await expect(browser).toHaveURL(`${SHOP}&page=2`);
 
+    // The whole card opens the product, not only its name.
     if (session) await card.tap();
-    else await card.press('Enter');
+    else await card.getByRole('link', CANDLE).press('Enter');
     await expect(browser).toHaveURL(/\/products\/[1-9]\d*$/);
     await expect(main.getByRole('heading', CANDLE, { level: 1 })).toBeVisible();
     await browser.back();
@@ -155,10 +157,10 @@ test('the shop keeps browsing available while categories load and retries the fa
     await main.getByRole('button', 'Retry').tap();
     await expect(browser).toHaveURL(path);
     await expect(main.getByRole('list', 'Products').getByRole('listitem')).toHaveCount(1);
-    const card = main.getByRole('button', CANDLE);
-    await expect(card).toBeVisible();
-    await expect(card.getByRole('img', CANDLE)).toHaveCount(0);
-    await expect(card.getByRole('button', 'Quick view')).toBeEnabled();
+    await expect(main.getByRole('link', CANDLE)).toBeVisible();
+    await expect(main.getByRole('button', `Add ${CANDLE} to your wishlist`)).toBeEnabled();
+    // A photo that fails to load gives way to the placeholder icon.
+    await expect.poll(() => browser.evaluate(() => document.querySelectorAll('main article img').length)).toBe(0);
   } finally {
     search.resolve();
     categories.resolve();
@@ -175,15 +177,14 @@ test('the shop keeps browsing available while categories load and retries the fa
 test('card hearts stay independent on home, search, category and similar products', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   async function checkHeart(name: string) {
-    const card = main.getByRole('button', name);
     const path = await browser.url();
-    await card.getByRole('button', 'إضافة للمفضلة').press('Enter');
+    await main.getByRole('button', `إضافة ${name} إلى المفضلة`).press('Enter');
     const notice = toast(screen, VISITOR_WISHLIST_TOAST);
     await expect(notice).toBeVisible();
     await expect(browser).toHaveURL(path);
     await notice.getByRole('button', 'إغلاق الإشعار').tap();
     await expect(notice).toHaveCount(0);
-    return card;
+    return main.getByRole('link', name);
   }
 
   await app.open('/');
@@ -191,12 +192,35 @@ test('card hearts stay independent on home, search, category and similar product
   await app.open('/search?q=Copper%20Tray');
   await checkHeart('Copper Tray');
   await app.open('/categories');
-  await main.getByRole('button', 'هدايا تقليدية').tap();
+  await main.getByRole('link', 'هدايا تقليدية').tap();
   await expect(main.getByRole('heading', 'هدايا تقليدية', { level: 1 })).toBeVisible();
   const tray = await checkHeart('Copper Tray');
-  await tray.getByRole('button', 'معاينة سريعة').press('Enter');
+  await tray.press('Enter');
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible();
   const lantern = await checkHeart('Damascus Lantern');
-  await lantern.press('Space');
+  await lantern.press('Enter');
   await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
+});
+
+test('a product card is one link to its product, and only the heart sits above it', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/shop');
+  const link = main.getByRole('link', 'Copper Tray', { exact: true });
+  await expect(link).toHaveAttribute('href', /^\/products\/[1-9]\d*$/);
+  await expect(main.getByRole('button', 'معاينة سريعة')).toHaveCount(0);
+  await expect(main.getByRole('button', 'إضافة Copper Tray إلى المفضلة')).toHaveCount(1);
+  // What a press reaches at the photo, the badge's corner, the price and the heart.
+  const reached = await browser.evaluate(() => {
+    const card = [...document.querySelectorAll('main article')].find((item) => item.textContent?.includes('Copper Tray'))!;
+    const at = (x: number, y: number) => document.elementFromPoint(x, y)?.closest('a, button')?.tagName ?? null;
+    card.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const box = card.getBoundingClientRect();
+    const heart = card.querySelector('button')!.getBoundingClientRect();
+    card.querySelector('button')!.focus();
+    return {
+      corners: [at(box.left + 14, box.top + 14), at(box.right - 14, box.top + 14), at(box.left + 14, box.bottom - 14), at(box.right - 14, box.bottom - 14)],
+      heart: at(heart.left + heart.width / 2, heart.top + heart.height / 2),
+    };
+  });
+  expect(reached).toEqual({ corners: ['A', 'A', 'A', 'A'], heart: 'BUTTON' });
 });

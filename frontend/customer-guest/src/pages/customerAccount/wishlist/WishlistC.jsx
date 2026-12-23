@@ -3,6 +3,8 @@
 // removes the product. Real API and shared wishlist state (useWishlistPage).
 import { Heart, HeartCrack } from 'lucide-react';
 import { EmptyState } from '../../../components/EmptyState.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
+import { PolicyLink } from '../../../components/PolicyLink.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useToast } from '../../../components/toastContext.js';
 import { formatMoney, useAccountLanguage } from '../format.js';
@@ -11,14 +13,16 @@ import { WISHLIST_COPY, savedCount } from './wishlistCopy.js';
 import '../accountSurface.css';
 import styles from './WishlistC.module.css';
 
-function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) {
+function Tile({ product, lang, feature, removing, disabled, onNavigate, onRemove }) {
   const copy = WISHLIST_COPY[lang];
+  const link = { page: 'product', params: { productId: product.id }, onNavigate };
   return (
     <li className={`${styles.tile} ${feature ? styles.feature : ''}`} data-removing={removing ? 'true' : undefined}>
       <div className={styles.frame}>
-        <button type="button" className={styles.photoButton} onClick={onView} aria-label={copy.viewLabel(product.name)}>
+        <PolicyLink {...link} className={styles.photoLink}>
+          <span className={styles.visuallyHidden}>{copy.viewLabel(product.name)}</span>
           {product.image ? <img className={styles.photo} src={product.image} alt="" loading="lazy" /> : <span className={styles.photo} />}
-        </button>
+        </PolicyLink>
         <button
           type="button"
           className={styles.heart}
@@ -32,7 +36,7 @@ function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) 
         {!product.inStock ? <span className={styles.unavailable}>{copy.outOfStock}</span> : null}
       </div>
       <div className={styles.caption}>
-        <button type="button" className={styles.name} onClick={onView}><bdi>{product.name}</bdi></button>
+        <PolicyLink {...link} className={styles.name}><bdi>{product.name}</bdi></PolicyLink>
         {/* A sold-out product stays saved, without its price (#375). */}
         {product.inStock ? (
           <p className={styles.price}>
@@ -68,7 +72,7 @@ export default function WishlistC({ onNavigate }) {
     lang,
     removing: live.removingId === product.id,
     disabled: live.removingId != null,
-    onView: () => onNavigate?.('product', { productId: product.id }),
+    onNavigate,
     onRemove: () => remove(product),
   });
 

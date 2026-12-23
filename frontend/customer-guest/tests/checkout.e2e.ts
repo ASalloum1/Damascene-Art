@@ -28,7 +28,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
 
   // Add the product from the shop.
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('group', 'سعر المنتج').getByText('$60', { exact: true })).toBeVisible();
   await main.getByRole('button', 'أضف للسلة').tap();

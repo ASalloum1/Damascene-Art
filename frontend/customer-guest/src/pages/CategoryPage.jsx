@@ -151,9 +151,10 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
         {categories.map((cat) => (
           <CategoryCard
             key={cat.id}
+            id={cat.id}
             name={categoryLabel(cat, english)}
             icon={Layers}
-            onClick={() => onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })}
+            onNavigate={onNavigate}
           />
         ))}
       </div>

@@ -7,6 +7,8 @@ import { AlertCircle, ImageIcon, PenLine, Receipt, ShoppingBag, Star } from 'luc
 import { useApi } from '../../context/apiContext.js';
 import { fetchMyReviews } from '../../api/reviewsApi.js';
 import { Button } from '../Button.jsx';
+import { LoadErrorCard } from '../LoadErrorCard.jsx';
+import { PolicyLink } from '../PolicyLink.jsx';
 import { SectionHeader } from '../SectionHeader.jsx';
 import { Skeleton } from '../Skeleton.jsx';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
@@ -65,7 +67,7 @@ export function MyReviewsSlot({ onNavigate }) {
 
   const actions = {
     editProduct: (review) => onNavigate?.('product', { productId: String(review.product.id) }, { hash: OWN_REVIEW_ID }),
-    viewOrder: (review) => onNavigate?.('my-orders', { orderId: review.order.id }),
+    navigate: onNavigate,
     shop: () => onNavigate?.('shop'),
     orders: () => onNavigate?.('my-orders'),
   };
@@ -189,7 +191,9 @@ function StoreReviewCard({ review, rules, english, actions }) {
       <ReviewBody review={review} rules={rules} english={english} />
       {review.order ? (
         <div className={styles.cardActions}>
-          <button type="button" className={styles.textLink} onClick={() => actions.viewOrder(review)}>{pick(english, COPY.viewOrder)}</button>
+          <PolicyLink page="my-orders" params={{ orderId: review.order.id }} onNavigate={actions.navigate} className={styles.textLink}>
+            {pick(english, COPY.viewOrder)}
+          </PolicyLink>
         </div>
       ) : null}
     </article>

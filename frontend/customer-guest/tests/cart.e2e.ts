@@ -25,7 +25,7 @@ test('a cart 401 returns to the same product after signing in again', async ({ a
   await signIn();
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
   await app.open('/shop');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   const heading = main.getByRole('heading', PRODUCT.name, { level: 1 });
   await expect(heading).toBeVisible();
   const path = await browser.evaluate(() => location.pathname);
@@ -183,7 +183,7 @@ test('one pending cart request adds the selected maximum once and resets immedia
   await app.open('/shop');
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('button', PRODUCT.name).tap(),
+    main.getByRole('link', PRODUCT.name).tap(),
   ]);
   const { id, max_quantity: count } = (await details.json()).data.product;
   const add = main.getByRole('button', 'Add to cart');
@@ -361,7 +361,7 @@ test('the policy hint opens only the contact page without a reload', async ({ ap
   await app.open('/shop');
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('button', PRODUCT.name).tap(),
+    main.getByRole('link', PRODUCT.name).tap(),
   ]);
   const { max_quantity: limit, id } = (await details.json()).data.product;
   await expectNoLimitHint(main);
@@ -386,7 +386,7 @@ for (const language of ['ar', 'en']) {
       localStorage.setItem('damascene.auth.customer.theme.v1', lang === 'ar' ? 'light' : 'dark');
     }, language);
     await app.open('/shop');
-    await main.getByRole('button', PRODUCT.name).tap();
+    await main.getByRole('link', PRODUCT.name).tap();
     const add = main.getByRole('button', english ? 'Add to cart' : 'أضف للسلة');
     const increase = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
     for (const [status, code, field, ar, en] of [
@@ -455,7 +455,7 @@ for (const language of ['ar', 'en']) {
 test('a product hidden while its page is open gives way to the 404 page after a refused add', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/shop');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   const add = main.getByRole('button', 'أضف للسلة');
   await expect(add).toBeEnabled();
   await browser.route(ADD, (route) => route.fulfill({ status: 404, json: { code: 'product_unavailable', message: 'internal failure' } }));
@@ -478,7 +478,7 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible();
 
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('group', 'سعر المنتج').getByText('$80', { exact: true })).toBeVisible();
 
@@ -551,7 +551,7 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
 
   await changeProductPrice(PRODUCT.name, 80);
   await navigateOnPhone('المتجر');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   await expect(main.getByRole('group', 'سعر المنتج').getByText('$80', { exact: true })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
@@ -583,7 +583,7 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
   await navigateOnPhone('المتجر');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 55);

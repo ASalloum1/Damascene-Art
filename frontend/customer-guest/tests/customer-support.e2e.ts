@@ -633,7 +633,7 @@ test('a product inquiry sends the primary photo and a plain contact visit starts
   await app.open('/shop');
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('button', 'Copper Tray').tap(),
+    main.getByRole('link', 'Copper Tray').tap(),
   ]);
   const product = (await details.json()).data.product;
   for (let count = 1; count < product.max_quantity; count++) await main.getByRole('button', 'زيادة الكمية').tap();

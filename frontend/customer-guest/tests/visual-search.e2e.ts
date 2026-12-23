@@ -67,10 +67,10 @@ test('an Arabic customer finds one card per product and opens the matching produ
   // the other close products follow as rows in «منتجات قريبة أخرى».
   const results = main.getByRole('region', 'نتائج البحث البصري');
   const others = main.getByRole('region', /^منتجات قريبة أخرى/);
-  await expect(results.getByRole('button', /^عرض المنتج: /)).toHaveCount(1);
-  await expect(others.getByRole('button', /^عرض المنتج: /)).toHaveCount(2);
-  await expect(main.getByRole('button', /^عرض المنتج: /)).toHaveCount(3);
-  await expect(main.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
+  await expect(results.getByRole('link', /^عرض المنتج: /)).toHaveCount(1);
+  await expect(others.getByRole('link', /^عرض المنتج: /)).toHaveCount(2);
+  await expect(main.getByRole('link', /^عرض المنتج: /)).toHaveCount(3);
+  await expect(main.getByRole('link', 'عرض المنتج: Copper Tray', { exact: false })).toHaveCount(1);
   await expect(results.getByText('97%', { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="نسبة التطابق 97 بالمئة"]').length)).toBe(1);
   await expect(results.getByText(`$${body.results[0].product.price}`)).toBeVisible();
@@ -78,7 +78,9 @@ test('an Arabic customer finds one card per product and opens the matching produ
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
 
   const firstName = body.results[0].product.name;
-  await results.getByRole('button', `عرض المنتج: ${firstName}`).tap();
+  const best = results.getByRole('link', `عرض المنتج: ${firstName}`, { exact: false });
+  await expect(best).toHaveAttribute('href', `/products/${body.results[0].product.id}`);
+  await best.tap();
   await expect(main.getByRole('heading', firstName, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL(new RegExp(`/products/${body.results[0].product.id}$`));
 });
@@ -92,7 +94,7 @@ test('the closest product stands out from the other close ones', { tags: ['live-
   await openVisualSearch({ app, browser }, 'ar', 'light');
   const main = screen.getByRole('main');
   await main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(MATCHING_PHOTO);
-  await expect(main.getByRole('button', /^عرض المنتج: /)).toHaveCount(3);
+  await expect(main.getByRole('link', /^عرض المنتج: /)).toHaveCount(3);
   await agent.assert(
     'Two equally large boxes stand side by side at the top of the page, and one of them holds a strip with a product name and a price. Under them is a list of rows, and the box in each row is much smaller than the two above.',
     { vision: 'only', timeout: 120_000 },
@@ -130,7 +132,7 @@ test('the heading counts every match, not just the page on screen', async ({ app
   await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
   // The last page holds three results; the count must not follow it.
   await main.getByRole('button', 'الصفحة 3').tap();
-  await expect(others.getByRole('button', 'عرض المنتج: Match 23')).toBeVisible();
+  await expect(others.getByRole('link', 'عرض المنتج: Match 23', { exact: false })).toBeVisible();
   await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
 });
 
@@ -216,8 +218,8 @@ test('an English customer on a dark phone screen gets every visual-search state 
   const dropZone = main.getByRole('button', 'Photo upload area. Click to choose a photo or drag one from your device');
   await dropZone.setInputFiles(MATCHING_PHOTO);
   const results = main.getByRole('region', 'Visual search results');
-  await expect(results.getByRole('button', /^View product: /)).toHaveCount(1);
-  await expect(main.getByRole('region', /^Other close products/).getByRole('button', /^View product: /)).toHaveCount(2);
+  await expect(results.getByRole('link', /^View product: /)).toHaveCount(1);
+  await expect(main.getByRole('region', /^Other close products/).getByRole('link', /^View product: /)).toHaveCount(2);
   await expect(results.getByText('97%', { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="97 percent match"]').length)).toBe(1);
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');

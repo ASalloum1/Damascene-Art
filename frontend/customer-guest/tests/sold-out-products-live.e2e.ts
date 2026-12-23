@@ -9,7 +9,7 @@ test('the sold-out section and page read as an offer to make the product, not as
   await browser.setViewport({ width: 1440, height: 900 });
   const main = screen.getByRole('main');
   await app.open('/shop?sold_out=1');
-  const card = main.getByRole('button', `${TEAPOT} (غير متوفر)`);
+  const card = main.getByRole('article').filter({ hasText: TEAPOT });
   await expect(card).toBeVisible();
   // The model misses a hidden badge and text that overlaps here, so both are checked without it.
   await expect(card.getByText('غير متوفر', { exact: true })).toBeVisible();

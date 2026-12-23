@@ -137,12 +137,11 @@ export function HomePage({ onNavigate }) {
                 categories.map((cat) => (
                   <CategoryCard
                     key={cat.id}
+                    id={cat.id}
                     name={categoryLabel(cat, english)}
                     count={cat.productCount}
                     icon={Layers}
-                    onClick={() =>
-                      onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })
-                    }
+                    onNavigate={onNavigate}
                   />
                 ))
               )}

@@ -50,12 +50,12 @@ async function openProduct(screen: Screen, product: { name: string; page?: strin
   if (product.page) {
     await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
     await main.getByRole('button', product.page).tap();
-    await main.getByRole('list', 'المنتجات').getByRole('button', product.name).tap();
+    await main.getByRole('list', 'المنتجات').getByRole('link', product.name).tap();
   } else {
     await header.getByRole('searchbox', 'البحث').press('Enter');
     await main.getByLabel('ابحث عن منتج').fill(product.name);
     await main.getByRole('button', 'بحث').tap();
-    await main.getByRole('button', product.name).tap();
+    await main.getByRole('link', product.name).tap();
   }
   await expect(main.getByRole('heading', product.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
@@ -454,6 +454,7 @@ test('«تقييماتي» lists product reviews and store ratings side by side,
   await expect(storeRating).toHaveCount(1);
   await expect(storeRating.getByRole('heading', /^الطلب ORD-\d{8}-\d{4}/)).toBeVisible();
   await expect(storeRating.getByText(RAMA_STORE_RATING)).toBeVisible();
+  await expect(storeRating.getByRole('link', 'عرض الطلب')).toHaveAttribute('href', /^\/orders\b/);
 
   await mirror.getByRole('button', 'تعديل التقييم').tap();
   await expect(browser).toHaveURL(/\/products\/\d+#your-review$/, { timeout: 10_000 });

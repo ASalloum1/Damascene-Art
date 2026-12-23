@@ -85,16 +85,11 @@
   position: relative;
 }
 
-.photoButton {
+.photoLink {
   display: block;
-  inline-size: 100%;
-  padding: 0;
-  border: 0;
   border-start-start-radius: var(--radius-lg);
   border-start-end-radius: var(--radius-lg);
-  background: transparent;
   overflow: hidden;
-  cursor: pointer;
 }
 
 .photo {
@@ -110,7 +105,7 @@
   aspect-ratio: 4 / 5;
 }
 
-.photoButton:hover .photo {
+.photoLink:hover .photo {
   transform: scale(1.03);
 }
 
@@ -166,15 +161,9 @@
 
 .name {
   justify-self: start;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: var(--color-navy);
-  font: inherit;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
-  text-align: start;
-  cursor: pointer;
 }
 
 .feature .name {

@@ -9,6 +9,7 @@ import {
   Maximize2, TriangleAlert, X,
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
+import { PolicyLink } from '../components/PolicyLink.jsx';
 import { ResultsPagination } from '../components/visualSearch/ResultsPagination.jsx';
 import { categoryLabel } from '../api/catalogApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
@@ -59,16 +60,18 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
       ) : (
         <span className={styles.rowImage} aria-hidden="true"><ImageIcon size={22} /></span>
       )}
-      <button type="button" className={styles.rowOpen} onClick={open} aria-label={copy.viewProduct(name)}>
+      <PolicyLink page="product" params={{ productId: product?.id }} onNavigate={open} className={styles.rowOpen}>
         <span className={styles.rowText}>
-          {product?.category?.name ? <span className={styles.rowCategory}><bdi>{categoryLabel(product.category, english)}</bdi></span> : null}
+          {/* A screen reader hears the name first; the category is drawn above it. */}
+          <span className={parts.srOnly}>{copy.viewProduct('')}</span>
           <span className={styles.rowName}><TruncatedValue>{name}</TruncatedValue></span>
+          {product?.category?.name ? <span className={styles.rowCategory}><bdi>{categoryLabel(product.category, english)}</bdi></span> : null}
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
         </span>
         <MatchMeter score={result.similarity_score} copy={copy} extra={extra} />
         {product?.in_stock === false ? null : <span className={styles.rowPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>}
         {english ? <ChevronRight className={styles.chevron} size={18} aria-hidden="true" /> : <ChevronLeft className={styles.chevron} size={18} aria-hidden="true" />}
-      </button>
+      </PolicyLink>
     </li>
   );
 });
@@ -96,16 +99,17 @@ function BestMatch({ screen, best }) {
     // #252 (owner chose C1): one caption row along the photo's bottom edge: name, match with
     // its bar, price, arrow (round 4: the rows' order). On phones the name takes its own line.
     return (
-      <button
-        type="button"
-        className={styles.bestButton}
-        onClick={() => handleProductClick(product, best.rank, best.similarity_score)}
-        aria-label={copy.viewProduct(product?.name ?? '')}
+      <PolicyLink
+        page="product"
+        params={{ productId: product?.id }}
+        onNavigate={() => handleProductClick(product, best.rank, best.similarity_score)}
+        className={styles.bestLink}
       >
         <span className={styles.bestMedia}>
-          {src ? <img className={styles.frameImage} src={src} alt={product?.name ?? ''} /> : <span className={styles.framePlaceholder} />}
+          {src ? <img className={styles.frameImage} src={src} alt="" /> : <span className={styles.framePlaceholder} />}
         </span>
         <span className={styles.bestCaption}>
+          <span className={parts.srOnly}>{copy.viewProduct('')}</span>
           <span className={styles.bestName}><TruncatedValue>{product?.name}</TruncatedValue></span>
           <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
           {product?.in_stock === false
@@ -113,7 +117,7 @@ function BestMatch({ screen, best }) {
             : <span className={styles.bestPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>}
           <span className={styles.bestArrow}>{arrow}</span>
         </span>
-      </button>
+      </PolicyLink>
     );
   }
 

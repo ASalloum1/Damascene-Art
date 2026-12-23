@@ -25,7 +25,7 @@ test('design C result rows show the sold-out badge, show a new search\'s details
   ]);
   expect(response.status).toBe(200);
   const body = await response.json();
-  await expect(others.getByRole('button', /^عرض المنتج: /)).toHaveCount(2);
+  await expect(others.getByRole('link', /^عرض المنتج: /)).toHaveCount(2);
   await expect(others.getByText(SOLD_OUT)).toHaveCount(0);
 
   // The same products again: the first row is now the seeded sold-out product, the second is renamed and repriced.
@@ -47,13 +47,13 @@ test('design C result rows show the sold-out badge, show a new search\'s details
   await browser.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await main.getByRole('button', 'بحث بصورة أخرى').setInputFiles(MATCHING_PHOTO);
 
-  const soldOutRow = others.getByRole('button', `عرض المنتج: ${soldOutName}`);
+  const soldOutRow = others.getByRole('link', `عرض المنتج: ${soldOutName}`, { exact: false });
   await expect(soldOutRow.getByText(SOLD_OUT)).toBeVisible({ timeout: 10_000 });
   await expect(soldOutRow).not.toContainText('$');
-  const renamedRow = others.getByRole('button', `عرض المنتج: ${renamedName}`);
+  const renamedRow = others.getByRole('link', `عرض المنتج: ${renamedName}`, { exact: false });
   await expect(renamedRow.getByText('$125')).toBeVisible();
   await expect(renamedRow.getByText(SOLD_OUT)).toHaveCount(0);
-  await expect(others.getByRole('button', `عرض المنتج: ${renamedResult.product.name}`)).toHaveCount(0);
+  await expect(others.getByRole('link', `عرض المنتج: ${renamedResult.product.name}`, { exact: false })).toHaveCount(0);
 
   // A sold-out row still opens its product, and the click log names that product and its row.
   await soldOutRow.tap();

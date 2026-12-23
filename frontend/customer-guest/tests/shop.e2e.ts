@@ -15,7 +15,7 @@ test('a signed-in customer opens a product from the shop', { session: 'customer'
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await expect(main.getByRole('button', 'الصفحة 2')).toBeVisible();
   await main.getByRole('button', 'الصفحة 2').tap();
-  await expect(main.getByRole('button', PRODUCT.name)).toBeVisible();
+  await expect(main.getByRole('link', PRODUCT.name)).toBeVisible();
   await agent.act('Open the product details for {product}', { params: { product: PRODUCT.name } });
 
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });

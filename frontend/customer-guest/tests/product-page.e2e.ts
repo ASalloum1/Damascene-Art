@@ -8,7 +8,7 @@ async function openProduct(screen, name: string) {
   await screen.getByRole('banner').getByRole('searchbox', 'البحث').press('Enter');
   await main.getByLabel('ابحث عن منتج').fill(name);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('button', name).tap();
+  await main.getByRole('link', name).tap();
 }
 
 test('a visitor who adds a product to the cart signs in and comes back to the product', async ({ app, screen }) => {
@@ -41,7 +41,7 @@ test('the English document title uses the localized product heading', async ({ a
   });
   await app.open('/shop');
   const main = screen.getByRole('main');
-  await main.getByRole('button', 'Copper Tray').tap();
+  await main.getByRole('link', 'Copper Tray').tap();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.title)).toContain('Copper Tray');
 });
@@ -111,5 +111,5 @@ test('the breadcrumb category opens the product\'s own category', async ({ app, 
   await main.getByRole('navigation', 'مسار التنقل').getByRole('button', 'هدايا تقليدية').tap();
   await expect(browser).toHaveURL(/\/categories\/\d+$/, { timeout: 10_000 });
   await expect(main.getByRole('heading', 'هدايا تقليدية')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
 });
