@@ -175,8 +175,9 @@ div.previewPanel {
   justify-content: flex-end;
 }
 
-/* Trial (#179): on a phone a portrait picture is narrower than its two buttons, so they stand in a
-   row under it and cover none of it. The picture keeps its size and the panel grows by the row. */
+/* On a phone a portrait picture is narrower than its two buttons, so they stand in a row under it and
+   cover none of it (owner, 2026-12-23; changes that part of #255). The picture keeps its size and the
+   panel grows by the row. */
 @media (max-width: 480px) {
   div.previewPanel.portrait {
     aspect-ratio: auto;
