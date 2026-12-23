@@ -35,7 +35,7 @@ const COPY = {
     audienceLocked: 'لا يتغيّر الجمهور بعد الإنشاء.',
     customerLabel: 'العميل',
     customersLoading: 'جارٍ تحميل العملاء…',
-    customersFailed: 'تعذّر تحميل قائمة العملاء.',
+    customersFailed: 'تعذّر تحميل قائمة العملاء',
     activeLabel: 'نشط',
     errors: {
       nameRequired: 'اسم الكوبون مطلوب',
@@ -102,7 +102,7 @@ const COPY = {
     audienceLocked: 'The audience cannot change after creation.',
     customerLabel: 'Customer',
     customersLoading: 'Loading customers…',
-    customersFailed: 'Could not load the customer list.',
+    customersFailed: 'Could not load the customer list',
     activeLabel: 'Active',
     errors: {
       nameRequired: 'The coupon name is required',

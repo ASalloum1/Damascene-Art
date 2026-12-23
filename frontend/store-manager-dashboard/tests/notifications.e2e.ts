@@ -12,7 +12,7 @@ for (const recipient of ['manager', 'online']) {
     await app.open('/store/notifications');
     const main = screen.getByRole('main');
     const error = main.getByRole('alert');
-    await expect(error).toContainText('تعذّر تحميل الإشعارات.');
+    await expect(error).toContainText('تعذّر تحميل الإشعارات');
     await browser.unroute(endpoint);
     const [response] = await Promise.all([
       browser.waitForResponse(endpoint),

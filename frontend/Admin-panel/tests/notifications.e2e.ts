@@ -13,7 +13,7 @@ test('Admin can retry a failed notification load', { session: 'admin' }, async (
   await app.open('/notifications');
   const main = screen.getByRole('main');
   const error = main.getByRole('alert');
-  await expect(error).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(error).toContainText('تعذّر تحميل الإشعارات');
   await browser.unroute(endpoint);
   await error.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByText(/BS-0002/)).toBeVisible();

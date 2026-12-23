@@ -99,7 +99,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   expect((await failedNotificationsResponse).status).toBe(503);
   const notificationsDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(notificationsDialog).toBeVisible();
-  await expect(notificationsDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(notificationsDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات');
   await expect(notificationsDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.notifications = false;
   await notificationsDialog.getByRole('button', 'إعادة المحاولة').tap();

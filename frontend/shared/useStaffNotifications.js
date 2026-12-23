@@ -25,7 +25,7 @@ export function useStaffNotifications({
     setNotifications,
     setLoading,
     setError,
-    failureMessage: english ? 'Could not load notifications.' : 'تعذّر تحميل الإشعارات.',
+    failureMessage: english ? 'Could not load notifications' : 'تعذّر تحميل الإشعارات',
     logContext,
   }), [english, loadNotifications, logContext, reader]);
 

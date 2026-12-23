@@ -6,7 +6,7 @@
 const AR = {
   pageTitle: 'الملف الشخصي',
   loading: 'جارٍ تحميل الملف الشخصي…',
-  loadFailed: 'تعذّر تحميل الملف الشخصي.',
+  loadFailed: 'تعذّر تحميل الملف الشخصي',
   personalTitle: 'المعلومات الشخصية',
   firstName: 'الاسم الأول',
   lastName: 'اسم العائلة',
@@ -51,7 +51,7 @@ const AR = {
 const EN = {
   pageTitle: 'Profile',
   loading: 'Loading your profile…',
-  loadFailed: 'Your profile could not be loaded.',
+  loadFailed: 'Your profile could not be loaded',
   personalTitle: 'Personal information',
   firstName: 'First name',
   lastName: 'Last name',

@@ -205,7 +205,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   expect((await failedBranchNotifResponse).status).toBe(503);
   const branchNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(branchNotifDialog).toBeVisible();
-  await expect(branchNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(branchNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات');
   await expect(branchNotifDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.storeNotifications = false;
   await branchNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
@@ -221,7 +221,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   expect((await failedOnlineNotifResponse).status).toBe(503);
   const onlineNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(onlineNotifDialog).toBeVisible();
-  await expect(onlineNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(onlineNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات');
   await expect(onlineNotifDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.onlineNotifications = false;
   await onlineNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
