@@ -55,7 +55,7 @@ A customer who signs up with Google gets an active account at once, without a pa
 
 - **Sign-in with a password** gives the general `401` after one hash, whatever the visitor types.
 - **Signing up again with the address** changes nothing, and the email says "you have an account".
-- **«نسيت كلمة المرور؟»** gives the account its first password. Google still opens it afterwards.
+- **«نسيت كلمة المرور؟»** gives the account its first password, and «إنشاء كلمة مرور» on the account page sends the same link. Google still opens the account afterwards.
 - **Changing the email** works as for everybody. Google opens the account by its own number for the person, not by the address.
 
 ## What this does not hide

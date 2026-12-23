@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-23
-- **Decided by:** the owner, in spec [#389](https://github.com/ASalloum1/Damascene-Art/issues/389). [#390](https://github.com/ASalloum1/Damascene-Art/issues/390) builds the button and the new customer; the choices below that the spec leaves open come from there.
+- **Decided by:** the owner, in spec [#389](https://github.com/ASalloum1/Damascene-Art/issues/389). [#390](https://github.com/ASalloum1/Damascene-Art/issues/390) builds the button and the new customer; the choices below that the spec leaves open come from there. [#392](https://github.com/ASalloum1/Damascene-Art/issues/392) adds the picture and the first password.
 
 ## Context
 
@@ -61,7 +61,24 @@ The page that the customer wanted waits in `sessionStorage` while they are at Go
 
 ### An account without a password
 
-`users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password, and [#392](https://github.com/ASalloum1/Damascene-Art/issues/392) adds a button for it to the account page.
+`users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password.
+
+The account page offers the same. A signed-in customer's own data says `has_password`, and nothing more about it. While it is false, «إنشاء كلمة مرور» stands where the change form stands, and sends the link of «نسيت كلمة المرور؟» to the account's email. From there on everything is as in [ADR 0055](0055-account-activation-by-email.md): the sessions end, the customer signs in with the new password, Google still opens the account, and the page shows the change form.
+
+**The page has a request of its own** (`POST /customers/profile/password-link`) instead of calling the public one with its own address:
+
+- It names no address, so nobody who is signed in can send the link anywhere else.
+- It can be honest about the limit. The public request answers `202` even when it sends nothing, so that it tells nothing about an address. "Open your email" would then be false. Here the reader owns the inbox, so past the limit the answer is `429` and the page says to try again in an hour.
+
+Both requests count together, per IP and per address, and make the same link with the same lifetime. The new one takes the write lock first ([ADR 0054](0054-store-emails-through-gmail.md)).
+
+### The picture
+
+- **It is copied once: the first time Google opens the account.** `users.google_opened_at` keeps that moment, also when Google sent no picture, the account already had a photo, or the download failed. A photo that the customer deletes or changes therefore never comes back, and an existing one stays.
+- **The open page asks for it.** `login` only notes the address of the picture (`users.google_picture`), so nobody waits for it. The customer's data then says `google_picture_waiting`, and a second later the page calls `POST /customers/profile/photo/google`. The photo appears in the header and on «حسابي» without a reload. That request runs outside a transaction, like `verify`, and clears the address before it waits for Google, so there is one try. A photo that the customer uploads meanwhile wins.
+- **Only a picture from Google is fetched:** `https://lh3.googleusercontent.com/`, no redirects, 2 seconds to connect and 3 in all, and no more than an uploaded photo may weigh. The file then passes the rule of an uploaded photo, which looks at its content, and is stored and deleted like one (`ProfilePhotoService`). libcurl before 8.4 stops a file that is too large only when the server announces its size; the time limit and the photo rule still hold there.
+- **A failure stays silent.** The initials remain, the customer reads no message, and the log line names neither the person nor the address.
+- **256 pixels,** because «حسابي» shows it at 64 and a phone's screen can need three times that. What Google documents is that the ID token can hold a `picture` address and can lack it ([OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)). The size in the address is not documented for it. On 2026-12-23 Google's public default picture answered `=s96-c`, `=s256-c` and `=s1024-c` with exactly those sizes. So an address that ends in `=s<number>-c` is asked for at 256, any other address on that host is used as it is, and one on another host is skipped.
 
 ## Rejected
 
@@ -69,5 +86,8 @@ The page that the customer wanted waits in `sessionStorage` while they are at Go
 - **Google's own button or One Tap:** both load Google's script on our pages, and One Tap was left out by the spec.
 - **A popup:** a browser can block it, and its window would need another way to report back. The spec chose the whole page.
 - **One request on the way back:** it would hold SQLite's only writer while Google answers.
+- **Fetching the picture in `verify`:** each first sign-in would wait for it, 0.8 to 1.7 seconds in a measurement on the development laptop, also for people whose account then does not open.
+- **Fetching it in the queue:** the page would have to ask again and again, or listen for an event, to show it without a reload.
+- **Showing the picture from Google's address:** each visit would call Google from the customer's browser, and the photo would change or vanish without the customer.
 - **Linking by email:** an address changes hands, and [Google says](https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo) not to use it as the identifier.
 - **Keeping the attempt in the visitor's session:** `verify` would have to write the session outside the transaction that owns it.
