@@ -2,7 +2,8 @@
 
 /* An empty dir="auto" field has no text to take its direction from, so the browser calls it
    left to right and an Arabic hint starts at the wrong end. While the hint shows, the field
-   follows the page; the first typed letter decides again, as in ADR 0039. */
+   follows the page; the first typed letter decides again, as in ADR 0039.
+   A field without a hint needs placeholder=" ", or its empty cursor stands on the left. */
 :is(input, textarea)[dir='auto']:placeholder-shown {
   direction: inherit;
 }
