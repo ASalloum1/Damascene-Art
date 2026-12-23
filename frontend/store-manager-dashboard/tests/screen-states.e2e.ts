@@ -2,7 +2,8 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { browserApi } from './support/staffSignIn';
 
-// #179: a staff screen says what is wrong when a list fails and what a search did not find.
+// #179: a staff screen says what is wrong when a list fails, what a search did not find, and
+// names nobody before it knows who signed in.
 
 const unavailable = (route) => route.fulfill({ status: 503, json: {} });
 
@@ -89,4 +90,28 @@ test('a search that finds nothing says so in the three message lists', { session
   await main.getByLabel('بحث في دعم العملاء').fill(subject);
   await expect(main.getByRole('button').filter({ hasText: subject })).toBeVisible();
   await expect(main.getByText('لا شيء ينتظر الاستلام.')).toHaveCount(0);
+});
+
+test('an online manager is never called a branch manager while the profile loads or fails', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const endpoint = '**/api/online-manager/profile';
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await browser.route(endpoint, async (route) => {
+    await held;
+    await unavailable(route);
+  });
+  const shown = () => browser.evaluate(() => `${document.title}\n${document.body.innerText}`);
+  await app.open('/store/');
+  await expect(screen.getByRole('status').filter({ hasText: 'جارٍ تحميل لوحة' })).toBeVisible({ timeout: 15_000 });
+  expect.soft(await browser.evaluate(() => document.title)).toBe('Damascene Art');
+  expect.soft(await shown()).not.toContain('مدير المتجر');
+
+  release();
+  await expect(screen.getByRole('alert')).toContainText('تعذّر تحميل بيانات');
+  expect.soft(await shown()).not.toContain('مدير المتجر');
+
+  await browser.unroute(endpoint);
+  await screen.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
+  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة الأونلاين — Damascene Art');
 });
