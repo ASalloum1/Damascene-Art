@@ -1,5 +1,6 @@
 // Catalog rows and online-visibility handlers shared by the products and inventory tabs (#86 prototype data, wired to the API).
 import { useMemo, useState } from 'react';
+import { productCategoryNames } from '../../../shared/displayCategoryName.mjs';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 
 /**
@@ -8,15 +9,15 @@ import { useStoreManager } from '../context/StoreManagerContext.jsx';
  */
 export function useCatalogRows(data, { onlineManager, storeName }) {
   const rows = useMemo(() => (data?.products ?? []).map((product) => {
-    const categoryName = product.category?.name ?? product.category ?? '';
+    const category = productCategoryNames(product);
     if (!onlineManager) {
       const stock = product.stock ?? 0;
-      return { ...product, stock, categoryName, locations: [{ key: 'own', name: storeName, nameEn: storeName, quantity: stock }] };
+      return { ...product, ...category, stock, locations: [{ key: 'own', name: storeName, nameEn: storeName, quantity: stock }] };
     }
     const sources = product.sources ?? [];
     return {
       ...product,
-      categoryName,
+      ...category,
       stock: product.available_quantity ?? product.own_stock ?? 0,
       onlineVisible: product.online_visible !== false,
       locations: [

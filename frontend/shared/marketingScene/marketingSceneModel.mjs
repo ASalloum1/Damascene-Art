@@ -2,6 +2,7 @@
 // issue #280 «توليد المشهد التسويقي» redesign (Admin and Online Manager).
 // Western digits 0-9 only (ADR 0037); no em dashes in user-facing copy.
 import { countWords } from '../countWords.mjs';
+import { productCategoryNames } from '../displayCategoryName.mjs';
 import { sameOriginImagePath } from '../sceneSource.mjs';
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -23,9 +24,9 @@ export function displayProductName(product, english) {
   return product.name || product.english_name || product.name_en || '';
 }
 
-export function categoryNameOf(product) {
-  if (!product) return '';
-  return typeof product.category === 'string' ? product.category : product.category?.name || '';
+export function categoryNameOf(product, english) {
+  const { categoryName, categoryNameEn } = productCategoryNames(product);
+  return english ? categoryNameEn : categoryName;
 }
 
 export function formatBytes(bytes) {
