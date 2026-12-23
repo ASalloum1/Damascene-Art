@@ -16,7 +16,7 @@ export function useVisualSearchScreen({ onNavigate }) {
   const { setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const copy = getVisualSearchCopy(preferences.language);
+  const copy = getVisualSearchCopy(english);
   const extra = getVisualSearchPageCopy(english);
 
   const [toastMessage, setToastMessage] = useState(null);

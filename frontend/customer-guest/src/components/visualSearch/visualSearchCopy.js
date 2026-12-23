@@ -91,8 +91,8 @@ const en = {
   pageLabel: (page) => `Page ${page}`,
 };
 
-export function getVisualSearchCopy(language) {
-  return language === 'en' ? en : ar;
+export function getVisualSearchCopy(english) {
+  return english ? en : ar;
 }
 
 export const DEFAULT_VISUAL_SEARCH_COPY = ar;
