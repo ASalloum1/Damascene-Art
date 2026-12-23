@@ -117,6 +117,13 @@
   color: var(--color-error);
 }
 
+@media (pointer: coarse) {
+  .appliedCoupon .removeCoupon {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+}
+
 .appliedCoupon .removeCoupon:hover:not(:disabled) {
   background: var(--color-error-bg);
 }

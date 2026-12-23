@@ -181,6 +181,14 @@ body:has(.page) [data-customer-private-modal] button:disabled {
               box-shadow var(--transition-fast);
 }
 
+@media (pointer: coarse) {
+  .deleteBtn {
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+  }
+}
+
 .deleteBtn:hover {
   background: var(--color-error-bg);
   color: var(--color-error);
