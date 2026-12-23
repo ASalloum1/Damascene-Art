@@ -8,7 +8,7 @@ export default function StockLoadState({ loaded, error, onRetry, english, transf
     const title = transfers
       ? (english ? 'Could not load transfers and balances' : 'تعذّر تحميل التحويلات والأرصدة')
       : (english ? 'Could not load stock balances' : 'تعذّر تحميل أرصدة المخزون');
-    return <ProductLoadFailure title={title} error={error} onRetry={onRetry} english={english} />;
+    return <ProductLoadFailure title={title} error={error} onRetry={onRetry} english={english} compact={loaded} />;
   }
   if (loaded) return null;
   return (

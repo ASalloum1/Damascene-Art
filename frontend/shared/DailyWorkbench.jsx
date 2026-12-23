@@ -1660,14 +1660,13 @@ function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
           </h2>
         </div>
       </div>
-      <div className={`${styles.railSection} ${styles.railLoadFailure}`}>
-        <LoadFailure
-          inPanel
-          title={isEn ? 'The management treasury could not be loaded' : 'تعذّر تحميل خزينة الإدارة'}
-          cause={message}
-          onRetry={onRetry}
-        />
-      </div>
+      <LoadFailure
+        inPanel
+        compact
+        title={isEn ? 'The management treasury could not be loaded' : 'تعذّر تحميل خزينة الإدارة'}
+        cause={message}
+        onRetry={onRetry}
+      />
     </section>
   );
 }

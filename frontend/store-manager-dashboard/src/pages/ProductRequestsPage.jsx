@@ -106,10 +106,10 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       {requestsResource.error ? (
-        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} />
+        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={Boolean(requestsResource.data)} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} />
       ) : null}
       {productsResource.error ? (
-        <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} error={productsResource.error} onRetry={productsResource.refresh} english={english} />
+        <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} compact error={productsResource.error} onRetry={productsResource.refresh} english={english} />
       ) : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}

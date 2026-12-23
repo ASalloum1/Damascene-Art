@@ -271,6 +271,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         {error ? (
           <LoadFailure
             inPanel
+            compact={Boolean(ledger)}
             title={t('تعذّر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
             cause={describeApiError(error, undefined, preferences.language)}
             onRetry={() => setRefreshVersion((version) => version + 1)}

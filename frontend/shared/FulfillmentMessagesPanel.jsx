@@ -155,6 +155,7 @@ export default function FulfillmentMessagesPanel({
             {error ? (
               <LoadFailure
                 inPanel
+                compact
                 title={english ? 'Could not load the fulfillment messages' : 'تعذّر تحميل رسائل التجهيز'}
                 cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
                 onRetry={() => { setLoading(true); reloadThreads(); }}

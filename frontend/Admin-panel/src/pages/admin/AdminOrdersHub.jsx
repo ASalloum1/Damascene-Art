@@ -48,6 +48,7 @@ export default function AdminOrdersHub({ navigationOptions: query = {}, onFilter
     >
       {catalogError ? (
         <LoadFailure
+          compact
           title={language === 'en' ? 'Could not load the products' : 'تعذّر تحميل المنتجات'}
           cause={apiErrorMessage(catalogError, { lang: language })}
           onRetry={() => setCatalogVersion((value) => value + 1)}

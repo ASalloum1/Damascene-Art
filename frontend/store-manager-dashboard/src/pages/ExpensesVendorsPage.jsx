@@ -320,6 +320,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         {error ? (
           <LoadFailure
             inPanel
+            compact={Boolean(data)}
             title={t('تعذّر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
             cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
             onRetry={refresh}

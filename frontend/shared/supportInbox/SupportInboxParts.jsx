@@ -52,6 +52,7 @@ export function MessageList({ inbox, endRef }) {
       {thread.error ? (
         <LoadFailure
           inPanel
+          compact
           title={english ? 'Could not load the messages' : 'تعذّر تحميل الرسائل'}
           cause={apiErrorMessage(thread.error, { lang: english ? 'en' : 'ar' })}
           onRetry={thread.retry}

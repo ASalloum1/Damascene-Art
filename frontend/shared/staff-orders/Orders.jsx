@@ -506,7 +506,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   return (
     <div className="od-stack od-orders">
       {repeatsHeader ? <h1 className="visually-hidden">{title}</h1> : null}
-      {listError && !orderDialog && <State error={listError} retry={refresh} />}
+      {listError && !orderDialog && <State compact error={listError} retry={refresh} />}
       {!repeatsHeader || (showSort && !admin) ? (
         <header className="od-line">
           {repeatsHeader ? null : (
@@ -605,7 +605,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
           close={close}
         >
           {listError ? (
-            <State error={listError} retry={refresh} />
+            <State compact error={listError} retry={refresh} />
           ) : (
             <AdminDetails key={selected.id} row={selected}>
               {details}

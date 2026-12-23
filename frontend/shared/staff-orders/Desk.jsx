@@ -192,11 +192,12 @@ export function Dialog({
 }
 
 /** @param {boolean | Error} [error] — the failed request's error adds the reason. */
-export function State({ loading, error, empty, retry }) {
+export function State({ loading, error, empty, retry, compact }) {
   const { t, english } = useDesk();
   if (error && !loading) {
     return (
       <LoadFailure
+        compact={compact}
         title={t('تعذّر تحميل السجل', 'Could not load records')}
         cause={error === true ? undefined : apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
         onRetry={retry}

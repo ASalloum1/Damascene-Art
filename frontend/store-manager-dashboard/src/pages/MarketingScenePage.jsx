@@ -166,7 +166,7 @@ function RequestMarketingScenePage() {
               <option value="">{t.requestPlaceholder}</option>
               {attachableRequests.map((item) => <option key={item.id} value={item.id}>{item.number} · {item.proposal?.name || item.product?.name || t.requestFallbackName}</option>)}
             </select>
-            {requestsResource.error ? <ProductLoadFailure inPanel title={t.requestsError} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
+            {requestsResource.error ? <ProductLoadFailure inPanel compact title={t.requestsError} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
             {requestsResource.isLoading ? <p role="status" className={styles.note}>{t.requestsLoading}</p> : null}
             {requestsResource.data && attachableRequests.length === 0 ? <p className={styles.note}>{t.noRequests}</p> : null}
             {sourceImage ? <p className={styles.note}>{t.requestSourceNote}</p> : null}

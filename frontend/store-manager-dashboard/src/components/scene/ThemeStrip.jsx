@@ -156,7 +156,7 @@ export default function ThemeStrip({
 
   if (error) {
     return (
-      <LoadFailure inPanel title={error} onRetry={onRetry} />
+      <LoadFailure inPanel compact title={error} onRetry={onRetry} />
     );
   }
 

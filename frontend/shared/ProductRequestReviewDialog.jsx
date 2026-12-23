@@ -85,7 +85,7 @@ function ImpactTable({ rows, failed, onRetry, english }) {
         </span> : null}
       </div>
       {failed ? (
-        <LoadFailure inPanel title={english ? 'Could not load location balances' : 'تعذّر تحميل أرصدة المواقع'} onRetry={onRetry} />
+        <LoadFailure inPanel compact title={english ? 'Could not load location balances' : 'تعذّر تحميل أرصدة المواقع'} onRetry={onRetry} />
       ) : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جارٍ تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
         <table className={styles.impactTable}>
           <thead>

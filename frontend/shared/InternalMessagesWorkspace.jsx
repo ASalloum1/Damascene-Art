@@ -825,6 +825,7 @@ export default function InternalMessagesWorkspace({
                   {contactError ? (
                     <LoadFailure
                       inPanel
+                      compact
                       title={english ? 'Could not load the managers' : 'تعذّر تحميل المدراء'}
                       cause={apiErrorMessage(contactError, { lang })}
                       onRetry={() => void loadContacts()}
@@ -861,6 +862,7 @@ export default function InternalMessagesWorkspace({
               {listError ? (
                 <LoadFailure
                   inPanel
+                  compact
                   title={english ? 'Could not load the conversations' : 'تعذّر تحميل المحادثات'}
                   cause={apiErrorMessage(listError, { lang })}
                   onRetry={() => { setLoadingList(true); void loadConversations(); }}
@@ -973,6 +975,7 @@ export default function InternalMessagesWorkspace({
                     {threadError ? (
                       <LoadFailure
                         inPanel
+                        compact
                         title={english ? 'Could not load the messages' : 'تعذّر تحميل الرسائل'}
                         cause={apiErrorMessage(threadError, { lang })}
                         onRetry={() => void loadThread(selectedId)}

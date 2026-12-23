@@ -259,7 +259,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
           </div>
           {comparisonLoading ? <p className={styles.noSurplusText} role="status">{english ? 'Loading comparison…' : 'جارٍ تحميل المقارنة…'}</p> : null}
           {comparisonError ? (
-            <ProductLoadFailure inPanel title={english ? 'Could not load the branch comparison' : 'تعذّر تحميل مقارنة الفروع'} error={comparisonError}
+            <ProductLoadFailure inPanel compact title={english ? 'Could not load the branch comparison' : 'تعذّر تحميل مقارنة الفروع'} error={comparisonError}
               onRetry={() => setComparisonAttempt((attempt) => attempt + 1)} english={english} />
           ) : null}
           {comparison && !comparisonLoading ? (

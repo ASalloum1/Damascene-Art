@@ -797,6 +797,7 @@ export default function PosSalesPage({ onNavigate }) {
             {catalogError ? (
               <LoadFailure
                 inPanel
+                compact
                 title={english ? 'Could not load the branch products' : 'تعذّر تحميل منتجات الفرع'}
                 cause={apiErrorMessage(catalogError, { lang: english ? 'en' : 'ar' })}
                 onRetry={() => setCatalogAttempt((attempt) => attempt + 1)}

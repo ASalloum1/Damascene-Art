@@ -54,7 +54,7 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
       {customers.status === 'loading' ? (
         <p className={styles.note} role="status">{copy.customersLoading}</p>
       ) : customers.status === 'failed' ? (
-        <LoadFailure inPanel title={copy.customersFailed} onRetry={onRetry} />
+        <LoadFailure inPanel compact title={copy.customersFailed} onRetry={onRetry} />
       ) : items.length === 0 ? (
         <p className={styles.note}>{copy.customerNone}</p>
       ) : visible.length === 0 ? (

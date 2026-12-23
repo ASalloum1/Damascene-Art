@@ -77,11 +77,12 @@ export function LoadingBlock({ english, rows = 4 }) {
   );
 }
 
-export function ErrorBlock({ error, english, onRetry }) {
+export function ErrorBlock({ error, english, onRetry, compact }) {
   const t = tr(english);
   const forbidden = error?.status === 403;
   return (
     <LoadFailure
+      compact={compact}
       title={forbidden ? t('ليس لديك صلاحية لعرض هذا القسم', 'You do not have access to this section') : t('تعذّر تحميل البيانات', 'The data could not be loaded')}
       cause={forbidden ? t('سجّل الدخول بالحساب المسؤول عن هذا المتجر.', 'Sign in with the account responsible for this store.') : apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
       onRetry={forbidden ? undefined : onRetry}

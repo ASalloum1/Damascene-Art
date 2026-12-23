@@ -93,7 +93,7 @@ function Filters({ list }) {
 function Results({ list, children }) {
   const { rows, feed, t } = list;
   if (feed.error) return (
-    <LoadFailure inPanel title={feed.error} onRetry={() => feed.refresh()} />
+    <LoadFailure inPanel compact title={feed.error} onRetry={() => feed.refresh()} />
   );
   if (feed.loading && !feed.notifications.length) return (
     <p className={s.empty} role="status">{t('جارٍ تحميل الإشعارات…', 'Loading notifications…')}</p>

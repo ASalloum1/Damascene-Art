@@ -43,6 +43,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
           {list.error ? (
             <LoadFailure
               inPanel
+              compact
               title={english ? 'Could not load the support conversations' : 'تعذّر تحميل محادثات الدعم'}
               cause={apiErrorMessage(list.error, { lang: english ? 'en' : 'ar' })}
               onRetry={list.retry}
@@ -223,6 +224,7 @@ function StartDialog({ inbox, photoInputRef, formRef }) {
           {start.customersError ? (
             <LoadFailure
               inPanel
+              compact
               title={english ? 'Could not load the customers' : 'تعذّر تحميل العملاء'}
               cause={apiErrorMessage(start.customersError, { lang: english ? 'en' : 'ar' })}
               onRetry={start.retryCustomers}
