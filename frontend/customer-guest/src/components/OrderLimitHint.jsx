@@ -1,5 +1,6 @@
 import { PolicyLink } from './PolicyLink.jsx';
 import { cartCopy } from '../utils/cartCopy.js';
+import { soldOutCopy } from '../utils/soldOutCopy.js';
 import styles from './OrderLimitHint.module.css';
 
 export function CartLimitRefusal({ count, english }) {
@@ -31,6 +32,33 @@ export function StockRefusal({ code = 'insufficient_stock', productId, english, 
         {english ? (reduce ? 'contact us' : 'Contact us') : 'تواصل معنا'}
       </ContactLink>
     </>
+  );
+}
+
+/** A sentence whose words in brackets are a link. */
+function LinkedSentence({ text, page, params, onNavigate }) {
+  const [before, label, after] = text.split(/[[\]]/);
+  return <>{before}<PolicyLink page={page} params={params} className={styles.contact} onNavigate={onNavigate}>{label}</PolicyLink>{after}</>;
+}
+
+/**
+ * What to do about the sold-out products that checkout refused (owner, 23 Dec 2026): remove them, order
+ * them as a custom order in the cart's quantities, or contact the store to receive everything together.
+ */
+export function SoldOutRefusal({ productIds, cartLines, english, onNavigate }) {
+  const { one, several, together } = soldOutCopy[english ? 'en' : 'ar'].refused;
+  const { remove, order } = productIds.length === 1 ? one : several;
+  // Nobody can make a deleted product: its lines have none.
+  const products = productIds.map((id) => ({
+    id,
+    quantity: cartLines.reduce((sum, line) => (line.product && line.product_id === id ? sum + line.count : sum), 0),
+  })).filter(({ quantity }) => quantity > 0);
+  return (
+    <p>
+      {remove}{' '}
+      {products.length ? <><LinkedSentence text={order} page="custom" params={{ products }} onNavigate={onNavigate} />{' '}</> : null}
+      <LinkedSentence text={together} page="contact" params={{ productId: productIds.length === 1 ? productIds[0] : null }} onNavigate={onNavigate} />
+    </p>
   );
 }
 

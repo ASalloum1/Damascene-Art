@@ -1,4 +1,3 @@
-import { removeSoldOut } from '../utils/cartCopy.js';
 import { soldOutCopy } from '../utils/soldOutCopy.js';
 import { cartQuantities } from '../utils/cartQuantities.js';
 import { formatPrice } from '../utils/currency.js';
@@ -20,7 +19,7 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
 import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
-import { OrderLimitExceeded, OrderLimitHint, StockRefusal } from '../components/OrderLimitHint.jsx';
+import { OrderLimitExceeded, OrderLimitHint, SoldOutRefusal, StockRefusal } from '../components/OrderLimitHint.jsx';
 import { cartLineName, ORDERS_COPY } from './customerAccount/orders/orderCopy.js';
 import './customerAccount/accountSurface.css';
 import receipt from './customerAccount/orders/OrdersC.module.css';
@@ -339,9 +338,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     setCheckoutErrors({});
     // The summary shows no price for a sold-out line. If its stock returns after the summary loads,
     // the server would accept and charge it, so the customer goes back to the cart first.
-    const soldOut = productCarts.filter((item) => item.in_stock === false);
-    if (soldOut.length) {
-      setQuantityRefusal({ items: [...new Map(soldOut.map((item) => [item.product_id, item])).values()] });
+    const soldOutIds = new Set(productCarts.filter((item) => item.in_stock === false).map((item) => item.product_id));
+    if (soldOutIds.size) {
+      setQuantityRefusal({ items: [...soldOutIds].map((id) => ({ product_id: id })) });
       return;
     }
     setIsPlacingOrder(true);
@@ -671,15 +670,20 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                         );
                       })}
                     </ul>
-                    {quantityRefusal.items && (
+                    {quantityRefusal.items && (soldOutRefusal ? (
+                      <SoldOutRefusal
+                        productIds={quantityRefusal.items.map((item) => item.product_id)}
+                        cartLines={productCarts}
+                        english={english}
+                        onNavigate={onNavigate}
+                      />
+                    ) : (
                       <StockRefusal
                         productId={quantityRefusal.items.length === 1 ? quantityRefusal.items[0].product_id : null}
                         english={english}
                         onNavigate={onNavigate}
-                      >
-                        {soldOutRefusal ? <p>{removeSoldOut(quantityRefusal.items.length, english)}</p> : null}
-                      </StockRefusal>
-                    )}
+                      />
+                    ))}
                     <div className={styles.stockActions}>
                       <Button variant="outline" onClick={() => onNavigate?.('cart')}>
                         {soldOutRefusal

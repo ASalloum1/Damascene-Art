@@ -195,6 +195,44 @@ test('the customer goes on without the sold-out products that did not load', { s
   await next(main, 'الميزانية والصورة');
 });
 
+test('checkout offers to make the sold-out products it refuses, in the cart\'s quantities', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const id = await teapotId(app.baseUrl);
+  const line = (lineId: number, product: { id: number; name: string }, count: number) => ({
+    id: lineId, product_id: product.id, product, count, sum_price: 0, current_unit_price: 0, current_sum_price: 0,
+    in_stock: false, quantity_available: false, max_quantity: 5, allocations: [],
+  });
+  const lines = [line(9201, { id, name: TEAPOT }, 2)];
+  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: {
+    cart: { id: 9200 }, payment_method: 'cash_on_delivery', payment_method_label: 'الدفع عند الاستلام', items_count: lines.length, product_carts: lines,
+    subtotal: 0, discount: 0, shipping_cost: 0, wrapping_cost: 0, total: 0, price_review_required: false,
+  } } }));
+  const refusal = main.getByRole('alert').filter({ hasText: TEAPOT });
+  await app.open('/checkout');
+  await main.getByRole('button', 'تأكيد الطلب').tap();
+  // The cart line carries its order limit, which does not help here.
+  await expect(refusal.getByRole('listitem')).toHaveText([TEAPOT]);
+  await expect(refusal).toContainText('لإتمام طلبك، يُرجى إزالة هذا المنتج من السلة. يمكنك طلبه على حدة لنصنعه خصيصاً لك، ويستغرق ذلك وقتاً أطول لأنه يُصنع عند الطلب. وإذا رغبت في وصول جميع منتجاتك معاً في موعد واحد، يمكنك التواصل معنا.');
+  await expect(refusal.getByRole('link', 'التواصل معنا')).toHaveAttribute('href', `/contact?product=${id}`);
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(refusal).toContainText('Please remove this product from your cart to complete your order. You can order it separately so we can make it especially for you, though this takes longer since it is made to order. If you would like all your products to arrive together at one time, you can contact us.');
+  await expect(refusal.getByRole('link', 'order it separately')).toHaveAttribute('href', `/custom-order?product=${id}&quantity=2`);
+  await header.getByRole('radio', 'العربية').tap();
+
+  const other = (await catalogProducts(app.baseUrl)).find((product) => product.id !== id)!;
+  lines.push(line(9202, other, 3));
+  await app.open('/checkout');
+  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await refusal.getByRole('link', 'طلبها على حدة').tap();
+  await expect(browser).toHaveURL(`/custom-order?product=${id},${other.id}&quantity=2,3`);
+  for (const [n, name, quantity] of [[1, TEAPOT, '2'], [2, other.name, '3']] as const) {
+    await expect(requestLine(main, n).getByRole('button', /^المنتج /)).toContainText(name);
+    await expect(requestLine(main, n).getByLabel('الكمية')).toHaveValue(quantity);
+  }
+});
+
 test('a guest signs in and returns to the custom order with the sold-out product chosen', async ({ app, browser, screen }) => {
   await useEnglish(browser);
   const customer = credentials.user('customer');

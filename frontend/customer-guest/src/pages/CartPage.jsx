@@ -401,7 +401,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                       <div className={styles.stockNotice} role={refusal ? 'alert' : 'status'}>
                         <StockRefusal english={english} productId={item.product_id} onNavigate={onNavigate} code={refusal ?? 'insufficient_stock'}>
                           {!refusal && !item.in_stock
-                            ? <p>{removeSoldOut(1, english)}</p>
+                            ? <p>{removeSoldOut[english ? 'en' : 'ar']}</p>
                             : null}
                         </StockRefusal>
                       </div>
