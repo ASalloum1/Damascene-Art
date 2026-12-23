@@ -1,5 +1,5 @@
 .container {
-  max-width: 800px;
+  max-width: var(--content-max);
   margin-inline: auto;
   padding: var(--space-16) var(--space-6);
 }
@@ -74,8 +74,14 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-5);
+}
+
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 @media (max-width: 768px) {
