@@ -10,11 +10,11 @@ import {
   PlusCircle,
   RefreshCw,
   Scale,
-  Send,
   Undo2,
   WalletCards,
   X,
 } from 'lucide-react';
+import SendIcon from '../../../../shared/SendIcon.jsx';
 import { describeApiError, fetchDashboard, fetchManagementTreasury } from '../../api/adminApi.js';
 import Button from '../../components/ui/Button.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -37,9 +37,7 @@ const TABS = [
   { id: 'summary', label: 'summaryTab', panel: 'spending-summary-panel' },
 ];
 const panelId = (id) => TABS.find((tab) => tab.id === id).panel;
-const AUDIT_ICONS = { ArrowDownToLine, ChevronDown, ChevronUp, Send, Undo2, X };
-// The paper plane points forward: left in Arabic.
-const SendIcon = ({ className, ...props }) => <Send {...props} className={`${className} ${styles.sendIcon}`} />;
+const AUDIT_ICONS = { ArrowDownToLine, ChevronDown, ChevronUp, Send: SendIcon, Undo2, X };
 const CLOSED_STATEMENT = { siteId: null, status: 'idle', sites: [], businessDate: '' };
 
 export default function TreasuryManagementPage({ navigationOptions, onFilterChange }) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Send, Store, UserRound, X } from 'lucide-react';
+import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Store, UserRound, X } from 'lucide-react';
+import SendIcon from '../../../shared/SendIcon.jsx';
 import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
 import { countWords } from '../../../shared/countWords.mjs';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
@@ -18,7 +19,7 @@ import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import './receipt.css';
 
-const RECEIVABLES_ICONS = { ArrowDownToLine, ChevronDown, Send, X };
+const RECEIVABLES_ICONS = { ArrowDownToLine, ChevronDown, Send: SendIcon, X };
 
 function Request({ item }) {
   const { t, money, date } = useDesk();

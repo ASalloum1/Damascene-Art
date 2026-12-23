@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import ProductSendIcon from '../../../shared/ProductSendIcon.jsx';
+import SendIcon from '../../../shared/SendIcon.jsx';
 import { AlertTriangle, Check, Package, Pencil, Plus, QrCode, Trash2, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
@@ -223,7 +223,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                 : `تم تحديد ${countWords('product', selectedProducts.length, 'ar', { afterPreposition: true })} لطلب التعبئة`}
             </span>
             <div className={styles.selectionActions}>
-              <Button size="sm" icon={ProductSendIcon} onClick={() => { setActionError(''); setModalOpen(true); }}>
+              <Button size="sm" icon={SendIcon} onClick={() => { setActionError(''); setModalOpen(true); }}>
                 {`${label.review} (${toLatinNum(selectedProducts.length)})`}
               </Button>
               <button type="button" aria-label={label.clearSelection} onClick={clearSelection} className={styles.selectionClearBtn}><X size={16} aria-hidden="true" /></button>
@@ -259,7 +259,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
             <span className={styles.modalFooterHint}>{label.footerHint}</span>
             <div className={styles.modalFooterActions}>
               <Button type="button" variant="ghost" onClick={closeModal} disabled={submitting}>{label.close}</Button>
-              <Button type="submit" form="restock-form" icon={ProductSendIcon} loading={submitting}>{label.submit}</Button>
+              <Button type="submit" form="restock-form" icon={SendIcon} loading={submitting}>{label.submit}</Button>
             </div>
           </div>
         )}

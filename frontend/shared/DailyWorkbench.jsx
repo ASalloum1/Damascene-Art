@@ -1053,7 +1053,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
             disabled={busy || !isMoneyAmount(countedCash, { max: maxAvail })}
             onClick={() => onAction('send_settlement', { branchStoreId: payload.branch_store_id, amount: countedCash })}
           >
-            <Send size={15} className={styles.sendIcon} aria-hidden="true" />
+            <Send size={15} aria-hidden="true" />
             <span>{isEn ? 'Confirm Dispatch' : 'تأكيد دفع وإرسال الدفعة'}</span>
           </button>
         </div>
@@ -1379,7 +1379,7 @@ function CenteredPopupModal({
           disabled={busy || !isMoneyAmount(settleAmount, { max: maxAvail })}
           onClick={() => onSendSettlement(selectedRec.store_id, settleAmount)}
         >
-          <Send size={15} className={styles.sendIcon} aria-hidden="true" />
+          <Send size={15} aria-hidden="true" />
           <span>{isEn ? 'Confirm Payment' : 'تأكيد الدفع والإرسال'}</span>
         </button>
       );
@@ -1616,7 +1616,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
               className={`${styles.secondaryBtn} ${styles.smallBtn}`}
               onClick={() => actions.openOperation('funding')}
             >
-              <Send size={13} className={styles.sendIcon} aria-hidden="true" />
+              <Send size={13} aria-hidden="true" />
               <span>{isEn ? 'Fund Store' : 'تغذية متجر'}</span>
             </button>
             <button
@@ -1749,7 +1749,7 @@ export function BranchReceivablesButton({ icons, receivables, language, theme, o
       dir={isEn ? 'ltr' : 'rtl'}
     >
       <button type="button" className={styles.primaryBtn} onClick={() => setOpen(true)}>
-        <Send size={16} className={styles.sendIcon} aria-hidden="true" />
+        <Send size={16} aria-hidden="true" />
         <span>{isEn ? 'Settle Branch Receivables' : 'تسديد مستحقات الفروع'}</span>
       </button>
       {open ? (
@@ -2069,7 +2069,7 @@ export default function DailyWorkbench({
                 data-testid="open-receivables-popup"
                 onClick={() => setModal({ type: 'receivables' })}
               >
-                <Send size={16} className={styles.sendIcon} aria-hidden="true" />
+                <Send size={16} aria-hidden="true" />
                 <span>{isEn ? 'Settle Branch Receivables' : 'تسديد مستحقات الفروع'}</span>
               </button>
             </>

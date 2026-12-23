@@ -610,9 +610,6 @@
 
 .stateIcon { color: var(--rq-gold); }
 
-/* The paper plane flies the way the page reads. */
-:global([dir='rtl']) .sendIcon { transform: scaleX(-1); }
-
 .srOnly {
   position: absolute;
   inline-size: 1px;

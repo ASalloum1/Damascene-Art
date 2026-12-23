@@ -7,8 +7,9 @@
 // why, what the customer sees, and that it is now in the log.
 
 import {
-  Archive, ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, History, Mail, PackageCheck, Send, ThumbsUp, Truck, Undo2,
+  Archive, ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, History, Mail, PackageCheck, ThumbsUp, Truck, Undo2,
 } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import { isolateMoney } from '../inlineValue.jsx';
 import {
   ContactBlock, CustomerSees, DeliveryFlag, ReplyNote, RequestFacts, RequestItems, RequestPhoto, StatusPill, TypeTag,
@@ -242,13 +243,13 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
                 {t('الزبون وافق', 'Customer approved')}
               </button>
               <button type="button" className={p.btn} disabled={!actions.quote} onClick={() => onDialog('quote', request)}>
-                <Send size={15} aria-hidden="true" className={p.sendIcon} />
+                <SendIcon size={15} aria-hidden="true" />
                 {t('أرسل سعراً آخر', 'Send another price')}
               </button>
             </>
           ) : (
             <button type="button" className={p.btn} data-tone="primary" disabled={!actions.quote} onClick={press(() => onDialog('quote', request))}>
-              <Send size={15} aria-hidden="true" className={p.sendIcon} />
+              <SendIcon size={15} aria-hidden="true" />
               {t('أرسل السعر للزبون', 'Send the price to the customer')}
             </button>
           )}

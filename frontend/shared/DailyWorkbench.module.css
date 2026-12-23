@@ -364,11 +364,6 @@
   gap: 6px;
 }
 
-/* The paper plane points forward: left in Arabic. */
-.sendIcon:dir(rtl) {
-  transform: scaleX(-1);
-}
-
 /* ─── Split Workbench Grid ─────────────────────────────────────── */
 .splitGrid {
   display: grid;

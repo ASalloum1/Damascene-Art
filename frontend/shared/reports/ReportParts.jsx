@@ -113,7 +113,7 @@ export function SettlementTimeline({ settlement, english }) {
       {events.map((event) => (
         <li key={event.id} data-type={event.type}>
           <span className={styles.timelineIcon} aria-hidden="true">
-            {event.type === 'sent' ? <Send size={14} /> : event.type === 'receipt' ? <ArrowDownLeft size={14} /> : <CircleSlash size={14} />}
+            {event.type === 'sent' ? <SendIcon size={14} /> : event.type === 'receipt' ? <ArrowDownLeft size={14} /> : <CircleSlash size={14} />}
           </span>
           <div>
             <strong>
@@ -173,7 +173,7 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
   const formRef = useRef(null);
   const limits = { zero: kind === 'receive', max };
   const message = invalid ? isolateMoney(moneyAmountMessage(english, limits)) : error && errorText(error, english, kind);
-  const Icon = kind === 'send' ? Send : kind === 'release' ? CircleSlash : Check;
+  const Icon = kind === 'send' ? SendIcon : kind === 'release' ? CircleSlash : Check;
   const disabled = max !== undefined && Number(max) <= 0;
 
   async function onSubmit(event) {

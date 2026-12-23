@@ -9,7 +9,8 @@
 // error when the save fails.
 
 import { useCallback, useId, useRef, useState } from 'react';
-import { AlertTriangle, Archive, Ban, PackageCheck, Send, ThumbsUp, Undo2 } from 'lucide-react';
+import { AlertTriangle, Archive, Ban, PackageCheck, ThumbsUp, Undo2 } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
@@ -21,7 +22,7 @@ import s from './RequestDialogs.module.css';
 
 const COPY = {
   quote: {
-    icon: Send,
+    icon: SendIcon,
     title: ['أرسل السعر للزبون', 'Send the price to the customer'],
     lead: [
       'تصل الرسالة إلى الزبون في محادثة هذا الطلب، وينتقل الطلب إلى «بانتظار الزبون» حتى يوافق.',
@@ -203,7 +204,7 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
     >
       <form className={s.body} data-edited={edited} onSubmit={submit} noValidate>
         <header className={s.head} data-staff-dialog-header="accent">
-          <span className={s.headIcon} data-tone={copy.tone}><Icon size={18} aria-hidden="true" className={kind === 'quote' ? p.sendIcon : undefined} /></span>
+          <span className={s.headIcon} data-tone={copy.tone}><Icon size={18} aria-hidden="true" /></span>
           <div>
             <h2 id={`${id}-title`} className={s.title}>{t(copy.title)}</h2>
             <p className={s.ref}>{requestReference(request, english)} · <bdi>{request.organization?.name ?? request.customer.name}</bdi></p>

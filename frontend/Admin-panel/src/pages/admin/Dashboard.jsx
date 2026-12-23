@@ -18,13 +18,13 @@ import {
   PlusCircle,
   ReceiptText,
   RefreshCw,
-  Send,
   Store,
   Truck,
   Undo2,
   Wallet,
   X,
 } from 'lucide-react';
+import SendIcon from '../../../../shared/SendIcon.jsx';
 import DailyWorkbench from '../../../../shared/DailyWorkbench.jsx';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { generateIdempotencyKey } from '../../../../shared/dailyWorkbenchHelpers.mjs';
@@ -63,7 +63,7 @@ const WORKBENCH_ICONS = {
   PlusCircle,
   ReceiptText,
   RefreshCw,
-  Send,
+  Send: SendIcon,
   Store,
   Truck,
   Undo2,

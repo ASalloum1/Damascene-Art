@@ -4,7 +4,7 @@
 // (the email body's minimum length).
 
 import { useRef, useState } from 'react';
-import { Send } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import { customerName, localDigits, reviewKey, reviewSubject } from './reviewModerationModel.js';
 import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
 import { useUnsavedChanges } from '../unsavedChanges.js';
@@ -92,7 +92,7 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
       footer={(
         <>
           <Button variant="ghost" onClick={requestClose} disabled={sending}>{t('إلغاء', 'Cancel')}</Button>
-          <Button variant="primary" icon={Send} loading={sending} onClick={submit}>{t('إرسال الرد', 'Send reply')}</Button>
+          <Button variant="primary" icon={SendIcon} loading={sending} onClick={submit}>{t('إرسال الرد', 'Send reply')}</Button>
         </>
       )}
     >

@@ -12,12 +12,12 @@ import {
   LayoutDashboard,
   PackageCheck,
   ReceiptText,
-  Send,
   Store,
   Truck,
   Wallet,
   X,
 } from 'lucide-react';
+import SendIcon from '../../../shared/SendIcon.jsx';
 import DailyWorkbench from '../../../shared/DailyWorkbench.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
@@ -40,7 +40,7 @@ const WORKBENCH_ICONS = {
   LayoutDashboard,
   PackageCheck,
   ReceiptText,
-  Send,
+  Send: SendIcon,
   Store,
   Truck,
   Wallet,

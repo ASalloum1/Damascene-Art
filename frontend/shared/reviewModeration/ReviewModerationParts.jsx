@@ -7,8 +7,9 @@ import { inlineValue } from '../inlineValue.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlarmClock, Clock3, Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareReply,
-  MessageSquareText, PencilLine, RotateCcw, Send, Sparkles, Star, Store, Trash2, Zap,
+  MessageSquareText, PencilLine, RotateCcw, Sparkles, Star, Store, Trash2, Zap,
 } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import {
   queueFilterLabel,
   actorLabel,
@@ -191,7 +192,7 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
       </div>
       <div className={styles.composerActions}>
         <Button variant="ghost" size="sm" onClick={requestClose} disabled={saving}>{copy.cancel}</Button>
-        <Button type="submit" variant="primary" size="sm" icon={Send} loading={saving}>
+        <Button type="submit" variant="primary" size="sm" icon={SendIcon} loading={saving}>
           {editing ? copy.publicReplyUpdate : copy.publicReplySave}
         </Button>
       </div>

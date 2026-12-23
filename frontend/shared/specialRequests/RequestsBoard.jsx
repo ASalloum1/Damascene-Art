@@ -10,7 +10,8 @@
 // Phones show one column at a time. Opening a card replaces the board with the request page.
 
 import { useId, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, Search, Send, ThumbsUp, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, Search, ThumbsUp, Truck, X } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import { countWords } from '../countWords.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import look from '../tabLook.module.css';
@@ -22,7 +23,6 @@ import {
   LANES, LANE_META, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
   laneRequests, mainAction, onBoard, totalQuantity,
 } from './requestsModel.js';
-import p from './RequestParts.module.css';
 import s from './RequestsBoard.module.css';
 
 const pick = (english, ar, en) => (english ? en : ar);
@@ -40,7 +40,7 @@ export function nextStep(request) {
     case 'in_progress':
     case 'replied':
     case 'awaiting_quote':
-      return { dialog: 'quote', icon: Send, label: ['أرسل السعر للزبون', 'Send the price to the customer'] };
+      return { dialog: 'quote', icon: SendIcon, label: ['أرسل السعر للزبون', 'Send the price to the customer'] };
     default:
       return null;
   }
@@ -309,7 +309,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
           >
             {pending ? t('جارٍ الحفظ...', 'Saving...') : (
               <>
-                <StepIcon size={15} aria-hidden="true" className={StepIcon === Send ? p.sendIcon : undefined} />
+                <StepIcon size={15} aria-hidden="true" />
                 {t(...step.label)}
                 <NextIcon size={14} className={s.stepArrow} aria-hidden="true" />
               </>
