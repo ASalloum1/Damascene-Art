@@ -8,8 +8,10 @@ import { browserApi, signInStaff, switchStaff } from './support/staffSignIn.ts';
 test('the online manager is notified of a branch product request and opens the review page', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await signInStaff({ app, browser, screen }, credentials.user('manager'));
+  // A product no earlier test asked for, so the bell holds one entry for it.
+  const asked = JSON.stringify((await browserApi(browser, '/api/store-manager/product-requests')).payload);
   const products = await browserApi(browser, '/api/store-manager/products');
-  const product = products.payload.data.products.find((item: { name: string }) => item.name !== 'Mosaic Mirror');
+  const product = products.payload.data.products.find((item: { name: string }) => !asked.includes(item.name));
   const send = async (body: unknown) => {
     const sent = await browserApi(browser, '/api/store-manager/product-requests', 'POST', body);
     expect(sent.status).toBe(201);
