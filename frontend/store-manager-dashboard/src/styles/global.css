@@ -153,8 +153,10 @@ a:hover {
   }
 }
 
-.page-enter {
-  animation: pageFadeIn var(--transition-slow);
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: pageFadeIn var(--transition-slow);
+  }
 }
 
 /* ─── Skeleton Pulse ─────────────────────────────────────────────── */

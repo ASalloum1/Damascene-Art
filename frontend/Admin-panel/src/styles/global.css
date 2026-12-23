@@ -133,8 +133,10 @@ a:hover {
    block for `position: fixed`, which left the review panel's phone sheet off-screen after
    scrolling (#122; Chrome did so even with the last keyframe at `transform: none`). The end
    keyframe matches the page's own style, so nothing jumps when the animation lets go. */
-.page-enter {
-  animation: pageEnter var(--transition-base) backwards;
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: pageEnter var(--transition-base) backwards;
+  }
 }
 
 /* ── Skeleton Pulse Animation ── */
