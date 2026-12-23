@@ -377,10 +377,13 @@ export default function InternalMessagesWorkspace({
       return;
     }
     const identityAtStart = identityTokenRef.current;
+    // Another conversation or account can be open by the time the answer comes.
+    const isCurrent = () => !signal?.aborted && identityTokenRef.current === identityAtStart
+      && Number(selectedIdRef.current) === Number(conversationId);
     setLoadingThread(true);
     try {
       const data = await fetchInternalConversation(conversationId, { signal });
-      if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
+      if (!isCurrent()) return;
       const loadedMessages = dedupeMessages(data.messages ?? []);
       setMessages(loadedMessages);
       if (data.conversation) {
@@ -402,13 +405,13 @@ export default function InternalMessagesWorkspace({
         }
       }
     } catch (err) {
-      if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
+      if (isCurrent()) {
         setThreadError(err);
         // A failed refresh keeps the open messages; another conversation's never stay under this name.
         setMessages((prev) => prev.filter((item) => Number(item.conversation_id) === Number(conversationId)));
       }
     } finally {
-      if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingThread(false);
+      if (isCurrent()) setLoadingThread(false);
     }
   }, [isDirectThreadDisplayed, notifyUnreadChanged]);
 

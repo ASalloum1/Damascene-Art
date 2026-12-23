@@ -274,18 +274,20 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await browser.unroute(sendRoute);
 });
 
+// Opens the first conversation that is not open, or goes back to the one it came from.
+const openOtherConversation = (browser) => browser.evaluate(() => {
+  const rows = [...document.querySelectorAll<HTMLButtonElement>('.im-conv-item')];
+  const from = rows.find((row) => row.dataset.active === 'true');
+  const to = rows.find((row) => row.dataset.previous === 'true') ?? rows.find((row) => row !== from)!;
+  rows.forEach((row) => { delete row.dataset.previous; });
+  from!.dataset.previous = 'true';
+  to.click();
+});
+
 // Text typed for one person must never show, or go, to another: each conversation keeps its own.
 test('#179 a half-written reply stays with its own conversation in the three message sections', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  // Opens the first conversation that is not open, or goes back to the one it came from.
-  const openOther = () => browser.evaluate(() => {
-    const rows = [...document.querySelectorAll<HTMLButtonElement>('.im-conv-item')];
-    const from = rows.find((row) => row.dataset.active === 'true');
-    const to = rows.find((row) => row.dataset.previous === 'true') ?? rows.find((row) => row !== from)!;
-    rows.forEach((row) => { delete row.dataset.previous; });
-    from!.dataset.previous = 'true';
-    to.click();
-  });
+  const openOther = () => openOtherConversation(browser);
 
   await app.open('/messages');
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
@@ -339,4 +341,47 @@ test('#179 a half-written reply stays with its own conversation in the three mes
   await expect(support).toHaveValue('');
   await main.getByRole('button', /موضوع ثانٍ للمسودات/).tap();
   await expect(support).toHaveValue('رد لعميل واحد فقط');
+});
+
+test('#179 a late answer for one conversation never replaces the open one', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/messages');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  const picker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
+  for (const index of [0, 1]) {
+    await main.getByRole('button', 'محادثة جديدة').tap();
+    await picker.getByRole('button', /مدير/).nth(index).tap();
+    await expect(picker).toBeHidden();
+  }
+  const note = main.getByLabel('نص الرسالة');
+  await note.fill('رسالة تبقى في محادثتها');
+  await main.getByRole('button', 'إرسال').tap();
+  const message = main.getByText('رسالة تبقى في محادثتها').last();
+  await expect(note).toHaveValue('');
+
+  // The other conversation fails to load, and its second try is still running when staff come back.
+  const thread = /\/api\/staff\/internal-conversations\/\d+$/;
+  let tries = 0;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await browser.route(thread, async (route) => {
+    tries += 1;
+    if (tries > 2) return route.continue();
+    if (tries === 2) await held;
+    return route.fulfill({ status: 500, json: { message: 'SQLSTATE' } });
+  });
+  await openOtherConversation(browser);
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل الرسائل' });
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect.poll(() => tries).toBe(2);
+  await openOtherConversation(browser);
+  await expect.poll(() => tries).toBe(3);
+  await expect(message).toBeVisible();
+  const late = browser.waitForResponse(thread);
+  answer();
+  await late;
+
+  await expect(failure).toHaveCount(0);
+  await expect(message).toBeVisible();
+  await browser.unroute(thread);
 });

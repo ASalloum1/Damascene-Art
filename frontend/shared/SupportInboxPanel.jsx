@@ -152,10 +152,12 @@ export default function SupportInboxPanel({
       setMessages([]);
       return;
     }
+    // Another conversation can be open by the time the answer comes.
+    const isCurrent = () => !signal?.aborted && Number(selectedIdRef.current) === Number(conversationId);
     setLoadingThread(true);
     try {
       const data = await fetchSupportConversation(conversationId, { signal });
-      if (signal?.aborted) return;
+      if (!isCurrent()) return;
       const loadedMessages = dedupeMessages(data.messages ?? []);
       setMessages(loadedMessages);
       if (data.conversation) {
@@ -170,7 +172,6 @@ export default function SupportInboxPanel({
       if (
         (data.conversation?.unread_count ?? 0) > 0
         && loadedMessages.length > 0
-        && Number(selectedIdRef.current) === Number(conversationId)
         && (typeof document === 'undefined' || document.visibilityState === 'visible')
       ) {
         const lastId = loadedMessages.at(-1)?.id ?? null;
@@ -182,13 +183,13 @@ export default function SupportInboxPanel({
         }
       }
     } catch (err) {
-      if (!signal?.aborted) {
+      if (isCurrent()) {
         setThreadError(err);
         // A failed refresh keeps the open messages; another conversation's never stay under this name.
         setMessages((prev) => prev.filter((item) => Number(item.conversation_id) === Number(conversationId)));
       }
     } finally {
-      if (!signal?.aborted) setLoadingThread(false);
+      if (isCurrent()) setLoadingThread(false);
     }
   }, [onUnreadChange]);
 
