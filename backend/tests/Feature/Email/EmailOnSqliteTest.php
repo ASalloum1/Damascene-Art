@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -115,8 +114,6 @@ class EmailOnSqliteTest extends TestCase
 
     public function test_an_invoice_asked_for_again_is_queued_after_the_request_has_committed(): void
     {
-        Storage::fake('public');
-        Storage::fake('local');
         $order = $this->placeOrder();
         DB::table('jobs')->delete();
         $openTransactions = null;

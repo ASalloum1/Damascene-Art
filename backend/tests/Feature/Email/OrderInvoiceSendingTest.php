@@ -7,7 +7,6 @@ use App\Models\Cart;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -22,13 +21,6 @@ class OrderInvoiceSendingTest extends TestCase
     use PlacesOnlineOrders;
     use ReadsSentEmails;
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        Storage::fake('public');
-        Storage::fake('local');
-    }
 
     public function test_confirming_an_order_sends_one_invoice_and_confirming_again_sends_none(): void
     {

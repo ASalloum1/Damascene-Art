@@ -8,7 +8,6 @@ use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 use App\Support\Countries;
 use App\Support\DomesticDelivery;
-use App\Support\EmailPicture;
 use App\Support\EmailText;
 use App\Support\Storefront;
 use Illuminate\Mail\Mailables\Content;
@@ -69,11 +68,11 @@ class OrderInvoiceMail extends OrderMail
     /**
      * A line from before purchases were saved (ADR 0009) shows the product as it is now.
      *
-     * @return array{name: string, quantity: int, unit_price: string, total: string, picture: ?string}
+     * @return array{name: string, quantity: int, unit_price: string, total: string}
      */
     private function product(ProductCart $line): array
     {
-        $bought = $line->product_snapshot ?? $line->product?->only(['name', 'english_name', 'image']) ?? [];
+        $bought = $line->product_snapshot ?? $line->product?->only(['name', 'english_name']) ?? [];
         $english = app()->getLocale() === 'en' ? ($bought['english_name'] ?? null) : null;
 
         return [
@@ -81,7 +80,6 @@ class OrderInvoiceMail extends OrderMail
             'quantity' => (int) $line->count,
             'unit_price' => $this->money((float) ($bought['price'] ?? $line->sum_price / max(1, $line->count))),
             'total' => $this->money((float) $line->sum_price),
-            'picture' => EmailPicture::jpeg($bought['image'] ?? null),
         ];
     }
 

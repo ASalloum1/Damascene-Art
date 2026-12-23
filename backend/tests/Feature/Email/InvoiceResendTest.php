@@ -7,7 +7,6 @@ use App\Services\customers\CustomerPortalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Mime\Email;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -22,13 +21,6 @@ class InvoiceResendTest extends TestCase
     use PlacesOnlineOrders;
     use ReadsSentEmails;
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        Storage::fake('public');
-        Storage::fake('local');
-    }
 
     public function test_the_same_invoice_goes_to_the_address_the_account_has_now(): void
     {

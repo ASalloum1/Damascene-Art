@@ -39,9 +39,7 @@ Rejected: designs A, B and C of the first round, which did not look like the sto
 
 Added by [#381](https://github.com/ASalloum1/Damascene-Art/issues/381). An invoice can be sent long after its order, by a retry or because the customer asks for it again, so it reads only what checkout saved: the product facts of [ADR 0009](0009-persist-accepted-order-facts.md), now with the English name, and the site language in `carts.language` (empty on older orders, which means Arabic).
 
-Checkout saves only the path of a product's photo, and the store deletes the file when it replaces the photo. The first invoice that shows a photo therefore keeps its small JPEG on the private disk, in `storage/app/private/email-pictures`, one file per photo however many orders bought it. A photo deleted between the order and its first invoice, normally seconds, leaves its line without a picture. Older orders get theirs from the first invoice sent for them, if the photo still exists.
-
-Rejected: keeping the original file while an order refers to it, which would leave public a photo the store deleted, at full size; and making the small copy at checkout, which is slow work in the customer's request.
+The invoice shows no product photos. They were built first, as small pictures inside the email, and the owner removed them on 2026-12-23: in the owner's Gmail each row had an empty gap and the photos hung at the end as attachments. Why Gmail did that is not known. The header's pattern is embedded in the same way, and Gmail shows it in its place.
 
 ## Emails after the order: cancellation, rating, and the invoice again
 

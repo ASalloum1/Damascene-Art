@@ -131,7 +131,7 @@ def test_prompts_name_the_refused_at_delivery_status_among_the_order_stages():
 # is in the instructions, not only in the knowledge base, so it holds whichever entries a search returns.
 EMAIL_FACTS = {
     "ar": (
-        "إلى بريد حسابه", "بلغة الموقع", "المنتجات بصورها",
+        "إلى بريد حسابه", "بلغة الموقع", "المنتجات وأسعارها",
         "«إعادة إرسال الفاتورة»", "تفاصيل الطلب في «طلباتي»",
         "إذا ألغى المتجر طلبًا من الموقع تصل الزبون رسالة",
         "رسالة واحدة تدعوه إلى تقييم المتجر",
@@ -143,7 +143,7 @@ EMAIL_FACTS = {
         "أنت لا ترسل أي رسالة",
     ),
     "en": (
-        "to the email of the customer's account", "in the site language", "products with photos",
+        "to the email of the customer's account", "in the site language", "the products, their prices",
         '"Send invoice again"', 'order details in "My Orders"',
         "When the store cancels an order placed on the site, the customer gets an email",
         "one email asking them to rate the store",

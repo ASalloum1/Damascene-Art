@@ -8,18 +8,17 @@ use App\Models\Coupon;
 use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\User;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
 /**
  * An online order confirmed through the real checkout. The using class also uses
- * CreatesPortalFixtures and fakes the public disk.
+ * CreatesPortalFixtures.
  */
 trait PlacesOnlineOrders
 {
     /**
-     * Two «صندوق صدف» ("Pearl box") at $92.75 with a WebP photo, and one «مرآة» at $1,000.00 with
-     * no photo and no English name.
+     * Two «صندوق صدف» ("Pearl box") at $92.75, and one «مرآة» at $1,000.00 with no photo and
+     * no English name.
      */
     protected function placeOrder(string $country = 'SY', string $language = 'ar', bool $coupon = false, string $email = 'customer@example.com'): Cart
     {
@@ -52,10 +51,7 @@ trait PlacesOnlineOrders
         [, , $store] = $this->createStoreManagerWithStore();
         $box = $this->createProduct($store, 'صندوق صدف', oldPrice: 92.75, newPrice: 92.75);
         $mirror = $this->createProduct($store, 'مرآة', oldPrice: 1000, newPrice: 1000);
-        ob_start();
-        imagewebp(imagecreatetruecolor(1600, 900));
-        Storage::disk('public')->put('products/box.webp', ob_get_clean());
-        $box->forceFill(['name_en' => 'Pearl box', 'image' => Storage::disk('public')->url('products/box.webp')])->save();
+        $box->forceFill(['name_en' => 'Pearl box'])->save();
         $mirror->forceFill(['image' => null])->save();
         if ($coupon) {
             Coupon::query()->create(['name' => 'Welcome', 'code' => 'WELCOME10', 'type' => 'percentage', 'value' => 10, 'is_active' => true]);

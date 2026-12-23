@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\CreatesShippedOnlineOrders;
@@ -140,8 +139,6 @@ class EmailDeliveryTest extends TestCase
 
     public function test_an_order_is_confirmed_while_sending_is_down_and_its_invoice_arrives_once_later(): void
     {
-        Storage::fake('public');
-        Storage::fake('local');
         touch($this->folder.'/reject');
 
         $order = $this->placeOrder(email: self::RECIPIENT);
@@ -150,7 +147,6 @@ class EmailDeliveryTest extends TestCase
         $this->assertNotNull($order->order_number);
         $this->assertSame(1, DB::table('jobs')->count(), 'the invoice waits in the queue');
         $this->assertNothingReadable(DB::table('jobs')->value('payload'));
-        $this->assertSame([], Storage::disk('local')->allFiles(), 'the pictures are not made in the customer\'s request');
 
         $this->runWorker();
         $this->assertSame([], $this->receivedEmails());
@@ -164,13 +160,10 @@ class EmailDeliveryTest extends TestCase
         $this->assertCount(1, $this->receivedEmails());
         $this->assertStringContainsString('To: '.self::RECIPIENT, $this->receivedEmails()[0]);
         $this->assertStringContainsString($order->order_number, quoted_printable_decode($this->receivedEmails()[0]));
-        $this->assertStringContainsString('Content-Type: image/jpeg', $this->receivedEmails()[0]);
     }
 
     public function test_an_order_cancelled_before_its_invoice_left_gets_only_the_cancellation_email(): void
     {
-        Storage::fake('public');
-        Storage::fake('local');
         touch($this->folder.'/reject');
         $order = $this->placeOrder(email: self::RECIPIENT);
         $this->runWorker();

@@ -12,10 +12,8 @@ use App\Support\EmailColors;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mailer\SentMessage;
-use Symfony\Component\Mime\Part\DataPart;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
 use Tests\TestCase;
@@ -30,8 +28,6 @@ class OrderInvoiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('public');
-        Storage::fake('local');
         config(['app.storefront_url' => 'https://shop.test']);
         // 22:30 UTC is already the next day in Damascus.
         Carbon::setTestNow('2026-12-22 22:30:00');
@@ -96,33 +92,6 @@ class OrderInvoiceTest extends TestCase
         [$second, $text] = $this->resend($order);
         $this->assertStringContainsString($language === 'ar' ? 'صندوق صدف' : 'Pearl box', $text);
         $this->assertSame($this->withoutPictureIds($first), $this->withoutPictureIds($second));
-    }
-
-    public function test_a_picture_is_a_small_jpeg_inside_the_email_and_a_missing_one_leaves_its_line(): void
-    {
-        $this->placeOrder();
-        [$message, $text] = $this->lastInvoice();
-
-        $pictures = $this->photos($message);
-        $this->assertCount(1, $pictures);
-        $picture = getimagesizefromstring($pictures[0]->getBody());
-        $this->assertSame([480, 480, 'image/jpeg'], [$picture[0], $picture[1], $picture['mime']]);
-        $this->assertStringContainsString('src="cid:', $message->getOriginalMessage()->getHtmlBody());
-        $this->assertStringContainsString('Content-ID', $message->toString());
-        $this->assertStringContainsString('مرآة', $text);
-    }
-
-    public function test_a_photo_that_cannot_be_read_leaves_its_line_without_a_picture(): void
-    {
-        [$user, $cart] = $this->fillCart();
-        Storage::disk('public')->put('products/box.webp', 'not a picture');
-        $this->confirmOrder($user, $cart)->assertCreated();
-
-        [$message, $text] = $this->lastInvoice();
-
-        $this->assertSame([], $this->photos($message));
-        $this->assertStringContainsString('صندوق صدف', $text);
-        $this->assertNotSame('', $message->toString());
     }
 
     public function test_an_order_inside_syria_says_how_to_pay_in_three_words(): void
@@ -232,20 +201,16 @@ class OrderInvoiceTest extends TestCase
         ];
     }
 
-    /** A picture that no <img> names would reach the customer as a file to download. */
-    public function test_every_picture_the_invoice_carries_is_shown_in_it(): void
+    /** In the owner's Gmail the product photos left their rows and arrived as attachments (2026-12-23). */
+    public function test_the_invoice_carries_no_product_photo(): void
     {
         $this->placeOrder();
         [$message] = $this->lastInvoice();
         $html = $message->getOriginalMessage()->getHtmlBody();
 
-        $this->assertCount(2, $message->getOriginalMessage()->getAttachments(), 'the pattern and one product photo');
-        $source = $message->toString();
-        $this->assertStringContainsString('multipart/related', $source);
-        $this->assertStringNotContainsString('Content-Disposition: attachment', $source);
-        foreach ($message->getOriginalMessage()->getAttachments() as $picture) {
-            $this->assertStringContainsString('src="cid:'.$picture->getContentId().'"', $html);
-        }
+        $this->assertCount(1, $message->getOriginalMessage()->getAttachments(), "only the header's pattern");
+        $this->assertSame(1, substr_count($html, '<img'));
+        $this->assertStringNotContainsString('Content-Disposition: attachment', $message->toString());
     }
 
     /** Gmail removes <bdi>, and a phone or a discount without its own direction is then read from the wrong end. */
@@ -262,31 +227,6 @@ class OrderInvoiceTest extends TestCase
         }
         // The inbox shows this line as plain text.
         $this->assertStringContainsString("إجمالي الطلب \u{2066}\$1,066.95\u{2069}. إليك تفاصيل المنتجات", $html);
-    }
-
-    /** The store can replace or delete a photo; the customer's next invoice (#382) still shows what they bought. */
-    public function test_an_invoice_sent_again_keeps_the_picture_of_a_photo_that_is_gone(): void
-    {
-        $order = $this->placeOrder();
-        [$first] = $this->lastInvoice();
-        Storage::disk('public')->delete('products/box.webp');
-
-        [$second] = $this->resend($order);
-
-        $this->assertCount(1, $this->photos($second));
-        $this->assertSame($this->photos($first)[0]->getBody(), $this->photos($second)[0]->getBody());
-        // One small file for the photo, however many orders and invoices show it, and none of it public.
-        $this->assertCount(1, Storage::disk('local')->allFiles());
-        $this->assertSame([], Storage::disk('public')->allFiles());
-    }
-
-    public function test_an_invoice_is_sent_with_its_picture_when_the_copy_cannot_be_kept(): void
-    {
-        Storage::disk('local')->put('email-pictures', 'a file where the folder should be');
-
-        $this->placeOrder();
-
-        $this->assertCount(1, $this->photos($this->lastInvoice()[0]));
     }
 
     /** @return array<string, array{?string, bool}> */
@@ -331,7 +271,7 @@ class OrderInvoiceTest extends TestCase
             "ORD-20261223-000{$order->id}", '23 ديسمبر 2026', 'Rana Khatib', '0999000111',
             'صندوق صدف', '$92.75', 'منتج لم يعد في المتجر', '$1,000.00',
             'مجموع المنتجات', '$1,185.50', 'تكلفة الشحن', '$35.00', 'التغليف', '$30.00', '$1,250.50',
-            'تحويل بنكي', 'إجمالي الطلب يشمل تكلفة الشحن.',
+            'تحويل بنكي', 'يشمل تكلفة الشحن',
         ] as $fact) {
             $this->assertStringContainsString($fact, $text);
         }
@@ -359,15 +299,6 @@ class OrderInvoiceTest extends TestCase
         Mail::send(new OrderInvoiceMail($order->fresh()));
 
         return $this->lastInvoice();
-    }
-
-    /** @return list<DataPart> the product photos, without the header's pattern */
-    private function photos(SentMessage $message): array
-    {
-        return array_values(array_filter(
-            $message->getOriginalMessage()->getAttachments(),
-            fn (DataPart $part): bool => $part->getContentType() === 'image/jpeg',
-        ));
     }
 
     /** @return array{SentMessage, string} the sent email and what a reader sees of it */

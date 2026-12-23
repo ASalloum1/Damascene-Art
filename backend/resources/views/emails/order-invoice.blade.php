@@ -46,19 +46,14 @@
 
     <table width="100%" cellpadding="0" cellspacing="0" border="0">
         <tr>
-            <th scope="col" align="{{ $start }}" colspan="2" bgcolor="{{ Color::CREAM_DARK }}" style="{{ $head }}background:{{ Color::CREAM_DARK }};border-radius:{{ $start === 'right' ? '0 10px 10px 0' : '10px 0 0 10px' }};padding-{{ $start }}:12px;">{{ __('emails.invoice.product') }}</th>
+            <th scope="col" align="{{ $start }}" bgcolor="{{ Color::CREAM_DARK }}" style="{{ $head }}background:{{ Color::CREAM_DARK }};border-radius:{{ $start === 'right' ? '0 10px 10px 0' : '10px 0 0 10px' }};padding-{{ $start }}:12px;">{{ __('emails.invoice.product') }}</th>
             <th scope="col" align="center" bgcolor="{{ Color::CREAM_DARK }}" style="{{ $head }}background:{{ Color::CREAM_DARK }};">{{ __('emails.invoice.quantity') }}</th>
             <th scope="col" align="{{ $end }}" bgcolor="{{ Color::CREAM_DARK }}" style="{{ $head }}background:{{ Color::CREAM_DARK }};border-radius:{{ $start === 'right' ? '10px 0 0 10px' : '0 10px 10px 0' }};padding-{{ $end }}:12px;">{{ __('emails.invoice.line_total') }}</th>
         </tr>
         @foreach ($products as $product)
             @php($cell = 'padding:12px 0;'.($loop->first ? '' : $line))
             <tr>
-                @if ($product['picture'])
-                    <td width="60" valign="middle" style="{{ $cell }}padding-{{ $end }}:12px;">
-                        <img src="{{ $message->embedData($product['picture'], 'product-'.$loop->iteration.'.jpg', 'image/jpeg') }}" alt="" width="60" style="display:block;width:60px;height:auto;border:0;border-radius:10px;">
-                    </td>
-                @endif
-                <td valign="middle" align="{{ $start }}" @if (! $product['picture']) colspan="2" @endif style="{{ $cell }}line-height:1.5;">
+                <td valign="middle" align="{{ $start }}" style="{{ $cell }}line-height:1.5;">
                     <strong style="color:{{ Color::NAVY }};">{{ Text::value($product['name']) }}</strong>
                     <div style="{{ $soft }}">{{ Text::value($product['unit_price']) }}</div>
                 </td>
