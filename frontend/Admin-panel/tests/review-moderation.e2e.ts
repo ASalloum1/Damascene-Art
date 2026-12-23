@@ -300,10 +300,10 @@ test('the review filters stay in the address, and a typed reply asks before anot
 });
 
 test('#179 hiding a review asks before it drops the public reply being written', { session: 'admin' }, async ({ screen, app }) => {
-  const { main, queue, panel } = await openReviews(app, screen, 'store');
+  const { main, queue, panel } = await openReviews(app, screen);
   await main.getByRole('button', /^الكل/).tap();
-  await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
-  await expect(panel).toContainText(SEED.replyReview);
+  await queue.getByRole('button').filter({ hasText: SEED.messageReview }).tap();
+  await expect(panel).toContainText(SEED.messageReview);
   const reply = panel.getByRole('region', 'رد علني');
   const text = reply.getByRole('textbox');
   await reply.getByRole('button', 'أضف رداً علنياً').tap();
@@ -323,7 +323,8 @@ test('#179 hiding a review asks before it drops the public reply being written',
   await expect(panel.getByText('مخفي: خارج الموضوع', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(reply.getByText('التقييم مخفي عن الزوار، فلا يُضاف له رد علني.')).toBeVisible();
 
-  // Published again, the reply starts closed. This leaves the seeded review as it was.
+  // Published again, the reply starts closed. The seed publishes this review too: a pending one
+  // would leave «تحتاج قراراً», where review-reply-email and staff-session look for it later in the run.
   await decision.getByRole('button', 'نشر').tap();
   await expect(reply.getByRole('button', 'أضف رداً علنياً')).toBeVisible({ timeout: 10_000 });
   await expect(text).toHaveCount(0);

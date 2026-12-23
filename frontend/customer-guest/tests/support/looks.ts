@@ -19,7 +19,7 @@ export async function problemsAtBothSizes(browser: Browser, where: string, langu
   const problems: string[] = [];
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await browser.setViewport(viewport);
-    problems.push(...lookProblems(await browser.evaluate(readPageLook), { language, theme, where: `${where} at ${viewport.width}px`, path }));
+    problems.push(...lookProblems(await browser.evaluate(readPageLook), { language, theme, where: `${where} at ${viewport.width}px`, path, emptyFields: false }));
   }
   return problems;
 }

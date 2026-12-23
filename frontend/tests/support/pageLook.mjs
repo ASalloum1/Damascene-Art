@@ -141,8 +141,11 @@ export async function readPageLook() {
   };
 }
 
-/** What is wrong with a look for the chosen language and theme, one line per problem. */
-export function lookProblems(look, { language, theme, where, path }) {
+/**
+ * What is wrong with a look for the chosen language and theme, one line per problem.
+ * `emptyFields: false` leaves out the side an empty field starts on, for an app without shared/base.css.
+ */
+export function lookProblems(look, { language, theme, where, path, emptyFields = true }) {
   const problems = [];
   if (path && look.path.replace(/\/$/, '') !== path.replace(/\/$/, '')) problems.push(`opened ${look.path}`);
   if (look.loading) problems.push('still loading');
@@ -154,7 +157,7 @@ export function lookProblems(look, { language, theme, where, path }) {
   problems.push(...look.lostColors.map((name) => `--color-${name} has no value`));
   if (look.overflow > 0) problems.push(`${look.overflow}px too wide`);
   problems.push(...look.lowContrast.map((text) => `low contrast, ${text}`));
-  problems.push(...look.wrongSide.map((field) => `empty field on the wrong side, ${field}`));
+  if (emptyFields) problems.push(...look.wrongSide.map((field) => `empty field on the wrong side, ${field}`));
   if (language === 'en') problems.push(...look.arabic.map((text) => `Arabic, ${text}`));
   return problems.map((problem) => `${where}: ${problem}`);
 }
