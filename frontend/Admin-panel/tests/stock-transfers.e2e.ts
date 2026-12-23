@@ -185,7 +185,15 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await expect(transfer).toContainText('نقص قيد التحقق', { timeout: 15_000 });
   await expect(transfer).toContainText('باقي قطعتان');
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeVisible();
-  await transfer.getByLabel('الكمية التي وُجدت في المستودع').fill('2');
+  const found = transfer.getByLabel('الكمية التي وُجدت في المستودع');
+  await found.fill('3');
+  await expect(transfer.getByRole('alert')).toContainText('بين 1 و2');
+  await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeDisabled();
+  await found.fill('2');
+  // Leaving the page asks before the typed quantity goes.
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية').tap();
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
+  await expect(found).toHaveValue('2');
   await transfer.getByRole('button', 'إبلاغ عن كمية وُجدت').tap();
 
   // The report opens the release step; nothing is left to report or record as lost.
@@ -334,4 +342,38 @@ test('an admin cancels a restock transfer and its request line opens again', { s
 
   expect(await lineState()).toBe('pending:2:0');
   expect(await deleteProduct(browser, added.productId)).toBe(200);
+});
+
+// #179: the window says what is wrong with a quantity, and a started transfer never goes without a question.
+test('#179 a wrong transfer quantity is named under its field, and a started transfer asks before closing', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/products?tab=transfers');
+  const main = screen.getByRole('main');
+  const open = main.getByRole('button', 'نقل بضاعة');
+  const dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await open.tap();
+  await expect(dialog).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  await open.tap();
+  await dialog.getByRole('button', /اختر المنتج/).tap();
+  const picker = screen.getByRole('dialog', 'اختيار المنتج');
+  await picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('DA-001');
+  await picker.getByRole('option', /Mosaic Mirror/).tap();
+  await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
+  const quantity = dialog.getByLabel('الكمية');
+  await quantity.fill('0');
+  await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByRole('alert')).toContainText('أدخل عدداً صحيحاً بين 1 و');
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
+  await quantity.fill('2');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+
+  await browser.keyboard.press('Escape');
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(quantity).toHaveValue('2');
+  await browser.keyboard.press('Escape');
+  await question.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
 });

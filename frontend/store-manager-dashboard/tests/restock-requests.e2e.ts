@@ -125,7 +125,9 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await app.screenshot('inventory-restock-modal-ar-light-desktop');
   await dialog.getByLabel('كمية Stock Transfer Test Tray').fill('0');
   await dialog.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
-  await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
+  // The message stands under its own product, and the focus moves to the wrong quantity.
+  await expect(dialog.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' }).getByRole('alert')).toContainText('أكبر من 0');
+  await expect(dialog.getByLabel('كمية Stock Transfer Test Tray')).toBeFocused();
   await dialog.getByLabel('كمية Stock Transfer Test Tray').fill('');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await browser.setViewport({ width: 390, height: 844 });
@@ -206,6 +208,26 @@ test('a branch manager submits a multi-item restock with an optional manager est
   const historyViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(historyViewport.scrollWidth).toBeLessThanOrEqual(historyViewport.width);
   await app.screenshot('restock-request-history-mobile');
+});
+
+// Before the next journey: it signs this session out.
+test('#179 leaving with a filled restock window asks first, and keeps the quantity', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/');
+  await openFromRail(screen, 'إدارة المنتجات');
+  await main.getByRole('tab', 'المخزون', { exact: true }).tap();
+  await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
+  await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', 'إضافة للطلب').tap();
+  await main.getByRole('button', /^مراجعة وإرسال طلب التعبئة/).tap();
+  const dialog = screen.getByRole('dialog', /طلب تعبئة متعدد الأصناف/);
+  const quantity = dialog.getByLabel('كمية Mosaic Mirror');
+  await quantity.fill('3');
+  const url = await browser.url();
+  await browser.evaluate(() => window.history.back());
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(quantity).toHaveValue('3');
+  await expect(browser).toHaveURL(url);
 });
 
 test('a requester sees split receipts, completion, purchase reopening, and closure history', { session: 'store-manager' }, async ({ app, browser, screen }) => {

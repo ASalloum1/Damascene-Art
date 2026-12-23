@@ -132,3 +132,20 @@ test('a scene from a photo uploaded with + at the size limit is saved to the pro
   expect(added.map((image) => [image.source, image.is_primary])).toEqual([['marketing_scene', false]]);
   expect(after.images.find((image) => image.is_primary)?.id).toBe(primaryBefore?.id);
 });
+
+for (const [session, role] of [['online-manager', 'online manager'], ['store-manager', 'branch manager']]) {
+  test(`#179 the arrow keys, Home and End choose a theme on the ${role}'s scene page`, { session }, async ({ app, browser, screen }) => {
+    await app.open('/store/marketing-scene');
+    const themes = screen.getByRole('main').getByRole('radio');
+    await expect(themes.nth(2)).toBeVisible({ timeout: 15_000 });
+    const last = (await themes.count()) - 1;
+    await themes.first().focus();
+    // In Arabic the next theme is on the left. One theme at a time is a Tab stop.
+    for (const [key, index] of [['ArrowLeft', 1], ['ArrowDown', 2], ['Home', 0], ['ArrowRight', last], ['ArrowLeft', 0], ['End', last]] as const) {
+      await browser.keyboard.press(key);
+      await expect(themes.nth(index)).toBeFocused();
+      await expect(themes.nth(index)).toHaveAttribute('aria-checked', 'true');
+      expect(await browser.evaluate(() => document.querySelectorAll('main [role="radio"][tabindex="0"]').length)).toBe(1);
+    }
+  });
+}

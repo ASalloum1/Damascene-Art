@@ -273,3 +273,53 @@ test('the batch preview decodes at its displayed size with a four-module quiet z
   const margin = Math.round(46 * 4 / 29);
   expect(result).toEqual({ value: 'QR-DA-001', leading: margin, top: margin });
 });
+
+// #179: the window answers in its own words under each field, and typed text never goes without a question.
+test('#179 the branch add-product window names each wrong field, and asks before it drops typed text', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = await openCatalog({ app, browser, screen }, 'en', 'light');
+  const open = main.getByRole('button', 'Add Product', { exact: true });
+  const add = screen.getByRole('dialog', 'Add New Product');
+  const question = screen.getByRole('dialog', 'Unsaved changes');
+  const name = add.getByLabel('Product Name');
+
+  // Untouched, it closes at once.
+  await open.tap();
+  await expect(add).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(add).toHaveCount(0);
+
+  await open.tap();
+  await browser.evaluate(() => (document.querySelector('[role="dialog"] button[type="submit"]') as HTMLButtonElement).click());
+  await expect(name).toBeFocused();
+  // Every marked field, with the text its aria-describedby points at.
+  expect(await browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('[role="dialog"] form [aria-invalid="true"]')]
+    .map((field) => [field.getAttribute('name'), (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').at(-1)])))).toEqual({
+    name: 'Enter the product name.',
+    details: 'Enter the product specifications.',
+    price: 'Enter a price of 0 or more, with up to two decimal places.',
+    quantity: 'Enter a whole quantity of at least 1.',
+  });
+
+  await name.fill('Copper tray');
+  await browser.keyboard.press('Escape');
+  await expect(question.getByRole('button', 'Keep editing')).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await expect(name).toHaveValue('Copper tray');
+  await add.getByRole('button', 'Close').tap();
+  await question.getByRole('button', 'Discard changes').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
+
+test('#179 the request filters stay in the address through a reload, and an unknown value is ignored', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/?page=products&tab=requests&type=no-such-type&status=no-such-status');
+  const main = screen.getByRole('main');
+  const types = main.getByRole('tablist', 'نوع طلباتي');
+  const all = main.getByRole('button', 'كل الحالات');
+  await expect(types.getByRole('tab', /^الكل/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+  await types.getByRole('tab', /^طلبات تعبئة/).tap();
+  await all.tap();
+  await browser.reload();
+  await expect(types.getByRole('tab', /^طلبات تعبئة/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+});

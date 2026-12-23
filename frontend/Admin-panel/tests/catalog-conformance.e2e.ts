@@ -274,3 +274,122 @@ test('a product with a 0 stock row at a store stays in that store\'s list', { se
     expect(removed).toBe(200);
   }
 });
+
+// #179: the window answers in its own words under each field, and typed text never goes without a question.
+test('#179 the add-product window names each wrong field, and asks before it drops typed text', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'add-window-draft');
+  const open = main.getByRole('button', 'إضافة منتج', { exact: true });
+  const add = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  const name = add.getByLabel('اسم الصنف');
+  // Every marked field, with the text its aria-describedby points at.
+  const wrongFields = () => browser.evaluate(() => Object.fromEntries([...document.querySelectorAll('[role="dialog"] form [aria-invalid="true"]')]
+    .map((field) => [field.getAttribute('name'), (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').at(-1)])));
+
+  // Untouched, it closes at once.
+  await open.tap();
+  await expect(add).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(add).toHaveCount(0);
+
+  await open.tap();
+  // The window fills in the first location; without one, that field is named too.
+  await add.getByRole('tab', 'المعلومات').tap();
+  await add.getByLabel('الموقع').selectOption({ value: '' });
+  await add.getByRole('tab', 'الصور والمشهد').tap();
+  await add.getByRole('button', 'إضافة واعتماد مباشرة').tap();
+  await expect(name).toBeFocused();
+  expect(await wrongFields()).toEqual({
+    name: 'أدخل اسم المنتج.',
+    details: 'أدخل مواصفات المنتج.',
+    price: 'أدخل السعر رقماً من 0 فما فوق، بمنزلتين عشريتين على الأكثر.',
+    quantity: 'أدخل كمية صحيحة لا تقل عن 1.',
+    store_id: 'اختر الموقع.',
+  });
+  await name.fill('صينية نحاس');
+  expect(Object.keys(await wrongFields())).toEqual(['details', 'price', 'store_id', 'quantity']);
+
+  const ways = [
+    () => browser.keyboard.press('Escape'),
+    () => add.getByRole('button', 'إغلاق').tap(),
+    async () => {
+      await browser.mouse.move(12, 300);
+      await browser.mouse.down();
+      await browser.mouse.up();
+    },
+  ];
+  for (const close of ways) {
+    await close();
+    await expect(question.getByRole('button', 'متابعة التعديل')).toBeFocused();
+    await browser.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    await expect(name).toHaveValue('صينية نحاس');
+  }
+  await browser.keyboard.press('Escape');
+  await question.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(add).toHaveCount(0);
+  await expect(question).toHaveCount(0);
+});
+
+test('#179 the product filters stay in the address through a reload and Back, and an unknown value is ignored', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/products?tab=catalog&status=no-such-status&price=no-such-price');
+  const main = screen.getByRole('main');
+  const search = main.getByLabel('بحث عن منتج أو رمز QR...');
+  const status = main.getByLabel('الحالة');
+  await expect(main.getByRole('row').nth(2)).toBeVisible({ timeout: 15_000 });
+  await expect(status).toHaveValue('');
+
+  await search.pressSequentially('Mosaic');
+  await expect(search).toHaveValue('Mosaic');
+  await expect(search).toBeFocused();
+  await status.selectOption({ value: 'active' });
+  await expect(browser).toHaveURL(/[?&]q=Mosaic\b/);
+  await expect(browser).toHaveURL(/[?&]status=active\b/);
+  await browser.reload();
+  await expect(search).toHaveValue('Mosaic', { timeout: 15_000 });
+  await expect(status).toHaveValue('active');
+  await expect(main.getByRole('row').filter({ hasText: 'Mosaic Mirror' })).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' })).toHaveCount(0);
+
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية').tap();
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await app.back();
+  await expect(search).toHaveValue('Mosaic', { timeout: 15_000 });
+  await expect(status).toHaveValue('active');
+
+  // Another tab starts without them.
+  await main.getByRole('tab', 'المخزون والمستودع').tap();
+  await expect(main.getByLabel('بحث في أرصدة الأصناف')).toHaveValue('', { timeout: 15_000 });
+  await expect(browser).not.toHaveURL(/[?&](q|status)=/);
+});
+
+test('#179 the product tabs answer the arrow keys, Home and End, and name their panel', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/products');
+  const main = screen.getByRole('main');
+  const tabs = main.getByRole('tablist').first().getByRole('tab');
+  await expect(tabs.nth(3)).toBeVisible({ timeout: 15_000 });
+  await tabs.first().focus();
+  // In Arabic the next tab is on the left.
+  for (const [key, index] of [['ArrowLeft', 1], ['End', 3], ['ArrowLeft', 0], ['ArrowRight', 3], ['Home', 0]] as const) {
+    await browser.keyboard.press(key);
+    await expect(tabs.nth(index)).toBeFocused();
+    await expect(tabs.nth(index)).toHaveAttribute('aria-selected', 'true');
+  }
+  expect(await browser.evaluate(() => {
+    const tab = document.querySelector('main [role="tab"][aria-selected="true"]')!;
+    return document.getElementById(tab.getAttribute('aria-controls') ?? '')?.getAttribute('role');
+  })).toBe('tabpanel');
+});
+
+test('#179 list photos load on demand and hold their place, and a grid card is headed right under the page title', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'list-photos');
+  await expect(main.getByRole('row').nth(2)).toBeVisible();
+  const photos = () => browser.evaluate(() => [...document.querySelectorAll('main table img, main article img')]
+    .map((image) => [image.getAttribute('loading'), image.hasAttribute('width') && image.hasAttribute('height')].join(' ')));
+  await expect.poll(async () => (await photos()).length).toBeGreaterThan(0);
+  expect([...new Set(await photos())]).toEqual(['lazy true']);
+  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
+  await main.getByRole('button', 'عرض الشبكة').tap();
+  await expect(main.getByRole('heading', 'Mosaic Mirror', { level: 2 })).toBeVisible();
+  expect([...new Set(await photos())]).toEqual(['lazy true']);
+});
