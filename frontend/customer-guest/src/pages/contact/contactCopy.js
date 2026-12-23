@@ -10,7 +10,7 @@ export const CONTACT_COPY = {
   // Visitor
   visitorTitle: { ar: 'سجّل الدخول لمراسلة فريق الدعم', en: 'Sign in to message our Support Team' },
   visitorBody: {
-    ar: 'محادثات الدعم متاحة للزبائن المسجّلين، لتبقى مرتبطة بطلباتك وتتابع ردودها في أي وقت.',
+    ar: 'محادثات الدعم متاحة للعملاء المسجّلين، لتبقى مرتبطة بطلباتك وتتابع ردودها في أي وقت.',
     en: 'Support conversations are for registered customers, so they stay linked to your orders and you can follow the replies anytime.',
   },
   signIn: { ar: 'تسجيل الدخول', en: 'Sign in' },

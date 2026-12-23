@@ -4,7 +4,7 @@ import { AR_LOCALE } from '../../utils/locale.js';
 
 export const DISCLOSURE = {
   // Verbatim owner wording (decision on #96).
-  ar: 'التقييمات من زبائن استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء',
+  ar: 'التقييمات من عملاء استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء',
   // Owner-approved translation (2026-12-10).
   en: 'Reviews come only from customers who received their orders. We check every review and publish the positive and the negative alike.',
 };
@@ -107,7 +107,7 @@ export const COPY = {
   showReply: { ar: 'عرض ردّ المتجر', en: 'Show the store’s reply' },
   hideReply: { ar: 'إخفاء ردّ المتجر', en: 'Hide the store’s reply' },
   emptyTitle: { ar: 'لا تقييمات لهذا المنتج بعد', en: 'No reviews for this product yet' },
-  emptyBody: { ar: 'أول تقييم يكتبه زبون استلم هذا المنتج.', en: 'The first review will come from a customer who received this product.' },
+  emptyBody: { ar: 'أول تقييم يكتبه عميل استلم هذا المنتج.', en: 'The first review will come from a customer who received this product.' },
   noRatingsYet: { ar: 'لم تُقيَّم بعد', en: 'Not rated yet' },
   outOfFive: { ar: 'من 5', en: 'out of 5' },
   allStars: { ar: 'الكل', en: 'All' },
@@ -125,7 +125,7 @@ export const COPY = {
   checkFields: { ar: 'تحقّق من التقييم والنص ثم أعد المحاولة.', en: 'Check the rating and the text, then try again.' },
   tooManyTries: { ar: 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', en: 'Too many attempts. Wait a moment, then try again.' },
   // A public review whose author has no name to show.
-  anonymous: { ar: 'زبون', en: 'Customer' },
+  anonymous: { ar: 'عميل', en: 'Customer' },
   // A hidden review without one of HIDE_REASONS (an older row).
   otherReason: { ar: 'مخالفة سياسة التقييمات', en: 'A breach of the review policy' },
 };

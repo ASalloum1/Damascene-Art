@@ -25,7 +25,7 @@ const COPY = {
     reasonLabel: (n) => `سبب طلب الإرجاع للوحدة ${n}`,
     note: 'ملاحظة اختيارية',
     noteLabel: (n) => `ملاحظة الوحدة ${n}`,
-    reasons: { customer_preference: 'رغبة الزبون', store_error: 'خطأ من المتجر', arrival_damage: 'تلف عند الوصول' },
+    reasons: { customer_preference: 'رغبة العميل', store_error: 'خطأ من المتجر', arrival_damage: 'تلف عند الوصول' },
     submit: 'إرسال طلب الإرجاع',
     noneSelected: 'اختر منتجًا واحدًا على الأقل لطلب الإرجاع.',
     failed: 'تعذّر إرسال الطلب. حدّث الصفحة ثم أعد المحاولة.',

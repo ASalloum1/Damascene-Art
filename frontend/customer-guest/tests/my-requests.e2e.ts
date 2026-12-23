@@ -127,7 +127,7 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   await expect(rows.nth(1).getByText('التصميم المطلوب خارج ما تصنعه الورشة.')).toBeVisible();
   await expect(rows.nth(2).getByText(/^تم إغلاق هذا الطلب\. يسعدنا تواصلك معنا لأي استفسار\./)).toBeVisible();
   await expect(rows.nth(2).getByRole('link', 'تواصل معنا')).toBeVisible();
-  await expect(requestsBlock(main).getByText('كان الزبون يستفسر فقط، ولم يطلب المتابعة.')).toHaveCount(0);
+  await expect(requestsBlock(main).getByText('كان العميل يستفسر فقط، ولم يطلب المتابعة.')).toHaveCount(0);
   await expect(accepted.getByText(/^لإلغاء الطلب،/)).toBeVisible();
   await expect(accepted.getByRole('link', 'تواصل معنا')).toBeVisible();
   for (const index of [3, 4]) {

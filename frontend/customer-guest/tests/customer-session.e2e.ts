@@ -30,7 +30,7 @@ test('staff login has its own panel and both public exits', async ({ app, browse
   await expect(screen.getByRole('contentinfo')).toBeVisible();
   await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toBeVisible();
   await app.open('/staff/login');
-  await screen.getByRole('link', 'دخول الزبائن').tap();
+  await screen.getByRole('link', 'دخول العملاء').tap();
   await expect(browser).toHaveURL('/login');
   await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
 });
@@ -149,8 +149,8 @@ test('staff login directs a customer to customer sign-in from the alert', async 
   await screen.getByLabel('كلمة المرور').fill(customer.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   const alert = screen.getByRole('main').getByRole('alert');
-  await expect(alert).toContainText('هذا الحساب مخصّص للزبائن.');
-  await alert.getByRole('link', 'دخول الزبائن').tap();
+  await expect(alert).toContainText('هذا الحساب مخصّص للعملاء.');
+  await alert.getByRole('link', 'دخول العملاء').tap();
   await expect(browser).toHaveURL('/login');
   await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
 });
