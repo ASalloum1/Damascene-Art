@@ -1,5 +1,5 @@
 {{-- The three account emails with one link: activation, a forgotten password and a new address (App\Mail\AccountMail). --}}
-<x-email.layout :message="$message" :title="__($texts.'.subject')">
+<x-email.layout :message="$message" :title="__($texts.'.subject')" :title-size="$titleSize ?? 24">
     @if (Lang::has($texts.'.intro'))
         <x-email.text>{{ __($texts.'.intro') }}</x-email.text>
     @endif

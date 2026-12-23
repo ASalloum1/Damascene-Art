@@ -47,6 +47,9 @@ class AccountEmailsTest extends TestCase
         $title = str_replace('Damascene Art', '<span dir="ltr" style="white-space:nowrap;">Damascene Art</span>', $words[0], $names);
         $this->assertSame(1, $names);
         $this->assertStringContainsString('<span dir="'.($language === 'ar' ? 'rtl' : 'ltr').'">'.$title.'</span></h1>', $html);
+        // Smaller in this one, so that it takes one line on a phone (owner, 23 Dec 2026).
+        $size = [$email, $language] === [ActivationMail::class, 'ar'] ? 20 : 24;
+        $this->assertMatchesRegularExpression("~<h1 style=\"[^\"]*font-size:{$size}px;~", $html);
         $this->assertSame($words[0], $mail->subject);
         $this->assertDoesNotMatchRegularExpression('/[\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', $words[0]);
         $this->assertMatchesRegularExpression($language === 'ar' ? '/^\p{Arabic}.* Damascene Art$/u' : '/^[ -~]+$/', $words[0]);

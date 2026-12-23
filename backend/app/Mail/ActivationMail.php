@@ -20,7 +20,8 @@ class ActivationMail extends AccountMail
 
     public function content(): Content
     {
-        return $this->linkTo('activate', $this->token);
+        // At 20px the Arabic title takes one line on a phone 360px wide. The English one is longer and takes two.
+        return $this->linkTo('activate', $this->token)->with('titleSize', app()->getLocale() === 'ar' ? 20 : 24);
     }
 
     /** Also drops the email of a token that no link has, which CustomerActivationService queues on purpose. */

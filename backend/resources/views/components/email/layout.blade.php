@@ -14,7 +14,7 @@
 @use('App\Support\EmailColors', 'Color')
 @use('App\Support\EmailText', 'Text')
 @use('App\Support\Storefront')
-@props(['message', 'title', 'preview' => null])
+@props(['message', 'title', 'titleSize' => 24, 'preview' => null])
 @php
     [$dir, $start] = app()->getLocale() === 'ar' ? ['rtl', 'right'] : ['ltr', 'left'];
     $font = "'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,'Noto Sans Arabic',Tahoma,Arial,sans-serif";
@@ -44,7 +44,7 @@
                     </tr>
                     <tr>
                         <td bgcolor="{{ Color::WHITE }}" style="background:{{ Color::WHITE }};border:1px solid {{ Color::LINE }};border-top:0;border-radius:0 0 16px 16px;padding:22px 19px 20px;">
-                            <h1 style="margin:0 0 16px;font-size:24px;line-height:1.35;font-weight:bold;color:{{ Color::NAVY }};">{{ Text::title($title) }}</h1>
+                            <h1 style="margin:0 0 16px;font-size:{{ $titleSize }}px;line-height:1.35;font-weight:bold;color:{{ Color::NAVY }};">{{ Text::title($title) }}</h1>
                             {{ $slot }}
                         </td>
                     </tr>
