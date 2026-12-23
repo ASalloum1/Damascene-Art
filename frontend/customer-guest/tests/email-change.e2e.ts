@@ -239,6 +239,8 @@ test('the keyboard goes on from the pressed button of a waiting email, or from E
   await expect(resend).toBeFocused();
   await press(cancel);
   await expect.poll(() => answers.length).toBe(1);
+  // Until the page has the answer, both buttons are disabled and the next press would go nowhere.
+  await expect(cancel).toBeEnabled();
   await expect(cancel).toBeFocused();
   // The email was confirmed in another tab meanwhile.
   await press(resend);
