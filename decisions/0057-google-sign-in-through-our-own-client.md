@@ -58,7 +58,7 @@ Two facts shape the solution. SQLite has one writer, and `BootstrapPortalSession
 `login` answers `409 password_needed`, and the page sends the same `state` again with the password.
 
 - **The attempt goes back for it,** for ten minutes from Google's answer. A wrong password leaves it there and adds no time, so the customer corrects the password without going to Google again, and the step still ends soon. It works only in the browser that pressed the button, as before.
-- **The rules of a sign-in with a password hold:** the same limit of attempts, and one hash whatever the account is. A wrong password changes nothing.
+- **The rules of a sign-in with a password hold:** one limit for the attempts here and in the form together, and one hash whatever the account is. A wrong password changes nothing.
 - **The page keeps the `state` in memory only.** A reload leads to the sign-in page, where the customer presses the button again.
 - **An account without a password** gets the same page. «نسيت كلمة المرور؟» there gives it one.
 

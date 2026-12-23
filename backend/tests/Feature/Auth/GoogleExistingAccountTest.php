@@ -157,15 +157,17 @@ class GoogleExistingAccountTest extends TestCase
         $this->getJson('/api/customers/me')->assertUnauthorized();
     }
 
-    public function test_passwords_can_be_tried_as_often_as_at_sign_in(): void
+    /** A second door gives nobody more tries. */
+    public function test_passwords_tried_here_and_in_the_form_count_together(): void
     {
         config(['auth.portal_login_per_minute' => 3]);
         $this->account('rana@example.com');
         $state = $this->askedForPassword();
         $this->openWithGoogle($state, 'wrong-password')->assertUnauthorized();
-        $this->openWithGoogle($state, 'wrong-password')->assertUnauthorized();
+        $this->signIn('rana@example.com', 'wrong-password')->assertUnauthorized();
 
         $this->openWithGoogle($state, 'password123')->assertTooManyRequests();
+        $this->signIn('rana@example.com')->assertTooManyRequests();
         $this->travel(61)->seconds();
         $this->openWithGoogle($state, 'password123')->assertOk();
     }

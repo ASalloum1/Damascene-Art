@@ -43,8 +43,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The last step of Google sign-in can try the same passwords as the form, so the two count together (ADR 0057).
         RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute((int) config('auth.portal_login_per_minute', 10))
-            ->by($request->ip().'|'.$request->path()));
+            ->by($request->ip().'|'.($request->is('api/customers/google/login') ? 'api/customers/login' : $request->path())));
         // POST /api/customers/register: each attempt costs a password hash and can send an email, so
         // attempts are capped per IP, failed ones included (#243). RegisterB.jsx shows the 429 as a Toast.
         RateLimiter::for('customer-register', function (Request $request): array {

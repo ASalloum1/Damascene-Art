@@ -535,7 +535,7 @@ The three `POST` requests need the customer CSRF cookie. Their errors carry a `c
 | `403` | `account_disabled`, `wrong_portal` | `login` | As for `/customers/login`. `wrong_portal` has the `login_url` of the staff page. Without Google's word for the address they come only after the right password. |
 | `409` | `already_authenticated` | `login` | Another customer is signed in in this browser. |
 
-`429` answers more than 10 attempts a minute from one IP, counted for each request on its own.
+`429` answers more than `auth.portal_login_per_minute` requests a minute from one IP. `start` and `verify` count on their own, and `login` counts together with `/customers/login`.
 
 ### POST `/customers/register`
 
