@@ -253,12 +253,12 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Layla');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await main.getByRole('button', 'حفظ التعديل').tap();
   await expect(main.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible();
   await expect(header.getByRole('button', 'Layla قائمة الحساب')).toBeVisible();
   await editProfile.tap();
   await firstName.fill('Rama');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await main.getByRole('button', 'حفظ التعديل').tap();
   await expect(main.getByRole('region', 'المعلومات الشخصية').getByText('Rama')).toBeVisible();
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
   expect(await browser.evaluate(() => (window as typeof window & { customerAuthHeaders: string[] }).customerAuthHeaders.every((value) => value === ''))).toBe(true);

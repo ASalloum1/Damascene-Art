@@ -708,8 +708,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   <div className={styles.stockActions}>
                     <Button variant="outline" onClick={() => onNavigate?.('cart')}>
                       {soldOutRefusal
-                        ? (english ? 'Return to cart' : 'العودة للسلة')
-                        : (english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية')}
+                        ? (english ? 'Back to cart' : 'العودة للسلة')
+                        : (english ? 'Back to cart and choose a quantity' : 'العودة للسلة واختيار الكمية')}
                     </Button>
                   </div>
                 </div>

@@ -145,7 +145,7 @@ test('a failed message is resent by pressing it, also after the informing toast 
   await expect(drawer.getByText(AR_NOT_SENT)).toBeVisible();
 
   // Closing the toast leaves the resend on the message.
-  await toasts.getByRole('button', 'إخفاء التنبيه').tap();
+  await toasts.getByRole('button', 'إغلاق الإشعار').tap();
   await expect(screen.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toHaveCount(0);
 
   // A real button: the keyboard resends it.

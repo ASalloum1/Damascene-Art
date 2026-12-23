@@ -49,7 +49,7 @@ export const ACCOUNT_COPY = {
     profileLoadError: 'تعذّر تحميل معلوماتك الشخصية.',
     edit: 'تعديل',
     cancel: 'إلغاء',
-    save: 'حفظ التغييرات',
+    save: 'حفظ التعديل',
     notSet: 'غير مضاف',
     fields: {
       first_name: 'الاسم الأول',

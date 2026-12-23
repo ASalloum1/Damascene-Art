@@ -202,7 +202,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expectNoLimitHint(main);
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
-  await expect(conflict).toContainText('Return to cart and choose a quantity');
+  await expect(conflict).toContainText('Back to cart and choose a quantity');
   await expect(conflict).toContainText('The requested quantity is unavailable.');
   await expect.soft(conflict.getByRole('link', 'contact us')).toHaveAttribute('href', contactUrl, { timeout: 1000 });
   expect.soft(await conflict.textContent()).not.toMatch(digits);
