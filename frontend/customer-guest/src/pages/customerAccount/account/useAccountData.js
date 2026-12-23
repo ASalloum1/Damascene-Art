@@ -467,6 +467,45 @@ export function usePasswordChange() {
   return { form, errors, status, saving, setField, reset, submit };
 }
 
+/**
+ * POST /api/customers/profile/password-link: the link of «نسيت كلمة المرور؟» for the signed-in account
+ * (ADR 0057). `sentTo` is the email it went to, or null.
+ */
+export function useFirstPassword(copy) {
+  const { baseUrl, buildRequestInit, session } = useApi();
+  const notify = useNotify();
+  const showError = useOperationError();
+  const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState(null);
+  const email = session.user?.email;
+
+  const send = async () => {
+    setSending(true);
+    try {
+      const response = await customerFetch(`${baseUrl}/api/customers/profile/password-link`, buildRequestInit({
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Accept-Language': pageLanguage() },
+      }));
+      if (!response.ok) {
+        console.error(`useFirstPassword.send: the link request failed with HTTP ${response.status}`);
+        showError(response.status, { 429: copy.tooMany });
+        return;
+      }
+      // The first message stays on the page. After another link it would look the same.
+      if (sentTo === email) notify('success', copy.sentAgain);
+      setSentTo(email);
+    } catch {
+      console.error('useFirstPassword.send: the link request got no answer');
+      showError(0);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // A link stops working when the account gets another email.
+  return { sentTo: sentTo === email ? sentTo : null, sending, send };
+}
+
 /** Initials for the monogram: first letters of the first and last names. */
 export function initialsOf(profile) {
   const letters = [profile?.first_name, profile?.last_name]
