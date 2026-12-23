@@ -37,8 +37,8 @@
 .page .pageTitle {
   margin: 0 0 var(--space-1, 4px);
   color: var(--color-text-on-navy);
-  font-size: var(--font-size-2xl, 24px);
-  font-weight: var(--font-weight-black, 900);
+  font-size: 22px;
+  font-weight: 800;
 }
 
 .pageTitle::after {
@@ -112,19 +112,21 @@
 
 .viewCount {
   min-inline-size: 20px;
+  block-size: 20px;
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   font-size: 12px;
-  line-height: 20px;
-  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .page .pageTitle { font-size: 20px; }
 }
 
 @media (max-width: 600px) {
   .viewSwitch { inline-size: 100%; }
   .viewSwitch button { flex: 1; justify-content: center; }
-  .page .pageTitle { font-size: 20px; }
   .pageSubtitle { font-size: 12px; }
   .headerIcon { inline-size: 52px; block-size: 52px; }
 }

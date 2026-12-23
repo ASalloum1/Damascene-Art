@@ -353,7 +353,8 @@ test('the support inbox explains a failed load in Arabic, never in the server te
 
   await app.open('/store/messages?tab=support');
   const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
-  await expect(banner).toContainText('تعذّر تحميل صندوق الدعم.', { timeout: 15_000 });
+  await expect(banner).toContainText('تعذّر تحميل محادثات الدعم', { timeout: 15_000 });
+  await expect(screen.getByText('لا توجد محادثات دعم')).toHaveCount(0);
   await expect(screen.getByText(serverText)).toHaveCount(0);
   failing = false;
   await banner.getByRole('button', 'إعادة المحاولة').tap();

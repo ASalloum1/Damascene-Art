@@ -2,6 +2,7 @@ import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts'
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
 
 // Leaving the page releases its invoice lease with DELETE, but the page also
@@ -225,7 +226,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   const englishTotal = `$${(Number(product.price) * 3).toLocaleString('en-US')}`;
   await expect(camera.getByText(englishTotal, { exact: true })).toBeVisible();
   await expect(camera.getByText(`Scanned ${product.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
-  await expect(camera.getByText('Invoice: 3 units', { exact: true })).toBeVisible();
+  await expect(camera.getByText('Invoice: 3 pieces', { exact: true })).toBeVisible();
   await app.screenshot('pos-camera-footer-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
@@ -405,7 +406,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
 
   await main.getByRole('button', 'مسح بالكاميرا').tap();
   const camera = screen.getByRole('dialog', 'مسح QR المتتالي بكاميرا الهاتف');
-  await expect(camera.getByText('الفاتورة الحالية: 1 قطعة', { exact: true })).toBeVisible();
+  await expect(camera.getByText('الفاتورة الحالية: قطعة واحدة', { exact: true })).toBeVisible();
   await expect(camera.getByText('$95', { exact: true })).toBeVisible();
   await app.screenshot('pos-camera-footer-ar-light-mobile-western-digits');
   await browser.setViewport({ width: 1280, height: 800 });
@@ -449,7 +450,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(mosaicResult).toContainText('QR-DA-001');
   await addMirror.tap();
   await addMirror.tap();
-  await expect(main.getByText('2 قطعة')).toBeVisible();
+  await expect(main.getByText('قطعتان')).toBeVisible();
   await expect(main.getByText('Mosaic Mirror × 2')).toBeVisible();
   await app.screenshot('pos-mobile-cart');
   await main.getByText('تعديل الكميات أو حذف صنف').tap();
@@ -464,6 +465,8 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await dialog.getByLabel('الإجمالي المتفق عليه').fill('150');
   await expect(dialog.getByText('$150', { exact: true })).toBeVisible();
+  // #179: agreed prices live on this page only, so leaving asks until the sale is confirmed.
+  expect(await unsavedForms(browser)).toBe(1);
   let catalogRequestsAfterConfirm = 0;
   await browser.route('**/api/store-manager/pos/products**', async (route) => {
     catalogRequestsAfterConfirm += 1;
@@ -473,6 +476,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
 
   await expect(main.getByText('تم تثبيت البيع', { exact: false })).toBeVisible({ timeout: 10_000 });
   expect(catalogRequestsAfterConfirm).toBe(0);
+  expect(await unsavedForms(browser)).toBe(0);
   await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
   await expect(main.getByText('2 × $80', { exact: true })).toBeVisible();
   await expect(main.getByText('$150', { exact: true })).toBeVisible();

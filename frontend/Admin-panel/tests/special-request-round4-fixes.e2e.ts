@@ -505,6 +505,11 @@ test('the log shows what the period collected, what is still to collect as of to
   await app.open('/special-requests?view=log');
   await expect(log.getByRole('term').filter({ hasText: 'بانتظار القبض' })).toBeVisible({ timeout: 15_000 });
   await main.getByRole('radio', 'أسبوع').tap();
+  // The arrow keys change the period too, in reading order.
+  await browser.keyboard.press('ArrowLeft');
+  await expect(main.getByRole('radio', 'شهر')).toBeChecked();
+  await browser.keyboard.press('ArrowRight');
+  await expect(main.getByRole('radio', 'أسبوع')).toBeChecked();
   const week = await logApi(browser, (await browser.evaluate(() => new URL(location.href).searchParams.get('period'))) ?? undefined);
   expect(week.period.unit).toBe('week');
   await expect.poll(async () => (await logFigures(browser))['المقبوض في الفترة']?.value, { timeout: 15_000 }).toBe(money(week.totals.collected));

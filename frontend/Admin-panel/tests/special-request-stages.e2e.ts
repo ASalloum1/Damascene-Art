@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { discardTyped } from '../../tests/support/unsavedText.mjs';
 import { signInCustomer } from './support/customerApi.ts';
 import { staffXsrfToken } from './support/staffSignIn';
 
@@ -240,5 +241,45 @@ test('a step another tab already made is refused with the board’s own text, in
     { timeout: 15_000 },
   );
   await dialog.getByRole('button', 'Cancel').tap();
+  await discardTyped(screen, true);
   await expect(englishBand).toContainText('Request closed', { timeout: 15_000 });
+});
+
+test('the board filters stay in the address, and a typed price asks before its window closes', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const description = uniqueText('An inlaid jewellery box');
+  const id = await sendCustomOrder(app.baseUrl, description);
+  const card = main.getByRole('article').filter({ hasText: description });
+  const search = main.getByRole('searchbox', 'بحث في الطلبات');
+  const custom = main.getByRole('group', 'نوع الطلب').getByRole('button', /^المخصصة/);
+
+  await openIn('ar', { app, browser });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await custom.tap();
+  await search.fill(String(id));
+  await expect(card).toBeVisible();
+  await browser.reload();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(search).toHaveValue(String(id));
+  await expect(custom).toHaveAttribute('aria-pressed', 'true');
+  // A type the board does not know shows every request.
+  await app.open('/special-requests?type=unknown');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(custom).toHaveAttribute('aria-pressed', 'false');
+
+  await card.getByRole('button', 'أرسل السعر للزبون').tap();
+  const dialog = screen.getByRole('dialog', 'أرسل السعر للزبون');
+  const price = dialog.getByLabel(/^السعر \(\$\)/);
+  await dialog.getByRole('button', 'أرسل السعر').tap();
+  await expect(price).toBeFocused();
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await price.fill('90');
+  await browser.keyboard.press('Escape');
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
+  await expect(price).toHaveValue('90');
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await discardTyped(screen);
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  expect((await onServer(browser, id)).status).toBe('new');
 });

@@ -4,10 +4,10 @@
 // as CouponsWorkspace does.
 
 import { inlineValue } from '../inlineValue.jsx';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
-  AlarmClock, CircleAlert, Clock3, Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareReply,
-  MessageSquareText, PencilLine, RefreshCw, RotateCcw, Send, Sparkles, Star, Store, Trash2, Zap,
+  AlarmClock, Clock3, Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareReply,
+  MessageSquareText, PencilLine, RotateCcw, Send, Sparkles, Star, Store, Trash2, Zap,
 } from 'lucide-react';
 import {
   queueFilterLabel,
@@ -27,6 +27,11 @@ import {
   validatePublicReply,
 } from './reviewModerationModel.js';
 import { useReviewRules } from './reviewRulesContext.js';
+import LoadFailure from '../LoadFailure.jsx';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
+import look from '../tabLook.module.css';
+import { useUnsavedChanges } from '../unsavedChanges.js';
 import styles from './ReviewModeration.module.css';
 
 const STATUS_VARIANT = { published: 'success', pending: 'warning', rejected: 'danger' };
@@ -149,19 +154,23 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
   const [error, setError] = useState('');
   const editing = Boolean(review.public_reply);
   const length = text.trim().length;
+  const edited = text !== (review.public_reply?.text ?? '');
+  const { requestClose } = useUnsavedChanges(edited, onCancel);
+  const form = useRef(null);
 
   function submit(event) {
     event.preventDefault();
     const problem = validatePublicReply(text, english, max);
     if (problem) {
       setError(problem);
+      focusFirstInvalid(form);
       return;
     }
     onSubmit(text.trim());
   }
 
   return (
-    <form className={styles.composer} onSubmit={submit} noValidate>
+    <form ref={form} className={styles.composer} onSubmit={submit} noValidate data-edited={edited}>
       <TextArea
         label={label ?? copy.publicReplyTitle}
         value={text}
@@ -181,7 +190,7 @@ export function PublicReplyComposer({ review, english, ui, saving, serverError, 
         </span>
       </div>
       <div className={styles.composerActions}>
-        {onCancel ? <Button variant="ghost" size="sm" onClick={onCancel} disabled={saving}>{copy.cancel}</Button> : null}
+        <Button variant="ghost" size="sm" onClick={requestClose} disabled={saving}>{copy.cancel}</Button>
         <Button type="submit" variant="primary" size="sm" icon={Send} loading={saving}>
           {editing ? copy.publicReplyUpdate : copy.publicReplySave}
         </Button>
@@ -198,38 +207,48 @@ export function ConversationComposer({ review, english, ui, saving, serverError,
   const { Button, InputField, TextArea } = ui;
   const copy = moderationCopy(english);
   const { conversation_subject_max: subjectMax, conversation_body_max: bodyMax } = useReviewRules();
-  const [subject, setSubject] = useState(() => copy.conversationSubjectFor(reviewSubject(review, english)));
+  const [firstSubject] = useState(() => copy.conversationSubjectFor(reviewSubject(review, english)));
+  const [subject, setSubject] = useState(firstSubject);
   const [body, setBody] = useState('');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const edited = Boolean(body.trim()) || subject !== firstSubject;
+  const { requestClose } = useUnsavedChanges(edited, onCancel);
+  const form = useRef(null);
 
   function submit(event) {
     event.preventDefault();
-    if (!subject.trim() || !body.trim()) {
-      setError(copy.conversationMissing);
+    const missing = {
+      subject: subject.trim() ? '' : copy.conversationSubjectMissing,
+      body: body.trim() ? '' : copy.conversationBodyMissing,
+    };
+    setErrors(missing);
+    if (missing.subject || missing.body) {
+      focusFirstInvalid(form);
       return;
     }
     onSubmit({ subject: subject.trim(), body: body.trim() });
   }
 
   return (
-    <form className={styles.composer} onSubmit={submit} noValidate>
+    <form ref={form} className={styles.composer} onSubmit={submit} noValidate data-edited={edited}>
       <InputField
         label={copy.conversationSubject}
         value={subject}
-        onChange={(event) => { setSubject(event.target.value.slice(0, subjectMax)); if (error) setError(''); }}
+        onChange={(event) => { setSubject(event.target.value.slice(0, subjectMax)); setErrors((prev) => ({ ...prev, subject: '' })); }}
         disabled={saving}
+        error={errors.subject || undefined}
       />
       <TextArea
         label={copy.conversationBody}
         value={body}
-        onChange={(event) => { setBody(event.target.value.slice(0, bodyMax)); if (error) setError(''); }}
+        onChange={(event) => { setBody(event.target.value.slice(0, bodyMax)); setErrors((prev) => ({ ...prev, body: '' })); }}
         rows={4}
         disabled={saving}
-        error={error || serverError || undefined}
+        error={errors.body || serverError || undefined}
         placeholder={copy.conversationPlaceholder}
       />
       <div className={styles.composerActions}>
-        <Button variant="ghost" size="sm" onClick={onCancel} disabled={saving}>{copy.cancel}</Button>
+        <Button variant="ghost" size="sm" onClick={requestClose} disabled={saving}>{copy.cancel}</Button>
         <Button type="submit" variant="primary" size="sm" icon={MessageCircle} loading={saving}>{copy.conversationSend}</Button>
       </div>
     </form>
@@ -298,8 +317,7 @@ const EVENT_ICON = {
 };
 
 /** One review's moderation log: who hid or published it, when and why. */
-export function ModerationLog({ review, api, english, ui }) {
-  const { Button } = ui;
+export function ModerationLog({ review, api, english }) {
   const copy = moderationCopy(english);
   const [state, setState] = useState({ status: 'loading', events: [] });
   const [attempt, setAttempt] = useState(0);
@@ -317,7 +335,7 @@ export function ModerationLog({ review, api, english, ui }) {
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('ModerationLog: loading events failed', { source: review.source, reviewId: review.id, error: error?.message });
-        setState({ status: 'error', events: [] });
+        setState({ status: 'error', events: [], error });
       });
     return () => controller.abort();
     // refreshKey covers the review fields that add events.
@@ -326,11 +344,12 @@ export function ModerationLog({ review, api, english, ui }) {
 
   if (state.status === 'error') {
     return (
-      <div className={styles.logState} role="alert">
-        <CircleAlert size={16} aria-hidden="true" />
-        <span>{copy.logError}</span>
-        <Button variant="ghost" size="sm" icon={RefreshCw} onClick={() => setAttempt((n) => n + 1)}>{copy.retry}</Button>
-      </div>
+      <LoadFailure
+        inPanel
+        title={copy.logError}
+        cause={apiErrorMessage(state.error, { lang: english ? 'en' : 'ar' })}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
     );
   }
   if (state.status === 'loading' && state.events.length === 0) {
@@ -391,14 +410,16 @@ export function RemoveReplyDialog({ english, ui, saving, serverError, onClose, o
 }
 
 /** List-level loading, empty and error states. */
-export function ListState({ status, english, ui, onRetry }) {
+export function ListState({ status, error, english, ui, onRetry }) {
   const { EmptyState } = ui;
   const copy = moderationCopy(english);
   if (status === 'error') {
     return (
-      <div className={styles.listState} role="alert">
-        <EmptyState icon={CircleAlert} title={copy.listError} description={copy.listErrorHint} actionLabel={copy.retry} onAction={onRetry} />
-      </div>
+      <LoadFailure
+        title={copy.listError}
+        cause={apiErrorMessage(error ?? undefined, { lang: english ? 'en' : 'ar' })}
+        onRetry={onRetry}
+      />
     );
   }
   if (status === 'loading') {
@@ -423,13 +444,13 @@ export function QueueFilter({ value, onChange, counts, english, keys }) {
         <button
           key={key}
           type="button"
-          className={styles.filter}
+          className={`${styles.filter} ${look.chip}`}
           aria-pressed={value === key}
           data-tone={key === 'overdue' && counts.overdue > 0 ? 'danger' : undefined}
           onClick={() => onChange(key)}
         >
           {queueFilterLabel(key, english)}
-          <span className={styles.filterCount}>{localDigits(counts[key], english)}</span>
+          <span className={`${styles.filterCount} ${look.count}`}>{localDigits(counts[key], english)}</span>
         </button>
       ))}
     </div>

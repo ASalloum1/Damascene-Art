@@ -78,7 +78,7 @@ test('an online manager emails a customer about their store rating', { session: 
   const dialog = screen.getByRole('dialog');
   await expect(dialog.getByRole('heading', 'الرد على التقييم بالبريد الإلكتروني')).toBeVisible();
   await expect(dialog.getByText('تجربة المتجر', { exact: true })).toBeVisible();
-  await expect(dialog.getByLabel('الموضوع')).toHaveValue('رد من الفن الدمشقي على تقييمك لتجربة المتجر');
+  await expect(dialog.getByLabel('الموضوع')).toHaveValue('رد من Damascene Art على تقييمك لتجربة المتجر');
   await dialog.getByLabel('نص الرد').fill('شكراً لتقييمك، يسعدنا أن خدمتنا نالت رضاك.');
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/online-manager/reviews/*/*/reply'),

@@ -27,7 +27,7 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
   await signIn(app, screen, manager.username, manager.password);
   await openProfile(screen);
 
-  await expect(main.getByRole('heading', 'Store Manager One', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Store Manager One', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مدير الفرع')).toBeVisible();
   await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue(manager.username);
@@ -73,7 +73,7 @@ test('an online manager sees their store and role, then changes their password',
   await signIn(app, screen, online.username, online.password);
   await openProfile(screen);
 
-  await expect(main.getByRole('heading', 'Online Manager', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Online Manager', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مدير الأونلاين')).toBeVisible();
   await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
   await expect(main.getByText(online.username).first()).toBeVisible();

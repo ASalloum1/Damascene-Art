@@ -531,13 +531,12 @@
 
 .countBadge {
   min-inline-size: 20px;
+  block-size: 20px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--rq-navy);
   color: var(--rq-on-navy);
   font-size: 12px;
-  line-height: 20px;
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
@@ -594,7 +593,7 @@
 
 .stateBox[data-compact] { padding: 28px 16px; }
 
-.stateBox h3 {
+.stateBox h2 {
   margin: 4px 0 0;
   color: var(--rq-heading);
   font-size: 16px;
@@ -610,7 +609,9 @@
 }
 
 .stateIcon { color: var(--rq-gold); }
-.stateIconDanger { color: var(--rq-danger-text); }
+
+/* The paper plane flies the way the page reads. */
+:global([dir='rtl']) .sendIcon { transform: scaleX(-1); }
 
 .srOnly {
   position: absolute;

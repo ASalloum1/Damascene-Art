@@ -20,6 +20,7 @@ import { useDesk } from './deskContext.js';
 import { countryName } from '../countries.mjs';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
+import { useUnsavedChanges } from '../unsavedChanges.js';
 import { contact, label, locationLabel } from './labels.js';
 import { Delivery, RefusalCount, RefusalInspection } from './Refusals.jsx';
 import './journey.css';
@@ -407,28 +408,30 @@ export function Customer({ order, open }) {
   );
 }
 
-function ShippingForm({ row, run, pending, close }) {
+const NO_PRICE = { valid: null, text: '' };
+
+function ShippingForm({ row, price, setPrice, run, pending, cancel, close }) {
   const { t, Button, english } = useDesk();
-  const [price, setPrice] = useState(null);
-  const canSubmit = row.can_ship && !pending && Boolean(price);
+  const canSubmit = row.can_ship && !pending && Boolean(price.valid);
 
   async function submit(event) {
     event.preventDefault();
-    if (canSubmit && (await run('shipOrder', row.id, price))) close();
+    if (canSubmit && (await run('shipOrder', row.id, price.valid))) close();
   }
 
   return (
-    <form className="od-stack" onSubmit={submit}>
+    <form className="od-stack" data-edited={Boolean(price.text)} onSubmit={submit}>
       {row.can_ship ? (
         <ShippingPriceField
           english={english}
           disabled={pending}
           maximum={row.max_agreed_shipping_price}
-          onPrice={setPrice}
+          initialText={price.text}
+          onPrice={(valid, text) => setPrice({ valid, text })}
         />
       ) : null}
       <div className="od-actions">
-        <Button variant="outline" onClick={close}>
+        <Button variant="outline" onClick={cancel}>
           {t('تراجع', 'Back')}
         </Button>
         <Button type="submit" icon={Truck} disabled={!canSubmit}>
@@ -477,12 +480,17 @@ function CancellationForm({ row, active, run, pending, close }) {
 function ShippingActions({ row, active, run, pending }) {
   const { t, Button } = useDesk();
   const [mode, setMode] = useState(null);
+  const [price, setPrice] = useState(NO_PRICE);
   const shipButton = useRef(null);
   const cancelButton = useRef(null);
   const ship = t('شحن الطلب', 'Ship order');
   const cancel = t('إلغاء الطلب قبل الشحن', 'Cancel before shipping');
   const title = mode === 'ship' ? ship : cancel;
-  const close = () => setMode(null);
+  const close = () => {
+    setMode(null);
+    setPrice(NO_PRICE);
+  };
+  const { requestClose } = useUnsavedChanges(Boolean(price.text), close);
 
   return (
     <section className="od-stack op-shipping">
@@ -521,10 +529,10 @@ function ShippingActions({ row, active, run, pending }) {
           label={`${title} ${row.order_number}`}
           className="od-dialog-form"
           returnFocus={mode === 'ship' ? shipButton : cancelButton}
-          close={close}
+          close={requestClose}
         >
           {mode === 'ship' ? (
-            <ShippingForm row={row} run={run} pending={pending} close={close} />
+            <ShippingForm {...{ row, price, setPrice, run, pending, close }} cancel={requestClose} />
           ) : (
             <CancellationForm row={row} active={active} run={run} pending={pending} close={close} />
           )}

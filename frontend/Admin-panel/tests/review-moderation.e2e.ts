@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { discardTyped } from '../../tests/support/unsavedText.mjs';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php and CatalogSeeder.php:
 // - Omar Khaled's store rating and the third customer's store rating are pending;
@@ -249,7 +250,7 @@ test('the email reply names a deleted product, checks its fields, and keeps a fa
   await expect(dialog.getByRole('heading', 'الرد على التقييم بالبريد الإلكتروني')).toBeVisible();
   await expect(dialog.getByText('منتج محذوف', { exact: true })).toBeVisible();
   const subject = dialog.getByLabel('الموضوع');
-  await expect(subject).toHaveValue('رد من الفن الدمشقي على تقييمك: منتج محذوف');
+  await expect(subject).toHaveValue('رد من Damascene Art على تقييمك: منتج محذوف');
 
   await subject.fill('');
   await dialog.getByRole('button', 'إرسال الرد').tap();
@@ -264,7 +265,37 @@ test('the email reply names a deleted product, checks its fields, and keeps a fa
   await expect(dialog.getByLabel('نص الرد')).toHaveValue('شكراً جزيلاً على تقييمك الكريم');
 
   await dialog.getByRole('button', 'إلغاء').tap();
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
+  await expect(dialog.getByLabel('نص الرد')).toHaveValue('شكراً جزيلاً على تقييمك الكريم');
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await discardTyped(screen);
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the review filters stay in the address, and a typed reply asks before another review replaces it', { session: 'admin' }, async ({ screen, app, browser }) => {
+  const { main, queue, panel } = await openReviews(app, screen, 'store');
+  await main.getByRole('button', /^الكل/).tap();
+  await main.getByRole('combobox', 'تصفية حسب التقييم').selectOption('4 نجوم');
+  await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toBeVisible();
+  await expect(queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview })).toHaveCount(0);
+  // A reload opens the same list.
+  await app.open(await browser.evaluate(() => window.location.pathname + window.location.search));
+  await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toBeVisible({ timeout: 10_000 });
+  await expect(queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview })).toHaveCount(0);
+  await expect(main.getByRole('button', /^الكل/)).toHaveAttribute('aria-pressed', 'true');
+  await main.getByRole('combobox', 'تصفية حسب التقييم').selectOption({ value: '' });
+
+  await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
+  const reply = panel.getByRole('region', 'رد علني');
+  await reply.getByRole('button', 'أضف رداً علنياً').tap();
+  await reply.getByLabel('أضف رداً علنياً').fill('شكراً لك، سنعود إليك قريباً.');
+  await queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview }).tap();
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
+  await expect(panel).toContainText(SEED.replyReview);
+  await expect(reply.getByLabel('أضف رداً علنياً')).toHaveValue('شكراً لك، سنعود إليك قريباً.');
+  await queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview }).tap();
+  await discardTyped(screen);
+  await expect(panel).toContainText(SEED.hiddenReplyReview);
 });
 
 test('the reply limits and the auto-publish period come from the review list', { session: 'admin' }, async ({ screen, app, browser }) => {
@@ -299,6 +330,7 @@ test('the reply limits and the auto-publish period come from the review list', {
   await dialog.getByRole('button', 'إرسال الرد').tap();
   await expect(dialog.getByRole('alert').filter({ hasText: 'يجب أن يحتوي الرد على 40 حرفاً على الأقل' })).toBeVisible();
   await dialog.getByRole('button', 'إلغاء').tap();
+  await discardTyped(screen);
 
   const contact = panel.getByRole('region', 'تواصل خاص');
   await contact.getByRole('button', 'مراسلة').tap();

@@ -51,34 +51,19 @@
   gap: 8px;
   padding: 0 16px;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--rq-muted);
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
 }
 
-.typeSwitch button:hover:not([aria-pressed='true']) { background: var(--rq-subtle); color: var(--rq-text); }
-.typeSwitch button[aria-pressed='true'] { background: var(--rq-navy); color: var(--rq-on-navy); }
-
+/* tabLook.module.css draws the selected button and the pill; their sizes are this page's. */
 .count {
   min-inline-size: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--rq-sunk);
-  color: var(--rq-muted);
+  block-size: 20px;
+  padding-inline: 6px;
   font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
 }
-
-.typeSwitch button[aria-pressed='true'] .count,
-.phoneLanes button[aria-selected='true'] .count { background: rgba(255, 255, 255, 0.16); color: inherit; }
 
 .statePanel {
   border: 1px solid var(--rq-border);
@@ -409,17 +394,13 @@
     min-block-size: 44px;
     padding: 6px 8px;
     border: 1px solid var(--rq-border);
-    border-radius: 10px;
-    background: var(--rq-surface);
-    color: var(--rq-text);
     font: inherit;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
-    cursor: pointer;
   }
 
-  .phoneLanes button[aria-selected='true'] { border-color: var(--rq-navy); background: var(--rq-navy); color: var(--rq-on-navy); }
+  .phoneLanes button[aria-selected='false'] { background: var(--rq-surface); }
 
   .board { grid-template-columns: minmax(0, 1fr); }
   .lane:not([data-phone-visible]) { display: none; }

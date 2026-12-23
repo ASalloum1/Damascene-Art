@@ -19,7 +19,6 @@ export default function useDraftNavigation(routeState, setLocationTick) {
   const pending = useRef(null);
   const released = useRef(false);
   const [confirming, setConfirming] = useState(false);
-  const [deskAsks, setDeskAsks] = useState(false);
   const [revision, setRevision] = useState(0);
 
   const confirmDiscard = useCallback(() => new Promise((resolve) => {
@@ -31,8 +30,6 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     // Staff confirmations use a portal below the browser's top-layer menus.
     document.querySelector('header [popover]:popover-open')?.hidePopover();
     pending.current = resolve;
-    // The orders and returns desks draw this question themselves.
-    setDeskAsks(Boolean(document.querySelector('.od')));
     setConfirming(true);
   }), []);
 
@@ -111,8 +108,8 @@ export default function useDraftNavigation(routeState, setLocationTick) {
   }, [routeState, leave, setLocationTick]);
 
   const draftGuard = useMemo(
-    () => ({ confirming, deskAsks, confirmDiscard, release, answer }),
-    [confirming, deskAsks, confirmDiscard, release, answer],
+    () => ({ confirming, confirmDiscard, release, answer }),
+    [confirming, confirmDiscard, release, answer],
   );
   return { draftGuard, revision, navigate, leave };
 }

@@ -3,13 +3,17 @@ import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2, Undo2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { countWords } from '../../../shared/countWords.mjs';
+import { productCategoryNames } from '../../../shared/displayCategoryName.mjs';
+import { dateTimeText } from '../../../shared/staffDateTime.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import LoadFailure from '../../../shared/LoadFailure.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatCurrency as displayCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
+import { formatCurrency as displayCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PosCouponPanel from './PosCouponPanel.jsx';
@@ -54,7 +58,7 @@ function ProductPhoto({ product }) {
   const [failed, setFailed] = useState(false);
   const src = resolveImageUrl(product.image);
   return <span className={styles.productPhoto}>{src && !failed
-    ? <img src={src} alt="" onError={() => setFailed(true)} />
+    ? <img src={src} alt="" width="52" height="52" loading="lazy" onError={() => setFailed(true)} />
     : <Package size={22} aria-label={`لا توجد صورة لـ ${product.name}`} />}</span>;
 }
 
@@ -229,7 +233,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <div className={styles.receiptMeta}>
             <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
             <span>{english ? `Number ${sale.sale_number}` : `رقم ${sale.sale_number}`}</span>
-            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : `${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`}</span>
+            <span>{dateTimeText(sale.confirmed_at, english)}</span>
           </div>
         </header>
 
@@ -283,8 +287,9 @@ export default function PosSalesPage({ onNavigate }) {
   const phoneToastTimerRef = useRef(null);
   const highlightTimerRef = useRef(null);
   const [products, setProducts] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [catalogError, setCatalogError] = useState('');
+  const [isSearching, setIsSearching] = useState(true);
+  const [catalogError, setCatalogError] = useState(null);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [cart, setCart] = useState([]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [manualTotal, setManualTotal] = useState('');
@@ -473,22 +478,25 @@ export default function PosSalesPage({ onNavigate }) {
     const term = search.trim();
     const controller = new AbortController();
     setIsSearching(true);
-    setCatalogError('');
     request('posProducts', term, controller.signal)
-      .then((data) => setProducts(data?.products || []))
+      .then((data) => {
+        setProducts(data?.products || []);
+        setCatalogError(null);
+      })
       .catch((error) => {
         if (error?.name === 'AbortError') return;
         console.error('PosSalesPage.searchProducts: failed', { status: error?.status });
         setProducts([]);
-        setCatalogError(english ? 'Could not search products. Try again.' : 'تعذّر البحث عن المنتجات، حاول مرة أخرى.');
+        setCatalogError({ status: error?.status });
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsSearching(false);
       });
 
     return () => controller.abort();
-  }, [english, request, search, sale]);
+  }, [request, search, sale, catalogAttempt]);
 
+  const agreedPricesTyped = !sale && cart.length > 0 && (manualTotal !== '' || cart.some((line) => line.unitPrice !== ''));
   const subtotal = useMemo(
     () => cart.reduce((sum, line) => sum + lineSubtotal(line), 0),
     [cart],
@@ -722,7 +730,8 @@ export default function PosSalesPage({ onNavigate }) {
   </ul>;
 
   return (
-    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+    // The invoice lines are kept on the server; the agreed prices are only here until the sale is confirmed.
+    <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme} data-edited={agreedPricesTyped}>
       <div className={hub.chrome} data-approved-theme="">
         <header className={hub.pageHeader}>
           <div className={hub.headerTitleBlock}>
@@ -768,7 +777,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
                 <p>{english ? 'Search by product name, then add the available quantity.' : 'ابحث باسم الصنف، واختر الكمية المتاحة.'}</p>
               </div>
-              <span className={styles.countLabel}>{english ? `${displayNumber(products.length)} products` : `${displayNumber(products.length)} صنف`}</span>
+              <span className={styles.countLabel}>{catalogError || (isSearching && !products.length) ? '—' : countWords('product', products.length, english ? 'en' : 'ar')}</span>
             </div>
 
             <label className={`${styles.searchField} ${styles.catalogSearch}`}>
@@ -785,8 +794,16 @@ export default function PosSalesPage({ onNavigate }) {
               />
             </label>
 
-            {catalogError ? <p className={styles.errorMessage} role="alert">{english ? 'Could not search products. Try again.' : catalogError}</p> : null}
-            {isSearching ? <p className={styles.loadingMessage} role="status">{english ? 'Searching…' : 'جاري البحث...'}</p> : null}
+            {catalogError ? (
+              <LoadFailure
+                inPanel
+                title={english ? 'Could not load the branch products' : 'تعذّر تحميل منتجات الفرع'}
+                cause={apiErrorMessage(catalogError, { lang: english ? 'en' : 'ar' })}
+                onRetry={() => setCatalogAttempt((attempt) => attempt + 1)}
+                retrying={isSearching}
+              />
+            ) : null}
+            {isSearching && !catalogError ? <p className={styles.loadingMessage} role="status">{english ? 'Searching…' : 'جاري البحث...'}</p> : null}
             {!isSearching && !catalogError && products.length === 0 ? (
               <p className={styles.emptyMessage}>{english ? (search.trim() ? 'No matching product was found in this branch.' : 'No products are available in this branch.') : search.trim() ? 'ما لقينا صنفاً بهذا الاسم في فرعك.' : 'لا توجد أصناف متاحة في فرعك.'}</p>
             ) : null}
@@ -803,7 +820,7 @@ export default function PosSalesPage({ onNavigate }) {
                     <div className={styles.productInfo}>
                       <strong><bdi>{product.name}</bdi></strong>
                       <span>
-                        {product.category ? <><bdi>{product.category}</bdi> · </> : null}
+                        {product.category ? <><bdi>{english ? productCategoryNames(product).categoryNameEn : product.category}</bdi> · </> : null}
                         <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
                         {product.qr_code ? <> · <code><bdi dir="ltr">{product.qr_code}</bdi></code></> : null}
                       </span>
@@ -837,7 +854,7 @@ export default function PosSalesPage({ onNavigate }) {
             <div className={styles.sectionHeading}>
               <div>
                 <h2 id="pos-ticket-title">{english ? 'Current Invoice' : 'الفاتورة الحالية'}</h2>
-                <p>{english ? `${displayNumber(itemCount)} items` : `${displayNumber(itemCount)} قطعة`}</p>
+                <p>{countWords('piece', itemCount, english ? 'en' : 'ar')}</p>
               </div>
               {showCameraButton ? <Button size="sm" variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
               <strong className={styles.invoiceSubtotal}>{displayCurrency(total)}</strong>

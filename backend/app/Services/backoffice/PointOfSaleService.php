@@ -23,14 +23,14 @@ class PointOfSaleService
     }
 
     /**
-     * @return array<int, array{id:int,name:string,category:?string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>
+     * @return array<int, array{id:int,name:string,category:?string,category_english_name:?string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>
      */
     public function searchProducts(Store $store, ?string $search): array
     {
         $qrProductId = $search === null ? null : Product::idFromQrCode($search);
 
         return Product::query()
-            ->with(['category:id,name', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
+            ->with(['category', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
             ->where(function ($query): void {
                 $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
@@ -53,6 +53,7 @@ class PointOfSaleService
                 'id' => $product->id,
                 'name' => $product->name,
                 'category' => $product->category?->name,
+                'category_english_name' => $product->category?->english_name,
                 'qr_enabled' => (bool) $product->qr_enabled,
                 'qr_code' => $product->qr_code,
                 'image' => $product->image,

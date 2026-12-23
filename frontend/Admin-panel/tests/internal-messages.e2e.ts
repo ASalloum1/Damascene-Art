@@ -116,19 +116,59 @@ test('the internal and fulfillment panels explain a failed load in Arabic, never
 
   await app.open('/messages');
   const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
-  await expect(banner).toContainText('تعذّر تحميل المحادثات.', { timeout: 15_000 });
+  await expect(banner).toContainText('تعذّر تحميل المحادثات', { timeout: 15_000 });
+  await expect(screen.getByText('لا توجد محادثات داخلية بعد')).toHaveCount(0);
   await expect(screen.getByText(serverText.internal)).toHaveCount(0);
   failures.internal = false;
   await banner.getByRole('button', 'إعادة المحاولة').tap();
   await expect(banner).toHaveCount(0);
 
   await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
-  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز.', { timeout: 10_000 });
+  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز', { timeout: 10_000 });
+  await expect(screen.getByText('لا توجد رسائل مهام تجهيز')).toHaveCount(0);
   await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
   failures.fulfillment = false;
   await banner.getByRole('button', 'إعادة المحاولة').tap();
   await expect(banner).toHaveCount(0);
   await browser.unroute(listRoute);
+});
+
+test('#179 a half-written reply or support thread asks before it is lost', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const question = screen.getByText('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟');
+  await app.open('/messages');
+  await main.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await expect(browser).toHaveURL(/section=fulfillment/);
+  await browser.reload();
+  await expect(main.getByRole('button', 'رسائل مهام التجهيز')).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+
+  await main.getByRole('button', /DA-E2E-70-001/).filter({ hasText: 'Damascene Art Downtown' }).tap();
+  const reply = main.getByLabel('نص رسالة التجهيز');
+  await reply.fill('ملاحظة لم تُرسل');
+  await main.getByRole('tab', /دعم الزبائن/).tap();
+  await expect(question).toBeVisible();
+  await screen.getByRole('button', 'متابعة التعديل').tap();
+  await expect(reply).toHaveValue('ملاحظة لم تُرسل');
+  await main.getByRole('tab', /دعم الزبائن/).tap();
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(main.getByRole('tab', /دعم الزبائن/)).toHaveAttribute('aria-selected', 'true');
+
+  // The start form names each missing field under it, goes to the first, and asks before typed text closes.
+  await main.getByRole('button', 'محادثة دعم جديدة').tap();
+  const dialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
+  await dialog.getByRole('button', 'بدء المحادثة').tap();
+  await expect(dialog.getByText('اختر العميل.')).toBeVisible();
+  await expect(dialog.getByText('اكتب الموضوع.')).toBeVisible();
+  await expect(dialog.getByRole('combobox', 'اختر الزبون')).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await dialog.getByLabel('موضوع الدعم').fill('موضوع لم يُرسل');
+  await expect(dialog.getByText('اكتب الموضوع.')).toHaveCount(0);
+  await browser.keyboard.press('Escape');
+  await expect(question).toBeVisible();
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(dialog).toBeHidden();
+  await main.getByRole('button', 'محادثة دعم جديدة').tap();
+  await expect(dialog.getByLabel('موضوع الدعم')).toHaveValue('');
 });
 
 // #243: a fulfillment reply reaches the open thread over its private channel, as internal and support messages do.

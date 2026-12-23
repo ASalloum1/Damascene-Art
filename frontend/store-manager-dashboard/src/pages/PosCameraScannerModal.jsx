@@ -1,5 +1,6 @@
 import { formatCurrency } from '../utils/formatters.js';
 import { useEffect, useRef, useState } from 'react';
+import { countWords } from '../../../shared/countWords.mjs';
 import { Camera, CircleAlert, ScanLine } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -101,8 +102,8 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
         <footer className={styles.footer}>
           <div className={styles.cameraRunningBar} aria-live="polite">
             <span>{english
-              ? `Invoice: ${Number(totalUnits).toLocaleString('en-US')} ${Number(totalUnits) === 1 ? 'unit' : 'units'}`
-              : `الفاتورة الحالية: ${Number(totalUnits).toLocaleString('en-US')} قطعة`}</span>
+              ? `Invoice: ${countWords('piece', totalUnits, 'en')}`
+              : `الفاتورة الحالية: ${countWords('piece', totalUnits)}`}</span>
             <strong><bdi dir="ltr">{formatCurrency(total)}</bdi></strong>
           </div>
           <Button fullWidth onClick={onClose}>{english ? 'Done Scanning, Return to Invoice' : 'إنهاء المسح والعودة للفاتورة'}</Button>

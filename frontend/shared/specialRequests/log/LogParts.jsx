@@ -5,6 +5,7 @@
 // period changes go through `onPeriod(key)`.
 
 import { History } from 'lucide-react';
+import { handleRadioKeys } from '../../radioGroupKeys.js';
 import { whatLine } from '../RequestParts.jsx';
 import { statusLabel } from '../requestsModel.js';
 import s from './LogParts.module.css';
@@ -13,13 +14,14 @@ import s from './LogParts.module.css';
 /** «أسبوع» / «شهر». Switching keeps the date in view. */
 export function UnitSwitch({ period, english, onPeriod }) {
   return (
-    <div className={s.unitSwitch} role="radiogroup" aria-label={english ? 'Period length' : 'طول الفترة'}>
+    <div className={s.unitSwitch} role="radiogroup" aria-label={english ? 'Period length' : 'طول الفترة'} onKeyDown={handleRadioKeys}>
       {[['week', english ? 'Week' : 'أسبوع'], ['month', english ? 'Month' : 'شهر']].map(([unit, label]) => (
         <button
           key={unit}
           type="button"
           role="radio"
           aria-checked={period.unit === unit}
+          tabIndex={period.unit === unit ? 0 : -1}
           onClick={() => (period.unit === unit ? null : onPeriod(period.switch_key))}
         >
           {label}

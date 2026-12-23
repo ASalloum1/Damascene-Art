@@ -8,9 +8,12 @@
 // A native modal <dialog>, like the review dialogs in the staff apps; it stays open with the
 // error when the save fails.
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { AlertTriangle, Archive, Ban, PackageCheck, Send, ThumbsUp, Undo2 } from 'lucide-react';
 import StaffDialogClose from '../StaffDialogClose.jsx';
+import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
+import { isolateMoney } from '../inlineValue.jsx';
+import { useUnsavedChanges } from '../unsavedChanges.js';
 import { formatMoney, quoteMessage, requestReference } from './requestsModel.js';
 import { budgetText } from './RequestParts.jsx';
 import p from './RequestParts.module.css';
@@ -109,33 +112,19 @@ function startingAmount(kind, request) {
  * @param actions from useRequestActions
  * @param onSaved `(request, saved, kind)` after a save, so the board can point at where the card went
  */
-export default function RequestDialog({ kind, request, english, actions, onClose, onSaved }) {
-  const ref = useRef(null);
-  const open = Boolean(kind && request);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  return (
-    <dialog
-      ref={ref}
-      className={s.dialog}
-      data-staff-popup=""
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === ref.current) onClose(); }}
-    >
-      {open ? (
-        <DialogBody key={`${kind}:${request.key}`} kind={kind} request={request} english={english} actions={actions} onClose={onClose} onSaved={onSaved} />
-      ) : null}
-    </dialog>
-  );
+export default function RequestDialog({ kind, request, ...props }) {
+  if (!kind || !request) return null;
+  return <OpenDialog key={`${kind}:${request.key}`} kind={kind} request={request} {...props} />;
 }
 
-function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
+function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
+  const dialog = useRef(null);
+  // Closing it before it leaves the page hands the focus back to the button that opened it.
+  const show = useCallback((node) => {
+    dialog.current = node;
+    node.showModal();
+    return () => node.close();
+  }, []);
   const copy = COPY[kind];
   const t = ([ar, en]) => (english ? en : ar);
   const id = useId();
@@ -147,6 +136,9 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
   const busy = actions.busyKey === `${kind === 'deliver' ? 'status' : 'decision'}:${request.key}`;
   const saveFailed = actions.errorKey === request.key;
   const Icon = copy.icon;
+  const edited = messageEdited || value !== startingAmount(kind, request);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
+  const dismiss = busy ? undefined : requestClose;
 
   function changeAmount(next) {
     setValue(next);
@@ -168,6 +160,7 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
           accept: ['أدخل السعر المتفق عليه، رقماً أكبر من صفر.', 'Enter the agreed price, a number above zero.'],
           deliver: ['أدخل المبلغ المقبوض، رقماً أكبر من صفر.', 'Enter the amount received, a number above zero.'],
         }[kind][english ? 1 : 0]);
+        focusFirstInvalid(dialog);
         return;
       }
       setError(null);
@@ -200,74 +193,83 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
   }
 
   return (
-    <form className={s.body} onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
-      <header className={s.head} data-staff-dialog-header="accent">
-        <span className={s.headIcon} data-tone={copy.tone}><Icon size={18} aria-hidden="true" /></span>
-        <div>
-          <h2 id={`${id}-title`} className={s.title}>{t(copy.title)}</h2>
-          <p className={s.ref}>{requestReference(request, english)} · <bdi>{request.organization?.name ?? request.customer.name}</bdi></p>
-        </div>
-        <StaffDialogClose label={english ? 'Close the dialog' : 'إغلاق النافذة'} onClose={onClose} />
-      </header>
+    <dialog
+      ref={show}
+      className={s.dialog}
+      data-staff-popup=""
+      aria-labelledby={`${id}-title`}
+      onCancel={(event) => { event.preventDefault(); dismiss?.(); }}
+      onClick={(event) => { if (event.target === dialog.current) dismiss?.(); }}
+    >
+      <form className={s.body} data-edited={edited} onSubmit={submit} noValidate>
+        <header className={s.head} data-staff-dialog-header="accent">
+          <span className={s.headIcon} data-tone={copy.tone}><Icon size={18} aria-hidden="true" className={kind === 'quote' ? p.sendIcon : undefined} /></span>
+          <div>
+            <h2 id={`${id}-title`} className={s.title}>{t(copy.title)}</h2>
+            <p className={s.ref}>{requestReference(request, english)} · <bdi>{request.organization?.name ?? request.customer.name}</bdi></p>
+          </div>
+          <StaffDialogClose label={english ? 'Close the dialog' : 'إغلاق النافذة'} onClose={dismiss} />
+        </header>
 
-      <p className={s.lead}>{t(copy.lead)}</p>
+        <p className={s.lead}>{t(copy.lead)}</p>
 
-      <label className={s.field} htmlFor={`${id}-value`}>
-        <span>{t(copy.field)}</span>
-        {copy.amount ? (
-          <input
-            id={`${id}-value`}
-            inputMode="decimal"
-            autoComplete="off"
-            dir="ltr"
-            value={value}
-            onChange={(event) => changeAmount(event.target.value)}
-            aria-invalid={error ? 'true' : undefined}
-            aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
-            placeholder="0"
-            autoFocus
-          />
-        ) : (
-          <textarea dir="auto" id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} aria-describedby={`${id}-hint`} />
-        )}
-        {hint ? <span id={`${id}-hint`} className={s.hint}>{hint}</span> : null}
-        {error ? <span id={`${id}-error`} className={s.error} role="alert"><AlertTriangle size={14} aria-hidden="true" />{error}</span> : null}
-      </label>
-
-      {kind === 'quote' ? (
-        <label className={s.field} htmlFor={`${id}-message`}>
-          <span>{english ? 'Message to the customer' : 'الرسالة إلى الزبون'}</span>
-          <textarea
-            id={`${id}-message`}
-            rows={4}
-            dir="auto"
-            lang="ar"
-            value={message}
-            maxLength={5000}
-            onChange={(event) => { setMessage(event.target.value); setMessageEdited(true); }}
-            aria-describedby={`${id}-message-hint`}
-          />
-          <span id={`${id}-message-hint`} className={s.hint}>
-            {english
-              ? 'Written in Arabic, the storefront’s language. Edit it as you like; the price above is what the request records.'
-              : 'تُكتب بالعربية، لغة المتجر. عدّلها كما تشاء؛ السعر أعلاه هو ما يُسجَّل مع الطلب.'}
-          </span>
+        <label className={s.field} htmlFor={`${id}-value`}>
+          <span>{t(copy.field)}</span>
+          {copy.amount ? (
+            <input
+              id={`${id}-value`}
+              inputMode="decimal"
+              autoComplete="off"
+              dir="ltr"
+              value={value}
+              onChange={(event) => changeAmount(event.target.value)}
+              aria-invalid={error ? 'true' : undefined}
+              aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
+              placeholder="0"
+              autoFocus
+            />
+          ) : (
+            <textarea dir="auto" id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} aria-describedby={`${id}-hint`} />
+          )}
+          {hint ? <span id={`${id}-hint`} className={s.hint}>{isolateMoney(hint)}</span> : null}
+          {error ? <span id={`${id}-error`} className={s.error} role="alert"><AlertTriangle size={14} aria-hidden="true" />{error}</span> : null}
         </label>
-      ) : null}
 
-      {saveFailed && !busy ? (
-        <p className={s.error} role="alert">
-          <AlertTriangle size={14} aria-hidden="true" />
-          {actions.errorText}
-        </p>
-      ) : null}
+        {kind === 'quote' ? (
+          <label className={s.field} htmlFor={`${id}-message`}>
+            <span>{english ? 'Message to the customer' : 'الرسالة إلى الزبون'}</span>
+            <textarea
+              id={`${id}-message`}
+              rows={4}
+              dir="auto"
+              lang="ar"
+              value={message}
+              maxLength={5000}
+              onChange={(event) => { setMessage(event.target.value); setMessageEdited(true); }}
+              aria-describedby={`${id}-message-hint`}
+            />
+            <span id={`${id}-message-hint`} className={s.hint}>
+              {english
+                ? 'Written in Arabic, the storefront’s language. Edit it as you like; the price above is what the request records.'
+                : 'تُكتب بالعربية، لغة المتجر. عدّلها كما تشاء؛ السعر أعلاه هو ما يُسجَّل مع الطلب.'}
+            </span>
+          </label>
+        ) : null}
 
-      <footer className={s.foot} data-staff-dialog-footer="">
-        <button type="button" className={p.btn} data-tone="ghost" onClick={onClose}>{copy.dismiss ? t(copy.dismiss) : (english ? 'Cancel' : 'إلغاء')}</button>
-        <button type="submit" className={p.btn} data-tone={copy.tone} disabled={busy}>
-          {busy ? (english ? 'Saving...' : 'جارٍ الحفظ...') : t(copy.submit)}
-        </button>
-      </footer>
-    </form>
+        {saveFailed && !busy ? (
+          <p className={s.error} role="alert">
+            <AlertTriangle size={14} aria-hidden="true" />
+            {actions.errorText}
+          </p>
+        ) : null}
+
+        <footer className={s.foot} data-staff-dialog-footer="">
+          <button type="button" className={p.btn} data-tone="ghost" disabled={busy} onClick={requestClose}>{copy.dismiss ? t(copy.dismiss) : (english ? 'Cancel' : 'إلغاء')}</button>
+          <button type="submit" className={p.btn} data-tone={copy.tone} disabled={busy}>
+            {busy ? (english ? 'Saving...' : 'جارٍ الحفظ...') : t(copy.submit)}
+          </button>
+        </footer>
+      </form>
+    </dialog>
   );
 }

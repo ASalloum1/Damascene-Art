@@ -8,6 +8,7 @@ import { countWords } from '../countWords.mjs';
 import CourierPayment from '../CourierPayment.jsx';
 import { toLatinDecimal } from '../toLatinDigits.mjs';
 import { formatMoney } from '../dailyWorkbenchHelpers.mjs';
+import { useUnsavedChanges } from '../unsavedChanges.js';
 import './refusals.css';
 
 // Ported from the approved #272 prototype (d247742b, frontend/shared/staff-orders/Refusals.jsx).
@@ -44,7 +45,7 @@ export function Reason({ parcel }) {
 }
 
 export function Delivery({ order, run, pending }) {
-  const { t, query, change, Button, date, confirming } = useDesk();
+  const { t, query, change, Button, date } = useDesk();
   const [mode, setMode] = useState(query.open === 'refuse' && order.can_refuse ? 'refuse' : '');
   const deliverButton = useRef(null);
   const refuseButton = useRef(null);
@@ -55,6 +56,19 @@ export function Delivery({ order, run, pending }) {
   const destinationId = useId();
   const [note, setNote] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const reasonErrorId = useId();
+  const edited = Boolean(reason || destination || note);
+  function clear() {
+    setReason('');
+    setDestination('');
+    setDestinationError('');
+    setNote('');
+    setSubmitted(false);
+  }
+  const { requestClose } = useUnsavedChanges(edited, () => {
+    setMode('');
+    clear();
+  });
   const refused = t('رفض عند الاستلام', 'Refused at delivery');
   const delivered = t('تم التسليم', 'Delivered');
   const result = order.refusal
@@ -116,11 +130,7 @@ export function Delivery({ order, run, pending }) {
     // The `?open=refuse` link picks the first shipped order; keep this order open once it is not
     // shipped. Clear the saved form first, or the unsaved-changes guard holds the link change.
     if (['refuse', 'delivery'].includes(query.open)) {
-      flushSync(() => {
-        setReason('');
-        setDestination('');
-        setNote('');
-      });
+      flushSync(clear);
       change({ open: String(order.id) });
     }
   }
@@ -128,7 +138,7 @@ export function Delivery({ order, run, pending }) {
   const form = (
     <form
       className="od-stack refusal-form"
-      data-edited={Boolean(reason || destination || note)}
+      data-edited={edited}
       onSubmit={submit}
       noValidate
     >
@@ -143,7 +153,7 @@ export function Delivery({ order, run, pending }) {
         </p>
       ) : (
         <>
-          <fieldset className="od-options">
+          <fieldset className="od-options" aria-describedby={submitted && !reason ? reasonErrorId : undefined}>
             <legend>{t('سبب رفض الطرد كاملاً', 'Reason for refusing the entire parcel')}</legend>
             {['defect', 'no_defect'].map((value) => (
               <label key={value}>
@@ -152,7 +162,7 @@ export function Delivery({ order, run, pending }) {
               </label>
             ))}
             {submitted && !reason && (
-              <p className="od-error" role="alert">
+              <p id={reasonErrorId} className="od-error" role="alert">
                 {t('اختر سبب الرفض', 'Choose a reason')}
               </p>
             )}
@@ -222,7 +232,7 @@ export function Delivery({ order, run, pending }) {
         </>
       )}
       <div className="od-actions">
-        <Button variant="outline" onClick={() => setMode('')}>
+        <Button variant="outline" onClick={requestClose}>
           {t('تراجع', 'Back')}
         </Button>
         <Button type="submit" disabled={pending}>
@@ -251,9 +261,8 @@ export function Delivery({ order, run, pending }) {
         </div>
       </div>
       {/* Both forms open in a popup (owner review, 2026-12-19). The desk's native dialog stacks over
-          the Admin order window, which is itself a modal <dialog>, and keeps the form inside `.od`
-          for the draft guard. It steps aside while the unsaved-changes question (a portal) is open. */}
-      {mode && !confirming ? (
+          the Admin order window, which is itself a modal <dialog>. */}
+      {mode ? (
         <Dialog
           title={
             <>
@@ -263,7 +272,7 @@ export function Delivery({ order, run, pending }) {
           label={`${title} ${order.order_number}`}
           className="od-dialog-form"
           returnFocus={mode === 'deliver' ? deliverButton : refuseButton}
-          close={() => setMode('')}
+          close={requestClose}
         >
           {form}
         </Dialog>
@@ -282,6 +291,7 @@ function Inspection({ parcel, close, receive, pending }) {
   const received = Boolean(parcel.received_at);
   const [courierPaid, setCourierPaid] = useState('');
   const paymentErrorId = useId();
+  const unitErrorId = useId();
   const maximum = parcel.courier_paid_max;
   const paymentValid = /^[0-9]+(?:\.[0-9]{1,2})?$/.test(courierPaid) && Number(courierPaid) <= Number(maximum);
   const [units, setUnits] = useState(() =>
@@ -377,6 +387,7 @@ function Inspection({ parcel, close, receive, pending }) {
           {parcel.units.map((item, i) => {
             const unit = units[i];
             const name = item.product_name;
+            const errorId = validate && invalid(unit) ? `${unitErrorId}-${i}` : undefined;
             return (
               <div className="parcel-unit" key={item.product_cart_id + ':' + item.unit_ordinal} data-condition={unit.condition || undefined}>
                 <div className="parcel-unit-row">
@@ -389,6 +400,7 @@ function Inspection({ parcel, close, receive, pending }) {
                     className="parcel-condition-group"
                     role="radiogroup"
                     aria-label={name + ' ' + (i + 1)}
+                    aria-describedby={unit.condition ? undefined : errorId}
                     disabled={received}
                   >
                     {choices.map(([key, choiceLabel]) => (
@@ -414,13 +426,15 @@ function Inspection({ parcel, close, receive, pending }) {
                       maxLength={1000}
                       placeholder={t('اذكر ما ينقص أو سبب الفقد…', 'Describe what is missing…')}
                       value={unit.note}
+                      aria-invalid={Boolean(errorId)}
+                      aria-describedby={errorId}
                       disabled={received}
                       onChange={(event) => update(i, { note: event.target.value })}
                     />
                   </label>
                 )}
-                {validate && invalid(unit) && (
-                  <p className="od-error" role="alert">
+                {errorId && (
+                  <p id={errorId} className="od-error" role="alert">
                     {unit.condition
                       ? t('اكتب ملاحظة عن القطعة الناقصة', 'Add a note about the missing piece')
                       : t('اختر حالة القطعة', 'Select a condition')}

@@ -41,7 +41,7 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
 
   // Orders list: GET /api/admin/orders.
   await openFromRail(screen, 'طلبات الزبائن');
-  await main.getByRole('button', 'كل الطلبات').tap();
+  await main.getByRole('tab', 'كل الطلبات').tap();
   await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible();
   await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
   const orderRow = main.getByRole('button').filter({ hasText: SEED.orderCustomer }).filter({ hasText: SEED.orderProduct });
@@ -61,7 +61,7 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await expect(orderRow).toBeVisible();
   await filters.getByLabel('الحالة').selectOption({ value: 'processing' });
   await expect(orderRow).toHaveCount(0);
-  await filters.getByRole('button', 'مسح الكل').tap();
+  await filters.getByRole('button', 'مسح الفلاتر').tap();
   await browser.keyboard.press('Escape');
   await expect(filters).toHaveCount(0);
 

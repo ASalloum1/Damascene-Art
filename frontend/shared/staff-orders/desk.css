@@ -82,7 +82,42 @@
 }
 .od h1 {
   font-size: var(--od-fs-title);
-  font-weight: 700;
+  font-weight: 800;
+}
+@media (max-width: 768px) {
+  .od h1 {
+    font-size: 20px;
+  }
+}
+/* The tab's panel stacks its parts as the desk does. */
+.od-tab-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--od-gap);
+  min-width: 0;
+}
+/* The hub's tab strip: the shared look (tabLook.module.css) in this desk's own sizes. */
+.od-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+}
+.od[data-dark='true'] .od-tabs {
+  border-color: var(--color-navy-mid);
+}
+.od .od-tab {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-width: 1px;
+  border-style: solid;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
 }
 .od h1 small {
   font-weight: 500;

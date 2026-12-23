@@ -13,7 +13,7 @@ export default function ProfileHeader({ profile, role, english, copy, initials, 
       <div className={styles.stripIdentity}>
         <div className={styles.stripAvatar} aria-hidden="true">{initials}</div>
         <div className={styles.stripNames}>
-          <h2 id="profile-name" className={styles.stripName}><bdi>{profileDisplayName(profile)}</bdi></h2>
+          <h1 id="profile-name" className={styles.stripName}><bdi>{profileDisplayName(profile)}</bdi></h1>
           <p className={styles.stripEmail}><bdi dir="ltr">{profile?.email}</bdi></p>
         </div>
       </div>

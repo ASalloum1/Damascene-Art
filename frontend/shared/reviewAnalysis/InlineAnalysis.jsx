@@ -11,10 +11,11 @@
 // what a click shows. While the analysis service is down, stored results stay and the
 // filter keeps working on them (owner's rule 3).
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ChevronDown, Flag, HeartPulse, Package, Store } from 'lucide-react';
 import ReviewModerationBoard from '../reviewModeration/ReviewModerationBoard.jsx';
-import { localDigits, matchesQueueFilter } from '../reviewModeration/reviewModerationModel.js';
+import { localDigits, matchesQueueFilter, STATUS_QUEUE_FILTERS } from '../reviewModeration/reviewModerationModel.js';
+import look from '../tabLook.module.css';
 import { emotionLook, NEUTRAL } from './emotionMap.js';
 import {
   analysisCopy, emotionCounts, emotionFilterKeys, FOLLOW_UP, matchesEmotionFilter, PENDING, REVIEW_SOURCES,
@@ -32,14 +33,17 @@ const SOURCE_ICON = { product: Package, customer: Store };
  * The review screen with emotion analysis. `reviews` are the page's reviews after its own
  * filters; `catalog` is the list response's `analysis`; `renderSummary(reviews)` draws the
  * page figures for the kind shown; the rest goes to ReviewModerationBoard.
+ * `chosen` holds the address's `source`, `emotion` and `queue`, and `onChoose(changes)` writes them;
+ * an unknown value reads as the default.
  */
-export default function InlineAnalysis({ status, reviews, catalog, english, ui, renderSummary, ...boardProps }) {
+export default function InlineAnalysis({ status, reviews, catalog, english, ui, chosen, onChoose, renderSummary, ...boardProps }) {
   const copy = analysisCopy(english);
   const analysis = useReviewAnalysis(reviews, catalog);
   const { viewOf } = analysis;
-  const [source, setSource] = useState('product');
-  const [emotion, setEmotion] = useState('');
-  const [queueFilter, setQueueFilter] = useState('decide');
+  const source = REVIEW_SOURCES.includes(chosen.source) ? chosen.source : 'product';
+  const emotion = emotionFilterKeys(catalog).includes(chosen.emotion) ? chosen.emotion : '';
+  const queueFilter = STATUS_QUEUE_FILTERS.includes(chosen.queue) ? chosen.queue : 'decide';
+  const setEmotion = (value) => onChoose({ emotion: value || null });
   const ready = status === 'ready';
 
   const sourceCounts = useMemo(
@@ -82,10 +86,10 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
           {REVIEW_SOURCES.map((key) => {
             const Icon = SOURCE_ICON[key];
             return (
-              <button key={key} type="button" className={styles.source} aria-pressed={source === key} onClick={() => setSource(key)}>
+              <button key={key} type="button" className={`${styles.source} ${look.sectionTab}`} aria-pressed={source === key} onClick={() => onChoose({ source: key })}>
                 <Icon size={15} aria-hidden="true" />
                 {copy.source[key]}
-                {ready ? <span className={styles.sourceCount}>{localDigits(sourceCounts[key])}</span> : null}
+                {ready ? <span className={`${styles.sourceCount} ${look.count}`}>{localDigits(sourceCounts[key])}</span> : null}
               </button>
             );
           })}
@@ -97,11 +101,11 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
               type="button"
               className={styles.followUpToggle}
               aria-pressed={emotion === FOLLOW_UP}
-              onClick={() => setEmotion((value) => (value === FOLLOW_UP ? '' : FOLLOW_UP))}
+              onClick={() => setEmotion(emotion === FOLLOW_UP ? '' : FOLLOW_UP)}
             >
               <Flag size={14} strokeWidth={2.4} aria-hidden="true" />
               {copy.followUp}
-              <span className={styles.toggleCount}>{localDigits(counts[FOLLOW_UP])}</span>
+              <span className={`${styles.toggleCount} centred-digits`}>{localDigits(counts[FOLLOW_UP])}</span>
             </button>
             <label className={styles.select}>
               <HeartPulse size={15} aria-hidden="true" className={styles.selectIcon} />
@@ -131,7 +135,7 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
         english={english}
         analysis={slots}
         queueFilter={queueFilter}
-        onQueueFilterChange={setQueueFilter}
+        onQueueFilterChange={(queue) => onChoose({ queue })}
       />
     </div>
   );
