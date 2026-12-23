@@ -40,11 +40,11 @@
   width: 100%;
 }
 
-.hasSuffix {
-  padding-inline: var(--space-10) !important;
+.hasEye {
+  padding-inline-end: var(--space-10);
 }
 
-.suffix {
+.eye {
   position: absolute;
   inset-inline-end: var(--space-3);
   top: 50%;

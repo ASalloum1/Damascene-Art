@@ -1,11 +1,12 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import PasswordReveal from '../../../../shared/PasswordReveal.jsx';
 import styles from './InputField.module.css';
 
 /**
  * InputField — labeled text input with error/hint support
  *
  * @param {string} label — Arabic field label
- * @param {string} [type='text'] — input type
+ * @param {string} [type='text'] — input type; a password field gets the show/hide eye by itself
  * @param {string} [placeholder] — Arabic placeholder
  * @param {string} value — controlled value
  * @param {function} onChange — change handler
@@ -14,7 +15,6 @@ import styles from './InputField.module.css';
  * @param {boolean} [disabled=false]
  * @param {string} [hint] — optional hint text below input
  * @param {string} [id] — input id (auto-generated if not provided)
- * @param {React.ReactNode} [suffix] — optional element shown inside input on the right (RTL left)
  */
 export default function InputField({
   label,
@@ -28,12 +28,13 @@ export default function InputField({
   hint,
   id,
   name,
-  suffix,
   'aria-describedby': describedBy,
   ...rest
 }) {
   const reactId = useId();
   const inputId = id || reactId;
+  const [shown, setShown] = useState(false);
+  const isPassword = type === 'password';
 
   return (
     <div className={styles.fieldGroup}>
@@ -43,12 +44,14 @@ export default function InputField({
           {required ? <span className={styles.required} aria-hidden="true"> *</span> : null}
         </label>
       ) : null}
-      <div className={styles.inputWrapper}>
+      {/* A password is typed from the left in both languages, so its eye is always on the right. */}
+      <div className={styles.inputWrapper} dir={isPassword ? 'ltr' : undefined}>
         <input
           dir={['email', 'tel', 'url', 'password'].includes(type) ? 'ltr' : 'auto'}
           id={inputId}
           name={name}
-          type={type}
+          type={isPassword && shown ? 'text' : type}
+          spellCheck={isPassword ? false : undefined}
           placeholder={placeholder}
           value={value}
           onChange={onChange}
@@ -61,11 +64,13 @@ export default function InputField({
           className={[
             styles.input,
             error ? styles.inputError : '',
-            suffix ? styles.hasSuffix : '',
+            isPassword ? styles.hasEye : '',
           ].filter(Boolean).join(' ')}
           {...rest}
         />
-        {suffix ? <div className={styles.suffix}>{suffix}</div> : null}
+        {isPassword ? (
+          <div className={styles.eye}><PasswordReveal shown={shown} onToggle={() => setShown(!shown)} /></div>
+        ) : null}
       </div>
       {error ? (
         <span id={`${inputId}-error`} className={styles.errorMsg} role="alert">

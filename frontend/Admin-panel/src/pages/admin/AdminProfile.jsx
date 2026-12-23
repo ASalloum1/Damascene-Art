@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { User, Save, Lock, Eye, EyeOff } from 'lucide-react';
+import { User, Save, Lock } from 'lucide-react';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import InputField from '../../components/ui/InputField.jsx';
@@ -57,19 +57,6 @@ function PasswordStrengthBar({ password, labels }) {
   );
 }
 
-function RevealButton({ shown, onToggle, copy }) {
-  return (
-    <button
-      type="button"
-      className={styles.eyeBtn}
-      onClick={onToggle}
-      aria-label={shown ? copy.hide : copy.show}
-    >
-      {shown ? <EyeOff size={16} /> : <Eye size={16} />}
-    </button>
-  );
-}
-
 export default function AdminProfilePage() {
   const { showToast } = useToast();
   const { retry: recheckSession, replaceProfile } = useAdmin();
@@ -85,7 +72,6 @@ export default function AdminProfilePage() {
   const [savingPersonal, setSavingPersonal] = useState(false);
 
   const [passwords, setPasswords] = useState(EMPTY_PASSWORD_FORM);
-  const [shown, setShown] = useState({ current: false, newPass: false, confirm: false });
   const [passwordErrors, setPasswordErrors] = useState({});
   const [savingPassword, setSavingPassword] = useState(false);
 
@@ -303,32 +289,29 @@ export default function AdminProfilePage() {
             <InputField
               dir="ltr"
               label={copy.currentPassword}
-              type={shown.current ? 'text' : 'password'}
+              type="password"
               autoComplete="current-password"
               value={passwords.current}
               error={passwordErrors.current}
               onChange={(e) => setPasswordField('current', e.target.value)}
-              suffix={<RevealButton shown={shown.current} copy={copy} onToggle={() => setShown((s) => ({ ...s, current: !s.current }))} />}
             />
             <InputField
               dir="ltr"
               label={copy.newPassword}
-              type={shown.newPass ? 'text' : 'password'}
+              type="password"
               autoComplete="new-password"
               value={passwords.newPass}
               error={passwordErrors.newPass}
               onChange={(e) => setPasswordField('newPass', e.target.value)}
-              suffix={<RevealButton shown={shown.newPass} copy={copy} onToggle={() => setShown((s) => ({ ...s, newPass: !s.newPass }))} />}
             />
             <InputField
               dir="ltr"
               label={copy.confirmPassword}
-              type={shown.confirm ? 'text' : 'password'}
+              type="password"
               autoComplete="new-password"
               value={passwords.confirm}
               error={passwordErrors.confirm}
               onChange={(e) => setPasswordField('confirm', e.target.value)}
-              suffix={<RevealButton shown={shown.confirm} copy={copy} onToggle={() => setShown((s) => ({ ...s, confirm: !s.confirm }))} />}
             />
           </div>
           <PasswordStrengthBar password={passwords.newPass} labels={copy.strength} />

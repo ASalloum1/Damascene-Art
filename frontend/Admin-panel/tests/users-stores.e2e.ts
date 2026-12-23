@@ -1980,6 +1980,65 @@ test('reset password errors go when their field changes', { session: 'admin' }, 
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
 
+// #179, owner rule: every password field has the eye. A password is typed from the left in Arabic too, so the eye is on
+// the right, and the window hides the password again each time it opens.
+test('the user windows show and hide each typed password', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const email = `e2e-eye-${stamp}@example.com`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await createAccounts(browser, [{ first_name: 'Rasha', last_name: `Eye ${stamp}`, email, role: 'customers' }]);
+  await app.open('/users');
+  await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  // Reading a password field through its locator is refused by e2e, so the two types are read from the page.
+  const types = () => browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] input[name^="password"]')].map((input) => input.type));
+
+  async function checkEyes(openWindow, windowName, passwordLabel) {
+    await openWindow();
+    const dialog = screen.getByRole('dialog', windowName);
+    const show = dialog.getByRole('button', 'إظهار الأحرف');
+    await dialog.getByLabel(passwordLabel).fill('typed-by-hand');
+    expect(await types()).toEqual(['password', 'password']);
+    await expect(show).toHaveCount(2);
+    const field = await dialog.getByLabel(passwordLabel).boundingBox();
+    const eye = await show.nth(0).boundingBox();
+    expect(eye.x).toBeGreaterThan(field.x + field.width / 2);
+
+    // One eye per field: the other field stays hidden.
+    await show.nth(0).tap();
+    await expect(show).toHaveCount(1);
+    expect(await types()).toEqual(['text', 'password']);
+    await show.tap();
+    await expect(show).toHaveCount(0);
+    expect(await types()).toEqual(['text', 'text']);
+    await dialog.getByRole('button', 'إخفاء الأحرف').nth(1).tap();
+    await expect(show).toHaveCount(1);
+    expect(await types()).toEqual(['text', 'password']);
+
+    await dialog.getByRole('button', 'إلغاء').tap();
+    await discardTyped(screen);
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+    await openWindow();
+    await expect(show).toHaveCount(2);
+    expect(await types()).toEqual(['password', 'password']);
+    await dialog.getByRole('button', 'إلغاء').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+  }
+
+  await checkEyes(() => main.getByRole('button', 'إضافة مستخدم جديد').tap(), 'إضافة مستخدم جديد', 'كلمة المرور');
+
+  await main.getByRole('searchbox', 'بحث بالاسم أو البريد…').fill(email);
+  await chooseAccount(main, browser, email);
+  await checkEyes(async () => {
+    await main.getByRole('button', `خيارات Rasha Eye ${stamp}`).tap();
+    await screen.getByRole('menuitem', 'إعادة تعيين كلمة المرور').tap();
+  }, 'إعادة تعيين كلمة المرور', 'كلمة المرور الجديدة');
+});
+
 // Review T2: in the store form a refused phone stays while an unchanged resubmit runs, and a failed resubmit with no
 // field errors (a server error) leaves it in place too; editing the phone clears it.
 test('store form errors stay until their value changes', { session: 'admin' }, async ({ app, browser, screen }) => {
