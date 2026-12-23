@@ -103,6 +103,20 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
   await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
 });
 
+test('the skip link moves to the content and leaves the page as it is', async ({ app, browser, screen }) => {
+  await app.open('/products/1');
+  const title = () => browser.evaluate(() => document.title);
+  await expect.poll(title).toMatch(/^Mosaic Mirror/);
+  await browser.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+
+  await screen.getByRole('link', 'انتقل إلى المحتوى').focus();
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('main')).toBeFocused();
+  await expect.poll(() => browser.evaluate(() => Math.round(window.scrollY))).toBe(0);
+  expect(await title()).toMatch(/^Mosaic Mirror/);
+  expect(await browser.evaluate(() => location.pathname + location.hash)).toBe('/products/1');
+});
+
 test('a page opens at its top, and Back returns to the place left on the page before', async ({ app, browser, screen }) => {
   // The page's content comes later than the page, as on a phone's connection.
   await browser.route('**/api/**', async (route) => {

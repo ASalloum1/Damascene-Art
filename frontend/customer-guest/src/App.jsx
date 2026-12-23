@@ -151,6 +151,11 @@ function StaffLoginContent(props) {
   );
 }
 
+/** Without scrolling: a plain focus scrolls the page until the sticky header covers its first lines. */
+function focusContent() {
+  document.getElementById('main-content')?.focus({ preventScroll: true });
+}
+
 function PageFallback({ english }) {
   return <p role="status" aria-live="polite">{english ? 'Loading page…' : 'جارٍ تحميل الصفحة…'}</p>;
 }
@@ -285,8 +290,7 @@ function AppContent() {
     stopReturning.current = null;
     if (reached === 'history') stopReturning.current = returnToPlace();
     else window.scrollTo({ top: 0, behavior: 'instant' });
-    // A plain focus scrolls the page until the sticky header covers its first lines.
-    if (newPage) document.getElementById('main-content')?.focus({ preventScroll: true });
+    if (newPage) focusContent();
   }, [route, detailKey]);
 
   useEffect(() => {
@@ -491,7 +495,20 @@ function AppContent() {
   return (
     <>
       {/* The staff sign-in page follows the staff language and theme, which may differ from the customer's. */}
-      {!hideCustomerChrome ? <a href="#main-content" className="skip-link">{english ? 'Skip to content' : 'انتقل إلى المحتوى'}</a> : null}
+      {!hideCustomerChrome ? (
+        <a
+          href="#main-content"
+          className="skip-link"
+          onClick={(event) => {
+            // The address stays the page's own: another one would open the page again, without its title or its order.
+            event.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            focusContent();
+          }}
+        >
+          {english ? 'Skip to content' : 'انتقل إلى المحتوى'}
+        </a>
+      ) : null}
       <div
         className={hideCustomerChrome ? styles.bareLayout : ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
         data-auth-theme={hideCustomerChrome ? undefined : preferences.theme}
