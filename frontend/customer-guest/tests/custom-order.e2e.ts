@@ -161,6 +161,18 @@ test('the messages of a refused step follow a language switch', { session: 'cust
   await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toHaveCount(0);
 });
 
+test('the message of a refused step stays on that step', { session: 'customer' }, async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/custom-order');
+  await chooseCustomOrder(main);
+  await fillOtherLineAndContinue(screen, main, 'صندوق مطعّم بالصدف');
+  await main.getByRole('button', 'التالي').tap();
+  await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toBeVisible();
+  await main.getByRole('button', 'السابق').tap();
+  await expect(stepHeading(main, 'المنتج')).toBeVisible();
+  await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toHaveCount(0);
+});
+
 // «صِف ما تحتاجه» (owner, 11 Dec 2026): optional on a line with a catalog product,
 // required on a line with «أخرى»; the server holds the same rule (StoreSpecialOrderTest).
 test('a line description is optional for a catalog product and required for «أخرى», in Arabic and English', { session: 'customer' }, async ({ app, browser, screen }) => {

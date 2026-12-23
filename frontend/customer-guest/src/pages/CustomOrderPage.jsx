@@ -299,6 +299,8 @@ export function CustomOrderPage({ onNavigate, params }) {
   const goTo = (next) => {
     setStep(next);
     setSend({ status: 'idle', sent: null });
+    // What a step still misses is said on that step only.
+    form.setErrors({});
     window.requestAnimationFrame(() => headingRef.current?.focus());
   };
 
