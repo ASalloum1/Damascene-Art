@@ -98,7 +98,7 @@ test('a customer without a password sees that a link is on its way on an Arabic 
     document.getElementById('account-b-password')?.closest('section')?.scrollIntoView({ block: 'center', behavior: 'instant' });
   });
   await agent.assert(
-    'In a white card in Arabic, the heading كلمة المرور has a small key icon and one grey line under it, and an outlined button إرسال رابط جديد. Below them a green message shows the email address customer1@example.com, which is not cut off, and a grey help text follows it. The texts read easily, and the button covers none of them.',
+    'In a white card in Arabic, the heading كلمة المرور has a small key icon, with a short grey sentence under it on one or two lines, and then an outlined button إرسال رابط جديد. Below them a green message shows the email address customer1@example.com, which is not cut off, and a grey help text follows it. The texts read easily, and the button covers none of them.',
     { vision: 'only', timeout: 120_000 },
   );
 });
