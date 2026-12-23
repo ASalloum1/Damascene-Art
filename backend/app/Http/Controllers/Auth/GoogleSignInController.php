@@ -112,7 +112,7 @@ class GoogleSignInController extends Controller
             $refusal = $this->signInRefusal($account, 'customer');
             $isProven = $this->accounts->isProven($account, $google);
             // To hear why the account stays closed, a link or Google's word is always enough.
-            $mayHearRefusal = $isProven || $google->ownsEmail || $this->accounts->isLinked($account, $google);
+            $mayHearRefusal = $isProven || $google->vouchesForEmail || $this->accounts->isLinked($account, $google);
             if ($refusal ? ! $mayHearRefusal : ! $isProven) {
                 if ($unproven = $this->passwordProblem($request, $attempt, $account)) {
                     return $unproven;

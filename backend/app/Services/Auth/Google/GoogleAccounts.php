@@ -43,7 +43,7 @@ class GoogleAccounts
         $isLinked = $this->isLinked($account, $google);
 
         return $isLinked && ! $account->google_asks_password
-            || ($isLinked || $account->google_id === null) && $google->ownsEmail && $account->hasEmail($google->email);
+            || ($isLinked || $account->google_id === null) && $google->vouchesForEmail && $account->hasEmail($google->email);
     }
 
     /**
@@ -66,9 +66,9 @@ class GoogleAccounts
      */
     public function claim(User $account, GoogleIdentity $google, string $language): void
     {
-        if ($google->ownsEmail || $account->google_id !== $google->id) {
+        if ($google->vouchesForEmail || $account->google_id !== $google->id) {
             $this->link($account, $google);
-            $account->forceFill(['password' => null, 'google_asks_password' => false, 'activated_at' => $google->ownsEmail ? now() : null])->save();
+            $account->forceFill(['password' => null, 'google_asks_password' => false, 'activated_at' => $google->vouchesForEmail ? now() : null])->save();
             OneTimeLink::revokeUnused($account);
             Password::deleteToken($account);
         }
