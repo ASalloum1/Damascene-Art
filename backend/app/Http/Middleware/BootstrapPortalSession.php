@@ -59,6 +59,7 @@ class BootstrapPortalSession
             'api/customers/activation',
             'api/customers/password-reset-link',
             'api/customers/password-reset',
+            'api/customers/profile/password-link',
             'api/customers/email-confirmation',
             'api/customers/product-carts',
             'api/customers/checkout',

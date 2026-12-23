@@ -68,6 +68,7 @@ trait OpensPortalSessions
         if ($scope === 'customer') {
             $identity['profile_photo_url'] = ProfilePhotoService::url($user);
             $identity['google_picture_waiting'] = $user->google_picture !== null;
+            $identity['has_password'] = $user->password !== null;
         }
         if ($scope === 'staff') {
             $manager = in_array($user->type, ['store-manager', 'online-manager'], true)
