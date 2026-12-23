@@ -14,6 +14,7 @@ import { toLatinNum } from '../../utils/formatters.js';
  * @param {boolean} [required=false]
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
+ * @param {string} [aria-describedby] — ids of text that describes the field
  */
 export default function TextArea({
   label,
@@ -27,6 +28,7 @@ export default function TextArea({
   disabled = false,
   id,
   name,
+  'aria-describedby': describedBy,
 }) {
   const reactId = useId();
   const textareaId = id || reactId;
@@ -52,13 +54,14 @@ export default function TextArea({
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
+        aria-describedby={[error ? `${textareaId}-error` : null, describedBy].filter(Boolean).join(' ') || undefined}
         className={[styles.textarea, error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
       />
       <div className={styles.footer}>
         {error ? (
-          <span className={styles.errorMsg} role="alert">
+          <span id={`${textareaId}-error`} className={styles.errorMsg} role="alert">
             {error}
           </span>
         ) : null}

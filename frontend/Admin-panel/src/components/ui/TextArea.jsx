@@ -82,7 +82,7 @@ export default function TextArea({
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
-        aria-describedby={describedBy}
+        aria-describedby={[error ? `${textareaId}-error` : null, describedBy].filter(Boolean).join(' ') || undefined}
         className={[styles.textarea, autoGrow ? styles.autoGrow : '', error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
@@ -90,7 +90,7 @@ export default function TextArea({
       {/* A one-line growing field keeps no empty footer row under it. */}
       {autoGrow && !error && !maxLength ? null : <div className={styles.footer}>
         {error ? (
-          <span className={styles.errorMsg} role="alert">
+          <span id={`${textareaId}-error`} className={styles.errorMsg} role="alert">
             {error}
           </span>
         ) : null}

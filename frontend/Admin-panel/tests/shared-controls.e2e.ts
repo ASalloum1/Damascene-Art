@@ -24,3 +24,17 @@ test('the products table stays on the page it was turned to, and still searches'
   await expect(position).toHaveText(/^1 \/ \d+$/);
   await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') }).first()).toBeVisible();
 });
+
+test('a choice’s error text is read with its field', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/stores');
+  await screen.getByRole('main').getByRole('button', /إضافة متجر/).tap();
+  const form = screen.getByRole('dialog');
+  await form.getByRole('button', 'إنشاء المتجر').tap();
+  const manager = form.getByRole('combobox', /مدير المتجر/);
+  await expect(manager).toHaveAttribute('aria-invalid', 'true');
+  const read = await browser.evaluate(() => {
+    const field = document.querySelector('[role="dialog"] select[name="managerId"]')!;
+    return (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+  });
+  expect(read).toMatch(/مدير/);
+});

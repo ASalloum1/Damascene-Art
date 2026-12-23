@@ -49,7 +49,9 @@ export default function SelectField({
         required={required}
         aria-label={label ? undefined : ariaLabel}
         aria-invalid={!!error}
-        aria-describedby={warning ? `${selectId}-warning` : undefined}
+        aria-describedby={
+          [error ? `${selectId}-error` : null, warning ? `${selectId}-warning` : null].filter(Boolean).join(' ') || undefined
+        }
         className={[styles.select, error ? styles.selectError : '']
           .filter(Boolean)
           .join(' ')}
@@ -69,7 +71,7 @@ export default function SelectField({
         </span>
       ) : null}
       {error ? (
-        <span className={styles.errorMsg} role="alert">
+        <span id={`${selectId}-error`} className={styles.errorMsg} role="alert">
           {error}
         </span>
       ) : null}
