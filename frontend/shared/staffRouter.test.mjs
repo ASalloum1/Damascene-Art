@@ -133,11 +133,11 @@ test('resolveStaffRoute normalizes legacy ?page= query links with replaceState f
 
 test('formatDocumentTitle uses unified format in Arabic and English', () => {
   assert.equal(
-    formatDocumentTitle('إدارة المنتجات', 'لوحة الفرع', 'ar'),
-    'إدارة المنتجات | لوحة الفرع — فن دمشقي',
+    formatDocumentTitle('إدارة المنتجات', 'لوحة الفرع'),
+    'إدارة المنتجات | لوحة الفرع — Damascene Art',
   );
   assert.equal(
-    formatDocumentTitle('Products', 'Branch Dashboard', 'en'),
+    formatDocumentTitle('Products', 'Branch Dashboard'),
     'Products | Branch Dashboard — Damascene Art',
   );
 });

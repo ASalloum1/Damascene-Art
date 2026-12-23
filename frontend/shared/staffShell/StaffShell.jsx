@@ -1,14 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Bell, Box, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
+import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
 import { hasDraft } from '../staff-orders/useDraftNavigation.js';
+import { StoreMark, StoreName } from '../StoreBrand.jsx';
 import PageLink from './PageLink.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import s from './StaffShell.module.css';
 
-function Brand({ t }) {
-  return <strong className={s.brand} translate="no"><Box size={27} aria-hidden="true" /><span>{t('الفن الدمشقي', 'Damascene Art')}</span></strong>;
+function Brand() {
+  return <strong className={s.brand}><StoreMark place="sidebar" size={27} /><span><StoreName /></span></strong>;
 }
 
 function Destinations({ ui }) {
@@ -30,7 +31,7 @@ function Destinations({ ui }) {
         aria-current={active === id ? 'page' : undefined} aria-label={name} aria-describedby={hintId}>
         {MenuIcon ? <MenuIcon name={Glyph} size={25} className={s.railIcon} /> : <Glyph size={22} aria-hidden="true" />}
         <span>{name}</span>
-        {count > 0 ? <b title={hint}><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
+        {count > 0 ? <b className="centred-digits" title={hint}><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
         {hint ? <span id={hintId} className="visually-hidden">{hint}</span> : null}
       </PageLink>
     );
@@ -52,18 +53,18 @@ function Navigation({ ui }) {
 
   return (
     <>
-      <aside className={s.rail} ref={rail}
+      <div className={s.rail} ref={rail}
         onPointerEnter={event => revealCurrent(event.currentTarget)}>
-        <Brand t={t} />
+        <Brand />
         <nav aria-label={label}><Destinations ui={ui} /></nav>
-      </aside>
+      </div>
       <button type="button" className={s.menu} aria-label={t('فتح القائمة', 'Open menu')}
         onClick={() => { drawer.current.showModal(); revealCurrent(drawer.current); }}><Menu /></button>
       <dialog className={s.drawer} ref={drawer} aria-label={label}
         onClick={event => { if (event.target === drawer.current) drawer.current.close(); }}>
         <div>
           <div className={s.drawerHead}>
-            <Brand t={t} />
+            <Brand />
             <button type="button" aria-label={t('إغلاق', 'Close')} onClick={() => drawer.current.close()}><X /></button>
           </div>
           <nav aria-label={label}><Destinations ui={{ ...ui, navigate(id) { drawer.current.close(); ui.navigate(id); } }} /></nav>
@@ -190,7 +191,7 @@ function Alerts({ ui }) {
           if (!panel.current.matches(':popover-open')) void feed.refresh();
         }}>
         <Bell size={21} />
-        {count > 0 ? <b><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
+        {count > 0 ? <b className="centred-digits"><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
       </button>
       <div id="staff-alerts" ref={panel} popover="auto" className={s.alertPanel}
         onBeforeToggle={event => setOpen(event.newState === 'open')}
@@ -224,11 +225,21 @@ export default function StaffShell({ children, contentClass = '', identity = {},
     'online-manager': t('مدير الأونلاين', 'Online Manager'),
   }[identity.role];
   const ui = { ...props, identity, t, role, fail: message => showToast({ message, type: 'error' }) };
+  const main = useRef(null);
+  const shownKey = useRef(navigationKey);
+  useEffect(() => {
+    if (shownKey.current === navigationKey) return;
+    shownKey.current = navigationKey;
+    // The header is rebuilt with each address, so the link just followed is gone and nothing has the
+    // focus. Give it to the page, whose name a screen reader then says. A field, a filter or a dialog
+    // that still has the focus keeps it.
+    if (document.activeElement === document.body) main.current.focus({ preventScroll: true });
+  }, [navigationKey]);
   return (
     <div className={s.shell} data-role={ui.identity.role}>
       <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
       <TimelineHeader key={navigationKey} ui={ui} />
-      <main id="main-content" tabIndex={-1} className={contentClass + ' ' + s.content}>
+      <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={contentClass + ' ' + s.content}>
         {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
       </main>
     </div>

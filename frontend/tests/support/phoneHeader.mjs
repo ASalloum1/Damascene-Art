@@ -16,7 +16,7 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
       const sizes = await browser.evaluate(async () => {
         await document.fonts.ready;
         const header = document.querySelector('header');
-        const label = header.querySelector(':scope > div > strong');
+        const label = header.querySelector(':scope > div:not(:has(nav)) > strong');
         const buttons = [...header.querySelectorAll('button')].filter(button => button.getClientRects().length);
         return {
           height: header.offsetHeight,

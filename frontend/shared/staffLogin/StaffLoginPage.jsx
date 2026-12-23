@@ -1,7 +1,8 @@
 // Staff login (#276) uses the split brand panel from customer login (#250).
 import { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, Gem } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
+import { StoreMark, StoreName } from '../StoreBrand.jsx';
 import { InlayPattern } from './InlayPattern.jsx';
 import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
 import {
@@ -65,8 +66,8 @@ export default function StaffLoginPage({ standaloneRole, notify }) {
           </div>
           <div className={styles.panelBody}>
             <p className={styles.brand}>
-              <Gem size={32} strokeWidth={1.5} className={styles.mark} aria-hidden="true" />
-              {copy.brand}
+              <StoreMark place="signIn" size={32} strokeWidth={1.5} className={styles.mark} />
+              <StoreName />
             </p>
             <p className={styles.line}>{copy.brandLine}</p>
           </div>

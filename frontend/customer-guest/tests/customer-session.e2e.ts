@@ -22,7 +22,7 @@ test('staff login has its own panel and both public exits', async ({ app, browse
   await expect(screen.getByRole('contentinfo')).toHaveCount(0);
   await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toHaveCount(0);
   const panel = screen.getByRole('complementary');
-  await expect(panel.getByText('الفن الدمشقي')).toBeVisible();
+  await expect(panel.getByText('Damascene Art')).toBeVisible();
   await expect(panel.getByRole('list')).toHaveCount(0);
   await panel.getByRole('link', 'العودة إلى المتجر').tap();
   await expect(browser).toHaveURL('/');

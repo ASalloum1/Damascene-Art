@@ -17,6 +17,12 @@
   --overlay-bg: rgb(8 11 27 / 78%); /* darker than the page, so the page steps back behind the popup */
 }
 
+/* Invisible normally; Windows contrast themes draw it as the popup's edge, as they do for the
+   popups built outside Modal (staffDialogHeader.css). A focus ring still wins. */
+[data-staff-modal] > [role='dialog']:not(:focus-visible) {
+  outline: 1px solid transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body [data-staff-modal],
   [data-staff-modal] > [role='dialog'] {

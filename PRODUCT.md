@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Damascene Art (`الفن الدمشقي`) serves four distinct roles across one unified commerce and retail-operations platform:
+Damascene Art serves four distinct roles across one unified commerce and retail-operations platform:
 
 - **Customers and guests:** Heritage lovers, gift buyers, and art collectors seeking authentic handmade Damascene pieces. Primary launch audience is local Syrian buyers, with international collectors and the Syrian diaspora planned for later expansion. Jobs: browse and discover pieces (catalog, text search, AI visual search by craftsmanship/motif), preview pieces in a room (Scene Editor), request custom pieces, confirm orders with transparent availability and tracking, and submit return requests.
 - **Physical store managers:** Branch staff operating individual retail stores. Jobs: record in-store POS sales, manage store stock and submit product requests, send and count stock transfers, receive and inspect customer returns (return visits and return promises), record vendor invoices, vendor payments, invoice discounts, and store expenses, perform treasury cash counts, and review daily financial reports.
@@ -59,7 +59,7 @@ Success means:
 
 ## Brand Commitments
 
-- **Name:** `الفن الدمشقي` / `Damascene Art`.
+- **Name:** `Damascene Art`, alone, in both languages (owner, 2026-12-23). `الفن الدمشقي` names the craft, never the store.
 - **Voice and tone** (from `docs/01-brand-identity.md`): Calm, confident, descriptive, storytelling-led, and non-salesy. Focus on craftsmanship, heritage, and materials rather than deals or urgency.
 - **Hard voice guardrails:** Avoid hard-selling CTAs ("Buy now!", "Hurry!"), default FOMO prompts ("Last chance!"), loud superlatives, price-war framing, and constant discount promotion.
 - **Product presentation integrity:** The handcrafted piece is always the hero; preserve accurate geometry, proportions, and inlay/craft patterns; treat slight handmade uniqueness as an authentic attribute rather than a defect; avoid fantasy or cinematic distortion.

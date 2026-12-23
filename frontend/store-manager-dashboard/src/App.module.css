@@ -48,9 +48,11 @@
   flex-direction: column;
 }
 
-.pageWrapper:not(:has(> :global(.page-enter))) {
-  animation: fadeInUp var(--transition-slow);
-  animation-timing-function: ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  .pageWrapper:not(:has(> :global(.page-enter))) {
+    animation: fadeInUp var(--transition-slow);
+    animation-timing-function: ease-out;
+  }
 }
 
 .pageLoading {
