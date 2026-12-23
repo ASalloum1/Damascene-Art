@@ -11,7 +11,8 @@ import { useToast } from '../../../components/toastContext.js';
 import { useAccountLanguage } from '../format.js';
 import { formatCurrency } from '../../../utils/currency.js';
 import { useWishlistPage } from './useWishlistPage.js';
-import { WISHLIST_COPY, savedCount } from './wishlistCopy.js';
+import { countWords } from '../../../../../shared/countWords.mjs';
+import { WISHLIST_COPY } from './wishlistCopy.js';
 import '../accountSurface.css';
 import styles from './WishlistC.module.css';
 
@@ -103,7 +104,7 @@ export default function WishlistC({ onNavigate }) {
         <header className={styles.head}>
           <h1 className={styles.title}>{copy.title}</h1>
           <p className={styles.subtitle}>
-            {status === 'ready' && items.length > 0 ? `${savedCount(items.length, lang)} · ${copy.subtitle}` : copy.subtitle}
+            {status === 'ready' && items.length > 0 ? `${countWords('savedProduct', items.length, lang)} · ${copy.subtitle}` : copy.subtitle}
           </p>
         </header>
 

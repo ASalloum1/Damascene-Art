@@ -19,7 +19,7 @@ export function LoadErrorCard({ title, description, retryLabel, onRetry, compact
       <h2 className={styles.title}>{title}</h2>
       {description ? <p className={styles.description}>{description}</p> : null}
       {onRetry ? (
-        <Button variant="outline" size="sm" onClick={onRetry}>{retryText}</Button>
+        <Button variant="outline" onClick={onRetry}>{retryText}</Button>
       ) : null}
     </div>
   );

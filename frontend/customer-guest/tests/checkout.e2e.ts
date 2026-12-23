@@ -614,7 +614,7 @@ test('a phone moves to the first field that needs a correction', { session: 'cus
   await expectFocus('zip_code');
 });
 
-test('one long word in the address or a product name stays inside the checkout and its confirmation', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('one long word stays inside the checkout and its confirmation, which empties the cart in the header', { session: 'customer' }, async ({ app, browser, screen }) => {
   const word = 'شارعطويلجدابدونفراغات'.repeat(3);
   const cart = cartOf42();
   cart.data.product_carts[0].product.name = word;
@@ -633,8 +633,15 @@ test('one long word in the address or a product name stays inside the checkout a
   await expect(confirm).toBeEnabled({ timeout: 10_000 });
   const width = () => browser.evaluate(() => document.documentElement.scrollWidth);
   expect(await width()).toBe(390);
+  // The order took the whole cart: the confirmation and the header say so without waiting for the server's new count.
+  let answer = () => {};
+  const counted = new Promise<void>((resolve) => { answer = resolve; });
+  await browser.unroute(SUMMARY);
+  await browser.route(SUMMARY, async (route) => { await counted; await route.fulfill({ status: 500, json: {} }); });
   await confirm.tap();
   await expect(screen.getByRole('heading', 'شكراً لك! تم تأكيد طلبك')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('banner').getByRole('link', 'السلة فارغة')).toBeVisible();
+  answer();
   expect(await width()).toBe(390);
 });
 

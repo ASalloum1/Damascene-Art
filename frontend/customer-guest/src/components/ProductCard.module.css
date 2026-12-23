@@ -37,8 +37,10 @@
   outline-offset: 2px;
 }
 
-.card .link:focus-visible {
-  outline: none;
+@supports selector(:has(*)) {
+  .card .link:focus-visible {
+    outline: none;
+  }
 }
 
 .placeholder {

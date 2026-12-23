@@ -17,8 +17,9 @@ import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
 import { formatDate, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import { formatCurrency } from '../../../utils/currency.js';
+import { countWords } from '../../../../../shared/countWords.mjs';
 import {
-  CURRENT_STATUSES, ORDERS_COPY, addressLine, agreedWithStore, orderCount, orderLines, productCount, productName, receiptRows,
+  CURRENT_STATUSES, ORDERS_COPY, addressLine, agreedWithStore, orderLines, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
 import { SplitReceipt } from './layouts/SplitReceipt.jsx';
@@ -127,7 +128,7 @@ function CurrentOrder({ order, lang, onNavigate }) {
           <p className={styles.number}><bdi dir="ltr">{order.order_number}</bdi></p>
           <ProductNames lines={order.product_carts} lang={lang} />
           <p className={styles.meta}>
-            {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)}
+            {formatDate(orderDate(order), lang)} · {countWords('product', order.items_count, lang)}
           </p>
         </div>
         <div className={styles.actions}>
@@ -157,7 +158,7 @@ function PastOrder({ order, lang, onNavigate }) {
       <div className={styles.pastMain}>
         <p className={styles.number}><bdi dir="ltr">{order.order_number}</bdi></p>
         <ProductNames lines={order.product_carts} lang={lang} />
-        <p className={styles.meta}>{copy[shown.kind === 'delivered' ? 'deliveredOn' : 'placedOn']}: {formatDate(shown.date, lang)} · {productCount(order.items_count, lang)}</p>
+        <p className={styles.meta}>{copy[shown.kind === 'delivered' ? 'deliveredOn' : 'placedOn']}: {formatDate(shown.date, lang)} · {countWords('product', order.items_count, lang)}</p>
       </div>
       <Badge text={status.label} variant={status.tone} />
       <OrderAmount order={order} lang={lang} />
@@ -188,7 +189,7 @@ function OrdersGroups({ onNavigate, lang }) {
       <header className={styles.head}>
         <h1 className={`${styles.title} ${styles.pageTitle}`}>{copy.title}</h1>
         <p className={styles.subtitle}>
-          {status === 'ready' && orders.length > 0 ? `${orderCount(orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
+          {status === 'ready' && orders.length > 0 ? `${countWords('order', orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
         </p>
       </header>
 
@@ -374,7 +375,7 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
           <div>
             <h1 className={styles.title}>{copy.order} <bdi dir="ltr">{order.order_number}</bdi></h1>
             <p className={styles.subtitle}>
-              {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)} · <Money value={order.total_price} />
+              {formatDate(orderDate(order), lang)} · {countWords('product', order.items_count, lang)} · <Money value={order.total_price} />
             </p>
           </div>
           {order.status !== 'cancelled' ? <ResendInvoice sendInvoice={live.sendInvoice} lang={lang} /> : null}

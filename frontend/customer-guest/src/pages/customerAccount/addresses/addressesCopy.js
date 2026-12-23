@@ -1,9 +1,11 @@
 // «عناويني» wording for the #250 variant B, in Arabic and English.
+import { countWords } from '../../../../../shared/countWords.mjs';
+
 export const ADDRESSES_COPY = {
   ar: {
     title: 'عناويني',
     intro: 'عناوين التوصيل التي تختار منها عند إتمام الطلب.',
-    count: (n) => (n === 1 ? 'عنوان واحد' : n === 2 ? 'عنوانان' : `${n} عناوين`),
+    count: (n) => countWords('address', n),
     add: 'إضافة عنوان',
     addHint: 'منزل، عمل، أو عنوان من تهديه',
     newAddress: 'عنوان جديد',
@@ -36,7 +38,7 @@ export const ADDRESSES_COPY = {
   en: {
     title: 'My addresses',
     intro: 'The delivery addresses you choose from at checkout.',
-    count: (n) => (n === 1 ? '1 address' : `${n} addresses`),
+    count: (n) => countWords('address', n, 'en'),
     add: 'Add an address',
     addHint: 'Home, work, or someone you send a gift to',
     newAddress: 'New address',

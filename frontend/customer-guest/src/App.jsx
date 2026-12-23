@@ -226,8 +226,9 @@ function AppContent() {
     }
   }, [activePage, pageParams?.productId, setSelectedProductId]);
 
-  // Number of items in the customer's in-progress cart, for the header badge.
-  const refreshCartCount = useCallback(async () => {
+  // Number of items in the customer's in-progress cart, for the header badge. `emptied`: the cart is
+  // known to be empty now, so the old number goes even if the server cannot count again.
+  const refreshCartCount = useCallback(async ({ emptied = false } = {}) => {
     cartCountRequestRef.current?.abort();
     cartCountRequestRef.current = null;
     if (!isLoggedIn || session.status !== 'ready') return;
@@ -235,6 +236,7 @@ function AppContent() {
     const requestedGeneration = session.generation;
     const requestedCustomerId = session.user.id;
     cartCountRequestRef.current = controller;
+    if (emptied) setCart({ customerId: requestedCustomerId, count: 0 });
     try {
       const response = await customerFetch('/api/customers/cart-summary', {
         headers: { 'X-Portal-Activity': 'passive' },
@@ -384,6 +386,13 @@ function AppContent() {
         intendedParams: options.returnTo.params ?? null,
         hash: options.returnTo.hash ?? null,
       });
+    }
+
+    // A link to the form that is open: it stays on its step, and its steps in the browser's history stay
+    // the last ones (useStepHistory).
+    if (targetPage === activePage && !targetParams && window.history.state?.formStep !== undefined) {
+      setRoute((open) => ({ ...open }));
+      return;
     }
 
     // `options.hash` opens the page at one of its parts, such as the product page's own review.

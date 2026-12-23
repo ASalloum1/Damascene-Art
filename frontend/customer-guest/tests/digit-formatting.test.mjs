@@ -9,6 +9,7 @@ import {
   reviewCountLabel,
   starsLabel,
 } from '../src/components/reviews/reviewCopy.js';
+import { formatMessageStamp, formatShortStamp } from '../src/pages/contact/format.js';
 import { AR_LOCALE } from '../src/utils/locale.js';
 import { getVisualSearchPageCopy } from '../src/components/visualSearch/visualSearchPageCopy.js';
 import { formatCurrency, formatPrice } from '../src/utils/currency.js';
@@ -96,4 +97,13 @@ test('the shared Arabic locale keeps Arabic month names and prints 0-9', () => {
     new Intl.RelativeTimeFormat(AR_LOCALE, { numeric: 'auto' }).format(-3, 'hour'),
   ];
   for (const value of values) assert.doesNotMatch(value, EASTERN_DIGITS, value);
+});
+
+test('a support message shows one 12-hour clock in both languages', () => {
+  const now = new Date();
+  const afternoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 5).toISOString();
+  assert.equal(formatShortStamp(afternoon, true), '2:05 PM');
+  assert.equal(formatShortStamp(afternoon, false), '2:05 م');
+  assert.match(formatMessageStamp(afternoon, true), /, 2:05 PM$/);
+  assert.match(formatMessageStamp(afternoon, false), /، 2:05 م$/);
 });

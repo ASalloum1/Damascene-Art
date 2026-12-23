@@ -51,8 +51,8 @@ test('failed account sections retry independently and a failed save keeps the dr
   await app.open('/account');
   const profile = screen.getByRole('region', 'المعلومات الشخصية');
   const orders = screen.getByRole('region', 'آخر الطلبات');
-  await expect(profile.getByRole('alert')).toBeVisible();
-  await expect(orders.getByRole('alert')).toBeVisible();
+  await expect(profile.getByRole('alert').getByRole('heading', 'تعذّر تحميل معلوماتك الشخصية')).toBeVisible();
+  await expect(orders.getByRole('alert').getByRole('heading', 'تعذّر تحميل آخر الطلبات')).toBeVisible();
   unavailable = false;
   await profile.getByRole('button', 'إعادة المحاولة').tap();
   await profile.getByRole('button', 'تعديل').tap();

@@ -18,6 +18,22 @@ test('a guest opens a category from the home page and sees its products', async 
   await expect(main.getByRole('link', CATEGORY_PRODUCTS[0])).toBeVisible({ timeout: 10_000 });
 });
 
+test('the gold line stands under the middle of a centred title in both languages', async ({ app, browser, screen }) => {
+  for (const [language, title] of [['ar', 'روافد الإبداع الشامي'], ['en', 'The crafts of Damascus']] as const) {
+    await app.open('/');
+    await browser.evaluate((value) => localStorage.setItem('damascene.auth.customer.language.v1', value), language);
+    await app.open('/');
+    await expect(screen.getByRole('main').getByRole('heading', title)).toBeVisible({ timeout: 10_000 });
+    const beside = await browser.evaluate((text) => {
+      const heading = [...document.querySelectorAll('main h2')].find((item) => item.textContent === text)!;
+      const line = getComputedStyle(heading, '::after');
+      const shift = line.transform === 'none' ? 0 : new DOMMatrix(line.transform).e;
+      return Math.abs(parseFloat(line.left) + shift + parseFloat(line.width) / 2 - heading.getBoundingClientRect().width / 2);
+    }, title);
+    expect(beside, language).toBeLessThan(1);
+  }
+});
+
 test('product detail mount aborts its StrictMode replay request', async ({ app, browser, screen }) => {
   await app.open('/');
   await browser.evaluate(() => {

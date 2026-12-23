@@ -1,4 +1,4 @@
-import { productCount } from '../pages/customerAccount/orders/orderCopy.js';
+import { countWords } from '../../../shared/countWords.mjs';
 import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import { PageLink } from './PageLink.jsx';
 import { Skeleton } from './Skeleton.jsx';
@@ -19,7 +19,7 @@ export function CategoryCard({ id, name, icon: Icon, count, onNavigate }) {
         </PageLink>
       </p>
       {count !== undefined && count !== null ? (
-        <p className={styles.count}>{productCount(count, lang)}</p>
+        <p className={styles.count}>{countWords('product', count, lang)}</p>
       ) : null}
     </article>
   );

@@ -8,6 +8,7 @@ import {
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useApi } from '../../../context/apiContext.js';
 import { useKeptFocus } from '../../../hooks/useKeptFocus.js';
@@ -188,10 +189,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                   <Skeleton variant="row" count={3} height={44} />
                 </div>
               ) : orders.state === 'error' ? (
-                <div role="alert">
-                  <p className={styles.statusError}>{t.ordersError}</p>
-                  <Button variant="outline" size="sm" className={styles.outlineButton} onClick={orders.retry}>{t.retry}</Button>
-                </div>
+                <LoadErrorCard compact title={t.ordersError} retryLabel={t.retry} onRetry={orders.retry} />
               ) : orders.items.length === 0 ? (
                 <div className={styles.emptyOrders}>
                   <p className={styles.emptyTitle}>{t.ordersEmpty}</p>
@@ -239,10 +237,7 @@ export default function AccountB({ onNavigate, onLogout }) {
               </div>
 
               {profileLoad === 'error' ? (
-                <div role="alert">
-                  <p className={styles.statusError}>{t.profileLoadError}</p>
-                  <Button variant="outline" size="sm" className={styles.outlineButton} onClick={profile.retry}>{t.retry}</Button>
-                </div>
+                <LoadErrorCard compact title={t.profileLoadError} retryLabel={t.retry} onRetry={profile.retry} />
               ) : profileLoad === 'loading' ? (
                 <div className={styles.rowsSkeleton} aria-label={t.loading}>
                   <Skeleton variant="row" count={4} height={20} />

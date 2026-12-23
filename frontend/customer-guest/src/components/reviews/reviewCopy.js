@@ -1,5 +1,6 @@
 // Shared copy and formatting for the review surfaces (product reviews, store rating,
 // my reviews). Customer-facing copy: no em dashes.
+import { countWords } from '../../../../shared/countWords.mjs';
 import { AR_LOCALE } from '../../utils/locale.js';
 
 export const DISCLOSURE = {
@@ -58,12 +59,8 @@ export function formatDate(english, iso) {
 }
 
 export function reviewCountLabel(english, count) {
-  if (english) return `${formatNumber(true, count)} ${count === 1 ? 'review' : 'reviews'}`;
-  if (count === 0) return 'لا تقييمات';
-  if (count === 1) return 'تقييم واحد';
-  if (count === 2) return 'تقييمان';
-  if (count <= 10) return `${formatNumber(false, count)} تقييمات`;
-  return `${formatNumber(false, count)} تقييماً`;
+  if (count === 0 && !english) return 'لا تقييمات';
+  return countWords('review', count, english ? 'en' : 'ar');
 }
 
 export function starsLabel(english, rating) {
@@ -120,7 +117,7 @@ export const COPY = {
   clearFilter: { ar: 'عرض الكل', en: 'Show all' },
   listError: { ar: 'تعذّر تحميل التقييمات', en: 'Could not load the reviews' },
   listErrorBody: { ar: 'تحقق من اتصالك ثم أعد المحاولة.', en: 'Check your connection, then try again.' },
-  ownError: { ar: 'تعذّر تحميل تقييمك.', en: 'Could not load your review.' },
+  ownError: { ar: 'تعذّر تحميل تقييمك', en: 'Could not load your review' },
   productGone: { ar: 'هذا المنتج لم يعد متاحاً للتقييم.', en: 'This product can no longer be reviewed.' },
   checkFields: { ar: 'تحقّق من التقييم والنص ثم أعد المحاولة.', en: 'Check the rating and the text, then try again.' },
   tooManyTries: { ar: 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', en: 'Too many attempts. Wait a moment, then try again.' },

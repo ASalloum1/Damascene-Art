@@ -153,7 +153,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         body: JSON.stringify({ product_cart_id: cartItemId }),
       });
       const { data } = await readCustomerResponse(response);
-      onCartChange?.();
+      onCartChange?.({ emptied: data.cart.product_carts.length === 0 });
 
       // The server rechecks combined quantities across every row for a product.
       showChangedCart(data.cart);
@@ -259,7 +259,7 @@ export function CartPage({ onNavigate, onCartChange }) {
 
       const data = await readCustomerResponse(response);
       setQuantityRefusal(null);
-      onCartChange?.();
+      onCartChange?.({ emptied: data.data.cart.product_carts.length === 0 });
 
       showChangedCart(data.data.cart);
 
