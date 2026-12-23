@@ -530,6 +530,50 @@ test('a coupon shows the price before it and the discount at checkout', { sessio
   await expect(summary).toContainText(/المجموع الفرعي\s*\$42(?![\d.])\s*الخصم\s*−\$4\.20\s*الإجمالي\s*\$37\.80/, { timeout: 10_000 });
 });
 
+test('the checkout loads its addresses and summary again when one of them fails', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const confirm = main.getByRole('button', 'تأكيد الطلب');
+  let down = true;
+  await browser.route(SUMMARY, (route) => route.fulfill(down ? { status: 500, json: {} } : { status: 200, json: cartOf42() }));
+  await browser.route(ADDRESSES, (route) => (down ? route.fulfill({ status: 500, json: {} }) : route.fallback()));
+  await app.open('/checkout');
+  const addresses = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل العناوين' });
+  const summary = main.getByRole('complementary').getByRole('alert').filter({ hasText: 'تعذّر تحميل ملخص الطلب' });
+  await expect(addresses.getByRole('button', 'إعادة المحاولة')).toBeVisible({ timeout: 10_000 });
+  await expect(summary.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  down = false;
+  await addresses.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(SEEDED_ADDRESS, { timeout: 10_000 });
+  await summary.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('complementary')).toContainText(/الإجمالي\s*\$42(?![\d.])/, { timeout: 10_000 });
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  await expect(confirm).toBeEnabled();
+});
+
+test('the confirm button says why it waits while a new address is not saved', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const reason = 'احفظ العنوان أولاً لتأكيد الطلب';
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
+  await browser.route(ADDRESSES, (route) => route.fulfill(route.request.method === 'POST'
+    ? { status: 201, json: { data: { address: savedAddress('Straight Street') } } }
+    : { status: 200, json: { data: { addresses: [] } } }));
+  await app.open('/checkout');
+  await expect(main.getByText(reason, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'تأكيد الطلب')).toBeDisabled();
+  await expect(main.getByRole('button', 'تأكيد الطلب')).toHaveAttribute('aria-describedby', /.+/);
+  expect(await browser.evaluate(() => {
+    const confirm = [...document.querySelectorAll('main button')].find((button) => button.textContent === 'تأكيد الطلب')!;
+    return document.getElementById(confirm.getAttribute('aria-describedby') ?? '')?.textContent;
+  })).toBe(reason);
+  await main.getByLabel('الشارع').fill('Straight Street');
+  await main.getByLabel('المدينة').fill('Damascus');
+  await main.getByLabel('الرمز البريدي').fill('12345');
+  await main.getByRole('button', 'حفظ العنوان').tap();
+  await expect(main.getByText(reason)).toHaveCount(0, { timeout: 10_000 });
+  await expect(main.getByRole('button', 'تأكيد الطلب')).toBeEnabled();
+});
+
 test('the cart and the checkout are headed by their own title, with their parts one level under it', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
   const headings = () => browser.evaluate(() => [...document.querySelectorAll('main :is(h1, h2, h3, h4)')].map((item) => `${item.tagName} ${item.textContent?.trim()}`));

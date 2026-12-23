@@ -8,7 +8,7 @@ import { countryName, countryOptions, suggestedCountry } from '../../../shared/c
 import { customerFetch } from '../api/customerAuth.js';
 import { customerErrorMessage, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_FIELDS, ADDRESS_FIELD_ERRORS, saveAddress } from './customerAccount/addresses/addressApi.js';
-import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useId, useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -17,6 +17,7 @@ import { GrowingNote } from '../components/GrowingNote.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
 import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
@@ -143,6 +144,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   // Set by a future payments route; until then the Stripe step is hidden.
   const [clientSecret] = useState('');
+  const waitId = useId();
   const selectedAddress = useMemo(
     () => addresses.find((address) => String(address.id) === selectedValue),
     [addresses, selectedValue],
@@ -151,31 +153,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   useEffect(() => {
     const controller = new AbortController();
     fetchAddresses(controller.signal);
+    fetchSummary(controller.signal);
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Order summary from GET /api/customers/cart-summary.
-  useEffect(() => {
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const res = await customerFetch(
-          `${baseUrl}/api/customers/cart-summary`,
-          buildRequestInit({ method: 'GET', signal: controller.signal }),
-        );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        setCartSummary(data?.data ?? null);
-        setSummaryState('ready');
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-        console.error('CheckoutPage: cart summary request failed', err);
-        setSummaryState('error');
-      }
-    })();
-    return () => controller.abort();
-  }, [baseUrl, buildRequestInit]);
 
   // Pre-fill the recipient from GET /api/customers/profile.
   useEffect(() => {
@@ -201,6 +182,25 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     })();
     return () => controller.abort();
   }, [baseUrl, buildRequestInit]);
+
+  // Order summary from GET /api/customers/cart-summary.
+  const fetchSummary = async (signal) => {
+    setSummaryState('loading');
+    try {
+      const res = await customerFetch(
+        `${baseUrl}/api/customers/cart-summary`,
+        buildRequestInit({ method: 'GET', signal }),
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setCartSummary(data?.data ?? null);
+      setSummaryState('ready');
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      console.error('CheckoutPage: cart summary request failed', err);
+      setSummaryState('error');
+    }
+  };
 
   const fetchAddresses = async (signal) => {
     setIsLoadingAddresses(true);
@@ -468,8 +468,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       <Skeleton variant="row" count={4} />
     </aside>
   ) : summaryState === 'error' ? (
-    <aside className={styles.card}>
-      <p className={styles.errorMsg} role="alert">{english ? 'Could not load the order summary.' : 'تعذّر تحميل ملخص الطلب'}</p>
+    <aside>
+      <LoadErrorCard compact title={english ? 'Could not load the order summary' : 'تعذّر تحميل ملخص الطلب'} onRetry={() => fetchSummary()} />
     </aside>
   ) : (
     <OrderSummary
@@ -531,9 +531,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             {isLoadingAddresses ? (
               <Skeleton variant="row" count={3} />
             ) : loadError ? (
-              <p className={styles.errorMsg} role="alert" aria-live="polite">
-                {english ? 'Could not load delivery addresses.' : 'تعذّر تحميل العناوين'}
-              </p>
+              <LoadErrorCard compact title={english ? 'Could not load your addresses' : 'تعذّر تحميل العناوين'} onRetry={() => fetchAddresses()} />
             ) : (
               <>
                 <InputField
@@ -725,11 +723,17 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 full
                 onClick={handlePlaceOrder}
                 disabled={isPlacingOrder || summaryState !== 'ready' || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
+                aria-describedby={showAddForm ? waitId : undefined}
               >
                 {isPlacingOrder
                   ? (english ? 'Confirming order…' : 'جاري تأكيد الطلب…')
                   : (english ? 'Confirm order' : 'تأكيد الطلب')}
               </Button>
+              {showAddForm ? (
+                <p id={waitId} className={styles.confirmWait}>
+                  {english ? 'Save the address first to confirm your order' : 'احفظ العنوان أولاً لتأكيد الطلب'}
+                </p>
+              ) : null}
             </>
           )}
         </section>
