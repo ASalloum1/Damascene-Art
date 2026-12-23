@@ -14,7 +14,7 @@ export const AUTH_REQUIRED_PAGES = new Set([
 export const GUEST_ONLY_PAGES = new Set(['login', 'register']);
 
 // The pages a visitor passes on the way to signing in. The page that asked for it is kept on all of them.
-export const SIGN_IN_PAGES = new Set(['login', 'register', 'check-email', 'forgot-password']);
+export const SIGN_IN_PAGES = new Set(['login', 'google-sign-in', 'register', 'check-email', 'forgot-password']);
 
 // Customers never choose or see the supplying branch (ADR 0041), so the shop has no branch filter.
 export const DEFAULT_SHOP_FILTERS = Object.freeze({
@@ -43,6 +43,7 @@ const STATIC_PATH_TO_PAGE = {
   '/checkout': 'checkout',
   '/confirmation': 'confirmation',
   '/login': 'login',
+  '/login/google': 'google-sign-in',
   '/register': 'register',
   '/check-email': 'check-email',
   '/activate': 'activate',
@@ -77,6 +78,7 @@ const PAGE_TO_STATIC_PATH = {
   checkout: '/checkout',
   confirmation: '/confirmation',
   login: '/login',
+  'google-sign-in': '/login/google',
   register: '/register',
   'check-email': '/check-email',
   activate: '/activate',
@@ -110,6 +112,7 @@ const PAGE_TITLES = {
   checkout: { ar: 'إتمام الطلب', en: 'Checkout' },
   confirmation: { ar: 'تأكيد الطلب', en: 'Order Confirmation' },
   login: { ar: 'تسجيل الدخول', en: 'Sign in' },
+  'google-sign-in': { ar: 'الدخول عبر Google', en: 'Sign in with Google' },
   register: { ar: 'إنشاء حساب', en: 'Create an account' },
   'check-email': { ar: 'افتح بريدك الإلكتروني', en: 'Check your email' },
   activate: { ar: 'تفعيل الحساب', en: 'Activate your account' },

@@ -8,6 +8,7 @@ import { disconnectCustomerEcho } from './utils/customerEcho.js';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { useToast } from './components/toastContext.js';
+import { loadSignInOptions } from './pages/customerAccount/login/signInOptions.js';
 import { HeaderB } from './components/header/HeaderB.jsx';
 import { Footer } from './components/Footer.jsx';
 import {
@@ -31,6 +32,7 @@ const CartPage = lazy(() => import('./pages/CartPage.jsx'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
 const ConfirmationPage = lazy(() => import('./pages/ConfirmationPage.jsx'));
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const GoogleSignInPage = lazy(() => import('./pages/GoogleSignInPage.jsx'));
 const StaffLoginForm = lazy(() => import('../../shared/StaffLoginForm.jsx'));
 const StoreFeedbackPrompt = lazy(() => import('./components/reviews/StoreRating.jsx')
   .then((module) => ({ default: module.StoreFeedbackPrompt })));
@@ -72,6 +74,7 @@ const pages = {
   checkout: CheckoutPage,
   confirmation: ConfirmationPage,
   login: LoginPage,
+  'google-sign-in': GoogleSignInPage,
   'staff-login': StaffLoginPage,
   register: RegisterPage,
   'check-email': CheckEmailPage,
@@ -195,6 +198,11 @@ function AppContent() {
   useEffect(() => {
     if (SIGN_IN_PAGES.has(activePage)) window.history.replaceState({ ...window.history.state, returnTo: loginRedirectInfo }, '');
   }, [activePage, loginRedirectInfo]);
+
+  // Beside the session check, which these pages wait for.
+  useEffect(() => {
+    if (GUEST_ONLY_PAGES.has(activePage)) void loadSignInOptions();
+  }, [activePage]);
 
   // Keep ApiProvider's selectedProductId synchronized with /products/:productId routes.
   useEffect(() => {
@@ -521,6 +529,7 @@ function AppContent() {
             <Suspense fallback={<PageFallback english={english} />}>
               <ActivePage
                 onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
                 onOpenChatbot={handleOpenChatbot}
                 onNotFound={handleNotFound}
                 onReplaceUrl={handleReplaceUrl}

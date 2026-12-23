@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  SIGN_IN_PAGES,
   AUTH_REQUIRED_PAGES,
   GUEST_ONLY_PAGES,
   buildStorefrontUrl,
@@ -81,6 +82,14 @@ test('the page after sign-up knows the address from the tab history, never from 
   assert.equal(buildStorefrontUrl('check-email', { email: 'huda@example.com' }), '/check-email');
   assert.equal(buildStorefrontUrl('activate'), '/activate');
   assert.equal(formatStorefrontTitle('activate'), 'تفعيل الحساب | متجر الزبائن: فن دمشقي');
+});
+
+test('Google sends the customer back to a page of its own, which keeps the page they wanted', () => {
+  assert.equal(parseStorefrontLocation('/login/google').pageId, 'google-sign-in');
+  assert.equal(buildStorefrontUrl('google-sign-in'), '/login/google');
+  assert.equal(SIGN_IN_PAGES.has('google-sign-in'), true);
+  assert.equal(formatStorefrontTitle('google-sign-in'), 'الدخول عبر Google | متجر الزبائن: فن دمشقي');
+  assert.equal(formatStorefrontTitle('google-sign-in', { language: 'en' }), 'Sign in with Google | Customer Storefront: Damascene Art');
 });
 
 test('a forgotten password has its two addresses, open to visitors and to a signed-in customer', () => {
