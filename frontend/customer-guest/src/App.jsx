@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useTransition, useCallback, useRef } from 'react';
 import { ApiProvider } from './context/ApiProvider.jsx';
-import { CustomerPrivateVisibilityContext } from './context/customerPrivateVisibilityContext.js';
+import { CustomerPrivatePage } from './context/CustomerPrivatePage.jsx';
 import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
@@ -520,27 +520,19 @@ function AppContent() {
           aria-label={hideCustomerChrome ? undefined : english ? 'Page content' : 'محتوى الصفحة'}
         >
           {privatePage ? (
-            <CustomerPrivateVisibilityContext.Provider value={privateContentHidden}>
-              <div
-                key={customerIdentity}
-                data-customer-private-content
-                hidden={privateContentHidden}
-                inert={privateContentHidden}
-                aria-hidden={privateContentHidden ? 'true' : undefined}
-              >
-                <Suspense fallback={<PageFallback english={english} />}>
-                  <ActivePage
-                    onNavigate={handleNavigate}
-                    onReplaceUrl={handleReplaceUrl}
-                    onTitleChange={setEntityTitle}
-                    onLogout={handleLogout}
-                    onCartChange={refreshCartCount}
-                    params={pageParams}
-                    routeQuery={routeQuery}
-                  />
-                </Suspense>
-              </div>
-            </CustomerPrivateVisibilityContext.Provider>
+            <CustomerPrivatePage key={customerIdentity} hidden={privateContentHidden} pageKey={detailKey}>
+              <Suspense fallback={<PageFallback english={english} />}>
+                <ActivePage
+                  onNavigate={handleNavigate}
+                  onReplaceUrl={handleReplaceUrl}
+                  onTitleChange={setEntityTitle}
+                  onLogout={handleLogout}
+                  onCartChange={refreshCartCount}
+                  params={pageParams}
+                  routeQuery={routeQuery}
+                />
+              </Suspense>
+            </CustomerPrivatePage>
           ) : !waiting && !unavailable ? shownPage === 'login' ? (
             <Suspense fallback={<PageFallback english={english} />}>
               <LoginPage

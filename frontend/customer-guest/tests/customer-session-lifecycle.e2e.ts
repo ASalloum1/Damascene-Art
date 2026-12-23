@@ -196,6 +196,55 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
   expect(afterLogout).toEqual({ oldFieldConnected: false, privateContentExists: false });
 });
 
+test('coming back to the tab keeps the customer at the same place, in the same field', { session: 'customer' }, async ({ app, browser, screen }) => {
+  let nextCheck: HeldCheck | null = null;
+  await browser.route('**/api/customers/me', async (route) => {
+    const heldCheck = nextCheck;
+    if (heldCheck) {
+      nextCheck = null;
+      heldCheck.markSeen();
+      await heldCheck.released;
+    }
+    await route.continue();
+  });
+  const main = screen.getByRole('main');
+  const checking = main.getByText('جارٍ التحقق من الجلسة...');
+  const place = () => browser.evaluate(() => Math.round(window.scrollY));
+  const returnToTab = async () => {
+    const heldCheck = createHeldCheck('continue');
+    nextCheck = heldCheck;
+    await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await heldCheck.seen;
+    await expect(checking).toBeVisible();
+    return heldCheck;
+  };
+
+  await browser.setViewport({ width: 390, height: 500 });
+  await app.open('/account');
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
+  const firstName = main.getByLabel('الاسم الأول');
+  await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
+  await firstName.focus();
+  await browser.evaluate(() => window.scrollTo({ top: document.activeElement!.getBoundingClientRect().top + window.scrollY - 200, behavior: 'instant' }));
+  const left = await place();
+  expect(left).toBeGreaterThan(100);
+
+  const check = await returnToTab();
+  check.release();
+  await expect(checking).toHaveCount(0);
+  await expect(firstName).toBeFocused();
+  await expect.poll(place).toBe(left);
+
+  // The header stays usable during the check: what the customer pressed there keeps the focus.
+  const secondCheck = await returnToTab();
+  const menu = screen.getByRole('banner').getByRole('button', 'فتح القائمة');
+  await menu.focus();
+  secondCheck.release();
+  await expect(checking).toHaveCount(0);
+  await expect.poll(place).toBe(left);
+  await expect(menu).toBeFocused();
+});
+
 test('a late cart summary cannot replace the next customer’s header count', async ({ app, browser, screen }) => {
   let markOldSummarySeen = () => {};
   const oldSummarySeen = new Promise<void>((resolve) => { markOldSummarySeen = resolve; });
@@ -331,10 +380,11 @@ test('private confirmation portals stay hidden and release the focus trap while 
   const dialog = screen.getByRole('dialog', 'حذف العنوان');
   await expect(dialog).toBeVisible();
   await browser.evaluate(() => {
-    const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
+    const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement; focusedButton?: Element | null };
     audit.privateModalNode = document.querySelector<HTMLElement>('[data-customer-private-modal]') ?? undefined;
     audit.privateDialogNode = audit.privateModalNode?.querySelector<HTMLElement>('[role="dialog"]');
     audit.privateDialogNode?.querySelector('button:last-of-type')?.focus();
+    audit.focusedButton = document.activeElement;
   });
 
   const heldCheck = createHeldCheck('continue');
@@ -373,6 +423,11 @@ test('private confirmation portals stay hidden and release the focus trap while 
   heldCheck.release();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', 'إبقاء العنوان')).toBeVisible();
+  // The keyboard goes on from the button it was on, not from the top of the dialog.
+  await expect.poll(() => browser.evaluate(() => {
+    const { focusedButton } = window as typeof window & { focusedButton?: Element | null };
+    return focusedButton instanceof HTMLButtonElement && document.activeElement === focusedButton;
+  })).toBe(true);
   const restoredModal = await browser.evaluate(() => {
     const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
     return {
