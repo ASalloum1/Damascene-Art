@@ -82,7 +82,7 @@ test('admin sidebar (15 items), header controls, history sync, 403/404, and matr
   }
   await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
   // The phone drawer has the name too; its dialog comes after the rail.
-  const brand = screen.getByRole('banner').getByText('الفن الدمشقي').first();
+  const brand = screen.getByRole('banner').getByText('Damascene Art').first();
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
@@ -110,22 +110,22 @@ test('admin sidebar (15 items), header controls, history sync, 403/404, and matr
   await nav.getByRole('link', 'إدارة المستخدمين').tap();
   await expect(browser).toHaveURL(/\/users$/);
   await expect(screen.getByRole('dialog', 'لوحة الإشعارات')).toHaveCount(0);
-  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — Damascene Art');
 
   await nav.getByRole('link', 'السجل اليومي').tap();
   await expect(browser).toHaveURL(/\/daily-log$/);
   await expect(screen.getByRole('heading', 'السجل اليومي', { level: 1 })).toBeVisible();
   await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
   await expect(screen.getByRole('group', 'قسم السجل اليومي').getByRole('button')).toHaveCount(5);
-  expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة مدير المتاجر — Damascene Art');
 
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/users$/);
-  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — Damascene Art');
 
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/$/);
-  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة مدير المتاجر — Damascene Art');
 
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(/\/users$/);

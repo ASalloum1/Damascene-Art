@@ -1,14 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Bell, Box, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
+import { Bell, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
 import { hasDraft } from '../staff-orders/useDraftNavigation.js';
+import { StoreMark, StoreName } from '../StoreBrand.jsx';
 import PageLink from './PageLink.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import s from './StaffShell.module.css';
 
-function Brand({ t }) {
-  return <strong className={s.brand} translate="no"><Box size={27} aria-hidden="true" /><span>{t('الفن الدمشقي', 'Damascene Art')}</span></strong>;
+function Brand() {
+  return <strong className={s.brand}><StoreMark place="sidebar" size={27} /><span><StoreName /></span></strong>;
 }
 
 function Destinations({ ui }) {
@@ -54,7 +55,7 @@ function Navigation({ ui }) {
     <>
       <div className={s.rail} ref={rail}
         onPointerEnter={event => revealCurrent(event.currentTarget)}>
-        <Brand t={t} />
+        <Brand />
         <nav aria-label={label}><Destinations ui={ui} /></nav>
       </div>
       <button type="button" className={s.menu} aria-label={t('فتح القائمة', 'Open menu')}
@@ -63,7 +64,7 @@ function Navigation({ ui }) {
         onClick={event => { if (event.target === drawer.current) drawer.current.close(); }}>
         <div>
           <div className={s.drawerHead}>
-            <Brand t={t} />
+            <Brand />
             <button type="button" aria-label={t('إغلاق', 'Close')} onClick={() => drawer.current.close()}><X /></button>
           </div>
           <nav aria-label={label}><Destinations ui={{ ...ui, navigate(id) { drawer.current.close(); ui.navigate(id); } }} /></nav>
