@@ -34,50 +34,6 @@ export function formatTime(dateStr, english = false) {
 }
 
 /**
- * Returns a relative time string in Arabic
- * Breakpoints: <1min → "الآن", <60min → minutes, <24h → hours, yesterday → "أمس", else full date
- * @param {string} dateStr — ISO date string
- * @returns {string}
- */
-export function relativeTime(dateStr) {
-  if (!dateStr) return '—';
-  try {
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return '—';
-    const now = new Date();
-    const diffMs = now - date;
-    const diffSec = Math.floor(diffMs / 1000);
-    const diffMin = Math.floor(diffSec / 60);
-    const diffHours = Math.floor(diffMin / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffSec < 60) return 'الآن';
-
-    if (diffMin < 60) {
-      const n = diffMin;
-      if (diffMin === 1) return 'منذ دقيقة';
-      if (diffMin === 2) return 'منذ دقيقتين';
-      if (diffMin <= 10) return `منذ ${n} دقائق`;
-      return `منذ ${n} دقيقة`;
-    }
-
-    if (diffHours < 24) {
-      const n = diffHours;
-      if (diffHours === 1) return 'منذ ساعة';
-      if (diffHours === 2) return 'منذ ساعتين';
-      if (diffHours <= 10) return `منذ ${n} ساعات`;
-      return `منذ ${n} ساعة`;
-    }
-
-    if (diffDays === 1) return 'أمس';
-
-    return formatDate(dateStr);
-  } catch {
-    return '—';
-  }
-}
-
-/**
  * Truncates text to maxLength characters with ellipsis
  * @param {string} text
  * @param {number} maxLength

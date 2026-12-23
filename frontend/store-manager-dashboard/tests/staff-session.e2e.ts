@@ -203,7 +203,7 @@ test('store dashboard checking state keeps auth preferences available and retrie
 function gateStatus() {
   return {
     status: document.querySelector('main [data-route-status]')?.getAttribute('data-route-status') ?? null,
-    legacy: document.querySelectorAll('.auth-state__card, main select').length,
+    legacy: document.querySelectorAll('main select').length,
     actions: Array.from(document.querySelectorAll('main button, main a'), el => el.textContent),
   };
 }

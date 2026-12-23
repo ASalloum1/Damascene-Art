@@ -6,7 +6,6 @@ import {
   formatDate,
   formatNumber,
   formatTime,
-  relativeTime,
   toLatinNum,
 } from '../src/utils/formatters.js';
 import { withDollarSign } from '../../shared/staffCurrency.mjs';
@@ -76,14 +75,6 @@ test('dates and times stay in the store time zone when the browser is elsewhere'
     if (browserZone === undefined) delete process.env.TZ;
     else process.env.TZ = browserZone;
   }
-});
-
-test('relative times keep their Arabic wording with 0-9', () => {
-  const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
-  assert.equal(relativeTime(ago(5)), 'منذ 5 دقائق');
-  assert.equal(relativeTime(ago(25)), 'منذ 25 دقيقة');
-  assert.equal(relativeTime(ago(5 * 60)), 'منذ 5 ساعات');
-  assert.equal(relativeTime(ago(14 * 60)), 'منذ 14 ساعة');
 });
 
 test('digit helpers turn any Eastern Arabic or Persian digit into 0-9', () => {

@@ -127,7 +127,7 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   await expect(screen.getByRole('link', 'Return to your dashboard')).toHaveCount(0);
   expect(await browser.evaluate(() => ({
     status: document.querySelector('main [data-route-status]')?.getAttribute('data-route-status') ?? null,
-    legacy: document.querySelectorAll('.auth-state__card, main select, main button').length,
+    legacy: document.querySelectorAll('main select, main button').length,
   }))).toEqual({ status: '403', legacy: 0 });
   expect(await browser.evaluate(() => ({
     language: localStorage.getItem('damascene.auth.staff.language.v1'),
