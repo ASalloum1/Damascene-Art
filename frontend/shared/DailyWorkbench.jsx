@@ -17,6 +17,7 @@ import { timeText } from './staffDateTime.mjs';
 import look from './tabLook.module.css';
 import { useUnsavedChanges } from './unsavedChanges.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
+import { forgetTask, isTaskEdited, taskField, typeInTask } from './taskDrafts.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import { branchDueAmount } from './reports/receivablesModel.js';
 import { isolateMoney } from './inlineValue.jsx';
@@ -824,7 +825,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
 
 // SplitWorkbenchHome (R-HOME, fd5a5ef1). The page closes the active task after a successful operation.
 function WorkbenchTasks({
-  icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, busy, onAction, onNavigate, onAuditSite,
+  icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, drafts, onType, busy, onAction, onNavigate, onAuditSite,
 }) {
   const { ChevronDown, ChevronUp } = icons;
   const isEn = lang === 'en';
@@ -904,8 +905,10 @@ function WorkbenchTasks({
             lang={lang}
             isEn={isEn}
             icons={icons}
+            drafts={drafts}
+            onType={onType}
             busy={busy}
-            onAction={onAction}
+            onAction={(actionType, payload) => onAction(actionType, payload, task.id)}
             onNavigate={onNavigate}
             onAuditSite={onAuditSite}
           />
@@ -915,7 +918,8 @@ function WorkbenchTasks({
   }
 
   return (
-    <section className={styles.panel} aria-labelledby="home-tasks-heading">
+    // A folded task keeps its typed text, so the mark stands here and not on the open task.
+    <section className={styles.panel} aria-labelledby="home-tasks-heading" data-edited={allTasks.some((task) => isTaskEdited(drafts, task))}>
       <div className={styles.panelHead}>
         <div>
           <div className={styles.panelTitleRow}>
@@ -972,21 +976,13 @@ function WorkbenchTasks({
   );
 }
 
-function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavigate, onAuditSite }) {
+function TaskExecutionControls({ icons, task, lang, isEn, drafts, onType, busy, onAction, onNavigate, onAuditSite }) {
   const { Send, Eye } = icons;
   const payload = task.action_payload || {};
-  const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
-  // What the fields held when the task opened: a live refresh can change the payload under them.
-  const [opened] = useState({
-    cash: String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0'),
-    qty: String(payload.sent_quantity || payload.quantity || '1'),
-  });
-  const [countedCash, setCountedCash] = useState(opened.cash);
-  const [countedQty, setCountedQty] = useState(opened.qty);
-  const [reason, setReason] = useState('');
-  const edited = reason !== '' || agreedShippingPrice !== null || countedCash !== opened.cash || countedQty !== opened.qty;
+  const countedCash = taskField(drafts, task, 'cash');
+  const setCountedCash = (text) => onType(task, 'cash', text);
 
-  return <div className={styles.inlineActionPane} data-edited={edited}>{controls()}</div>;
+  return <div className={styles.inlineActionPane}>{controls()}</div>;
 
   function controls() {
     if (task.action_type === 'confirm_settlement_receipt') {
@@ -1062,6 +1058,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
 
     if (task.action_type === 'resolve_settlement_shortfall') {
       const outstanding = payload.outstanding_amount || '0.00';
+      const reason = taskField(drafts, task, 'reason');
       return (
         <div className={styles.stack10}>
           <p className={styles.textSmMuted}>
@@ -1083,7 +1080,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
               value={reason}
               disabled={busy}
               placeholder={isEn ? 'e.g. Verified missing in transit…' : 'مثال: ثبت النقص بعد المراجعة…'}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => onType(task, 'reason', e.target.value)}
             />
           </div>
           <div className={styles.rowWrap8}>
@@ -1149,6 +1146,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
 
     if (task.action_type === 'receive_transfer') {
       const sentQty = Number(payload.sent_quantity || 1);
+      const countedQty = taskField(drafts, task, 'quantity');
       return (
         <div className={styles.formRow}>
           <div className={styles.field}>
@@ -1166,7 +1164,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
               className={styles.input}
               value={countedQty}
               disabled={busy}
-              onChange={(e) => setCountedQty(e.target.value)}
+              onChange={(e) => onType(task, 'quantity', e.target.value)}
             />
           </div>
           <button
@@ -1182,6 +1180,8 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
     }
 
     const isShipping = task.action_type === 'ship_order';
+    const shippingText = taskField(drafts, task, 'shippingPrice');
+    const agreedShippingPrice = isMoneyAmount(shippingText, { max: payload.max_agreed_shipping_price }) ? shippingText : null;
     const isInlineSimpleAction = [
       'ship_transfer',
       'handoff_allocation',
@@ -1196,7 +1196,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
           {isEn ? `Target screen: ${task.en.destination}` : `السجل المرتبط: ${task.ar.destination}`}
         </span>
         {isShipping && (
-          <ShippingPriceField english={isEn} disabled={busy} maximum={payload.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
+          <ShippingPriceField english={isEn} disabled={busy} maximum={payload.max_agreed_shipping_price} initialText={shippingText} onPrice={(_, text) => onType(task, 'shippingPrice', text)} />
         )}
         <div className={styles.rowWrap8}>
           {isInlineSimpleAction ? (
@@ -1816,6 +1816,7 @@ export default function DailyWorkbench({
   const theme = resolveEffectiveTheme(preferences?.theme, prefersDark);
 
   const [expandedTaskId, setExpandedTaskId] = useState(null);
+  const [taskDrafts, setTaskDrafts] = useState({});
   const [inlineCashOpen, setInlineCashOpen] = useState(false);
   const [railCount, setRailCount] = useState('');
   const closeRailCount = () => {
@@ -1894,8 +1895,8 @@ export default function DailyWorkbench({
     );
   }
 
-  function handleSendSettlement(branchStoreId, amount) {
-    return runMutation(
+  function handleSendSettlement(branchStoreId, amount, run = runMutation) {
+    return run(
       () => actions.sendSettlement?.(branchStoreId, amount),
       `تم دفع وإرسال دفعة تسديد بقيمة ${formatMoney(amount, 'ar')} وتحديث كشف الخزينة.`,
       `Dispatched settlement payment of ${formatMoney(amount, 'en')} and updated treasury ledger.`,
@@ -1903,44 +1904,49 @@ export default function DailyWorkbench({
     );
   }
 
-  function handleTaskAction(actionType, payload) {
+  function handleTaskAction(actionType, payload, taskId) {
+    // Only the finished task forgets its text: another save on this page folds the open task too.
+    const run = (action, ...rest) => runMutation(async () => {
+      await action();
+      setTaskDrafts((current) => forgetTask(current, taskId));
+    }, ...rest);
     if (actionType === 'confirm_settlement_receipt') {
-      return runMutation(
+      return run(
         () => actions.confirmSettlementReceipt?.(payload.settlementId, payload.amount),
         `تم تأكيد استلام ${formatMoney(payload.amount, 'ar')} وتحديث خزينة الفرع والمستحق.`,
         `Confirmed receipt of ${formatMoney(payload.amount, 'en')} and updated branch treasury.`,
       );
     }
     if (actionType === 'ship_transfer') {
-      return runMutation(
+      return run(
         () => actions.shipTransfer?.(payload.transfer_id),
         'تم تأكيد إرسال التحويل بنجاح.',
         'Transfer dispatch confirmed.',
       );
     }
     if (actionType === 'receive_transfer') {
-      return runMutation(
+      return run(
         () => actions.receiveTransfer?.(payload.transferId, payload.quantity),
         `تم تأكيد استلام ${countWords('piece', payload.quantity, 'ar', { afterPreposition: true })} على التحويل.`,
         `Confirmed receipt of ${countWords('piece', payload.quantity, 'en')} on transfer.`,
       );
     }
     if (actionType === 'handoff_allocation') {
-      return runMutation(
+      return run(
         () => actions.handoffAllocation?.(payload.allocation_id),
         'تم تأكيد تسليم حصة الطلب للأونلاين.',
         'Confirmed handoff of order share to Online Store.',
       );
     }
     if (actionType === 'receive_allocation') {
-      return runMutation(
+      return run(
         () => actions.receiveAllocation?.(payload.order_id, payload.allocation_id),
         'تم تأكيد استلام القطع الواردة للطلب.',
         'Confirmed receipt of incoming order items.',
       );
     }
     if (actionType === 'ship_order') {
-      return runMutation(
+      return run(
         () => actions.shipOrder?.(payload.order_id, payload.agreedShippingPrice),
         'تم تأكيد شحن الطلب للعميل.',
         'Customer order shipment confirmed.',
@@ -1948,10 +1954,10 @@ export default function DailyWorkbench({
       );
     }
     if (actionType === 'send_settlement') {
-      return handleSendSettlement(payload.branchStoreId, payload.amount);
+      return handleSendSettlement(payload.branchStoreId, payload.amount, run);
     }
     if (actionType === 'resolve_settlement_shortfall') {
-      return runMutation(
+      return run(
         () => actions.resolveSettlementShortfall?.(payload.settlementId, payload.outcome, payload.amount, payload.reason),
         payload.outcome === 'received_later'
           ? 'تم تأكيد استلام الفرق لاحقاً وإضافته لخزينة الفرع.'
@@ -1962,7 +1968,7 @@ export default function DailyWorkbench({
       );
     }
     if (actionType === 'handoff_warehouse_allocation') {
-      return runMutation(
+      return run(
         () => actions.handoffWarehouseAllocation?.(payload.allocation_id),
         'تم تأكيد تسليم حصة المستودع للأونلاين.',
         'Confirmed warehouse share handoff to Online Store.',
@@ -2121,6 +2127,8 @@ export default function DailyWorkbench({
               allTasks={allTasks}
               expandedTaskId={expandedTaskId}
               setExpandedTaskId={setExpandedTaskId}
+              drafts={taskDrafts}
+              onType={(task, field, text) => setTaskDrafts((current) => typeInTask(current, task, field, text))}
               busy={busy}
               onAction={handleTaskAction}
               onNavigate={onNavigate}

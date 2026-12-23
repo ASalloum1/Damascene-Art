@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import SendIcon from '../../../shared/SendIcon.jsx';
 import { AlertTriangle, Check, Package, Pencil, Plus, QrCode, Trash2, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
 import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
+import { UnsavedChangesContext } from '../../../shared/unsavedChanges.js';
 import '../../../shared/approvedRestockTheme.css';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -65,10 +66,16 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     setOpenedLink(linkedProduct);
     if (linkedProduct) setDetailsId(navigationOptions.productId);
   }
+  // Filters and the details window keep this page with its quantities, so their address changes do not ask.
+  const guard = useContext(UnsavedChangesContext);
+  const changeAddress = (change) => {
+    guard?.release();
+    onFilterChange?.(change);
+  };
   // Closing drops the product from the address, so a reload does not reopen it.
   const closeDetails = () => {
     setDetailsId(null);
-    if (navigationOptions.productId) onFilterChange?.({ product: undefined, productId: undefined });
+    if (navigationOptions.productId) changeAddress({ product: undefined, productId: undefined });
   };
   const site = storeName || (onlineManager
     ? (english ? 'Online Store' : 'المتجر الإلكتروني')
@@ -98,20 +105,27 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   // Selection order, as in the approved modal.
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const selectedProducts = [...selectedIds].map((id) => productsById.get(id)).filter(Boolean);
+  // Closing the window keeps the typed quantities for its next opening. Leaving the page loses them, so it asks.
+  const typed = selectedProducts.some((product) => quantities[product.id]);
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName: site });
   const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources });
   const details = catalogRows.find((product) => product.id === detailsId) ?? null;
+  // Asked here, before the products hub records an action for a tab that then does not open.
+  async function runElsewhere(action, id) {
+    if (typed && !await guard.confirmDiscard()) return;
+    onProductAction?.(action, id);
+  }
   // The approved details actions (#86); the ones the products tab owns run there.
   const detailActions = (product) => [
-    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => onProductAction?.('print', product.id) },
-    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => onProductAction?.('batch', product.id) },
+    { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => runElsewhere('print', product.id) },
+    { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => runElsewhere('batch', product.id) },
     { label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => refill(product.id) },
-    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => onProductAction?.('edit', product.id) },
+    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => runElsewhere('edit', product.id) },
     {
       label: english ? 'Transfer Stock' : 'نقل بضاعة',
       icon: Truck,
       disabledReason: balanceFor(product) === 0 ? (english ? 'No stock at this site' : 'لا رصيد في هذا الموقع') : null,
-      onClick: () => onProductAction?.('transfer', product.id),
+      onClick: () => runElsewhere('transfer', product.id),
     },
   ];
 
@@ -160,9 +174,6 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     setActionError('');
   }
 
-  // Closing keeps the typed quantities for the next opening, so only leaving the page from the open window asks.
-  const typed = selectedProducts.some((product) => quantities[product.id]);
-
   async function submitRequest(event) {
     event.preventDefault();
     setActionError('');
@@ -201,13 +212,13 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   }
 
   return (
-    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
+    <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-edited={typed}>
       <InventoryTable
         products={inventory} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
         components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
-        filters={inventoryFilters(navigationOptions)} onFilterChange={onFilterChange}
+        filters={inventoryFilters(navigationOptions)} onFilterChange={changeAddress}
         actionColumn={{
           key: 'action', label: label.restock, render: (_, product) => {
             const added = selectedIds.has(product.id);
@@ -265,14 +276,12 @@ export default function InventoryPage({ onProductAction, initialProductId = null
         )}
       >
         {picking ? (
-          <div data-edited={typed}>
-            <StaffCatalogPicker
-              products={products} excludedIds={selectedIds} imageFor={resolveImageUrl} english={english}
-              onPick={(product) => { refill(product.id); closePicker(); }}
-            />
-          </div>
+          <StaffCatalogPicker
+            products={products} excludedIds={selectedIds} imageFor={resolveImageUrl} english={english}
+            onPick={(product) => { refill(product.id); closePicker(); }}
+          />
         ) : (
-          <form ref={restockForm} id="restock-form" noValidate className={styles.modalForm} data-edited={typed} onSubmit={submitRequest}>
+          <form ref={restockForm} id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}>
             {actionError ? <QuantityAlert>{actionError}</QuantityAlert> : null}
             {selectedProducts.map((product) => {
               const balance = balanceFor(product);

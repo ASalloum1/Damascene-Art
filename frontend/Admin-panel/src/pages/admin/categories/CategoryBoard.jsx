@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -27,7 +27,8 @@ import {
 } from 'lucide-react';
 import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
-import { useUnsavedChanges } from '../../../../../shared/unsavedChanges.js';
+import { hasDraft } from '../../../../../shared/staff-orders/useDraftNavigation.js';
+import { UnsavedChangesContext, useUnsavedChanges } from '../../../../../shared/unsavedChanges.js';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { formatNumber } from '../../../utils/formatters.js';
 import { CategoryStatusField } from './CategoryDialogs.jsx';
@@ -296,6 +297,12 @@ function CategoryCardTile({
   );
 }
 
+function matchingCategories(categories, search, locale) {
+  const query = search.trim().toLocaleLowerCase(locale);
+  if (!query) return categories;
+  return categories.filter((item) => `${item.name} ${item.name_en ?? ''}`.toLocaleLowerCase(locale).includes(query));
+}
+
 export default function CategoryBoard({
   categories,
   uncategorizedCount,
@@ -316,13 +323,21 @@ export default function CategoryBoard({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
-  const query = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
-  const filtered = useMemo(() => categories.filter((item) => {
-    if (!query) return true;
-    return `${item.name} ${item.name_en ?? ''}`.toLocaleLowerCase(english ? 'en' : 'ar').includes(query);
-  }), [categories, query, english]);
+  const locale = english ? 'en' : 'ar';
+  const filtered = useMemo(() => matchingCategories(categories, search, locale), [categories, search, locale]);
+  const grid = useRef(null);
+  const guard = useContext(UnsavedChangesContext);
 
-  function enterReorderMode() {
+  // A search that hides a card closes it, with the name typed in it.
+  async function changeSearch(text) {
+    const kept = new Set(matchingCategories(categories, text, locale).map((item) => item.id));
+    const closing = filtered.some((item, index) => !kept.has(item.id) && hasDraft(grid.current.children[index]));
+    if (closing && !await guard.confirmDiscard()) return;
+    setSearch(text);
+  }
+
+  async function enterReorderMode() {
+    if (hasDraft(grid.current) && !await guard.confirmDiscard()) return;
     setDraftOrder(categories);
     setReorderMode(true);
   }
@@ -433,7 +448,7 @@ export default function CategoryBoard({
                     className={styles.searchInput}
                     aria-label={english ? 'Search categories' : 'ابحث في التصنيفات'}
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={(event) => changeSearch(event.target.value)}
                   />
                 </div>
                 <button
@@ -449,7 +464,7 @@ export default function CategoryBoard({
             </div>
 
             {filtered.length > 0 ? (
-              <div className={styles.cardGrid}>
+              <div ref={grid} className={styles.cardGrid}>
                 {filtered.map((category) => {
                   const realIndex = categories.findIndex((item) => item.id === category.id);
                   return (

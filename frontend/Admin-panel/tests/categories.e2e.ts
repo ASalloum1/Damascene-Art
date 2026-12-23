@@ -368,6 +368,44 @@ test('#179 leaving the page asks before it drops a card’s typed name', { sessi
   await expect(question).toHaveCount(0);
 });
 
+test('#179 a search or the reorder mode asks before it closes a card with a typed name', { session: 'admin' }, async ({ app, screen }) => {
+  await app.open('/categories');
+  const main = screen.getByRole('main');
+  const question = screen.getByRole('dialog', UNSAVED);
+  const search = main.getByRole('searchbox', 'ابحث في التصنيفات');
+  const name = main.getByLabel('الاسم بالعربية');
+  await main.getByRole('article').filter({ hasText: 'شناتي جلد' }).getByRole('button', 'تعديل').tap();
+  await name.fill('اسم لم يُحفظ');
+
+  // The card still matches, so nothing would be lost.
+  await search.fill('شناتي');
+  await expect(main.getByRole('article')).toHaveCount(1);
+  await expect(question).toHaveCount(0);
+  await expect(name).toHaveValue('اسم لم يُحفظ');
+
+  await search.fill('نحاسيات');
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(search).toHaveValue('شناتي');
+  await expect(name).toHaveValue('اسم لم يُحفظ');
+
+  await main.getByRole('button', 'وضع إعادة الترتيب').tap();
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(name).toHaveValue('اسم لم يُحفظ');
+
+  await search.fill('نحاسيات');
+  await question.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(search).toHaveValue('نحاسيات');
+  await expect(main.getByRole('article')).toHaveCount(1);
+  await expect(main.getByRole('article')).toContainText('نحاسيات');
+
+  // With nothing typed, neither asks.
+  await search.fill('');
+  await main.getByRole('article').first().getByRole('button', 'تعديل').tap();
+  await main.getByRole('button', 'وضع إعادة الترتيب').tap();
+  await expect(main.getByRole('region', 'وضع إعادة الترتيب')).toBeVisible();
+  await expect(question).toHaveCount(0);
+});
+
 test('#179 a refused name is read with its field, which takes the focus', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/categories');
   await screen.getByRole('main').getByRole('button', 'إضافة تصنيف').tap();

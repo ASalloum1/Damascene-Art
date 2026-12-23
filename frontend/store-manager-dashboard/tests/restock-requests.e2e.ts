@@ -1,4 +1,5 @@
 import { checkProposedCard } from '../../tests/support/productReview.ts';
+import { asksBeforeUnload } from '../../tests/support/unsavedText.mjs';
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -234,6 +235,53 @@ test('#179 leaving with a filled restock window asks first, and the question ans
   await expect(question).toHaveCount(0);
   await expect(quantity).toHaveValue('3');
   await expect(browser).toHaveURL(url);
+});
+
+test('#179 quantities kept after the restock window closes stay through a filter, and leaving the page asks', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/');
+  await openFromRail(screen, 'إدارة المنتجات');
+  await main.getByRole('tab', 'المخزون', { exact: true }).tap();
+  const search = main.getByLabel('بحث في أرصدة المنتجات');
+  await search.fill('Mosaic Mirror');
+  await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', 'إضافة للطلب').tap();
+  const review = main.getByRole('button', /^مراجعة وإرسال طلب التعبئة/);
+  await review.tap();
+  const dialog = screen.getByRole('dialog', /طلب تعبئة متعدد المنتجات/);
+  const quantity = dialog.getByLabel('كمية Mosaic Mirror');
+  await quantity.fill('3');
+  await dialog.getByRole('button', 'إغلاق').last().tap();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => asksBeforeUnload(browser), { message: 'the kept quantity asks before a reload' }).toBe(true);
+
+  // Looking for another product keeps the page, so it does not ask.
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await search.fill('Wooden');
+  await expect(browser).toHaveURL(/[?&]q=Wooden/);
+  await expect(question).toHaveCount(0);
+  await review.tap();
+  await expect(quantity).toHaveValue('3');
+  await dialog.getByRole('button', 'إغلاق').last().tap();
+
+  await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await review.tap();
+  await expect(quantity).toHaveValue('3');
+  await dialog.getByRole('button', 'إغلاق').last().tap();
+
+  // A details action that belongs to another tab asks too, and still runs after the answer.
+  await search.fill('Mosaic Mirror');
+  const openBatch = async () => {
+    await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', /^Mosaic Mirror/).tap();
+    await screen.getByRole('dialog', 'Mosaic Mirror').getByRole('button', 'إضافة دفعة').tap();
+  };
+  await openBatch();
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(review).toBeVisible();
+  await openBatch();
+  await question.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(main.getByRole('tab', 'المنتجات', { exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود')).toBeVisible();
 });
 
 test('a requester sees split receipts, completion, purchase reopening, and closure history', { session: 'store-manager' }, async ({ app, browser, screen }) => {
