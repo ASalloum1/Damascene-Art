@@ -19,7 +19,13 @@ class RevokeUserCredentials
                 throw new HttpException(422, 'The current password is incorrect.');
             }
 
-            $locked->forceFill(['password' => $password])->save();
+            $locked->forceFill(['password' => $password]);
+            // Set without the earlier password, it comes from the inbox or from an admin, for somebody who takes
+            // the account back. A Google account that only named the address must not stay in it.
+            if ($currentPassword === null && $locked->hasUnprovenGoogleLink()) {
+                $locked->google_id = null;
+            }
+            $locked->save();
             $this->revoke($locked);
         });
     }

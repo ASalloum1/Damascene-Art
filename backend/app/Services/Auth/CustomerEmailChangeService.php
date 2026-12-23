@@ -62,6 +62,10 @@ class CustomerEmailChangeService
         }
         OneTimeLink::revokeUnused($user);
         DB::table(config('auth.passwords.users.table'))->where('email', $earlier)->delete();
+        if ($user->activated_at === null) {
+            // Google named the earlier address too, and nobody has proven that link (ADR 0057).
+            $user->forceFill(['google_id' => null])->save();
+        }
     }
 
     /**

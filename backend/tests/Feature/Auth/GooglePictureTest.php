@@ -138,16 +138,14 @@ class GooglePictureTest extends TestCase
         $this->getJson('/api/customers/me')->assertOk()->assertJsonPath('data.user.profile_photo_url', null);
     }
 
-    /** #391 links such an account before it may open. */
-    #[TestWith([['status' => 'disabled'], ['status' => 'active']])]
-    #[TestWith([['activated_at' => null], ['activated_at' => '2026-12-23 12:00:00']])]
-    public function test_a_refused_sign_in_does_not_count_as_the_first_time(array $closed, array $open): void
+    /** GoogleExistingAccountTest has the same for an account that waits for its activation link. */
+    public function test_a_refused_sign_in_does_not_count_as_the_first_time(): void
     {
         $this->googleHasThePicture();
-        $account = $this->account('huda_haddad@gmail.com', ['google_id' => self::GOOGLE_ID, ...$closed]);
+        $account = $this->account('huda_haddad@gmail.com', ['google_id' => self::GOOGLE_ID, 'status' => 'disabled']);
         $this->signInWithGoogle()->assertForbidden();
 
-        $account->forceFill($open)->save();
+        $account->forceFill(['status' => 'active'])->save();
         $this->signInWithGoogle(['picture' => self::PICTURE])->assertOk()->assertJsonPath('data.user.google_picture_waiting', true);
         $this->assertNotNull($this->takeGooglePicture()->assertOk()->json('data.profile.profile_photo_url'));
     }

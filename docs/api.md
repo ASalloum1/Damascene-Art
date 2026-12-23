@@ -116,7 +116,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/sign-in-options` | The sign-in and register pages ask whether to show «الدخول عبر Google». |
 | `POST` | `/customers/google/start` | That button. The whole page then goes to the address in the answer. |
 | `POST` | `/customers/google/verify` | The `/login/google` page, when Google sends the customer back. |
-| `POST` | `/customers/google/login` | The same page, right after `verify`; establishes the customer cookie session. |
+| `POST` | `/customers/google/login` | The same page, right after `verify`, and again with the password when the answer asks for it; establishes the customer cookie session. |
 | `POST` | `/staff/login` | Shared staff sign-in; establishes the separate staff cookie session. |
 | `GET` | `/customers/me` | Customer session bootstrap and identity check. |
 | `GET` | `/staff/me` | Staff session bootstrap and identity check. |
@@ -515,7 +515,10 @@ Why it takes three requests, and what is checked: [ADR 0057](../decisions/0057-g
 
 **POST `/customers/google/verify`** with the `state` and `code` of that address answers `{"data": {"status": "verified"}}`. It waits for Google, a few seconds at most, and opens no session.
 
-**POST `/customers/google/login`** with the same `state` answers like `/customers/login`. A customer who is new here gets an account first.
+**POST `/customers/google/login`** with the same `state` answers like `/customers/login`. A customer who is new here gets an account first. [ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md#which-account-opens) lists which account opens, and when the customer has to prove the address first:
+
+- `409 password_needed` with the `email`: send the same `state` again with the `password` of that account. It works for ten minutes from Google's answer, however often it is tried.
+- `403 not_activated` with the `email`: the account waits for the link that was just emailed, or that is in the inbox already. `Accept-Language` (`ar` or `en`) sets the language of the email. After the link is opened, the customer starts again.
 
 The three `POST` requests need the customer CSRF cookie. Their errors carry a `code`:
 
@@ -526,8 +529,10 @@ The three `POST` requests need the customer CSRF cookie. Their errors carry a `c
 | `410` | `google_sign_in_expired` | `verify`, `login` | The answer was used, took too long, or belongs to another browser. |
 | `403` | `google_email_unverified` | `verify` | Google has not verified the email. |
 | `503` | `google_unavailable` | `verify` | Google did not answer in time, or its answer failed a check. |
-| `409` | `use_password` | `login` | The address has an account here, or Google does not vouch for it. Nothing changed. |
-| `403` | `account_disabled`, `wrong_portal` | `login` | As for `/customers/login`. `wrong_portal` has the `login_url` of the staff page. |
+| `409` | `password_needed` | `login` | The address has an account here, and this Google account is not linked to it. Nothing changed. |
+| `401` | `wrong_password` | `login` | It is not the password of that account. Nothing changed, and it can be sent again. |
+| `403` | `not_activated` | `login` | The account opens from the emailed link first. |
+| `403` | `account_disabled`, `wrong_portal` | `login` | As for `/customers/login`. `wrong_portal` has the `login_url` of the staff page. Without Google's word for the address they come only after the right password. |
 | `409` | `already_authenticated` | `login` | Another customer is signed in in this browser. |
 
 `429` answers more than 10 attempts a minute from one IP, counted for each request on its own.

@@ -20,6 +20,7 @@ use Throwable;
  *     $attempt = GoogleSignInAttempt::answered($browser, $state);   // Google's answer came back
  *     $attempt->prove($identity);
  *     $attempt = GoogleSignInAttempt::take($browser, $state);       // the account may open now
+ *     $attempt->putBack();                                          // or not before its password
  */
 #[Fillable(['state_hash', 'browser_hash', 'nonce', 'code_verifier', 'remember', 'answered_at', 'identity', 'expires_at'])]
 #[Hidden(['nonce', 'code_verifier', 'identity'])]
@@ -30,6 +31,9 @@ class GoogleSignInAttempt extends Model
 
     /** For opening the account, once Google has proven who it is. */
     private const MINUTES_TO_OPEN = 5;
+
+    /** The same when the account wants its password too. Counted from Google's answer, so trying again adds nothing. */
+    private const MINUTES_FOR_PASSWORD = 10;
 
     public static function begin(string $browser, bool $remember, string $state): self
     {
@@ -66,6 +70,12 @@ class GoogleSignInAttempt extends Model
         $attempt = self::startedBy($browser, $state)->whereNotNull('identity')->first();
 
         return $attempt && self::query()->whereKey($attempt->id)->delete() === 1 ? $attempt : null;
+    }
+
+    /** After take(), when the account wants its password: the same state works again, still only in this browser. */
+    public function putBack(): void
+    {
+        $this->replicate()->fill(['expires_at' => $this->answered_at->addMinutes(self::MINUTES_FOR_PASSWORD)])->save();
     }
 
     public function provenIdentity(): GoogleIdentity
