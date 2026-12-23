@@ -168,7 +168,6 @@ function AppContent() {
   const [route, setRoute] = useState(readBrowserRoute);
   const [entityTitle, setEntityTitle] = useState('');
   const [isPending, startTransition] = useTransition();
-  const [cartCount, setCartCount] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
   const [chatbotOpen, setChatbotOpen] = useState(false);
@@ -186,6 +185,9 @@ function AppContent() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
   const cartCountRequestRef = useRef(null);
+  // The customer's own, so the number stays while the server is asked again who is signed in.
+  const [cart, setCart] = useState({ customerId: null, count: 0 });
+  const cartCount = isLoggedIn && cart.customerId === session.user.id ? cart.count : 0;
   // Where sign-in returns to. It is also kept on the history entry of each page on the way there, so
   // a reload (a phone that dropped the tab) still opens the order an email's button asked for (#381).
   // It is a page of this app with its ID, never an address, so no link can point it at another site.
@@ -228,10 +230,7 @@ function AppContent() {
   const refreshCartCount = useCallback(async () => {
     cartCountRequestRef.current?.abort();
     cartCountRequestRef.current = null;
-    if (!isLoggedIn || session.status !== 'ready') {
-      setCartCount(0);
-      return;
-    }
+    if (!isLoggedIn || session.status !== 'ready') return;
     const controller = new AbortController();
     const requestedGeneration = session.generation;
     const requestedCustomerId = session.user.id;
@@ -248,14 +247,10 @@ function AppContent() {
         || currentSession.status !== 'ready'
         || currentSession.generation !== requestedGeneration
         || currentSession.user?.id !== requestedCustomerId) return;
-      setCartCount(Number(data?.data?.items_count) || 0);
+      setCart({ customerId: requestedCustomerId, count: Number(data?.data?.items_count) || 0 });
     } catch (err) {
       if (controller.signal.aborted) return;
       console.error('refreshCartCount: cart summary request failed', err);
-      const currentSession = customerSessionSnapshot();
-      if (currentSession.status === 'ready'
-        && currentSession.generation === requestedGeneration
-        && currentSession.user?.id === requestedCustomerId) setCartCount(0);
     } finally {
       if (cartCountRequestRef.current === controller) cartCountRequestRef.current = null;
     }
@@ -522,7 +517,7 @@ function AppContent() {
             user={session.user}
             activePage={activeNavId}
             onNavigate={handleNavigate}
-            cartCount={isLoggedIn ? cartCount : 0}
+            cartCount={cartCount}
             isLoggedIn={isLoggedIn}
             onLogout={handleLogout}
             isLoggingOut={isLoggingOut}

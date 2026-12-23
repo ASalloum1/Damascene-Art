@@ -207,6 +207,7 @@ test('coming back to the tab keeps the customer at the same place, in the same f
     }
     await route.continue();
   });
+  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: { items_count: 7 } } }));
   const main = screen.getByRole('main');
   const checking = main.getByText('جارٍ التحقق من الجلسة...');
   const place = () => browser.evaluate(() => Math.round(window.scrollY));
@@ -235,8 +236,9 @@ test('coming back to the tab keeps the customer at the same place, in the same f
   await expect(firstName).toBeFocused();
   await expect.poll(place).toBe(left);
 
-  // The header stays usable during the check: what the customer pressed there keeps the focus.
+  // The header stays usable during the check, with its cart number: what the customer pressed there keeps the focus.
   const secondCheck = await returnToTab();
+  await expect(screen.getByRole('banner').getByRole('link', 'السلة: 7 منتجات')).toBeVisible();
   const menu = screen.getByRole('banner').getByRole('button', 'فتح القائمة');
   await menu.focus();
   secondCheck.release();
