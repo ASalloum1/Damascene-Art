@@ -61,6 +61,12 @@ test('the time of a cash count is the store clock, with ص/م or AM/PM', () => {
   assert.match(describeCashCountStatus(site('stale'), 'en').detail, /^Counted \$300 at 11:10 PM · /);
 });
 
+test('a zero amount never carries a minus sign', () => {
+  assert.equal(formatMoney(-0), '$0');
+  assert.equal(formatMoney('-0.001'), '$0');
+  assert.equal(formatMoney('-0.01'), '−$0.01');
+});
+
 test('shows the cash still counted after a withdrawal that consumed the count', () => {
   const mismatch = describeCashCountStatus({
     treasury: { calculated_balance: '215.00' },

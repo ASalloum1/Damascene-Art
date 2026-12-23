@@ -1,4 +1,4 @@
-import { withDollarSign } from './staffCurrency.mjs';
+import { formatCurrency } from './staffCurrency.mjs';
 import { fullDateText, timeText } from './staffDateTime.mjs';
 /**
  * Pure formatting and accounting helpers for the Design B Daily Workbench.
@@ -19,14 +19,9 @@ export function toCents(value) {
   return Math.round(num * 100);
 }
 
-// Whole amounts show no decimals (1,180); any other amount always shows two (1,420.50).
-const wholeMoney = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const centsMoney = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
+/** The staff money format, with $0 for a missing amount. */
 export function formatMoney(value) {
-  const num = Number(value) || 0;
-  const formatted = Math.round(Math.abs(num) * 100) % 100 === 0 ? wholeMoney.format(num) : centsMoney.format(num);
-  return withDollarSign(formatted);
+  return formatCurrency(Number(value) || 0);
 }
 
 export function formatSignedMoney(value) {
