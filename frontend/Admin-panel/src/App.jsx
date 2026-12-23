@@ -141,8 +141,8 @@ function AdminShell() {
       : (english ? 'Page Not Found' : 'الصفحة غير موجودة');
 
   useEffect(() => {
-    document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
-  }, [preferences.language, pageTitle, portalTitle]);
+    document.title = formatDocumentTitle(pageTitle, portalTitle);
+  }, [pageTitle, portalTitle]);
 
   const navigateToPage = useCallback((pageId, options = {}) => {
     const legacy = ADMIN_LEGACY_ALIASES[pageId];
@@ -249,6 +249,7 @@ function AdminShell() {
           </Suspense>
         ) : (
           <StaffRouteStatus
+            headingAs="h1"
             status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
             language={preferences.language}
             onGoHome={() => navigateToPage('dashboard')}

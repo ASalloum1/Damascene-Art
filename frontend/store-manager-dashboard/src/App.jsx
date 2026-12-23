@@ -144,8 +144,8 @@ function Dashboard() {
 
   useEffect(() => {
     document.body.dataset.authTheme = preferences.theme;
-    document.title = formatDocumentTitle(pageTitle, portalTitle, preferences.language);
-  }, [preferences.language, preferences.theme, pageTitle, portalTitle]);
+    document.title = formatDocumentTitle(pageTitle, portalTitle);
+  }, [preferences.theme, pageTitle, portalTitle]);
 
   const navigateToPage = useCallback((pageId, options = {}) => {
     const legacy = getStoreLegacyAliases(isOnlineManager)[pageId];
@@ -322,6 +322,7 @@ function Dashboard() {
     </div>
   ) : (
     <StaffRouteStatus
+      headingAs="h1"
       status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
       language={preferences.language}
       onGoHome={() => navigateToPage('dashboard')}

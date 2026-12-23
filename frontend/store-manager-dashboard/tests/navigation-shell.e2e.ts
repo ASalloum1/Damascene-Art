@@ -180,14 +180,14 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
 
   // Direct URL 404 check.
   await app.open('/store/nonexistent-route');
-  await expect(main.getByRole('heading', 'الصفحة غير موجودة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'الصفحة غير موجودة', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('404')).toBeVisible();
 
   // Matrix check: English (LTR) + Dark mode + Mobile 390x844 (zero horizontal overflow, Western digits).
   await choosePreference(screen, 'اللغة', 'English');
   await choosePreference(screen, 'Appearance', 'Dark');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(main.getByRole('heading', 'Page not found')).toBeVisible();
+  await expect(main.getByRole('heading', 'Page not found', { level: 1 })).toBeVisible();
   const matrixState = await browser.evaluate(() => ({
     dir: document.documentElement.dir,
     lang: document.documentElement.lang,
