@@ -41,6 +41,28 @@
   outline: none;
 }
 
+.placeholder {
+  pointer-events: none;
+}
+
+/* A bar in the text's place: the empty character gives the line the height of the real text. */
+.line {
+  display: flex;
+  align-items: center;
+}
+
+.line::before {
+  content: '\200b';
+}
+
+.price.line {
+  flex: 1;
+}
+
+.unseen {
+  visibility: hidden;
+}
+
 .imageArea {
   aspect-ratio: 4 / 3;
   width: 100%;

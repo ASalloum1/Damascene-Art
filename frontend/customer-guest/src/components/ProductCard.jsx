@@ -112,4 +112,23 @@ export function ProductCard({ product, onNavigate }) {
   );
 }
 
+/** Holds a product card's place while it loads: the card's own boxes, so its own height. */
+export function ProductCardSkeleton() {
+  return (
+    <div className={`${styles.card} ${styles.placeholder}`} data-product-placeholder="" aria-hidden="true">
+      <div className={styles.body}>
+        <div className={`${styles.category} ${styles.line}`}><Skeleton variant="text" width="40%" /></div>
+        <div className={`${styles.name} ${styles.line}`}><Skeleton variant="text" width="75%" /></div>
+        <div className={`${styles.stars} ${styles.unseen}`}><StarRating rating={0} size="sm" /></div>
+        <div className={styles.priceRow}>
+          <div className={`${styles.price} ${styles.line}`}><Skeleton variant="text" width="35%" /></div>
+        </div>
+      </div>
+      <div className={styles.imageArea}>
+        <div className={styles.skeletonWrap}><Skeleton variant="image" /></div>
+      </div>
+    </div>
+  );
+}
+
 export default ProductCard;

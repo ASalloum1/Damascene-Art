@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, X, ShoppingBag, AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
-import { ProductCard } from '../components/ProductCard.jsx';
+import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { categoryLabel, fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
 import {
   DEFAULT_SHOP_FILTERS,
@@ -175,7 +175,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   if (status === 'loading') {
     results = (
       <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading products' : 'جاري تحميل المنتجات'}>
-        <Skeleton variant="card" count={6} />
+        {Array.from({ length: PAGE_SIZE }, (_, index) => <ProductCardSkeleton key={index} />)}
       </div>
     );
   } else if (status === 'error') {

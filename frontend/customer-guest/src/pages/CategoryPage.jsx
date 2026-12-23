@@ -3,10 +3,10 @@ import { Layers, PackageOpen, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { PageHero } from '../components/PageHero.jsx';
-import { ProductCard } from '../components/ProductCard.jsx';
-import { CategoryCard } from '../components/CategoryCard.jsx';
+import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
+import { CategoryCard, CategoryCardSkeleton } from '../components/CategoryCard.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { StoreSurface } from '../components/StoreSurface.jsx';
 import { categoryLabel, fetchCategories, fetchCategoryProducts } from '../api/catalogApi.js';
 import styles from './CategoryPage.module.css';
@@ -130,7 +130,9 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   if (status === 'loading') {
     body = (
       <div className={styles.grid} aria-busy="true" aria-label={t.loading}>
-        <Skeleton variant="card" count={categoryId ? 8 : 4} />
+        {categoryId
+          ? Array.from({ length: 8 }, (_, index) => <ProductCardSkeleton key={index} />)
+          : Array.from({ length: 4 }, (_, index) => <CategoryCardSkeleton key={index} />)}
       </div>
     );
   } else if (status === 'error') {

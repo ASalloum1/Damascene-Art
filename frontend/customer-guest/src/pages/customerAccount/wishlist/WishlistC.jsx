@@ -55,6 +55,25 @@ function Tile({ product, lang, feature, removing, disabled, onNavigate, onRemove
   );
 }
 
+/** Holds a tile's place while the list loads: the tile's own boxes, so its own height. */
+function TileSkeleton({ feature }) {
+  return (
+    <li className={`${styles.tile} ${feature ? styles.feature : ''}`}>
+      <div className={styles.frame}>
+        <div className={`${styles.photoLink} ${styles.placeholder}`}>
+          <span className={styles.photo} />
+          <Skeleton variant="text" width="100%" height="100%" className={styles.photoBar} />
+        </div>
+      </div>
+      <div className={styles.caption}>
+        <div className={`${styles.name} ${styles.line}`}><Skeleton variant="text" width="60%" /></div>
+        <div className={`${styles.price} ${styles.line}`}><Skeleton variant="text" width="35%" /></div>
+        {feature ? <div className={`${styles.category} ${styles.line}`}><Skeleton variant="text" width="30%" /></div> : null}
+      </div>
+    </li>
+  );
+}
+
 export default function WishlistC({ onNavigate }) {
   const { lang, dir, theme } = useAccountLanguage();
   const copy = WISHLIST_COPY[lang];
@@ -87,8 +106,11 @@ export default function WishlistC({ onNavigate }) {
         </header>
 
         {status === 'loading' ? (
-          <div className={styles.skeletons} role="status" aria-label={copy.loading}>
-            <Skeleton variant="card" count={3} />
+          <div role="status" aria-label={copy.loading}>
+            <div className={styles.gallery} aria-hidden="true">
+              <ul className={styles.featureList}><TileSkeleton feature /></ul>
+              <ul className={styles.rest}><TileSkeleton /><TileSkeleton /></ul>
+            </div>
           </div>
         ) : status === 'error' ? (
           <div className={styles.empty} role="alert"><EmptyState icon={HeartCrack} title={copy.errorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>

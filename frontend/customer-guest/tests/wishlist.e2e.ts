@@ -536,3 +536,25 @@ test('a wishlist that fails to load shows Arabic copy, never the server text', {
   await expect(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
   await expect(main).not.toContainText('Unable to retrieve');
 });
+
+test('the loading wishlist keeps the height of the products that replace it', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const tileHeights = () => browser.evaluate(() => [...document.querySelectorAll('main ul:first-child > li')].map((tile) => tile.getBoundingClientRect().height));
+  await browser.setViewport({ width: 390, height: 844 });
+  const held = Promise.withResolvers<void>();
+  await browser.route(WISHLIST, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  let loading: number[] = [];
+  try {
+    await app.open('/wishlist');
+    await expect(main.getByRole('status', /^جارٍ تحميل المفضلة/)).toBeAttached();
+    await browser.evaluate(() => document.fonts.ready.then(() => undefined));
+    loading = await tileHeights();
+  } finally {
+    held.resolve();
+  }
+  await expect(fullHeart(main, 'Copper Tray')).toBeVisible();
+  expect(Math.abs((await tileHeights())[0] - loading[0])).toBeLessThan(1);
+});

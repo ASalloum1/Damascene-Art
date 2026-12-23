@@ -224,3 +224,34 @@ test('a product card is one link to its product, and only the heart sits above i
   });
   expect(reached).toEqual({ corners: ['A', 'A', 'A', 'A'], heart: 'BUTTON' });
 });
+
+test('a loading card is as tall as the card that replaces it', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  for (const width of [1440, 390]) {
+    await browser.setViewport({ width, height: 900 });
+    for (const path of ['/', '/shop', '/search?q=tray']) {
+      const held = Promise.withResolvers<void>();
+      await browser.route('**/api/customers/search*', async (route) => {
+        await held.promise;
+        await route.continue();
+      });
+      const heights = (selector: string) => browser.evaluate((css: string) => [...document.querySelectorAll(css)]
+        .map((card) => card.getBoundingClientRect().height), selector);
+      let loading: number[] = [];
+      try {
+        await app.open(path);
+        const busy = 'main [aria-busy="true"] [data-product-placeholder]';
+        await expect.poll(async () => (await heights(busy)).length).toBeGreaterThan(0);
+        await browser.evaluate(() => document.fonts.ready.then(() => undefined));
+        loading = await heights(busy);
+      } finally {
+        held.resolve();
+      }
+      await expect(main.getByRole('link', 'Copper Tray')).toBeVisible();
+      await browser.unroute('**/api/customers/search*');
+      const real = await heights('main article:has(a[href^="/products/"])');
+      // The shortest real card has a one-line name, like the placeholder.
+      expect(Math.abs(Math.min(...real) - loading[0])).toBeLessThan(1);
+    }
+  }
+});

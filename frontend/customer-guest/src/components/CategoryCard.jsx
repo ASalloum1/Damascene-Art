@@ -25,4 +25,15 @@ export function CategoryCard({ id, name, icon: Icon, count, onNavigate }) {
   );
 }
 
+/** Holds a category card's place while it loads: the card's own boxes, so its own height. */
+export function CategoryCardSkeleton({ withCount = false }) {
+  return (
+    <div className={`${styles.card} ${styles.placeholder}`} data-category-placeholder="" aria-hidden="true">
+      <Skeleton variant="text" width="44px" height="44px" className={styles.iconBar} />
+      <div className={`${styles.name} ${styles.line}`}><Skeleton variant="text" width="60%" /></div>
+      {withCount ? <div className={`${styles.count} ${styles.line}`}><Skeleton variant="text" width="40%" /></div> : null}
+    </div>
+  );
+}
+
 export default CategoryCard;

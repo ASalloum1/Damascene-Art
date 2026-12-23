@@ -31,12 +31,6 @@
   font-size: var(--font-size-sm);
 }
 
-.skeletons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-
 .visuallyHidden {
   position: absolute;
   inline-size: 1px;
@@ -200,6 +194,28 @@
   font-size: var(--font-size-sm);
 }
 
+/* ── While the list loads ── */
+.placeholder {
+  pointer-events: none;
+}
+
+.photoBar {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+
+/* A bar in the text's place: the empty character gives the line the height of the real text. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-self: stretch;
+}
+
+.line::before {
+  content: '\200b';
+}
+
 /* In dark the gold heart needs a dark disc; the :root alpha white stays light. */
 :global(.account-surface[data-auth-theme='dark']) .heart {
   background: color-mix(in srgb, var(--color-navy-deep), transparent 20%);
@@ -215,10 +231,6 @@
   .gallery {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
-  }
-
-  .skeletons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

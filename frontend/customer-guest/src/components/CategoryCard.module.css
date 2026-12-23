@@ -39,6 +39,26 @@
   outline: none;
 }
 
+.placeholder {
+  pointer-events: none;
+}
+
+.iconBar {
+  margin-block: 0 var(--space-3);
+}
+
+/* A bar in the text's place: the empty character gives the line the height of the real text. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+}
+
+.line::before {
+  content: '\200b';
+}
+
 .icon {
   color: var(--color-gold);
   display: block;

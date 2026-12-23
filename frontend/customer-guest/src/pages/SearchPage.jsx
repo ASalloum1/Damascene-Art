@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Search, SearchX, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
-import { ProductCard } from '../components/ProductCard.jsx';
+import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { StoreSurface } from '../components/StoreSurface.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { formatCount, searchProducts } from '../api/catalogApi.js';
@@ -133,7 +133,7 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
           <p className={styles.hint}>{t.hint}</p>
         ) : status === 'loading' ? (
           <div className={styles.grid} aria-busy="true" aria-label={t.searching}>
-            <Skeleton variant="card" count={6} />
+            {Array.from({ length: 8 }, (_, index) => <ProductCardSkeleton key={index} />)}
           </div>
         ) : status === 'error' ? (
           <EmptyState
