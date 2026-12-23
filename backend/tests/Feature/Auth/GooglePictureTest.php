@@ -231,10 +231,24 @@ class GooglePictureTest extends TestCase
         Http::assertSent(fn (OutgoingRequest $sent): bool => $sent->url() === $long.'=s256-c');
     }
 
-    /** Against a real connection, because a faked answer has no size or speed. */
+    /** Against a real connection, as the two after it, because a faked answer has no size or speed. */
+    public function test_a_picture_of_the_largest_size_is_taken(): void
+    {
+        $limit = ProfilePhotoService::MAX_KILOBYTES * 1024;
+        [$sent, , $url] = $this->takePictureFromAServerThat(<<<PHP
+        ob_start();
+        imagejpeg(imagecreatetruecolor(256, 256));
+        \$sent = fwrite(\$connection, str_pad(ob_get_clean(), {$limit}, "\\0"));
+        PHP);
+
+        $this->assertSame($limit, $sent);
+        $this->assertNotNull($url);
+        $this->assertSame($limit, Storage::disk('public')->size(Str::after($url, '/storage/')));
+    }
+
     public function test_a_download_without_an_end_stops_at_the_size_limit(): void
     {
-        [$sent, $seconds] = $this->takePictureFromAServerThat(<<<'PHP'
+        [$sent, $seconds, $url] = $this->takePictureFromAServerThat(<<<'PHP'
         $sent = 0;
         $part = str_repeat("\0", 65536);
         while ($written = @fwrite($connection, $part)) {
@@ -243,6 +257,7 @@ class GooglePictureTest extends TestCase
         PHP);
 
         $limit = ProfilePhotoService::MAX_KILOBYTES * 1024;
+        $this->assertNull($url);
         $this->assertGreaterThan($limit, $sent);
         // What the two sockets hold between them comes on top.
         $this->assertLessThan(3 * $limit, $sent);
@@ -252,7 +267,7 @@ class GooglePictureTest extends TestCase
     /** Each byte comes in time, all of them together do not. */
     public function test_a_slow_download_stops_after_a_few_seconds(): void
     {
-        [$sent, $seconds] = $this->takePictureFromAServerThat(<<<'PHP'
+        [$sent, $seconds, $url] = $this->takePictureFromAServerThat(<<<'PHP'
         $sent = 0;
         while (@fwrite($connection, "\0")) {
             $sent++;
@@ -260,6 +275,7 @@ class GooglePictureTest extends TestCase
         }
         PHP);
 
+        $this->assertNull($url);
         $this->assertGreaterThan(10, $sent);
         $this->assertLessThan(4, $seconds);
     }
@@ -298,7 +314,7 @@ class GooglePictureTest extends TestCase
 
     /**
      * @param  string  $answer  PHP that writes to $connection until the site hangs up, and counts in $sent
-     * @return array{int, float} what the server sent, and the seconds that the customer's request took
+     * @return array{int, float, string|null} what the server sent, the seconds that the customer's request took, and the photo
      */
     private function takePictureFromAServerThat(string $answer): array
     {
@@ -315,12 +331,12 @@ class GooglePictureTest extends TestCase
         Http::allowStrayRequests(['http://127.0.0.1:*']);
 
         $started = microtime(true);
-        $this->takeGooglePicture()->assertOk()->assertJsonPath('data.profile.profile_photo_url', null);
+        $url = $this->takeGooglePicture()->assertOk()->json('data.profile.profile_photo_url');
         $seconds = microtime(true) - $started;
         $sent = (int) fgets($pipes[1]);
         proc_close($server);
 
-        return [$sent, $seconds];
+        return [$sent, $seconds, $url];
     }
 
     private function assertPictureNeverAskedFor(): void
