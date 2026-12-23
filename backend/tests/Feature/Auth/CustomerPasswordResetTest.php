@@ -80,7 +80,8 @@ class CustomerPasswordResetTest extends TestCase
 
     /**
      * The password hash is nearly all of a request's time, so each address costs exactly one. On SQLite
-     * the first write also locks every other request's writes until the end, so it comes at the same point.
+     * the first write, which takes the lock, keeps every other request from writing until the end, so
+     * it comes at the same point too.
      */
     #[DataProvider('accounts')]
     public function test_asking_for_a_link_takes_the_same_work_for_every_address(array $account, bool $getsLink): void
@@ -100,7 +101,7 @@ class CustomerPasswordResetTest extends TestCase
         foreach (['unknown@example.com', 'known@example.com'] as $sent => $address) {
             $work = [];
             $this->requestLink($address)->assertStatus(202);
-            $this->assertSame(['delete', 'hash', 'insert'], array_slice($work, 0, 3), $address);
+            $this->assertSame(['update', 'delete', 'hash', 'insert'], array_slice($work, 0, 4), $address);
             $this->assertSame(1, array_count_values($work)['hash'], $address);
             Mail::assertQueuedCount($sent + 1);
         }

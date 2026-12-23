@@ -71,10 +71,16 @@ trait PlacesOnlineOrders
 
     protected function confirmOrder(User $user, Cart $cart, string $language = 'ar'): TestResponse
     {
-        return $this->signInPortal($user)->postJson('/api/customers/checkout', [
+        return $this->signInPortal($user)->postJson('/api/customers/checkout', $this->checkoutDetails($cart), ['Accept-Language' => $language]);
+    }
+
+    /** @return array<string, mixed> */
+    protected function checkoutDetails(Cart $cart): array
+    {
+        return [
             'first_name' => 'Rana', 'last_name' => 'Khatib', 'phone' => '0999000111',
             'address_id' => Address::query()->where('customer_id', $cart->customer_id)->value('id'),
             'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
-        ], ['Accept-Language' => $language]);
+        ];
     }
 }

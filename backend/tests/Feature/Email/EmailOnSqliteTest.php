@@ -5,8 +5,11 @@ namespace Tests\Feature\Email;
 use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Customer;
+use App\Models\OneTimeLink;
 use App\Models\RateFeedback;
 use App\Models\User;
+use App\Services\Auth\PasswordResetLink;
+use Closure;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobQueueing;
 use Illuminate\Support\Facades\Artisan;
@@ -15,8 +18,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\View;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
@@ -204,6 +209,59 @@ class EmailOnSqliteTest extends TestCase
         // Asking for it would end after 5 seconds with "database is locked".
         $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
         $this->assertSame('', $worker->getErrorOutput());
+    }
+
+    /**
+     * On 2026-12-23 a customer's new password was refused because the queue worker was writing. A
+     * portal request reads its session first, and SQLite refuses the first write after a read at once.
+     *
+     * @param  Closure(self): array<string, mixed>  $prepare  what the request sends
+     */
+    #[DataProvider('customerActions')]
+    public function test_a_customers_action_waits_out_another_request_that_is_writing(string $path, int $status, Closure $prepare): void
+    {
+        $body = $prepare($this);
+        $writer = $this->holdWriteLockFor(100);
+
+        $this->postJson("/api/customers/{$path}", $body)->assertStatus($status);
+
+        $this->assertSame(0, $writer->wait(), $writer->getErrorOutput());
+    }
+
+    /** @return array<string, array{string, int, Closure(self): array<string, mixed>}> */
+    public static function customerActions(): array
+    {
+        $password = ['password' => 'new-password', 'password_confirmation' => 'new-password'];
+        $visitor = fn (Closure $body): Closure => function (self $test) use ($body): array {
+            $test->bootstrapCustomerCsrf();
+
+            return $body($test->createCustomer()[0]);
+        };
+
+        return [
+            'sign-up' => ['register', 202, $visitor(fn (): array => ['first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555', 'email' => 'rama@example.com', 'address' => 'Bab Touma', ...$password])],
+            'activation link' => ['activation-link', 202, $visitor(fn (User $user): array => ['email' => $user->email])],
+            'activation' => ['activation', 200, $visitor(function (User $user): array {
+                $user->forceFill(['activated_at' => null])->save();
+
+                return ['token' => OneTimeLink::issue($user, OneTimeLink::ACTIVATION, $user->email)];
+            })],
+            'password link' => ['password-reset-link', 202, $visitor(fn (User $user): array => ['email' => $user->email])],
+            'new password' => ['password-reset', 200, $visitor(fn (User $user): array => ['token' => (new PasswordResetLink($user->id, Password::createToken($user)))->sealed(), ...$password])],
+            'email confirmation' => ['email-confirmation', 200, $visitor(fn (User $user): array => ['token' => OneTimeLink::issue($user, OneTimeLink::EMAIL_CHANGE, 'other@example.com')])],
+            'add to cart' => ['product-carts', 201, function (self $test): array {
+                [$user, $cart] = $test->fillCart();
+                $test->signInPortal($user);
+
+                return ['product_id' => $cart->productCarts->first()->product_id, 'count' => 1];
+            }],
+            'order' => ['checkout', 201, function (self $test): array {
+                [$user, $cart] = $test->fillCart();
+                $test->signInPortal($user);
+
+                return $test->checkoutDetails($cart);
+            }],
+        ];
     }
 
     /**
