@@ -41,6 +41,13 @@
   }
 }
 
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .footer {
+    padding-inline: var(--space-4);
+  }
+}
+
 /* ── Brand col ── */
 .brand {
   display: flex;
