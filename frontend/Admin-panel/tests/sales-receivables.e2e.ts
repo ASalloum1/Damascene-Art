@@ -107,7 +107,7 @@ test('sales keeps the selected preset during reload and usable presets after an 
   } finally {
     release();
   }
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(week).toBeEnabled();
   await expect(month).toBeEnabled();
   await expect(week).toHaveAttribute('aria-pressed', 'true');

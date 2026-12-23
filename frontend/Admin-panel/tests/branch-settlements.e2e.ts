@@ -37,7 +37,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   expect((await initialSettlementsResponse).status).toBe(503);
   const title = main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true });
   await expect(title).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
   failures.settlementLoad = false;

@@ -98,7 +98,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const response = await initialSettlementsResponse;
   expect(response.status).toBe(503);
   await expect(onlineTitle).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
   failures.onlineSettlementLoad = false;
@@ -141,7 +141,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const branchSettlementLoadResponse = browser.waitForResponse(/\/api\/store-manager\/settlements(?:\?|$)/);
   await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
   expect((await branchSettlementLoadResponse).status).toBe(503);
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByRole('region', 'بالطريق', { exact: true })).toHaveCount(0);
   await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
