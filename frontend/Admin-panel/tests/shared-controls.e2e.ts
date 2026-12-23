@@ -133,3 +133,26 @@ test('a page that could not load says why once, and its button asks again', { se
   await expect(card).toHaveCount(0);
   await expect(main.getByRole('article').first()).toBeVisible();
 });
+
+test('typed text and hints never run under the magnifier of a search field', { session: 'admin' }, async ({ app, browser, screen }) => {
+  // The icon stays on the page's side while the text follows its own language, so both ends need the room.
+  for (const path of ['/daily-log', '/orders', '/categories']) {
+    await app.open(path);
+    const search = screen.getByRole('main').getByRole('searchbox').first();
+    await expect(search).toBeVisible();
+    for (const text of ['', 'Damascus Lantern', 'صندوق خشبي']) {
+      await search.fill(text);
+      await expect(search).toHaveValue(text);
+      const room = await browser.evaluate(() => {
+        const field = document.querySelector('main input[type="search"]')!;
+        const box = field.getBoundingClientRect();
+        const icon = field.parentElement!.querySelector('svg')!.getBoundingClientRect();
+        const style = getComputedStyle(field);
+        const right = icon.left + icon.width / 2 > box.left + box.width / 2;
+        const covered = right ? box.right - icon.left : icon.right - box.left;
+        return parseFloat(right ? style.paddingRight : style.paddingLeft) - covered;
+      });
+      expect(room, `${path} «${text}»`).toBeGreaterThan(0);
+    }
+  }
+});

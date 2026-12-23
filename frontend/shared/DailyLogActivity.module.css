@@ -77,12 +77,7 @@
 
 .page .search input {
   width: 100%;
-  padding-inline-start: 36px;
-}
-
-.page:dir(rtl) .search input:dir(ltr),
-.page:dir(ltr) .search input:dir(rtl) {
-  padding-inline: 12px 36px;
+  padding-inline: 36px;
 }
 
 .search input::placeholder {
