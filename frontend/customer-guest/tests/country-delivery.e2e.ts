@@ -44,9 +44,9 @@ test('the chosen shipping country controls whether the courier can record a refu
   for (const [code, name, city] of [['DE', 'ألمانيا', 'Berlin'], ['SY', 'سوريا', 'Damascus']]) {
     await browser.setViewport(code === 'DE' ? { width: 1440, height: 900 } : { width: 390, height: 844 });
     await app.open('/shop');
-    await main.getByRole('button', 'Wooden Box').tap();
+    await main.getByRole('link', 'Wooden Box').tap();
     await main.getByRole('button', 'أضف للسلة').tap();
-    await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible();
+    await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible();
     await app.open('/checkout');
     const address = main.getByLabel('عنوان التوصيل');
     if (code === 'SY') {
@@ -126,15 +126,15 @@ test('the chosen shipping country controls whether the courier can record a refu
     await browser.reload();
     const summary = main.getByRole('region', 'الملخص');
     await expect(summary.getByText(code === 'DE' ? 'الشحن' : 'الشحن (للمندوب)', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(summary.getByText('$8.00', { exact: true })).toBeVisible();
+    await expect(summary.getByText('$8', { exact: true })).toBeVisible();
     await expect(delivery.getByText(CONTACT, { exact: true })).toHaveCount(0);
     await expect(delivery.getByText('الدفع عند الاستلام', { exact: true })).toHaveCount(code === 'DE' ? 0 : 1);
     // The card in the list names the same price: only in Syria does a courier take it.
     await main.getByRole('button', 'العودة إلى الطلبات').tap();
     const current = main.getByRole('region', /^طلبات جارية/);
     const card = current.getByRole('listitem').filter({ hasText: number });
-    await expect(card.getByText(code === 'DE' ? '$8.00 تكلفة الشحن' : '$8.00 للمندوب عند الاستلام', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(card.getByText(code === 'DE' ? '$8.00 للمندوب عند الاستلام' : '$8.00 تكلفة الشحن', { exact: true })).toHaveCount(0);
+    await expect(card.getByText(code === 'DE' ? '$8 تكلفة الشحن' : '$8 للمندوب عند الاستلام', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(card.getByText(code === 'DE' ? '$8 للمندوب عند الاستلام' : '$8 تكلفة الشحن', { exact: true })).toHaveCount(0);
     const result = await post(online, path + '/refuse', {
       reason: 'no_defect', destination_store_id: allocation.source.id,
     }, code === 'SY' ? 200 : 422);

@@ -85,11 +85,6 @@
   min-block-size: 70vh;
 }
 
-.support-surface :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
 .support-surface .tabular {
   font-variant-numeric: tabular-nums;
 }

@@ -6,7 +6,7 @@ export function FAQItem({ question, answer }) {
     <div className={styles.card}>
       <div className={styles.questionRow}>
         <HelpCircle size={18} className={styles.icon} />
-        <h3 className={styles.question}>{question}</h3>
+        <h2 className={styles.question}>{question}</h2>
       </div>
       <p dir="auto" className={styles.answer}>{answer}</p>
     </div>

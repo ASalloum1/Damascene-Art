@@ -29,7 +29,7 @@ async function signIn(screen, credential: 'specialRequests') {
   const main = screen.getByRole('main');
   const customer = credentials.user(credential);
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -101,7 +101,7 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   await expect(progress.getByRole('listitem')).toHaveCount(4);
   await expect(progress.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
   await expect(progress.getByRole('listitem').nth(1)).toContainText(/[0-9]/);
-  await expect(accepted.getByText('السعر المتفق عليه: $380.00')).toBeVisible();
+  await expect(accepted.getByText('السعر المتفق عليه: $380', { exact: true })).toBeVisible();
   await expect(accepted.getByText('Mosaic Mirror')).toBeVisible();
   await expect(accepted.getByText('علبة مجوهرات خشبية مطعّمة بالصدف')).toBeVisible();
   await expect(accepted).toContainText('منتجان');
@@ -127,7 +127,7 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   await expect(rows.nth(1).getByText('التصميم المطلوب خارج ما تصنعه الورشة.')).toBeVisible();
   await expect(rows.nth(2).getByText(/^تم إغلاق هذا الطلب\. يسعدنا تواصلك معنا لأي استفسار\./)).toBeVisible();
   await expect(rows.nth(2).getByRole('link', 'تواصل معنا')).toBeVisible();
-  await expect(requestsBlock(main).getByText('كان الزبون يستفسر فقط، ولم يطلب المتابعة.')).toHaveCount(0);
+  await expect(requestsBlock(main).getByText('كان العميل يستفسر فقط، ولم يطلب المتابعة.')).toHaveCount(0);
   await expect(accepted.getByText(/^لإلغاء الطلب،/)).toBeVisible();
   await expect(accepted.getByRole('link', 'تواصل معنا')).toBeVisible();
   for (const index of [3, 4]) {
@@ -159,7 +159,7 @@ test('the requests block reads in English too', async ({ app, browser, screen })
   const rows = requestCards(block);
   await expect(rows).toHaveCount(5, { timeout: 10_000 });
   await expect(rows.nth(0).getByRole('list', 'Preparing').getByText(/^Being prepared/)).toBeVisible();
-  await expect(rows.nth(0).getByText('Agreed price: $380.00')).toBeVisible();
+  await expect(rows.nth(0).getByText('Agreed price: $380', { exact: true })).toBeVisible();
   await expect(rows.nth(1).getByText('Rejected')).toBeVisible();
   await expect(rows.nth(2).getByText('Closed')).toBeVisible();
   await expect(rows.nth(3).getByRole('list', 'Awaiting approval')).toBeVisible();

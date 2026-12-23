@@ -1,4 +1,4 @@
-/** @license Tabler Icons "device-landline-phone", MIT, Copyright (c) 2020-2026 Paweł Kuna, https://github.com/tabler/tabler-icons/blob/main/LICENSE */
+/** Tabler Icons "device-landline-phone", MIT, Copyright (c) 2020-2026 Paweł Kuna. The build drops comments, so the licence ships as public/third-party-licenses.txt. */
 export function LandlineIcon({ className }) {
   return <svg className={'tabler-icon-device-landline-phone ' + className} viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

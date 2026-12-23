@@ -1,15 +1,8 @@
 // The visual-search page's own customer copy (#252, design C). The shared strings stay in
 // visualSearchCopy.js. Digits 0-9, no em dashes.
 
+import { countWords } from '../../../../shared/countWords.mjs';
 import { formatCurrency } from '../../utils/currency.js';
-
-/** Arabic count agreement: 1, 2, 3-10, 11+. */
-function arCount(n, one, two, few, many) {
-  if (n === 1) return one;
-  if (n === 2) return two;
-  if (n >= 3 && n <= 10) return `${n} ${few}`;
-  return `${n} ${many}`;
-}
 
 const ar = {
   heroTitle: 'ابحث بصورة عن منتج يشبهها',
@@ -21,7 +14,7 @@ const ar = {
   searchingShort: 'نبحث في الكتالوج…',
   slow: 'يستغرق البحث وقتاً أطول من المعتاد. ما زلنا نبحث، ويمكنك الإلغاء متى شئت.',
   cancel: 'إلغاء البحث',
-  count: (n) => arCount(n, 'منتج واحد مشابه', 'منتجان مشابهان', 'منتجات مشابهة', 'منتجاً مشابهاً'),
+  count: (n) => countWords('similarProduct', n),
   yourPhoto: 'صورتك',
   bestMatch: 'الأقرب إلى صورتك',
   otherMatches: 'منتجات قريبة أخرى',
@@ -50,7 +43,7 @@ const en = {
   searchingShort: 'Searching the catalog…',
   slow: 'This search is taking longer than usual. We are still looking, and you can cancel at any time.',
   cancel: 'Cancel search',
-  count: (n) => (n === 1 ? '1 similar product' : `${n} similar products`),
+  count: (n) => countWords('similarProduct', n, 'en'),
   yourPhoto: 'Your photo',
   bestMatch: 'Closest to your photo',
   otherMatches: 'Other close products',

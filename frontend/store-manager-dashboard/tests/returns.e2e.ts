@@ -14,7 +14,7 @@ async function signInCustomer(app, screen, account) {
   await app.open('/');
   // The storefront header opens the account menu (#253); its «تسجيل الدخول» item opens the form.
   await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
-  await screen.getByRole('banner').getByRole('button', 'تسجيل الدخول').tap();
+  await screen.getByRole('banner').getByRole('link', 'تسجيل الدخول').tap();
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
@@ -26,7 +26,7 @@ async function signOut(app, screen, main, customer = false) {
   if (customer) {
     await app.open('/');
     await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-    await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
+    await screen.getByRole('banner').getByRole('link', 'حسابي').tap();
     await main.getByRole('button', 'تسجيل الخروج').tap();
   } else {
     await screen.getByRole('button', 'قائمة الحساب').tap();
@@ -66,7 +66,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await main.getByRole('button', 'طلب إرجاع اختياري').tap();
   const returnDialog = screen.getByRole('dialog', 'طلب إرجاع اختياري');
   await returnDialog.getByRole('checkbox', 'طلب إرجاع الوحدة 1 من Mosaic Mirror').check();
-  await returnDialog.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 1').selectOption({ label: 'رغبة الزبون' });
+  await returnDialog.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 1').selectOption({ label: 'رغبة العميل' });
   await returnDialog.getByRole('checkbox', 'طلب إرجاع الوحدة 2 من Mosaic Mirror').check();
   await returnDialog.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 2').selectOption({ label: 'تلف عند الوصول' });
   await returnDialog.getByLabel('ملاحظة الوحدة 2').fill('وصلت هذه القطعة وبها كسر صغير.');

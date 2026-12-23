@@ -1,3 +1,6 @@
+import { countWords } from '../../../../shared/countWords.mjs';
+import { STORE_NAME } from '../../../../shared/storeBrand.mjs';
+
 const NAV = {
   home: { ar: 'الرئيسية', en: 'Home' },
   shop: { ar: 'المتجر', en: 'Shop' },
@@ -13,13 +16,13 @@ export const navLabel = (id, lang) => NAV[id]?.[lang] ?? id;
 
 export const HEADER_COPY = {
   ar: {
-    home: 'الرئيسية: الفن الدمشقي',
+    home: `الرئيسية: ${STORE_NAME}`,
     mainNav: 'التنقل الرئيسي',
     searchPlaceholder: 'ابحث في المنتجات',
     search: 'البحث',
     visualSearch: 'البحث بالصورة',
     wishlist: 'المفضلة',
-    cartLabel: (n) => (n === 0 ? 'السلة فارغة' : n === 1 ? 'السلة: منتج واحد' : n === 2 ? 'السلة: منتجان' : `السلة: ${n} منتجات`),
+    cartLabel: (n) => (n === 0 ? 'السلة فارغة' : `السلة: ${countWords('product', n)}`),
     account: 'حسابي',
     accountMenu: 'قائمة الحساب',
     orders: 'طلباتي',
@@ -28,7 +31,7 @@ export const HEADER_COPY = {
     signInLong: 'تسجيل الدخول',
     register: 'إنشاء حساب',
     signOut: 'تسجيل الخروج',
-    signingOut: 'جارٍ تسجيل الخروج...',
+    signingOut: 'جارٍ تسجيل الخروج…',
     salutation: 'أهلاً،',
     hello: (name) => (name ? `أهلاً، ${name}` : 'أهلاً بك'),
     guestHello: 'أهلاً بك في متجرنا',
@@ -40,13 +43,13 @@ export const HEADER_COPY = {
     menu: 'القائمة',
   },
   en: {
-    home: 'Home: Damascene Art',
+    home: `Home: ${STORE_NAME}`,
     mainNav: 'Main navigation',
     searchPlaceholder: 'Search products',
     search: 'Search',
     visualSearch: 'Search by photo',
     wishlist: 'Wishlist',
-    cartLabel: (n) => (n === 0 ? 'Cart is empty' : n === 1 ? 'Cart: 1 product' : `Cart: ${n} products`),
+    cartLabel: (n) => (n === 0 ? 'Cart is empty' : `Cart: ${countWords('product', n, 'en')}`),
     account: 'My account',
     accountMenu: 'Account menu',
     orders: 'My orders',
@@ -55,7 +58,7 @@ export const HEADER_COPY = {
     signInLong: 'Sign in',
     register: 'Create account',
     signOut: 'Sign out',
-    signingOut: 'Signing out...',
+    signingOut: 'Signing out…',
     salutation: 'Hello,',
     hello: (name) => (name ? `Hello, ${name}` : 'Welcome'),
     guestHello: 'Welcome to our store',

@@ -143,7 +143,7 @@ test('registered customer submits Contact Us with private image, receives live S
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
   // 2. Navigate to Contact Us page (no conversation yet: empty list beside the new-message form).
-  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا').tap();
   const main = screen.getByRole('main');
   await expect(main.getByText('لا محادثات بعد', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('heading', 'رسالة جديدة إلى فريق الدعم')).toBeVisible();
@@ -366,8 +366,8 @@ test('registered customer submits Contact Us with private image, receives live S
 
   // 7. Customer reloads -> thread persists as closed; customer sends a reply -> auto-reopens to open!
   await browser.reload();
-  await expect(screen.getByRole('button', /تواصل معنا/).first()).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('button', /تواصل معنا/).first().tap();
+  await expect(screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('contentinfo').getByRole('link', 'تواصل معنا').tap();
   await screen.getByRole('button', new RegExp(subjectText)).tap();
   await expect(thread.getByText('مغلقة', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(thread.getByText('هذه المحادثة مغلقة. يعيد ردّك فتحها، أو ابدأ رسالة جديدة.')).toBeVisible();
@@ -501,7 +501,7 @@ test('customer mobile navigation drawer manages initial focus, Tab trap, Escape 
       // 4. Pointer navigation from drawer closes drawer and navigates to /shop.
       await openBtn.click();
       await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await drawer.getByRole('button', { name: english ? 'Shop' : 'المتجر', exact: true }).click();
+      await drawer.getByRole('link', { name: english ? 'Shop' : 'المتجر', exact: true }).click();
       await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
       expect(new URL(page.url()).pathname).toBe('/shop');
 
@@ -633,7 +633,7 @@ test('a product inquiry sends the primary photo and a plain contact visit starts
   await app.open('/shop');
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('button', 'Copper Tray').tap(),
+    main.getByRole('link', 'Copper Tray').tap(),
   ]);
   const product = (await details.json()).data.product;
   for (let count = 1; count < product.max_quantity; count++) await main.getByRole('button', 'زيادة الكمية').tap();
@@ -714,6 +714,46 @@ test('failed support requests show Arabic or English copy, never the server text
   await expect(screen.getByText('Unable to send support message')).toHaveCount(0);
 });
 
+// #179: a message shown before the language is switched used to stay in the old language.
+test('the messages of the contact page follow a language switch', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  let lists = 0;
+  await browser.route(/\/api\/customers\/support-conversations(?:\/linkables)?$/, (route) => {
+    lists += 1;
+    return route.fulfill({ status: 503, json: { message: 'Service Unavailable' } });
+  });
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/contact');
+  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل محادثات الدعم' });
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
+  await main.getByLabel('ملف الصورة').setInputFiles('tests/support/toast.ts');
+  await main.getByRole('button', 'إرسال الرسالة').tap();
+  await expect(main.getByText('هذا الحقل مطلوب.')).toHaveCount(2);
+  await expect(main.getByText('اكتب الموضوع والرسالة لإرسالها.')).toBeVisible();
+  await expect(main.getByText('يُقبل JPG أو PNG أو WebP فقط.')).toBeVisible();
+
+  const asked = lists;
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByRole('alert').filter({ hasText: 'Could not load your support conversations' })).toContainText('Something went wrong on the server. Try again shortly.');
+  await expect(main.getByText('This field is required.')).toHaveCount(2);
+  await expect(main.getByText('Write a subject and a message to send it.')).toBeVisible();
+  await expect(main.getByText('Only JPG, PNG or WebP photos are accepted.')).toBeVisible();
+  await expect(main).not.toContainText(/حدث خطأ|هذا الحقل|يُقبل/);
+  // Only the words change: nothing is asked from the server again.
+  expect(lists).toBe(asked);
+
+  // The server's own refusal of a field follows the switch too.
+  await main.getByLabel('Subject').fill('S'.repeat(256));
+  await main.getByLabel('Message', { exact: true }).fill('A subject longer than the server accepts.');
+  await main.getByRole('button', 'Send message').tap();
+  await expect(main.getByText('The subject is too long. Shorten it and try again.')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('button', / account menu$/i).tap();
+  await header.getByRole('radio', 'العربية').tap();
+  await expect(main.getByText('الموضوع طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible();
+});
+
 // Round 2: a conversation that fails to load is a card with «إعادة المحاولة»; a refused reply body
 // is named under the reply box; a reply that fails to send for any other reason is a Toast; a failed
 // refresh shows the cards above what is already on screen instead of replacing it.
@@ -761,8 +801,8 @@ test('a support conversation that fails to load offers a retry, a refused reply 
   await main.getByRole('button', 'إرسال', { exact: true }).tap();
   await expect(main.getByText('الرد طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(replyBox).toHaveAttribute('aria-invalid', 'true');
-  // The only alert with this text is the one under the box inside <main>: no Toast as well.
-  await expect(toast(screen, 'الرد طويل جداً')).toHaveCount(1);
+  // The box names it, and no Toast says it as well.
+  await expect(toast(screen, 'الرد طويل جداً')).toHaveCount(0);
   await expect(screen.getByText('must not be greater than')).toHaveCount(0);
 
   await main.getByRole('button', 'إرسال', { exact: true }).tap();
@@ -790,8 +830,8 @@ test('a support conversation that fails to load offers a retry, a refused reply 
   failList = true;
   failThread = true;
   await comeBack();
-  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load your support conversations' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load the conversation' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert').filter({ hasText: 'Could not load your support conversations' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert').filter({ hasText: 'Could not load the conversation' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', /Round 2 stub conversation/)).toBeVisible();
   await expect(main.getByText('Thread message 92430')).toBeVisible();
   await expect(main).not.toContainText('Unable to load support conversation');

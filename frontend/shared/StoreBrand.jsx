@@ -2,7 +2,7 @@ import { Box, Gem } from 'lucide-react';
 import { STORE_NAME } from './storeBrand.mjs';
 
 // The store has no logo file yet, so each place draws the icon it was approved with.
-const MARKS = { sidebar: Box, signIn: Gem };
+const MARKS = { sidebar: Box, signIn: Gem, storeHeader: Gem, storeFooter: Gem };
 
 /** The store's mark. `place` picks the drawing; the caller sets its size. */
 export function StoreMark({ place, ...props }) {

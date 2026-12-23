@@ -4,8 +4,9 @@
 // so both always show the same average (ADR 0031). A star filter asks the server
 // for that rating's reviews. The customer's own review comes from useOwnProductReview.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, LogIn, MessageSquarePlus, PackageCheck, PenLine, RefreshCw } from 'lucide-react';
+import { CheckCircle2, LogIn, MessageSquarePlus, PackageCheck, PenLine } from 'lucide-react';
 import { Button } from '../Button.jsx';
+import { LoadErrorCard } from '../LoadErrorCard.jsx';
 import { SectionHeader } from '../SectionHeader.jsx';
 import { Skeleton } from '../Skeleton.jsx';
 import {
@@ -181,14 +182,7 @@ export function ProductReviewsSlot({ productId, reviews, onReload, isLoggedIn, o
             {listed.status === 'loading' ? (
               <Skeleton variant="card" height="96px" count={2} />
             ) : listed.status === 'error' ? (
-              <div className={`${styles.empty} ${styles.listError}`} role="alert">
-                <AlertCircle size={28} strokeWidth={1.6} aria-hidden="true" />
-                <p className={styles.emptyTitle}>{pick(english, COPY.listError)}</p>
-                <p>{pick(english, COPY.listErrorBody)}</p>
-                <Button variant="outline" size="sm" onClick={retryList}>
-                  {pick(english, COPY.retry)}
-                </Button>
-              </div>
+              <LoadErrorCard compact title={pick(english, COPY.listError)} description={pick(english, COPY.listErrorBody)} onRetry={retryList} />
             ) : (
               <>
                 {filter ? (
@@ -231,12 +225,7 @@ function OwnReviewBody({ own, english, onSignIn }) {
   }
   if (own.status === 'loading') return <Skeleton variant="row" height="72px" />;
   if (own.status === 'error') {
-    return (
-      <div className={styles.prompt} role="alert">
-        <p>{pick(english, COPY.ownError)}</p>
-        <Button variant="outline" size="sm" icon={RefreshCw} onClick={own.retry}>{pick(english, COPY.retry)}</Button>
-      </div>
-    );
+    return <LoadErrorCard compact title={pick(english, COPY.ownError)} retryLabel={pick(english, COPY.retry)} onRetry={own.retry} />;
   }
   if (!own.eligible) {
     return (

@@ -5,21 +5,28 @@ import {
 } from 'lucide-react';
 import { formatNumber, formatDayLabel, formatMessageStamp, formatShortStamp } from './format.js';
 import { CONTACT_COPY, CONTACT_FACTS, linkedPrefix, previewText, t } from './contactCopy.js';
+import { PageLink } from '../../components/PageLink.jsx';
 import { toLatinDigits } from '../../utils/locale.js';
 import styles from './SupportParts.module.css';
 
 const FACT_ICONS = { mail: Mail, phone: Phone, whatsapp: MessageCircle, place: MapPin, hours: Clock };
 
-export function ContactFacts({ english, className = '' }) {
+export function ContactFacts({ english, className = '', onNavigate }) {
   return (
     <ul className={`${styles.facts} ${className}`}>
       {CONTACT_FACTS.map((fact) => {
         const Icon = FACT_ICONS[fact.icon];
+        // WhatsApp opens beside the page, which may hold a half-written message.
+        const away = fact.href?.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : null;
         return (
           <li key={fact.icon} className={styles.fact}>
             <Icon size={16} aria-hidden="true" className={styles.factIcon} />
-            {fact.href ? <a href={fact.href}>{t(fact.value, english)}</a>
-              : <bdi dir={fact.ltr ? 'ltr' : undefined}>{t(fact.value, english)}</bdi>}
+            {fact.page ? <PageLink page={fact.page} onNavigate={onNavigate}>{t(fact.value, english)}</PageLink> : (
+              <a href={fact.href} {...away}>
+                {fact.value ? t(fact.value, english) : null}
+                {fact.text ? <bdi dir="ltr">{fact.text}</bdi> : null}
+              </a>
+            )}
           </li>
         );
       })}
@@ -104,7 +111,7 @@ export function ConversationRow({ conversation, english, active, onOpen, compact
         <StatusPill status={conversation.status} english={english} />
         <LinkedTag record={conversation.linked_record} english={english} />
         {unread > 0 ? (
-          <span className={styles.unread} aria-label={`${count} ${t(CONTACT_COPY.unread, english)}`}>{count}</span>
+          <span className={`centred-digits ${styles.unread}`} aria-label={`${count} ${t(CONTACT_COPY.unread, english)}`}>{count}</span>
         ) : null}
       </span>
     </button>

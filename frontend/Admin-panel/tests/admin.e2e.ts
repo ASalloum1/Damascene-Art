@@ -23,7 +23,7 @@ test('a customer account cannot open the panel', async ({ app, screen }) => {
   await screen.getByLabel('كلمة المرور').fill(customer.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
 
-  await expect(screen.getByRole('alert')).toContainText('هذا الحساب مخصّص للزبائن.', { timeout: 10_000 });
+  await expect(screen.getByRole('alert')).toContainText('هذا الحساب مخصّص للعملاء.', { timeout: 10_000 });
   await expect(screen.getByRole('navigation')).toHaveCount(0);
 });
 

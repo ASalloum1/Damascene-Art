@@ -25,8 +25,8 @@ test('cards round fractional ratings only for display', async ({ app, browser, s
   await app.open('/shop?max_price=42&min_rating=3');
   const main = screen.getByRole('main');
   const grid = main.getByRole('list', 'المنتجات');
-  await expect(grid.getByRole('button', CANDLE).getByRole('img', '3.3 من 5 نجوم')).toBeVisible();
-  await expect(grid.getByRole('button', BOX).getByRole('img', '4 من 5 نجوم')).toBeVisible();
+  await expect(grid.getByRole('article').filter({ hasText: CANDLE }).getByRole('img', '3.3 من 5 نجوم')).toBeVisible();
+  await expect(grid.getByRole('article').filter({ hasText: BOX }).getByRole('img', '4 من 5 نجوم')).toBeVisible();
   await main.getByRole('radio', '4 فأكثر').tap();
   await expect(main.getByRole('heading', 'لا توجد منتجات')).toBeVisible();
 });
@@ -113,10 +113,10 @@ for (const session of [undefined, 'customer'] as const) {
     await expect(names).toHaveText([CANDLE]);
     await max.clear();
     await min.fill('95');
-    await expect(grid.getByRole('button', MIRROR)).toBeVisible();
-    await expect(grid.getByRole('button', BOWL)).toHaveCount(0);
+    await expect(grid.getByRole('link', MIRROR)).toBeVisible();
+    await expect(grid.getByRole('link', BOWL)).toHaveCount(0);
     await panel.getByRole('radio', '3 فأكثر').tap();
-    await expect(grid.getByRole('button', BOWL)).toBeVisible();
+    await expect(grid.getByRole('link', BOWL)).toBeVisible();
     await min.fill('65');
     await max.fill('125');
     await category.tap();

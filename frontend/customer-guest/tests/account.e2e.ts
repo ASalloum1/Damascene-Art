@@ -25,7 +25,7 @@ test('a signed-in customer changes their first name and it survives a reload', {
   await edit.tap();
   await expect(firstName).toHaveValue(SEEDED_FIRST_NAME);
   await firstName.fill(NEW_FIRST_NAME);
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(profile.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible({ timeout: 10_000 });
   await expect(firstName).toHaveCount(0);
   await expect(screen.getByRole('banner').getByRole('button', /Layla.*قائمة الحساب/)).toBeVisible();
@@ -35,7 +35,7 @@ test('a signed-in customer changes their first name and it survives a reload', {
   await edit.tap();
   await expect(firstName).toHaveValue(NEW_FIRST_NAME);
   await firstName.fill(SEEDED_FIRST_NAME);
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(profile.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible({ timeout: 10_000 });
   await expect(profile.getByText(SEEDED_FIRST_NAME)).toBeVisible();
   await expect(screen.getByRole('banner').getByRole('button', /Rama.*قائمة الحساب/)).toBeVisible();
@@ -51,15 +51,15 @@ test('failed account sections retry independently and a failed save keeps the dr
   await app.open('/account');
   const profile = screen.getByRole('region', 'المعلومات الشخصية');
   const orders = screen.getByRole('region', 'آخر الطلبات');
-  await expect(profile.getByRole('alert')).toBeVisible();
-  await expect(orders.getByRole('alert')).toBeVisible();
+  await expect(profile.getByRole('alert').getByRole('heading', 'تعذّر تحميل معلوماتك الشخصية')).toBeVisible();
+  await expect(orders.getByRole('alert').getByRole('heading', 'تعذّر تحميل آخر الطلبات')).toBeVisible();
   unavailable = false;
   await profile.getByRole('button', 'إعادة المحاولة').tap();
   await profile.getByRole('button', 'تعديل').tap();
   await profile.getByLabel('الاسم الأول').fill('Draft');
   await orders.getByRole('button', 'إعادة المحاولة').tap();
   await expect(orders.getByRole('list')).toBeVisible();
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible();
   await expect(profile.getByLabel('الاسم الأول')).toHaveValue('Draft');
   await expect(screen.getByText('Unexpected server detail')).toHaveCount(0);
@@ -317,9 +317,17 @@ test('an address the server refuses shows Arabic copy, never «Validation failed
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByLabel('الرمز البريدي')).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByLabel('الرمز البريدي')).toBeFocused();
   await expect(main.getByLabel('الشارع والبناء')).toHaveAttribute('aria-invalid', 'false');
   await expect(main).not.toContainText('Validation failed');
   await expect(main.getByText('Straight Street')).toHaveCount(0);
+  // The message follows the language chosen after it.
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Shorten the postal code and try again.')).toBeVisible();
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
 
   await browser.route('**/api/customers/addresses', (route) => (route.request.method === 'POST'
     ? route.fulfill({ status: 500, json: { message: 'Unable to store address right now.' } })

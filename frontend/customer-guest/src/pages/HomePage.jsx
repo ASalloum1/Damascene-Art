@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Layers, Diamond, AlertCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Layers, Diamond } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
-import { ProductCard } from '../components/ProductCard.jsx';
-import { CategoryCard } from '../components/CategoryCard.jsx';
+import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
+import { CategoryCard, CategoryCardSkeleton } from '../components/CategoryCard.jsx';
 import { TestimonialCard } from '../components/TestimonialCard.jsx';
 import '../components/reviews/reviewsTheme.css';
 import { Ornament } from '../components/Ornament.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { StoreSurface } from '../components/StoreSurface.jsx';
 import { categoryLabel, fetchCategories, fetchStoreHighlights, searchProducts } from '../api/catalogApi.js';
 import { homeCopy } from './homeCopy.js';
 import styles from './HomePage.module.css';
 
 const FEATURED_COUNT = 4;
+const CATEGORY_PLACEHOLDERS = 3; // one row of the grid
 const EMPTY_PRODUCTS = [];
 
 export function HomePage({ onNavigate }) {
@@ -78,15 +79,7 @@ export function HomePage({ onNavigate }) {
     onNavigate?.('product', { productId });
   };
 
-  const loadError = (
-    <div className={styles.loadError} role="alert">
-      <AlertCircle size={18} aria-hidden="true" />
-      <span>{t.loadError}</span>
-      <Button variant="outline" size="sm" onClick={retry}>
-        {t.retry}
-      </Button>
-    </div>
-  );
+  const loadError = <LoadErrorCard title={t.loadError} onRetry={retry} />;
 
   return (
     <StoreSurface>
@@ -130,19 +123,18 @@ export function HomePage({ onNavigate }) {
               aria-busy={status === 'loading' ? 'true' : undefined}
             >
               {status === 'loading' ? (
-                <Skeleton variant="card" count={3} />
+                Array.from({ length: CATEGORY_PLACEHOLDERS }, (_, index) => <CategoryCardSkeleton key={index} withCount />)
               ) : categories.length === 0 ? (
                 <p className={styles.emptyNote}>{t.noCategories}</p>
               ) : (
                 categories.map((cat) => (
                   <CategoryCard
                     key={cat.id}
+                    id={cat.id}
                     name={categoryLabel(cat, english)}
                     count={cat.productCount}
                     icon={Layers}
-                    onClick={() =>
-                      onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })
-                    }
+                    onNavigate={onNavigate}
                   />
                 ))
               )}
@@ -164,7 +156,7 @@ export function HomePage({ onNavigate }) {
               aria-busy={status === 'loading' ? 'true' : undefined}
             >
               {status === 'loading' ? (
-                <Skeleton variant="card" count={FEATURED_COUNT} />
+                Array.from({ length: FEATURED_COUNT }, (_, index) => <ProductCardSkeleton key={index} />)
               ) : (
                 featured.map((product) => (
                   <ProductCard
@@ -177,7 +169,12 @@ export function HomePage({ onNavigate }) {
             </div>
           )}
           <div className={styles.featuredCta}>
-            <Button variant="outline" onClick={() => onNavigate?.('shop')}>
+            <Button
+              variant="outline"
+              icon={english ? ArrowRight : ArrowLeft}
+              iconPosition="end"
+              onClick={() => onNavigate?.('shop')}
+            >
               {t.viewAll}
             </Button>
           </div>

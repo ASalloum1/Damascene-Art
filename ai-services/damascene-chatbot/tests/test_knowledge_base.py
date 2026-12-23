@@ -33,6 +33,13 @@ KB_PATH = Path(__file__).resolve().parents[1] / "damascene_knowledge_base.json"
 KB = json.loads(KB_PATH.read_text(encoding="utf-8"))
 
 
+def test_the_store_is_called_damascene_art_in_arabic_too():
+    """The owner's rule of 2026-12-23. «الفن الدمشقي» stays the name of the craft."""
+    old_name = re.compile(r"(?<!ال)فن دمشقي?|دمشق آرت|'الفن الدمشقي'")
+    named = [entry["id"] for entry in KB for field in ("question_ar", "answer_ar") if old_name.search(entry[field])]
+    assert named == []
+
+
 @pytest.mark.parametrize("entry_id", ["CAT-012", "ORD-011", "SVC-121"])
 def test_currency_answers_explain_the_dollar_prefix(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
@@ -235,7 +242,7 @@ ABOUT_GOOGLE = {
     # what there is not
     "SVC-208": [(("لا يوجد زر", "صفحة تسجيل الدخول"), ("There is no button", "sign-in page")), FIRST_PASSWORD],
     "SVC-209": [(("لا يتوفر", "Google", "البريد وكلمة المرور"), ("is not available", "Google", "email and password"))],
-    "SVC-211": [(("للزبائن فقط", "«دخول المدراء»"), ("for customers only", "'Staff sign in'"))],
+    "SVC-211": [(("للعملاء فقط", "«دخول المدراء»"), ("for customers only", "'Staff sign in'"))],
 }
 ABOUT_BOTH = ABOUT_EMAILS | ABOUT_GOOGLE
 

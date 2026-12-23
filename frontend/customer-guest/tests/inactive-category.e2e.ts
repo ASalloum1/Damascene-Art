@@ -12,7 +12,7 @@ const PRODUCT = 'E2E Paused Brocade Scarf';
 const NOT_FOUND = 'الصفحة غير موجودة';
 // CartPage's notice for a kept line with nothing left to order (#320 story 25).
 const UNAVAILABLE = 'هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.';
-const NOT_FOUND_TITLE = 'الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي';
+const NOT_FOUND_TITLE = 'الصفحة غير موجودة (404) | Damascene Art';
 
 type Staff = ReturnType<typeof createStaffJar>;
 
@@ -49,13 +49,13 @@ test('an inactive category and its products are hidden, and their links show the
 
   // Home: the category has no card, beside the visible ones.
   await app.open('/');
-  await expect(main.getByRole('button', 'مجموعة موسمية', { exact: true })).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('button', CATEGORY, { exact: true })).toHaveCount(0);
+  await expect(main.getByRole('link', 'مجموعة موسمية', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('link', CATEGORY, { exact: true })).toHaveCount(0);
 
   // Search (the shop's list endpoint): the product is not found.
   await app.open(`/search?q=${encodeURIComponent('Brocade Scarf')}`);
   await expect(main.getByText('لا توجد نتائج')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', PRODUCT)).toHaveCount(0);
+  await expect(main.getByRole('link', PRODUCT)).toHaveCount(0);
 
   // A link to the inactive category, to a deleted one, and to the product: the app's 404 page, at the same address.
   await app.open(`/categories/${categoryId}`);
@@ -71,9 +71,9 @@ test('an inactive category and its products are hidden, and their links show the
   await setActive(staff, categoryId, true);
   try {
     await app.open('/');
-    await expect(main.getByRole('button', CATEGORY, { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('link', CATEGORY, { exact: true })).toBeVisible({ timeout: 15_000 });
     await app.open(`/categories/${categoryId}`);
-    await expect(main.getByRole('button', PRODUCT)).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByRole('link', PRODUCT)).toBeVisible({ timeout: 10_000 });
     await app.open(`/products/${productId}`);
     await expect(main.getByRole('heading', PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
     await expect(main.getByRole('heading', NOT_FOUND)).toHaveCount(0);
@@ -126,7 +126,7 @@ test('a saved product of a paused category is unavailable in the cart and back i
     await expect(main.getByText(UNAVAILABLE)).toBeVisible();
     // The unavailable line shows no price, and the server leaves it out of the totals (#375).
     await expect(main).not.toContainText('السعر');
-    await expect(main.getByRole('complementary').getByText('$0.00', { exact: true })).toHaveCount(2);
+    await expect(main.getByRole('complementary').getByText('$0', { exact: true })).toHaveCount(2);
     await app.open('/wishlist');
     await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText(PRODUCT)).toHaveCount(0);

@@ -25,10 +25,10 @@ const COPY = {
     reasonLabel: (n) => `سبب طلب الإرجاع للوحدة ${n}`,
     note: 'ملاحظة اختيارية',
     noteLabel: (n) => `ملاحظة الوحدة ${n}`,
-    reasons: { customer_preference: 'رغبة الزبون', store_error: 'خطأ من المتجر', arrival_damage: 'تلف عند الوصول' },
+    reasons: { customer_preference: 'رغبة العميل', store_error: 'خطأ من المتجر', arrival_damage: 'تلف عند الوصول' },
     submit: 'إرسال طلب الإرجاع',
     noneSelected: 'اختر منتجًا واحدًا على الأقل لطلب الإرجاع.',
-    failed: 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.',
+    failed: 'تعذّر إرسال الطلب. حدّث الصفحة ثم أعد المحاولة.',
     sent: (code) => `تم إرسال طلب الإرجاع. احتفظ بالمرجع ${code}.`,
     open: 'طلبك قيد المتابعة',
     last: 'آخر طلب إرجاع',
@@ -75,7 +75,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
   const firstUnit = useRef(null);
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState({});
-  const [error, setError] = useState('');
+  const [noneSelected, setNoneSelected] = useState(false);
   const [validateReasons, setValidateReasons] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const request = order.return_request;
@@ -99,7 +99,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
   ).map((row, index) => ({ ...row, first: index === 0 })) : [];
 
   const updateUnit = (key, update) => {
-    setError('');
+    setNoneSelected(false);
     setSelection((current) => ({
       ...current,
       [key]: { ...current[key], ...update },
@@ -118,7 +118,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
         return { product_cart_id: productCartId, unit_ordinal: unitOrdinal, reason: unit.reason, note: unit.note?.trim() || null };
       });
     if (!items.length) {
-      setError(copy.noneSelected);
+      setNoneSelected(true);
       firstUnit.current?.focus();
       return;
     }
@@ -128,7 +128,6 @@ export function ReturnRequest({ order, lang, submitReturn }) {
       return;
     }
     setSubmitting(true);
-    setError('');
     const result = await submitReturn(items);
     setSubmitting(false);
     if (!result.ok) {
@@ -187,7 +186,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
         theme={theme}
         footer={
           <div className={styles.actions}>
-            {error ? <p className={styles.error} role="alert">{error}</p> : null}
+            {noneSelected ? <p className={styles.error} role="alert">{copy.noneSelected}</p> : null}
             <Button type="submit" form={formId} loading={submitting} disabled={submitting}>
               {submitting ? copy.sending : copy.submit}
             </Button>

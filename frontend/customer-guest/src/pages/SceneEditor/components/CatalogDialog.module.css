@@ -17,6 +17,8 @@
 
 .search:focus-within {
   border-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* The pill shows focus (focus-within), so the field itself draws no second ring. */
@@ -83,6 +85,11 @@
   object-fit: cover;
 }
 
+/* Inside: the scrolling grid cuts what is drawn outside its edges. */
+.grid .option:focus-visible {
+  outline-offset: -2px;
+}
+
 .option:hover .photo {
   border-color: var(--color-gold-alpha-35);
 }
@@ -104,30 +111,6 @@
   padding: var(--space-6) 0;
   color: var(--color-stone-mid);
   text-align: center;
-}
-
-.failure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-6) 0;
-  color: var(--color-error);
-}
-
-.retry {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
 }
 
 @media (max-width: 767px) {

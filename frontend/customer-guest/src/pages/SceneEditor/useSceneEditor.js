@@ -30,6 +30,7 @@ import { describeSceneError, sceneEditorCopy } from './sceneEditorCopy.js';
 // customer's own prompt, which the special-order handoff sends on.
 const GENERATION_FIELDS = ['id', 'image_url'];
 const SAVED_GENERATION_FIELDS = ['id', 'image_url', 'prompt'];
+
 function scrubResult(payload, allowed = GENERATION_FIELDS) {
   if (!payload || typeof payload !== 'object') return null;
   const scrubbed = Object.fromEntries(
@@ -39,7 +40,6 @@ function scrubResult(payload, allowed = GENERATION_FIELDS) {
     import.meta.env?.DEV &&
     Object.keys(payload).length !== Object.keys(scrubbed).length
   ) {
-    // eslint-disable-next-line no-console
     console.warn(
       '[SceneEditor] response contained extra keys; scrubbed for privacy:',
       Object.keys(payload).filter((k) => !allowed.includes(k)),
@@ -65,7 +65,9 @@ export function useSceneEditor({ onNavigate }) {
   const [generating, setGenerating] = useState(false);
   const [currentResult, setCurrentResult] = useState(null);
   const [previousGenerations, setPreviousGenerations] = useState([]);
-  const [error, setError] = useState(null);
+  // Why the last generation failed: a key of sceneEditorCopy.js or the server's error. It is worded
+  // when it shows, so it follows a language switch (#179).
+  const [failure, setFailure] = useState(null);
   // The failed generation's code (`scene.unavailable`, `rate_limited`, ...), or null.
   const [errorCode, setErrorCode] = useState(null);
   const generationOperationRef = useRef(null);
@@ -148,9 +150,9 @@ export function useSceneEditor({ onNavigate }) {
 
     let imageBlob = null;
     if (sourceType === 'upload') {
-      const validationError = validateImage(uploadFile, t);
-      if (validationError) {
-        setError(validationError);
+      const problem = validateImage(uploadFile);
+      if (problem) {
+        setFailure(problem);
         return;
       }
       imageBlob = uploadFile;
@@ -161,7 +163,7 @@ export function useSceneEditor({ onNavigate }) {
     const { signal } = operation.controller;
     const isCurrentOperation = () => generationOperationRef.current === operation && !signal.aborted;
     let generationStarted = false;
-    setError(null);
+    setFailure(null);
     setErrorCode(null);
     setGenerating(true);
 
@@ -222,12 +224,11 @@ export function useSceneEditor({ onNavigate }) {
     } catch (err) {
       if (!isCurrentOperation()) return;
       if (sourceType === 'catalog' && !generationStarted) {
-        setError(t.catalogImageFailed);
+        setFailure('catalogImageFailed');
         return;
       }
-      // eslint-disable-next-line no-console
       console.error('[SceneEditor] generate failed:', err);
-      setError(describeSceneError(err, english));
+      setFailure(err);
       setErrorCode(err?.errorCode || (err?.status === 429 ? 'rate_limited' : 'unknown'));
     } finally {
       if (generationOperationRef.current === operation) {
@@ -243,8 +244,6 @@ export function useSceneEditor({ onNavigate }) {
     prompt,
     loadPreviousGenerations,
     startThrottle,
-    t,
-    english,
   ]);
 
   // ─── Use for Custom Order — handoff ───────────────────────────────────
@@ -292,7 +291,7 @@ export function useSceneEditor({ onNavigate }) {
   const handleRestoreHistory = useCallback((item) => {
     if (!item?.image_url) return;
     setCurrentResult(item);
-    setError(null);
+    setFailure(null);
   }, []);
 
   const handleCatalogProductSelect = useCallback((id, product) => {
@@ -327,7 +326,7 @@ export function useSceneEditor({ onNavigate }) {
     generating,
     currentResult,
     previousGenerations,
-    error,
+    error: typeof failure === 'string' ? t[failure] : failure && describeSceneError(failure, english),
     errorCode,
     throttleRemaining,
     canGenerate,

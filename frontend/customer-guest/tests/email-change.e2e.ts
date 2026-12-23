@@ -4,7 +4,7 @@ import { credentials, expect } from 'e2e';
 import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
 import { apiAnswer, emailedLink, scanLink, signIn, signUp } from './support/account.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast } from './support/toast.ts';
+import { toast, toasts } from './support/toast.ts';
 
 // #385: a new email waits until the link sent to it is opened; the current one signs in until then.
 // The tests that really change an email use an account of their own: the seeded customer signs the
@@ -45,7 +45,7 @@ async function saveEmail(screen: Screen, email: string, firstName?: string) {
   await profile.getByRole('button', 'تعديل').tap();
   if (firstName) await profile.getByLabel('الاسم الأول').fill(firstName);
   await profile.getByLabel('البريد الإلكتروني').fill(email);
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(profile.getByText(SAVED_WAITING)).toBeVisible({ timeout: 10_000 });
 }
 
@@ -97,7 +97,7 @@ test('a waiting email looks the same for every address, and can be sent again, r
   await saveEmail(screen, taken);
   await expect(profile.getByText(taken)).toBeVisible();
   await expect(waiting).toBeVisible();
-  await expect(screen.getByRole('alert')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
 
   await saveEmail(screen, newEmail);
   await expect(profile.getByText(taken)).toHaveCount(0);
@@ -108,7 +108,7 @@ test('a waiting email looks the same for every address, and can be sent again, r
   await profile.getByRole('button', 'تعديل').tap();
   await expect(profile.getByLabel('البريد الإلكتروني')).toHaveValue(email);
   await profile.getByLabel('الهاتف').fill('0999000386');
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(profile.getByText('تم حفظ معلوماتك الشخصية.', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(waiting).toBeVisible();
 
@@ -192,7 +192,7 @@ test('the form sends the email only when it changed, and too many changes say so
   });
   await app.open('/account');
   const profile = details(screen);
-  const save = profile.getByRole('button', 'حفظ التغييرات');
+  const save = profile.getByRole('button', 'حفظ التعديل');
   await profile.getByRole('button', 'تعديل').tap();
   await profile.getByLabel('الاسم الأول').fill('Rima');
   await save.tap();

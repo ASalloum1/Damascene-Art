@@ -196,23 +196,18 @@
 }
 
 /* ── Catalog load states ─────────────────────────────── */
-.loadError {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--color-error);
-  border-radius: var(--radius-md);
-  background: var(--color-error-bg);
-  color: var(--color-error);
-  font-size: var(--font-size-sm);
-}
-
 .emptyNote {
   grid-column: 1 / -1;
   text-align: center;
   color: var(--color-stone);
   font-size: var(--font-size-sm);
+}
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .hero,
+  .container,
+  .story {
+    padding-inline: var(--space-4);
+  }
 }

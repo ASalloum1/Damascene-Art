@@ -14,8 +14,8 @@ export const STAFF_LOGIN_COPY = {
     rememberLabel: 'تذكرني',
     submitLabel: 'تسجيل الدخول',
     submittingLabel: 'جارٍ تسجيل الدخول…',
-    customerLine: 'تتسوّق كزبون؟',
-    customerLink: 'دخول الزبائن',
+    customerLine: 'تتسوّق كعميل؟',
+    customerLink: 'دخول العملاء',
     backToStore: 'العودة إلى المتجر',
     languageLabel: 'اللغة',
     appearanceLabel: 'المظهر',
@@ -44,7 +44,7 @@ export const STAFF_LOGIN_COPY = {
     errors: {
       validation: 'راجع الحقول المظلّلة ثم أعد المحاولة.',
       credentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
-      wrongPortal: 'هذا الحساب مخصّص للزبائن.',
+      wrongPortal: 'هذا الحساب مخصّص للعملاء.',
       disabled: 'هذا الحساب معطّل. تواصل مع مدير المتاجر.',
       throttled: (seconds) => (seconds
         ? ['تم تجاوز عدد محاولات الدخول المسموح بها. انتظر ', seconds, ' ثانية ثم أعد المحاولة.']

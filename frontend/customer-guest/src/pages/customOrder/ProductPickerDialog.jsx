@@ -6,7 +6,8 @@
 // footer under the scrolling catalog, so it is always in view.
 
 import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
-import { AlertCircle, Check, PenLine, RefreshCw, Search, X } from 'lucide-react';
+import { Check, PenLine, Search, X } from 'lucide-react';
+import { LoadErrorCard } from '../../components/LoadErrorCard.jsx';
 import styles from './ProductPickerDialog.module.css';
 
 const normalize = (text) => text.toLocaleLowerCase().trim();
@@ -96,15 +97,8 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
             <li className={styles.empty} role="status">{t.pickerLoading}</li>
           ) : null}
           {catalog.status === 'error' ? (
-            <li className={styles.empty}>
-              <span role="alert" className={styles.loadError}>
-                <AlertCircle size={16} aria-hidden="true" />
-                {t.pickerError}
-              </span>
-              <button type="button" className={styles.retry} onClick={catalog.load}>
-                <RefreshCw size={14} aria-hidden="true" />
-                {t.retry}
-              </button>
+            <li className={styles.failed}>
+              <LoadErrorCard compact title={t.askedErrorTitle(2)} description={t.pickerErrorHint} onRetry={catalog.load} />
             </li>
           ) : null}
           {ready ? products.map((product) => {

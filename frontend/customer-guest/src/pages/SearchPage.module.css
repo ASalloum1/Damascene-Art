@@ -1,5 +1,5 @@
 .container {
-  max-width: 800px;
+  max-width: var(--content-max);
   margin-inline: auto;
   padding: var(--space-16) var(--space-6);
 }
@@ -40,7 +40,6 @@
   font-size: var(--font-size-md);
   font-family: var(--font-arabic);
   text-align: start;
-  outline: none;
   transition: border-color var(--transition-fast),
               box-shadow var(--transition-fast);
   background: var(--color-white);
@@ -48,9 +47,7 @@
 }
 
 .searchInput:focus-visible {
-  outline: none;
   border-color: var(--color-gold-dark);
-  box-shadow: var(--glow-gold);
 }
 
 .searchInput::placeholder {
@@ -58,6 +55,7 @@
 }
 
 .resultsMeta {
+  overflow-wrap: anywhere;
   font-size: var(--font-size-sm);
   color: var(--color-stone);
   margin-block-end: var(--space-4);
@@ -76,8 +74,14 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-5);
+}
+
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 @media (max-width: 768px) {
@@ -87,6 +91,13 @@
 }
 
 @media (max-width: 480px) {
+  /* The narrow phone margin of the whole site. */
+  .container {
+    padding-inline: var(--space-4);
+  }
+}
+
+@media (max-width: 380px) {
   .grid {
     grid-template-columns: 1fr;
   }

@@ -106,8 +106,26 @@
   font-weight: 600;
 }
 
-.appliedCoupon button {
-  color: var(--color-navy-light);
+/* The same bin as a cart line's (CartPage.module.css). */
+.appliedCoupon .removeCoupon {
+  flex-shrink: 0;
+  inline-size: 34px;
+  block-size: 34px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-error);
+}
+
+@media (pointer: coarse) {
+  .appliedCoupon .removeCoupon {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+}
+
+.appliedCoupon .removeCoupon:hover:not(:disabled) {
+  background: var(--color-error-bg);
 }
 
 .lineItems {

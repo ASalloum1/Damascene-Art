@@ -5,6 +5,12 @@
   text-align: center;
 }
 
+@media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+}
+
 .icon {
   display: block;
   margin-inline: auto;
@@ -79,6 +85,13 @@
 .detailValue {
   font-weight: var(--font-weight-semibold);
   color: var(--color-navy);
+}
+
+/* A long word without a space breaks inside the card. The amounts and the short labels stay whole. */
+.orderNum,
+.itemList .detailLabel,
+.detailList .detailValue {
+  overflow-wrap: anywhere;
 }
 
 /* ── CTA ─────────────────────────────────────────────── */

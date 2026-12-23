@@ -92,8 +92,6 @@
 }
 
 .iconBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
   color: var(--color-gold);
 }
 

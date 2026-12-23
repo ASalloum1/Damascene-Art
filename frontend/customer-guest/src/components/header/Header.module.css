@@ -33,33 +33,18 @@
   align-items: center;
   gap: var(--space-3);
   flex-shrink: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
 }
 
 .logoGem {
   color: var(--color-gold);
 }
 
-.logoText {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.2;
-}
-
-.logoAr {
+.logoName {
   color: var(--color-gold);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
-}
-
-.logoEn {
-  color: var(--color-ivory-deep);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* ── Links ── */
@@ -72,14 +57,10 @@
 .navLink {
   position: relative;
   padding: var(--space-2) var(--space-3);
-  border: 0;
-  background: transparent;
   color: var(--color-cream);
-  font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
-  cursor: pointer;
   transition: color var(--transition-fast);
 }
 
@@ -172,6 +153,8 @@
 }
 
 .searchField:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
   border-color: var(--color-gold);
   background: var(--color-navy-deep);
 }
@@ -210,11 +193,9 @@
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  border: 0;
   border-radius: var(--radius-full);
   background: var(--color-gold-alpha-15);
   color: var(--color-gold);
-  cursor: pointer;
   transition: background-color var(--transition-fast);
 }
 
@@ -329,15 +310,10 @@
   width: 100%;
   min-height: 44px;
   padding-inline: var(--space-2);
-  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
   color: var(--color-cream);
-  font: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  text-align: start;
-  cursor: pointer;
 }
 
 .menuItem,
@@ -499,17 +475,14 @@
 }
 
 .drawerLink {
+  display: flex;
+  align-items: center;
   min-height: 46px;
   padding-inline: var(--space-2);
-  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
   color: var(--color-cream);
-  font: inherit;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-  text-align: start;
-  cursor: pointer;
 }
 
 .drawerLink:hover {
@@ -590,7 +563,7 @@
   }
 
   .row {
-    gap: var(--space-3);
+    gap: var(--space-1);
     padding-inline: var(--space-4);
   }
 

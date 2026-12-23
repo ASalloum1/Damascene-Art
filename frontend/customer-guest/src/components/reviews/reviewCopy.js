@@ -1,10 +1,11 @@
 // Shared copy and formatting for the review surfaces (product reviews, store rating,
 // my reviews). Customer-facing copy: no em dashes.
+import { countWords } from '../../../../shared/countWords.mjs';
 import { AR_LOCALE } from '../../utils/locale.js';
 
 export const DISCLOSURE = {
   // Verbatim owner wording (decision on #96).
-  ar: 'التقييمات من زبائن استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء',
+  ar: 'التقييمات من عملاء استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء',
   // Owner-approved translation (2026-12-10).
   en: 'Reviews come only from customers who received their orders. We check every review and publish the positive and the negative alike.',
 };
@@ -58,12 +59,8 @@ export function formatDate(english, iso) {
 }
 
 export function reviewCountLabel(english, count) {
-  if (english) return `${formatNumber(true, count)} ${count === 1 ? 'review' : 'reviews'}`;
-  if (count === 0) return 'لا تقييمات';
-  if (count === 1) return 'تقييم واحد';
-  if (count === 2) return 'تقييمان';
-  if (count <= 10) return `${formatNumber(false, count)} تقييمات`;
-  return `${formatNumber(false, count)} تقييماً`;
+  if (count === 0 && !english) return 'لا تقييمات';
+  return countWords('review', count, english ? 'en' : 'ar');
 }
 
 export function starsLabel(english, rating) {
@@ -100,14 +97,14 @@ export const COPY = {
   },
   sentTitle: { ar: 'وصلنا تقييمك، شكراً لك', en: 'Thank you, we received your review' },
   errorTitle: { ar: 'تعذّر إرسال تقييمك', en: 'Your review was not sent' },
-  errorBody: { ar: 'تحقق من اتصالك وحاول مرة أخرى. ما كتبته باقٍ هنا.', en: 'Check your connection and try again. What you wrote is still here.' },
+  errorBody: { ar: 'تحقّق من اتصالك ثم أعد المحاولة. ما كتبته باقٍ هنا.', en: 'Check your connection and try again. What you wrote is still here.' },
   retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   ratingRequired: { ar: 'اختر عدد النجوم قبل الإرسال.', en: 'Choose a star rating before sending.' },
-  storeReply: { ar: 'ردّ فن دمشقي', en: 'Reply from Damascene Art' },
+  storeReply: { ar: 'ردّ {store}', en: 'Reply from {store}' },
   showReply: { ar: 'عرض ردّ المتجر', en: 'Show the store’s reply' },
   hideReply: { ar: 'إخفاء ردّ المتجر', en: 'Hide the store’s reply' },
   emptyTitle: { ar: 'لا تقييمات لهذا المنتج بعد', en: 'No reviews for this product yet' },
-  emptyBody: { ar: 'أول تقييم يكتبه زبون استلم هذا المنتج.', en: 'The first review will come from a customer who received this product.' },
+  emptyBody: { ar: 'أول تقييم يكتبه عميل استلم هذا المنتج.', en: 'The first review will come from a customer who received this product.' },
   noRatingsYet: { ar: 'لم تُقيَّم بعد', en: 'Not rated yet' },
   outOfFive: { ar: 'من 5', en: 'out of 5' },
   allStars: { ar: 'الكل', en: 'All' },
@@ -118,14 +115,14 @@ export const COPY = {
   showingFiltered: { ar: 'تقييمات {stars} فقط', en: 'Only {stars} reviews' },
   noneForFilter: { ar: 'لا تقييمات بهذا العدد من النجوم.', en: 'No reviews with this many stars.' },
   clearFilter: { ar: 'عرض الكل', en: 'Show all' },
-  listError: { ar: 'تعذّر تحميل التقييمات', en: 'The reviews could not be loaded' },
+  listError: { ar: 'تعذّر تحميل التقييمات', en: 'Could not load the reviews' },
   listErrorBody: { ar: 'تحقق من اتصالك ثم أعد المحاولة.', en: 'Check your connection, then try again.' },
-  ownError: { ar: 'تعذّر تحميل تقييمك.', en: 'Your review could not be loaded.' },
+  ownError: { ar: 'تعذّر تحميل تقييمك', en: 'Could not load your review' },
   productGone: { ar: 'هذا المنتج لم يعد متاحاً للتقييم.', en: 'This product can no longer be reviewed.' },
   checkFields: { ar: 'تحقّق من التقييم والنص ثم أعد المحاولة.', en: 'Check the rating and the text, then try again.' },
   tooManyTries: { ar: 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', en: 'Too many attempts. Wait a moment, then try again.' },
   // A public review whose author has no name to show.
-  anonymous: { ar: 'زبون', en: 'Customer' },
+  anonymous: { ar: 'عميل', en: 'Customer' },
   // A hidden review without one of HIDE_REASONS (an older row).
   otherReason: { ar: 'مخالفة سياسة التقييمات', en: 'A breach of the review policy' },
 };

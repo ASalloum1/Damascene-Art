@@ -67,6 +67,7 @@ The E2E stacks share an isolated file cache between PHP and Reverb under `<E2E_D
 - The store's name on a screen is "Damascene Art" in both languages. Take the name and the mark from `frontend/shared/storeBrand.mjs` and `StoreBrand.jsx`. Rules that both staff apps need globally go in `frontend/shared/base.css`; their font comes from `frontend/shared/fonts/`.
 - Take every colour from `frontend/shared/palette.css`, in light and dark ([ADR 0053](decisions/0053-one-palette-light-and-dark.md)); never write a raw colour or a second dark palette in a page. A solid red button uses `--color-danger-fill`, not `--color-red`. Staff screens have no text under 12px.
 - Align short values, lists and columns with the interface. Isolate values in `<bdi>` (`dir="ltr"` for fixed LTR values). Use `dir="auto"` for paragraphs and free-text fields, and `dir="ltr"` for fixed LTR fields: typed emails, passwords and phones start on the left in Arabic too ([ADR 0039](decisions/0039-user-text-direction.md)).
+- In the storefront, a card, menu entry, breadcrumb or link in a text that opens a page is a real link: use `components/PageLink.jsx`, so a new tab and the keyboard work. A form with steps on one address uses `pages/customOrder/useStepHistory.js`, so Back goes one step back. E2E tests find a toast through `tests/support/toast.ts`.
 - Every password field has the eye that shows what was typed, hidden by default, at the right end of the field. The storefront's `InputField` adds it to `type="password"` by itself.
 
 ## Approved UI designs

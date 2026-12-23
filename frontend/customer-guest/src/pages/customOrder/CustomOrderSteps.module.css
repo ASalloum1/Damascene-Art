@@ -105,6 +105,8 @@
 }
 
 .stepTitle {
+  /* Focused at each new step: below the fixed header, not behind it. */
+  scroll-margin-block-start: calc(var(--navbar-height) + var(--space-4));
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-black);
@@ -151,11 +153,6 @@
   border-color: var(--color-gold);
   box-shadow: 0 0 0 1px var(--color-gold);
   background: var(--color-gold-alpha-08);
-}
-
-.choice:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 /* The card moves on when pressed: an arrow says so, and nudges forward on hover. */
@@ -300,13 +297,11 @@
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
   cursor: pointer;
-  outline: none;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .select:focus-visible {
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .selectInvalid { border-color: var(--color-error); }

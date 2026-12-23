@@ -1,7 +1,7 @@
 /* SceneEditor — page styles.
  *
  * Tokens reused from the project's design system (--color-*, --space-*,
- * --radius-*, --font-arabic, --transition-*, --glow-gold). Layout follows
+ * --radius-*, --font-arabic, --transition-*). Layout follows
  * the two-column "controls left, preview right" pattern from
  * VisualSearchPage but with the controls in the leading column on RTL,
  * which simply means the grid columns flow right-to-left under
@@ -18,6 +18,12 @@
   max-width: var(--content-max);
   margin-inline: auto;
   padding-inline: var(--space-6);
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding-inline: var(--space-4);
+  }
 }
 
 .pageHeader {
@@ -47,11 +53,6 @@
 .backLink:hover {
   color: var(--color-gold-dark);
   background: var(--color-gold-alpha-08);
-}
-
-.backLink:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 /* ── Two-column work area ─────────────────────────────────────────── */
@@ -144,11 +145,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.tabBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .uploadPanel,
 .catalogPanel {
   display: flex;
@@ -177,11 +173,6 @@
 .uploadDropZone:hover:not(:disabled) {
   border-color: var(--color-gold);
   background: var(--color-gold-alpha-08);
-}
-
-.uploadDropZone:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .uploadDropTitle {
@@ -245,6 +236,7 @@
   font-size: var(--font-size-sm);
   color: var(--color-navy);
   text-align: start;
+  overflow-wrap: anywhere;
 }
 
 .thumbClear {
@@ -271,11 +263,6 @@
 .thumbClear:hover {
   color: var(--color-error);
   border-color: var(--color-error);
-}
-
-.thumbClear:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 /* Catalog grid */
@@ -327,11 +314,6 @@
 
 .catalogCard:hover:not(:disabled) {
   border-color: var(--color-gold);
-}
-
-.catalogCard:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .catalogCardActive {
@@ -400,9 +382,7 @@
 }
 
 .promptTextarea:focus {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .promptTextarea:disabled {
@@ -453,11 +433,6 @@
 
 .generateBtn:hover:not(:disabled) {
   background: var(--color-gold-light);
-}
-
-.generateBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .generateBtn:disabled {
@@ -607,12 +582,6 @@
   background: var(--color-gold-alpha-08);
 }
 
-.resultActionPrimary:focus-visible,
-.resultActionSecondary:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 /* ── History strip ───────────────────────────────────────────────── */
 .historyStrip {
   display: flex;
@@ -655,11 +624,6 @@
 
 .historyThumb:hover {
   border-color: var(--color-gold);
-}
-
-.historyThumb:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .historyThumbImg {

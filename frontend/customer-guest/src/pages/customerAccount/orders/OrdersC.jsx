@@ -7,15 +7,19 @@ import { ArrowLeft, ArrowRight, Ban, Package, PackageSearch } from 'lucide-react
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
 import { useStoreRatingLink } from '../../../components/reviews/useStoreRatingLink.js';
 import { useToast } from '../../../components/toastContext.js';
 import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
+import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
-import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
+import { formatDate, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
+import { formatCurrency } from '../../../utils/currency.js';
+import { countWords } from '../../../../../shared/countWords.mjs';
 import {
-  CURRENT_STATUSES, ORDERS_COPY, addressLine, agreedWithStore, orderCount, orderLines, productCount, productName, receiptRows,
+  CURRENT_STATUSES, ORDERS_COPY, addressLine, agreedWithStore, orderLines, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
 import { SplitReceipt } from './layouts/SplitReceipt.jsx';
@@ -26,8 +30,8 @@ import { pastRowDate } from './pastRowDate.mjs';
 import '../accountSurface.css';
 import styles from './OrdersC.module.css';
 
-function Money({ value, lang }) {
-  return <bdi dir="ltr" className="tabular">{formatMoney(value, lang)}</bdi>;
+function Money({ value }) {
+  return <bdi dir="ltr" className="tabular">{formatCurrency(value)}</bdi>;
 }
 
 function ProductNames({ lines, lang }) {
@@ -56,7 +60,7 @@ function RequestCard({ request, lang, t, onNavigate }) {
           </p>
         </div>
         {request.agreed_price != null ? (
-          <p className={styles.amount}>{t.agreedPriceInline} <bdi dir="ltr">{formatMoney(request.agreed_price, lang)}</bdi></p>
+          <p className={styles.amount}>{t.agreedPriceInline} <bdi dir="ltr">{formatCurrency(request.agreed_price)}</bdi></p>
         ) : null}
         {step < 0 ? <Badge text={status.label} variant={status.variant} /> : null}
       </div>
@@ -80,12 +84,10 @@ function RequestsGroup({ lang, onNavigate, live }) {
   return (
     <section aria-labelledby="orders-c-requests" className={styles.requestsGroup}>
       <h2 id="orders-c-requests" className={styles.groupTitle}>
-        {t.blockTitle} <span className={styles.groupCount}>{formatNumber(requests.length, lang)}</span>
+        {t.blockTitle} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(requests.length, lang)}</span>
       </h2>
       {loading ? <Skeleton variant="row" count={2} /> : failed ? (
-        <div className={styles.empty} role="alert">
-          <EmptyState icon={PackageSearch} title={t.loadError} description={live.error} actionLabel={ORDERS_COPY[lang].retry} onAction={live.reload} />
-        </div>
+        <LoadErrorCard compact title={t.loadError} description={shownErrorMessage(live.error, { lang })} retryLabel={ORDERS_COPY[lang].retry} onRetry={live.reload} />
       ) : requests.length ? (
         <ul className={styles.currentList}>
           {requests.map((request) => (
@@ -100,7 +102,7 @@ function RequestsGroup({ lang, onNavigate, live }) {
 }
 
 function OrderAmount({ order, lang }) {
-  const amount = <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>;
+  const amount = <p className={styles.amount}><Money value={order.total_price} /></p>;
   if (order.status !== 'shipped') return amount;
   const price = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
   if (price == null) return amount;
@@ -109,7 +111,7 @@ function OrderAmount({ order, lang }) {
     <div className={styles.total}>
       {amount}
       <p className={styles.courierPrice}>
-        <Money value={price} lang={lang} /> {agreedWithStore(order) ? copy.shippingCost : copy.toCourierOnDelivery}
+        <Money value={price} /> {agreedWithStore(order) ? copy.shippingCost : copy.toCourierOnDelivery}
       </p>
     </div>
   );
@@ -126,7 +128,7 @@ function CurrentOrder({ order, lang, onNavigate }) {
           <p className={styles.number}><bdi dir="ltr">{order.order_number}</bdi></p>
           <ProductNames lines={order.product_carts} lang={lang} />
           <p className={styles.meta}>
-            {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)}
+            {formatDate(orderDate(order), lang)} · {countWords('product', order.items_count, lang)}
           </p>
         </div>
         <div className={styles.actions}>
@@ -156,7 +158,7 @@ function PastOrder({ order, lang, onNavigate }) {
       <div className={styles.pastMain}>
         <p className={styles.number}><bdi dir="ltr">{order.order_number}</bdi></p>
         <ProductNames lines={order.product_carts} lang={lang} />
-        <p className={styles.meta}>{copy[shown.kind === 'delivered' ? 'deliveredOn' : 'placedOn']}: {formatDate(shown.date, lang)} · {productCount(order.items_count, lang)}</p>
+        <p className={styles.meta}>{copy[shown.kind === 'delivered' ? 'deliveredOn' : 'placedOn']}: {formatDate(shown.date, lang)} · {countWords('product', order.items_count, lang)}</p>
       </div>
       <Badge text={status.label} variant={status.tone} />
       <OrderAmount order={order} lang={lang} />
@@ -185,9 +187,9 @@ function OrdersGroups({ onNavigate, lang }) {
   return (
     <>
       <header className={styles.head}>
-        <h1 className={styles.title}>{copy.title}</h1>
+        <h1 className={`${styles.title} ${styles.pageTitle}`}>{copy.title}</h1>
         <p className={styles.subtitle}>
-          {status === 'ready' && orders.length > 0 ? `${orderCount(orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
+          {status === 'ready' && orders.length > 0 ? `${countWords('order', orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
         </p>
       </header>
 
@@ -197,7 +199,7 @@ function OrdersGroups({ onNavigate, lang }) {
           <Skeleton variant="row" count={3} />
         </div>
       ) : status === 'error' ? (
-        <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.errorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>
+        <LoadErrorCard title={copy.errorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />
       ) : orders.length === 0 && !requests.requests.length ? (
         <div className={styles.groups}>
           <div className={styles.empty}><EmptyState icon={Package} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} /></div>
@@ -207,7 +209,7 @@ function OrdersGroups({ onNavigate, lang }) {
         <div className={styles.groups}>
           <section aria-labelledby="orders-c-current">
             <h2 id="orders-c-current" className={styles.groupTitle}>
-              {copy.current} <span className={styles.groupCount}>{formatNumber(current.length, lang)}</span>
+              {copy.current} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(current.length, lang)}</span>
             </h2>
             {current.length ? (
               <ul className={styles.currentList}>
@@ -219,7 +221,7 @@ function OrdersGroups({ onNavigate, lang }) {
           {past.length ? (
             <section aria-labelledby="orders-c-past">
               <h2 id="orders-c-past" className={styles.groupTitle}>
-                {copy.past} <span className={styles.groupCount}>{formatNumber(past.length, lang)}</span>
+                {copy.past} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(past.length, lang)}</span>
               </h2>
               <ul className={styles.pastList}>
                 {past.map((order) => <PastOrder key={order.id} order={order} lang={lang} onNavigate={onNavigate} />)}
@@ -249,11 +251,11 @@ function OrderReceipt({ order, lang }) {
               <p className={styles.lineName}><bdi>{line.name}</bdi></p>
               <p className={styles.meta}>
                 {copy.quantity(formatNumber(line.count, lang))}
-                {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
+                {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatCurrency(line.unit)}</bdi> {copy.unitPrice}</span></> : null}
               </p>
               {line.returnedOrdinals.length ? <Badge text={copy.returned(formatNumber(line.returnedOrdinals.length, lang))} variant="neutral" /> : null}
             </div>
-            <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>
+            <span className={styles.amount}><Money value={line.sum} /></span>
           </li>
         ))}
       </ul>
@@ -266,7 +268,7 @@ function OrderReceipt({ order, lang }) {
         {receiptRows(order, lang).map((row) => (
           <div key={row.key} className={styles.receiptRow}>
             <dt>{row.label}</dt>
-            <dd><Money value={row.value} lang={lang} /></dd>
+            <dd><Money value={row.value} /></dd>
           </div>
         ))}
         {courierPrice != null ? (
@@ -274,21 +276,21 @@ function OrderReceipt({ order, lang }) {
           <>
             <div className={`${styles.receiptRow} ${styles.receiptTotal}`} data-receipt-total>
               <dt>{copy.orderTotal}</dt>
-              <dd><Money value={order.total_price} lang={lang} /></dd>
+              <dd><Money value={order.total_price} /></dd>
             </div>
             <div className={styles.receiptRow}>
               <dt>{agreedWithStore(order) ? copy.shipping : copy.courierShipping}</dt>
-              <dd><Money value={courierPrice} lang={lang} /></dd>
+              <dd><Money value={courierPrice} /></dd>
             </div>
             <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
               <dt>{copy.grandTotal}</dt>
-              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
+              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} /></dd>
             </div>
           </>
         ) : (
           <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
             <dt>{copy.total}</dt>
-            <dd><Money value={order.total_price} lang={lang} /></dd>
+            <dd><Money value={order.total_price} /></dd>
           </div>
         )}
       </dl>
@@ -353,7 +355,7 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
         {backLink}
         {status === 'missing'
           ? <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.missingTitle} description={copy.missingText} actionLabel={copy.back} onAction={() => onNavigate?.('my-orders')} /></div>
-          : <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.detailErrorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>}
+          : <LoadErrorCard title={copy.detailErrorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />}
       </div>
     );
   }
@@ -373,7 +375,7 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
           <div>
             <h1 className={styles.title}>{copy.order} <bdi dir="ltr">{order.order_number}</bdi></h1>
             <p className={styles.subtitle}>
-              {formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)} · <Money value={order.total_price} lang={lang} />
+              {formatDate(orderDate(order), lang)} · {countWords('product', order.items_count, lang)} · <Money value={order.total_price} />
             </p>
           </div>
           {order.status !== 'cancelled' ? <ResendInvoice sendInvoice={live.sendInvoice} lang={lang} /> : null}

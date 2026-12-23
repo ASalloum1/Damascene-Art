@@ -31,12 +31,6 @@
   font-size: var(--font-size-sm);
 }
 
-.skeletons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-
 .visuallyHidden {
   position: absolute;
   inline-size: 1px;
@@ -85,16 +79,11 @@
   position: relative;
 }
 
-.photoButton {
+.photoLink {
   display: block;
-  inline-size: 100%;
-  padding: 0;
-  border: 0;
   border-start-start-radius: var(--radius-lg);
   border-start-end-radius: var(--radius-lg);
-  background: transparent;
   overflow: hidden;
-  cursor: pointer;
 }
 
 .photo {
@@ -110,7 +99,7 @@
   aspect-ratio: 4 / 5;
 }
 
-.photoButton:hover .photo {
+.photoLink:hover .photo {
   transform: scale(1.03);
 }
 
@@ -166,15 +155,9 @@
 
 .name {
   justify-self: start;
-  padding: 0;
-  border: 0;
-  background: transparent;
   color: var(--color-navy);
-  font: inherit;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
-  text-align: start;
-  cursor: pointer;
 }
 
 .feature .name {
@@ -211,6 +194,28 @@
   font-size: var(--font-size-sm);
 }
 
+/* ── While the list loads ── */
+.placeholder {
+  pointer-events: none;
+}
+
+.photoBar {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+
+/* A bar in the text's place: the empty character gives the line the height of the real text. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-self: stretch;
+}
+
+.line::before {
+  content: '\200b';
+}
+
 /* In dark the gold heart needs a dark disc; the :root alpha white stays light. */
 :global(.account-surface[data-auth-theme='dark']) .heart {
   background: color-mix(in srgb, var(--color-navy-deep), transparent 20%);
@@ -226,10 +231,6 @@
   .gallery {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
-  }
-
-  .skeletons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -253,9 +254,4 @@
   .feature .photo {
     aspect-ratio: 1;
   }
-}
-
-/* The shared EmptyState draws its icon in cream, which disappears on white and on dark. */
-.empty svg {
-  color: var(--color-gold);
 }

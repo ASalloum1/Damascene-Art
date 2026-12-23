@@ -8,10 +8,12 @@ import {
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useApi } from '../../../context/apiContext.js';
 import { useKeptFocus } from '../../../hooks/useKeptFocus.js';
-import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
+import { formatDate, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
+import { formatCurrency } from '../../../utils/currency.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
 import { ChangePassword, FirstPassword } from './PasswordSection.jsx';
 import { ProfilePhoto } from './ProfilePhoto.jsx';
@@ -187,10 +189,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                   <Skeleton variant="row" count={3} height={44} />
                 </div>
               ) : orders.state === 'error' ? (
-                <div role="alert">
-                  <p className={styles.statusError}>{t.ordersError}</p>
-                  <Button variant="outline" size="sm" className={styles.outlineButton} onClick={orders.retry}>{t.retry}</Button>
-                </div>
+                <LoadErrorCard compact title={t.ordersError} retryLabel={t.retry} onRetry={orders.retry} />
               ) : orders.items.length === 0 ? (
                 <div className={styles.emptyOrders}>
                   <p className={styles.emptyTitle}>{t.ordersEmpty}</p>
@@ -210,7 +209,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                           {formatDate(order.date, lang)}
                           {order.items_count ? <span className={styles.dot}>{t.items(order.items_count)}</span> : null}
                         </span>
-                        <span className={`${styles.orderTotal} tabular`}><bdi dir="ltr">{formatMoney(order.total_price, lang)}</bdi></span>
+                        <span className={`${styles.orderTotal} tabular`}><bdi dir="ltr">{formatCurrency(order.total_price)}</bdi></span>
                         <span className={styles.orderStatus}><Badge text={status[lang]} variant={status.tone} /></span>
                         <button
                           type="button"
@@ -238,10 +237,7 @@ export default function AccountB({ onNavigate, onLogout }) {
               </div>
 
               {profileLoad === 'error' ? (
-                <div role="alert">
-                  <p className={styles.statusError}>{t.profileLoadError}</p>
-                  <Button variant="outline" size="sm" className={styles.outlineButton} onClick={profile.retry}>{t.retry}</Button>
-                </div>
+                <LoadErrorCard compact title={t.profileLoadError} retryLabel={t.retry} onRetry={profile.retry} />
               ) : profileLoad === 'loading' ? (
                 <div className={styles.rowsSkeleton} aria-label={t.loading}>
                   <Skeleton variant="row" count={4} height={20} />

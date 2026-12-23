@@ -50,7 +50,7 @@ async function openEditorFromHeader(screen: Screen) {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   return main;
 }
@@ -182,6 +182,6 @@ test('a previous generation chosen after a reload continues to a custom order an
   await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue(older.prompt);
   await pickProduct(screen, main, 1, 'أخرى');
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(`تم اختيار: ${older.path.split('/').pop()}`)).toBeVisible();
 });

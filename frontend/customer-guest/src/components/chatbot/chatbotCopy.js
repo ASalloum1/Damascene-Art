@@ -20,8 +20,9 @@ const AR = {
   notSent: 'لم تُرسل · اضغط لإعادة الإرسال',
   resendLabel: (text) => `إعادة إرسال الرسالة التي لم تُرسل: ${text}`,
   slow: 'يستغرق الرد وقتاً أطول من المعتاد. ما زال المساعد يعمل عليه، ويمكنك إيقافه متى شئت.',
-  dismiss: 'إخفاء التنبيه',
-  emptyHeading: 'أهلاً بك في الفن الدمشقي',
+  dismiss: 'إغلاق الإشعار',
+  // The store's name follows it (shared/StoreBrand.jsx).
+  emptyGreeting: 'أهلاً بك في',
   emptyBody: 'أنا هنا لمساعدتك على اختيار المنتج المناسب، والإجابة عن أسئلتك حول الطلب والدفع والعناية بالمنتجات، وشرح الحرف اليدوية الدمشقية. كيف يمكنني خدمتك؟',
   suggestions: [
     'اقترح لي منتجاً هادئاً لغرفة الجلوس',
@@ -34,9 +35,9 @@ const AR = {
   },
   errors: {
     too_long: 'تعذّر إرسال الرسالة: اكتب رسالة من 1 إلى 500 حرف.',
-    rate_limited: 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.',
-    server: 'تعذّر الوصول إلى المساعد. حاول مجدداً.',
-    network: 'يبدو أنك غير متصل بالإنترنت. حاول مجدداً.',
+    rate_limited: 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم أعد المحاولة.',
+    server: 'تعذّر الوصول إلى المساعد. أعد المحاولة.',
+    network: 'يبدو أنك غير متصل بالإنترنت. أعد المحاولة.',
   },
   fallbackError: 'تعذّر إرسال الرسالة',
 };
@@ -58,8 +59,8 @@ const EN = {
   notSent: 'Not sent · Tap to resend',
   resendLabel: (text) => `Resend the unsent message: ${text}`,
   slow: 'This reply is taking longer than usual. The assistant is still working on it, and you can stop it at any time.',
-  dismiss: 'Dismiss notice',
-  emptyHeading: 'Welcome to Damascene Art',
+  dismiss: 'Close',
+  emptyGreeting: 'Welcome to',
   emptyBody: 'I can help you choose the right product, answer your questions about ordering, payment and caring for your products, and explain Damascene handcrafts. How can I help?',
   suggestions: [
     'Suggest a calm product for a living room',
@@ -68,13 +69,13 @@ const EN = {
   ],
   banners: {
     offline: 'You are offline',
-    service_down: 'The service is unavailable right now. Please try again later.',
+    service_down: 'The service is unavailable right now. Try again later.',
   },
   errors: {
     too_long: 'This message could not be sent: write between 1 and 500 characters.',
-    rate_limited: 'You have reached the message limit for this minute. Please wait a moment and try again.',
-    server: 'The assistant could not be reached. Please try again.',
-    network: 'You seem to be offline. Please try again.',
+    rate_limited: 'You have reached the message limit for this minute. Wait a moment and try again.',
+    server: 'The assistant could not be reached. Try again.',
+    network: 'You seem to be offline. Try again.',
   },
   fallbackError: 'The message could not be sent',
 };

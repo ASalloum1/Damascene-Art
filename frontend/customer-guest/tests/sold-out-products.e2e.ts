@@ -36,13 +36,13 @@ test('the sold-out section lists only sold-out products, without prices or savin
   const cards = main.getByRole('list', 'المنتجات').getByRole('listitem');
   await expect(cards).toHaveCount(1);
   const card = cards.first();
-  await expect(card.getByRole('button', `${TEAPOT} (غير متوفر)`)).toBeVisible();
+  await expect(card.getByRole('link', `${TEAPOT} (غير متوفر)`)).toBeVisible();
   await expect(card.getByText('غير متوفر', { exact: true })).toBeVisible();
   await expect(card).not.toContainText(PRICE);
-  await expect(card.getByRole('button', 'إضافة للمفضلة')).toHaveCount(0);
+  await expect(card.getByRole('button')).toHaveCount(0);
   await expect(main.getByLabel('ترتيب حسب').getByRole('option')).toHaveText(['الأحدث', 'الأعلى تقييمًا']);
 
-  await card.getByRole('button', `${TEAPOT} (غير متوفر)`).tap();
+  await card.getByRole('link', `${TEAPOT} (غير متوفر)`).tap();
   await expect(browser).toHaveURL(`/products/${await teapotId(app.baseUrl)}`);
   await expect(main.getByText(OFFER)).toBeVisible();
 });
@@ -68,11 +68,11 @@ test('the filters panel opens the sold-out section and goes back to the availabl
   await expect(main.getByText(NOTE)).toHaveCount(0);
   await clear.tap();
   await expect(browser).toHaveURL('/shop?sold_out=1');
-  await expect(main.getByRole('button', `${TEAPOT} (غير متوفر)`)).toBeVisible();
+  await expect(main.getByRole('link', `${TEAPOT} (غير متوفر)`)).toBeVisible();
   await panel.getByRole('button', 'المنتجات المتوفرة').tap();
   await expect(browser).toHaveURL('/shop');
   await expect(minimum).toBeVisible();
-  await expect(main.getByRole('button', `${TEAPOT} (غير متوفر)`)).toHaveCount(0);
+  await expect(main.getByRole('link', `${TEAPOT} (غير متوفر)`)).toHaveCount(0);
 });
 
 test('the phone filter sheet opens the sold-out section, which says so when nothing is sold out', async ({ app, browser, screen }) => {
@@ -160,7 +160,7 @@ test('a sold-out product that fails to load says so, and loads on a retry', { se
   const id = await teapotId(app.baseUrl);
   let down = true;
   await browser.route('**/api/customers/products/details', (route) => (down ? route.fulfill({ status: 500, json: {} }) : route.continue()));
-  const failure = main.getByRole('alert').filter({ hasText: 'Unable to load product' });
+  const failure = main.getByRole('alert').filter({ hasText: 'Could not load the product' });
   await app.open(`/custom-order?product=${id}`);
   await expect(failure).toContainText('You can choose another product, or choose Other and describe what you want.');
   const retry = failure.getByRole('button', 'Try again');
@@ -300,7 +300,7 @@ test('a retry does not repeat a product picked by hand, and an old scene stays o
   await expect(requestLine(main, 2)).toHaveCount(0);
   await expect(requestLine(main, 1).getByRole('button', /^المنتج /)).toContainText(TEAPOT);
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toHaveCount(0);
+  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toHaveCount(0);
   expect(sceneReads).toBe(0);
 });
 
@@ -339,7 +339,7 @@ test('a saved product that sold out stays in the wishlist until the customer rem
   const tile = main.getByRole('listitem').filter({ hasText: TEAPOT });
   await expect(tile.getByText('غير متوفر حالياً')).toBeVisible();
   await expect(tile).not.toContainText(PRICE);
-  await tile.getByRole('button', TEAPOT, { exact: true }).tap();
+  await tile.getByRole('link', TEAPOT, { exact: true }).tap();
   await expect(browser).toHaveURL(`/products/${id}`);
   await expect(main.getByText(OFFER)).toBeVisible();
 

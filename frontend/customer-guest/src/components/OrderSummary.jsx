@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { Button } from './Button.jsx';
 import { InputField } from './InputField.jsx';
 import styles from './OrderSummary.module.css';
@@ -28,11 +29,11 @@ export function OrderSummary({
   const couponLabel = english ? 'Coupon code' : 'كوبون الخصم';
   return (
     <aside className={showCoupon ? `${styles.card} ${styles.cartSummary}` : styles.card}>
-      <h3 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h3>
+      <h2 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h2>
 
       {totalItems !== undefined && (
         <div className={styles.productCount}>
-          {english ? 'Total products' : 'إجمالي العناصر'}: <strong><bdi dir="ltr">{totalItems}</bdi></strong>
+          {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{totalItems}</bdi></strong>
         </div>
       )}
 
@@ -58,19 +59,26 @@ export function OrderSummary({
         <div className={styles.couponSection}>
           {appliedCoupon ? (
             <div className={styles.appliedCoupon}>
-              <span>{english ? 'Applied coupon' : 'كود الخصم المطبّق'}: <bdi dir="ltr">{appliedCoupon}</bdi></span>
+              <span>{english ? 'Applied coupon' : 'الكوبون المطبّق'}: <bdi dir="ltr">{appliedCoupon}</bdi></span>
               <Button
                 variant="ghost"
                 size="sm"
+                className={styles.removeCoupon}
+                icon={<Trash2 size={18} aria-hidden="true" />}
                 onClick={onRemoveCoupon}
                 loading={isRemovingCoupon}
-                ariaLabel={english ? `Remove coupon ${appliedCoupon}` : `إزالة كود الخصم ${appliedCoupon}`}
-              >
-                {english ? 'Remove' : 'إزالة'}
-              </Button>
+                ariaLabel={english ? `Remove coupon ${appliedCoupon}` : `إزالة الكوبون ${appliedCoupon}`}
+              />
             </div>
           ) : (
-            <div className={styles.couponRow}>
+            <form
+              className={styles.couponRow}
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                onApplyCoupon?.();
+              }}
+            >
               <InputField
                 dir="ltr"
                 name="coupon"
@@ -82,16 +90,15 @@ export function OrderSummary({
                 onChange={(e) => onCouponChange?.(e.target.value)}
               />
               <Button
+                type="submit"
                 variant="primary"
                 size="sm"
-                onClick={onApplyCoupon}
-                disabled={isApplyingCoupon}
+                loading={isApplyingCoupon}
+                ariaLabel={isApplyingCoupon ? (english ? 'Applying…' : 'جارٍ التطبيق…') : undefined}
               >
-                {isApplyingCoupon
-                  ? (english ? 'Applying…' : 'جاري…')
-                  : (english ? 'Apply' : 'تطبيق')}
+                {isApplyingCoupon ? null : (english ? 'Apply' : 'تطبيق')}
               </Button>
-            </div>
+            </form>
           )}
           {couponMessage && (
             <p

@@ -52,8 +52,7 @@
 }
 
 .center .title::after {
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
+  inset-inline-start: calc(50% - 55px / 2);
 }
 
 .light .title {

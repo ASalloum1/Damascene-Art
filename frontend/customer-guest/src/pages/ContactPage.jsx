@@ -39,7 +39,7 @@ function VisitorB({ english, onNavigate, onOpenChatbot, productId }) {
         </section>
         <section aria-labelledby="contact-other-ways">
           <h3 id="contact-other-ways" className={styles.sideTitle}>{t(CONTACT_COPY.otherWays, english)}</h3>
-          <ContactFacts english={english} />
+          <ContactFacts english={english} onNavigate={onNavigate} />
         </section>
       </aside>
     </div>
@@ -130,14 +130,16 @@ function ThreadB({ support, english, onBack }) {
       {success ? <p className={styles.success} role="status">{success}</p> : null}
       {support.threadError ? (
         <LoadErrorCard
-          compact title={t(CONTACT_COPY.threadError, english)}
+          compact={messages.length > 0} title={t(CONTACT_COPY.threadError, english)}
           description={support.threadError} retryLabel={t(CONTACT_COPY.retry, english)}
           onRetry={() => void support.loadThread(activeConversation.id)}
         />
       ) : null}
-      <div className={styles.threadBody}>
-        <MessageList messages={messages} english={english} loading={loadingThread} />
-      </div>
+      {messages.length || !support.threadError ? (
+        <div className={styles.threadBody}>
+          <MessageList messages={messages} english={english} loading={loadingThread} />
+        </div>
+      ) : null}
       <p className={styles.teamNote}>{t(CONTACT_COPY.teamNote, english)}</p>
       <ReplyComposer
         english={english}
@@ -213,7 +215,7 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot, productId }) {
               <div className={styles.sideHead}>
                 <h2 id="contact-list-title" className={styles.sideTitle}>
                   {t(CONTACT_COPY.conversations, english)}
-                  {totalUnread > 0 ? <span className={styles.count}>{formatNumber(totalUnread, english)}</span> : null}
+                  {totalUnread > 0 ? <span className={`centred-digits ${styles.count}`}>{formatNumber(totalUnread, english)}</span> : null}
                 </h2>
                 <Button variant="primary" size="sm" icon={Plus} onClick={support.startNew}>
                   {t(CONTACT_COPY.newMessage, english)}
@@ -252,7 +254,7 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot, productId }) {
               </div>
               <section className={styles.otherWays} aria-labelledby="contact-other-ways">
                 <h3 id="contact-other-ways" className={styles.smallTitle}>{t(CONTACT_COPY.otherWays, english)}</h3>
-                <ContactFacts english={english} />
+                <ContactFacts english={english} onNavigate={onNavigate} />
               </section>
             </aside>
 

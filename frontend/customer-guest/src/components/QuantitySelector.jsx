@@ -1,22 +1,24 @@
 import { Minus, Plus } from 'lucide-react';
 import styles from './QuantitySelector.module.css';
 
-export function QuantitySelector({ value, onChange, min = 1, max = 999, english = false, disabled = false, invalid = false }) {
+/** `busy`: the last press is still being saved. The buttons do nothing until then, and keep the keyboard focus. */
+export function QuantitySelector({ value, onChange, min = 1, max = 999, english = false, disabled = false, busy = false, invalid = false }) {
   const handleDecrement = () => {
-    if (value > min) onChange((v) => v - 1);
+    if (!busy && value > min) onChange((v) => v - 1);
   };
 
   const handleIncrement = () => {
-    if (value < max) onChange((v) => v + 1);
+    if (!busy && value < max) onChange((v) => v + 1);
   };
 
   return (
-    <div className={invalid ? `${styles.container} input-error` : styles.container}>
+    <div className={invalid ? `${styles.container} input-error` : styles.container} aria-busy={busy || undefined}>
       <button
         type="button"
         className={styles.btn}
         onClick={handleDecrement}
         disabled={disabled || value <= min}
+        aria-disabled={busy || undefined}
         aria-label={english ? 'Decrease quantity' : 'تقليل الكمية'}
       >
         <Minus size={14} />
@@ -29,6 +31,7 @@ export function QuantitySelector({ value, onChange, min = 1, max = 999, english 
         className={styles.btn}
         onClick={handleIncrement}
         disabled={disabled || value >= max}
+        aria-disabled={busy || undefined}
         aria-label={english ? 'Increase quantity' : 'زيادة الكمية'}
       >
         <Plus size={14} />

@@ -1,33 +1,38 @@
-import { productCount } from '../pages/customerAccount/orders/orderCopy.js';
+import { countWords } from '../../../shared/countWords.mjs';
 import { useAccountLanguage } from '../pages/customerAccount/format.js';
+import { PageLink } from './PageLink.jsx';
+import { Skeleton } from './Skeleton.jsx';
 import styles from './CategoryCard.module.css';
 
-export function CategoryCard({ name, icon: Icon, count, onClick }) {
+/** One category. Its name is the link to the category page, stretched over the whole card. */
+export function CategoryCard({ id, name, icon: Icon, count, onNavigate }) {
   const { lang } = useAccountLanguage();
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onClick?.();
-    }
-  };
 
   return (
-    <article
-      className={styles.card}
-      onClick={onClick}
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      role="button"
-      aria-label={name}
-    >
+    <article className={styles.card}>
       {Icon ? (
-        <Icon size={44} className={styles.icon} />
+        <Icon size={44} className={styles.icon} aria-hidden="true" />
       ) : null}
-      <p className={styles.name}><bdi>{name}</bdi></p>
+      <p className={styles.name}>
+        <PageLink page="category" params={{ categoryId: id, categoryName: name }} onNavigate={onNavigate} className={styles.link}>
+          <bdi>{name}</bdi>
+        </PageLink>
+      </p>
       {count !== undefined && count !== null ? (
-        <p className={styles.count}>{productCount(count, lang)}</p>
+        <p className={styles.count}>{countWords('product', count, lang)}</p>
       ) : null}
     </article>
+  );
+}
+
+/** Holds a category card's place while it loads: the card's own boxes, so its own height. */
+export function CategoryCardSkeleton({ withCount = false }) {
+  return (
+    <div className={`${styles.card} ${styles.placeholder}`} data-category-placeholder="" aria-hidden="true">
+      <Skeleton variant="text" width="44px" height="44px" className={styles.iconBar} />
+      <div className={`${styles.name} ${styles.line}`}><Skeleton variant="text" width="60%" /></div>
+      {withCount ? <div className={`${styles.count} ${styles.line}`}><Skeleton variant="text" width="40%" /></div> : null}
+    </div>
   );
 }
 

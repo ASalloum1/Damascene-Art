@@ -13,7 +13,7 @@ async function signIn(screen: Screen, user = 'refusedOrder') {
   const account = credentials.user(user);
   const header = screen.getByRole('banner');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
@@ -48,7 +48,7 @@ test('a refused order shows its status and the stopped banner and offers no revi
   await header.getByRole('searchbox', 'البحث').press('Enter');
   await main.getByLabel('ابحث عن منتج').fill(PRODUCT);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('button', PRODUCT).tap();
+  await main.getByRole('link', PRODUCT).tap();
   await expect(main.getByRole('heading', PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
   const own = main.getByRole('region', 'أضف تقييمك');
   await expect(own.getByText('التقييم بعد الاستلام')).toBeVisible({ timeout: 10_000 });
@@ -64,12 +64,12 @@ test('neither refusal reason shows the courier charge or a grand total', async (
     await app.open('/orders');
     const row = main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: product });
     await expect(row).toContainText('مرفوض عند الاستلام');
-    await expect.soft(row).toContainText('$45.00');
+    await expect.soft(row).toContainText(/\$45(?![\d.])/);
     await expect.soft(row).not.toContainText(/للمندوب|\$12\.50/);
 
     await row.getByRole('button', VIEW).tap();
     const summary = main.getByRole('region', 'الملخص');
-    await expect(summary).toContainText('$45.00');
+    await expect(summary).toContainText(/\$45(?![\d.])/);
     await expect.soft(summary).not.toContainText(/للمندوب|\$12\.50/);
     await expect.soft(summary).not.toContainText(/المبلغ الكلي|\$57\.50/);
   }

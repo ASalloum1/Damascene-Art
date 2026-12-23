@@ -33,7 +33,7 @@ async function signInCustomer(
   const main = screen.getByRole('main');
   if (openApp) await app.open('/');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -91,7 +91,7 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
   await firstRevalidation.seen;
 
   try {
-    await expect(main.getByText('جارٍ التحقق من الجلسة...')).toBeVisible();
+    await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
     const retainedDraft = await browser.evaluate(() => {
       const audit = window as typeof window & {
         profileDraftNode?: HTMLInputElement;
@@ -123,13 +123,13 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
   }
 
   await expect(firstName).toHaveValue('Draft during focus revalidation', { timeout: 10_000 });
-  await expect(main.getByText('جارٍ التحقق من الجلسة...')).toHaveCount(0);
+  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toHaveCount(0);
 
   const outage = createHeldCheck('abort');
   nextCheck = outage;
   await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
   await outage.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة...')).toBeVisible();
+  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
   outage.release();
   await expect(main.getByRole('alert')).toContainText('تعذّر التحقق من الجلسة');
   const unavailableDraft = await browser.evaluate(() => {
@@ -157,9 +157,9 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
   nextCheck = retry;
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await retry.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة...')).toBeVisible();
+  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
   retry.release();
-  await expect(main.getByText('جارٍ التحقق من الجلسة...')).toHaveCount(0);
+  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toHaveCount(0);
   await expect(firstName).toHaveValue('Draft during focus revalidation', { timeout: 10_000 });
   const restoredDraft = await browser.evaluate(() => {
     const audit = window as typeof window & {
@@ -194,6 +194,83 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
     privateContentExists: document.querySelector('[data-customer-private-content]') !== null,
   }));
   expect(afterLogout).toEqual({ oldFieldConnected: false, privateContentExists: false });
+});
+
+test('coming back to the tab keeps the customer at the same place, in the same field', { session: 'customer' }, async ({ app, browser, screen }) => {
+  let nextCheck: HeldCheck | null = null;
+  await browser.route('**/api/customers/me', async (route) => {
+    const heldCheck = nextCheck;
+    if (heldCheck) {
+      nextCheck = null;
+      heldCheck.markSeen();
+      await heldCheck.released;
+    }
+    await route.continue();
+  });
+  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: { items_count: 7 } } }));
+  const main = screen.getByRole('main');
+  const checking = main.getByText('جارٍ التحقق من الجلسة…');
+  const place = () => browser.evaluate(() => Math.round(window.scrollY));
+  const returnToTab = async () => {
+    const heldCheck = createHeldCheck('continue');
+    nextCheck = heldCheck;
+    await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await heldCheck.seen;
+    await expect(checking).toBeVisible();
+    return heldCheck;
+  };
+
+  await browser.setViewport({ width: 390, height: 500 });
+  await app.open('/account');
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
+  const firstName = main.getByLabel('الاسم الأول');
+  await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
+  await firstName.focus();
+  await browser.evaluate(() => window.scrollTo({ top: document.activeElement!.getBoundingClientRect().top + window.scrollY - 200, behavior: 'instant' }));
+  const left = await place();
+  expect(left).toBeGreaterThan(100);
+
+  const check = await returnToTab();
+  check.release();
+  await expect(checking).toHaveCount(0);
+  await expect(firstName).toBeFocused();
+  await expect.poll(place).toBe(left);
+
+  // The header stays usable during the check, with its cart number: what the customer pressed there keeps the focus.
+  const secondCheck = await returnToTab();
+  await expect(screen.getByRole('banner').getByRole('link', 'السلة: 7 منتجات')).toBeVisible();
+  const menu = screen.getByRole('banner').getByRole('button', 'فتح القائمة');
+  await menu.focus();
+  secondCheck.release();
+  await expect(checking).toHaveCount(0);
+  await expect.poll(place).toBe(left);
+  await expect(menu).toBeFocused();
+});
+
+test('a failed session check can be tried again while the product list is open', { session: 'customer' }, async ({ app, browser, screen }) => {
+  let failing = false;
+  await browser.route('**/api/customers/me', (route) => (failing ? route.abort() : route.continue()));
+  const main = screen.getByRole('main');
+  await app.open('/custom-order');
+  await main.getByRole('button', /^كميات لجهة أو شركة/).tap();
+  const opener = main.getByRole('button', 'المنتج اختر منتجاً');
+  await opener.tap();
+  const list = screen.getByRole('dialog', 'اختر منتجاً');
+  const search = list.getByRole('searchbox', 'ابحث في المنتجات');
+  await search.fill('box');
+
+  failing = true;
+  await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(main.getByText('تعذّر التحقق من الجلسة، أعد المحاولة.')).toBeVisible();
+  await expect(list).toHaveCount(0);
+  failing = false;
+  await main.getByRole('button', 'إعادة المحاولة').tap();
+
+  await expect(search).toHaveValue('box');
+  await expect(search).toBeFocused();
+  await list.getByRole('button', 'إغلاق').tap();
+  await expect(list).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });
 
 test('a late cart summary cannot replace the next customer’s header count', async ({ app, browser, screen }) => {
@@ -231,15 +308,15 @@ test('a late cart summary cannot replace the next customer’s header count', as
     await header.getByRole('button', 'تسجيل الخروج').tap();
     await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
     await signInCustomer(app, screen, 'customer', false);
-    await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
     releaseOldSummary();
     await oldSummaryHandled;
     await browser.evaluate(() => new Promise<void>((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
-    await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
-    await expect(header.getByRole('button', 'السلة: 9 منتجات')).toHaveCount(0, { timeout: 10_000 });
+    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('link', 'السلة: 9 منتجات')).toHaveCount(0, { timeout: 10_000 });
   } finally {
     releaseOldSummary();
   }
@@ -268,9 +345,9 @@ test('cart mount aborts its StrictMode replay request', async ({ app, browser, s
     };
   });
 
-  await header.getByRole('button', 'السلة فارغة').tap();
+  await header.getByRole('link', 'السلة فارغة').tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
-  await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('سلتك فارغة')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
     (window as typeof window & { cartSummaryLifecycle?: { requests: number; aborted: number } }).cartSummaryLifecycle
   ));
@@ -298,7 +375,7 @@ test('wishlist mount aborts its StrictMode replay request', async ({ app, browse
   });
 
   await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('button', 'المفضلة').tap();
+  await header.getByRole('link', 'المفضلة').tap();
   await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
   await expect(main.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
@@ -320,7 +397,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
   });
   await app.open('/');
   await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
+  await screen.getByRole('banner').getByRole('link', 'حسابي').tap();
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
   await main.getByRole('button', /^عناويني\s*1$/).tap();
@@ -331,17 +408,18 @@ test('private confirmation portals stay hidden and release the focus trap while 
   const dialog = screen.getByRole('dialog', 'حذف العنوان');
   await expect(dialog).toBeVisible();
   await browser.evaluate(() => {
-    const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
+    const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement; focusedButton?: Element | null };
     audit.privateModalNode = document.querySelector<HTMLElement>('[data-customer-private-modal]') ?? undefined;
     audit.privateDialogNode = audit.privateModalNode?.querySelector<HTMLElement>('[role="dialog"]');
     audit.privateDialogNode?.querySelector('button:last-of-type')?.focus();
+    audit.focusedButton = document.activeElement;
   });
 
   const heldCheck = createHeldCheck('continue');
   nextCheck = heldCheck;
   await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
   await heldCheck.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة...')).toBeVisible();
+  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
   const hiddenModal = await browser.evaluate(() => {
     const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
     const root = audit.privateModalNode;
@@ -373,6 +451,11 @@ test('private confirmation portals stay hidden and release the focus trap while 
   heldCheck.release();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', 'إبقاء العنوان')).toBeVisible();
+  // The keyboard goes on from the button it was on, not from the top of the dialog.
+  await expect.poll(() => browser.evaluate(() => {
+    const { focusedButton } = window as typeof window & { focusedButton?: Element | null };
+    return focusedButton instanceof HTMLButtonElement && document.activeElement === focusedButton;
+  })).toBe(true);
   const restoredModal = await browser.evaluate(() => {
     const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
     return {
@@ -428,14 +511,14 @@ test('a confirmed identity change replaces private content and logout clears the
   nextCheck = identityChange;
   await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
   await identityChange.seen;
-  await expect(main.getByText('جارٍ التحقق من الجلسة...')).toBeVisible();
+  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toBeVisible();
   const identityPending = await browser.evaluate(() => ({
     fieldConnected: (window as typeof window & { oldIdentityField?: HTMLInputElement }).oldIdentityField?.isConnected ?? false,
     wrapperHidden: (window as typeof window & { oldIdentityWrapper?: HTMLElement }).oldIdentityWrapper?.hidden ?? false,
   }));
   expect(identityPending).toEqual({ fieldConnected: true, wrapperHidden: true });
   identityChange.release();
-  await expect(main.getByText('جارٍ التحقق من الجلسة...')).toHaveCount(0);
+  await expect(main.getByText('جارٍ التحقق من الجلسة…')).toHaveCount(0);
 
   await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   const replacementField = main.getByLabel('الاسم الأول');

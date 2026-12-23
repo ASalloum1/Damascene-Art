@@ -11,17 +11,17 @@ const NOTICES = {
     google_sign_in_off: 'الدخول عبر Google غير متاح الآن. ادخل ببريدك وكلمة المرور.',
     wrong_password: 'كلمة المرور غير صحيحة.',
     already_authenticated: 'أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.',
-    failed: 'تعذّر الدخول عبر Google، حاول مرة أخرى.',
+    failed: 'تعذّر الدخول عبر Google، أعد المحاولة.',
   },
   en: {
     cancelled: 'You did not finish signing in with Google. Try again, or use your email and password.',
     google_unavailable: 'Google did not confirm the sign-in. Try again shortly, or use your email and password.',
     google_email_unverified: 'Google has not verified your email address. Verify it there, then try again.',
-    google_sign_in_expired: 'The sign-in with Google took too long. Please try again.',
+    google_sign_in_expired: 'The sign-in with Google took too long. Try again.',
     google_sign_in_off: 'Google sign-in is not available now. Use your email and password.',
     wrong_password: 'The password is incorrect.',
     already_authenticated: 'You are signed in to another account, so sign out of it first.',
-    failed: 'Unable to sign in with Google. Please try again.',
+    failed: 'Could not sign in with Google. Try again.',
   },
 };
 
