@@ -193,6 +193,8 @@ a.readableOutline {
 }
 
 .sentTitle {
+  /* Focused when the request is sent: below the fixed header, not behind it. */
+  scroll-margin-block-start: calc(var(--navbar-height) + var(--space-4));
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-black);

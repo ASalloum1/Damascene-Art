@@ -98,6 +98,9 @@ test('Back and Forward move between the steps of a custom order and keep what wa
   await fillOtherLineAndContinue(screen, main, described);
   await main.getByLabel('الميزانية التقريبية ($)').fill('500');
   await next(main, 'مراجعة وإرسال');
+  // The step's title is focused below the fixed header, not behind it.
+  expect(await browser.evaluate(() => document.activeElement!.getBoundingClientRect().top
+    - document.querySelector('header')!.getBoundingClientRect().bottom)).toBeGreaterThan(0);
 
   await browser.back();
   await expect(stepHeading(main, 'الميزانية والصورة')).toBeVisible();
