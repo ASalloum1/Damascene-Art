@@ -45,6 +45,7 @@ function LinkedSentence({ text, page, params, onNavigate }) {
 /**
  * What to do about the sold-out products that checkout refused (owner, 23 Dec 2026): remove them, order
  * them as a custom order in the cart's quantities, or contact the store to receive everything together.
+ * One short line each, because nobody reads a long paragraph here.
  */
 export function SoldOutRefusal({ productIds, cartLines, english, onNavigate }) {
   const { one, several, together } = soldOutCopy[english ? 'en' : 'ar'].refused;
@@ -53,11 +54,11 @@ export function SoldOutRefusal({ productIds, cartLines, english, onNavigate }) {
   const requestable = cartLines.filter((line) => line.customer_visible && productIds.includes(line.product_id));
   const products = [...cartQuantities(requestable)].map(([id, { count }]) => ({ id, quantity: count }));
   return (
-    <p>
-      {remove}{' '}
-      {products.length ? <><LinkedSentence text={order} page="custom" params={{ products }} onNavigate={onNavigate} />{' '}</> : null}
-      <LinkedSentence text={together} page="contact" params={{ productId: productIds.length === 1 ? productIds[0] : null }} onNavigate={onNavigate} />
-    </p>
+    <div className={styles.refusal}>
+      <p>{remove}</p>
+      {products.length ? <p><LinkedSentence text={order} page="custom" params={{ products }} onNavigate={onNavigate} /></p> : null}
+      <p><LinkedSentence text={together} page="contact" params={{ productId: productIds.length === 1 ? productIds[0] : null }} onNavigate={onNavigate} /></p>
+    </div>
   );
 }
 

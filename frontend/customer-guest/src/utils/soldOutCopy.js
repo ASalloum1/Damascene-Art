@@ -14,14 +14,14 @@ export const soldOutCopy = {
     request: 'اطلبه لنصنعه من أجلك',
     refused: {
       one: {
-        remove: 'لإتمام طلبك، يُرجى إزالة هذا المنتج من السلة.',
-        order: 'يمكنك [طلبه على حدة] لنصنعه خصيصاً لك، ويستغرق ذلك وقتاً أطول لأنه يُصنع عند الطلب.',
+        remove: 'لإتمام طلبك، أزله من السلة.',
+        order: '[اطلبه على حدة] لنصنعه لك، وقد يستغرق ذلك شهراً.',
       },
       several: {
-        remove: 'لإتمام طلبك، يُرجى إزالة هذه المنتجات من السلة.',
-        order: 'يمكنك [طلبها على حدة] لنصنعها خصيصاً لك، ويستغرق ذلك وقتاً أطول لأنها تُصنع عند الطلب.',
+        remove: 'لإتمام طلبك، أزلها من السلة.',
+        order: '[اطلبها على حدة] لنصنعها لك، وقد يستغرق ذلك شهراً.',
       },
-      together: 'وإذا رغبت في وصول جميع منتجاتك معاً في موعد واحد، يمكنك [التواصل معنا].',
+      together: 'تريد منتجاتك كلها معاً؟ [تواصل معنا].',
     },
   },
   en: {
@@ -35,14 +35,14 @@ export const soldOutCopy = {
     request: 'Order it, made just for you',
     refused: {
       one: {
-        remove: 'Please remove this product from your cart to complete your order.',
-        order: 'You can [order it separately] so we can make it especially for you, though this takes longer since it is made to order.',
+        remove: 'Remove it from your cart to complete your order.',
+        order: "[Order it separately] and we'll make it for you. This can take up to a month.",
       },
       several: {
-        remove: 'Please remove these products from your cart to complete your order.',
-        order: 'You can [order them separately] so we can make them especially for you, though this takes longer since they are made to order.',
+        remove: 'Remove them from your cart to complete your order.',
+        order: "[Order them separately] and we'll make them for you. This can take up to a month.",
       },
-      together: 'If you would like all your products to arrive together at one time, you can [contact us].',
+      together: 'Want everything together? [Contact us].',
     },
   },
 };

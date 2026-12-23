@@ -214,20 +214,28 @@ test('checkout offers to make the sold-out products it refuses, in the cart\'s q
   await main.getByRole('button', 'تأكيد الطلب').tap();
   // The cart line carries its order limit, which does not help here.
   await expect(refusal.getByRole('listitem')).toHaveText([TEAPOT]);
-  await expect(refusal).toContainText('لإتمام طلبك، يُرجى إزالة هذا المنتج من السلة. يمكنك طلبه على حدة لنصنعه خصيصاً لك، ويستغرق ذلك وقتاً أطول لأنه يُصنع عند الطلب. وإذا رغبت في وصول جميع منتجاتك معاً في موعد واحد، يمكنك التواصل معنا.');
-  await expect(refusal.getByRole('link', 'التواصل معنا')).toHaveAttribute('href', `/contact?product=${id}`);
+  await expect(refusal.getByRole('paragraph')).toHaveText([
+    'لإتمام طلبك، أزله من السلة.',
+    'اطلبه على حدة لنصنعه لك، وقد يستغرق ذلك شهراً.',
+    'تريد منتجاتك كلها معاً؟ تواصل معنا.',
+  ]);
+  await expect(refusal.getByRole('link', 'تواصل معنا')).toHaveAttribute('href', `/contact?product=${id}`);
   const header = screen.getByRole('banner');
   await header.getByRole('button', /قائمة الحساب/).tap();
   await header.getByRole('radio', 'English').tap();
-  await expect(refusal).toContainText('Please remove this product from your cart to complete your order. You can order it separately so we can make it especially for you, though this takes longer since it is made to order. If you would like all your products to arrive together at one time, you can contact us.');
-  await expect(refusal.getByRole('link', 'order it separately')).toHaveAttribute('href', `/custom-order?product=${id}&quantity=2`);
+  await expect(refusal.getByRole('paragraph')).toHaveText([
+    'Remove it from your cart to complete your order.',
+    "Order it separately and we'll make it for you. This can take up to a month.",
+    'Want everything together? Contact us.',
+  ]);
+  await expect(refusal.getByRole('link', 'Order it separately')).toHaveAttribute('href', `/custom-order?product=${id}&quantity=2`);
   await header.getByRole('radio', 'العربية').tap();
 
   const other = (await catalogProducts(app.baseUrl)).find((product) => product.id !== id)!;
   lines.push(line(9202, other, 3));
   await app.open('/checkout');
   await main.getByRole('button', 'تأكيد الطلب').tap();
-  await refusal.getByRole('link', 'طلبها على حدة').tap();
+  await refusal.getByRole('link', 'اطلبها على حدة').tap();
   await expect(browser).toHaveURL(`/custom-order?product=${id},${other.id}&quantity=2,3`);
   for (const [n, name, quantity] of [[1, TEAPOT, '2'], [2, other.name, '3']] as const) {
     await expect(requestLine(main, n).getByRole('button', /^المنتج /)).toContainText(name);
@@ -257,8 +265,8 @@ test('checkout names a product hidden during the order once, and does not offer 
   await main.getByRole('button', 'تأكيد الطلب').tap();
   const refusal = main.getByRole('alert').filter({ hasText: 'إبريق نحاسي' });
   await expect(refusal.getByRole('listitem')).toHaveText(['إبريق نحاسي']);
-  await expect(refusal).toContainText('لإتمام طلبك، يُرجى إزالة هذا المنتج من السلة. وإذا رغبت في وصول جميع منتجاتك معاً في موعد واحد، يمكنك التواصل معنا.');
-  await expect(refusal.getByRole('link')).toHaveText(['التواصل معنا']);
+  await expect(refusal.getByRole('paragraph')).toHaveText(['لإتمام طلبك، أزله من السلة.', 'تريد منتجاتك كلها معاً؟ تواصل معنا.']);
+  await expect(refusal.getByRole('link')).toHaveText(['تواصل معنا']);
 });
 
 test('a retry does not repeat a product picked by hand, and an old scene stays out of the request', { session: 'customer' }, async ({ app, browser, screen }) => {
