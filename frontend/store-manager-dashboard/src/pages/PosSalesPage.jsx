@@ -841,7 +841,7 @@ export default function PosSalesPage({ onNavigate }) {
 
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
             <section className={styles.mobileQuick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
-              <strong>{english ? 'Add a product from the catalog' : 'أضف قطعة من الكتالوج'}</strong>
+              <strong>{english ? 'Add a product from the catalog' : 'أضف منتجاً من الكتالوج'}</strong>
               <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم المنتج'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
