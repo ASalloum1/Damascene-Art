@@ -14,7 +14,7 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   const table = main.getByRole('table', 'البيع والمرتجعات');
   await expect(table.getByRole('row')).toHaveCount(3);
   const online = table.getByRole('row').nth(1);
-  await expect(online).toContainText('00:01');
+  await expect(online).toContainText('12:01 ص');
   await expect(online).toContainText('المتجر الإلكتروني');
   await expect(online).toContainText('$80');
   await expect(table.getByRole('row').nth(2)).toContainText('Damascene Art Downtown');

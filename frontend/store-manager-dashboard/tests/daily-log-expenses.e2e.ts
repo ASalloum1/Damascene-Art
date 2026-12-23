@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { choosePreference } from './support/staffShell.ts';
 import { browserApi, signInStaff, switchStaff } from './support/staffSignIn.ts';
+import { timeText } from '../../shared/staffDateTime.mjs';
 
 test('daily expenses keep the corrected payment, isolate sites and summarize the full day during search', async ({ app, browser, screen }) => {
   const staff = { app, browser, screen };
@@ -24,7 +25,7 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   const { expense } = await create(expenses, { description: 'Packaging', category: 'misc', amount: '12.50' });
   const paid = new Date(expense.paid_at);
   const date = paid.toLocaleDateString('sv-SE', { timeZone: 'Asia/Damascus' });
-  const time = paid.toLocaleTimeString('en-GB', { timeZone: 'Asia/Damascus', hour: '2-digit', minute: '2-digit' });
+  const time = timeText(expense.paid_at, false);
   const query = `?date=${date}&section=expenses`;
   await app.open(`/store/daily-log${query}`);
   await expect(table.getByRole('row')).toHaveCount(2);

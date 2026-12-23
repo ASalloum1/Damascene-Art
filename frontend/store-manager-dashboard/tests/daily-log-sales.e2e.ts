@@ -12,8 +12,8 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(main.getByText('المبيعات $50')).toBeVisible();
   const table = main.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(2);
-  await expect(table).toContainText('00:00');
-  await expect(table).toContainText('3 قطعة');
+  await expect(table).toContainText('12:00 ص');
+  await expect(table).toContainText('3 قطع');
   await expect(table.getByRole('button', 'عرض صور المنتج')).toHaveCount(0);
   await expect(table).not.toContainText('DA-349');
   const search = main.getByRole('searchbox');
@@ -68,11 +68,11 @@ test('online manager sees only online sales on the correct side of midnight', { 
   await expect(main.getByRole('combobox')).toHaveCount(0);
   const table = main.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(2);
-  await expect(table).toContainText('23:59');
+  await expect(table).toContainText('11:59 م');
   await expect(table).toContainText('DA-349-EARLY');
   await main.getByLabel('التاريخ').fill('2024-06-11');
   await expect(table).toContainText('DA-349-SPLIT');
-  await expect(table).toContainText('00:01');
+  await expect(table).toContainText('12:01 ص');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(main.getByText('المبيعات $80')).toBeVisible();
   await expect(table).not.toContainText('POS-');

@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { countWords } from '../../shared/countWords.mjs';
 import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 
 test('counted transfers keep both sides and each batch separate across Damascus midnight', { session: 'admin' }, async ({ app, screen }) => {
@@ -11,15 +12,15 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   const rows = table.getByRole('row');
   const search = main.getByRole('searchbox');
   const totals = async (incoming: number, outgoing: number) => {
-    await expect(main.getByText(`الوارد ${incoming} قطعة`, { exact: true })).toBeVisible();
-    await expect(main.getByText(`الصادر ${outgoing} قطعة`, { exact: true })).toBeVisible();
+    await expect(main.getByText(`الوارد ${countWords('piece', incoming)}`, { exact: true })).toBeVisible();
+    await expect(main.getByText(`الصادر ${countWords('piece', outgoing)}`, { exact: true })).toBeVisible();
   };
   await location.selectOption('المستودع المركزي');
   await expect(transfers).toHaveAttribute('aria-pressed', 'true');
   await expect(rows).toHaveCount(4);
   await totals(10, 4);
   const sent = rows.nth(1);
-  await expect(sent).toContainText('23:59');
+  await expect(sent).toContainText('11:59 م');
   await expect(sent).toContainText('Inlaid mirror');
   await expect(sent).toContainText('إلى Damascene Art Downtown');
   await expect(sent).toContainText('تحويل صادر');
@@ -28,7 +29,7 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   const inbound = await rows.nth(2).getByRole('button').textContent();
   expect(inbound).toMatch(/^TR-\d+$/);
   expect(inbound).not.toBe(reference);
-  for (const [index, time, quantity] of [[2, '14:10', '7'], [3, '13:05', '3']] as const) {
+  for (const [index, time, quantity] of [[2, '02:10 م', '7'], [3, '01:05 م', '3']] as const) {
     const batch = rows.nth(index);
     await expect(batch).toContainText('من Damascene Art Coast');
     await batch.getByRole('button', inbound).tap();
@@ -66,7 +67,7 @@ test('counted transfers keep both sides and each batch separate across Damascus 
       await expect(row.getByRole('button')).toHaveText(reference);
     }
   };
-  await pair('23:59', '4');
+  await pair('11:59 م', '4');
   await main.getByRole('button', 'ملخّص القسم').tap();
   const summary = screen.getByRole('dialog', 'النقل بين المتاجر');
   await expect(summary).toContainText('الوارد 14 قطعة');
@@ -81,17 +82,17 @@ test('counted transfers keep both sides and each batch separate across Damascus 
   const intake = main.getByRole('table', 'توريد المخزون');
   await expect(intake.getByRole('row')).toHaveCount(2);
   await expect(intake).toContainText('Wooden Box');
-  await expect(main.getByText('المجموع 3 قطعة')).toBeVisible();
+  await expect(main.getByText('المجموع 3 قطع')).toBeVisible();
   await transfers.tap();
   await location.selectOption('كل المواقع');
   await main.getByLabel('التاريخ').fill('2024-06-11');
   await expect(rows).toHaveCount(3);
   await totals(6, 6);
-  await pair('00:00', '6');
+  await pair('12:00 ص', '6');
   await rows.filter({ hasText: 'تحويل وارد' }).getByRole('button', reference).tap();
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(details).toContainText('Store Manager One');
-  await expect(details).toContainText('00:00');
+  await expect(details).toContainText('12:00 ص');
   await expect(details.getByText('6', { exact: true })).toBeVisible();
 });
 
