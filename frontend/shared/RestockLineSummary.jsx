@@ -18,7 +18,7 @@ export function lineStatusClass(status) {
 function LineImage({ src, alt }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <span className={styles.imagePlaceholder} aria-hidden="true"><Package size={22} /></span>;
-  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} width={56} height={56} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 /** One restock line of the approved #86 request dialog; `children` holds the reviewer actions. */

@@ -14,7 +14,7 @@ function normalise(text) {
 function Photo({ src }) {
   const [failedSrc, setFailedSrc] = useState(null);
   return src && failedSrc !== src
-    ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailedSrc(src)} />
+    ? <img src={src} alt="" width={160} height={160} loading="lazy" decoding="async" onError={() => setFailedSrc(src)} />
     : <ImageIcon size={28} aria-hidden="true" />;
 }
 

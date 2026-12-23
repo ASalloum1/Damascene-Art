@@ -10,11 +10,11 @@ import catalog from './productCatalog.module.css';
 
 const LOW_PRICE = 200;
 
-function CatalogImage({ product, className, resolveImage }) {
+function CatalogImage({ product, className, resolveImage, width, height }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const src = resolveImage(product.image);
   return src && src !== failedSrc
-    ? <img className={className} src={src} alt={product.name} onError={() => setFailedSrc(src)} />
+    ? <img className={className} src={src} alt={product.name} width={width} height={height} loading="lazy" onError={() => setFailedSrc(src)} />
     : <span className={className} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
@@ -152,7 +152,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       label: english ? 'Photo' : 'الصورة',
       render: (_, card) => (
         <div className={catalog.thumbWrap}>
-          <CatalogImage product={card} className={catalog.thumb} resolveImage={resolveImage} />
+          <CatalogImage product={card} className={catalog.thumb} resolveImage={resolveImage} width={60} height={60} />
           {photoCount(card) > 1 && (
             <span className={catalog.thumbCountBadge} role="img" aria-label={photoLabel(photoCount(card), english)}>
               {photoCount(card)}
@@ -263,7 +263,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
             {filtered.map((card) => (
               <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}>
                 <button type="button" className={catalog.cardPhoto} aria-label={card.name} onClick={() => openDetails(card)}>
-                  <CatalogImage product={card} resolveImage={resolveImage} />
+                  <CatalogImage product={card} resolveImage={resolveImage} width={320} height={180} />
                   {statusBadge(card)}
                   {photoCount(card) > 1 && (
                     <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(card), english)}</span>

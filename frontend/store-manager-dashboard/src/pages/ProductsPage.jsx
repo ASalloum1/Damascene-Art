@@ -51,7 +51,7 @@ function ProductImage({ image, name, className, english }) {
   const [failed, setFailed] = useState(false);
   const src = resolveImageUrl(image);
   return src && !failed
-    ? <img className={className} src={src} alt={name} onError={() => setFailed(true)} />
+    ? <img className={className} src={src} alt={name} width={320} height={240} loading="lazy" onError={() => setFailed(true)} />
     : <div className={className} aria-label={`${english ? 'No image for' : 'لا توجد صورة لـ'} ${name}`}><Package size={22} aria-hidden="true" /></div>;
 }
 

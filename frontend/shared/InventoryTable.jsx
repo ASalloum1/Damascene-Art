@@ -11,7 +11,7 @@ export function ProductImage({ product, imageFor }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const src = imageFor(product.image);
   return src && failedSrc !== src
-    ? <img className={styles.image} src={src} alt={product.name} onError={() => setFailedSrc(src)} />
+    ? <img className={styles.image} src={src} alt={product.name} width={44} height={44} loading="lazy" onError={() => setFailedSrc(src)} />
     : <span className={styles.imagePlaceholder} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 

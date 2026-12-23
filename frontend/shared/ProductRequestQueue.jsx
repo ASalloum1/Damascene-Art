@@ -20,10 +20,10 @@ const TYPE_TABS = {
   modification: ['طلبات تعديل', 'Edit Requests'],
 };
 
-function QueueImage({ src, alt, placeholderClassName }) {
+function QueueImage({ src, alt, placeholderClassName, width, height = width }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <span className={placeholderClassName} aria-hidden="true"><Package size={24} /></span>;
-  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} width={width} height={height} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 export default function ProductRequestQueue({
@@ -108,12 +108,12 @@ export default function ProductRequestQueue({
             return (
               <article className={styles.card} key={item.id}>
                 <div className={styles.media}>
-                  <QueueImage src={imageFor(requestImage(item))} alt={title} placeholderClassName={styles.imagePlaceholder} />
+                  <QueueImage src={imageFor(requestImage(item))} alt={title} placeholderClassName={styles.imagePlaceholder} width={320} height={240} />
                   <span className={styles.badge}>{requestStatusLabel(item, english)}</span>
                   <span className={styles.typeBadge}>{typeLabel(item.type, english)}</span>
                   {item.type === 'restock' && item.lines?.length > 1 ? (
                     <span className={styles.miniThumbs}>
-                      {item.lines.slice(0, 3).map((line) => <QueueImage key={line.id} src={imageFor(line.product?.image)} alt={line.product?.name || ''} placeholderClassName={styles.thumbPlaceholder} />)}
+                      {item.lines.slice(0, 3).map((line) => <QueueImage key={line.id} src={imageFor(line.product?.image)} alt={line.product?.name || ''} placeholderClassName={styles.thumbPlaceholder} width={30} />)}
                       <span>{countWords('item', item.lines.length, lang)}</span>
                     </span>
                   ) : null}
@@ -140,7 +140,7 @@ export default function ProductRequestQueue({
             <section key={group.key} className={styles.alphaGroup} aria-label={group.name}>
               <div className={styles.alphaGroupHead}>
                 <div className={styles.groupProduct}>
-                  <QueueImage src={imageFor(group.image)} alt={group.name} placeholderClassName={styles.thumbPlaceholder} />
+                  <QueueImage src={imageFor(group.image)} alt={group.name} placeholderClassName={styles.thumbPlaceholder} width={56} />
                   <strong><bdi>{group.name}</bdi></strong>
                 </div>
                 <span className={lineStyles.statusPill}>{countWords('request', group.requests.length, lang)}</span>

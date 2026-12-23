@@ -33,7 +33,7 @@ const reasonText = (reason, english) => (english ? REASONS.find(([ar]) => ar ===
 function Photo({ src, alt }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <span className={styles.imagePlaceholder} aria-hidden="true"><Package size={26} /></span>;
-  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} width={64} height={64} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 /** Latest-request-wins loader; `key` null means nothing to load. */
