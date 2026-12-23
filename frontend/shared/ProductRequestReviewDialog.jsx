@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { DescriptionField, OrderLimitField, ProductNames } from './ProductIntakeDialog.jsx';
+import { DescriptionField, OrderLimitField, PriceField, ProductNames } from './ProductIntakeDialog.jsx';
+import { focusFirstInvalid } from './focusFirstInvalid.mjs';
+import { draftChanged } from './productDraft.mjs';
+import { useUnsavedChanges } from './unsavedChanges.js';
+import useProductDraftCheck from './useProductDraftCheck.js';
 import productForm from './ProductForm.module.css';
 import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
@@ -235,20 +240,26 @@ export default function ProductRequestReviewDialog({
   const [sceneAdding, setSceneAdding] = useState(false);
   const [sceneError, setSceneError] = useState('');
   const [categoryId, setCategoryId] = useState(() => requestCategoryStart(item));
-  const limitInput = useRef(null);
   const [orderLimit, setOrderLimit] = useState('');
-  const englishInput = useRef(null);
-  const [fieldErrors, setFieldErrors] = useState({});
-  function changeField(field, value) {
-    setDraft((current) => ({ ...current, [field]: value }));
-    setFieldErrors((current) => ({ ...current, [field]: undefined }));
-  }
-  const [draft, setDraft] = useState(() => ({
+  const fields = useRef(null);
+  const [refusals, setRefusals] = useState({});
+  const [opened] = useState(() => ({
     name_en: '',
     name: item.proposal?.name || item.product?.name || '',
     details: item.proposal?.details || item.product?.details || '',
     price: String(item.proposal?.price ?? item.product?.price ?? ''),
   }));
+  const [draft, setDraft] = useState(opened);
+  const { errors: fieldErrors, check } = useProductDraftCheck(draft, refusals, { english, fields: ['name', 'price'] });
+  const edited = Boolean(orderLimit || reason || note || galleryDraft) || categoryId !== requestCategoryStart(item) || draftChanged(draft, opened);
+  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  function clearRefusal(field) {
+    setRefusals((current) => ({ ...current, [field]: undefined }));
+  }
+  function changeField(field, value) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    clearRefusal(field);
+  }
 
   const linking = reviewing && addition && mode === 'link';
   // Hosts send `payload.gallery` (JSON string) and `payload.images` (files) as multipart.
@@ -303,6 +314,10 @@ export default function ProductRequestReviewDialog({
   }
 
   async function decide(decision) {
+    if (decision === 'approve' && showFields && Object.keys(check()).length) {
+      focusFirstInvalid(fields);
+      return;
+    }
     const approvingGallery = gallery && decision === 'approve' && showFields;
     const payload = { decision, approve_scene: approvingGallery ? sceneInGallery || publicationPending : approveScene || publicationPending };
     if (approvingGallery && galleryDraft) {
@@ -322,9 +337,10 @@ export default function ProductRequestReviewDialog({
       Object.assign(payload, requestCategoryPayload(item, categoryId));
     }
     const invalid = await onDecide(payload);
-    if (invalid?.name_en || invalid?.max_quantity_per_order) {
-      setFieldErrors(invalid);
-      (invalid.name_en ? englishInput : limitInput).current?.focus();
+    if (invalid) {
+      // Mark the refused fields at once: the focus goes to the first marked one.
+      flushSync(() => setRefusals(invalid));
+      focusFirstInvalid(fields);
     }
   }
 
@@ -355,7 +371,8 @@ export default function ProductRequestReviewDialog({
       : (english ? `Add ${qtyText(item.quantity, true)} to this site only` : `إضافة ${qtyText(item.quantity, false, { afterPreposition: true })} إلى رصيد هذا المتجر فقط`)}</span>
   </div> : null;
 
-  const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} onChange={setCategoryId} english={english} theme={theme} />;
+  const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} error={fieldErrors.category_id}
+    onChange={(value) => { setCategoryId(value); clearRefusal('category_id'); }} english={english} theme={theme} />;
 
   const footer = !reviewing ? (
     <div className={styles.footer} dir={footerDir}>
@@ -365,7 +382,7 @@ export default function ProductRequestReviewDialog({
           ? (english ? 'Live status of your submitted request.' : 'متابعة حالة طلبك المرسل.')
           : (english ? 'Decision saved in review log' : 'القرار محفوظ في سجل المراجعة')}
       </span>
-      <button type="button" className={styles.primary} onClick={onClose}><BackArrow size={16} aria-hidden="true" />{english ? 'Back to Requests' : 'العودة إلى الطلبات'}</button>
+      <button type="button" className={styles.primary} onClick={requestClose}><BackArrow size={16} aria-hidden="true" />{english ? 'Back to Requests' : 'العودة إلى الطلبات'}</button>
     </div>
   ) : rejecting ? (
     <div className={`${styles.footer} ${styles.rejectFooter}`} dir={footerDir}>
@@ -388,8 +405,8 @@ export default function ProductRequestReviewDialog({
   const heading = readOnly ? (english ? 'Request Details' : 'تفاصيل الطلب') : (english ? 'Review Request' : 'مراجعة الطلب');
 
   return (
-    <Modal isOpen onClose={onClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
-      <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
+    <Modal isOpen suspended={asking} onClose={busy ? undefined : requestClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
+      <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} data-edited={edited}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>
           {image && !photoFailed ? (
@@ -527,25 +544,23 @@ export default function ProductRequestReviewDialog({
                 {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هون إذا لزم، ثم اعتمدها بنفس القرار.'}</p> : null}
               </div>
             </div>
-            <fieldset className={styles.fieldsGrid} disabled={rejecting}>
+            <fieldset ref={fields} className={styles.fieldsGrid} disabled={rejecting}>
               <div className={addition ? styles.namePair : undefined}>
                 <ProductNames nameLabel={english ? 'Product Name' : 'اسم البطاقة'} draft={draft} english={english}
-                  withEnglishName={addition} englishInput={englishInput} busy={busy}
+                  withEnglishName={addition} busy={busy}
                   errors={fieldErrors} change={changeField} />
               </div>
               {addition && (
                 <>
                   <div>{categoryField}</div>
-                  <OrderLimitField english={english} inputRef={limitInput} busy={busy} value={orderLimit} error={fieldErrors.max_quantity_per_order}
-                    onChange={(value) => { setOrderLimit(value); setFieldErrors((current) => ({ ...current, max_quantity_per_order: undefined })); }} />
+                  <OrderLimitField english={english} busy={busy} value={orderLimit} error={fieldErrors.max_quantity_per_order}
+                    onChange={(value) => { setOrderLimit(value); clearRefusal('max_quantity_per_order'); }} />
                 </>
               )}
-              <label className={addition ? `${productForm.field} ${styles.fieldWide}` : productForm.field}>
-                <span>{english ? 'Price' : 'السعر'}</span>
-                <input name="price" dir="ltr" autoComplete="off" aria-label={english ? 'Price' : 'السعر'} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} />
-              </label>
+              <PriceField label={english ? 'Price' : 'السعر'} className={addition ? `${productForm.field} ${styles.fieldWide}` : undefined}
+                value={draft.price} error={fieldErrors.price} onChange={(price) => changeField('price', price)} />
               <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${productForm.field} ${styles.fieldWide}`}
-                value={draft.details} onChange={(details) => setDraft((current) => ({ ...current, details }))} />
+                value={draft.details} error={fieldErrors.details} onChange={(details) => changeField('details', details)} />
               {!addition && categoryField}
             </fieldset>
           </section>

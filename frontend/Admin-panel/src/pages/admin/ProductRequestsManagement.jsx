@@ -12,7 +12,9 @@ import ProductRequestReviewDialog from '../../../../shared/ProductRequestReviewD
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
+import { hasDraft } from '../../../../shared/staff-orders/useDraftNavigation.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import {
   addProductRequestSceneToGallery,
   describeApiError,
@@ -45,6 +47,10 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
   const [selectedRequestId, setSelectedRequestId] = useState(null);
   const [restockFeedback, setRestockFeedback] = useState(null);
   const feedbackRef = useRef(null);
+  const closeRequest = () => setSelectedRequestId(null);
+  const { asking, requestClose } = useUnsavedChanges(true, closeRequest);
+  // Each line of a restock request keeps its own draft; the page's marks say whether one is open.
+  const closeRestock = () => (hasDraft() ? requestClose() : closeRequest());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -105,7 +111,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
       reload();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
-      if (invalid.name_en || invalid.max_quantity_per_order) return invalid;
+      if (Object.keys(invalid).length) return invalid;
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision: payload.decision, status: error?.status, message: error?.message });
       setActionError(error?.status === 409
         ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
@@ -172,11 +178,10 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
       {(() => {
         const item = requests.find((request) => request.id === selectedRequestId);
         if (!item) return null;
-        const closeRequest = () => setSelectedRequestId(null);
         const title = `${english ? 'Review Request' : 'مراجعة الطلب'} ${item.number}`;
         const closeLabel = english ? 'Close' : 'إغلاق';
         if (item.type === 'restock') {
-          return <Modal isOpen onClose={closeRequest} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRequest} />}>
+          return <Modal isOpen suspended={asking} onClose={closeRestock} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRestock} />}>
             <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
               <RestockRequestHead request={item} english={english} />
               {restockFeedback ? <div ref={feedbackRef} role="status" aria-live="polite" className={restockStyles.feedbackBanner}>

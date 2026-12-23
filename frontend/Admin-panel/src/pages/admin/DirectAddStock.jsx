@@ -12,6 +12,7 @@ import { describeApiError, directAddProductRequest, fetchAdminCategories, fetchP
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 
 import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntakeDialog.jsx';
+import { draftChanged } from '../../../../shared/productDraft.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 
@@ -121,6 +122,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       Tabs={Tabs}
       ui={labelUi} english={english} selected={product} imageSrc={product && resolveImageUrl(product.image)}
       draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose}
+      // The first location is filled in for the admin, so the place alone is nothing typed.
+      edited={images.length > 0 || draftChanged(form, { ...INITIAL, store_id: form.store_id })}
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}

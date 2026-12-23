@@ -1,6 +1,7 @@
 // Ported from RestockLineRow in the approved #86 prototype (commit 24c50983), wired to the review API.
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeftRight, BarChart3, CircleAlert, CircleCheck, Clock, RotateCcw, XCircle } from 'lucide-react';
+import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
 import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
 import RestockLineSummary, { lineStatusClass } from '../../../../shared/RestockLineSummary.jsx';
 import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js';
@@ -35,6 +36,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const [comparisonAttempt, setComparisonAttempt] = useState(0);
   const [sourceId, setSourceId] = useState(null);
   const [quantity, setQuantity] = useState('');
+  const [suggestedQuantity, setSuggestedQuantity] = useState('');
   const [allocationKey, setAllocationKey] = useState('');
   const [busyAction, setBusyAction] = useState('');
   const [transferError, setTransferError] = useState('');
@@ -42,6 +44,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const [closeReason, setCloseReason] = useState('');
   const decisionKeys = useRef({});
   const transferErrorId = useId();
+  const transferForm = useRef(null);
   const lang = english ? 'en' : 'ar';
   const open = isLineOpen(line);
   const canClose = line.quantity == null || (line.remaining_quantity ?? 0) > 0;
@@ -87,11 +90,12 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
 
   function startTransfer(location) {
     const available = location.available_quantity;
-    const suggested = line.remaining_quantity == null
+    const suggested = String(Math.max(1, line.remaining_quantity == null
       ? Math.min(Math.max(1, Math.floor(available / 2)), available)
-      : Math.min(line.remaining_quantity, available);
+      : Math.min(line.remaining_quantity, available)));
     setSourceId(location.id);
-    setQuantity(String(Math.max(1, suggested)));
+    setQuantity(suggested);
+    setSuggestedQuantity(suggested);
     setAllocationKey('');
     setTransferError('');
   }
@@ -118,7 +122,10 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     // An unknown result is retried with the same key and quantity, whatever the balance now says.
     const problem = allocationKey ? '' : quantityProblem(value);
     setTransferError(problem);
-    if (problem) return;
+    if (problem) {
+      focusFirstInvalid(transferForm);
+      return;
+    }
 
     const key = allocationKey || idempotencyKey();
     setAllocationKey(key);
@@ -287,7 +294,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
           ) : null}
 
           {source ? (
-            <form className={styles.inlinePanelForm} onSubmit={submitTransfer} noValidate>
+            <form ref={transferForm} className={styles.inlinePanelForm} data-edited={quantity !== suggestedQuantity} onSubmit={submitTransfer} noValidate>
               <strong>{english ? `Confirm Transfer for ${requestNumber}` : `تأكيد تحويل مرتبط بالطلب ${requestNumber}`}</strong>
               <div className={styles.inlineFormRow}>
                 <span>{english ? 'From' : 'من'}: <strong><bdi>{storeDisplayName(source, english)}</bdi></strong></span>
@@ -338,7 +345,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       ) : null}
 
       {open && panel === 'close' ? (
-        <form className={styles.inlinePanelForm} onSubmit={(event) => { event.preventDefault(); runLineAction('close', closeReason.trim()); }}>
+        <form className={styles.inlinePanelForm} data-edited={Boolean(closeReason)} noValidate onSubmit={(event) => { event.preventDefault(); runLineAction('close', closeReason.trim()); }}>
           <strong>{hasTransfers ? (english ? 'Close Remaining Quantity' : 'إغلاق المتبقي من البند') : (english ? 'Close Item Unfulfilled' : 'إغلاق البند دون تلبية')}</strong>
           <label className={styles.closeReasonField}>
             {english ? 'Close reason (optional — can be left blank)' : 'سبب الإغلاق (اختياري — يمكن تركه فارغاً)'}

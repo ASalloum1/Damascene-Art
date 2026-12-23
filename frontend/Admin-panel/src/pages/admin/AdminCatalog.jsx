@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
 import ProductEditDialog from '../../../../shared/ProductEditDialog.jsx';
+import { draftChanged } from '../../../../shared/productDraft.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -75,7 +76,7 @@ function deleteFailureMessage(error, english) {
  * The form saves the name, specifications, price and category together.
  */
 function EditCardDialog({ product, categories, english, theme, onClose, onSaved }) {
-  const [form, setForm] = useState({
+  const [opened] = useState({
     name: product.name ?? '',
     name_en: product.name_en ?? '',
     details: product.details ?? '',
@@ -83,6 +84,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
     max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
     category_id: product.category?.id ? String(product.category.id) : '',
   });
+  const [form, setForm] = useState(opened);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
   const { showToast } = useToast();
@@ -128,7 +130,7 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
     <ProductEditDialog
       Tabs={Tabs}
       ui={labelUi} english={english} theme={theme} selected={product} draft={form}
-      change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
+      change={change} errors={errors} edited={draftChanged(form, opened)} onClose={close} onSubmit={save} busy={busy} withEnglishName
       categories={categories}
     >
       <AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} />

@@ -10,7 +10,9 @@ import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '..
 import restockStyles from '../../../shared/restockLine.module.css';
 import Tabs from '../components/ui/Tabs.jsx';
 import ProductIntakeDialog, { FieldError } from '../../../shared/ProductIntakeDialog.jsx';
+import { draftChanged } from '../../../shared/productDraft.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
+import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import ActionMenu from '../components/ui/ActionMenu.jsx';
@@ -87,6 +89,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [requestDetailId, setRequestDetailId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
+  const [openedForm, setOpenedForm] = useState(INITIAL_FORM);
   const categories = productsResource.data?.categories ?? [];
   const [gallerySnapshot, setGallerySnapshot] = useState(null);
   const [galleryDraft, setGalleryDraft] = useState(null);
@@ -209,6 +212,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setRequestType('addition');
     setSelectedProduct(product);
     setForm(INITIAL_FORM);
+    setOpenedForm(INITIAL_FORM);
     setGalleryLoading(false);
     resetImages();
     setQrEnabled(true);
@@ -221,7 +225,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setKind('existing');
     setRequestType('modification');
     setSelectedProduct(product);
-    setForm({
+    const opened = {
       name: product.name ?? '',
       name_en: product.name_en ?? '',
       // Branch rows carry the category object; the online list names it and carries category_id.
@@ -230,7 +234,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       price: String(product.price ?? ''),
       max_quantity_per_order: String(product.max_quantity_per_order ?? ''),
       quantity: '',
-    });
+    };
+    setForm(opened);
+    setOpenedForm(opened);
     setGalleryLoading(!onlineManager);
     resetImages();
     setErrors({});
@@ -308,6 +314,10 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     requestsResource.refresh();
   }
 
+  // The gallery editors report only what was changed, so a draft of theirs is unsaved work too.
+  const edited = draftImages.length > 0 || galleryDraft !== null || draftChanged(form, openedForm);
+  const { closeSaved } = useUnsavedChanges(edited, closeAfterSubmit);
+
   async function submitRequest(event) {
     event.preventDefault();
     setErrors({});
@@ -368,7 +378,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           category_id: form.category_id ? Number(form.category_id) : null,
         });
         showToast({ message: english ? 'The card was updated.' : 'حُدّثت البطاقة', type: 'success' });
-        closeAfterSubmit();
+        closeSaved();
         return;
       }
       // The Online Manager adds stock to the online store at once (approved prototype: "Add & Approve Now").
@@ -376,12 +386,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         const result = await request('directAddProductRequest', body);
         // ADR 0011: the card may exist while its approved scene still awaits publication.
         showToast(directAddResultToast(result, { english, success: { en: 'The quantity was added to the Online store.', ar: 'أُضيفت الكمية مباشرة إلى متجر الأونلاين' } }));
-        closeAfterSubmit();
+        closeSaved();
         return;
       }
       const result = await request('submitProductRequest', body);
       showToast({ message: english ? `Request ${result.request.number} was sent for review.` : `أُرسل الطلب ${result.request.number} للمراجعة`, type: 'success' });
-      closeAfterSubmit();
+      closeSaved();
       if (onTabChange) onTabChange(onlineManager ? 'my-requests' : 'requests');
       else setTab('requests');
     } catch (error) {
@@ -548,7 +558,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           Tabs={Tabs} withEnglishName={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme}
           selected={selectedProduct} imageSrc={selectedProduct && resolveImageUrl(selectedProduct.image)}
-          draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
+          draft={form} errors={errors} edited={edited} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
           footerNote={intakeNote} submitLabel={intakeSubmit} location={onlineManager ? onlineStoreName : storeName}
           qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} branch={!onlineManager}
           categories={categories}
@@ -570,7 +580,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           Tabs={Tabs} withEnglishName={onlineManager}
           ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
           selected={selectedProduct} imageSrc={resolveImageUrl(selectedProduct.image) || ''}
-          draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}
+          draft={form} errors={errors} edited={edited} change={updateField} onClose={closeModal} onSubmit={submitRequest}
           busy={submitting} disabled={!onlineManager && !gallerySnapshot}
           includesScene={Boolean(gallerySceneDraftId(proposalImages))}
           categories={categories}
