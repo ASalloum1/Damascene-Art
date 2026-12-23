@@ -41,12 +41,12 @@ test('digits inside bold text and list markers become 0-9 as well', () => {
 
 test('an assistant discount with a spaced minus keeps the sign with the amount', () => {
   const [paragraph] = parseMarkdown('خصم - 10.00 $، الإجمالي $ 185.50.');
-  assert.equal(textOf(paragraph.lines[0]), 'خصم −$10.00، الإجمالي $185.50.');
+  assert.equal(textOf(paragraph.lines[0]), 'خصم −$10، الإجمالي $185.50.');
 });
 
 test('only money in assistant prose changes, leaving code and links intact', () => {
   const [paragraph] = parseMarkdown('−10 $ أو +$ 8.00 أو $ 17، `5 $` https://example.test/6$');
-  assert.equal(textOf(paragraph.lines[0]), '−$10 أو +$8.00 أو $17، 5 $ https://example.test/6$');
+  assert.equal(textOf(paragraph.lines[0]), '−$10 أو +$8 أو $17، 5 $ https://example.test/6$');
 });
 
 test('a hyphen between two amounts is a range, not a minus sign', () => {

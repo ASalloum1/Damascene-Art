@@ -38,7 +38,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // The current cart quote must show the product's live price.
   await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('السعر: $55.00')).toBeVisible();
+  await expect(main.getByText('السعر: $55', { exact: true })).toBeVisible();
   const desktopCartLayout = await browser.evaluate(() => ({
     direction: getComputedStyle(document.documentElement).direction,
     viewportWidth: window.innerWidth,
@@ -68,7 +68,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // no subtotal or shipping line; the courier is paid on delivery, as the shipping card says.
   await expect(main.getByRole('complementary')).not.toContainText(/الشحن|المجموع الفرعي/);
   await expect(main.getByRole('complementary').getByText('الإجمالي', { exact: true })).toHaveCount(1);
-  await expect(main).not.toContainText(/سريع|تغليف|7-12|3-5|أيام|\$35\.00/);
+  await expect(main).not.toContainText(/سريع|تغليف|7-12|3-5|أيام|\$35(?!\d)/);
   await expect(main.getByRole('radio', 'شحن عادي')).toBeChecked();
   await expect(main.getByRole('button', 'متابعة إلى الدفع')).toHaveCount(0);
   const priceReviewCheckbox = main.getByRole('checkbox', PRICE_REVIEW_LABEL);
@@ -85,7 +85,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   const placeOrderButton = main.getByRole('button', 'تأكيد الطلب');
   await expect(placeOrderButton).toBeDisabled();
   await priceReviewCheckbox.check();
-  await expect(main.getByText('الكمية: 1 · $55.00 للمنتج')).toBeVisible();
+  await expect(main.getByText('الكمية: 1 · $55 للمنتج')).toBeVisible();
 
   // A second change after review must invalidate that acknowledgement. The page
   // refreshes the quote and asks the customer to review it again.
@@ -97,11 +97,11 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(priceError.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
   await expect(main.getByText(PRICE_REVIEW_ERROR)).toHaveCount(0);
   await expect(priceReviewCheckbox).not.toBeChecked();
-  await expect(main.getByText('الكمية: 1 · $60.00 للمنتج')).toBeVisible();
+  await expect(main.getByText('الكمية: 1 · $60 للمنتج')).toBeVisible();
   await priceReviewCheckbox.check();
 
-  await expect(main.getByRole('complementary')).toContainText(/الإجمالي\s*\$60\.00/);
-  const amount = '60.00';
+  await expect(main.getByRole('complementary')).toContainText(/الإجمالي\s*\$60(?![\d.])/);
+  const total = '$60';
 
   // Send an unsupported method to the real checkout. There is no editable payment field.
   const checkout = '**/api/customers/checkout';
@@ -126,7 +126,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(orderNumberText).toBeVisible();
   const orderNumber = (await orderNumberText.textContent())!.trim();
   await expect(main.getByRole('list', 'منتجات الطلب').getByText(`${PRODUCT.name} × 1`)).toBeVisible();
-  await expect(main.getByRole('region', 'تفاصيل الطلب').getByText(`$${amount}`, { exact: true })).toHaveCount(2);
+  await expect(main.getByRole('region', 'تفاصيل الطلب').getByText(total, { exact: true })).toHaveCount(2);
   await expect(main.getByText('تُدفع للمندوب عند الاستلام')).toBeVisible();
   await expect(main.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
 
@@ -144,9 +144,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(main.getByRole('list', 'مراحل الطلب: جديد').getByRole('listitem').first()).toHaveAttribute('aria-current', 'step');
 
-  // «طلباتي» shows the total in dollars, like the cart, the checkout and the confirmation,
-  // with 0-9 (ADR 0037): the same locale as src/utils/locale.js.
-  const total = `$${Number(amount).toLocaleString('ar-EG-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  // «طلباتي» shows the same total as the cart, the checkout and the confirmation.
   const receipt = main.getByRole('region', 'الملخص');
   await expect(receipt.getByText(total, { exact: true })).toHaveCount(2);
   await expect(receipt.getByText(/^(الشحن|التغليف)$/)).toHaveCount(0);
@@ -190,7 +188,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
   await expect(main.getByText(SHIPPING_NOTICE)).toBeVisible();
-  await expect(main.getByRole('complementary').getByText('$475.00').first()).toBeVisible();
+  await expect(main.getByRole('complementary').getByText('$475').first()).toBeVisible();
   const [refusal] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
   expect(refusal.status).toBe(409);
   expect.soft(JSON.stringify(await refusal.json())).not.toMatch(/"(available_quantity|requested_quantity|amount)":/);
@@ -232,17 +230,17 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByRole('radio', 'Standard shipping')).toBeChecked();
   await expect(main.getByText('Pay the courier for shipping on delivery, separately from the price of the products.')).toBeVisible();
   await expect(main.getByRole('complementary')).not.toContainText(/Shipping|Subtotal/);
-  await expect(main).not.toContainText(/express|wrapping|packaging|days|تغليف|سريع|\$35\.00/i);
-  await expect(main.getByText('Quantity: 2 · $95.00 each')).toBeVisible();
+  await expect(main).not.toContainText(/express|wrapping|packaging|days|تغليف|سريع|\$35(?!\d)/i);
+  await expect(main.getByText('Quantity: 2 · $95 each')).toBeVisible();
 
-  await expect(main.getByRole('complementary')).toContainText(/Total\s*\$190\.00/);
-  const amount = '190.00';
+  await expect(main.getByRole('complementary')).toContainText(/Total\s*\$190(?![\d.])/);
+  const total = '$190';
   await main.getByRole('button', 'Confirm order').tap();
 
   await expect(main.getByRole('heading', 'Thank you! Your order is confirmed', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('list', 'Order products').getByText('Limited Quantity Bowl × 2')).toBeVisible();
   await expect(main.getByText('Pay the courier on delivery')).toBeVisible();
-  await expect(main.getByText(`$${amount}`, { exact: true })).toHaveCount(2);
+  await expect(main.getByText(total, { exact: true })).toHaveCount(2);
 });
 
 test('checkout reports every product over its limit and offers help once per product', { session: 'customer' }, async ({ app, screen, browser }) => {

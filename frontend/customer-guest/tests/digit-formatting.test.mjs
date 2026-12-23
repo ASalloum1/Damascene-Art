@@ -13,49 +13,58 @@ import { AR_LOCALE } from '../src/utils/locale.js';
 import { getVisualSearchPageCopy } from '../src/components/visualSearch/visualSearchPageCopy.js';
 import { formatCurrency, formatMoney, formatPrice } from '../src/utils/currency.js';
 
-test('checkout keeps ungrouped cents and signed amounts carry their sign through rounding', () => {
-  assert.equal(formatPrice(1234.5), '$1234.50');
-  assert.equal(formatPrice(-10), '−$10.00');
-  assert.equal(formatPrice('+65'), '+$65.00');
-  assert.equal(formatMoney('+65', 'ar'), '+$65.00');
-});
+// The owner's 2026-12-23 ruling (#179): one money rule for the whole store.
+const PRICES = [formatCurrency, formatPrice, (value) => formatMoney(value, 'ar'), (value) => formatMoney(value, 'en')];
 
-test('account prices keep grouped cents and the discount sign outside the dollar amount', () => {
-  for (const lang of ['ar', 'en']) {
-    assert.equal(formatMoney(1234.5, lang), '$1,234.50');
-    assert.equal(formatMoney(-10, lang), '−$10.00');
-    assert.equal(formatMoney(0, lang), '$0.00');
-    assert.equal(formatMoney(null, lang), '');
+test('a whole amount has no cents, any other amount has two, and thousands are grouped', () => {
+  for (const format of PRICES) {
+    assert.equal(format(65), '$65');
+    assert.equal(format('65.00'), '$65');
+    assert.equal(format(1310), '$1,310');
+    assert.equal(format('1310.5'), '$1,310.50');
+    assert.equal(format('1,250.00'), '$1,250');
+    assert.equal(format('1,250.5'), '$1,250.50');
+    assert.equal(format('185.50'), '$185.50');
+    assert.equal(format(0), '$0');
+    assert.equal(format('٨٥.٥'), '$85.50');
   }
 });
 
-test('storefront prices keep their digits and attach the dollar sign after any sign in both languages', () => {
+test('the sign stands before the dollar sign', () => {
+  for (const format of PRICES) {
+    assert.equal(format(-10), '−$10');
+    assert.equal(format('-1310.5'), '−$1,310.50');
+    assert.equal(format('−2.5'), '−$2.50');
+    assert.equal(format('+65'), '+$65');
+    assert.equal(format('+0.5'), '+$0.50');
+    assert.equal(format(-0.001), '$0');
+  }
+});
+
+test('an amount with more than two decimals rounds half up to the cent', () => {
+  for (const format of PRICES) {
+    assert.equal(format(1.005), '$1.01');
+    assert.equal(format('1,999.995'), '$2,000');
+    assert.equal(format(999.999), '$1,000');
+    assert.equal(format('12.344'), '$12.34');
+  }
+});
+
+test('a missing amount shows nothing, and a missing cart or checkout total shows $0', () => {
+  for (const nothing of [null, undefined, '', 'abc']) {
+    assert.equal(formatCurrency(nothing), '');
+    assert.equal(formatMoney(nothing, 'ar'), '');
+    assert.equal(formatPrice(nothing), '$0');
+  }
+});
+
+test('the visual search shows prices by the same rule in both languages', () => {
   for (const english of [false, true]) {
     const { price } = getVisualSearchPageCopy(english);
     assert.equal(price('185.50'), '$185.50');
-    assert.equal(price('-10.00'), '−$10.00');
-    assert.equal(price('+65'), '+$65');
-    assert.equal(price(0), '$0');
+    assert.equal(price('-10.00'), '−$10');
+    assert.equal(price(1310), '$1,310');
   }
-});
-
-test('a fractional storefront price shows two decimals, and a whole one stays as the view gives it', () => {
-  assert.equal(formatCurrency(85.5), '$85.50');
-  assert.equal(formatCurrency('85.5'), '$85.50');
-  assert.equal(formatCurrency('1,250.5'), '$1,250.50');
-  assert.equal(formatCurrency('-2.5'), '−$2.50');
-  assert.equal(formatCurrency('+0.5'), '+$0.50');
-  assert.equal(formatCurrency(95), '$95');
-  assert.equal(formatCurrency('1,250.00'), '$1,250.00');
-  assert.equal(formatCurrency('185.50'), '$185.50');
-  assert.equal(formatCurrency('٨٥٫٥'.replace('٫', '.')), '$85.50');
-});
-
-test('a price with more than two decimals rounds half up to the cent', () => {
-  assert.equal(formatCurrency(1.005), '$1.01');
-  assert.equal(formatCurrency('1,999.995'), '$2,000.00');
-  assert.equal(formatCurrency(999.999), '$1000.00');
-  assert.equal(formatCurrency('12.344'), '$12.34');
 });
 
 const EASTERN_DIGITS = /[٠-٩۰-۹]/;

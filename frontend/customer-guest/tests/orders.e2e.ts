@@ -42,7 +42,7 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(seededOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
   await expect(seededOrder.getByText('Mosaic Mirror')).toBeVisible();
   // E2ECheckoutInventorySeeder adds the fees accepted with this older order.
-  await expect(seededOrder.getByText('$299.00')).toBeVisible();
+  await expect(seededOrder.getByText('$299', { exact: true })).toBeVisible();
   await expect(main.getByRole('heading', 'لا طلبات بعد')).toHaveCount(0);
   await expect(main.getByRole('button', /تتبّع الطلب/)).toHaveCount(0);
 
@@ -51,8 +51,8 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(main.getByRole('region', 'المنتجات').getByText('Mosaic Mirror')).toBeVisible();
   const receipt = main.getByRole('region', 'الملخص');
   await expect(receipt).toContainText(/الشحن\s*\$12\.50/);
-  await expect(receipt).toContainText(/التغليف\s*\$30\.00/);
-  await expect(receipt.getByText('$299.00')).toBeVisible();
+  await expect(receipt).toContainText(/التغليف\s*\$30(?![\d.])/);
+  await expect(receipt.getByText('$299', { exact: true })).toBeVisible();
   // The courier price shows in the receipt only; this older order's saved fee is already its shipping row.
   await expect(main.getByRole('region', 'التوصيل والدفع')).toBeVisible();
   await expect(main.getByText('$8.25')).toHaveCount(0);
@@ -63,7 +63,7 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(main.getByRole('region', 'Delivery and payment')).toBeVisible();
   await expect(main.getByText('$8.25')).toHaveCount(0);
   const summary = main.getByRole('region', 'Summary');
-  await expect(summary.getByText('$299.00')).toBeVisible();
+  await expect(summary.getByText('$299', { exact: true })).toBeVisible();
   await expect(summary.getByText('$12.50')).toBeVisible();
   await expect(summary.getByText('$8.25')).toHaveCount(0);
   await header.getByRole('radio', 'العربية').tap();
@@ -152,7 +152,7 @@ test('a shipped order shows the courier price as a note and ends its receipt on 
   const card = main.getByRole('region', /^طلبات جارية/);
   await expect(card.getByText('$12.50 للمندوب عند الاستلام')).toBeVisible({ timeout: 10_000 });
   await agent.assert(
-    'In the current order card, the line "$12.50 للمندوب عند الاستلام" under the order amount $190.00 is set in visibly smaller, lighter grey text than $190.00, not in the same bold dark style or larger.',
+    'In the current order card, the line "$12.50 للمندوب عند الاستلام" under the order amount $190 is set in visibly smaller, lighter grey text than $190, not in the same bold dark style or larger.',
     { vision: true, timeout: 120_000 },
   );
 
@@ -161,7 +161,7 @@ test('a shipped order shows the courier price as a note and ends its receipt on 
   await expect(main.getByRole('region', 'التوصيل والدفع')).toContainText('سوريا');
   await expect(main.getByText('المبلغ الكلي')).toBeVisible();
   await agent.assert(
-    'The order summary lists «إجمالي الطلب» $190.00, then «الشحن (للمندوب)» $12.50, then «المبلغ الكلي» $202.50 as its last row, and «المبلغ الكلي» is emphasized as the final amount, at least as prominent as «إجمالي الطلب» and more than the courier shipping row.',
+    'The order summary lists «إجمالي الطلب» $190, then «الشحن (للمندوب)» $12.50, then «المبلغ الكلي» $202.50 as its last row, and «المبلغ الكلي» is emphasized as the final amount, at least as prominent as «إجمالي الطلب» and more than the courier shipping row.',
     { vision: true, timeout: 120_000 },
   );
 });
