@@ -55,8 +55,6 @@
 }
 
 .groupCount {
-  display: inline-grid;
-  place-items: center;
   min-inline-size: 24px;
   block-size: 24px;
   padding-inline: var(--space-2);
@@ -165,7 +163,7 @@
 }
 
 /* The review's status has the corners of the order's own status beside it. */
-.pastSlot [data-status] {
+.pastSlot span[data-status] {
   border-radius: var(--radius-sm);
 }
 

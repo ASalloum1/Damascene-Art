@@ -82,7 +82,7 @@ function RequestsGroup({ lang, onNavigate, live }) {
   return (
     <section aria-labelledby="orders-c-requests" className={styles.requestsGroup}>
       <h2 id="orders-c-requests" className={styles.groupTitle}>
-        {t.blockTitle} <span className={styles.groupCount}>{formatNumber(requests.length, lang)}</span>
+        {t.blockTitle} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(requests.length, lang)}</span>
       </h2>
       {loading ? <Skeleton variant="row" count={2} /> : failed ? (
         <LoadErrorCard compact title={t.loadError} description={shownErrorMessage(live.error, { lang })} retryLabel={ORDERS_COPY[lang].retry} onRetry={live.reload} />
@@ -207,7 +207,7 @@ function OrdersGroups({ onNavigate, lang }) {
         <div className={styles.groups}>
           <section aria-labelledby="orders-c-current">
             <h2 id="orders-c-current" className={styles.groupTitle}>
-              {copy.current} <span className={styles.groupCount}>{formatNumber(current.length, lang)}</span>
+              {copy.current} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(current.length, lang)}</span>
             </h2>
             {current.length ? (
               <ul className={styles.currentList}>
@@ -219,7 +219,7 @@ function OrdersGroups({ onNavigate, lang }) {
           {past.length ? (
             <section aria-labelledby="orders-c-past">
               <h2 id="orders-c-past" className={styles.groupTitle}>
-                {copy.past} <span className={styles.groupCount}>{formatNumber(past.length, lang)}</span>
+                {copy.past} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(past.length, lang)}</span>
               </h2>
               <ul className={styles.pastList}>
                 {past.map((order) => <PastOrder key={order.id} order={order} lang={lang} onNavigate={onNavigate} />)}
