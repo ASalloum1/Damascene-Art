@@ -1,5 +1,4 @@
-import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
-import { localizeCopy } from './customerApi.js';
+import { shownErrorMessage } from './customerApi.js';
 
 const unavailable = { ar: 'لم يعد هذا المنتج متاحاً.', en: 'This product is no longer available.' };
 export const cartCopy = {
@@ -51,8 +50,6 @@ export const removeSoldOut = {
   en: 'This product is currently unavailable. Remove it from your cart to place your order.',
 };
 
-// A visible refusal can outlive a change of language in the header.
 export function cartErrorMessage(error, operation, lang) {
-  const copy = localizeCopy({ ...errors[operation], byCode: cartCopy.byCode, lang });
-  return apiErrorMessage(error instanceof TypeError ? { status: 0 } : error, copy);
+  return shownErrorMessage(error, { ...errors[operation], byCode: cartCopy.byCode, lang });
 }

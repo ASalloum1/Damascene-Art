@@ -23,7 +23,7 @@ export async function loadOrders({ baseUrl, buildRequestInit }, signal) {
   );
 }
 
-/** @returns {{ status: 'loading' | 'error' | 'ready', orders: object[], reload: () => void }} */
+/** @returns {{ status: 'loading' | 'error' | 'ready', error?: Error, orders: object[], reload: () => void }} */
 export function useOrders() {
   const { baseUrl, buildRequestInit } = useApi();
   const [state, setState] = useState({ status: 'loading', orders: [] });
@@ -38,7 +38,7 @@ export function useOrders() {
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('useOrders: orders request failed', { status: err?.status });
-        setState({ status: 'error', error: customerErrorMessage(err), orders: [] });
+        setState({ status: 'error', error: err, orders: [] });
       });
     return () => controller.abort();
   }, [baseUrl, buildRequestInit, attempt]);
@@ -54,7 +54,7 @@ export function useOrders() {
 /**
  * One order, its optional return request (POST /orders/:id/return-requests), and its invoice sent
  * again by email (POST /orders/:id/invoice).
- * @returns {{ status: 'loading' | 'error' | 'missing' | 'ready', order: object | null, reload: () => void,
+ * @returns {{ status: 'loading' | 'error' | 'missing' | 'ready', error?: Error, order: object | null, reload: () => void,
  *   sendInvoice: () => Promise<{ ok: boolean, email?: string, message?: string }>,
  *   submitReturn: (items: object[]) => Promise<{ ok: boolean, request?: object, message?: string }> }}
  */
@@ -84,7 +84,7 @@ export function useOrder(orderId) {
     } catch (err) {
       if (controller.signal.aborted) return;
       console.error('useOrder.reload: order request failed', { orderId, status: err?.status });
-      setState({ status: 'error', error: customerErrorMessage(err), order: null });
+      setState({ status: 'error', error: err, order: null });
     }
   }, [baseUrl, buildRequestInit, orderId]);
 

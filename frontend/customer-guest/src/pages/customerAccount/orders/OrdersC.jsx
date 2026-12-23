@@ -7,11 +7,13 @@ import { ArrowLeft, ArrowRight, Ban, Package, PackageSearch } from 'lucide-react
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
 import { useStoreRatingLink } from '../../../components/reviews/useStoreRatingLink.js';
 import { useToast } from '../../../components/toastContext.js';
 import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
+import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
 import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
@@ -83,9 +85,7 @@ function RequestsGroup({ lang, onNavigate, live }) {
         {t.blockTitle} <span className={styles.groupCount}>{formatNumber(requests.length, lang)}</span>
       </h2>
       {loading ? <Skeleton variant="row" count={2} /> : failed ? (
-        <div className={styles.empty} role="alert">
-          <EmptyState icon={PackageSearch} title={t.loadError} description={live.error} actionLabel={ORDERS_COPY[lang].retry} onAction={live.reload} />
-        </div>
+        <LoadErrorCard compact title={t.loadError} description={shownErrorMessage(live.error, { lang })} retryLabel={ORDERS_COPY[lang].retry} onRetry={live.reload} />
       ) : requests.length ? (
         <ul className={styles.currentList}>
           {requests.map((request) => (
@@ -197,10 +197,10 @@ function OrdersGroups({ onNavigate, lang }) {
           <Skeleton variant="row" count={3} />
         </div>
       ) : status === 'error' ? (
-        <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.errorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>
+        <LoadErrorCard title={copy.errorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />
       ) : orders.length === 0 && !requests.requests.length ? (
         <div className={styles.groups}>
-          <div className={styles.empty}><EmptyState icon={Package} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} /></div>
+          <EmptyState icon={Package} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} />
           <RequestsGroup lang={lang} onNavigate={onNavigate} live={requests} />
         </div>
       ) : (
@@ -352,8 +352,8 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
       <div className={styles.column}>
         {backLink}
         {status === 'missing'
-          ? <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.missingTitle} description={copy.missingText} actionLabel={copy.back} onAction={() => onNavigate?.('my-orders')} /></div>
-          : <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.detailErrorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>}
+          ? <EmptyState icon={PackageSearch} title={copy.missingTitle} description={copy.missingText} actionLabel={copy.back} onAction={() => onNavigate?.('my-orders')} />
+          : <LoadErrorCard title={copy.detailErrorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />}
       </div>
     );
   }

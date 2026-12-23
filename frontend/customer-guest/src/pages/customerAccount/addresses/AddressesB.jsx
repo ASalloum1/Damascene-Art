@@ -1,13 +1,15 @@
 // #250 B: edit the selected postal label in place. Only a successful delete starts the exit.
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { MapPin, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '../../../components/Button.jsx';
 import ConfirmModal from '../../../components/ConfirmModal.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useToast } from '../../../components/toastContext.js';
 import { useAccountLanguage } from '../format.js';
 import { countryName, editCountry, suggestedCountry } from '../../../../../shared/countries.mjs';
+import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { ADDRESSES_COPY } from './addressesCopy.js';
 import { AddressFields } from './AddressFields.jsx';
 import { useLabelExit } from './disintegrate.js';
@@ -199,12 +201,7 @@ export default function AddressesB() {
             <Skeleton variant="card" count={3} className={styles.tileSkeleton} />
           </div>
         ) : load === 'error' ? (
-          <div className={styles.loadError} role="alert">
-            <p>{t.loadError} {data.loadError}</p>
-            <Button variant="outline" size="sm" className={styles.outlineButton} icon={<RotateCcw size={14} />} onClick={data.reload}>
-              {t.retry}
-            </Button>
-          </div>
+          <LoadErrorCard title={t.loadError} description={shownErrorMessage(data.loadError, { lang })} retryLabel={t.retry} onRetry={data.reload} />
         ) : (
           <>
             {items.length === 0 ? (

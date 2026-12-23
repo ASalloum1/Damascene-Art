@@ -219,3 +219,32 @@ test('the return dialog validates selections and speaks of products, not pieces'
   await returns.getByRole('button', 'إغلاق').tap();
   await expect(main.getByRole('button', RETURNS)).toBeFocused();
 });
+
+// #179: what the seeded customer cannot show.
+test('orders that fail to load say so in a card, in the page language, and load again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+  const list = '**/api/customers/orders';
+  const one = '**/api/customers/orders/*';
+  const down = { status: 500, json: { message: 'Internal error' } };
+  await browser.route(list, (route) => route.fulfill(down));
+  await browser.route(one, (route) => route.fulfill(down));
+  await app.open('/orders');
+  const card = main.getByRole('alert');
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(card).toContainText('Something went wrong on the server. Try again shortly.');
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
+  await browser.unroute(list);
+  await card.getByRole('button', 'إعادة المحاولة').tap();
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+
+  // The order's own page.
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
+  await browser.unroute(one);
+  await card.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('heading', /^الطلب ORD-/)).toBeVisible({ timeout: 10_000 });
+  await expect(card).toHaveCount(0);
+});

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '../../../context/apiContext.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../../../utils/customerApi.js';
-import { apiErrorMessage } from '../../../../../shared/apiErrorMessages.mjs';
 import { ADDRESS_FIELDS, deleteAddress, saveAddress } from './addressApi.js';
 
 export { ADDRESS_FIELDS };
@@ -19,7 +18,7 @@ export function useAddresses(lang) {
   const { baseUrl, buildRequestInit, customerFetch } = api;
   const [items, setItems] = useState([]);
   const [load, setLoad] = useState('loading');
-  const [loadStatus, setLoadStatus] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const requestRef = useRef(null);
   const loadedRef = useRef(false);
 
@@ -37,7 +36,7 @@ export function useAddresses(lang) {
       setLoad('ready');
     } catch (err) {
       if (controller.signal.aborted) return;
-      setLoadStatus(err instanceof TypeError ? 0 : err.status);
+      setLoadError(err);
       setLoad('error');
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
@@ -78,6 +77,5 @@ export function useAddresses(lang) {
     setItems((prev) => prev.filter((address) => address.id !== addressId));
   };
 
-  const loadError = load === 'error' ? apiErrorMessage({ status: loadStatus }, { lang }) : '';
   return { items, load, loadError, reload, save, remove, forget };
 }
