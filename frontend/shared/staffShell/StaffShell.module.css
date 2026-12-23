@@ -268,7 +268,7 @@
 .filters { flex-wrap: wrap; gap: .375rem; }
 /* Sized like the select and «تحديد الكل كمقروء» beside it (42px), not like the products section tabs. */
 .timeline .readStatus { gap: .25rem; padding: 3px; border-radius: 10px; background: var(--surface); border-color: var(--line); }
-.timeline .readStatus button { min-block-size: 34px; padding: .25rem .875rem; gap: .5rem; border-radius: 7px; font-size: .9375rem; color: var(--muted); }
+.timeline .readStatus button { display: flex; align-items: center; border: 1px solid transparent; font-weight: 600; min-block-size: 34px; padding: .25rem .875rem; gap: .5rem; border-radius: 7px; font-size: .9375rem; color: var(--muted); }
 .timeline .readStatus button:hover:enabled { color: var(--ink); background: var(--tint); }
 .timeline .readStatus button[aria-pressed=true]:enabled {
   background: var(--status-selected);
