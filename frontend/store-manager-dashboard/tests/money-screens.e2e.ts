@@ -9,6 +9,49 @@ async function openHome(app, screen, address = '/store/') {
   await screen.getByRole('main').getByRole('heading', /الرئيسية/, { level: 1 }).waitFor({ timeout: 15_000 });
 }
 
+// ADR 0013: the count is what the manager counted, so the field never starts from the calculated balance.
+for (const role of ['store-manager', 'online-manager']) {
+  test(`the ${role} cash count opens empty and saves only a counted amount`, { session: role }, async ({ app, screen }) => {
+    await openHome(app, screen);
+    await screen.getByRole('main').getByTestId('open-treasury-popup').tap();
+    const count = popupOf(screen).getByRole('spinbutton');
+    const save = popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي');
+    await count.waitFor();
+    const opened = { value: await count.inputValue(), canSave: await save.isEnabled(), verdicts: await popupOf(screen).getByText(/^مطابق تماماً|^فرق قبل الحفظ/).count() };
+
+    await count.fill('-3');
+    const negative = { canSave: await save.isEnabled(), invalid: await count.getAttribute('aria-invalid') };
+    await count.fill('0');
+
+    expect(opened).toEqual({ value: '', canSave: false, verdicts: 0 });
+    expect(negative).toEqual({ canSave: false, invalid: 'true' });
+    await expect(save).toBeEnabled();
+  });
+}
+
+test('the branch count popup keeps its save button in the footer', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await openHome(app, screen);
+  await screen.getByRole('main').getByTestId('open-cash-count-popup').tap();
+  await expect(browser.locator('[data-testid="centered-popup-dialog"] [data-staff-dialog-footer]').getByRole('button', 'حفظ العدّ الفعلي')).toBeVisible();
+});
+
+test('closing the count popup asks before a typed count is lost', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await openHome(app, screen);
+  await screen.getByRole('main').getByTestId('open-cash-count-popup').tap();
+  const count = popupOf(screen).getByRole('spinbutton');
+  await count.fill('12.5');
+  await count.press('Escape');
+  await screen.getByRole('button', 'متابعة التعديل').tap();
+  const kept = await count.inputValue();
+  await count.press('Escape');
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+
+  expect(kept).toBe('12.5');
+  await expect(popupOf(screen)).toHaveCount(0);
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('data-testid')))
+    .toBe('open-cash-count-popup');
+});
+
 test('the open home asks the server again on return to the tab, not every few seconds', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const requests: string[] = [];
   const address = /\/api\/store-manager\/dashboard$/;

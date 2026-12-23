@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   describeCashCountStatus,
   formatBusinessDate,
@@ -12,8 +12,10 @@ import {
 import { apiErrorMessage, serverMessageOf } from './apiErrorMessages.mjs';
 import { countWords } from './countWords.mjs';
 import LoadFailure from './LoadFailure.jsx';
+import { isMoneyAmount, moneyAmountMessage } from './moneyAmount.mjs';
 import { timeText } from './staffDateTime.mjs';
 import look from './tabLook.module.css';
+import { useUnsavedChanges } from './unsavedChanges.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import { branchDueAmount } from './reports/receivablesModel.js';
@@ -137,18 +139,58 @@ function EmptyQueueState({ icons, role, isEn }) {
   );
 }
 
-function CashCountForm({ site, lang, isEn, busy, onSave }) {
-  const calculatedStr = String(site?.treasury?.calculated_balance ?? '0.00');
-  const calculatedCents = toCents(calculatedStr) ?? 0;
-  const [draft, setDraft] = useState({ storeId: site?.store_id, value: null });
-  if (draft.storeId !== site?.store_id) {
-    setDraft({ storeId: site?.store_id, value: null });
-  }
-  const inputVal = draft.storeId === site?.store_id && draft.value !== null ? draft.value : calculatedStr;
+const calculatedBalance = (site) => String(site.treasury?.calculated_balance ?? '0.00');
+const isCount = (value) => isMoneyAmount(value, { zero: true });
 
-  const parsedCents = toCents(inputVal);
-  const diffCents = parsedCents !== null ? parsedCents - calculatedCents : null;
-  const canSave = !busy && parsedCents !== null && parsedCents >= 0;
+/** The amount field, with our own message under it while the typed amount is not allowed. */
+function AmountInput({ id, name, value, limits, untouched = value === '', isEn, busy, onChange, testId }) {
+  const invalid = !untouched && !isMoneyAmount(value, limits);
+  return (
+    <>
+      <input
+        id={id}
+        name={name}
+        autoComplete="off"
+        inputMode="decimal"
+        data-testid={testId}
+        type="number"
+        min={limits.zero ? '0' : '0.01'}
+        max={limits.max}
+        step="0.01"
+        className={styles.input}
+        value={value}
+        disabled={busy}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? `${id}-error` : undefined}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {invalid ? (
+        <span className={styles.priceError} id={`${id}-error`} role="status">{isolateMoney(moneyAmountMessage(isEn, limits))}</span>
+      ) : null}
+    </>
+  );
+}
+
+function SaveCountButton({ site, value, isEn, busy, onSave }) {
+  return (
+    <button
+      type="button"
+      className={styles.primaryBtn}
+      data-testid={`cash-count-submit-${site.store_id}`}
+      disabled={busy || !isCount(value)}
+      onClick={() => onSave(value, calculatedBalance(site))}
+    >
+      {busy
+        ? (isEn ? 'Saving…' : 'جارٍ الحفظ…')
+        : (isEn ? 'Save Count' : 'حفظ العدّ الفعلي')}
+    </button>
+  );
+}
+
+/** Opens empty, so the count is never the calculated balance by default (ADR 0013). Without `onSave` the popup's footer saves. */
+function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave }) {
+  const calculatedStr = calculatedBalance(site);
+  const diffCents = isCount(value) ? toCents(value) - (toCents(calculatedStr) ?? 0) : null;
 
   return (
     <div className={styles.stack10}>
@@ -157,32 +199,18 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
           <label htmlFor={`cash-count-${site.store_id}`}>
             {isEn ? <>Physical Cash Counted (<bdi>{storeDisplayName(site, true)}</bdi>)</> : <>المبلغ المعدود فعلياً (<bdi>{site.store_name}</bdi>)</>}
           </label>
-          <input
+          <AmountInput
             id={`cash-count-${site.store_id}`}
             name="actual_amount"
-            autoComplete="off"
-            inputMode="decimal"
-            data-testid={`cash-count-input-${site.store_id}`}
-            type="number"
-            min="0"
-            step="0.01"
-            className={styles.input}
-            value={inputVal}
-            disabled={busy}
-            onChange={(e) => setDraft({ storeId: site?.store_id, value: e.target.value })}
+            testId={`cash-count-input-${site.store_id}`}
+            value={value}
+            limits={{ zero: true }}
+            isEn={isEn}
+            busy={busy}
+            onChange={onChange}
           />
         </div>
-        <button
-          type="button"
-          className={styles.primaryBtn}
-          data-testid={`cash-count-submit-${site.store_id}`}
-          disabled={!canSave}
-          onClick={() => onSave(inputVal, calculatedStr)}
-        >
-          {busy
-            ? (isEn ? 'Saving…' : 'جارٍ الحفظ…')
-            : (isEn ? 'Save Count' : 'حفظ العدّ الفعلي')}
-        </button>
+        {onSave ? <SaveCountButton site={site} value={value} isEn={isEn} busy={busy} onSave={onSave} /> : null}
       </div>
 
       {diffCents !== null ? (
@@ -869,18 +897,16 @@ function WorkbenchTasks({
         </button>
 
         {isOpen ? (
-          <div className={styles.inlineActionPane}>
-            <TaskExecutionControls
-              task={task}
-              lang={lang}
-              isEn={isEn}
-              icons={icons}
-              busy={busy}
-              onAction={onAction}
-              onNavigate={onNavigate}
-              onAuditSite={onAuditSite}
-            />
-          </div>
+          <TaskExecutionControls
+            task={task}
+            lang={lang}
+            isEn={isEn}
+            icons={icons}
+            busy={busy}
+            onAction={onAction}
+            onNavigate={onNavigate}
+            onAuditSite={onAuditSite}
+          />
         ) : null}
       </div>
     );
@@ -951,263 +977,246 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
   const [countedCash, setCountedCash] = useState(String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0'));
   const [countedQty, setCountedQty] = useState(String(payload.sent_quantity || payload.quantity || '1'));
   const [reason, setReason] = useState('');
+  const edited = reason !== '' || agreedShippingPrice !== null
+    || countedCash !== String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0')
+    || countedQty !== String(payload.sent_quantity || payload.quantity || '1');
 
-  if (task.action_type === 'confirm_settlement_receipt') {
-    const expected = Number(payload.outstanding_amount || payload.sent_amount || 0);
-    const val = Number(countedCash) || 0;
-    const shortfall = Math.max(0, expected - val);
-    return (
-      <>
+  return <div className={styles.inlineActionPane} data-edited={edited}>{controls()}</div>;
+
+  function controls() {
+    if (task.action_type === 'confirm_settlement_receipt') {
+      const expected = Number(payload.outstanding_amount || payload.sent_amount || 0);
+      const limits = { zero: true, max: expected };
+      const counted = isMoneyAmount(countedCash, limits);
+      const val = Number(countedCash) || 0;
+      const shortfall = Math.max(0, expected - val);
+      return (
+        <>
+          <div className={styles.formRow}>
+            <div className={styles.field}>
+              <label htmlFor={`recv-${task.id}`}>
+                {isolateMoney(isEn ? `Actual Amount Counted (Remaining: ${formatMoney(expected, lang)})` : `المبلغ المعدود فعلياً (المتبقي: ${formatMoney(expected, lang)})`)}
+              </label>
+              <AmountInput id={`recv-${task.id}`} name="received_amount" value={countedCash} limits={limits} isEn={isEn} busy={busy} onChange={setCountedCash} />
+            </div>
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              disabled={busy || !counted}
+              onClick={() => onAction('confirm_settlement_receipt', { settlementId: payload.settlement_id, amount: countedCash })}
+            >
+              {isEn ? 'Confirm Receipt' : 'تأكيد الاستلام'}
+            </button>
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={() => onNavigate(task.destination, task.options)}
+            >
+              {isEn ? 'Open Record' : 'فتح السجل'}
+            </button>
+          </div>
+          {!counted ? null : shortfall > 0 ? (
+            <div className={`${styles.varianceNotice} ${styles.varianceDiff}`}>
+              {isolateMoney(isEn
+                ? `Shortfall of ${formatMoney(shortfall, lang)} will remain in Receivable as "Under Verification" and notify Stores Manager.`
+                : `سيُضاف ${formatMoney(val, lang)} لداخل الخزينة ويبقى فرق ${formatMoney(shortfall, lang)} «قيد التحقق» مع إشعار مدير المتاجر.`)}
+            </div>
+          ) : (
+            <div className={`${styles.varianceNotice} ${styles.varianceMatch}`}>
+              {isolateMoney(isEn
+                ? `Full match: ${formatMoney(val, lang)} will be added to branch inflows and reduce receivable.`
+                : `مطابق للمبلغ المتبقي: سيُضاف ${formatMoney(val, lang)} إلى داخل خزينة الفرع وينخفض المستحق بالقيمة نفسها.`)}
+            </div>
+          )}
+        </>
+      );
+    }
+
+    if (task.action_type === 'send_settlement') {
+      const maxAvail = Number(payload.available_amount || 0);
+      return (
         <div className={styles.formRow}>
           <div className={styles.field}>
-            <label htmlFor={`recv-${task.id}`}>
-              {isEn ? `Actual Amount Counted (Remaining: ${formatMoney(expected, lang)})` : `المبلغ المعدود فعلياً (المتبقي: ${formatMoney(expected, lang)})`}
+            <label htmlFor={`send-${task.id}`}>
+              {isolateMoney(isEn ? `Payment Amount (Available: ${formatMoney(maxAvail, lang)})` : `قيمة الدفعة المدفوعة للفرع (المتاح: ${formatMoney(maxAvail, lang)})`)}
+            </label>
+            <AmountInput id={`send-${task.id}`} name="settlement_amount" value={countedCash} limits={{ max: maxAvail }} isEn={isEn} busy={busy} onChange={setCountedCash} />
+          </div>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            disabled={busy || !isMoneyAmount(countedCash, { max: maxAvail })}
+            onClick={() => onAction('send_settlement', { branchStoreId: payload.branch_store_id, amount: countedCash })}
+          >
+            <Send size={15} className={styles.sendIcon} aria-hidden="true" />
+            <span>{isEn ? 'Confirm Dispatch' : 'تأكيد دفع وإرسال الدفعة'}</span>
+          </button>
+        </div>
+      );
+    }
+
+    if (task.action_type === 'resolve_settlement_shortfall') {
+      const outstanding = payload.outstanding_amount || '0.00';
+      return (
+        <div className={styles.stack10}>
+          <p className={styles.textSmMuted}>
+            {isolateMoney(isEn
+              ? `If the missing ${formatMoney(outstanding, lang)} arrives later, confirm receipt on this payment. If it will not arrive, record the reason so Online can send a new payment.`
+              : `إذا وصلت الدفعة الناقصة (${formatMoney(outstanding, lang)}) لاحقاً، أكّد استلامها على الدفعة نفسها. إذا ثبت أنها لن تصل، سجّل السبب لتصبح متاحة للتسديد بدفعة جديدة.`)}
+          </p>
+          <div className={styles.field}>
+            <label htmlFor={`reason-${task.id}`}>
+              {isEn ? 'Verification note (required if releasing shortfall)' : 'سبب التحقق (مطلوب عند تثبيت أن المبلغ لن يصل)'}
             </label>
             <input
-              id={`recv-${task.id}`}
-              name="received_amount"
+              dir="auto"
+              id={`reason-${task.id}`}
+              name="reason"
               autoComplete="off"
-              inputMode="decimal"
+              type="text"
+              className={styles.input}
+              value={reason}
+              disabled={busy}
+              placeholder={isEn ? 'e.g. Verified missing in transit…' : 'مثال: ثبت النقص بعد المراجعة…'}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </div>
+          <div className={styles.rowWrap8}>
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              disabled={busy || !reason.trim()}
+              onClick={() => onAction('resolve_settlement_shortfall', {
+                settlementId: payload.settlement_id,
+                outcome: 'not_arriving',
+                amount: outstanding,
+                reason: reason.trim(),
+              })}
+            >
+              {isolateMoney(isEn ? `Will Not Arrive (Re-open ${formatMoney(outstanding, lang)})` : `ثبت أنها لن تصل (إتاحة ${formatMoney(outstanding, lang)})`)}
+            </button>
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              disabled={busy}
+              onClick={() => onAction('resolve_settlement_shortfall', {
+                settlementId: payload.settlement_id,
+                outcome: 'received_later',
+                amount: outstanding,
+              })}
+            >
+              {isolateMoney(isEn ? `Confirm Late Receipt (${formatMoney(outstanding, lang)})` : `تأكيد وصولها لاحقاً (${formatMoney(outstanding, lang)})`)}
+            </button>
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              data-testid={`open-task-detail-${task.item_id}`}
+              onClick={() => onNavigate(task.destination, task.options)}
+            >
+              {isEn ? 'Open Full Record' : 'فتح السجل الكامل'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (task.action_type === 'audit_site') {
+      return (
+        <div className={styles.rowWrap8}>
+          <button
+            type="button"
+            className={styles.primaryBtn}
+            onClick={() => onAuditSite(payload.store_id)}
+          >
+            <Eye size={15} aria-hidden="true" />
+            <span>{task[lang].cta}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.secondaryBtn}
+            onClick={() => onNavigate(task.destination, task.options)}
+          >
+            {isEn ? 'Open Financial Reports' : 'فتح التقارير المالية'}
+          </button>
+        </div>
+      );
+    }
+
+    if (task.action_type === 'receive_transfer') {
+      const sentQty = Number(payload.sent_quantity || 1);
+      return (
+        <div className={styles.formRow}>
+          <div className={styles.field}>
+            <label htmlFor={`qty-${task.id}`}>
+              {isEn ? `Counted Units (Sent: ${formatNum(sentQty)})` : `الكمية المعدودة فعلياً (المرسل: ${formatNum(sentQty)})`}
+            </label>
+            <input
+              id={`qty-${task.id}`}
+              name="received_quantity"
+              autoComplete="off"
+              inputMode="numeric"
               type="number"
               min="0"
-              max={expected}
-              step="0.01"
+              max={sentQty}
               className={styles.input}
-              value={countedCash}
+              value={countedQty}
               disabled={busy}
-              onChange={(e) => setCountedCash(e.target.value)}
+              onChange={(e) => setCountedQty(e.target.value)}
             />
           </div>
           <button
             type="button"
             className={styles.primaryBtn}
             disabled={busy}
-            onClick={() => onAction('confirm_settlement_receipt', { settlementId: payload.settlement_id, amount: countedCash })}
+            onClick={() => onAction('receive_transfer', { transferId: payload.transfer_id, quantity: Number(countedQty) })}
           >
-            {isEn ? 'Confirm Receipt' : 'تأكيد الاستلام'}
-          </button>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            onClick={() => onNavigate(task.destination, task.options)}
-          >
-            {isEn ? 'Open Record' : 'فتح السجل'}
+            {isEn ? 'Confirm Counted Receipt' : 'تأكيد العدّ والاستلام'}
           </button>
         </div>
-        {shortfall > 0 ? (
-          <div className={`${styles.varianceNotice} ${styles.varianceDiff}`}>
-            {isEn
-              ? `Shortfall of ${formatMoney(shortfall, lang)} will remain in Receivable as "Under Verification" and notify Stores Manager.`
-              : `سيُضاف ${formatMoney(val, lang)} لداخل الخزينة ويبقى فرق ${formatMoney(shortfall, lang)} «قيد التحقق» مع إشعار مدير المتاجر.`}
-          </div>
-        ) : (
-          <div className={`${styles.varianceNotice} ${styles.varianceMatch}`}>
-            {isEn
-              ? `Full match: ${formatMoney(val, lang)} will be added to branch inflows and reduce receivable.`
-              : `مطابق للمبلغ المتبقي: سيُضاف ${formatMoney(val, lang)} إلى داخل خزينة الفرع وينخفض المستحق بالقيمة نفسها.`}
-          </div>
+      );
+    }
+
+    const isShipping = task.action_type === 'ship_order';
+    const isInlineSimpleAction = [
+      'ship_transfer',
+      'handoff_allocation',
+      'receive_allocation',
+      'ship_order',
+      'handoff_warehouse_allocation',
+    ].includes(task.action_type);
+
+    return (
+      <div className={styles.rowBetweenWrap}>
+        <span className={styles.textSmMuted}>
+          {isEn ? `Target screen: ${task.en.destination}` : `السجل المرتبط: ${task.ar.destination}`}
+        </span>
+        {isShipping && (
+          <ShippingPriceField english={isEn} disabled={busy} maximum={payload.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
         )}
-      </>
-    );
-  }
-
-  if (task.action_type === 'send_settlement') {
-    const maxAvail = Number(payload.available_amount || 0);
-    return (
-      <div className={styles.formRow}>
-        <div className={styles.field}>
-          <label htmlFor={`send-${task.id}`}>
-            {isEn ? `Payment Amount (Available: ${formatMoney(maxAvail, lang)})` : `قيمة الدفعة المدفوعة للفرع (المتاح: ${formatMoney(maxAvail, lang)})`}
-          </label>
-          <input
-            id={`send-${task.id}`}
-            name="settlement_amount"
-            autoComplete="off"
-            inputMode="decimal"
-            type="number"
-            min="0.01"
-            max={maxAvail}
-            step="0.01"
-            className={styles.input}
-            value={countedCash}
-            disabled={busy}
-            onChange={(e) => setCountedCash(e.target.value)}
-          />
-        </div>
-        <button
-          type="button"
-          className={styles.primaryBtn}
-          disabled={busy || Number(countedCash) <= 0 || Number(countedCash) > maxAvail}
-          onClick={() => onAction('send_settlement', { branchStoreId: payload.branch_store_id, amount: countedCash })}
-        >
-          <Send size={15} aria-hidden="true" />
-          <span>{isEn ? 'Confirm Dispatch' : 'تأكيد دفع وإرسال الدفعة'}</span>
-        </button>
-      </div>
-    );
-  }
-
-  if (task.action_type === 'resolve_settlement_shortfall') {
-    const outstanding = payload.outstanding_amount || '0.00';
-    return (
-      <div className={styles.stack10}>
-        <p className={styles.textSmMuted}>
-          {isEn
-            ? `If the missing ${formatMoney(outstanding, lang)} arrives later, confirm receipt on this payment. If it will not arrive, record the reason so Online can send a new payment.`
-            : `إذا وصلت الدفعة الناقصة (${formatMoney(outstanding, lang)}) لاحقاً، أكّد استلامها على الدفعة نفسها. إذا ثبت أنها لن تصل، سجّل السبب لتصبح متاحة للتسديد بدفعة جديدة.`}
-        </p>
-        <div className={styles.field}>
-          <label htmlFor={`reason-${task.id}`}>
-            {isEn ? 'Verification note (required if releasing shortfall)' : 'سبب التحقق (مطلوب عند تثبيت أن المبلغ لن يصل)'}
-          </label>
-          <input
-            dir="auto"
-            id={`reason-${task.id}`}
-            name="reason"
-            autoComplete="off"
-            type="text"
-            className={styles.input}
-            value={reason}
-            disabled={busy}
-            placeholder={isEn ? 'e.g. Verified missing in transit…' : 'مثال: ثبت النقص بعد المراجعة…'}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </div>
         <div className={styles.rowWrap8}>
+          {isInlineSimpleAction ? (
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              disabled={busy || (isShipping && !agreedShippingPrice)}
+              onClick={() => onAction(task.action_type, isShipping ? { ...payload, agreedShippingPrice } : payload)}
+            >
+              {task[lang].cta}
+            </button>
+          ) : null}
           <button
             type="button"
-            className={styles.primaryBtn}
-            disabled={busy || !reason.trim()}
-            onClick={() => onAction('resolve_settlement_shortfall', {
-              settlementId: payload.settlement_id,
-              outcome: 'not_arriving',
-              amount: outstanding,
-              reason: reason.trim(),
-            })}
-          >
-            {isEn ? `Will Not Arrive (Re-open ${formatMoney(outstanding, lang)})` : `ثبت أنها لن تصل (إتاحة ${formatMoney(outstanding, lang)})`}
-          </button>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            disabled={busy}
-            onClick={() => onAction('resolve_settlement_shortfall', {
-              settlementId: payload.settlement_id,
-              outcome: 'received_later',
-              amount: outstanding,
-            })}
-          >
-            {isEn ? `Confirm Late Receipt (${formatMoney(outstanding, lang)})` : `تأكيد وصولها لاحقاً (${formatMoney(outstanding, lang)})`}
-          </button>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
+            className={isInlineSimpleAction ? styles.secondaryBtn : styles.primaryBtn}
             data-testid={`open-task-detail-${task.item_id}`}
             onClick={() => onNavigate(task.destination, task.options)}
           >
-            {isEn ? 'Open Full Record' : 'فتح السجل الكامل'}
+            <span>{isInlineSimpleAction ? (isEn ? 'Open Record' : 'فتح السجل') : task[lang].cta}</span>
+            <DirectionalArrow icons={icons} isEn={isEn} size={14} />
           </button>
         </div>
       </div>
     );
   }
-
-  if (task.action_type === 'audit_site') {
-    return (
-      <div className={styles.rowWrap8}>
-        <button
-          type="button"
-          className={styles.primaryBtn}
-          onClick={() => onAuditSite(payload.store_id)}
-        >
-          <Eye size={15} aria-hidden="true" />
-          <span>{task[lang].cta}</span>
-        </button>
-        <button
-          type="button"
-          className={styles.secondaryBtn}
-          onClick={() => onNavigate(task.destination, task.options)}
-        >
-          {isEn ? 'Open Financial Reports' : 'فتح التقارير المالية'}
-        </button>
-      </div>
-    );
-  }
-
-  if (task.action_type === 'receive_transfer') {
-    const sentQty = Number(payload.sent_quantity || 1);
-    return (
-      <div className={styles.formRow}>
-        <div className={styles.field}>
-          <label htmlFor={`qty-${task.id}`}>
-            {isEn ? `Counted Units (Sent: ${formatNum(sentQty)})` : `الكمية المعدودة فعلياً (المرسل: ${formatNum(sentQty)})`}
-          </label>
-          <input
-            id={`qty-${task.id}`}
-            name="received_quantity"
-            autoComplete="off"
-            inputMode="numeric"
-            type="number"
-            min="0"
-            max={sentQty}
-            className={styles.input}
-            value={countedQty}
-            disabled={busy}
-            onChange={(e) => setCountedQty(e.target.value)}
-          />
-        </div>
-        <button
-          type="button"
-          className={styles.primaryBtn}
-          disabled={busy}
-          onClick={() => onAction('receive_transfer', { transferId: payload.transfer_id, quantity: Number(countedQty) })}
-        >
-          {isEn ? 'Confirm Counted Receipt' : 'تأكيد العدّ والاستلام'}
-        </button>
-      </div>
-    );
-  }
-
-  const isShipping = task.action_type === 'ship_order';
-  const isInlineSimpleAction = [
-    'ship_transfer',
-    'handoff_allocation',
-    'receive_allocation',
-    'ship_order',
-    'handoff_warehouse_allocation',
-  ].includes(task.action_type);
-
-  return (
-    <div className={styles.rowBetweenWrap}>
-      <span className={styles.textSmMuted}>
-        {isEn ? `Target screen: ${task.en.destination}` : `السجل المرتبط: ${task.ar.destination}`}
-      </span>
-      {isShipping && (
-        <ShippingPriceField english={isEn} disabled={busy} maximum={payload.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
-      )}
-      <div className={styles.rowWrap8}>
-        {isInlineSimpleAction ? (
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            disabled={busy || (isShipping && !agreedShippingPrice)}
-            onClick={() => onAction(task.action_type, isShipping ? { ...payload, agreedShippingPrice } : payload)}
-          >
-            {task[lang].cta}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={isInlineSimpleAction ? styles.secondaryBtn : styles.primaryBtn}
-          data-testid={`open-task-detail-${task.item_id}`}
-          onClick={() => onNavigate(task.destination, task.options)}
-        >
-          <span>{isInlineSimpleAction ? (isEn ? 'Open Record' : 'فتح السجل') : task[lang].cta}</span>
-          <DirectionalArrow icons={icons} isEn={isEn} size={14} />
-        </button>
-      </div>
-    </div>
-  );
 }
 
 function CenteredPopupModal({
@@ -1238,7 +1247,35 @@ function CenteredPopupModal({
   });
   const selectedRec = receivables.find((branch) => String(branch.store_id) === settleSiteId);
   const [settleDraft, setSettleDraft] = useState(null);
-  const settleAmount = settleDraft ?? String(selectedRec?.available_amount ?? '');
+  const available = String(selectedRec?.available_amount ?? '');
+  const settleAmount = settleDraft ?? available;
+  const [count, setCount] = useState('');
+  const edited = count !== '' || settleAmount !== available;
+  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+
+  const onKeyDown = useEffectEvent((e) => {
+    // The discard question is open above this popup and takes the keys itself.
+    if (asking || e.target instanceof HTMLOptionElement) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      requestClose();
+      return;
+    }
+    if (e.key !== 'Tab' || !dialogRef.current) return;
+    const focusables = Array.from(
+      dialogRef.current.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'),
+    );
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
@@ -1248,37 +1285,15 @@ function CenteredPopupModal({
       if (focusables.length > 0) focusables[0].focus();
     }
 
-    function onKeyDown(e) {
-      if (e.target instanceof HTMLOptionElement) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key !== 'Tab' || !dialogRef.current) return;
-      const focusables = Array.from(
-        dialogRef.current.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'),
-      );
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener('keydown', onKeyDown);
+    const listen = (event) => onKeyDown(event);
+    document.addEventListener('keydown', listen);
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', listen);
       if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
         previouslyFocused.focus();
       }
     };
-  }, [modal.type, modal.siteId, onClose]);
+  }, [modal.type, modal.siteId]);
 
   let title = '';
   let subtitle = '';
@@ -1340,15 +1355,10 @@ function CenteredPopupModal({
             <span className={`${styles.pill} ${pillClass(cashStatus.tone)}`}>{isolateMoney(cashStatus.pill)}</span>
           </div>
         </div>
-        <CashCountForm
-          site={site}
-          lang={lang}
-          isEn={isEn}
-          busy={busy}
-          onSave={(actual, expected) => onSaveCashCount(actual, expected)}
-        />
+        <CashCountForm site={site} value={count} onChange={setCount} lang={lang} isEn={isEn} busy={busy} />
       </>
     );
+    footer = <SaveCountButton site={site} value={count} isEn={isEn} busy={busy} onSave={onSaveCashCount} />;
   } else if (modal.type === 'receivables') {
     title = isEn ? 'Branch Receivables & Settlements' : 'مستحقات الفروع ودفعات التسديد';
     subtitle = isEn
@@ -1361,10 +1371,10 @@ function CenteredPopupModal({
         <button
           type="button"
           className={styles.primaryBtn}
-          disabled={busy || maxAvail <= 0 || Number(settleAmount) <= 0 || Number(settleAmount) > maxAvail}
+          disabled={busy || !isMoneyAmount(settleAmount, { max: maxAvail })}
           onClick={() => onSendSettlement(selectedRec.store_id, settleAmount)}
         >
-          <Send size={15} aria-hidden="true" />
+          <Send size={15} className={styles.sendIcon} aria-hidden="true" />
           <span>{isEn ? 'Confirm Payment' : 'تأكيد الدفع والإرسال'}</span>
         </button>
       );
@@ -1423,19 +1433,15 @@ function CenteredPopupModal({
             <div className={styles.formRow}>
               <div className={styles.field}>
                 <label htmlFor="settle-amount-input">{isEn ? 'Amount to Pay' : 'قيمة الدفعة المدفوعة'}</label>
-                <input
+                <AmountInput
                   id="settle-amount-input"
                   name="amount"
-                  autoComplete="off"
-                  inputMode="decimal"
-                  type="number"
-                  min="0.01"
-                  max={maxAvail}
-                  step="0.01"
-                  className={styles.input}
                   value={settleAmount}
-                  disabled={busy}
-                  onChange={(e) => setSettleDraft(e.target.value)}
+                  limits={{ max: maxAvail }}
+                  untouched={settleAmount === available}
+                  isEn={isEn}
+                  busy={busy}
+                  onChange={setSettleDraft}
                 />
               </div>
             </div>
@@ -1495,13 +1501,7 @@ function CenteredPopupModal({
         )}
 
         {role !== 'admin' ? (
-          <CashCountForm
-            site={site}
-            lang={lang}
-            isEn={isEn}
-            busy={busy}
-            onSave={(actual, expected) => onSaveCashCount(actual, expected)}
-          />
+          <CashCountForm site={site} value={count} onChange={setCount} lang={lang} isEn={isEn} busy={busy} onSave={onSaveCashCount} />
         ) : null}
 
         <CashMovementsAccordion
@@ -1517,7 +1517,7 @@ function CenteredPopupModal({
   }
 
   return (
-    <div className={styles.modalBackdrop} onClick={onClose} data-testid="centered-popup-backdrop">
+    <div className={styles.modalBackdrop} onClick={requestClose} data-testid="centered-popup-backdrop">
       <div
         ref={dialogRef}
         className={`${styles.modal} ${compact ? styles.modalCompact : ''}`}
@@ -1526,6 +1526,7 @@ function CenteredPopupModal({
         aria-labelledby="popup-modal-title"
         data-testid="centered-popup-dialog"
         data-staff-popup=""
+        data-edited={edited}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.modalHead} data-staff-dialog-header="accent">
@@ -1533,9 +1534,9 @@ function CenteredPopupModal({
             <h2 id="popup-modal-title" className={styles.modalTitle}>{title}</h2>
             {subtitle ? <p className={styles.modalSub}>{subtitle}</p> : null}
           </div>
-          <StaffDialogClose label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'} onClose={onClose} />
+          <StaffDialogClose label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'} onClose={requestClose} />
         </div>
-        {saveError ? <p className={`${styles.toastBanner} ${styles.toastError}`} role="alert">{saveError}</p> : null}
+        {saveError ? <p className={`${styles.toastBanner} ${styles.toastError}`} role="alert">{isolateMoney(saveError)}</p> : null}
         <div className={styles.modalBody} data-testid="popup-modal-body">
           {body}
         </div>
@@ -1814,6 +1815,12 @@ export default function DailyWorkbench({
 
   const [expandedTaskId, setExpandedTaskId] = useState(null);
   const [inlineCashOpen, setInlineCashOpen] = useState(false);
+  const [railCount, setRailCount] = useState('');
+  const closeRailCount = () => {
+    setInlineCashOpen(false);
+    setRailCount('');
+  };
+  const { requestClose: requestCloseRailCount } = useUnsavedChanges(railCount !== '', closeRailCount);
   const [modal, setModal] = useState(null);
   const closeModal = useCallback(() => setModal(null), []);
   const [busy, setBusy] = useState(false);
@@ -1849,7 +1856,6 @@ export default function DailyWorkbench({
       await fn();
       if (closeModal) setModal(null);
       setExpandedTaskId(null);
-      setInlineCashOpen(false);
       await onRefresh?.();
       setFeedback({ type: 'success', text: isEn ? successEn : successAr });
     } catch (err) {
@@ -1876,7 +1882,10 @@ export default function DailyWorkbench({
 
   function handleSaveCashCount(actualAmount, expectedBalance) {
     return runMutation(
-      () => actions.saveCashCount?.(actualAmount, expectedBalance),
+      async () => {
+        await actions.saveCashCount?.(actualAmount, expectedBalance);
+        closeRailCount();
+      },
       `تم حفظ العدّ الفعلي (${formatMoney(actualAmount, 'ar')}) وتحديث حالة الخزينة.`,
       `Saved physical cash count (${formatMoney(actualAmount, 'en')}) and updated treasury status.`,
       { closeModal: true },
@@ -2352,7 +2361,7 @@ export default function DailyWorkbench({
                         className={`${styles.primaryBtn} ${styles.smallBtn} ${styles.flex1}`}
                         data-testid="quick-cash-count-toggle"
                         aria-expanded={inlineCashOpen}
-                        onClick={() => setInlineCashOpen((o) => !o)}
+                        onClick={inlineCashOpen ? requestCloseRailCount : () => setInlineCashOpen(true)}
                       >
                         <Calculator size={14} aria-hidden="true" />
                         <span>{inlineCashOpen ? (isEn ? 'Hide Cash Count' : 'إخفاء العدّ') : (isEn ? 'Quick Cash Count' : 'عدّ فعلي سريع')}</span>
@@ -2367,9 +2376,11 @@ export default function DailyWorkbench({
                       </button>
                     </div>
                     {inlineCashOpen ? (
-                      <div className={styles.railDividerTop}>
+                      <div className={styles.railDividerTop} data-edited={railCount !== ''}>
                         <CashCountForm
                           site={primarySite}
+                          value={railCount}
+                          onChange={setRailCount}
                           lang={lang}
                           isEn={isEn}
                           busy={busy}
