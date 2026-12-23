@@ -203,6 +203,18 @@ test('a visitor signs in from the review panel and comes back to their own revie
   await expect(own.getByText(RAMA_REPLY)).toBeVisible();
 });
 
+test('a product page offers a retry when the customer\'s own review fails to load', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const mine = '**/api/customers/products/*/reviews/mine';
+  await browser.route(mine, (route) => route.fulfill({ status: 500, json: {} }));
+  await app.open('/');
+  await openProduct(screen, MIRROR);
+  const failure = screen.getByRole('main').getByRole('alert').filter({ hasText: 'تعذّر تحميل تقييمك' });
+  await expect(failure.getByRole('heading', 'تعذّر تحميل تقييمك')).toBeVisible({ timeout: 10_000 });
+  await browser.unroute(mine);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(screen.getByRole('main').getByRole('region', 'تقييمك').getByText(RAMA_REVIEW)).toBeVisible({ timeout: 10_000 });
+});
+
 test('a product page offers a retry when its reviews fail to load', async ({ app, browser, screen }) => {
   const reviews = reviewsSection(screen);
   await browser.route('**/api/customers/products/*/reviews', (route) => (

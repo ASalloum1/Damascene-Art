@@ -120,7 +120,7 @@ export const COPY = {
   clearFilter: { ar: 'عرض الكل', en: 'Show all' },
   listError: { ar: 'تعذّر تحميل التقييمات', en: 'Could not load the reviews' },
   listErrorBody: { ar: 'تحقق من اتصالك ثم أعد المحاولة.', en: 'Check your connection, then try again.' },
-  ownError: { ar: 'تعذّر تحميل تقييمك.', en: 'Could not load your review.' },
+  ownError: { ar: 'تعذّر تحميل تقييمك', en: 'Could not load your review' },
   productGone: { ar: 'هذا المنتج لم يعد متاحاً للتقييم.', en: 'This product can no longer be reviewed.' },
   checkFields: { ar: 'تحقّق من التقييم والنص ثم أعد المحاولة.', en: 'Check the rating and the text, then try again.' },
   tooManyTries: { ar: 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', en: 'Too many attempts. Wait a moment, then try again.' },
