@@ -107,7 +107,7 @@ class FakeLLMClient:
 
 
 class FakeEmbeddingService:
-    def __init__(self, kb_size=2035, contexts=None, broken=False):
+    def __init__(self, kb_size=2046, contexts=None, broken=False):
         self.kb_size = kb_size
         self.contexts = contexts if contexts is not None else []
         self.broken = broken

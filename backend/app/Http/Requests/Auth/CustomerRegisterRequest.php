@@ -33,7 +33,6 @@ class CustomerRegisterRequest extends CustomerAccountRequest
             'phone' => ['required', 'string', self::NO_NUL_BYTE, 'max:255'],
             'email' => self::EMAIL,
             'password' => self::NEW_PASSWORD,
-            'address' => ['required', 'string', self::NO_NUL_BYTE],
         ];
     }
 
@@ -47,7 +46,6 @@ class CustomerRegisterRequest extends CustomerAccountRequest
             'first_name.required' => 'The first name field is required.',
             'last_name.required' => 'The last name field is required.',
             'phone.required' => 'The phone field is required.',
-            'address.required' => 'The address field is required.',
         ];
     }
 }

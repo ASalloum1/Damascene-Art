@@ -15,6 +15,11 @@ export const API_CONFIG = {
     products: '/api/customers/products',
     productDetails: '/api/customers/products/details',
     login: '/api/customers/login',
+    // «الدخول عبر Google» (#390, ADR 0057)
+    signInOptions: '/api/customers/sign-in-options',
+    googleStart: '/api/customers/google/start',
+    googleVerify: '/api/customers/google/verify',
+    googleLogin: '/api/customers/google/login',
     register: '/api/customers/register',
     // Account activation (#383, ADR 0055)
     activation: '/api/customers/activation',

@@ -45,7 +45,10 @@ trait CustomerAccountSteps
 
             public function check($value, $hashedValue, array $options = [])
             {
-                ($this->onHash)();
+                // BcryptHasher::check() answers at once for an account without a password, before it hashes anything.
+                if ((string) $hashedValue !== '') {
+                    ($this->onHash)();
+                }
 
                 return parent::check($value, $hashedValue, $options);
             }
@@ -69,12 +72,29 @@ trait CustomerAccountSteps
         return $this->postJson('/api/customers/register', [
             'first_name' => 'Huda', 'last_name' => 'Haddad', 'phone' => '0999000243', 'email' => $email,
             'password' => 'password123', 'password_confirmation' => $data['password'] ?? 'password123',
-            'address' => 'Damascus', ...$data,
+            ...$data,
         ], ['Accept-Language' => $language]);
     }
 
     private function signIn(string $email, string $password = 'password123'): TestResponse
     {
         return $this->postJson('/api/customers/login', ['email' => $email, 'password' => $password]);
+    }
+
+    // Opening the link of an email. Each takes the token from linkSentTo().
+
+    private function activate(string $token): TestResponse
+    {
+        return $this->postJson('/api/customers/activation', ['token' => $token]);
+    }
+
+    private function confirmEmail(string $token): TestResponse
+    {
+        return $this->postJson('/api/customers/email-confirmation', ['token' => $token]);
+    }
+
+    private function resetPassword(string $token, string $password = 'new-password'): TestResponse
+    {
+        return $this->postJson('/api/customers/password-reset', ['token' => $token, 'password' => $password, 'password_confirmation' => $password]);
     }
 }

@@ -6,6 +6,7 @@ import { AUTH_COPY, requiredForHint } from './authCopy.js';
 import { AuthNotice } from './AuthNotice.jsx';
 import { ACTIVATION_COPY } from '../activation/activationCopy.js';
 import { NewLinkButton } from '../activation/NewLink.jsx';
+import { ContinueWithGoogle } from './ContinueWithGoogle.jsx';
 import { useCustomerLogin } from './useCustomerLogin.js';
 import styles from './authForm.module.css';
 
@@ -65,6 +66,7 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
           </>
         ) : null}
       </div>
+      <ContinueWithGoogle remember={login.remember} disabled={login.submitting} />
       <p className={styles.links}>
         <span>
           <button type="button" className={styles.linkButton} onClick={() => onNavigate?.('forgot-password')} disabled={login.submitting}>

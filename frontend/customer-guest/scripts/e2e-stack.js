@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startVisualSearchStandIn } from './visual-search-stand-in.js';
 import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
+import { GOOGLE_STAND_IN_CLIENT, startGoogleStandIn } from './google-stand-in.js';
 import { databaseNames } from '../../e2e-database.mjs';
 import { SCENE_SERVICE_API_KEY, createE2EStack, listenVite } from '../../e2e-stack.mjs';
 
@@ -64,10 +65,21 @@ stack.onStop(() => visualSearch.close());
 const chatbotPort = await stack.freePort();
 const chatbot = await startChatbotStandIn(chatbotPort);
 stack.onStop(() => { chatbot.close(); });
+// Google's sign-in runs against a local stand-in (scripts/google-stand-in.js).
+const google = await startGoogleStandIn({ port: await stack.freePort(), returnUrl: `http://127.0.0.1:${appPort}/login/google` });
+stack.onStop(() => google.close());
 
 // Every run starts from the same data: customer1@example.com and the catalog.
 await stack.startBackend({
   env: {
+    // Both names of this machine, as in backend/.env.example: a visitor can open the site at the one that
+    // is not its own address.
+    SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort},localhost:${appPort}`,
+    // Google's address can change in a test environment only (GoogleClient::address).
+    APP_ENV: 'e2e',
+    GOOGLE_CLIENT_ID: GOOGLE_STAND_IN_CLIENT.id,
+    GOOGLE_CLIENT_SECRET: GOOGLE_STAND_IN_CLIENT.secret,
+    GOOGLE_TEST_SERVER: google.url,
     // The whole suite signs fixture accounts in from one IP; the production
     // limit (10 a minute) would turn later logins into 429s.
     PORTAL_LOGIN_PER_MINUTE: '60',
@@ -82,6 +94,8 @@ await stack.startBackend({
     // The same for the hourly email changes: a new database gives its customers the same
     // ids, so a second run within the hour would pass the production 5 for one customer.
     EMAIL_CHANGES_PER_ACCOUNT: '1000',
+    // And for the emails to one address: the people of the Google stand-in keep theirs between runs.
+    ACCOUNT_EMAILS_PER_ADDRESS: '1000',
     // The editor reads «توليداتي السابقة» on every open, twice in development because
     // src/main.jsx wraps the app in StrictMode.
     SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE: '120',

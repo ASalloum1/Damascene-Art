@@ -11,7 +11,7 @@
 
 | Fact | Where |
 | --- | --- |
-| `BootstrapPortalSession` runs `$next($request)` inside `$connection->transaction()`. Three routes are exempt (`$domainCommitsBeforePublication`): staff marketing *save* and two product-request *reviews*. | `backend/app/Http/Middleware/BootstrapPortalSession.php` |
+| `BootstrapPortalSession` runs `$next($request)` inside `$connection->transaction()`. Three routes are exempt (`$domainCommitsBeforePublication`): staff marketing *save* and two product-request *reviews*. (Since 2026-12-23 the list is the constant `COMMITS_ITSELF`, and #389 added the two requests that wait for Google.) | `backend/app/Http/Middleware/BootstrapPortalSession.php` |
 | All three scene **generation** routes run inside that transaction (`portal-protected` calls `BootstrapPortalSession`): `POST api/customers/scene/customer-edit`, `POST api/staff/scene/marketing`, `POST api/store-manager/product-requests/{id}/scene`. | `routes/Customers.php:28`, `routes/Api.php:35`, `routes/StoreManager.php:59`, `PortalProtectedRequests.php:23` |
 | The `throttle:scene-*` middleware runs inside the transaction **before** the Gemini call. With the database cache, `RateLimiter::increment` calls `DatabaseStore::add`/`increment`, which writes a cache row in a nested transaction (`lockForUpdate`). This first write turns the request's DEFERRED transaction into a write transaction. On SQLite, the request then holds the database's only write lock for the whole Gemini wait. | `vendor/.../Cache/RateLimiter.php:160-172`, `vendor/.../Cache/DatabaseStore.php:273-279` |
 | `createCustomerEdit` calls the service, then writes the image file to the public disk, then inserts one `CustomerSceneEdit` row. A later rollback does not delete the file, and it does not undo the Gemini bill. | `app/Services/shared/SceneGenerationService.php:104-190` |
@@ -328,7 +328,7 @@ Ranked by value for production in about 4 months. Effort figures are estimates, 
 
 **What changes:**
 
-- Add the three scene-generation routes to the existing `$domainCommitsBeforePublication` list, so they run outside the wrapping transaction.
+- Add the three scene-generation routes to the existing `BootstrapPortalSession::COMMITS_ITSELF` list, so they run outside the wrapping transaction.
 - Follow the pattern that commit `e23ea0fa` set for exempt routes. Each route's final write goes in a short `DB::transaction` that first calls `EnsurePortalGrant::insideTransaction($request)`, as `saveMarketingDraft` does. That call re-checks the user's `session_version` and the session grant under lock, which keeps ADR 0014's revocation guarantee (#91) for the write.
   - The store-manager route adds the call to its existing transaction.
   - The other two routes need a new short transaction around their insert.

@@ -20,6 +20,30 @@ use Symfony\Component\HttpFoundation\Response;
 
 class BootstrapPortalSession
 {
+    /** Customer requests that change nothing, although their method could. */
+    private const ONLY_READ = [
+        'api/customers/checkout/quote',
+        'api/customers/password-reset/check',
+        'api/customers/broadcasting/auth',
+    ];
+
+    /** Customer requests that can take minutes before they write (ADR 0054, "Not covered"). */
+    private const TOO_LONG_TO_LOCK = [
+        'api/customers/scene/customer-edit', // the scene service draws a picture
+    ];
+
+    /**
+     * Requests without a transaction around them: each commits its own changes, then does what can take
+     * seconds, such as waiting for Google (ADR 0057).
+     */
+    private const COMMITS_ITSELF = [
+        'api/customers/google/verify',
+        'api/customers/profile/photo/google',
+        'api/staff/scene/marketing/*/save',
+        'api/admin/product-requests/*/review',
+        'api/online-manager/product-requests/*/review',
+    ];
+
     public function handle(Request $request, Closure $next, string $scope): Response
     {
         if (! EnsureFrontendRequestsAreStateful::fromFrontend($request)) {
@@ -47,30 +71,18 @@ class BootstrapPortalSession
         Auth::forgetGuards();
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
-        // Each of these reads before it writes, and SQLite refuses such a write at once while anybody else, such
-        // as the queue worker, is writing (ADR 0054). So they take the write lock before the first read and wait for it.
-        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is(
-            'api/customers/login',
-            'api/staff/login',
-            'api/customers/register',
-            'api/customers/activation-link',
-            'api/customers/activation',
-            'api/customers/password-reset-link',
-            'api/customers/password-reset',
-            'api/customers/email-confirmation',
-            'api/customers/product-carts',
-            'api/customers/checkout',
-        );
-        $domainCommitsBeforePublication = $request->isMethod('POST') && $request->is(
-            'api/staff/scene/marketing/*/save',
-            'api/admin/product-requests/*/review',
-            'api/online-manager/product-requests/*/review',
-        );
+        $commitsItself = $request->isMethod('POST') && $request->is(self::COMMITS_ITSELF);
+        $onlyReads = $request->isMethodSafe() || $request->is(self::ONLY_READ);
+        // Every other request reads its session before it writes, and SQLite refuses such a write at once while
+        // anybody else, such as the queue worker, is writing (ADR 0054). So a customer's request that writes takes
+        // the write lock before the first read and waits for it. A new one does too, unless it is named above.
+        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is('api/staff/login')
+            || $scope === 'customer' && ! $onlyReads && ! $commitsItself && ! $request->is(self::TOO_LONG_TO_LOCK);
         $startingLevel = $connection->transactionLevel();
         $attempt = 0;
         while (true) {
             try {
-                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $connection, $domainCommitsBeforePublication): array {
+                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $onlyReads, $connection, $commitsItself): array {
                     if ($locksFirst && $connection->getDriverName() === 'sqlite') {
                         try {
                             $connection->table(config('session.table'))->where('id', $request->cookies->get($store->getName()))
@@ -92,7 +104,7 @@ class BootstrapPortalSession
                     $request->setLaravelSession($store);
                     $request->attributes->set('portal.scope', $scope);
                     $response = $next($request);
-                    if ($response->getStatusCode() >= 500 && ! $domainCommitsBeforePublication) {
+                    if ($response->getStatusCode() >= 500 && ! $commitsItself) {
                         throw new PortalResponseRollback($response);
                     }
                     $ended = $request->attributes->get('portal.ended', false);
@@ -109,11 +121,11 @@ class BootstrapPortalSession
                         try {
                             $store->save();
                         } catch (\Throwable $exception) {
-                            if ($activity && $request->isMethodSafe() && $connection->getDriverName() === 'sqlite'
+                            if ($activity && $onlyReads && $connection->getDriverName() === 'sqlite'
                                 && (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
                                 throw new PortalRenewalBusy($response);
                             }
-                            if (! $domainCommitsBeforePublication) {
+                            if (! $commitsItself) {
                                 throw $exception;
                             }
                             Log::warning('BootstrapPortalSession.handle: session renewal failed after domain action.', [
@@ -121,7 +133,7 @@ class BootstrapPortalSession
                             ]);
                             $issueCookies = false;
                         }
-                        if (! $handler->saved() && ! $domainCommitsBeforePublication) {
+                        if (! $handler->saved() && ! $commitsItself) {
                             throw new \RuntimeException('Portal session could not be persisted.');
                         }
                         if (! $handler->saved()) {
@@ -138,7 +150,7 @@ class BootstrapPortalSession
 
                     return [$response, $issueCookies, $ended, $minutes];
                 };
-                [$response, $issueCookies, $ended, $minutes] = $domainCommitsBeforePublication ? $execute() : $connection->transaction($execute);
+                [$response, $issueCookies, $ended, $minutes] = $commitsItself ? $execute() : $connection->transaction($execute);
                 break;
             } catch (PortalAdmissionBusy $exception) {
                 if ($connection->transactionLevel() !== $startingLevel || ++$attempt >= 3) {

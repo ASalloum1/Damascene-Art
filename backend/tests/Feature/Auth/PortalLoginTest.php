@@ -291,7 +291,7 @@ class PortalLoginTest extends TestCase
         $this->withUnencryptedCookie('damascene_customer_session', $bootstrap->getCookie('damascene_customer_session', false)->getValue());
         $data = [
             'name' => 'New Customer', 'phone' => '0999999999', 'email' => 'new@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Damascus',
+            'password' => 'password123', 'password_confirmation' => 'password123',
         ];
         $this->postJson('/api/customers/register', $data)->assertStatus(419);
         $this->withHeader('X-XSRF-TOKEN', $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue());

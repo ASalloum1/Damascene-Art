@@ -458,13 +458,18 @@ _Avoid_: working hours, business hours (the **Business day** is a different idea
 
 **Account activation**
 
-The step that opens a new customer account: the customer opens the link sent to their email, which proves the address is theirs. Choosing a new password through an emailed link proves it too. Until then the account cannot sign in. Staff accounts and customers an Admin creates need none. The Arabic interface calls it تفعيل الحساب.
+The step that opens a new customer account: the customer opens the link sent to their email, which proves the address is theirs. Choosing a new password through an emailed link proves it too. Until then the account cannot sign in. Google proves it for the addresses it manages itself, such as Gmail: pressing «الدخول عبر Google» activates such an account at once. Staff accounts and customers an Admin creates need no activation. The Arabic interface calls it تفعيل الحساب.
 _Avoid_: Email verification, confirmation, توثيق الحساب
 
 **Waiting email**
 
 The new email a customer saved for their account and has not confirmed yet. The account keeps its current email, for sign-in and for every message, until the customer opens the link sent to the waiting one. The Arabic interface says البريد الجديد, بانتظار التأكيد.
 _Avoid_: Unverified email, temporary email
+
+**Linked Google account**
+
+The one Google account that opens a customer's account through «الدخول عبر Google». Signing in with it links it, and the site knows it again by the number that Google gives it, not by its email. Google vouches for an email that it manages itself, such as a Gmail address. For any other one the customer proves once that the account is theirs, with the activation link or the account's password, and after a new password once more. The Arabic interface says حساب Google المربوط.
+_Avoid_: Google user, social login, connected account
 
 ## Staff roles
 

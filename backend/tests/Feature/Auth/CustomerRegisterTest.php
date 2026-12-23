@@ -24,6 +24,7 @@ class CustomerRegisterTest extends TestCase
             'email' => 'customer@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
+            // A page that was open before 2026-12-23 still sends one. Sign-up asks for none and keeps none (ADR 0055).
             'address' => 'Damascus',
         ]);
 
@@ -36,7 +37,7 @@ class CustomerRegisterTest extends TestCase
             'last_name' => 'Customer',
             'phone' => '0999999999',
             'email' => 'customer@example.com',
-            'address' => 'Damascus',
+            'address' => null,
             'type' => 'customers',
         ]);
 
@@ -51,7 +52,6 @@ class CustomerRegisterTest extends TestCase
             'email' => 'invalid-email',
             'password' => 'short',
             'password_confirmation' => 'different',
-            'address' => '',
         ]);
 
         $response
@@ -61,7 +61,7 @@ class CustomerRegisterTest extends TestCase
             ])
             ->assertJsonStructure([
                 'message',
-                'errors' => ['first_name', 'last_name', 'phone', 'email', 'password', 'address'],
+                'errors' => ['first_name', 'last_name', 'phone', 'email', 'password'],
             ]);
     }
 
@@ -71,7 +71,7 @@ class CustomerRegisterTest extends TestCase
         $this->withoutHeader('X-XSRF-TOKEN');
         $this->postJson('/api/customers/register', [
             'name' => 'Legacy Customer', 'phone' => '0999999999', 'email' => 'legacy@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Damascus',
+            'password' => 'password123', 'password_confirmation' => 'password123',
         ])->assertStatus(419);
 
         $this->assertDatabaseMissing('users', ['email' => 'legacy@example.com']);
@@ -92,9 +92,9 @@ class CustomerRegisterTest extends TestCase
 
     public function test_a_malformed_email_answers_invalid_and_other_fields_carry_their_own_codes(): void
     {
-        $this->postJson('/api/customers/register', [...$this->registration('a..b@example.com'), 'password' => 'short', 'password_confirmation' => 'short', 'address' => ''])
+        $this->postJson('/api/customers/register', [...$this->registration('a..b@example.com'), 'password' => 'short', 'password_confirmation' => 'short', 'phone' => ''])
             ->assertStatus(422)
-            ->assertJsonPath('error_codes', ['email' => 'invalid', 'password' => 'too_short', 'address' => 'required']);
+            ->assertJsonPath('error_codes', ['phone' => 'required', 'email' => 'invalid', 'password' => 'too_short']);
     }
 
     /** PHP refuses to hash one in a password, and PostgreSQL text cannot hold one. */
@@ -117,7 +117,6 @@ class CustomerRegisterTest extends TestCase
         yield 'phone' => ['phone', "0999\0000243", 'phone'];
         yield 'email' => ['email', "hu\0da@example.com", 'email'];
         yield 'password' => ['password', "pass\0word123", 'password'];
-        yield 'address' => ['address', "Dama\0scus", 'address'];
     }
 
     /**
@@ -127,7 +126,7 @@ class CustomerRegisterTest extends TestCase
     {
         return [
             'name' => 'Test Customer', 'phone' => '0999999999', 'email' => $email,
-            'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Damascus',
+            'password' => 'password123', 'password_confirmation' => 'password123',
         ];
     }
 }

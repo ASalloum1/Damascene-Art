@@ -65,7 +65,7 @@ class CustomerRegisterThrottleTest extends TestCase
     {
         return $this->postJson('/api/customers/register', [
             'name' => 'Huda Haddad', 'phone' => '0999000243', 'email' => 'known@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Damascus',
+            'password' => 'password123', 'password_confirmation' => 'password123',
         ]);
     }
 }

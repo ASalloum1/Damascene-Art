@@ -1,10 +1,12 @@
-// #250 register, variant B «لوحة مقسومة بمجموعات / Split panel, grouped».
+// #250 register, variant B «لوحة مقسومة بمجموعات / Split panel, grouped», without its delivery address, which
+// customers add inside the site (owner, 2026-12-23, ADR 0055).
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY } from '../login/authCopy.js';
 import { AuthNotice } from '../login/AuthNotice.jsx';
 import { AuthSplitFrame } from '../login/AuthSplitFrame.jsx';
+import { ContinueWithGoogle } from '../login/ContinueWithGoogle.jsx';
 import { focusFirstInvalid, registerFieldProps } from './registerFields.js';
 import { useCustomerRegister } from './useCustomerRegister.js';
 import styles from '../login/authForm.module.css';
@@ -44,11 +46,6 @@ export default function RegisterB({ onNavigate }) {
         </fieldset>
 
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{copy.groups.address}</legend>
-          <InputField {...field('address')} />
-        </fieldset>
-
-        <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>{copy.groups.password}</legend>
           <div className={styles.twoCol}>
             <InputField {...field('password')} />
@@ -59,6 +56,7 @@ export default function RegisterB({ onNavigate }) {
         <Button type="submit" variant="primary" full loading={form.submitting} className={styles.submit}>
           {form.submitting ? copy.submitting : copy.submit}
         </Button>
+        <ContinueWithGoogle disabled={form.submitting} />
         <p className={styles.links}>
           <span>
             {copy.haveAccount}{' '}

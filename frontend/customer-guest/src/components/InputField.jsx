@@ -1,5 +1,36 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import styles from './InputField.module.css';
+
+const REVEAL_COPY = {
+  ar: { show: 'إظهار كلمة المرور', hide: 'إخفاء كلمة المرور' },
+  en: { show: 'Show password', hide: 'Hide password' },
+};
+
+const ALWAYS_LTR = new Set(['email', 'tel', 'url', 'password']);
+
+// A shown password is plain text to the browser, which must neither correct it nor send it to a spelling service.
+const AS_TYPED = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
+
+/** The eye of every password field (owner, 2026-12-23). */
+function RevealButton({ shown, onToggle, disabled }) {
+  const copy = REVEAL_COPY[useAccountLanguage().lang];
+  const Icon = shown ? EyeOff : Eye;
+  return (
+    <button
+      type="button"
+      className={styles.reveal}
+      onClick={onToggle}
+      // Somebody who is typing stays in the field, and a phone keeps its keyboard open.
+      onMouseDown={(event) => event.preventDefault()}
+      disabled={disabled}
+      aria-label={shown ? copy.hide : copy.show}
+    >
+      <Icon size={18} aria-hidden="true" />
+    </button>
+  );
+}
 
 export function InputField({
   label,
@@ -17,15 +48,19 @@ export function InputField({
   error,
   hint,
   required = false,
-  suffix,
+  dir = 'auto',
   ...rest
 }) {
+  const [shown, setShown] = useState(false);
   const generatedId = useId();
   const fieldId = id || generatedId;
   const errorId = `${fieldId}-error`;
   const hintId = `${fieldId}-hint`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
-  const ltr = ['email', 'tel', 'url', 'password'].includes(type);
+  const isPassword = type === 'password';
+  // Free text starts on the side of its language. A browser takes an empty "auto" field for English,
+  // so until something is typed the cursor and the placeholder follow the page (owner, 2026-12-23).
+  const textDir = dir === 'auto' && value === '' ? undefined : dir;
 
   return (
     <div className={styles.wrapper}>
@@ -39,7 +74,7 @@ export function InputField({
       <div className={styles.inputWrapper}>
         {textarea ? (
           <textarea
-            dir="auto"
+            dir={textDir}
             id={fieldId}
             name={name}
             placeholder={placeholder}
@@ -92,13 +127,13 @@ export function InputField({
           <input
             id={fieldId}
             name={name}
-            type={type}
+            type={isPassword && shown ? 'text' : type}
             placeholder={placeholder}
-            dir={ltr ? 'ltr' : 'auto'}
+            dir={ALWAYS_LTR.has(type) ? 'ltr' : textDir}
             className={[
               styles.field,
               error ? styles.inputError : '',
-              suffix ? styles.hasSuffix : '',
+              isPassword ? styles.password : '',
             ].filter(Boolean).join(' ')}
             value={value}
             onChange={onChange}
@@ -106,10 +141,11 @@ export function InputField({
             required={required}
             aria-invalid={!!error}
             aria-describedby={describedBy}
+            {...(isPassword ? AS_TYPED : null)}
             {...rest}
           />
         )}
-        {suffix ? <div className={styles.suffix}>{suffix}</div> : null}
+        {isPassword ? <RevealButton shown={shown} onToggle={() => setShown((isShown) => !isShown)} disabled={disabled} /> : null}
       </div>
       {error ? (
         <span id={errorId} className={styles.errorMsg} role="alert">

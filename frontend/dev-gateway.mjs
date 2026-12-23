@@ -209,7 +209,7 @@ const server = http.createServer(proxyHttp);
 server.on('upgrade', proxyUpgrade);
 
 server.listen(publicPort, '127.0.0.1', () => {
-  console.log(`Unified dev gateway running at http://127.0.0.1:${publicPort}`);
+  console.log(`Unified dev gateway running at http://localhost:${publicPort}`);
   console.log('  /        -> customer app');
   console.log('  /admin/  -> admin panel');
   console.log('  /store/  -> store manager dashboard');

@@ -405,6 +405,10 @@
   flex-shrink: 0;
 }
 
+.linkHelp {
+  margin-block-start: var(--space-3);
+}
+
 .passwordForm {
   padding-block-start: var(--space-2);
 }

@@ -113,6 +113,10 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `POST` | `/customers/login` | Customer portal sign-in; establishes the customer cookie session. |
+| `GET` | `/customers/sign-in-options` | The sign-in and register pages ask whether to show «الدخول عبر Google». |
+| `POST` | `/customers/google/start` | That button. The whole page then goes to the address in the answer. |
+| `POST` | `/customers/google/verify` | The `/login/google` page, when Google sends the customer back. |
+| `POST` | `/customers/google/login` | The same page, right after `verify`, and again with the password when the answer asks for it; establishes the customer cookie session. |
 | `POST` | `/staff/login` | Shared staff sign-in; establishes the separate staff cookie session. |
 | `GET` | `/customers/me` | Customer session bootstrap and identity check. |
 | `GET` | `/staff/me` | Staff session bootstrap and identity check. |
@@ -246,8 +250,10 @@ Customers browse one online assortment and never see or choose the branch that s
 | `PUT` | `/customers/profile` | Customer profile/settings form save, and «إرسال رابط جديد» for a new email that waits. |
 | `DELETE` | `/customers/profile/pending-email` | «إلغاء التغيير» for a new email that waits. |
 | `PUT` | `/customers/profile/password` | Customer password change form submit. |
+| `POST` | `/customers/profile/password-link` | «إنشاء كلمة مرور» on «حسابي» for a customer who came with Google and has no password. |
 | `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
 | `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
+| `POST` | `/customers/profile/photo/google` | The open page fetches the picture of a customer who came with Google, while `google_picture_waiting` is true. |
 | `GET` | `/customers/cart-summary` | Cart badge, mini-cart, checkout totals, and order summary sidebar. |
 | `POST` | `/customers/checkout/quote` | Check a saved delivery address and retrieve the current merchandise total. |
 | `GET` | `/customers/orders` | Full order-history page. |
@@ -484,7 +490,10 @@ Success `200`:
 ```
 
 Customer identity responses also include `profile_photo_url` (a relative
-`/storage/...` path, or `null` without a photo). Staff identity responses
+`/storage/...` path, or `null` without a photo), `has_password` (`false` for a
+customer who came with Google and has not made one) and `google_picture_waiting`
+(`true` until the page asks for the picture with
+`POST /customers/profile/photo/google`). Staff identity responses
 also include server-derived `actor_profile_id` and `store_id` fields. The session cookie is scoped to the requested portal;
 customer and staff cookies cannot be substituted for one another. Send the
 URL-decoded matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie in
@@ -495,6 +504,38 @@ account, or invalid actor configuration; `409` a different account is already
 signed in to that portal. The correct password of a customer account that is not
 activated answers `403` with `"code": "not_activated"` and opens no session.
 - `422` validation failed
+
+### Sign in with Google
+
+Why it takes three requests, and what is checked: [ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md). Setup: [backend README](../backend/README.md#sign-in-with-google).
+
+**GET `/customers/sign-in-options`** answers `{"data": {"google": true}}` when both Google keys are set.
+
+**POST `/customers/google/start`** with `{"remember": false}` answers `{"data": {"url": "https://accounts.google.com/..."}}` and a cookie that marks this browser. `Accept-Language` sets the language of Google's page. Google returns the browser to `/login/google?state=...&code=...`, or with `error=access_denied` when the customer cancels.
+
+**POST `/customers/google/verify`** with the `state` and `code` of that address answers `{"data": {"status": "verified"}}`. It waits for Google, a few seconds at most, and opens no session.
+
+**POST `/customers/google/login`** with the same `state` answers like `/customers/login`. A customer who is new here gets an account first. [ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md#which-account-opens) lists which account opens, and when the customer has to prove the address first:
+
+- `409 password_needed`: send the same `state` again with the `password` of that account. `email` is its address, or `null` when it is another one than Google named; the page then names none. It works for `GoogleSignInAttempt::MINUTES_FOR_PASSWORD` from Google's answer, however often it is tried.
+- `403 not_activated` with the `email`: the account waits for the link that was just emailed, or that is in the inbox already. `Accept-Language` (`ar` or `en`) sets the language of the email. After the link is opened, the customer starts again.
+
+The three `POST` requests need the customer CSRF cookie. Their errors carry a `code`:
+
+| Status | `code` | From | Meaning |
+| --- | --- | --- | --- |
+| `404` | `google_sign_in_off` | all | One of the Google keys is not set. |
+| `409` | `wrong_address` | `start` | The page is open at another address than the site's own. `url` is the sign-in page there. |
+| `410` | `google_sign_in_expired` | `verify`, `login` | The answer was used, took too long, or belongs to another browser. |
+| `403` | `google_email_unverified` | `verify` | Google has not verified the email. |
+| `503` | `google_unavailable` | `verify` | Google did not answer in time, or its answer failed a check. |
+| `409` | `password_needed` | `login` | The address has an account here, and this Google account is not linked to it. Or it is linked, and the account got a new password, for example, since then ([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md#when-the-account-is-taken-back)). Nothing changed. |
+| `401` | `wrong_password` | `login` | It is not the password of that account. Nothing changed, and it can be sent again. |
+| `403` | `not_activated` | `login` | The account opens from the emailed link first. |
+| `403` | `account_disabled`, `wrong_portal` | `login` | As for `/customers/login`. `wrong_portal` has the `login_url` of the staff page. Without Google's word for the address they come only after the right password. |
+| `409` | `already_authenticated` | `login` | Another customer is signed in in this browser. |
+
+`429` answers more than `auth.portal_login_per_minute` requests a minute from one IP. `start` and `verify` count on their own, and `login` counts together with `/customers/login`.
 
 ### POST `/customers/register`
 
@@ -511,8 +552,7 @@ Body:
   "phone": "0999999999",
   "email": "customer@example.com",
   "password": "password123",
-  "password_confirmation": "password123",
-  "address": "Damascus, Syria"
+  "password_confirmation": "password123"
 }
 ```
 
@@ -743,7 +783,7 @@ Success `200`:
 ```json
 {
   "status": "ok",
-  "kb_size": 2035,
+  "kb_size": 2046,
   "model": "gemini-2.5-flash"
 }
 ```
@@ -2539,6 +2579,22 @@ Possible errors:
 
 - `422` current password is incorrect
 
+### POST `/customers/profile/password-link`
+
+Send the link of `POST /customers/password-reset-link` to the email of the signed-in account. The earlier link stops
+working. The page offers it when `has_password` is `false` ([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)).
+
+Auth: customer cookie session
+
+Body: none, and an address in it is ignored. `Accept-Language` sets the language of the email.
+
+Success `202`: `{ "message": "Check your email to continue." }`
+
+Past a limit `429`, and nothing is sent: `{ "error_code": "rate_limited", "message": "Too many requests for an email. Try again later." }`.
+The limits and their counts are those of `/customers/password-reset-link`, but this answer also shows the limit per address.
+
+Possible errors: `401` not signed in, `419` missing or stale CSRF token, `500` `Unable to send the email right now.`
+
 ### POST `/customers/profile/photo`
 
 Upload the logged-in customer's profile photo, replacing any earlier one. The
@@ -2591,6 +2647,26 @@ Possible errors:
 
 - `401` not signed in
 - `429` more than 20 photo changes a minute
+
+### POST `/customers/profile/photo/google`
+
+Fetch the picture that Google gave when it opened the account for the first time, and keep it as the profile photo
+([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)). It waits for Google, `GoogleClient::PICTURE_SECONDS` at most, and
+tries once.
+
+Auth: customer cookie session
+
+Body: none
+
+Success `200`: as `POST /customers/profile/photo`, with `"message": "Profile photo checked."`. `profile_photo_url` is the
+photo the account has now: Google's picture, one the customer already had, or `null` when nothing was waiting or the
+download failed.
+
+Possible errors:
+
+- `401` not signed in
+- `429` more than 20 requests a minute
+- `503` the photo could not be stored
 
 ### GET `/customers/cart-summary`
 

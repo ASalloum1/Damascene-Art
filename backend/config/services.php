@@ -70,6 +70,14 @@ return [
         'api_key' => env('TYPESAFE_API_KEY', ''),
     ],
 
+    // «الدخول عبر Google» (ADR 0057). The button shows only when both keys are set.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID', ''),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET', ''),
+        // Stands in for Google in the E2E tests. GoogleClient reads it only in a test environment.
+        'test_server' => env('GOOGLE_TEST_SERVER', ''),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
