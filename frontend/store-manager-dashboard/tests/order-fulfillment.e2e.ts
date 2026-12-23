@@ -35,7 +35,9 @@ test('branch and online managers move split stock through one customer order', a
   await openFromRail(screen, 'طلبات الزبائن');
   const tabs = main.getByRole('tablist', 'طلبات الزبائن');
   await expect(tabs.getByRole('tab', /الطلبات\s*\d+/)).toHaveAttribute('aria-selected', 'true');
-  await expect(main.getByRole('heading', 'طلبات الزبائن', { level: 1 })).toHaveCount(0);
+  // The approved desk shows no title of its own: the h1 is for screen readers only (#179).
+  await expect(main.getByRole('heading', 'طلبات الزبائن', { level: 1 })).toHaveCount(1);
+  expect(await browser.evaluate(() => document.querySelector<HTMLElement>('main h1')!.offsetWidth)).toBe(1);
   const ledger = main.getByRole('table');
   const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
   await expect(row.getByRole('button', 'فتح DA-E2E-70-001')).toBeVisible();
