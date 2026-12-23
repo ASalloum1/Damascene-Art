@@ -33,7 +33,7 @@ import {
   productPhotoEntries,
   themeVisualFor,
 } from './marketingSceneModel.mjs';
-import { moveRadio, radioTabIndex } from './radioKeys.js';
+import { handleRadioKeys, radioTabIndex } from '../radioGroupKeys.js';
 import styles from './MarketingScene.module.css';
 
 const ACCEPT_ATTR = ACCEPTED_MIMES.join(',');
@@ -444,7 +444,7 @@ export function StylesDeck({
   }
 
   return (
-    <div className={styles.stylesGridA} role="radiogroup" aria-label={t.stylesTitle} onKeyDown={moveRadio}>
+    <div className={styles.stylesGridA} role="radiogroup" aria-label={t.stylesTitle} onKeyDown={handleRadioKeys}>
       {themes.map((theme, index) => {
         const selected = theme.id === selectedThemeId;
         const visual = themeVisualFor(theme.id);

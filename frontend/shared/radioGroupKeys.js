@@ -22,3 +22,9 @@ export function handleRadioKeys(event) {
   next.focus();
   next.click();
 }
+
+/** `tabIndex` of the radio at `index` in a group drawn from `items`: the chosen one, or the first while none is. */
+export function radioTabIndex(items, selectedId, index) {
+  const chosen = items.findIndex((item) => item.id === selectedId);
+  return index === Math.max(chosen, 0) ? 0 : -1;
+}

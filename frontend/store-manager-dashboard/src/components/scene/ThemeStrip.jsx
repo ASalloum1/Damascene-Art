@@ -1,6 +1,6 @@
 import { Loader2, AlertCircle, Check } from 'lucide-react';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
-import { moveRadio, radioTabIndex } from '../../../../shared/marketingScene/radioKeys.js';
+import { handleRadioKeys, radioTabIndex } from '../../../../shared/radioGroupKeys.js';
 import styles from './ThemeStrip.module.css';
 
 // Visual swatches keyed by the seven canonical theme ids documented in
@@ -176,7 +176,7 @@ export default function ThemeStrip({
       className={styles.strip}
       role="radiogroup"
       aria-label={english ? 'Themes' : 'قائمة الأنماط'}
-      onKeyDown={moveRadio}
+      onKeyDown={handleRadioKeys}
     >
       {themes.map((theme, index) => (
         <ThemeCard
