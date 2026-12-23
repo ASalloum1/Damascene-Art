@@ -7,6 +7,7 @@ import { AuthNotice } from './AuthNotice.jsx';
 import { ACTIVATION_COPY } from '../activation/activationCopy.js';
 import { NewLinkButton } from '../activation/NewLink.jsx';
 import { useCustomerLogin } from './useCustomerLogin.js';
+import { GoogleAbove, GoogleBelow, TitleRow } from './GooglePlaces.jsx';
 import styles from './authForm.module.css';
 
 export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
@@ -21,7 +22,10 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
 
   return (
     <form className={styles.form} onSubmit={login.submit} noValidate lang={lang}>
-      <h1 className={styles.heading}>{copy.title}</h1>
+      <TitleRow>
+        <h1 className={styles.heading}>{copy.title}</h1>
+      </TitleRow>
+      <GoogleAbove />
       <AuthNotice lang={lang} error={login.error} errors={copy.errors} hint={hint} />
       <div className={styles.fields}>
         <InputField
@@ -65,6 +69,7 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor }) {
           </>
         ) : null}
       </div>
+      <GoogleBelow />
       <p className={styles.links}>
         <span>
           <button type="button" className={styles.linkButton} onClick={() => onNavigate?.('forgot-password')} disabled={login.submitting}>

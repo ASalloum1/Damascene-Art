@@ -9,7 +9,7 @@ import styles from './AuthSplitFrame.module.css';
 
 const KEEP_ICONS = [Package, Heart, MapPin];
 
-export function AuthSplitFrame({ line, children }) {
+export function AuthSplitFrame({ line, panelAction, children }) {
   const { lang, dir, theme } = useAccountLanguage();
   const copy = AUTH_COPY[lang];
   return (
@@ -34,6 +34,7 @@ export function AuthSplitFrame({ line, children }) {
                 );
               })}
             </ul>
+            {panelAction}
           </div>
         </aside>
         <div className={styles.formSide}>
