@@ -55,6 +55,7 @@ class OrderInvoiceMail extends OrderMail
             'totalRows' => $this->totalRows($totals, $order->coupon_name),
             'total' => $total,
             'shippingInTotal' => $totals['shipping_cost'] > 0,
+            'abroad' => $abroad,
             'payment' => $abroad ? __('emails.invoice.contact_abroad') : $method[app()->getLocale() === 'en' ? 'payment_method_label_en' : 'payment_method_label'],
             'orderUrl' => Storefront::url("orders/{$order->id}"),
         ]);

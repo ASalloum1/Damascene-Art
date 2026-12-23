@@ -8,6 +8,7 @@ use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductCart;
+use App\Support\EmailColors;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -166,7 +167,8 @@ class OrderInvoiceTest extends TestCase
 
         [$message, $text] = $this->lastInvoice();
 
-        $this->assertStringContainsString('We will contact you about shipping and payment.', $text);
+        $this->assertStringContainsString('We will contact you to set the shipping cost and payment method.', $text);
+        $this->assertMatchesRegularExpression('/color:'.EmailColors::RED.';[^>]*>We will contact you/', $message->getOriginalMessage()->getHtmlBody());
         // Counted in the whole email, the line that only the inbox shows included.
         $this->assertSame(1, substr_count($message->getOriginalMessage()->getHtmlBody(), 'payment'));
     }
@@ -252,7 +254,7 @@ class OrderInvoiceTest extends TestCase
         [, $text] = $this->resend($order);
 
         $this->assertSame($insideSyria, str_contains($text, 'الدفع عند الاستلام'));
-        $this->assertSame(! $insideSyria, str_contains($text, 'سنتواصل معك بشأن الشحن والدفع.'));
+        $this->assertSame(! $insideSyria, str_contains($text, "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع."));
     }
 
     /** Only a customer who asks for it again (#382) gets the invoice of an order from before these were saved. */

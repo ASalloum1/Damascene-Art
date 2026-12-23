@@ -27,7 +27,8 @@ return [
         'without_shipping' => 'لا يشمل تكلفة الشحن',
         'with_shipping' => 'إجمالي الطلب يشمل تكلفة الشحن.',
         'check_address' => 'راجع العنوان ورقم الهاتف، وتواصل معنا قبل الشحن إن وجدت خطأً.',
-        'contact_abroad' => 'سنتواصل معك بشأن الشحن والدفع.',
+        // Spaces that do not break: on a phone the last word would stand alone on a second line.
+        'contact_abroad' => "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع.",
         'view_order' => 'عرض الطلب',
     ],
 

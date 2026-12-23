@@ -31,4 +31,6 @@ final class EmailColors
     public const TEXT_SOFT = '#665E57';
 
     public const GREEN = '#1D6A42';
+
+    public const RED = '#B3261E';
 }

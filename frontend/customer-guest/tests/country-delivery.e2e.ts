@@ -61,13 +61,13 @@ test('the chosen shipping country controls whether the courier can record a refu
     await expect(details.getByText(name, { exact: true })).toBeVisible();
     if (code === 'DE') {
       // One sentence in place of the shipping and payment rows: nothing is paid to a courier there.
-      await expect(details.getByText('سيتم التواصل معك لتحديد تكلفة الشحن وطريقة الدفع', { exact: true })).toBeVisible();
+      await expect(details.getByText('سنتواصل معك لتحديد تكلفة الشحن وطريقة الدفع.', { exact: true })).toBeVisible();
       await expect(details.getByText('تكلفة الشحن', { exact: true })).toHaveCount(0);
       await expect(details.getByText('طريقة الدفع', { exact: true })).toHaveCount(0);
       await expect(details).not.toContainText('المندوب');
       await expect(details).not.toContainText('الدفع عند الاستلام');
       await chooseLanguage('English');
-      await expect(details.getByText('We will contact you to agree the shipping cost and payment method', { exact: true })).toBeVisible();
+      await expect(details.getByText('We will contact you to set the shipping cost and payment method.', { exact: true })).toBeVisible();
       await expect(details.getByText('Shipping', { exact: true })).toHaveCount(0);
       await expect(details.getByText('Payment method', { exact: true })).toHaveCount(0);
       await expect(details).not.toContainText('courier');

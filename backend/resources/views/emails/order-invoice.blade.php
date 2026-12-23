@@ -84,7 +84,7 @@
             <td bgcolor="{{ Color::NAVY }}" align="{{ $end }}" valign="middle" style="background:{{ Color::NAVY }};border-radius:{{ $start === 'right' ? '10px 0 0 10px' : '0 10px 10px 0' }};padding:13px 16px;font-size:25px;font-weight:bold;color:{{ Color::GOLD }};white-space:nowrap;">{{ Text::value($total) }}</td>
         </tr>
     </table>
-    <div style="padding-top:14px;font-size:17px;font-weight:bold;color:{{ Color::NAVY }};text-align:center;">{{ $payment }}</div>
+    <div style="padding-top:14px;font-size:17px;font-weight:bold;color:{{ $abroad ? Color::RED : Color::NAVY }};text-align:center;">{{ $payment }}</div>
     <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
     <div style="{{ $soft }}">{{ __('emails.invoice.check_address') }}</div>
 </x-email.layout>
