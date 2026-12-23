@@ -98,3 +98,93 @@ test('a home that fails to load says why and shows no amounts', { session: 'onli
   expect(failed).toContain('حدث خطأ في الخادم');
   expect(failed).not.toMatch(/SQLSTATE|\$0/);
 });
+
+const inAddress = (browser, name) => browser.evaluate((key) => new URLSearchParams(location.search).get(key), name);
+
+test('the coupon filter stays in the address and an unknown one shows every coupon', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const filters = screen.getByRole('main').getByRole('group', 'عرض الكوبونات');
+  const chosen = filters.getByRole('button', { pressed: true });
+  await app.open('/store/coupons?audience=nonsense');
+  await chosen.waitFor({ timeout: 15_000 });
+  const fallback = await chosen.textContent();
+  await filters.getByRole('button', /^VIP/).tap();
+  await expect.poll(() => inAddress(browser, 'audience')).toBe('vip');
+  await browser.reload();
+
+  await expect(chosen).toContainText('VIP', { timeout: 15_000 });
+  expect(fallback).toContain('الكل');
+});
+
+test('saving an empty coupon names the first wrong field, and closing asks before a typed one is lost', { session: 'online-manager' }, async ({ app, screen }) => {
+  const dialog = screen.getByRole('dialog');
+  await app.open('/store/coupons');
+  await screen.getByRole('main').getByRole('button', 'إضافة كوبون جديد').tap();
+  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  const name = dialog.getByLabel('اسم الكوبون');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+
+  await name.fill('Loyal customer');
+  await name.press('Escape');
+  await screen.getByRole('button', 'متابعة التعديل').tap();
+  await expect(name).toHaveValue('Loyal customer');
+});
+
+// A page that could not load says why. It shows dashes, never zeros or "nothing here".
+for (const page of [
+  { name: 'coupons', address: '/store/coupons', api: /\/api\/online-manager\/coupons$/, title: 'تعذّر تحميل الكوبونات', back: /WELCOME10/ },
+  { name: 'expenses', address: '/store/expenses-vendors', api: /\/api\/online-manager\/expenses-vendors(\?|$)/, title: 'تعذر تحميل سجل المصروفات وفواتير التجار', back: /مستحق للتجار/ },
+  { name: 'daily log', address: '/store/daily-log', api: /\/api\/online-manager\/daily-log(\?|$)/, title: 'تعذّر تحميل السجل اليومي', back: /المبيعات \$/ },
+]) {
+  test(`${page.name}: a failed load says why and shows no zeros`, { session: 'online-manager' }, async ({ app, browser, screen }) => {
+    const main = screen.getByRole('main');
+    const card = main.getByRole('alert').filter({ hasText: page.title });
+    await browser.route(page.api, (route) => route.fulfill({ status: 500, json: { message: 'SQLSTATE' } }));
+    await app.open(page.address);
+    await card.waitFor({ timeout: 15_000 });
+    const failed = await main.textContent();
+    await browser.unroute(page.api);
+    await card.getByRole('button', 'إعادة المحاولة').tap();
+
+    await expect(card).toHaveCount(0);
+    await expect(main).toContainText(page.back);
+    expect(failed).toContain('حدث خطأ');
+    expect(failed).not.toMatch(/SQLSTATE|\$0|لا توجد|لا يوجد/);
+  });
+}
+
+test('the expense sections follow the arrow keys and stay in the address', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const chosen = main.getByRole('tab', { selected: true });
+  await app.open('/store/expenses-vendors?section=nonsense');
+  await chosen.waitFor({ timeout: 15_000 });
+  const fallback = await chosen.textContent();
+  await chosen.press('ArrowLeft');
+  await expect.poll(() => inAddress(browser, 'section')).toBe('expenses');
+  await chosen.press('End');
+  await expect.poll(() => inAddress(browser, 'section')).toBe('vendors');
+  await browser.reload();
+
+  await expect(chosen).toContainText('سجل التجار', { timeout: 15_000 });
+  await expect(chosen).toHaveAttribute('aria-controls', 'expenses-panel-vendors');
+  await expect(browser.locator('#expenses-panel-vendors')).toBeVisible();
+  expect(fallback).toContain('فواتير');
+});
+
+test('an empty invoice says under each field what is missing, and closing asks before typed text is lost', { session: 'store-manager' }, async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+  const dialog = screen.getByRole('dialog');
+  const opener = main.getByRole('button', 'فاتورة تاجر جديدة');
+  await app.open('/store/expenses-vendors');
+  await opener.tap({ timeout: 15_000 });
+  await dialog.getByRole('button', 'حفظ الفاتورة').tap();
+  const vendor = dialog.getByLabel('اسم التاجر');
+  await expect(vendor).toBeFocused();
+  await expect(dialog.getByRole('alert')).toHaveText(['أدخل اسم التاجر.', 'أدخل مبلغاً موجباً بمنزلتين عشريتين كحد أقصى.']);
+
+  await vendor.fill('Cedar');
+  await vendor.press('Escape');
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
