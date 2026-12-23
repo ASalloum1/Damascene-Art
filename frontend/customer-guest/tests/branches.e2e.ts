@@ -133,7 +133,8 @@ test('the branch list is ready before the code of the map, whose place is kept',
   });
   await app.open('/branches');
   const directory = screen.getByRole('region', 'الفروع');
-  const listTop = () => browser.evaluate(() => Math.round(document.querySelector('[id^="branch-"]')!.getBoundingClientRect().top));
+  // From the top of the document: choosing a branch scrolls smoothly.
+  const listTop = () => browser.evaluate(() => Math.round(document.querySelector('[id^="branch-"]')!.getBoundingClientRect().top + window.scrollY));
   await expect(directory.getByRole('article')).toHaveCount(3);
   await directory.getByRole('button', /^2 فرع الحميدية /).tap();
   await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
