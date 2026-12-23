@@ -2850,7 +2850,7 @@ test('the store dialog groups the location warning with the empty coordinates ab
   const [clear, cancel] = [await dialog.getByRole('button', 'مسح الموقع').boundingBox(), await dialog.getByRole('button', 'إلغاء').boundingBox()];
   expect(Math.abs(clear.height - cancel.height)).toBeLessThan(1);
   await agent.assert(
-    'In the Arabic store dialog the location and hours tab is visibly the selected one of two tabs in a tab bar above the form, clearly not a form field. The coordinates field has no value: it shows only its pale placeholder example "33.513, 36.301", which is not a value. That field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon. A warning about the branch being absent from the branches page is clearly readable, and nothing overlaps or clips it.',
+    'In the Arabic store dialog the location and hours tab is visibly the selected one of two tabs in a tab bar above the form, clearly not a form field. The coordinates field has no value: it shows only its pale placeholder example "33.513, 36.301", which is not a value. That field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon. Right under that row, before the hours, a warning with a crossed map-pin icon says that the branch will not appear on the branches page; it is clearly readable, and nothing overlaps or clips it.',
     { vision: true, timeout: 120_000 },
   );
 });
