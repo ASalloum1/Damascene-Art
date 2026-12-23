@@ -135,6 +135,9 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  /* As `centred-digits` in shared/base.css, which a ::before cannot carry. */
+  padding-block-start: 0.36em;
+  line-height: 1;
   border: 1px solid var(--color-gold-alpha-35);
   border-radius: 50%;
   color: var(--color-gold-dark);

@@ -214,7 +214,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               <Prev size={16} />
             </button>
             {pages.map((number) => (
-              <button key={number} type="button" className={styles.pageBtn}
+              <button key={number} type="button" className={`${styles.pageBtn} centred-digits`}
                 aria-current={number === currentPage ? 'page' : undefined}
                 aria-label={`${english ? 'Page' : 'الصفحة'} ${number}`} onClick={() => setPage(number)}>
                 {formatCount(number)}
@@ -223,7 +223,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
             {pages.at(-1) !== pageCount && (
               <>
                 {pages.at(-1) < pageCount - 1 && <span aria-hidden="true">…</span>}
-                <button type="button" className={styles.pageBtn} onClick={() => setPage(pageCount)}
+                <button type="button" className={`${styles.pageBtn} centred-digits`} onClick={() => setPage(pageCount)}
                   aria-label={english ? 'Last page' : 'الصفحة الأخيرة'}>{pageCount}</button>
               </>
             )}

@@ -201,7 +201,7 @@ function ReviewColumns({ data, english, actions }) {
         <h2 className={styles.groupTitle} id="my-product-reviews">
           <ShoppingBag size={18} strokeWidth={1.8} aria-hidden="true" />
           {pick(english, COPY.products)}
-          <span className={styles.count}>{formatNumber(english, data.product_reviews.length)}</span>
+          <span className={`${styles.count} centred-digits`}>{formatNumber(english, data.product_reviews.length)}</span>
         </h2>
         {data.product_reviews.length === 0 ? (
           <GroupEmpty english={english} kind="products" actions={actions} />
@@ -219,7 +219,7 @@ function ReviewColumns({ data, english, actions }) {
         <h2 className={styles.groupTitle} id="my-store-reviews">
           <Receipt size={18} strokeWidth={1.8} aria-hidden="true" />
           {pick(english, COPY.store)}
-          <span className={styles.count}>{formatNumber(english, data.store_reviews.length)}</span>
+          <span className={`${styles.count} centred-digits`}>{formatNumber(english, data.store_reviews.length)}</span>
         </h2>
         {data.store_reviews.length === 0 ? (
           <GroupEmpty english={english} kind="store" actions={actions} />

@@ -28,7 +28,7 @@ function PhotoControls({ current, count, move, english }) {
       <button type="button" onClick={() => move(-1)} aria-label={english ? 'Previous photo' : 'الصورة السابقة'}>
         <Prev size={16} aria-hidden="true" />
       </button>
-      <bdi dir="ltr" aria-live="polite">{current + 1} / {count}</bdi>
+      <bdi className="centred-digits" dir="ltr" aria-live="polite">{current + 1} / {count}</bdi>
       <button type="button" onClick={() => move(1)} aria-label={english ? 'Next photo' : 'الصورة التالية'}>
         <Next size={16} aria-hidden="true" />
       </button>
