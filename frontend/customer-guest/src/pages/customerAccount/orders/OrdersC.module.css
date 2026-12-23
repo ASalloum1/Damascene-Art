@@ -388,6 +388,11 @@
   }
 }
 
+/* The approved page draws the empty state's icon in the lighter gold. */
+.empty svg {
+  color: var(--color-gold);
+}
+
 .productName {
   color: var(--color-navy);
   overflow-wrap: anywhere;

@@ -200,7 +200,7 @@ function OrdersGroups({ onNavigate, lang }) {
         <LoadErrorCard title={copy.errorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />
       ) : orders.length === 0 && !requests.requests.length ? (
         <div className={styles.groups}>
-          <EmptyState icon={Package} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} />
+          <div className={styles.empty}><EmptyState icon={Package} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} /></div>
           <RequestsGroup lang={lang} onNavigate={onNavigate} live={requests} />
         </div>
       ) : (
@@ -352,7 +352,7 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
       <div className={styles.column}>
         {backLink}
         {status === 'missing'
-          ? <EmptyState icon={PackageSearch} title={copy.missingTitle} description={copy.missingText} actionLabel={copy.back} onAction={() => onNavigate?.('my-orders')} />
+          ? <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.missingTitle} description={copy.missingText} actionLabel={copy.back} onAction={() => onNavigate?.('my-orders')} /></div>
           : <LoadErrorCard title={copy.detailErrorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />}
       </div>
     );
