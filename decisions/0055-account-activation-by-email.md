@@ -9,7 +9,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
   | The address belongs to | What happens |
   | --- | --- |
   | nobody | A new account waiting for activation, and an email with a link. |
-  | an account waiting for activation | The new details and password replace the earlier ones, the earlier link stops working, and a new one is sent. |
+  | an account waiting for activation | The new details and password replace the earlier ones, the earlier link and a Google account linked before stop working, and a new link is sent. |
   | an active customer | Nothing changes. An email says "you have an account" and leads to sign-in. |
   | staff, or a disabled account | Nothing changes and no email goes out. |
 
@@ -21,7 +21,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **Sign-in names the reason only after the correct password:** `403 not_activated`, no session, and a button for a new link. A wrong password gets the general `401`.
 - **Limits.** One address gets only a few emails an hour from sign-up, and as many from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
 - **A new email waits for the same kind of link** ([#385](https://github.com/ASalloum1/Damascene-Art/issues/385)). See below.
-- **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, customers who sign up with Google, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
+- **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty, with the form or with a Google account whose address Google does not vouch for. `User` fills it for every other new account (staff, customers an Admin creates, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
 
 ## A forgotten password
 
@@ -33,7 +33,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **The link is sealed:** the account's ID and the token, encrypted with the application key into one value. The email address appears nowhere in it. Nobody can pair an account with a guessed token and learn from the answer's time whether a link is waiting. Because the broker finds a token by the account's current address, a link sent to an earlier address stops working by itself.
 - **The page asks whether the link works when it opens** (`POST /customers/password-reset/check`), so nobody types a password for nothing. Asking does not use the link up.
 - **One message for a link that is over,** whether an hour passed, it was used or a newer one replaced it. The broker answers only yes or no, and the next step is the same: ask for a new link.
-- **Saving ends every session and token of the account,** through the same `RevokeUserCredentials::changePassword()` as the password form in the account.
+- **Saving ends every session and token of the account,** through the same `RevokeUserCredentials::changePassword()` as the password form in the account. It also ends the link of a Google account that only named the address ([ADR 0057](0057-google-sign-in-through-our-own-client.md)).
 - **It has its own count per address.** It stays open when a stranger has used up the counts for sign-up and activation of someone else's address, and it is then the owner's way in.
 
 ## Changing the email
@@ -51,18 +51,19 @@ A customer who saves another email on the account page keeps the current one, fo
 
 ## An account without a password
 
-A customer who signs up with Google gets an active account at once, without a password and without an email: Google has proven the address ([ADR 0057](0057-google-sign-in-through-our-own-client.md)). Everything above holds for it:
+A customer who signs up with Google has no password ([ADR 0057](0057-google-sign-in-through-our-own-client.md)). When Google vouches for the address, that proves it: a new account is active at once without an email, and an account that waited becomes active. Its earlier password and links end, because a stranger can have made them, and its name, phone and address stay. For any other address Google proves nothing about today, so the account waits for the link above, under the same limits. Everything above holds for these accounts:
 
 - **Sign-in with a password** gives the general `401` after one hash, whatever the visitor types.
 - **Signing up again with the address** changes nothing, and the email says "you have an account".
-- **«نسيت كلمة المرور؟»** gives the account its first password. Google still opens it afterwards.
+- **«نسيت كلمة المرور؟»** gives the account its first password. Google still opens it afterwards, and asks for that password once when it did not vouch for the address.
+- **A proven address wins** over an account that Google left waiting too, and not over one that Google activated.
 - **Changing the email** works as for everybody. Google opens the account by its own number for the person, not by the address.
 
 ## What this does not hide
 
 - Someone who signs up with an address and then signs in with the same password sees `not_activated` for a new address and `401` for one that has an active account. The clear message at sign-in, which the spec asks for, makes this possible. Only the limits slow it down.
 - Whoever reads the inbox of a mistyped address can confirm it, and then choose a new password through it (#384), which gives them the account. The account page therefore shows the address while it waits, so that the customer can cancel or replace it, and the email says to ignore it when the reader did not ask for it. The old address gets no message about the change.
-- The latest sign-up wins. When a stranger signs up with the same address after its owner did, the owner's earlier link stops working, and the newest link opens an account with the stranger's password. The email therefore says to ignore it when the reader did not sign up.
+- The latest sign-up wins, with the form or with Google. When a stranger signs up with the same address after its owner did, the owner's earlier link stops working, and the newest link opens an account with the stranger's password. The email therefore says to ignore it when the reader did not sign up.
 - When a stranger signed up with an address and its owner opens that account with "Forgot password", the name, phone and address that the stranger typed stay in it. The owner sees them on the account page and can change them.
 - A stranger who signs up and asks for links until both limits of an address are used up keeps its owner from getting a working link for an hour. "Forgot password" is the way out: it opens a waiting account too, and has its own limit per address.
 
