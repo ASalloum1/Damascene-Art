@@ -2,6 +2,7 @@ import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts'
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
 
 // Leaving the page releases its invoice lease with DELETE, but the page also
@@ -464,6 +465,8 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await dialog.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');
   await dialog.getByLabel('الإجمالي المتفق عليه').fill('150');
   await expect(dialog.getByText('$150', { exact: true })).toBeVisible();
+  // #179: agreed prices live on this page only, so leaving asks until the sale is confirmed.
+  expect(await unsavedForms(browser)).toBe(1);
   let catalogRequestsAfterConfirm = 0;
   await browser.route('**/api/store-manager/pos/products**', async (route) => {
     catalogRequestsAfterConfirm += 1;
@@ -473,6 +476,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
 
   await expect(main.getByText('تم تثبيت البيع', { exact: false })).toBeVisible({ timeout: 10_000 });
   expect(catalogRequestsAfterConfirm).toBe(0);
+  expect(await unsavedForms(browser)).toBe(0);
   await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
   await expect(main.getByText('2 × $80', { exact: true })).toBeVisible();
   await expect(main.getByText('$150', { exact: true })).toBeVisible();

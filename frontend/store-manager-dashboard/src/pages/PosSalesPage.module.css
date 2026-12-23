@@ -817,6 +817,10 @@
   outline: 2px solid var(--color-gold-alpha-15);
 }
 
+.couponEntry input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
 .couponEntry input:disabled {
   background: var(--color-cream-dark);
   color: var(--color-stone-dark);

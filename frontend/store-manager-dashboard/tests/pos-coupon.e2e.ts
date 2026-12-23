@@ -50,6 +50,8 @@ test('the POS rejects VIP codes, removes the discount, and prints one discounted
   await field.fill('VIP25');
   await apply.tap();
   await expect(panel.getByRole('alert')).toContainText('غير صالح');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute('aria-describedby', await panel.getByRole('alert').getAttribute('id'));
   await field.fill('welcome10');
   await apply.tap();
   await expect(panel.getByRole('status')).toContainText('WELCOME10');
