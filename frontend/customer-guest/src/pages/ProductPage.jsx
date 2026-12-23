@@ -232,7 +232,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   if (isLoading || (!loadFailed && productData && productData.id !== activeProductId)) {
     return (
       <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
-        <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جاري تحميل المنتج'}>
+        <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جارٍ تحميل المنتج'}>
           <div>
             <div className={styles.mainImage}><Skeleton variant="image" width="100%" height="100%" /></div>
           </div>
@@ -328,7 +328,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               disabled={!canAdd}
               aria-busy={isAddingToCart}
             >
-              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
+              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جارٍ الإضافة…' : 'أضف للسلة')}
             </Button>
           }
           favorite={

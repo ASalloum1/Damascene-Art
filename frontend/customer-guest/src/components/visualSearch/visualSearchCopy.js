@@ -23,7 +23,7 @@ const ar = {
   removeImage: 'إزالة الصورة والبدء من جديد',
   searchAnother: 'بحث بصورة أخرى',
   resultsRegion: 'نتائج البحث البصري',
-  searching: 'جاري البحث عن منتجات مشابهة…',
+  searching: 'جارٍ البحث عن منتجات مشابهة…',
   noMatchTitle: 'لم نجد منتجات مطابقة',
   noMatchHint: 'جرّب صورة بزاوية أو إضاءة مختلفة',
   textSearch: 'ابحث عن منتجاتنا بالاسم',

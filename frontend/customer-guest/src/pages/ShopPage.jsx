@@ -174,7 +174,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   let results;
   if (status === 'loading') {
     results = (
-      <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading products' : 'جاري تحميل المنتجات'}>
+      <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading products' : 'جارٍ تحميل المنتجات'}>
         {Array.from({ length: PAGE_SIZE }, (_, index) => <ProductCardSkeleton key={index} />)}
       </div>
     );

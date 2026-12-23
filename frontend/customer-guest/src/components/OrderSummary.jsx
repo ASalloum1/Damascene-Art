@@ -94,7 +94,7 @@ export function OrderSummary({
                 variant="primary"
                 size="sm"
                 loading={isApplyingCoupon}
-                ariaLabel={isApplyingCoupon ? (english ? 'Applying…' : 'جاري…') : undefined}
+                ariaLabel={isApplyingCoupon ? (english ? 'Applying…' : 'جارٍ التطبيق…') : undefined}
               >
                 {isApplyingCoupon ? null : (english ? 'Apply' : 'تطبيق')}
               </Button>

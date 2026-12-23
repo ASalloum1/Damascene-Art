@@ -295,7 +295,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   if (!cartData && !error) {
     return (
       <CartLayout>
-        <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جاري تحميل السلة'}>
+        <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جارٍ تحميل السلة'}>
           {[0, 1, 2].map((i) => (
             <div key={i} className={styles.skeletonRow}>
               <Skeleton variant="card" width="80px" height="80px" />

@@ -29,7 +29,7 @@ export const PASSWORD_COPY = {
       title: 'كلمة مرور جديدة',
       line: 'اختر كلمة مرور جديدة لحسابك، ثم سجّل الدخول بها.',
       save: 'حفظ كلمة المرور',
-      saving: 'جارٍ الحفظ...',
+      saving: 'جارٍ الحفظ…',
       saved: 'تم تغيير كلمة المرور، سجّل الدخول بها الآن.',
       savedElsewhere: 'تم تغيير كلمة المرور. أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.',
       errors: {
@@ -72,7 +72,7 @@ export const PASSWORD_COPY = {
       title: 'New password',
       line: 'Choose a new password for your account, then sign in with it.',
       save: 'Save password',
-      saving: 'Saving...',
+      saving: 'Saving…',
       saved: 'Your password has changed. Sign in with it now.',
       savedElsewhere: 'The password has changed. You are signed in to another account, so sign out of it first.',
       errors: {

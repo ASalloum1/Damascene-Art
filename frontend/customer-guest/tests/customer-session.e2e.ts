@@ -348,7 +348,7 @@ test('customer session preferences persist through an outage and stay separate f
     await header.getByRole('radio', 'English').tap();
     await header.getByRole('radio', 'Light').tap();
     await browser.keyboard.press('Escape');
-    await expect(main.getByRole('status')).toContainText('Checking your session...');
+    await expect(main.getByRole('status')).toContainText('Checking your session…');
   } finally {
     releaseFirstCheck();
   }

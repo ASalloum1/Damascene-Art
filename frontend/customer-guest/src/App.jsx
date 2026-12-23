@@ -582,7 +582,7 @@ function AppContent() {
               data-auth-theme={preferences.theme}
               role="status"
             >
-              <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
+              <p>{english ? 'Checking your session…' : 'جارٍ التحقق من الجلسة…'}</p>
             </section>
           ) : unavailable ? (
             <section
