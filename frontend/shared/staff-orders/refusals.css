@@ -73,7 +73,8 @@
 .refusal-form .od-field select {
   max-inline-size: 20rem;
 }
-.refusal-form .od-field select[aria-invalid='true'] {
+.refusal-form .od-field select[aria-invalid='true'],
+.parcel-exam .od-field input[aria-invalid='true'] {
   border-color: var(--danger);
 }
 /* The delivery and refusal forms open in a popup (owner review, 2026-12-19). Width, title and

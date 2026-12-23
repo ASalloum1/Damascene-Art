@@ -233,6 +233,12 @@ test('branch and online managers move split stock through one customer order', a
   await expect(confirm).toBeEnabled();
   expect(await footer()).toEqual(['تراجع', 'تأكيد تسليم الطرد لشركة الشحن']);
   expect(await leftOf('تأكيد تسليم الطرد لشركة الشحن', 'تراجع')).toBe(true);
+  // #179: closing with a typed price asks first, and keeping it keeps the price.
+  await browser.keyboard.press('Escape');
+  const unsaved = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await unsaved.getByRole('button', 'متابعة التعديل').tap();
+  await expect(price).toHaveValue('12.5');
+  await expect(confirm).toBeEnabled();
   await app.screenshot('online-order-fulfillment-mobile');
   await confirm.tap();
   await expect(shipDialog).toHaveCount(0);
