@@ -13,30 +13,6 @@
   border: 1px solid var(--color-cream-deep);
 }
 
-/* Colours, weight and radius come from the shared section tab, and aria-selected or aria-current
-   draws the chosen one. Heights, paddings and text sizes are this strip's. */
-.tabBtn {
-  composes: sectionTab from '../../../../shared/tabLook.module.css';
-  min-height: 40px;
-  padding-block: var(--space-2, 8px);
-  padding-inline: var(--space-4, 16px);
-  border-width: 1px;
-  border-style: solid;
-  font-family: inherit;
-  font-size: var(--font-size-sm, 13px);
-  line-height: inherit;
-}
-
-.tabBtn:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* Pages still name the chosen tab with this class; it says no more than the ARIA state. */
-.tabActive {
-  color: var(--color-text-on-navy);
-}
-
 :global([data-staff-theme="dark"]) .tabBar {
   background: var(--color-navy-light);
   border-color: var(--color-navy-mid);
