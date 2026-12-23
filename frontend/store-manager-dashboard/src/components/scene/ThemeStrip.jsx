@@ -1,5 +1,6 @@
 import { Loader2, AlertCircle, Check } from 'lucide-react';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
+import { moveRadio, radioTabIndex } from '../../../../shared/marketingScene/radioKeys.js';
 import styles from './ThemeStrip.module.css';
 
 // Visual swatches keyed by the seven canonical theme ids documented in
@@ -69,13 +70,15 @@ function VisualSwatch({ themeId }) {
   );
 }
 
-function ThemeCard({ theme, selected, onSelect, english }) {
+function ThemeCard({ theme, selected, tabIndex, onSelect, english }) {
   return (
     <button
       type="button"
       className={`${styles.card} ${selected ? styles.cardSelected : ''}`}
       onClick={() => onSelect(theme.id)}
-      aria-pressed={selected}
+      role="radio"
+      aria-checked={selected}
+      tabIndex={tabIndex}
       aria-label={english ? `Choose theme: ${theme.name_en}` : `اختيار النمط: ${theme.name_ar}`}
     >
       <VisualSwatch themeId={theme.id} />
@@ -173,12 +176,14 @@ export default function ThemeStrip({
       className={styles.strip}
       role="radiogroup"
       aria-label={english ? 'Themes' : 'قائمة الأنماط'}
+      onKeyDown={moveRadio}
     >
-      {themes.map((theme) => (
+      {themes.map((theme, index) => (
         <ThemeCard
           key={theme.id}
           theme={theme}
           selected={theme.id === selectedThemeId}
+          tabIndex={radioTabIndex(themes, selectedThemeId, index)}
           onSelect={onSelect}
           english={english}
         />
