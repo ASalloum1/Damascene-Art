@@ -26,15 +26,20 @@
                 <div style="{{ $soft }}">{{ __('emails.invoice.customer_name') }}</div>
                 <strong style="color:{{ Color::NAVY }};">{{ Text::value($recipient) }}</strong>
             </td>
+            {{-- An older order can be without a phone or an address. --}}
             <td width="48%" valign="top" style="padding:12px 0 8px;padding-{{ $start }}:10px;{{ $line }}">
-                <div style="{{ $soft }}">{{ __('emails.invoice.phone') }}</div>
-                <strong style="white-space:nowrap;color:{{ Color::NAVY }};">{{ Text::value($phone) }}</strong>
+                @if ($phone)
+                    <div style="{{ $soft }}">{{ __('emails.invoice.phone') }}</div>
+                    <strong style="white-space:nowrap;color:{{ Color::NAVY }};">{{ Text::value($phone) }}</strong>
+                @endif
             </td>
         </tr>
         <tr>
             <td colspan="2" style="padding:0 0 18px;">
-                <div style="{{ $soft }}">{{ __('emails.invoice.address') }}</div>
-                <strong style="color:{{ Color::NAVY }};">{!! implode(__('emails.invoice.comma'), array_map(Text::value(...), $address)) !!}</strong>
+                @if ($address)
+                    <div style="{{ $soft }}">{{ __('emails.invoice.address') }}</div>
+                    <strong style="color:{{ Color::NAVY }};">{!! implode(__('emails.invoice.comma'), array_map(Text::value(...), $address)) !!}</strong>
+                @endif
             </td>
         </tr>
     </table>

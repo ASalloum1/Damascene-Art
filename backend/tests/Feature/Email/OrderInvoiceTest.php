@@ -279,6 +279,19 @@ class OrderInvoiceTest extends TestCase
         }
     }
 
+    public function test_an_older_order_without_a_phone_or_an_address_leaves_those_fields_out(): void
+    {
+        $order = $this->placeOrder();
+        $order->update(['secondary_phone' => null]);
+        $order->customer->user->update(['phone' => null]);
+        $order->shipping->update(['recipient_phone' => null, 'street' => null, 'city' => null, 'zip_code' => null, 'country' => null]);
+
+        [, $text] = $this->resend($order);
+
+        $this->assertStringContainsString(__('emails.invoice.customer_name', locale: 'ar'), $text);
+        $this->assertDoesNotMatchRegularExpression('/^\s*('.__('emails.invoice.phone', locale: 'ar').'|'.__('emails.invoice.address', locale: 'ar').')\s*$/mu', $text);
+    }
+
     /** @return array{SentMessage, string} */
     private function resend(Cart $order): array
     {
