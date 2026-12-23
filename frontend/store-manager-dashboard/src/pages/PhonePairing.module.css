@@ -47,21 +47,16 @@
   }
 }
 
-/* The band is dark in both themes, so a connected phone takes the light green of the dark palette.
-   The page's id outranks the band's own colours for its outline buttons. */
-:global(#main-content) .connectedBadgeBtn {
-  border-color: var(--dark-success);
-  background: color-mix(in srgb, var(--dark-success) 18%, transparent);
-  color: var(--dark-success);
+/* A linked phone keeps the gold button of the band. Its words and this light tell it from an unlinked
+   one: green on a dark rim, because green alone is too close to the gold. */
+.connectedBadgeBtn {
   font-variant-numeric: tabular-nums;
 }
 
-:global(#main-content) .connectedBadgeBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dark-success) 25%, transparent);
-}
-
 .connectedBadgeBtn .connectedPulseDot {
+  margin-inline: 3px;
   background: var(--dark-success);
+  box-shadow: 0 0 0 3px var(--dark-on-gold);
 }
 
 .connectedPulseDot {

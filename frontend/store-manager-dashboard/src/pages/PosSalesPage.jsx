@@ -743,7 +743,7 @@ export default function PosSalesPage({ onNavigate }) {
           </div>
           <div className={`${hub.headerActions} ${styles.bandActions}`}>
             <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
-            <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
+            <Button icon={Undo2} onClick={() => onNavigate('returns')}>
               {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
             </Button>
           </div>

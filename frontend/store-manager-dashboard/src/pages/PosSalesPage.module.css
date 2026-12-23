@@ -70,9 +70,19 @@
   gap: var(--space-2);
 }
 
+/* As bold as the gold button in the band of the users page. */
+.bandActions.bandActions > button {
+  font-weight: var(--font-weight-bold);
+}
+
 @media (max-width: 480px) {
+  /* One width for both, with the icon beside its words. */
   .bandActions.bandActions > button {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+  }
+
+  .bandActions.bandActions > button > span:last-child {
+    flex: none;
   }
 }
 

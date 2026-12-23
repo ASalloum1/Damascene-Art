@@ -126,7 +126,7 @@ export default function PhonePairingControls({ request, english, storeName, them
   const connected = devices.filter((device) => device.last_seen_at && now - timestamp(device.last_seen_at) < 15000).length;
   return (
     <>
-      <Button variant="outline" className={connected ? styles.connectedBadgeBtn : undefined} icon={connected ? ConnectedDot : Smartphone} onClick={() => devices.length ? setModal('manage') : pair()}>
+      <Button className={connected ? styles.connectedBadgeBtn : undefined} icon={connected ? ConnectedDot : Smartphone} onClick={() => devices.length ? setModal('manage') : pair()}>
         {devices.length ? countWords('connectedPhone', connected, english ? 'en' : 'ar') : (english ? 'Pair phone scanner' : 'ربط الهاتف كقارئ')}
       </Button>
       <Modal isOpen={modal === 'pair'} onClose={() => setModal(null)} title={english ? 'Pair Employee Phone as QR Scanner' : 'ربط هاتف موظف كقارئ QR'} size="md" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
