@@ -15,6 +15,7 @@ use App\Services\treasury\BranchSettlementService;
 use App\Services\treasury\FinancialReportService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\StaffText;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -106,8 +107,8 @@ class DashboardService
         foreach ($openSettlements->take(5) as $settlement) {
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? $settlement['sent_amount'] ?? 0));
-            $sentText = $this->taskAmount($sent);
-            $remainingText = $this->taskAmount($outstanding);
+            $sentText = StaffText::money($sent);
+            $remainingText = StaffText::money($outstanding);
             $workbenchTasks[] = [
                 'id' => 'br-st-'.$settlement['id'],
                 'key' => 'branch_settlements_awaiting_receipt',
@@ -148,6 +149,8 @@ class DashboardService
         foreach ($transferItems as $transfer) {
             $toName = $transfer->toStore?->name ?? '';
             $toNameEn = $this->englishStoreName($transfer->toStore);
+            $pieces = StaffText::count('piece', $transfer->quantity);
+            $piecesEn = StaffText::count('piece', $transfer->quantity, 'en');
             $workbenchTasks[] = [
                 'id' => 'br-tr-out-'.$transfer->id,
                 'key' => 'outgoing_transfers_awaiting_dispatch',
@@ -168,7 +171,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'تحويل بانتظار الإرسال',
                     'title' => $transfer->product_name,
-                    'subtitle' => "الكمية: {$transfer->quantity} قطعة · الوجهة: {$toName} · بانتظار تأكيد الإرسال",
+                    'subtitle' => "الكمية: {$pieces} · الوجهة: {$toName} · بانتظار تأكيد الإرسال",
                     'counterparty' => "إلى {$toName}",
                     'cta' => 'تأكيد الإرسال',
                     'destination' => 'إدارة المنتجات · التحويلات',
@@ -176,7 +179,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Transfer Awaiting Dispatch',
                     'title' => $transfer->product_name,
-                    'subtitle' => "Qty: {$transfer->quantity} units · Destination: {$toNameEn} · Awaiting sender confirmation",
+                    'subtitle' => "Qty: {$piecesEn} · Destination: {$toNameEn} · Awaiting sender confirmation",
                     'counterparty' => "To {$toNameEn}",
                     'cta' => 'Confirm Dispatch',
                     'destination' => 'Products Management · Transfers',
@@ -187,6 +190,8 @@ class DashboardService
         foreach ($incomingTransferItems as $transfer) {
             $fromName = $transfer->fromStore?->name ?? '';
             $fromNameEn = $this->englishStoreName($transfer->fromStore);
+            $pieces = StaffText::count('piece', $transfer->quantity);
+            $piecesEn = StaffText::count('piece', $transfer->quantity, 'en');
             $workbenchTasks[] = [
                 'id' => 'br-tr-in-'.$transfer->id,
                 'key' => 'incoming_transfers_awaiting_receipt',
@@ -207,7 +212,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'تحويل وارد للعدّ',
                     'title' => $transfer->product_name,
-                    'subtitle' => "الكمية المرسلة: {$transfer->quantity} قطعة من {$fromName} · بانتظار العدّ والاستلام",
+                    'subtitle' => "الكمية المرسلة: {$pieces} من {$fromName} · بانتظار العدّ والاستلام",
                     'counterparty' => "من {$fromName}",
                     'cta' => 'عدّ واستلام',
                     'destination' => 'إدارة المنتجات · التحويلات',
@@ -215,7 +220,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Incoming Transfer to Count',
                     'title' => $transfer->product_name,
-                    'subtitle' => "Sent: {$transfer->quantity} units from {$fromNameEn} · Awaiting count & receipt",
+                    'subtitle' => "Sent: {$piecesEn} from {$fromNameEn} · Awaiting count & receipt",
                     'counterparty' => "From {$fromNameEn}",
                     'cta' => 'Count & Receive',
                     'destination' => 'Products Management · Transfers',
@@ -228,6 +233,8 @@ class DashboardService
             $productName = is_array($allocation->productCart?->product_snapshot)
                 ? ($allocation->productCart->product_snapshot['name'] ?? $orderRef)
                 : $orderRef;
+            $pieces = StaffText::count('piece', $allocation->quantity);
+            $piecesEn = StaffText::count('piece', $allocation->quantity, 'en');
             $workbenchTasks[] = [
                 'id' => 'br-alloc-'.$allocation->id,
                 'key' => 'order_allocations_awaiting_handoff',
@@ -248,15 +255,15 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'تجهيز للأونلاين',
                     'title' => $productName,
-                    'subtitle' => "الكمية: {$allocation->quantity} قطعة محجوزة من مخزون الفرع · بانتظار التسليم للأونلاين",
-                    'counterparty' => 'طلب زبون أونلاين',
+                    'subtitle' => "الكمية المحجوزة من مخزون الفرع: {$pieces} · بانتظار التسليم للأونلاين",
+                    'counterparty' => 'طلب عميل أونلاين',
                     'cta' => 'تأكيد التسليم',
                     'destination' => 'طلبات التجهيز',
                 ],
                 'en' => [
                     'type_label' => 'Online Allocation Handoff',
                     'title' => $productName,
-                    'subtitle' => "Qty: {$allocation->quantity} unit(s) reserved from branch stock · Awaiting handoff to Online",
+                    'subtitle' => "Qty: {$piecesEn} reserved from branch stock · Awaiting handoff to Online",
                     'counterparty' => 'Online Customer Order',
                     'cta' => 'Confirm Handoff',
                     'destination' => 'Fulfillment Tasks',
@@ -410,6 +417,8 @@ class DashboardService
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
             $fromName = $allocation->store?->name ?? '';
             $fromNameEn = $this->englishStoreName($allocation->store);
+            $pieces = StaffText::count('piece', $allocation->quantity);
+            $piecesEn = StaffText::count('piece', $allocation->quantity, 'en');
             $productName = is_array($allocation->productCart?->product_snapshot)
                 ? ($allocation->productCart->product_snapshot['name'] ?? $orderRef)
                 : $orderRef;
@@ -437,15 +446,15 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'قطع واردة للعدّ',
                     'title' => $productName,
-                    'subtitle' => "الكمية: {$allocation->quantity} قطعة مرسلة من {$fromName} · بانتظار العدّ وتأكيد الاستلام",
+                    'subtitle' => "الكمية المرسلة: {$pieces} من {$fromName} · بانتظار العدّ وتأكيد الاستلام",
                     'counterparty' => "من {$fromName}",
                     'cta' => 'عدّ وتأكيد الاستلام',
-                    'destination' => 'طلبات الزبائن · الطلبات',
+                    'destination' => 'طلبات العملاء · الطلبات',
                 ],
                 'en' => [
                     'type_label' => 'Incoming Items to Count',
                     'title' => $productName,
-                    'subtitle' => "Qty: {$allocation->quantity} unit(s) sent from {$fromNameEn} · Awaiting count & receipt",
+                    'subtitle' => "Sent: {$piecesEn} from {$fromNameEn} · Awaiting count & receipt",
                     'counterparty' => "From {$fromNameEn}",
                     'cta' => 'Count & Confirm',
                     'destination' => 'Customer Orders · Orders',
@@ -457,8 +466,9 @@ class DashboardService
             $orderRef = $cart->order_number ?? (string) $cart->id;
             $customerName = ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name) ?: $orderRef;
             $orderTotal = $this->moneyString($this->cents($cart->total_price_after_coupon));
-            $orderTotalText = $this->taskAmount($orderTotal);
-            $itemCount = $cart->productCarts->count();
+            $orderTotalText = StaffText::money($orderTotal);
+            $products = StaffText::count('product', $cart->productCarts->count());
+            $productsEn = StaffText::count('product', $cart->productCarts->count(), 'en');
             $workbenchTasks[] = [
                 'id' => 'on-ship-'.$cart->id,
                 'key' => 'orders_ready_to_ship',
@@ -479,16 +489,16 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'جاهز للشحن',
-                    'title' => "طلب زبون مكتمل التجميع · {$orderRef}",
-                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotalText} · جاهز لتأكيد الشحن",
+                    'title' => "طلب عميل مكتمل التجميع · {$orderRef}",
+                    'subtitle' => "المستلم بالكامل: {$products} · قيمة الطلب {$orderTotalText} · جاهز لتأكيد الشحن",
                     'counterparty' => $customerName,
                     'cta' => 'تأكيد الشحن',
-                    'destination' => 'طلبات الزبائن · الطلبات',
+                    'destination' => 'طلبات العملاء · الطلبات',
                 ],
                 'en' => [
                     'type_label' => 'Ready to Ship',
                     'title' => "Assembled Customer Order · {$orderRef}",
-                    'subtitle' => "{$itemCount} item(s) fully received · Order total {$orderTotalText} · Ready to dispatch",
+                    'subtitle' => "{$productsEn} fully received · Order total {$orderTotalText} · Ready to dispatch",
                     'counterparty' => $customerName,
                     'cta' => 'Confirm Shipment',
                     'destination' => 'Customer Orders · Orders',
@@ -538,7 +548,7 @@ class DashboardService
             if ($this->cents($rec['available_amount']) <= 0) {
                 continue;
             }
-            $availableText = $this->taskAmount($rec['available_amount']);
+            $availableText = StaffText::money($rec['available_amount']);
             $workbenchTasks[] = [
                 'id' => 'on-set-'.$rec['store_id'],
                 'key' => 'branch_settlements_available',
@@ -825,7 +835,9 @@ class DashboardService
             $fromNameEn = $this->englishStoreName($transfer->fromStore);
             $toNameEn = $this->englishStoreName($transfer->toStore);
             $received = (int) ($transfer->received_quantity ?? 0);
-            $short = max(0, $transfer->quantity - $received);
+            $missing = max(0, $transfer->quantity - $received);
+            $pieces = StaffText::count('piece', $missing);
+            $piecesEn = StaffText::count('piece', $missing, 'en');
             $workbenchTasks[] = [
                 'id' => 'ad-tr-'.$transfer->id,
                 'key' => 'transfer_differences_awaiting_review',
@@ -842,7 +854,7 @@ class DashboardService
                 'action_payload' => ['transfer_id' => $transfer->id],
                 'ar' => [
                     'type_label' => 'فرق تحويل مفتوح',
-                    'title' => "نقص {$short} قطعة في تحويل {$transfer->product_name}",
+                    'title' => "نقص في تحويل {$transfer->product_name}: {$pieces}",
                     'subtitle' => "{$fromName} ← {$toName} · المرسل {$transfer->quantity} والمستلم {$received}",
                     'counterparty' => "{$fromName} · {$toName}",
                     'cta' => 'مراجعة الفرق',
@@ -850,7 +862,7 @@ class DashboardService
                 ],
                 'en' => [
                     'type_label' => 'Open Transfer Shortage',
-                    'title' => "{$short}-unit shortage on {$transfer->product_name}",
+                    'title' => "Shortage on {$transfer->product_name}: {$piecesEn}",
                     'subtitle' => "{$fromNameEn} → {$toNameEn} · Sent {$transfer->quantity}, received {$received}",
                     'counterparty' => "{$fromNameEn} · {$toNameEn}",
                     'cta' => 'Review Shortage',
@@ -864,9 +876,9 @@ class DashboardService
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $received = $this->moneyString($this->cents($settlement['received_amount'] ?? 0));
             $branchName = $settlement['branch']['name'] ?? '';
-            $sentText = $this->taskAmount($sent);
-            $receivedText = $this->taskAmount($received);
-            $remainingText = $this->taskAmount($outstanding);
+            $sentText = StaffText::money($sent);
+            $receivedText = StaffText::money($received);
+            $remainingText = StaffText::money($outstanding);
             $workbenchTasks[] = [
                 'id' => 'ad-st-'.$settlement['id'],
                 'key' => 'settlements_with_shortfalls',
@@ -948,6 +960,8 @@ class DashboardService
 
         foreach ($warehouseAllocations as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
+            $pieces = StaffText::count('piece', $allocation->quantity);
+            $piecesEn = StaffText::count('piece', $allocation->quantity, 'en');
             $workbenchTasks[] = [
                 'id' => 'ad-wh-'.$allocation->id,
                 'key' => 'warehouse_allocations_awaiting_handoff',
@@ -969,15 +983,15 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'حصة مستودع للتجهيز',
                     'title' => "تجهيز حصة المستودع لطلب أونلاين {$orderRef}",
-                    'subtitle' => "{$allocation->quantity} قطعة من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين",
+                    'subtitle' => "{$pieces} من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين",
                     'counterparty' => 'حصة المستودع للأونلاين',
                     'cta' => 'تأكيد التسليم',
-                    'destination' => 'طلبات الزبائن · تجهيز المستودع',
+                    'destination' => 'طلبات العملاء · تجهيز المستودع',
                 ],
                 'en' => [
                     'type_label' => 'Warehouse Fulfillment',
                     'title' => "Prepare warehouse share for online order {$orderRef}",
-                    'subtitle' => "{$allocation->quantity} unit(s) from approved warehouse allowance · Awaiting handoff to Online",
+                    'subtitle' => "{$piecesEn} from approved warehouse allowance · Awaiting handoff to Online",
                     'counterparty' => 'Warehouse Share for Online',
                     'cta' => 'Confirm Handoff',
                     'destination' => 'Customer Orders · Warehouse Fulfillment',
@@ -1057,15 +1071,18 @@ class DashboardService
         $diff = $status['current_diff'] ?? '0.00';
         $countedBy = $latest['counted_by'] ?? '';
         $time = $this->formatTime($latest['counted_at'] ?? null, $timezone);
+        $clockAr = StaffText::clock($time);
+        $clockEn = StaffText::clock($time, 'en');
+        $storeNameEn = $this->englishStoreName($store);
         $ref = 'CC-'.str_pad((string) ($latest['id'] ?? $store->id), 4, '0', STR_PAD_LEFT);
         $isStale = $status['state'] === 'stale';
-        $amount = $this->taskAmount(ltrim($diff, '-'));
+        $amount = StaffText::money(ltrim($diff, '-'));
         $short = $this->cents($diff) < 0;
         $varianceAr = $short ? "نقص {$amount}" : "زيادة {$amount}";
         $varianceEn = $short ? "{$amount} shortage" : "{$amount} surplus";
-        $currentDiff = $this->taskAmount($diff);
-        $calculated = $this->taskAmount($calculated);
-        $counted = $this->taskAmount($counted);
+        $currentDiff = StaffText::money($diff);
+        $calculated = StaffText::money($calculated);
+        $counted = StaffText::money($counted);
 
         return [
             'id' => 'ad-cc-'.($latest['id'] ?? $store->id),
@@ -1090,7 +1107,7 @@ class DashboardService
                 'title' => $isStale
                     ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$currentDiff})"
                     : "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
-                'subtitle' => "الرصيد المحسوب {$calculated} · المعدود فعلياً {$counted} · سجّله {$countedBy} الساعة {$time}",
+                'subtitle' => "الرصيد المحسوب {$calculated} · المعدود فعلياً {$counted} · سجّله {$countedBy} الساعة {$clockAr}",
                 'counterparty' => $store->name,
                 'cta' => 'تدقيق كشف الخزينة',
                 'destination' => 'التقارير والإحصائيات · الخزينة',
@@ -1098,10 +1115,10 @@ class DashboardService
             'en' => [
                 'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
                 'title' => $isStale
-                    ? "Balance changed after count at {$store->name} (current diff {$currentDiff})"
-                    : "{$varianceEn} in {$store->name} physical cash count",
-                'subtitle' => "Calculated {$calculated} · Counted {$counted} · Recorded by {$countedBy} at {$time}",
-                'counterparty' => $store->name,
+                    ? "Balance changed after count at {$storeNameEn} (current diff {$currentDiff})"
+                    : "{$varianceEn} in {$storeNameEn} physical cash count",
+                'subtitle' => "Calculated {$calculated} · Counted {$counted} · Recorded by {$countedBy} at {$clockEn}",
+                'counterparty' => $storeNameEn,
                 'cta' => 'Audit Treasury Ledger',
                 'destination' => 'Reports & Analytics · Treasury',
             ],
@@ -1184,18 +1201,6 @@ class DashboardService
         $cents = ((int) $matches[2] * 100) + (int) $fraction;
 
         return ($matches[1] ?? '') === '-' ? -$cents : $cents;
-    }
-
-    // Localized task text follows the home's formatMoney: whole amounts show no
-    // decimals (1,180), any other amount always shows two (1,420.50).
-    // Action payloads keep fixed decimal strings.
-    private function taskAmount(string $decimal): string
-    {
-        [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
-        $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
-
-        return (str_starts_with($whole, '-') ? '−$' : '$').number_format(abs((int) $whole))
-            .($fraction === '00' ? '' : '.'.$fraction);
     }
 
     private function moneyString(int $cents): string

@@ -28,6 +28,8 @@ use App\Models\User;
 use App\Models\VendorInvoicePayment;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\StaffNotificationKind;
+use App\Support\StaffText;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\ConcurrencyErrorDetector;
@@ -259,15 +261,7 @@ class FinancialReportService
             ]);
 
             if ($varianceCents !== 0) {
-                SystemNotification::query()->create([
-                    'audience' => 'admin',
-                    'store_id' => $lockedStore->id,
-                    'type' => 'financial',
-                    'title' => 'فرق في عدّ الخزينة',
-                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->dollars($varianceCents), $lockedStore->name),
-                    'link' => '/admin/financial-reports?tab=treasury&countId='.$count->id,
-                    'is_read' => false,
-                ]);
+                $this->notifyCashCountVariance($lockedStore, $count->id, $varianceCents);
             }
 
             return $count;
@@ -334,15 +328,7 @@ class FinancialReportService
                 'request_fingerprint' => $fingerprint,
             ]);
             if ($actualCents !== $currentCents) {
-                SystemNotification::query()->create([
-                    'audience' => 'admin',
-                    'store_id' => $lockedStore->id,
-                    'type' => 'financial',
-                    'title' => 'فرق في عدّ الخزينة',
-                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->dollars($actualCents - $currentCents), $lockedStore->name),
-                    'link' => '/admin/financial-reports?tab=treasury&countId='.$count->id,
-                    'is_read' => false,
-                ]);
+                $this->notifyCashCountVariance($lockedStore, $count->id, $actualCents - $currentCents);
             }
 
             return [
@@ -455,22 +441,21 @@ class FinancialReportService
                 'recorded_by_user_id' => $actor->id,
                 'posted_at' => $postedAt,
             ]);
-            SystemNotification::query()->create([
-                'audience' => $lockedStore->system_key === 'online-store' ? 'online-manager' : 'store-manager',
-                'store_id' => $lockedStore->system_key === 'online-store' ? null : $lockedStore->id,
-                'type' => 'financial',
-                'title' => 'تسوية فرق جرد الخزينة',
-                'description' => sprintf('سجّل %s تسوية فرق الجرد %s في %s بمبلغ %s. الرصيد الدفتري بعد التسوية %s. السبب: %s',
-                    ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر',
-                    $adjustment->reference,
-                    $lockedStore->name,
-                    $this->dollars($varianceCents, explicitSign: true),
-                    $this->dollars($balanceAfter),
-                    $reason,
+            $this->notifySite(
+                StaffNotificationKind::VarianceAdjustment,
+                [...$this->siteOperationValues($lockedStore, $actor, $adjustment->reference, $varianceCents, $balanceAfter), 'reason' => $reason],
+                $lockedStore,
+                'تسوية فرق جرد الخزينة',
+                sprintf('سجّل %s تسوية فرق الجرد %s في %s بمبلغ %s. الرصيد الدفتري بعد التسوية %s. السبب: %s',
+                    $this->actorText($actor),
+                    StaffText::code($adjustment->reference),
+                    StaffText::name($lockedStore->name),
+                    StaffText::money($this->money($varianceCents), explicitSign: true),
+                    StaffText::money($this->money($balanceAfter)),
+                    StaffText::name($reason),
                 ),
-                'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
-                'is_read' => false,
-            ]);
+                $postedAt,
+            );
 
             return [
                 'adjustment' => $this->mapVarianceAdjustment($adjustment->load(['cashCount.store:id,name,kind', 'adjustedBy:id,first_name,last_name'])),
@@ -637,23 +622,26 @@ class FinancialReportService
             }
 
             if ($store) {
-                SystemNotification::query()->create([
-                    'audience' => $store->system_key === 'online-store' ? 'online-manager' : 'store-manager',
-                    'store_id' => $store->system_key === 'online-store' ? null : $store->id,
-                    'type' => 'financial',
-                    'title' => 'عكس حركة خزينة الإدارة',
-                    'description' => sprintf('سجّل %s القيد العكسي %s للحركة %s في %s بمبلغ %s. الرصيد الدفتري بعد العكس %s. السبب: %s',
-                        ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر',
-                        $reversal->reference,
-                        $operation['reference'],
-                        $store->name,
-                        $this->dollars($storeSignedCents, explicitSign: true),
-                        $this->dollars($storeAfter),
-                        $reason,
+                $this->notifySite(
+                    StaffNotificationKind::TreasuryReversal,
+                    [
+                        ...$this->siteOperationValues($store, $actor, $reversal->reference, $storeSignedCents, $storeAfter),
+                        'original_reference' => $operation['reference'],
+                        'reason' => $reason,
+                    ],
+                    $store,
+                    'عكس حركة خزينة الإدارة',
+                    sprintf('سجّل %s القيد العكسي %s للحركة %s في %s بمبلغ %s. الرصيد الدفتري بعد العكس %s. السبب: %s',
+                        $this->actorText($actor),
+                        StaffText::code($reversal->reference),
+                        StaffText::code($operation['reference']),
+                        StaffText::name($store->name),
+                        StaffText::money($this->money($storeSignedCents), explicitSign: true),
+                        StaffText::money($this->money($storeAfter)),
+                        StaffText::name($reason),
                     ),
-                    'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
-                    'is_read' => false,
-                ]);
+                    $postedAt,
+                );
             }
 
             return [
@@ -1522,53 +1510,108 @@ class FinancialReportService
         ];
     }
 
-    /** @param array<string, mixed> $store */
+    private function notifyCashCountVariance(Store $store, int $countId, int $varianceCents): void
+    {
+        $variance = $this->money($varianceCents);
+        SystemNotification::record(
+            StaffNotificationKind::CashCountVariance,
+            ['count' => $countId, 'amount' => $variance, 'site' => $store->englishName()],
+            [
+                'audience' => 'admin',
+                'store_id' => $store->id,
+                'type' => 'financial',
+                'title' => 'فرق في عدّ الخزينة',
+                'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $countId, StaffText::money($variance), StaffText::name($store->name)),
+                'link' => '/admin/financial-reports?tab=treasury&countId='.$countId,
+            ],
+        );
+    }
+
     private function notifySiteWithdrawal(Store $store, User $actor, TreasuryWithdrawal $withdrawal, int $amountCents, int $remainingCents): void
     {
-        $online = $store->system_key === 'online-store';
-        $actorName = ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر';
-        $description = sprintf(
-            'سجّل %s سحب %s من %s إلى خزينة الإدارة. الرصيد الدفتري المتبقي %s. المرجع %s.%s',
-            $actorName,
-            $this->dollars($amountCents),
-            $store->name,
-            $this->dollars($remainingCents),
-            $withdrawal->reference,
-            $withdrawal->note ? ' '.$withdrawal->note : '',
+        $this->notifySite(
+            StaffNotificationKind::TreasuryWithdrawal,
+            [...$this->siteOperationValues($store, $actor, $withdrawal->reference, $amountCents, $remainingCents), 'note' => $withdrawal->note ?: null],
+            $store,
+            'سحب إلى خزينة الإدارة',
+            sprintf(
+                'سجّل %s سحب %s من %s إلى خزينة الإدارة. الرصيد الدفتري المتبقي %s. المرجع %s.%s',
+                $this->actorText($actor),
+                StaffText::money($this->money($amountCents)),
+                StaffText::name($store->name),
+                StaffText::money($this->money($remainingCents)),
+                StaffText::code($withdrawal->reference),
+                $withdrawal->note ? ' '.StaffText::name($withdrawal->note) : '',
+            ),
+            $withdrawal->posted_at,
         );
-        SystemNotification::query()->create([
-            'audience' => $online ? 'online-manager' : 'store-manager',
-            'store_id' => $online ? null : $store->id,
-            'type' => 'financial',
-            'title' => 'سحب إلى خزينة الإدارة',
-            'description' => $description,
-            'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($withdrawal->posted_at)->date(),
-            'is_read' => false,
-        ]);
     }
 
     private function notifySiteFunding(Store $store, User $actor, TreasuryFunding $funding, int $amountCents, int $remainingCents): void
     {
-        $online = $store->system_key === 'online-store';
-        $actorName = ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر';
-        $description = sprintf(
-            'سجّل %s تغذية بمبلغ %s من خزينة الإدارة إلى %s. الرصيد الدفتري بعد التغذية %s. المرجع %s.%s',
-            $actorName,
-            $this->dollars($amountCents),
-            $store->name,
-            $this->dollars($remainingCents),
-            $funding->reference,
-            $funding->note ? ' '.$funding->note : '',
+        $this->notifySite(
+            StaffNotificationKind::TreasuryFunding,
+            [...$this->siteOperationValues($store, $actor, $funding->reference, $amountCents, $remainingCents), 'note' => $funding->note ?: null],
+            $store,
+            'تغذية من خزينة الإدارة',
+            sprintf(
+                'سجّل %s تغذية بمبلغ %s من خزينة الإدارة إلى %s. الرصيد الدفتري بعد التغذية %s. المرجع %s.%s',
+                $this->actorText($actor),
+                StaffText::money($this->money($amountCents)),
+                StaffText::name($store->name),
+                StaffText::money($this->money($remainingCents)),
+                StaffText::code($funding->reference),
+                $funding->note ? ' '.StaffText::name($funding->note) : '',
+            ),
+            $funding->posted_at,
         );
-        SystemNotification::query()->create([
+    }
+
+    /**
+     * Tells the manager of a site what the administration did in its treasury; the link opens that day's report.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function notifySite(
+        StaffNotificationKind $kind,
+        array $values,
+        Store $store,
+        string $title,
+        string $description,
+        \DateTimeInterface $postedAt,
+    ): void {
+        $online = $store->system_key === 'online-store';
+        SystemNotification::record($kind, $values, [
             'audience' => $online ? 'online-manager' : 'store-manager',
             'store_id' => $online ? null : $store->id,
             'type' => 'financial',
-            'title' => 'تغذية من خزينة الإدارة',
+            'title' => $title,
             'description' => $description,
-            'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($funding->posted_at)->date(),
-            'is_read' => false,
+            'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
         ]);
+    }
+
+    /**
+     * The values that every treasury notification of a site carries.
+     *
+     * @return array<string, ?string>
+     */
+    private function siteOperationValues(Store $store, User $actor, string $reference, int $amountCents, int $balanceCents): array
+    {
+        return [
+            'actor' => ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: null,
+            'reference' => $reference,
+            'site' => $store->englishName(),
+            'amount' => $this->money($amountCents),
+            'balance' => $this->money($balanceCents),
+        ];
+    }
+
+    private function actorText(User $actor): string
+    {
+        $name = ApiPresenter::fullName($actor->first_name, $actor->last_name);
+
+        return $name === '' ? 'مدير المتاجر' : StaffText::name($name);
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -2373,13 +2416,6 @@ class FinancialReportService
         $cents = ((int) $matches[2] * 100) + (int) str_pad($matches[3] ?? '', 2, '0');
 
         return ($matches[1] ?? '') === '-' ? -$cents : $cents;
-    }
-
-    private function dollars(int $cents, bool $explicitSign = false): string
-    {
-        $prefix = $cents < 0 ? '−$' : ($explicitSign ? '+$' : '$');
-
-        return $prefix.$this->money(abs($cents));
     }
 
     private function money(int $cents): string

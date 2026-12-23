@@ -103,7 +103,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(notificationsDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.notifications = false;
   await notificationsDialog.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(notificationsDialog.getByText(/الفرق البالغ \$20\.00 قيد التحقق/)).toBeVisible();
+  await expect(notificationsDialog.getByText(/الفرق البالغ \$20 قيد التحقق/)).toBeVisible();
   await notificationsButton.tap();
   await expect(notificationsDialog).toHaveCount(0);
 

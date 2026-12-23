@@ -102,7 +102,7 @@ class SpecialRequestController extends Controller
     }
 
     /**
-     * `{price, message?}`: «أرسل السعر للزبون». Posts the message (or one the server writes
+     * `{price, message?}`: «أرسل السعر للعميل». Posts the message (or one the server writes
      * with the price) in the request's conversation and awaits the customer (round 4).
      */
     public function quote(Request $request, SpecialOrder $specialOrder): JsonResponse

@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * Owner, 12 Dec 2026 (58): step 3 of the wholesale form, «ملاحظات على الطلب», keeps its
  * options and adds «أخرى» (`other`), which opens a note box. The note is the request's
- * `notes`, which the admin reads under «ملاحظات الزبون». It is required while «أخرى» is
+ * `notes`, which the admin reads under «ملاحظات العميل». It is required while «أخرى» is
  * chosen (prototype round 3; open question 6 on #244).
  */
 class WholesaleOrderNoteTest extends TestCase

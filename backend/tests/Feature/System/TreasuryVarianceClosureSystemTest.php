@@ -167,8 +167,8 @@ class TreasuryVarianceClosureSystemTest extends TestCase
             'store_id' => $branch->id,
             'title' => 'عكس حركة خزينة الإدارة',
         ]);
-        $this->assertStringContainsString('−$30.00', SystemNotification::query()->where('title', 'تسوية فرق جرد الخزينة')->value('description'));
-        $this->assertStringContainsString('+$30.00', SystemNotification::query()->where('title', 'عكس حركة خزينة الإدارة')->value('description'));
+        $this->assertStringContainsString('بمبلغ −$30.', SystemNotification::query()->where('title', 'تسوية فرق جرد الخزينة')->value('description'));
+        $this->assertStringContainsString('بمبلغ +$30.', SystemNotification::query()->where('title', 'عكس حركة خزينة الإدارة')->value('description'));
     }
 
     public function test_store_manager_workbench_names_management_movements_and_keeps_references(): void
