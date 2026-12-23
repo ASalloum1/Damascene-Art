@@ -7,6 +7,7 @@ import { formatCurrency as money, formatDate as date } from '../utils/formatters
 import { ensureStaffEcho } from '../utils/staffEcho.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import Button from '../components/ui/Button.jsx';
+import ProductsFailure from '../components/ProductsFailure.jsx';
 import './receipt.css';
 import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
@@ -65,6 +66,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions: query, on
       change={onFilterChange}
       kit={{ products: catalog.data?.products, showToast, Button, money, date, shortageFirst: true }}
     >
+      <ProductsFailure catalog={catalog} />
       <ManagerOrders user={user} />
     </Desk>
   );
