@@ -220,7 +220,7 @@ class EmailOnSqliteTest extends TestCase
 
     /**
      * Other requests: one holds the write lock for a second, the next ones for a moment. The durations are
-     * random, because SQLite asks again every 100 ms and could stay in step with a regular rhythm.
+     * random: with a regular rhythm the worker once met the lock at every try until its 5 seconds were over.
      */
     private function keepWriting(): Process
     {
