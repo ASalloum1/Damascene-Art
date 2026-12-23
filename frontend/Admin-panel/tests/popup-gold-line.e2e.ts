@@ -24,8 +24,8 @@ test('staff popups outside the daily log draw one gold line along their rounded 
     // Its title bar sits inside the dialog's form, not directly under the popup.
     ['special request', async () => {
       await app.open('/special-requests');
-      await main.getByRole('button', 'أرسل السعر للزبون').first().tap();
-      return screen.getByRole('dialog').filter({ hasText: 'أرسل السعر للزبون' });
+      await main.getByRole('button', 'أرسل السعر للعميل').first().tap();
+      return screen.getByRole('dialog').filter({ hasText: 'أرسل السعر للعميل' });
     }],
     // The orders desk window (desk.css).
     ['orders desk', async () => {

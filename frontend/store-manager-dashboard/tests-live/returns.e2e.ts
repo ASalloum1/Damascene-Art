@@ -72,7 +72,7 @@ test('an online refund makes the reduced pieces and shipping easy to reconcile b
   await expect(refund.getByText('ردّ تكلفة الشحن')).toBeVisible();
   await expect(refund.getByRole('button', 'ردّ المبلغ')).toBeEnabled();
   await agent.assert(
-    'في نافذة ردّ المبلغ، يمكن تمييز مبلغ كل قطعة بجوارها بوضوح، $18.75 للقطعة 1 و$22.50 للقطعة 2 و$85.50 للقطعة 3. تظهر كقيم للقراءة فقط. يظهر ردّ الشحن {shipping} منفصلاً ويطابق كل من «إجمالي الفاتورة» و«المبلغ المُعاد للزبون» مجموع القطع والشحن {total}. اختلاف الإجماليين خطأ.',
+    'في نافذة ردّ المبلغ، يمكن تمييز مبلغ كل قطعة بجوارها بوضوح، $18.75 للقطعة 1 و$22.50 للقطعة 2 و$85.50 للقطعة 3. تظهر كقيم للقراءة فقط. يظهر ردّ الشحن {shipping} منفصلاً ويطابق كل من «إجمالي الفاتورة» و«المبلغ المُعاد للعميل» مجموع القطع والشحن {total}. اختلاف الإجماليين خطأ.',
     { vision: true, timeout: 120_000, params: { shipping: formatCurrency(shipping), total: formatCurrency(126.75 + shipping) } },
   );
   await expect(browser.locator('#refunded-amount')).toHaveText(formatCurrency(126.75 + shipping));

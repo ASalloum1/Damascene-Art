@@ -4,7 +4,7 @@ import { credentials, expect } from 'e2e';
 test.setup('save store and online manager sessions', { sessions: ['store-manager', 'online-manager'] }, async ({ app, browser, screen, session }) => {
   const personas = [
     { credential: 'manager', session: 'store-manager', navigation: 'إدارة المنتجات' },
-    { credential: 'online', session: 'online-manager', navigation: 'طلبات الزبائن' },
+    { credential: 'online', session: 'online-manager', navigation: 'طلبات العملاء' },
   ] as const;
 
   for (const [index, persona] of personas.entries()) {

@@ -12,7 +12,7 @@ test('the products table stays on the page it was turned to, and still searches'
   await main.getByRole('button', 'الصفحة التالية').tap();
   await expect(position).toHaveText(/^2 \/ \d+$/);
 
-  const search = main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...');
+  const search = main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…');
   const rows = main.getByRole('table').getByRole('row');
   await search.fill('لا يوجد منتج بهذا الاسم');
   await expect(main.getByText(/^2 \/ \d+$/)).toHaveCount(0);
@@ -48,7 +48,7 @@ test('the table pager stays inside a small screen', { session: 'admin' }, async 
 test('a tab strip has one Tab stop, and its arrows go the way they point', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/products');
   await screen.getByRole('main').getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const photos = intake.getByRole('tab', 'الصور والمشهد');
   const facts = intake.getByRole('tab', 'المعلومات');
   await expect(photos).toHaveAttribute('aria-selected', 'true');
@@ -98,7 +98,7 @@ test('a choice’s error text is read with its field', { session: 'admin' }, asy
   await app.open('/stores');
   await screen.getByRole('main').getByRole('button', /إضافة متجر/).tap();
   const form = screen.getByRole('dialog');
-  await form.getByRole('button', 'إنشاء المتجر').tap();
+  await form.getByRole('button', 'إضافة المتجر').tap();
   const manager = form.getByRole('combobox', /مدير المتجر/);
   await expect(manager).toHaveAttribute('aria-invalid', 'true');
   const read = await browser.evaluate(() => {

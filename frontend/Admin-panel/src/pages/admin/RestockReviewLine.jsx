@@ -50,7 +50,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const canClose = line.quantity == null || (line.remaining_quantity ?? 0) > 0;
   const canCompleteEstimate = line.quantity == null && line.status === 'partially_fulfilled';
   const hasTransfers = (line.transferred_quantity ?? 0) > 0;
-  const name = line.product?.name || (english ? 'Product card' : 'بطاقة صنف');
+  const name = line.product?.name || (english ? 'Product card' : 'بطاقة منتج');
   const source = comparison?.locations?.find((location) => location.id === sourceId);
 
   useEffect(() => {
@@ -138,7 +138,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         title: english ? <>Transfer Created (<bdi dir="ltr">{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi dir="ltr">{reference}</bdi>)</>,
         message: english
           ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({qtyText(value, true)} from <bdi>{storeDisplayName(source, english)}</bdi> to <bdi>{requesterName}</bdi>).</>
-          : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{storeDisplayName(source, english)}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
+          : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للمنتج «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{storeDisplayName(source, english)}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
         showTransfers: true,
       });
       clearTransfer();
@@ -250,14 +250,14 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       {open && panel === 'compare' ? (
         <section className={styles.comparePanel} aria-label={english ? 'Branch comparison' : 'مقارنة الفروع'}>
           <div className={styles.compareTop}>
-            <strong>{english ? <>Compare Branches — <bdi>{name}</bdi></> : <>مقارنة الفروع — <bdi>{name}</bdi></>}</strong>
+            <strong>{english ? <>Compare Branches: <bdi>{name}</bdi></> : <>مقارنة الفروع: <bdi>{name}</bdi></>}</strong>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Sales period' : 'فترة المبيعات'}>
               {PERIODS.map((days) => (
                 <button key={days} type="button" className={look.chip} aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
               ))}
             </div>
           </div>
-          {comparisonLoading ? <p className={styles.noSurplusText} role="status">{english ? 'Loading comparison…' : 'جاري تحميل المقارنة…'}</p> : null}
+          {comparisonLoading ? <p className={styles.noSurplusText} role="status">{english ? 'Loading comparison…' : 'جارٍ تحميل المقارنة…'}</p> : null}
           {comparisonError ? (
             <ProductLoadFailure inPanel title={english ? 'Could not load the branch comparison' : 'تعذّر تحميل مقارنة الفروع'} error={comparisonError}
               onRetry={() => setComparisonAttempt((attempt) => attempt + 1)} english={english} />
@@ -283,7 +283,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                     <td>
                       {location.is_requester ? '—' : location.available_quantity > 0 ? (
                         <button type="button" className={`${styles.compareActionBtn} ${location.is_recommended ? styles.restockBtnPrimary : ''}`} disabled={busy || Boolean(allocationKey)} onClick={() => startTransfer(location)}>
-                          <ArrowLeftRight size={13} aria-hidden="true" />{english ? 'Transfer from here' : 'تحويل من هالفرع'}
+                          <ArrowLeftRight size={13} aria-hidden="true" />{english ? 'Transfer from here' : 'تحويل من هذا الفرع'}
                         </button>
                       ) : <span className={styles.noSurplusText}>{english ? 'No surplus' : 'لا يوجد فائض'}</span>}
                     </td>
@@ -348,7 +348,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         <form className={styles.inlinePanelForm} data-edited={Boolean(closeReason)} noValidate onSubmit={(event) => { event.preventDefault(); runLineAction('close', closeReason.trim()); }}>
           <strong>{hasTransfers ? (english ? 'Close Remaining Quantity' : 'إغلاق المتبقي من البند') : (english ? 'Close Item Unfulfilled' : 'إغلاق البند دون تلبية')}</strong>
           <label className={styles.closeReasonField}>
-            {english ? 'Close reason (optional — can be left blank)' : 'سبب الإغلاق (اختياري — يمكن تركه فارغاً)'}
+            {english ? 'Close reason (optional, can be left blank)' : 'سبب الإغلاق (اختياري، يمكن تركه فارغاً)'}
             <input
               dir="auto"
               type="text"
@@ -356,7 +356,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
               value={closeReason}
               disabled={busy}
               onChange={(event) => setCloseReason(event.target.value)}
-              placeholder={english ? 'e.g. Temporarily out of production or supplier unavailable' : 'مثال: تعذّر التوريد أو توقف إنتاج الصنف مؤقتاً'}
+              placeholder={english ? 'e.g. Temporarily out of production or supplier unavailable' : 'مثال: تعذّر التوريد أو توقف إنتاج المنتج مؤقتاً'}
             />
           </label>
           <div className={styles.restockActions}>

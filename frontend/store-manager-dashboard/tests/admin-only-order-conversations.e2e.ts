@@ -65,7 +65,7 @@ test('the online manager does not see a conversation about a custom order in the
   expect(created.orderTalk).toBeGreaterThan(0);
 
   await openFromRail(screen, /الرسائل/);
-  await screen.getByRole('tab', /دعم الزبائن/).tap();
+  await screen.getByRole('tab', /دعم العملاء/).tap();
   await expect(browser).toHaveURL(/\/store\/messages\?.*tab=support/, { timeout: 5_000 });
   await expect(screen.getByRole('button', new RegExp(otherSubject))).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('button', new RegExp(orderSubject))).toHaveCount(0);

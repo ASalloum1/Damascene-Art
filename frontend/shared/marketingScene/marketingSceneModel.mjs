@@ -202,7 +202,7 @@ const AR = {
   sourceFetchFailed: 'تعذّر قراءة صورة المصدر. اختر صورة أخرى أو ارفعها من جهازك.',
   waitError: (s) => `انتظر ${countWords('second', s, 'ar', { afterPreposition: true })} قبل المحاولة من جديد.`,
   forbiddenTitle: 'ليست لديك الصلاحية',
-  forbiddenSub: 'هذه الصفحة متاحة لمدير المتاجر ومدير الأونلاين فقط.',
+  forbiddenSub: 'هذه الصفحة متاحة لمدير المتاجر ومدير المتجر الإلكتروني فقط.',
 };
 
 const EN = {

@@ -119,7 +119,7 @@ test('once shipped, «شحن» is ticked and «تسليم» is current; a second
   expect(await routeSteps(browser)).toEqual([
     { name: 'جديد', done: true, current: false },
     { name: 'نتواصل ونسعّر', done: true, current: false },
-    { name: 'موافقة الزبون', done: true, current: false },
+    { name: 'موافقة العميل', done: true, current: false },
     { name: 'تجهيز', done: true, current: false },
     { name: 'شحن', done: true, current: false },
     { name: 'تسليم', done: false, current: true },
@@ -156,8 +156,8 @@ test('one name per status, the conversation button without its number, and butto
 
   // The board's badge and the request page's badge say the same.
   await app.open('/special-requests');
-  const card = main.getByRole('region', 'بانتظار الزبون').getByRole('article').filter({ hasText: description });
-  await expect(card).toContainText('بانتظار موافقة الزبون', { timeout: 15_000 });
+  const card = main.getByRole('region', 'بانتظار العميل').getByRole('article').filter({ hasText: description });
+  await expect(card).toContainText('بانتظار موافقة العميل', { timeout: 15_000 });
   const cardBadge = await browser.evaluate((text: string) => {
     const article = Array.from(document.querySelectorAll('[data-board] article')).find((el) => el.textContent.includes(text));
     return article?.querySelector('[data-status]')?.textContent.trim();
@@ -165,23 +165,23 @@ test('one name per status, the conversation button without its number, and butto
   await app.open(`/special-requests?request=${id}`);
   await expect(band).toBeVisible({ timeout: 15_000 });
   const pageBadge = await browser.evaluate(() => document.querySelector('header [data-status]')?.textContent.trim());
-  expect(cardBadge).toBe('بانتظار موافقة الزبون');
+  expect(cardBadge).toBe('بانتظار موافقة العميل');
   expect(pageBadge).toBe(cardBadge);
 
   // The customer's label stays; the staff line adds that the price reached them.
-  await expect(band).toContainText('يراه الزبون في «طلباتي»: بانتظار الموافقة، وقد وصله السعر في الرسائل');
+  await expect(band).toContainText('يراه العميل في «طلباتي»: بانتظار الموافقة، وقد وصله السعر في الرسائل');
 
   // The conversation button names no conversation number.
-  const contact = main.getByRole('region', 'التواصل مع الزبون');
-  const messages = contact.getByRole('button', /^فتح الرسائل مع الزبون/);
+  const contact = main.getByRole('region', 'التواصل مع العميل');
+  const messages = contact.getByRole('button', /^فتح الرسائل مع العميل/);
   await expect(messages).toBeVisible();
   await expect(messages).not.toContainText('#');
 
   // The accept dialog's button repeats what the title says.
-  await band.getByRole('button', 'الزبون وافق').tap();
-  await expect(dialog.getByRole('heading', 'الزبون وافق على السعر')).toBeVisible();
+  await band.getByRole('button', 'العميل وافق').tap();
+  await expect(dialog.getByRole('heading', 'العميل وافق على السعر')).toBeVisible();
   await expect(dialog.getByRole('button', 'قبول الطلب')).toHaveCount(0);
-  await dialog.getByRole('button', 'تأكيد: الزبون وافق').tap();
+  await dialog.getByRole('button', 'تأكيد: العميل وافق').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
 
   // Delivered: the notices say it left the board, not that the log holds only finished requests.
@@ -287,7 +287,7 @@ test('a request page says where back leads, and before pricing the staff line sa
   // On the board, before any price: back leads to the board, and the customer's label says
   // no price reached them yet.
   await openIn('ar', { app, browser }, `/special-requests?request=${id}`);
-  await expect(band).toContainText('يراه الزبون في «طلباتي»: بانتظار الموافقة (لم يصله سعر بعد)', { timeout: 15_000 });
+  await expect(band).toContainText('يراه العميل في «طلباتي»: بانتظار الموافقة (لم يصله سعر بعد)', { timeout: 15_000 });
   await expect(main.getByRole('button', 'العودة إلى اللوحة')).toBeVisible();
 
   // Rejected, it has left the board: back is neutral, and the page links to the log.
@@ -349,7 +349,7 @@ test('a request page shows the account phone once, in the contact block', { sess
   await expect(details).toContainText('الميزانية', { timeout: 15_000 });
   // The contact block has the phone; the facts no longer repeat it.
   await expect(details).not.toContainText('هاتف الحساب');
-  await expect(main.getByRole('region', 'التواصل مع الزبون').getByRole('link', /^\d{10}$/)).toBeVisible();
+  await expect(main.getByRole('region', 'التواصل مع العميل').getByRole('link', /^\d{10}$/)).toBeVisible();
 });
 
 test('a requested product\'s picture is bigger and opens larger', { session: 'admin' }, async ({ app, browser, screen }) => {

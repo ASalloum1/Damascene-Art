@@ -1,10 +1,10 @@
 // The admin's board of custom and wholesale requests (spec #245), prototype round 4 (owner,
 // 12 Dec 2026): it answers «الدور عند مين؟», whose turn is it. Three columns fill the board
 // at every desktop width: «بانتظارنا» (new first, badged «جديد»; then the requests we are
-// talking about and pricing), «بانتظار الزبون» (we sent the price) and «قيد التنفيذ»
+// talking about and pricing), «بانتظار العميل» (we sent the price) and «قيد التنفيذ»
 // (preparing, shipped). No route line above them (owner, round 5).
-// Each card has one button, and it does exactly what it says: «أرسل السعر للزبون»,
-// «الزبون وافق», «تم الشحن», then «تم التسليم» (asks for the amount received). Reject, close
+// Each card has one button, and it does exactly what it says: «أرسل السعر للعميل»,
+// «العميل وافق», «تم الشحن», then «تم التسليم» (asks for the amount received). Reject, close
 // and cancel are on the request's own page. A card that changes column says where it went
 // (the toast), and one that leaves the board for the log leaves a notice with a link to it.
 // Phones show one column at a time. Opening a card replaces the board with the request page.
@@ -31,7 +31,7 @@ const pick = (english, ar, en) => (english ? en : ar);
 export function nextStep(request) {
   switch (request.status) {
     case 'awaiting_customer':
-      return { dialog: 'accept', icon: ThumbsUp, label: ['الزبون وافق', 'Customer approved'] };
+      return { dialog: 'accept', icon: ThumbsUp, label: ['العميل وافق', 'Customer approved'] };
     case 'processing':
       return { to: 'shipped', icon: Truck, label: ['تم الشحن', 'Mark as shipped'] };
     case 'shipped':
@@ -40,7 +40,7 @@ export function nextStep(request) {
     case 'in_progress':
     case 'replied':
     case 'awaiting_quote':
-      return { dialog: 'quote', icon: SendIcon, label: ['أرسل السعر للزبون', 'Send the price to the customer'] };
+      return { dialog: 'quote', icon: SendIcon, label: ['أرسل السعر للعميل', 'Send the price to the customer'] };
     default:
       return null;
   }
@@ -137,7 +137,7 @@ export default function RequestsBoard({
             type="search"
             value={search}
             onChange={(event) => onFilters({ search: event.target.value })}
-            placeholder={t('ابحث باسم الزبون أو الجهة أو المنتج أو الرقم', 'Search by customer, organization, product or number')}
+            placeholder={t('ابحث باسم العميل أو الجهة أو المنتج أو الرقم', 'Search by customer, organization, product or number')}
             aria-label={t('بحث في الطلبات', 'Search requests')}
           />
         </label>
@@ -288,7 +288,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
           <span className={s.cardReply}>
             <MessageSquareText size={14} aria-hidden="true" />
             {t(
-              `ردّ الزبون: ${countWords('unreadMessage', unreadMessages)}`,
+              `ردّ العميل: ${countWords('unreadMessage', unreadMessages)}`,
               `The customer replied: ${countWords('unreadMessage', unreadMessages, 'en')}`,
             )}
           </span>
@@ -307,7 +307,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
               else onDialog(step.dialog, request);
             }}
           >
-            {pending ? t('جارٍ الحفظ...', 'Saving...') : (
+            {pending ? t('جارٍ الحفظ…', 'Saving…') : (
               <>
                 <StepIcon size={15} aria-hidden="true" />
                 {t(...step.label)}

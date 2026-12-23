@@ -146,9 +146,9 @@ export function Delivery({ order, run, pending }) {
       {mode === 'deliver' ? (
         <p>
           {order.is_domestic === false
-            ? t('تأكيد استلام الزبون كامل الطلب اليوم؟', 'Confirm delivery of the entire order today?')
+            ? t('تأكيد استلام العميل كامل الطلب اليوم؟', 'Confirm delivery of the entire order today?')
             : t(
-                'تأكيد استلام الزبون كامل الطلب اليوم؟ تبدأ مهلة الإرجاع من تاريخ التسليم.',
+                'تأكيد استلام العميل كامل الطلب اليوم؟ تبدأ مهلة الإرجاع من تاريخ التسليم.',
                 'Confirm delivery of the entire order today? The return window starts on the delivery date.',
               )}
         </p>
@@ -172,13 +172,13 @@ export function Delivery({ order, run, pending }) {
             <p role="status">
               {reason === 'defect' ? (
                 t(
-                  'لا يدفع الزبون شيئاً ولا تُحسب عليه هذه المرة.',
+                  'لا يدفع العميل شيئاً ولا تُحسب عليه هذه المرة.',
                   'No charge to the customer. This refusal does not count against them.',
                 )
               ) : (
                 <>
                   {t(
-                    'يدفع الزبون أجرة الشحن للمندوب ويزيد العدّاد بمقدار 1.',
+                    'يدفع العميل أجرة الشحن للمندوب ويزيد العدّاد بمقدار 1.',
                     'The customer pays the courier. The count increases by 1.',
                   )}{' '}
                   <br />
@@ -564,7 +564,7 @@ export function Parcels({ location, parcels, search = '', receive, pending }) {
           <p className="od-card-desc">
             {online
               ? t(
-                  'طلبات رفضها الزبون عند المندوب: استلم الطرود العائدة للأونلاين وافحص كل قطعة لإعادتها للمخزون أو عزل التالف.',
+                  'طلبات رفضها العميل عند المندوب: استلم الطرود العائدة للأونلاين وافحص كل قطعة لإعادتها للمخزون أو عزل التالف.',
                   'Orders refused at the door: receive parcels returning online and inspect each piece to restock or isolate damage.',
                 )
               : t(

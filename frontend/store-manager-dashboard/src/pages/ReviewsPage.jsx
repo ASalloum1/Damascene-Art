@@ -8,8 +8,8 @@ import TextArea from '../components/ui/TextArea.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { toLatinNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { countWords } from '../../../shared/countWords.mjs';
 import { STORE_NAME } from '../../../shared/storeBrand.mjs';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
@@ -89,7 +89,7 @@ export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange
         title={t('التقييمات والمراجعات', 'Reviews & Ratings')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${toLatinNum(attention)} تنتظر قراراً`, `${toLatinNum(attention)} need a decision`)
+          ? countWords('reviewToDecide', attention, english ? 'en' : 'ar')
           : ''}
       />
 

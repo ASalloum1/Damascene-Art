@@ -21,7 +21,7 @@ export function transferSuccess(english, action, transfer, amount) {
       ? (english
         ? `Received ${received} for ${reference}. Remaining ${missing} ${transfer.outstanding_quantity === 1 ? 'stays' : 'stay'} reserved under verification.`
         : `استلمنا ${received} من ${reference}. قيد التحقق: ${missing}، وتبقى الكمية محجوزة.`)
-      : (english ? `Transfer ${reference} completed. Stock moved from source to destination once.` : `اكتمل استلام ${reference}. انخصمت الكمية المستلمة من المصدر وانضافت للوجهة مرة واحدة.`);
+      : (english ? `Transfer ${reference} completed. Stock moved from source to destination once.` : `اكتمل استلام ${reference}. خُصمت الكمية المستلمة من المصدر وأُضيفت إلى الوجهة مرة واحدة.`);
   }
   if (action === 'cancel') {
     return english ? `Transfer ${reference} cancelled. No stock moved.` : `أُلغي التحويل ${reference}. لم تتحرك أي كمية.`;

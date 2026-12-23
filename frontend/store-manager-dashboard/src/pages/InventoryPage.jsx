@@ -85,7 +85,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     : {
         restock: 'طلب تعبئة', add: 'إضافة للطلب', added: 'مضاف للطلب',
         selectionBar: 'شريط طلب التعبئة', review: 'مراجعة وإرسال طلب التعبئة', clearSelection: 'إلغاء تحديد الكل',
-        dialog: 'طلب تعبئة متعدد الأصناف', current: 'الرصيد الحالي', qty: 'الكمية', qtyFor: 'كمية', placeholderQty: 'اختياري (تقدير المدير)', remove: 'حذف',
+        dialog: 'طلب تعبئة متعدد المنتجات', current: 'الرصيد الحالي', qty: 'الكمية', qtyFor: 'كمية', placeholderQty: 'اختياري (تقدير المدير)', remove: 'حذف',
         footerHint: 'اترك خانة الكمية فارغة لترك تقدير الكمية لمدير المتاجر (لا تُعامل كصفر).', close: 'إغلاق', submit: 'إرسال إلى مدير المتاجر',
         invalid: 'أدخل عدداً صحيحاً أكبر من 0 أو اترك الخانة فارغة',
         submitError: 'تعذّر إرسال طلب التعبئة. تحقق من الاتصال ثم أعد المحاولة.',

@@ -148,7 +148,7 @@ export default function SpecialRequestsPage({
             <p className={s.pageSubtitle}>
               {english
                 ? 'Requests customers send from the site: custom orders, and quantities for organizations.'
-                : 'طلبات يرسلها الزبائن من الموقع: طلبات مخصصة، وكميات للجهات والشركات.'}
+                : 'طلبات يرسلها العملاء من الموقع: طلبات مخصصة، وكميات للجهات والشركات.'}
             </p>
           </div>
         </div>

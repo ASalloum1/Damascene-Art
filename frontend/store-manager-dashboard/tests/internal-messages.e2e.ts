@@ -30,7 +30,7 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   // Open Messages as Store Manager (only Internal conversations tab — no Customer support tab).
   await openFromRail(screen, 'الرسائل');
   await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
-  await expect(screen.getByRole('tab', 'دعم الزبائن')).not.toBeVisible();
+  await expect(screen.getByRole('tab', 'دعم العملاء')).not.toBeVisible();
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
 
   // Start a private conversation with Online Manager.
@@ -48,7 +48,7 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   await expect(managerPicker).toBeVisible({ timeout: 10_000 });
   await expect(managerPicker.getByLabel('تصفية المدراء')).toHaveValue('');
   const startResponsePromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
-  await screen.getByRole('button', /مدير الأونلاين/).tap();
+  await screen.getByRole('button', /مدير متجر إلكتروني/).tap();
   const startResponse = await startResponsePromise;
   expect([200, 201]).toContain(startResponse.status);
   const startJson = await startResponse.json();
@@ -71,7 +71,7 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     await onlinePage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
     await onlinePage.getByRole('banner').hover();
     await onlinePage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
-    await onlinePage.getByRole('tab', { name: /دعم الزبائن/ }).waitFor({ state: 'visible', timeout: 10_000 });
+    await onlinePage.getByRole('tab', { name: /دعم العملاء/ }).waitFor({ state: 'visible', timeout: 10_000 });
     await onlinePage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
 
     // Open the conversation in Session 2 so it subscribes to the private Reverb channel.
@@ -275,7 +275,7 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
     await route.fulfill({ status: upstream.status, headers: upstream.headers, body });
     started(JSON.parse(body));
   });
-  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير الأونلاين/).first().tap();
+  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر إلكتروني/).first().tap();
   const startJson = await startJsonPromise;
   await browser.unroute(startRoute);
   const conversationId = Number(startJson.data.conversation.id);
@@ -450,7 +450,7 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await expect(screen.getByRole('button', 'محادثة جديدة')).toBeVisible({ timeout: 15_000 });
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير الأونلاين/).first().tap();
+  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر إلكتروني/).first().tap();
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
   await screen.getByRole('button', 'إرسال').tap();

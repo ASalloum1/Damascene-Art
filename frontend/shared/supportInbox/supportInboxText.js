@@ -1,4 +1,4 @@
-// Text the «دعم الزبائن» tab derives from a conversation: times, linked records,
+// Text the «دعم العملاء» tab derives from a conversation: times, linked records,
 // list previews and the claim groups.
 
 import { shortDayTimeText } from '../staffDateTime.mjs';

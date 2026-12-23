@@ -10,7 +10,7 @@
 .clearQrSelection:hover,
 .clearQrSelection:focus-visible { background: var(--color-white-alpha-15); color: var(--color-white-alpha-85); outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 .qrModalContent { display: grid; gap: var(--space-4); }
-/* Single-product window (#85 R-QR «طباعة ملصقات QR لصنف واحد»), mirrored from the store-manager ProductsPage. */
+/* Single-product window (#85 R-QR «طباعة ملصقات QR لمنتج واحد»), mirrored from the store-manager ProductsPage. */
 .singleQrPreviewCard {
   display: flex;
   align-items: center;

@@ -14,8 +14,8 @@ export default function StockLoadState({ loaded, error, onRetry, english, transf
   return (
     <p className={styles.loading} role="status">
       {transfers
-        ? (english ? 'Loading transfers and balances...' : 'جارٍ تحميل التحويلات والأرصدة...')
-        : (english ? 'Loading inventory...' : 'جارٍ تحميل المخزون...')}
+        ? (english ? 'Loading transfers and balances…' : 'جارٍ تحميل التحويلات والأرصدة…')
+        : (english ? 'Loading inventory…' : 'جارٍ تحميل المخزون…')}
     </p>
   );
 }

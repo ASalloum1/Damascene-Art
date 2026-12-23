@@ -65,13 +65,13 @@ test('online manager claims shared support thread reflected to admin, while bran
     // 3. Online Manager opens Messages -> verifies tab URL/replaceState persistence across reload -> opens Customer support tab -> claims & replies!
     await openFromRail(screen, /الرسائل/);
     await expect(screen.getByRole('tab', /المحادثات الداخلية/)).toBeVisible({ timeout: 15_000 });
-    await expect(screen.getByRole('tab', /دعم الزبائن/)).toBeVisible();
+    await expect(screen.getByRole('tab', /دعم العملاء/)).toBeVisible();
     const onlineHistoryBeforeTab = await browser.evaluate(() => window.history.length);
-    await screen.getByRole('tab', /دعم الزبائن/).tap();
+    await screen.getByRole('tab', /دعم العملاء/).tap();
     await expect(browser).toHaveURL(/\/store\/messages\?.*tab=support/, { timeout: 5_000 });
     expect(await browser.evaluate(() => window.history.length)).toBe(onlineHistoryBeforeTab);
     await browser.reload();
-    await expect(screen.getByRole('tab', /دعم الزبائن/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+    await expect(screen.getByRole('tab', /دعم العملاء/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 
     await screen.getByRole('button', new RegExp(subject)).tap();
     await expect(screen.getByRole('button', 'استلام المحادثة')).toBeVisible({ timeout: 10_000 });
@@ -142,7 +142,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     await branchPage.goto(`${baseOrigin}/store/messages?tab=support`);
     await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     expect(branchPage.url()).toMatch(/\/store\/messages\?.*tab=internal/);
-    expect(await branchPage.getByRole('tab', { name: /دعم الزبائن/ }).count()).toBe(0);
+    expect(await branchPage.getByRole('tab', { name: /دعم العملاء/ }).count()).toBe(0);
     await branchPage.getByRole('button', { name: 'رسائل مهام التجهيز' }).click();
     await branchPage.getByLabel('بحث في مهام التجهيز').waitFor({ state: 'visible', timeout: 10_000 });
 
@@ -164,14 +164,14 @@ test('online manager claims shared support thread reflected to admin, while bran
     await screen.getByRole('button', 'محادثة جديدة').tap();
     await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
     const directStartPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
-    await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير فرع/).first().tap();
+    await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر \(/).first().tap();
     const directStartJson = await (await directStartPromise).json();
     const directConvId = Number(directStartJson.data.conversation.id);
     expect(directConvId).toBeGreaterThan(0);
 
     // Switch Online Manager to Support tab while directConvId remains selected in hidden state.
-    await screen.getByRole('tab', /دعم الزبائن/).tap();
-    await expect(screen.getByLabel('بحث في دعم الزبائن')).toBeVisible({ timeout: 10_000 });
+    await screen.getByRole('tab', /دعم العملاء/).tap();
+    await expect(screen.getByLabel('بحث في دعم العملاء')).toBeVisible({ timeout: 10_000 });
 
     // Branch manager sends a direct message while Online Manager is viewing the Support tab.
     const branchApiCtx = await peerBrowser.newContext();
@@ -238,7 +238,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     expect(customerReplyStatus).toBe(201);
     await customerReplyCtx.close();
 
-    await expect(screen.getByRole('tab', /دعم الزبائن/).getByText('1')).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByRole('tab', /دعم العملاء/).getByText('1')).toBeVisible({ timeout: 15_000 });
 
     // P2-3: Reconnect catch-up: disconnect Online Manager's Echo WebSocket, have Branch Manager send a message,
     // then reconnect Echo WebSocket -> missed message appears automatically via REST catch-up!
@@ -246,7 +246,7 @@ test('online manager claims shared support thread reflected to admin, while bran
       const instances = (window as unknown as { Pusher?: { instances?: Array<{ disconnect: () => void }> } }).Pusher?.instances ?? [];
       for (const inst of instances) inst.disconnect();
     });
-    await expect(screen.getByText('جارٍ الاتصال...')).toBeVisible({ timeout: 10_000 });
+    await expect(screen.getByText('جارٍ الاتصال…')).toBeVisible({ timeout: 10_000 });
 
     const offlineMissedText = 'Offline-Missed-Message-2026';
     const sendOfflineStatus = await branchApiPage.evaluate(async ({ convId, body }) => {
@@ -271,7 +271,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     await expect(screen.getByText(offlineMissedText).first()).toBeVisible({ timeout: 15_000 });
 
     await branchApiCtx.close();
-    await screen.getByRole('tab', /دعم الزبائن/).tap();
+    await screen.getByRole('tab', /دعم العملاء/).tap();
     await screen.getByRole('button', new RegExp(subject)).tap();
   } finally {
     await peerBrowser.close();

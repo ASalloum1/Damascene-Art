@@ -1,7 +1,7 @@
 // One request on its own page (spec #245). The board and the log both open it.
 // Round 4 (#244): the request page R1 the owner kept from round 3, a band under the header
 // («حالة الطلب») that says where the request is and what comes next. While it is open: the
-// route, the one next step (send the price, or «الزبون وافق»), and «رفض الطلب» and
+// route, the one next step (send the price, or «العميل وافق»), and «رفض الطلب» and
 // «إغلاق الطلب» as separate buttons. Once accepted: the route, the agreed price and the
 // amount received, «تم الشحن» or «تم التسليم», and «إلغاء الطلب». Once it ended: how, when,
 // why, what the customer sees, and that it is now in the log.
@@ -31,25 +31,25 @@ const ENDINGS = {
     by: ['رفضه المتجر في', 'Rejected by the store on'],
     reasonLabel: ['سبب الرفض', 'Reason'],
     noReason: ['لم يُكتب سبب للرفض.', 'No reason was written.'],
-    customer: ['يراه الزبون «مرفوض» في «طلباتي»، مع السبب.', 'The customer sees Rejected in My orders, with the reason.'],
-    customerNoReason: ['يراه الزبون «مرفوض» في «طلباتي».', 'The customer sees Rejected in My orders.'],
+    customer: ['يراه العميل «مرفوض» في «طلباتي»، مع السبب.', 'The customer sees Rejected in My orders, with the reason.'],
+    customerNoReason: ['يراه العميل «مرفوض» في «طلباتي».', 'The customer sees Rejected in My orders.'],
   },
   closed: {
     icon: Archive,
     title: ['أُغلق الطلب', 'Request closed'],
     by: ['أُغلق قبل القرار في', 'Closed before a decision on'],
-    why: ['انتهى الاستفسار، أو قرّر الزبون عدم المتابعة.', 'The inquiry ended, or the customer chose not to go on.'],
+    why: ['انتهى الاستفسار، أو قرّر العميل عدم المتابعة.', 'The inquiry ended, or the customer chose not to go on.'],
     reasonLabel: ['ملاحظة الإغلاق', 'Closing note'],
     noReason: ['لم تُكتب ملاحظة.', 'No note was written.'],
-    customer: ['يراه الزبون «مغلق» مع دعوة للتواصل معنا. لا يرى الملاحظة.', 'The customer sees Closed with an invitation to contact us, not the note.'],
+    customer: ['يراه العميل «مغلق» مع دعوة للتواصل معنا. لا يرى الملاحظة.', 'The customer sees Closed with an invitation to contact us, not the note.'],
   },
   cancelled: {
     icon: Undo2,
     title: ['أُلغي الطلب بعد قبوله', 'Cancelled after acceptance'],
-    by: ['ألغاه الأدمن في', 'Cancelled by the admin on'],
+    by: ['ألغاه مدير المتاجر في', 'Cancelled by the Stores Manager on'],
     reasonLabel: ['سبب الإلغاء', 'Reason'],
     noReason: ['لم يُكتب سبب للإلغاء.', 'No reason was written.'],
-    customer: ['يراه الزبون «ملغي» في «طلباتي».', 'The customer sees Cancelled in My orders.'],
+    customer: ['يراه العميل «ملغي» في «طلباتي».', 'The customer sees Cancelled in My orders.'],
   },
 };
 
@@ -115,7 +115,7 @@ export default function RequestPage({ request, english, actions, onDialog, onBac
         </div>
         <div className={s.aside}>
           <section className={s.panel} aria-labelledby="rq-contact">
-            <h3 id="rq-contact" className={s.panelTitle}>{t('التواصل مع الزبون', 'Contact the customer')}</h3>
+            <h3 id="rq-contact" className={s.panelTitle}>{t('التواصل مع العميل', 'Contact the customer')}</h3>
             <ContactBlock request={request} english={english} actions={actions} />
           </section>
           <section className={s.panel} aria-labelledby="rq-photo">
@@ -225,12 +225,12 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
           <p className={d.bandLead}>
             {priced && request.quote
               ? isolateMoney(t(
-                `أرسلنا السعر ${formatMoney(request.quote.price, false)} في ${formatDate(request.quote.at, false, true)}. حين يوافق الزبون اضغط «الزبون وافق».`,
+                `أرسلنا السعر ${formatMoney(request.quote.price, false)} في ${formatDate(request.quote.at, false, true)}. حين يوافق العميل اضغط «العميل وافق».`,
                 `We sent ${formatMoney(request.quote.price, true)} on ${formatDate(request.quote.at, true, true)}. When the customer approves, press “Customer approved”.`,
               ))
               : priced
-                ? t('حين يوافق الزبون على السعر اضغط «الزبون وافق».', 'When the customer approves the price, press “Customer approved”.')
-                : t('تواصل مع الزبون في الرسائل، ثم أرسل له السعر.', 'Talk with the customer in Messages, then send them the price.')}
+                ? t('حين يوافق العميل على السعر اضغط «العميل وافق».', 'When the customer approves the price, press “Customer approved”.')
+                : t('تواصل مع العميل في الرسائل، ثم أرسل له السعر.', 'Talk with the customer in Messages, then send them the price.')}
           </p>
           <CustomerSees request={request} english={english} />
         </div>
@@ -240,7 +240,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
             <>
               <button type="button" className={p.btn} data-tone="primary" disabled={!actions.accept} onClick={press(() => onDialog('accept', request))}>
                 <ThumbsUp size={15} aria-hidden="true" />
-                {t('الزبون وافق', 'Customer approved')}
+                {t('العميل وافق', 'Customer approved')}
               </button>
               <button type="button" className={p.btn} disabled={!actions.quote} onClick={() => onDialog('quote', request)}>
                 <SendIcon size={15} aria-hidden="true" />
@@ -250,7 +250,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
           ) : (
             <button type="button" className={p.btn} data-tone="primary" disabled={!actions.quote} onClick={press(() => onDialog('quote', request))}>
               <SendIcon size={15} aria-hidden="true" />
-              {t('أرسل السعر للزبون', 'Send the price to the customer')}
+              {t('أرسل السعر للعميل', 'Send the price to the customer')}
             </button>
           )}
           <span className={d.actionsGap} aria-hidden="true" />
@@ -265,7 +265,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
         </div>
         <p className={d.actionsNote}>
           {t(
-            'ارفضه إن كان المتجر لن ينفّذه، وأغلقه إن انتهى الاستفسار أو لم يتابع الزبون. كلاهما يُخرجه من اللوحة، ويظهر في السجلّ ضمن «انتهت دون تنفيذ».',
+            'ارفضه إن كان المتجر لن ينفّذه، وأغلقه إن انتهى الاستفسار أو لم يتابع العميل. كلاهما يُخرجه من اللوحة، ويظهر في السجلّ ضمن «انتهت دون تنفيذ».',
             'Reject it if the store will not make it; close it if the inquiry ended or the customer did not go on. Either takes it off the board; it shows in the log under “Ended without being made”.',
           )}
         </p>
@@ -297,7 +297,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
           <div className={d.actions}>
             <button type="button" className={p.btn} data-tone="primary" disabled={pending || !actions.advance} onClick={press(next.run)}>
               <NextStepIcon size={15} aria-hidden="true" />
-              {pending ? t('جارٍ الحفظ...', 'Saving...') : next.label}
+              {pending ? t('جارٍ الحفظ…', 'Saving…') : next.label}
             </button>
             {request.status === 'processing' ? (
               // Preparing has no button of its own: «تم الشحن» comes once it is ready and sent.

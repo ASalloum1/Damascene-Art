@@ -139,7 +139,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   // The approved row menu: view, print QR, add a batch, refill, request an edit, transfer.
   const productActions = (product) => [
-    { label: english ? 'View Product' : 'عرض الصنف', icon: Eye, onClick: () => setDetailsId(product.id) },
+    { label: english ? 'View Product' : 'عرض المنتج', icon: Eye, onClick: () => setDetailsId(product.id) },
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => openIntake(product) },
     ...(onRequestRefill ? [{ label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : []),
@@ -165,12 +165,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     waiting: 'Waiting for the Stores Manager or Online Manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
   } : {
     products: 'إدارة المنتجات', catalog: 'المنتجات', intake: 'إضافة البضاعة',
-    view: 'طريقة عرض المنتجات', table: 'عرض الجدول', grid: 'عرض الشبكة', newProduct: 'إضافة صنف جديد', addStock: 'إضافة بضاعة لصنف موجود',
-    refresh: 'تحديث الطلبات', cards: 'بطاقات الأصناف', locationBalance: <>الرصيد في <bdi>{storeName}</bdi></>, searchProducts: 'البحث في المنتجات', searchPlaceholder: 'ابحث بالاسم أو المواصفات أو رقم الصنف',
+    view: 'طريقة عرض المنتجات', table: 'عرض الجدول', grid: 'عرض الشبكة', newProduct: 'إضافة منتج جديد', addStock: 'إضافة بضاعة لمنتج موجود',
+    refresh: 'تحديث الطلبات', cards: 'بطاقات المنتجات', locationBalance: <>الرصيد في <bdi>{storeName}</bdi></>, searchProducts: 'البحث في المنتجات', searchPlaceholder: 'ابحث بالاسم أو المواصفات أو رقم المنتج',
     category: 'التصنيف', sharedPrice: 'السعر المشترك', stock: 'رصيد الموقع', actions: 'الإجراءات', notCategorized: 'غير مصنف', noDetails: 'لا توجد مواصفات مسجلة',
-    proposeProduct: 'اقتراح صنف جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات أصناف بعد', trySearch: 'جرّب كلمة بحث أخرى.',
+    proposeProduct: 'اقتراح منتج جديد', noResults: 'لا توجد نتائج مطابقة', noProducts: 'لا توجد بطاقات منتجات بعد', trySearch: 'جرّب كلمة بحث أخرى.',
     approveCards: 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.', requestRestock: 'طلب تعبئة', requestEdit: 'طلب تعديل', addBatch: 'إضافة دفعة',
-    findProduct: 'البحث عن صنف', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر الصنف الموجود',
+    findProduct: 'البحث عن منتج', findPlaceholder: 'ابحث بالاسم أو رقم البطاقة أو المواصفات', chooseProduct: 'اختر المنتج الموجود',
     requestDetails: 'تفاصيل الطلب',
     restock: 'طلب تعبئة',
     requestCount: 'طلبات', pending: 'بانتظار المراجعة', approvedStatus: 'معتمد', linked: 'تم الربط', rejected: 'مرفوض', processing: 'قيد المراجعة',
@@ -178,7 +178,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     transferShortage: 'نقص مسجّل',
     requestNumber: 'الطلب', requested: 'الكمية المطلوبة', current: 'الرصيد الحالي', typeAddition: 'طلب إضافة بضاعة', typeModification: 'طلب تعديل البطاقة المشتركة',
     currentBalance: 'رصيد المخزون', noStockImpact: 'تعديل البطاقة لا يغيّر الرصيد.', effect: 'أثر الطلب على الرصيد', before: 'قبل', after: 'بعد', reviewer: 'راجعه',
-    waiting: 'بانتظار مراجعة مدير المتاجر أو مدير الأونلاين', reason: 'سبب الرفض', today: 'التاريخ', piece: 'قطعة', update: 'تحديث',
+    waiting: 'بانتظار مراجعة مدير المتاجر أو مدير المتجر الإلكتروني', reason: 'سبب الرفض', today: 'التاريخ', piece: 'قطعة', update: 'تحديث',
   };
 
   const detailRequest = requests.find((requestItem) => requestItem.id === requestDetailId) ?? null;
@@ -442,7 +442,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       {tab === 'catalog' ? (
         <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'} data-approved-theme="">
           {productsResource.error && <CatalogLoadError error={productsResource.error} english={english} retry={productsResource.refresh} />}
-          {productsResource.isLoading && !productsResource.data ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : productsResource.error && !productsResource.data ? null : (
+          {productsResource.isLoading && !productsResource.data ? <div className={styles.loading} role="status">{english ? 'Loading product cards…' : 'جارٍ تحميل بطاقات المنتجات…'}</div> : productsResource.error && !productsResource.data ? null : (
           <ProductCatalog
             english={english}
             products={catalogRows}
@@ -462,18 +462,18 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ) : tab === 'intake' ? (
         <section className={styles.section} aria-labelledby="intake-heading">
           <div className={styles.sectionHeader}>
-            <div><h2 id="intake-heading">{english ? 'Choose an existing product' : 'اختر الصنف الموجود'}</h2><p>{english ? <>Choose a product card to add stock to <bdi>{storeName}</bdi>.</> : <>اختر بطاقة الصنف لإضافة دفعة إلى <bdi>{storeName}</bdi>.</>}</p></div>
+            <div><h2 id="intake-heading">{english ? 'Choose an existing product' : 'اختر المنتج الموجود'}</h2><p>{english ? <>Choose a product card to add stock to <bdi>{storeName}</bdi>.</> : <>اختر بطاقة المنتج لإضافة دفعة إلى <bdi>{storeName}</bdi>.</>}</p></div>
             <label className={styles.search}>
               <Search size={17} aria-hidden="true" />
-              <span className={styles.visuallyHidden}>{english ? 'Search products' : 'البحث عن صنف'}</span>
-              <input type="search" dir="auto" aria-label={english ? 'Search products' : 'البحث عن صنف'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={(event) => setSearch(event.target.value)} />
+              <span className={styles.visuallyHidden}>{english ? 'Search products' : 'البحث عن منتج'}</span>
+              <input type="search" dir="auto" aria-label={english ? 'Search products' : 'البحث عن منتج'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
-            <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Suggest a new product' : 'اقتراح صنف جديد'}</Button>
+            <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Suggest a new product' : 'اقتراح منتج جديد'}</Button>
             {embedded ? <Button variant="outline" onClick={() => setTab('catalog')}>{english ? 'Back to products' : 'رجوع للمنتجات'}</Button> : null}
           </div>
           {productsResource.error ? <CatalogLoadError error={productsResource.error} english={english} retry={productsResource.refresh} /> : null}
-          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : null}
-          {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title={english ? 'No matching products' : 'لا توجد أصناف مطابقة'} description={english ? 'Try another search or suggest a product.' : 'جرّب كلمة بحث أخرى أو اقترح صنفًا جديدًا.'} actionLabel={english ? 'Suggest a new product' : 'اقتراح صنف جديد'} onAction={() => openIntake()} /> : null}
+          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards…' : 'جارٍ تحميل بطاقات المنتجات…'}</div> : null}
+          {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title={english ? 'No matching products' : 'لا توجد منتجات مطابقة'} description={english ? 'Try another search or suggest a product.' : 'جرّب كلمة بحث أخرى أو اقترح منتجًا جديدًا.'} actionLabel={english ? 'Suggest a new product' : 'اقتراح منتج جديد'} onAction={() => openIntake()} /> : null}
           {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
             <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={english ? `Add a stock batch for ${product.name}` : `إضافة دفعة ${product.name}`}>
               <ProductImage image={product.image} name={product.name} className={styles.cardImage} english={english} />
@@ -484,7 +484,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ) : tab === 'transfers' ? (
         <Suspense fallback={(
           <div className={styles.loading} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} role="status">
-            {english ? 'Loading transfers...' : 'جارٍ تحميل التحويلات...'}
+            {english ? 'Loading transfers…' : 'جارٍ تحميل التحويلات…'}
           </div>
         )}>
           <StockTransfersPage navigationOptions={navigationOptions} />
@@ -492,7 +492,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ) : (
         <div>
           {requestsResource.error ? <ProductLoadFailure title={english ? 'Could not load your requests' : 'تعذّر تحميل طلباتك'} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
-          {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
+          {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
           {requestsResource.data ? <ProductRequestQueue
             readOnly
             requests={requests}
@@ -600,7 +600,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
                   baseRevision={0} initialEntries={gallerySnapshot.images} onChange={handleProposalChange} appendImages={sceneHandover}
                 />
               ) : (
-                <LoadFailure inPanel title={english ? 'Could not load the current product gallery' : 'تعذّر تحميل معرض الصنف الحالي'} onRetry={() => loadProposalGallery(selectedProduct.id)} />
+                <LoadFailure inPanel title={english ? 'Could not load the current product gallery' : 'تعذّر تحميل معرض المنتج الحالي'} onRetry={() => loadProposalGallery(selectedProduct.id)} />
               )}
               <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene}
                 api={sceneMarketingApi} english={english} busy={submitting} />

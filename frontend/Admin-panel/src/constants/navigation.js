@@ -18,7 +18,7 @@ import {
 
 // Approved 12-item sidebar for Admin (Stores Manager) per #59 / #62 / #104,
 // plus the standalone Treasury Management item approved in #99 (owner decision, 2026-12-06),
-// the custom and wholesale requests board after «طلبات الزبائن» (#244, spec #245),
+// the custom and wholesale requests board after «طلبات العملاء» (#244, spec #245),
 // and the standalone «التصنيفات» item under «إدارة المنتجات» (#278, owner decision 2026-12-15).
 // The bell opens Notifications. Profile and Sign out live in the account menu.
 export const NAV_ITEMS = [
@@ -27,7 +27,7 @@ export const NAV_ITEMS = [
   { id: 'stores', slug: 'stores', label: 'إدارة المتاجر', labelEn: 'Stores', icon: Store },
   { id: 'products', slug: 'products', label: 'إدارة المنتجات', labelEn: 'Products', icon: Package },
   { id: 'categories', slug: 'categories', label: 'التصنيفات', labelEn: 'Categories', icon: FolderTree },
-  { id: 'orders', slug: 'orders', label: 'طلبات الزبائن', labelEn: 'Customer Orders', icon: ShoppingCart },
+  { id: 'orders', slug: 'orders', label: 'طلبات العملاء', labelEn: 'Customer Orders', icon: ShoppingCart },
   { id: 'special-requests', slug: 'special-requests', label: 'الطلبات المخصصة والجملة', labelEn: 'Custom & Wholesale Requests', icon: PackagePlus, badge: 'specialRequests', badgeHint: 'جديدة أو غير مقروءة', badgeHintEn: 'New or unread' },
   { id: 'daily-log', slug: 'daily-log', label: 'السجل اليومي', labelEn: 'Daily Log', icon: ClipboardList },
   { id: 'expenses-vendors', slug: 'expenses-vendors', label: 'المصاريف والدفعات', labelEn: 'Expenses & Payments', icon: ReceiptText },
@@ -56,7 +56,7 @@ export const ADMIN_ROUTES = [
     id: 'orders',
     slug: 'orders',
     roles: ['admin'],
-    labels: { ar: 'طلبات الزبائن', en: 'Customer Orders' },
+    labels: { ar: 'طلبات العملاء', en: 'Customer Orders' },
     defaultTab: 'fulfillment',
     tabsByRole: { admin: ['fulfillment', 'all-orders'] },
   },

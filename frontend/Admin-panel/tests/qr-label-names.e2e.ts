@@ -31,7 +31,7 @@ test('the English print windows show the names the label prints', { session: 'ad
   await expect(batch.getByText('صندوق خشبي', { exact: true })).toBeVisible();
   await batch.getByRole('button', 'Close').tap();
 
-  await main.getByLabel('Search name or QR...').fill('مرآة فسيفساء');
+  await main.getByLabel('Search name or QR…').fill('مرآة فسيفساء');
   await main.getByRole('row').filter({ hasText: 'مرآة فسيفساء' }).getByRole('button', 'Options').tap();
   await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');

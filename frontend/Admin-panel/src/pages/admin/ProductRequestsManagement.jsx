@@ -114,7 +114,7 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
       if (Object.keys(invalid).length) return invalid;
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision: payload.decision, status: error?.status, message: error?.message });
       setActionError(error?.status === 409
-        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض المنتج أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
         : error?.status === 422
         ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
         : describeApiError(error, english ? 'The decision could not be saved.' : 'تعذّر حفظ القرار'));
@@ -161,7 +161,7 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
       <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       {loadError ? <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} error={loadError} onRetry={reload} english={english} /> : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {isLoading && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
+      {isLoading && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
       {!isLoading && hasLoaded ? <ProductRequestQueue
         requests={requests}
         lang={english ? 'en' : 'ar'}

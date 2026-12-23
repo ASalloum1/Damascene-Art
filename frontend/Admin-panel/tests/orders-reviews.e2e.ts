@@ -40,7 +40,7 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   // Orders list: GET /api/admin/orders.
-  await openFromRail(screen, 'طلبات الزبائن');
+  await openFromRail(screen, 'طلبات العملاء');
   await main.getByRole('tab', 'كل الطلبات').tap();
   await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible();
   await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
@@ -72,7 +72,7 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await expect(orderDialog.getByLabel('حالة الطلب')).toHaveCount(0);
   await expect(orderDialog.getByText('الدفع عند الاستلام')).toBeVisible();
   await orderDialog.getByRole('button', SEED.orderCustomer).tap();
-  const customer = screen.getByRole('dialog', 'بيانات الزبون');
+  const customer = screen.getByRole('dialog', 'بيانات العميل');
   await expect(customer).toContainText(SEED.orderCustomer);
   await expect(screen.getByRole('dialog')).toHaveCount(1);
   await customer.getByRole('button', 'رجوع للطلب').tap();

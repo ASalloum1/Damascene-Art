@@ -28,12 +28,14 @@ const isActiveScene = (image) => image.source === 'marketing_scene' && image.dra
 
 const REASONS = [
   ['المعلومات غير مكتملة', 'Incomplete information'],
-  ['الصنف لا يطابق الوصف', 'Item does not match description'],
+  ['المنتج لا يطابق الوصف', 'Item does not match description'],
   ['سبب آخر', 'Other reason'],
 ];
 const OTHER_REASON = REASONS[2][0];
+// The Arabic text is what a rejection stores. Requests rejected before #179 hold the second reason's earlier wording.
+const STORED_REASONS = [...REASONS, ['الصنف لا يطابق الوصف', REASONS[1][1]]];
 
-const reasonText = (reason, english) => (english ? REASONS.find(([ar]) => ar === reason)?.[1] || reason : reason);
+const reasonText = (reason, english) => (english ? STORED_REASONS.find(([ar]) => ar === reason)?.[1] || reason : reason);
 
 function Photo({ src, alt }) {
   const [failed, setFailed] = useState(false);
@@ -84,7 +86,7 @@ function ImpactTable({ rows, failed, onRetry, english }) {
       </div>
       {failed ? (
         <LoadFailure inPanel title={english ? 'Could not load location balances' : 'تعذّر تحميل أرصدة المواقع'} onRetry={onRetry} />
-      ) : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جاري تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
+      ) : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جارٍ تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
         <table className={styles.impactTable}>
           <thead>
             <tr>
@@ -124,7 +126,7 @@ function ResolutionPanel({ item, english }) {
             <h3>{english ? 'Pending Review' : 'بانتظار المراجعة'}</h3>
             <p>{english
               ? 'Awaiting review by Stores or Online Manager. The decision will appear here once reviewed.'
-              : 'بانتظار مراجعة مدير المتاجر أو مدير الأونلاين. سيظهر القرار وتفاصيله هنا فور الحسم.'}</p>
+              : 'بانتظار مراجعة مدير المتاجر أو مدير المتجر الإلكتروني. سيظهر القرار وتفاصيله هنا فور الحسم.'}</p>
           </div>
         </div>
       </section>
@@ -179,7 +181,7 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
       <div className={styles.sectionHeading}>
         <div>
           <h3>{english ? 'Review Decision' : 'قرار المراجعة'}</h3>
-          <p>{english ? 'Recorded once and visible to the other reviewer along with its impact.' : 'القرار يسجّل مرة واحدة، وبيظهر للمراجع الثاني مع أثره.'}</p>
+          <p>{english ? 'Recorded once and visible to the other reviewer along with its impact.' : 'يُسجَّل القرار مرة واحدة، ويظهر للمراجع الثاني مع أثره.'}</p>
         </div>
       </div>
       <div className={styles.rejectionForm}>
@@ -488,17 +490,17 @@ export default function ProductRequestReviewDialog({
           <div className={styles.choices} role="group" aria-label={english ? 'Handling mode' : 'طريقة معالجة الطلب'}>
             <button type="button" disabled={Boolean(item.product)} aria-pressed={mode === 'new'} onClick={() => chooseMode('new')}>
               <Plus size={20} aria-hidden="true" />
-              <span><strong>{english ? 'Create New Product' : 'إضافة منتج جديد'}</strong><small>{english ? 'New shared catalog card' : 'بطاقة جديدة في الكتالوج المشترك'}</small></span>
+              <span><strong>{english ? 'Add New Product' : 'إضافة منتج جديد'}</strong><small>{english ? 'New shared catalog card' : 'بطاقة جديدة في الكتالوج المشترك'}</small></span>
               {mode === 'new' ? <Check size={17} aria-hidden="true" /> : null}
             </button>
             <button type="button" aria-pressed={mode === 'link'} onClick={() => chooseMode('link')}>
               <GitMerge size={20} aria-hidden="true" />
-              <span><strong>{english ? 'Link to Existing Product' : 'ربط بمنتج موجود'}</strong><small>{english ? 'Same item, add to site stock' : 'نفس الصنف، مع إضافة رصيد المتجر'}</small></span>
+              <span><strong>{english ? 'Link to Existing Product' : 'ربط بمنتج موجود'}</strong><small>{english ? 'Same item, add to site stock' : 'نفس المنتج، مع إضافة رصيد المتجر'}</small></span>
               {mode === 'link' ? <Check size={17} aria-hidden="true" /> : null}
             </button>
           </div>
           {linking ? <section className={styles.linkSection} aria-label={english ? 'Select existing product' : 'اختيار المنتج الموجود'}>
-            <h3>{english ? 'Search and select matching product' : 'ابحث واختر المنتج الذي يمثّل نفس الصنف'}</h3>
+            <h3>{english ? 'Search and select matching product' : 'ابحث عن المنتج المطابق واختره'}</h3>
             <label>
               {english ? 'Search catalog' : 'البحث في الكتالوج'}
               <input type="search" name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
@@ -539,7 +541,7 @@ export default function ProductRequestReviewDialog({
             <div className={styles.sectionHeading}>
               <div>
                 <h3>{addition ? (english ? 'Proposed Card Details' : 'بيانات البطاقة المقترحة') : (english ? 'Values After Decision' : 'القيم بعد القرار')}</h3>
-                {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هون إذا لزم، ثم اعتمدها بنفس القرار.'}</p> : null}
+                {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هنا إذا لزم الأمر، ثم اعتمدها بالقرار نفسه.'}</p> : null}
               </div>
             </div>
             <fieldset ref={fields} className={styles.fieldsGrid} disabled={rejecting}>

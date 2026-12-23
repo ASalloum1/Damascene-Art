@@ -30,7 +30,7 @@ import { draftChanged } from '../../../shared/draftChanged.mjs';
 
 const SECTIONS = [
   { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'], icon: ReceiptText },
-  { id: 'expenses', label: ['المصروفات', 'Expenses'], icon: Banknote },
+  { id: 'expenses', label: ['المصاريف', 'Expenses'], icon: Banknote },
   { id: 'treasury', label: ['حركة الخزينة', 'Treasury movements'], icon: WalletCards },
   { id: 'vendors', label: ['سجل التجار', 'Vendors'], icon: Boxes },
 ];
@@ -231,13 +231,13 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         ? t('راجع الحقول المطلوبة والمبالغ ثم أعد المحاولة.', 'Review the required fields and amounts, then try again.')
         : saveError?.status === 409
           ? t('لا يمكن تعديل الفاتورة المغلقة. أعد فتحها أولاً.', 'A closed invoice cannot be changed. Reopen it first.')
-          : t('تعذر حفظ التغيير. أعد المحاولة.', 'The change could not be saved. Try again.'));
+          : t('تعذّر حفظ التغيير. أعد المحاولة.', 'The change could not be saved. Try again.'));
     } finally {
       setIsSaving(false);
     }
   }
 
-  const headline = section === 'expenses' ? t('المصروفات المسجلة', 'Recorded expenses')
+  const headline = section === 'expenses' ? t('المصاريف المسجلة', 'Recorded expenses')
     : t(...SECTIONS.find(({ id }) => id === section).label);
 
   return (
@@ -262,13 +262,13 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
 
       <div className={styles.scopeNotice} data-approved-theme="">
         <CircleAlert size={17} aria-hidden="true" />
-        <span>{t('تعرض هذه الصفحة مصروفات وفواتير الفرع المرتبط بحسابك فقط. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. The Stores Manager can correct earlier entries.')}</span>
+        <span>{t('تعرض هذه الصفحة مصاريف وفواتير الفرع المرتبط بحسابك فقط. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. The Stores Manager can correct earlier entries.')}</span>
       </div>
 
-      <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص المصروفات والتجار', 'Expense and vendor summary')}>
+      <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص المصاريف والتجار', 'Expense and vendor summary')}>
         <Metric label={t('مستحق للتجار', 'Due to vendors')} value={data?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} tone="gold" />
         <Metric label={t('مدفوع للتجار', 'Paid to vendors')} value={data?.totals?.vendor_paid} note={t('إجمالي الدفعات الفعلية', 'Total of actual payments')} />
-        <Metric label={t('مصروفات الفرع', 'Store expenses')} value={data?.totals?.expenses_paid} note={t('المبالغ المدفوعة من الصندوق', 'Amounts paid from the till')} />
+        <Metric label={t('مصاريف الفرع', 'Store expenses')} value={data?.totals?.expenses_paid} note={t('المبالغ المدفوعة من الصندوق', 'Amounts paid from the till')} />
         <div className={styles.metricCard}>
           <span>{t('نطاق العرض', 'Showing')}</span>
           <strong>{data?.stores?.[0]?.name ? <bdi>{storeDisplayName(data.stores[0], english)}</bdi> : t('فرعي', 'My store')}</strong>
@@ -276,7 +276,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         </div>
       </section>
 
-      <div {...listProps} className={styles.sectionTabs} aria-label={t('أقسام المصروفات والتجار', 'Expense and vendor sections')}>
+      <div {...listProps} className={styles.sectionTabs} aria-label={t('أقسام المصاريف والتجار', 'Expense and vendor sections')}>
         {SECTIONS.map(({ id, label, icon }) => {
           const count = id === 'invoices' ? invoices.length : id === 'expenses' ? expenses.length : id === 'vendors' ? vendors.length : null;
           return (
@@ -297,7 +297,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
             <p>{section === 'invoices'
               ? t('تُسجّل الفاتورة عند استلام البضاعة، والرصيد لا يحدد حالة الإغلاق.', 'Record an invoice when the goods arrive. The balance does not decide whether it is closed.')
               : section === 'treasury'
-                ? t('تظهر الدفعات والمصروفات النقدية الفعلية مرة واحدة.', 'Each cash payment and expense appears once.')
+                ? t('تظهر الدفعات والمصاريف النقدية الفعلية مرة واحدة.', 'Each cash payment and expense appears once.')
                 : t('استخدم البحث للوصول إلى سجل الفرع.', 'Use search to find a store record.')}</p>
           </div>
           <label className={styles.search}>
@@ -320,7 +320,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         {error ? (
           <LoadFailure
             inPanel
-            title={t('تعذر تحميل سجل المصروفات وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
+            title={t('تعذّر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
             cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
             onRetry={refresh}
           />
@@ -367,7 +367,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
                 ))}</tbody>
               </table>
             </div>
-          ) : <EmptyState title={t('لا توجد مصروفات مسجلة', 'No expenses recorded')} description={t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} />
+          ) : <EmptyState title={t('لا توجد مصاريف مسجلة', 'No expenses recorded')} description={t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} />
         ) : null}
 
         {section === 'treasury' && data ? (
@@ -398,7 +398,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
                   })}</tbody>
                 </table>
               </div>
-            ) : <EmptyState title={t('لا توجد حركات خروج نقدي', 'No cash out')} description={t('تُسجّل الخزينة الدفعات والمصروفات المدفوعة فقط.', 'The treasury records only payments and paid expenses.')} />}
+            ) : <EmptyState title={t('لا توجد حركات خروج نقدي', 'No cash out')} description={t('تُسجّل الخزينة الدفعات والمصاريف المدفوعة فقط.', 'The treasury records only payments and paid expenses.')} />}
           </>
         ) : null}
 

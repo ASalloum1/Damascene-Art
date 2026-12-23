@@ -52,7 +52,7 @@ export function ProductSummary(props) {
       </div>
       {selected.qr_code && (
         <div className={styles.summaryQr}>
-          <QrCodePreview value={selected.qr_code} size={86} label={english ? `QR code for ${selected.name}` : `رمز QR للصنف ${selected.name}`} />
+          <QrCodePreview value={selected.qr_code} size={86} label={english ? `QR code for ${selected.name}` : `رمز QR للمنتج ${selected.name}`} />
           <bdi dir="ltr" className={intake.qrCodeBadgeLarge}>{selected.qr_code}</bdi>
         </div>
       )}
@@ -141,7 +141,7 @@ export function ProductNames({ draft, english, change, errors, withEnglishName, 
   const nameHintId = useId();
   const englishHintId = useId();
   const name = (
-    <ProductField label={nameLabel ?? (english ? 'Product Name' : 'اسم الصنف')} error={errors.name} hintId={withEnglishName && nameHintId}>
+    <ProductField label={nameLabel ?? (english ? 'Product Name' : 'اسم المنتج')} error={errors.name} hintId={withEnglishName && nameHintId}>
       {(field) => (
         <input {...field} name="name" autoComplete="off" dir="auto" required readOnly={busy} maxLength={255} value={draft.name}
           onChange={(event) => change('name', event.target.value)} />
@@ -274,7 +274,7 @@ export default function ProductIntakeDialog({
       isOpen
       onClose={busy ? undefined : requestClose}
       closeOnBackdrop={!busy}
-      title={!selected ? (english ? 'Add New Product' : 'إضافة صنف جديد') : (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لصنف موجود')}
+      title={!selected ? (english ? 'Add New Product' : 'إضافة منتج جديد') : (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لمنتج موجود')}
       variant="approved-restock"
       theme={theme}
       closeLabel={english ? 'Close' : 'إغلاق'}
@@ -309,8 +309,8 @@ export default function ProductIntakeDialog({
               <div className={styles.inlineQrTitle}>
                 <QrCode size={20} aria-hidden="true" />
                 <div>
-                  <strong id="product-qr-heading">{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للصنف (اختياري)'}</strong>
-                  <small>{english ? 'One code shared across all units of this SKU for POS scanning & label sheets' : 'رمز واحد مشترك بين كل وحدات الصنف لمسح البيع الحضوري وطباعة الملصقات'}</small>
+                  <strong id="product-qr-heading">{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للمنتج (اختياري)'}</strong>
+                  <small>{english ? 'One code shared across all units of this SKU for POS scanning & label sheets' : 'رمز واحد مشترك بين كل وحدات المنتج لمسح البيع الحضوري وطباعة الملصقات'}</small>
                 </div>
               </div>
               <button

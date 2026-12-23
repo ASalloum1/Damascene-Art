@@ -10,7 +10,7 @@ test('the products table stays on the page it was turned to, and still searches'
   await main.getByRole('button', 'الصفحة التالية').tap();
   await expect(position).toHaveText(/^2 \/ \d+$/);
 
-  const search = main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...');
+  const search = main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…');
   await search.fill('لا يوجد منتج بهذا الاسم');
   await expect(main.getByText(/^2 \/ \d+$/)).toHaveCount(0);
   await expect(main.getByRole('button', 'خيارات')).toHaveCount(0);

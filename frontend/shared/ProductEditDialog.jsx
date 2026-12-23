@@ -28,9 +28,9 @@ export default function ProductEditDialog({
           <span>
             {branch
               ? (includesScene
-                ? (english ? 'The scene will appear in the product gallery after approval.' : 'سيظهر المشهد في معرض الصنف بعد اعتماد التعديل.')
-                : (english ? 'Edits are reviewed before updating the shared product card.' : 'تُراجع التعديلات قبل تحديث الصنف.'))
-              : (english ? 'Direct edit saves immediately to the shared product card.' : 'التعديل المباشر يحدّث بطاقة الصنف المشتركة وصوره فوراً.')}
+                ? (english ? 'The scene will appear in the product gallery after approval.' : 'سيظهر المشهد في معرض المنتج بعد اعتماد التعديل.')
+                : (english ? 'Edits are reviewed before updating the shared product card.' : 'تُراجع التعديلات قبل تحديث المنتج.'))
+              : (english ? 'Direct edit saves immediately to the shared product card.' : 'التعديل المباشر يحدّث بطاقة المنتج المشتركة وصوره فوراً.')}
           </span>
           <Button type="submit" form="product-image-edit-form" icon={SendIcon} loading={busy} disabled={disabled}>
             {branch ? (english ? 'Submit Edit Request' : 'إرسال طلب التعديل') : (english ? 'Save Changes' : 'حفظ التعديلات')}

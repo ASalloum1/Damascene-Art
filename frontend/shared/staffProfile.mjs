@@ -5,18 +5,18 @@
 
 const AR = {
   pageTitle: 'الملف الشخصي',
-  loading: 'جاري تحميل الملف الشخصي…',
+  loading: 'جارٍ تحميل الملف الشخصي…',
   loadFailed: 'تعذّر تحميل الملف الشخصي.',
   personalTitle: 'المعلومات الشخصية',
   firstName: 'الاسم الأول',
-  lastName: 'الاسم الأخير',
+  lastName: 'اسم العائلة',
   email: 'البريد الإلكتروني',
   phone: 'رقم الهاتف',
   address: 'العنوان',
   store: 'المتجر',
   role: 'الدور',
-  save: 'حفظ التغييرات',
-  saving: 'جاري الحفظ…',
+  save: 'حفظ التعديلات',
+  saving: 'جارٍ الحفظ…',
   saved: 'تم حفظ المعلومات الشخصية',
   saveFailed: 'تعذّر حفظ المعلومات الشخصية، حاول مرة أخرى',
   avatarLabel: 'صورة الملف الشخصي',
@@ -27,7 +27,7 @@ const AR = {
   newPassword: 'كلمة المرور الجديدة',
   confirmPassword: 'تأكيد كلمة المرور',
   updatePassword: 'تحديث كلمة المرور',
-  updatingPassword: 'جاري التحديث…',
+  updatingPassword: 'جارٍ التحديث…',
   passwordChanged: 'تم تحديث كلمة المرور. سجّل الدخول من جديد.',
   passwordMissing: 'يرجى ملء جميع حقول كلمة المرور',
   passwordShort: 'كلمة المرور الجديدة 8 أحرف على الأقل',
@@ -45,8 +45,8 @@ const AR = {
   joined: 'تاريخ الانضمام',
   roles: {
     admin: 'مدير المتاجر',
-    'store-manager': 'مدير الفرع',
-    'online-manager': 'مدير الأونلاين',
+    'store-manager': 'مدير متجر',
+    'online-manager': 'مدير متجر إلكتروني',
   },
 };
 
@@ -92,7 +92,7 @@ const EN = {
   joined: 'Joined',
   roles: {
     admin: 'Stores Manager',
-    'store-manager': 'Branch Manager',
+    'store-manager': 'Store Manager',
     'online-manager': 'Online Manager',
   },
 };

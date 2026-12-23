@@ -27,7 +27,7 @@ for (const role of ['admin', 'online'] as const) {
         }, [language, theme]);
         await app.open(`${root}products?tab=catalog`);
         const main = screen.getByRole('main');
-        await main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill('Copper Tray');
+        await main.getByLabel(english ? 'Search name or QR…' : 'بحث عن منتج أو رمز QR…').fill('Copper Tray');
         const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
         await row.getByRole('button', english ? 'Options' : 'خيارات').tap();
         await screen.getByRole('menuitem', english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره').tap();
@@ -111,13 +111,13 @@ test('the branch add window shows the scene section before any photo and its sen
   await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
   const scene = dialog.getByRole('region', 'مشهد تسويقي');
   await expect(scene).toBeVisible();
-  await expect(scene.getByText('بانتظار صورة الصنف')).toBeVisible();
+  await expect(scene.getByText('بانتظار صورة المنتج')).toBeVisible();
   await expect(scene.getByRole('button', 'توليد المشهد')).toBeDisabled();
-  await expectSceneUnderGallery(browser, 'صور المنتج', 'مشهد تسويقي', 'اسم الصنف');
+  await expectSceneUnderGallery(browser, 'صور المنتج', 'مشهد تسويقي', 'اسم المنتج');
 
   await gallery.getByLabel('اختيار صور المعرض').setInputFiles(PHOTO);
   await expect(gallery.getByRole('article')).toHaveCount(1);
@@ -133,8 +133,8 @@ test('the branch add window shows the scene section before any photo and its sen
   await expect(dialog.getByRole('tab', 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
   await dialog.getByRole('button', 'إرسال طلب الإضافة').tap();
   await expect(dialog.getByRole('tab', 'المعلومات')).toHaveAttribute('aria-selected', 'true');
-  await expect(dialog.getByLabel('اسم الصنف')).toBeFocused();
-  await dialog.getByLabel('اسم الصنف').fill(`E2E Window State ${Date.now()}`);
+  await expect(dialog.getByLabel('اسم المنتج')).toBeFocused();
+  await dialog.getByLabel('اسم المنتج').fill(`E2E Window State ${Date.now()}`);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي مطروق');
   await dialog.getByLabel('السعر المقترح').fill('80');
   await dialog.getByLabel('الكمية المتاحة').fill('1');
@@ -153,7 +153,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await usePreferences(app, browser, 'en', 'dark');
   await browser.setViewport({ width: 1280, height: 800 });
   await openFromRail(screen, 'Products');
-  await main.getByLabel('Search name or QR...').fill(productName);
+  await main.getByLabel('Search name or QR…').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
   const dialog = screen.getByRole('dialog', `Request Edit: ${productName}`);
 
@@ -256,14 +256,14 @@ test('the online add and edit windows show the scene section and raise toasts in
 
   async function addProduct(english: boolean, { pending = true } = {}) {
     await main.getByRole('button', english ? 'Add Product' : 'إضافة منتج', { exact: true }).tap();
-    const dialog = screen.getByRole('dialog', english ? 'Add New Product' : 'إضافة صنف جديد');
+    const dialog = screen.getByRole('dialog', english ? 'Add New Product' : 'إضافة منتج جديد');
     const galleryName = english ? 'Product Photos' : 'صور المنتج';
     const sceneName = english ? 'Marketing Scene' : 'مشهد تسويقي';
     const scene = dialog.getByRole('region', sceneName);
     await expect(scene).toBeVisible();
-    await expect(scene.getByText(english ? 'Waiting for product photo' : 'بانتظار صورة الصنف')).toBeVisible();
+    await expect(scene.getByText(english ? 'Waiting for product photo' : 'بانتظار صورة المنتج')).toBeVisible();
     await expect(scene.getByRole('button', english ? 'Generate Scene' : 'توليد المشهد')).toBeDisabled();
-    await expectSceneUnderGallery(browser, galleryName, sceneName, english ? 'Product Name' : 'اسم الصنف');
+    await expectSceneUnderGallery(browser, galleryName, sceneName, english ? 'Product Name' : 'اسم المنتج');
     await dialog.getByRole('region', galleryName).getByLabel(english ? 'Choose gallery images' : 'اختيار صور المعرض').setInputFiles(PHOTO);
     await expect(scene.getByText(english ? 'Source photo ready for scene generation' : 'صورة المصدر جاهزة لتوليد المشهد')).toBeVisible();
     if (english) {
@@ -277,7 +277,7 @@ test('the online add and edit windows show the scene section and raise toasts in
     }
     await expect(dialog.getByRole('tab', english ? 'Photos & scene' : 'الصور والمشهد')).toHaveAttribute('aria-selected', 'true');
     await dialog.getByRole('tab', english ? 'Information' : 'المعلومات').tap();
-    await dialog.getByLabel(english ? 'Product Name' : 'اسم الصنف').fill(`E2E Pending Toast ${Date.now()}`);
+    await dialog.getByLabel(english ? 'Product Name' : 'اسم المنتج').fill(`E2E Pending Toast ${Date.now()}`);
     await dialog.getByLabel(english ? 'Material & Specifications' : 'المادة والمواصفات').fill('Damascene brass');
     await dialog.getByLabel(english ? 'Suggested price' : 'السعر المقترح').fill('60');
     await dialog.getByLabel(english ? 'Available quantity' : 'الكمية المتاحة').fill('1');
@@ -286,7 +286,7 @@ test('the online add and edit windows show the scene section and raise toasts in
       english,
       text: !pending
         ? (english ? 'The quantity was added to the Online store.' : 'أُضيفت الكمية مباشرة إلى متجر الأونلاين')
-        : (english ? 'The product was added, but its marketing scene could not be published yet.' : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد.'),
+        : (english ? 'The product was added, but its marketing scene could not be published yet.' : 'أُضيف المنتج، لكن تعذّر نشر المشهد التسويقي بعد.'),
     });
     await expect(dialog).toHaveCount(0);
   }
@@ -297,7 +297,7 @@ test('the online add and edit windows show the scene section and raise toasts in
   await addProduct(true);
 
   // The online «تعديل المنتج وصوره» window: live gallery, then the scene section, then the fields.
-  await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
+  await main.getByLabel('Search name or QR…').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await productRow.getByRole('button', 'Options').tap();
   await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();

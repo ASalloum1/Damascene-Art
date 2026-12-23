@@ -5,7 +5,7 @@ test('saved photo deletion visually distinguishes the destructive action', { ses
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/products?tab=catalog');
   const main = screen.getByRole('main');
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Copper Tray');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Copper Tray');
   const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
   await row.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();

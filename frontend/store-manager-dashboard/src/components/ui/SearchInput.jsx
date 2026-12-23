@@ -9,7 +9,7 @@ import styles from './SearchInput.module.css';
  * @param {(value: string) => void} onChange — called with '' by the clear button
  * @param {'ar'|'en'} [lang] — active language for accessible labels
  */
-export default function SearchInput({ placeholder = 'بحث...', value, onChange, lang }) {
+export default function SearchInput({ placeholder = 'بحث…', value, onChange, lang }) {
   const isEn = (lang || document.documentElement.lang) === 'en';
 
   return (

@@ -83,13 +83,13 @@ export function QrSelectionBar(props) {
       <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><strong>{english ? `${countWords('product', count, 'en')} selected for QR labels` : `محدّد ${countWords('product', count)} لطباعة ملصقات QR`}</strong></span>
       <div className={styles.qrSelectionActions}>
         <Button size="sm" icon={Printer} onClick={onReview}>{english ? `Review & Print (${count})` : `مراجعة وطباعة (${count})`}</Button>
-        <button type="button" className={styles.clearQrSelection} aria-label={english ? 'Clear selection' : 'إلغاء تحديد الكل'} title={english ? 'Clear all selected products' : 'إلغاء تحديد جميع الأصناف'} onClick={onClear}><X size={16} aria-hidden="true" /></button>
+        <button type="button" className={styles.clearQrSelection} aria-label={english ? 'Clear selection' : 'إلغاء تحديد الكل'} title={english ? 'Clear all selected products' : 'إلغاء تحديد جميع المنتجات'} onClick={onClear}><X size={16} aria-hidden="true" /></button>
       </div>
     </div>
   );
 }
 
-/** «طباعة ملصقات QR لصنف واحد», from the row menu or the details window. Mounted only while open. */
+/** «طباعة ملصقات QR لمنتج واحد», from the row menu or the details window. Mounted only while open. */
 export function QrSingleDialog({ product, location, english, onClose, ui, theme }) {
   const { Button, Modal, QrCodePreview } = ui;
   const [quantity, setQuantity] = useState(() => singleLabelCopies(product, location));
@@ -104,7 +104,7 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
     <Modal
       isOpen
       onClose={() => { if (!creating) onClose(); }}
-      title={english ? 'Print Single-Product QR Labels' : 'طباعة ملصقات QR لصنف واحد'}
+      title={english ? 'Print Single-Product QR Labels' : 'طباعة ملصقات QR لمنتج واحد'}
       size="md"
       variant={ui.variant}
       theme={theme}
@@ -119,14 +119,14 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
     >
       <div className={styles.qrModalContent} data-approved-theme="" lang={lang} dir={dir}>
         <div className={styles.singleQrPreviewCard}>
-          <QrCodePreview value={product.qr_code} size={86} className={styles.qrSvg} label={english ? `QR code for ${name}` : `رمز QR للصنف ${name}`} />
+          <QrCodePreview value={product.qr_code} size={86} className={styles.qrSvg} label={english ? `QR code for ${name}` : `رمز QR للمنتج ${name}`} />
           <div className={styles.inlineQrMeta} data-approved-type-scale="">
             <div className={styles.inlineQrTitleRow}>
               <strong><bdi>{name}</bdi></strong>
               <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
             </div>
             <strong className={styles.singleQrPrice}><bdi dir="ltr">{formatCurrency(product.price)}</bdi></strong>
-            <small>{english ? 'Shared QR across all units of this item' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف'}</small>
+            <small>{english ? 'Shared QR across all units of this item' : 'رمز QR واحد مشترك لكل وحدات هذا المنتج'}</small>
           </div>
         </div>
         <div className={styles.qrSheetToolbar} lang={lang} dir={dir}>
@@ -156,7 +156,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
     <Modal
       isOpen
       onClose={() => { if (!creating) onClose(); }}
-      title={english ? `Print Batch QR Labels (${countWords('label', total, 'en')})` : `طباعة ملصقات QR لعدة أصناف (${countWords('label', total)})`}
+      title={english ? `Print Batch QR Labels (${countWords('label', total, 'en')})` : `طباعة ملصقات QR لعدة منتجات (${countWords('label', total)})`}
       size="md"
       variant={ui.variant}
       theme={theme}
@@ -173,11 +173,11 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
       )}
     >
       <div className={styles.qrModalContent} data-approved-theme="" lang={lang} dir={dir}>
-        <ul className={styles.qrLabelList} aria-label={english ? 'Selected products' : 'الأصناف المحددة'}>
+        <ul className={styles.qrLabelList} aria-label={english ? 'Selected products' : 'المنتجات المحددة'}>
           {rows.map(({ product, quantity, name }) => (
             <li key={product.id} className={styles.qrLabelRow}>
               <div className={styles.pickerRowInfo}>
-                <QrCodePreview value={product.qr_code} size={48} className={styles.qrSvg} label={english ? `QR code for ${name}` : `رمز QR للصنف ${name}`} />
+                <QrCodePreview value={product.qr_code} size={48} className={styles.qrSvg} label={english ? `QR code for ${name}` : `رمز QR للمنتج ${name}`} />
                 <div className={styles.inlineQrMeta} data-approved-type-scale="">
                   <div className={styles.inlineQrTitleRow}>
                     <strong><bdi>{name}</bdi></strong>
@@ -192,7 +192,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
         </ul>
         {!items.length && (
           <p role="status" className={styles.empty}>
-            {english ? 'No products selected for label printing.' : 'لا توجد أصناف محدّدة حالياً للطباعة.'}
+            {english ? 'No products selected for label printing.' : 'لا توجد منتجات محدّدة حالياً للطباعة.'}
           </p>
         )}
         {creating ? <p role="status">{english ? 'Preparing the print file…' : 'جارٍ تجهيز ملف الطباعة…'}</p> : null}

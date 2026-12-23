@@ -37,7 +37,7 @@ test('the admin sees a refused order in all orders, filters by its status and op
   const outcome = dialog.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
   await expect(outcome).toBeVisible({ timeout: 10_000 });
   await expect(outcome).toContainText('بلا عيب');
-  await expect(dialog.getByRole('region', 'بيانات الزبون والتوصيل')).toContainText('Qassaa Street، Damascus، سوريا');
+  await expect(dialog.getByRole('region', 'بيانات العميل والتوصيل')).toContainText('Qassaa Street، Damascus، سوريا');
   await expect(outcome).toContainText('Damascene Art Downtown');
   await expect(outcome.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
   await expect(dialog.getByRole('button', 'تم التسليم')).toHaveCount(0);
@@ -62,7 +62,7 @@ test('staff order details show the delivery country by name, not its code', { se
   await row.tap();
   const dialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
   await expect(dialog).toBeVisible({ timeout: 10_000 });
-  const customer = dialog.getByRole('region', 'بيانات الزبون والتوصيل');
+  const customer = dialog.getByRole('region', 'بيانات العميل والتوصيل');
   await expect(customer).toContainText('Qassaa Street، Damascus، سوريا');
   await expect(customer).not.toContainText(/\bSY\b/);
   await agent.assert(

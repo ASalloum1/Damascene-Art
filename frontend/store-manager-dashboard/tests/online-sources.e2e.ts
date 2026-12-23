@@ -22,7 +22,7 @@ test('an online manager controls global and per-product sales sources', { sessio
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await expect(navigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
+  await expect(navigation.getByRole('link', 'طلبات العملاء')).toBeVisible();
   await expect(navigation.getByRole('link', 'بيع حضوري')).toHaveCount(0);
   await openFromRail(screen, 'إدارة المنتجات');
   // The approved products tab (#86) holds the sales sources: store switches, their order and per-product switches.
@@ -61,7 +61,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   expect(await order()).toEqual([before[1], before[2], before[0]]);
 
   // The approved catalog pages ten rows at a time (#86); search narrows it to the product under test.
-  const search = main.getByLabel('بحث عن منتج أو رمز QR...');
+  const search = main.getByLabel('بحث عن منتج أو رمز QR…');
   await search.fill('Fulfillment Test Bowl');
   await expect(main.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toContainText('منحة المستودع 0');
   await search.fill('Mosaic Mirror');
@@ -120,10 +120,10 @@ test('an online manager controls global and per-product sales sources', { sessio
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('link', 'الملف الشخصي').tap();
   await expect(main.getByRole('heading', 'Online Manager', { level: 1 })).toBeVisible();
-  await expect(main.getByText('مدير الأونلاين', { exact: true })).toBeVisible();
+  await expect(main.getByText('مدير المتجر الإلكتروني', { exact: true })).toBeVisible();
 
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(main.getByText('مدير الأونلاين', { exact: true })).toBeVisible();
+  await expect(main.getByText('مدير المتجر الإلكتروني', { exact: true })).toBeVisible();
   await expectRtlViewport(browser, 390);
 
   await screen.getByRole('button', 'فتح القائمة').tap();

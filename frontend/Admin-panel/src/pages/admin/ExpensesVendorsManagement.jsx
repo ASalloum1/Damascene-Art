@@ -28,7 +28,7 @@ import { draftChanged } from '../../../../shared/draftChanged.mjs';
 
 const SECTIONS = [
   { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'], icon: ReceiptText },
-  { id: 'expenses', label: ['المصروفات', 'Expenses'], icon: Banknote },
+  { id: 'expenses', label: ['المصاريف', 'Expenses'], icon: Banknote },
   { id: 'treasury', label: ['حركة الخزينة', 'Treasury movements'], icon: WalletCards },
   { id: 'vendors', label: ['سجل التجار', 'Vendors'], icon: Boxes },
 ];
@@ -188,13 +188,13 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
       });
       const rejected = saveError?.status === 422 ? required.filter((name) => saveError.body?.errors?.[name]) : EMPTY_LIST;
       if (rejected.length) markWrong(rejected);
-      else setFormError(describeApiError(saveError, t('تعذر حفظ التصحيح. راجع الحقول ثم أعد المحاولة.', 'The correction could not be saved. Review the fields and try again.')));
+      else setFormError(describeApiError(saveError, t('تعذّر حفظ التصحيح. راجع الحقول ثم أعد المحاولة.', 'The correction could not be saved. Review the fields and try again.')));
     } finally {
       setIsSaving(false);
     }
   }
 
-  const pageLabel = section === 'expenses' ? t('المصروفات المسجلة', 'Recorded expenses')
+  const pageLabel = section === 'expenses' ? t('المصاريف المسجلة', 'Recorded expenses')
     : t(...SECTIONS.find(({ id }) => id === section).label);
 
   return (
@@ -203,7 +203,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         <div className={styles.titleBlock}>
           <span className={styles.titleIcon}><ReceiptText size={24} aria-hidden="true" /></span>
           <div>
-            <h1>{t('مراجعة المصروفات والتجار', 'Expenses and vendors')}</h1>
+            <h1>{t('مراجعة المصاريف والتجار', 'Expenses and vendors')}</h1>
             <p>{t('راجع التزامات كل فرع وصحح القيود مع سبب واضح وسجل دائم.', 'Review what each branch owes and correct entries with a clear reason and a permanent record.')}</p>
           </div>
         </div>
@@ -226,10 +226,10 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
 
       {notice ? <div className={styles.notice} role="status">{t(...notice)}</div> : null}
 
-      <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص فواتير التجار والمصروفات', 'Vendor invoice and expense summary')}>
+      <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص فواتير التجار والمصاريف', 'Vendor invoice and expense summary')}>
         <Metric label={t('مستحق عبر الفروع', 'Due across branches')} value={ledger?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} tone="gold" />
         <Metric label={t('مدفوع للتجار', 'Paid to vendors')} value={ledger?.totals?.vendor_paid} note={t('إجمالي النقد المدفوع', 'Total cash paid')} />
-        <Metric label={t('مصروفات الفروع', 'Branch expenses')} value={ledger?.totals?.expenses_paid} note={t('المبالغ المدفوعة من الصناديق', 'Amounts paid from the tills')} />
+        <Metric label={t('مصاريف الفروع', 'Branch expenses')} value={ledger?.totals?.expenses_paid} note={t('المبالغ المدفوعة من الصناديق', 'Amounts paid from the tills')} />
         <div className={styles.metricCard}>
           <span>{t('نطاق العرض', 'Showing')}</span>
           <strong>{storeId ? <bdi>{storeDisplayName(storeById.get(Number(storeId)), english) || '—'}</bdi> : t('كل الفروع', 'All branches')}</strong>
@@ -237,7 +237,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         </div>
       </section>
 
-      <div {...listProps} className={styles.sectionTabs} aria-label={t('أقسام سجل المصروفات والتجار', 'Expense and vendor sections')}>
+      <div {...listProps} className={styles.sectionTabs} aria-label={t('أقسام سجل المصاريف والتجار', 'Expense and vendor sections')}>
         {SECTIONS.map(({ id, label, icon: Icon }) => {
           const count = id === 'invoices' ? invoices.length : id === 'expenses' ? expenses.length : id === 'vendors' ? vendors.length : null;
           return (
@@ -271,7 +271,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         {error ? (
           <LoadFailure
             inPanel
-            title={t('تعذر تحميل سجل المصروفات وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
+            title={t('تعذّر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
             cause={describeApiError(error, undefined, preferences.language)}
             onRetry={() => setRefreshVersion((version) => version + 1)}
           />
@@ -308,7 +308,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
               ))}</tbody>
             </table>
           </div>
-        ) : <EmptyState title={t('لا توجد مصروفات مطابقة', 'No matching expenses')} description={t('غيّر البحث أو اختر كل الفروع.', 'Change the search or choose all branches.')} /> : null}
+        ) : <EmptyState title={t('لا توجد مصاريف مطابقة', 'No matching expenses')} description={t('غيّر البحث أو اختر كل الفروع.', 'Change the search or choose all branches.')} /> : null}
 
         {section === 'treasury' && ledger ? movements.length ? (
           <div className={styles.treasurySection}>
@@ -331,7 +331,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
               </table>
             </div>
           </div>
-        ) : <EmptyState title={t('لا توجد حركات خروج نقدي', 'No cash out')} description={t('تظهر دفعات التجار والمصروفات المدفوعة فقط.', 'Only vendor payments and paid expenses appear here.')} /> : null}
+        ) : <EmptyState title={t('لا توجد حركات خروج نقدي', 'No cash out')} description={t('تظهر دفعات التجار والمصاريف المدفوعة فقط.', 'Only vendor payments and paid expenses appear here.')} /> : null}
 
         {section === 'vendors' && ledger ? filteredVendors.length ? (
           <div className={styles.tableWrap}>

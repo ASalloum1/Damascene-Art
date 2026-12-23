@@ -28,7 +28,7 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
   await openProfile(screen);
 
   await expect(main.getByRole('heading', 'Store Manager One', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('مدير الفرع')).toBeVisible();
+  await expect(main.getByText('مدير متجر')).toBeVisible();
   await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue(manager.username);
   await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0999000002');
@@ -36,8 +36,8 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
   let restored: number | null = null;
   try {
     await main.getByLabel('العنوان').fill('Damascus, Old City');
-    await main.getByLabel('الاسم الأخير').fill('Manager Renamed');
-    await main.getByRole('button', 'حفظ التغييرات').tap();
+    await main.getByLabel('اسم العائلة').fill('Manager Renamed');
+    await main.getByRole('button', 'حفظ التعديلات').tap();
     await expect(screen.getByRole('alert').filter({ hasText: 'تم حفظ المعلومات الشخصية' })).toBeVisible({ timeout: 10_000 });
     // The header names the manager by the saved name at once, not after a reload.
     const account = screen.getByRole('banner').getByRole('button', 'قائمة الحساب');
@@ -74,7 +74,7 @@ test('an online manager sees their store and role, then changes their password',
   await openProfile(screen);
 
   await expect(main.getByRole('heading', 'Online Manager', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('مدير الأونلاين')).toBeVisible();
+  await expect(main.getByText('مدير متجر إلكتروني')).toBeVisible();
   await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
   await expect(main.getByText(online.username).first()).toBeVisible();
 

@@ -31,12 +31,12 @@ test('branch and online managers move split stock through one customer order', a
   await expect(balances.getByRole('columnheader')).toHaveCount(4);
   await expect(balances).toContainText('المتجر الإلكتروني');
   await balances.press('Escape');
-  await expect(onlineNavigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
-  await openFromRail(screen, 'طلبات الزبائن');
-  const tabs = main.getByRole('tablist', 'طلبات الزبائن');
+  await expect(onlineNavigation.getByRole('link', 'طلبات العملاء')).toBeVisible();
+  await openFromRail(screen, 'طلبات العملاء');
+  const tabs = main.getByRole('tablist', 'طلبات العملاء');
   await expect(tabs.getByRole('tab', /الطلبات\s*\d+/)).toHaveAttribute('aria-selected', 'true');
   // The approved desk shows no title of its own: the h1 is for screen readers only (#179).
-  await expect(main.getByRole('heading', 'طلبات الزبائن', { level: 1 })).toHaveCount(1);
+  await expect(main.getByRole('heading', 'طلبات العملاء', { level: 1 })).toHaveCount(1);
   expect(await browser.evaluate(() => document.querySelector<HTMLElement>('main h1')!.offsetWidth)).toBe(1);
   const ledger = main.getByRole('table');
   const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
@@ -98,7 +98,7 @@ test('branch and online managers move split stock through one customer order', a
     await peerBrowser.close();
   }
 
-  await expect(orderDetail.getByRole('region', 'بيانات الزبون والتوصيل').getByText('Rama Ali')).toBeVisible();
+  await expect(orderDetail.getByRole('region', 'بيانات العميل والتوصيل').getByText('Rama Ali')).toBeVisible();
   await expect(orderDetail.getByText('$38.50')).toHaveCount(0);
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });

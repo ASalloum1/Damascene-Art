@@ -121,7 +121,7 @@ const serverMessages = (en) => ({
   'visit.lat': coordinateError(en),
   'visit.lng': coordinateError(en),
   'visit.opens': en ? 'Enter opening time' : 'حدّد وقت الفتح',
-  'visit.closes': en ? 'Closing time must be after opening' : 'لازم يكون الإغلاق بعد الفتح',
+  'visit.closes': en ? 'Closing time must be after opening' : 'يجب أن يكون الإغلاق بعد الفتح',
   'visit.off': en ? 'Keep at least one working day' : 'اترك يوم عمل واحد على الأقل',
   'visit.name_en': en ? 'Use up to 255 characters' : 'الحد الأقصى 255 حرف',
 });
@@ -132,7 +132,7 @@ function validateStoreForm(form, en) {
   if (!form.managerId) errors.managerId = (en ? 'Select a store manager' : 'اختر مدير المتجر');
   if (form.coordinates.trim() && !parsePoint(form.coordinates)) errors.coordinates = coordinateError(en);
   if (!form.opens) errors.opens = en ? 'Enter opening time' : 'حدّد وقت الفتح';
-  if (!form.closes || form.closes <= form.opens) errors.closes = en ? 'Closing time must be after opening' : 'لازم يكون الإغلاق بعد الفتح';
+  if (!form.closes || form.closes <= form.opens) errors.closes = en ? 'Closing time must be after opening' : 'يجب أن يكون الإغلاق بعد الفتح';
   if (form.off.length === 7) errors.off = en ? 'Keep at least one working day' : 'اترك يوم عمل واحد على الأقل';
   if (form.name_en.length > 255) errors.name_en = en ? 'Use up to 255 characters' : 'الحد الأقصى 255 حرف';
   return errors;
@@ -467,7 +467,7 @@ export default function StoresManagementPage() {
           <div className={styles.modalFooter}>
             <Button variant="ghost" onClick={formChanges.requestClose} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="store-form" loading={isSaving}>
-              {isNew ? (en ? 'Create store' : 'إنشاء المتجر') : (en ? 'Save changes' : 'حفظ التغييرات')}
+              {isNew ? (en ? 'Add store' : 'إضافة المتجر') : (en ? 'Save changes' : 'حفظ التعديلات')}
             </Button>
           </div>
         }
@@ -539,7 +539,7 @@ export default function StoresManagementPage() {
           <InputField
             label={en ? 'Phone' : 'رقم الهاتف'}
             type="tel"
-            placeholder="+963 ..."
+            placeholder="+963 …"
             name="phone"
             value={form.phone}
             onChange={(e) => updateField('phone', e.target.value)}
@@ -548,7 +548,7 @@ export default function StoresManagementPage() {
           <InputField
             label={en ? 'Landline' : 'رقم الهاتف الأرضي'}
             type="tel"
-            placeholder="011 ..."
+            placeholder="011 …"
             name="landline"
             value={form.landline}
             onChange={(e) => updateField('landline', e.target.value)}
@@ -572,7 +572,7 @@ export default function StoresManagementPage() {
           />
           <p id={ENGLISH_HINT_ID} className={`${styles.formFull} ${styles.englishHint}`}>
             {en ? 'Any English field left empty uses the automatic translation when available, otherwise Arabic.'
-              : 'إذا تركت أي حقل بالإنجليزية فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.'}
+              : 'إذا تركت أي حقل بالإنجليزية فارغاً، يظهر النص المترجم تلقائياً، أو النص العربي إذا لم تتوفّر ترجمة.'}
           </p>
           </div>}
           {formOpen && section === 'visit' && <div role="tabpanel" id="store-panel-visit" aria-labelledby="store-tab-visit" className={styles.formFull}>

@@ -195,7 +195,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         showToast({ message: t('تغير رصيد الخزينة. حدّثنا الكشف، راجع الفرق ثم أعد الحفظ.', 'The treasury balance changed. The statement is refreshed: review the difference, then save again.'), type: 'error' });
         setRevision((value) => value + 1);
       } else {
-        showToast({ message: t('تعذر حفظ العدّ. تحقق من المبلغ وحاول مجدداً.', 'The count could not be saved. Check the amount and try again.'), type: 'error' });
+        showToast({ message: t('تعذّر حفظ العدّ. تحقق من المبلغ وحاول مجدداً.', 'The count could not be saved. Check the amount and try again.'), type: 'error' });
       }
     } finally {
       setIsSavingCount(false);

@@ -47,7 +47,7 @@ const EXPECTED = {
     [{ product: 'Copper Tray', quantity: 3 }, 'Low stock alert', `Stock of “${n('Copper Tray')}” is low. Remaining: 3 pieces.`],
   ],
   settlement_sent: [
-    [{ reference: 'BS-0001', amount: '200.00', branch: 'Bab Touma Branch' }, `Settlement payment in transit ${c('BS-0001')}`, `The online store manager sent $200 to ${n('Bab Touma Branch')}. Count the money and confirm what actually arrived.`],
+    [{ reference: 'BS-0001', amount: '200.00', branch: 'Bab Touma Branch' }, `Settlement payment in transit ${c('BS-0001')}`, `The online manager sent $200 to ${n('Bab Touma Branch')}. Count the money and confirm what actually arrived.`],
   ],
   settlement_received: [
     [{ reference: 'BS-0001', amount: '180.00', branch: 'Bab Touma Branch', recipient: 'سامي' }, `Settlement payment received ${c('BS-0001')}`, `Receipt of $180 at ${n('Bab Touma Branch')} was confirmed by ${n('سامي')}.`],

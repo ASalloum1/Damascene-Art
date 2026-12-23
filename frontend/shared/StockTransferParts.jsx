@@ -109,10 +109,10 @@ export function transferTime(value, english = false) {
 
 /** The person who acts for a location, as the prototype names them. */
 export function actualActor(location, english = false) {
-  if (location?.kind === 'online') return english ? 'Online Manager' : 'مدير الأونلاين';
+  if (location?.kind === 'online') return english ? 'Online Manager' : 'مدير المتجر الإلكتروني';
   if (location?.kind === 'warehouse') return english ? 'Stores Manager' : 'مدير المتاجر';
   const name = <bdi>{location?.name}</bdi>;
-  return english ? <>{name} Branch Manager</> : <>مدير فرع {name}</>;
+  return english ? <>{name} Store Manager</> : <>مدير متجر {name}</>;
 }
 
 export function TransferSummary({ transfer, english = false }) {
@@ -224,13 +224,13 @@ export function transferEventText(event, english = false) {
 export function TransferBalances({ productName, rows, locations, allLocations, english = false }) {
   const qty = (value) => transferQty(value, english);
   return (
-    <section className={styles.balance} aria-label={english ? 'Selected product balances' : 'أرصدة الصنف المختار'}>
+    <section className={styles.balance} aria-label={english ? 'Selected product balances' : 'أرصدة المنتج المختار'}>
       <div className={styles.balanceHeading}>
         <div>
           <h3>{english ? <><bdi>{productName}</bdi> Stock</> : <>رصيد <bdi>{productName}</bdi></>}</h3>
           <p>{allLocations
-            ? (english ? 'Stores Manager sees all locations.' : 'مدير المتاجر يشوف كل المواقع.')
-            : (english ? 'Only your site balance is shown.' : 'المعروض رصيد موقعك فقط. أسماء الوجهات ما بتكشف أرصدتها.')}</p>
+            ? (english ? 'Stores Manager sees all locations.' : 'يرى مدير المتاجر كل المواقع.')
+            : (english ? 'Only your site balance is shown.' : 'المعروض رصيد موقعك فقط. أسماء الوجهات لا تكشف أرصدتها.')}</p>
         </div>
         <Package size={20} aria-hidden="true" />
       </div>

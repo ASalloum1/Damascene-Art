@@ -360,12 +360,12 @@ export function Customer({ order, open }) {
   const distinctRecipient = delivery?.recipient_name && delivery.recipient_name !== name;
 
   return (
-    <section className="slip-contact" aria-label={t('بيانات الزبون والتوصيل', 'Customer and delivery')}>
+    <section className="slip-contact" aria-label={t('بيانات العميل والتوصيل', 'Customer and delivery')}>
       <div className="slip-contact-col">
         <div className="slip-contact-head">
           <h3>
             <UserRound aria-hidden="true" size={14} />
-            {t('الزبون', 'Customer')}
+            {t('العميل', 'Customer')}
           </h3>
           <RefusalCount count={order.customer_no_defect_refusals} />
         </div>

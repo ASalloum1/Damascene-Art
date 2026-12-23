@@ -121,7 +121,7 @@ function CookieAuthProvider({ children }) {
     }
     return identity.status === 'unavailable'
       ? <SessionScreen state="unreachable" onRetry={retry} />
-      : <SessionScreen state="checking" message={english ? 'Loading your dashboard...' : 'جاري تحميل لوحة مدير المتجر...'} />;
+      : <SessionScreen state="checking" message={english ? 'Loading your dashboard…' : 'جارٍ تحميل لوحة مدير المتجر…'} />;
   }
   // The page of a confirmed manager stays mounted through a check, and through one that failed.
   const screen = <SessionScreen state={identity.status === 'unavailable' ? 'unreachable' : 'checking'} onRetry={retry} />;
@@ -139,7 +139,7 @@ function StaffLoginRedirect({ english }) {
   }, []);
   return (
     <StandaloneMain lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <div role="status">{english ? 'Taking you to sign in...' : 'جارٍ التحويل إلى تسجيل الدخول...'}</div>
+      <div role="status">{english ? 'Taking you to sign in…' : 'جارٍ التحويل إلى تسجيل الدخول…'}</div>
     </StandaloneMain>
   );
 }

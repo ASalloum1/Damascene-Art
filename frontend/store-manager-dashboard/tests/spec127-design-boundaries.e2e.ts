@@ -11,7 +11,7 @@ test('branch grouping has one navigation bar and opens My Requests directly', { 
   await tabs.getByRole('tab', 'طلباتي', { exact: true }).tap();
   await expect(browser).toHaveURL(/tab=requests/);
   await expect(main.getByRole('heading', 'طلباتي المرسلة')).toBeVisible();
-  await expect(main.getByRole('heading', 'بطاقات الأصناف')).toHaveCount(0);
+  await expect(main.getByRole('heading', 'بطاقات المنتجات')).toHaveCount(0);
   await app.screenshot('spec127-products-one-tab-bar');
 
   await app.open('/store/reports?tab=treasury');
@@ -78,7 +78,7 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await dialog.getByLabel('اسم الكوبون').fill('Design pattern coupon');
   await dialog.getByLabel('رمز الكوبون').fill(code);
   await app.screenshot('spec127-coupon-popup-desktop');
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
   await expect(dialog).toHaveCount(0);
   const ticket = main.getByRole('listitem').filter({ hasText: code });
   await expect(ticket).toContainText('10%');
@@ -86,8 +86,8 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await dialog.getByLabel('قيمة الخصم').fill('15');
   await dialog.getByRole('button', 'حفظ التعديلات').tap();
   await expect(ticket).toContainText('15%');
-  await ticket.getByRole('switch', `الكوبون ${code} فعّال`).tap();
-  await expect(ticket).toContainText('متوقف');
+  await ticket.getByRole('switch', `الكوبون ${code} نشط`).tap();
+  await expect(ticket).toContainText('معطّل');
   await browser.setViewport({ width: 390, height: 844 });
   await ticket.getByRole('button', `تعديل ${code}`).tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

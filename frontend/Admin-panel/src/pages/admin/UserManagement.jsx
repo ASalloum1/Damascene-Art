@@ -43,7 +43,7 @@ import { draftChanged } from '../../../../shared/draftChanged.mjs';
 const roles = {
   admin: ['مدير المتاجر', 'Stores Manager'],
   'store-manager': ['مدير متجر', 'Store manager'],
-  'online-manager': ['مدير المتجر الإلكتروني', 'Online manager'],
+  'online-manager': ['مدير متجر إلكتروني', 'Online manager'],
   customers: ['عميل', 'Customer'],
 };
 
@@ -680,7 +680,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
           <>
             <Button variant="ghost" onClick={formChanges.requestClose} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="user-form" loading={isSaving}>
-              {isNew ? (en ? 'Create user' : 'إنشاء المستخدم') : (en ? 'Save changes' : 'حفظ التعديلات')}
+              {isNew ? (en ? 'Add user' : 'إضافة المستخدم') : (en ? 'Save changes' : 'حفظ التعديلات')}
             </Button>
           </>
         }

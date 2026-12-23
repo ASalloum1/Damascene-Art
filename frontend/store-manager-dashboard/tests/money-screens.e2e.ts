@@ -143,7 +143,7 @@ test('saving an empty coupon names the first wrong field, and closing asks befor
   const dialog = screen.getByRole('dialog');
   await app.open('/store/coupons');
   await screen.getByRole('main').getByRole('button', 'إضافة كوبون جديد').tap();
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
   const name = dialog.getByLabel('اسم الكوبون');
   await expect(name).toBeFocused();
   await expect(name).toHaveAttribute('aria-invalid', 'true');
@@ -157,7 +157,7 @@ test('saving an empty coupon names the first wrong field, and closing asks befor
 // A page that could not load says why. It shows dashes, never zeros or "nothing here".
 for (const page of [
   { name: 'coupons', address: '/store/coupons', api: /\/api\/online-manager\/coupons$/, title: 'تعذّر تحميل الكوبونات', back: /WELCOME10/ },
-  { name: 'expenses', address: '/store/expenses-vendors', api: /\/api\/online-manager\/expenses-vendors(\?|$)/, title: 'تعذر تحميل سجل المصروفات وفواتير التجار', back: /مستحق للتجار/ },
+  { name: 'expenses', address: '/store/expenses-vendors', api: /\/api\/online-manager\/expenses-vendors(\?|$)/, title: 'تعذّر تحميل سجل المصاريف وفواتير التجار', back: /مستحق للتجار/ },
   { name: 'daily log', address: '/store/daily-log', api: /\/api\/online-manager\/daily-log(\?|$)/, title: 'تعذّر تحميل السجل اليومي', back: /المبيعات \$/ },
 ]) {
   test(`${page.name}: a failed load says why and shows no zeros`, { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -225,7 +225,7 @@ test('a coupon code that is taken gets the focus back', { session: 'online-manag
   await dialog.getByLabel('اسم الكوبون').fill('Welcome again');
   const code = dialog.getByLabel('رمز الكوبون');
   await code.fill('WELCOME10');
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
 
   await expect(code).toHaveAttribute('aria-invalid', 'true');
   await expect(code).toBeFocused();

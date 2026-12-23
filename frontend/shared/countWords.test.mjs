@@ -24,6 +24,9 @@ test('an adjective agrees with its noun in every form', () => {
     ['0 بند مفتوح', 'بند واحد مفتوح', 'بندان مفتوحان', '3 بنود مفتوحة', '11 بنداً مفتوحاً', '100 بند مفتوح']);
   assert.deepEqual([1, 2, 3, 11].map((n) => countWords('unreadMessage', n)),
     ['رسالة واحدة لم تُقرأ', 'رسالتان لم تُقرآ', '3 رسائل لم تُقرأ', '11 رسالة لم تُقرأ']);
+  assert.deepEqual([0, 1, 2, 3, 11, 100].map((n) => countWords('reviewToDecide', n)),
+    ['0 تقييم ينتظر قراراً', 'تقييم واحد ينتظر قراراً', 'تقييمان ينتظران قراراً', '3 تقييمات تنتظر قراراً', '11 تقييماً ينتظر قراراً', '100 تقييم ينتظر قراراً']);
+  assert.deepEqual([1, 2].map((n) => countWords('reviewToDecide', n, 'en')), ['1 review needs a decision', '2 reviews need a decision']);
   for (const [kind, two, few] of [['selectedPiece', 'مختارتان', 'مختارة'], ['rejectedPiece', 'مرفوضتان', 'مرفوضة'], ['promisedPiece', 'موعودتان', 'موعودة']]) {
     assert.deepEqual([1, 2, 3, 11].map((n) => countWords(kind, n)), [`قطعة واحدة ${few}`, `قطعتان ${two}`, `3 قطع ${few}`, `11 قطعة ${few}`]);
   }

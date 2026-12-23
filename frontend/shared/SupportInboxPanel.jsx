@@ -520,7 +520,7 @@ function buildInbox(p) {
       kind: 'closed',
       text: english
         ? 'This conversation is closed. Reopen it to send a new reply, or wait for the customer to reply.'
-        : 'هذه المحادثة مغلقة. أعد فتحها لإرسال رد جديد، أو تُفتح تلقائياً عند رد الزبون.',
+        : 'هذه المحادثة مغلقة. أعد فتحها لإرسال رد جديد، أو تُفتح تلقائياً عند رد العميل.',
     };
   }
 

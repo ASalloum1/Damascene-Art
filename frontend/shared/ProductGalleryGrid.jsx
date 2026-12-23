@@ -651,7 +651,7 @@ export default function ProductGalleryGrid({
     setErrors([]);
     return change(result.nextImages, { type: 'restore', id }, english
       ? 'Kept existing photo in the approved product gallery.'
-      : 'تم الإبقاء على الصورة في معرض الصنف المعتمد.');
+      : 'تم الإبقاء على الصورة في معرض المنتج المعتمد.');
   }, [change, english, images, maxImages, messageFor]);
 
   const handleDelete = useCallback((id) => {

@@ -235,7 +235,7 @@ function AdminShell() {
         {routeState.status === 'ok' && Page ? (
           <Suspense fallback={(
             <div role="status" aria-live="polite" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-              {english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}
+              {english ? 'Loading page…' : 'جارٍ تحميل الصفحة…'}
             </div>
           )}>
             <Page

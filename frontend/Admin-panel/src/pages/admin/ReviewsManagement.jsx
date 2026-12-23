@@ -17,7 +17,6 @@ import {
   saveReviewPublicReply,
   updateReviewStatus,
 } from '../../api/adminApi.js';
-import { toLatinNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { countWords } from '../../../../shared/countWords.mjs';
 import { STORE_NAME } from '../../../../shared/storeBrand.mjs';
@@ -121,7 +120,7 @@ export default function ReviewsManagementPage({ navigationOptions = {}, onNaviga
   const filters = (
     <>
       <SearchInput
-        placeholder={t('بحث في التقييمات...', 'Search reviews…')}
+        placeholder={t('بحث في التقييمات…', 'Search reviews…')}
         value={search}
         onChange={(q) => onFilterChange({ q })}
         lang={english ? 'en' : 'ar'}
@@ -152,7 +151,7 @@ export default function ReviewsManagementPage({ navigationOptions = {}, onNaviga
         title={t('إدارة التقييمات', 'Review management')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${toLatinNum(attention)} تنتظر قراراً`, `${toLatinNum(attention)} need a decision`)
+          ? countWords('reviewToDecide', attention, english ? 'en' : 'ar')
           : ''}
       />
 

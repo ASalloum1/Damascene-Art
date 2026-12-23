@@ -59,7 +59,7 @@ test('online manager keeps return follow-up results loading while an older searc
   const endpoint = /\/api\/online-manager\/return-requests/;
 
   await app.open('/store/');
-  await openFromRail(screen, 'طلبات الزبائن');
+  await openFromRail(screen, 'طلبات العملاء');
   await main.getByRole('tab', 'المرتجعات').tap();
   // The online returns tab opens on its return requests, with the courier parcels still listed.
   await expect(main.getByRole('button', /طلبات الإرجاع/)).toHaveAttribute('aria-pressed', 'true');

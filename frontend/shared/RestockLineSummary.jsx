@@ -23,7 +23,7 @@ function LineImage({ src, alt }) {
 
 /** One restock line of the approved #86 request dialog; `children` holds the reviewer actions. */
 export default function RestockLineSummary({ line, english, imageSrc, children }) {
-  const name = line.product?.name || (english ? 'Product card' : 'بطاقة صنف');
+  const name = line.product?.name || (english ? 'Product card' : 'بطاقة منتج');
   const references = (line.allocations ?? []).map((allocation) => allocation.transfer.reference);
   const metric = (label, value) => <span className={styles.restockMetric}>{label}: <strong>{value}</strong></span>;
 

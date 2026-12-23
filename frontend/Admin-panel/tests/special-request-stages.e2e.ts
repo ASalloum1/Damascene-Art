@@ -5,9 +5,9 @@ import { signInCustomer } from './support/customerApi.ts';
 import { staffXsrfToken } from './support/staffSignIn';
 
 // #245, prototype round 4: the board answers «whose turn is it?». A request moves through
-// «بانتظارنا» → «بانتظار الزبون» → «قيد التنفيذ» → the log, one button per card, and each
-// button does what it says: «أرسل السعر للزبون» sends the price in the customer's
-// conversation, «الزبون وافق» accepts at that price, «تم الشحن», then «تم التسليم» records
+// «بانتظارنا» → «بانتظار العميل» → «قيد التنفيذ» → the log, one button per card, and each
+// button does what it says: «أرسل السعر للعميل» sends the price in the customer's
+// conversation, «العميل وافق» accepts at that price, «تم الشحن», then «تم التسليم» records
 // the amount received. Reject, close and cancel are on the request page. Every change is
 // saved on the server, so it is still there after F5. Each test sends its own order through
 // the customer API, so the rows seeded for other suites stay as they are.
@@ -77,21 +77,21 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   await expect(card('بانتظارنا')).toBeVisible({ timeout: 15_000 });
   await expect(card('بانتظارنا')).toContainText('جديد');
 
-  // «أرسل السعر للزبون» asks for the price and fills the message with it.
-  await card('بانتظارنا').getByRole('button', 'أرسل السعر للزبون').tap();
-  await expect(dialog.getByRole('heading', 'أرسل السعر للزبون')).toBeVisible();
+  // «أرسل السعر للعميل» asks for the price and fills the message with it.
+  await card('بانتظارنا').getByRole('button', 'أرسل السعر للعميل').tap();
+  await expect(dialog.getByRole('heading', 'أرسل السعر للعميل')).toBeVisible();
   await dialog.getByRole('button', 'أرسل السعر').tap();
   await expect(dialog.getByRole('alert')).toHaveText('أدخل السعر، رقماً أكبر من صفر.');
   await dialog.getByLabel(/^السعر \(\$\)/).fill('450');
-  const message = dialog.getByLabel(/^الرسالة إلى الزبون/);
+  const message = dialog.getByLabel(/^الرسالة إلى العميل/);
   await expect(message).toHaveValue(new RegExp(`طلبك المخصص #${id}: \\$450`));
   await dialog.getByRole('button', 'أرسل السعر').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
 
-  // The card moved to «بانتظار الزبون», with the price it is waiting on, and said so.
-  await expect(card('بانتظار الزبون')).toContainText('$450', { timeout: 15_000 });
+  // The card moved to «بانتظار العميل», with the price it is waiting on, and said so.
+  await expect(card('بانتظار العميل')).toContainText('$450', { timeout: 15_000 });
   await expect(card('بانتظارنا')).toHaveCount(0);
-  await expect(screen.getByRole('alert').filter({ hasText: 'بانتظار الزبون' }).first()).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'بانتظار العميل' }).first()).toBeVisible();
   const quoted = await onServer(browser, id);
   expect(quoted.status).toBe('awaiting_customer');
   expect(quoted.quote.price).toBe(450);
@@ -102,16 +102,16 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   expect(talk.data.messages.map((m: { body: string }) => m.body).join('\n')).toContain(`طلبك المخصص #${id}: $450`);
 
   await browser.reload();
-  await expect(card('بانتظار الزبون')).toBeVisible({ timeout: 15_000 });
+  await expect(card('بانتظار العميل')).toBeVisible({ timeout: 15_000 });
 
-  // «الزبون وافق» starts from the price sent; the card moves to «قيد التنفيذ» on the same screen.
-  await card('بانتظار الزبون').getByRole('button', 'الزبون وافق').tap();
-  await expect(dialog.getByRole('heading', 'الزبون وافق على السعر')).toBeVisible();
+  // «العميل وافق» starts from the price sent; the card moves to «قيد التنفيذ» on the same screen.
+  await card('بانتظار العميل').getByRole('button', 'العميل وافق').tap();
+  await expect(dialog.getByRole('heading', 'العميل وافق على السعر')).toBeVisible();
   await expect(dialog.getByLabel(/^السعر المتفق عليه \(\$\)/)).toHaveValue('450');
-  await dialog.getByRole('button', 'تأكيد: الزبون وافق').tap();
+  await dialog.getByRole('button', 'تأكيد: العميل وافق').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
   await expect(card('قيد التنفيذ')).toContainText('قيد التجهيز', { timeout: 15_000 });
-  await expect(card('بانتظار الزبون')).toHaveCount(0);
+  await expect(card('بانتظار العميل')).toHaveCount(0);
   await expect(screen.getByRole('alert').filter({ hasText: 'قيد التنفيذ' }).first()).toBeVisible();
   expect((await onServer(browser, id)).agreed_price).toBe(450);
 
@@ -268,8 +268,8 @@ test('the board filters stay in the address, and a typed price asks before its w
   await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(custom).toHaveAttribute('aria-pressed', 'false');
 
-  await card.getByRole('button', 'أرسل السعر للزبون').tap();
-  const dialog = screen.getByRole('dialog', 'أرسل السعر للزبون');
+  await card.getByRole('button', 'أرسل السعر للعميل').tap();
+  const dialog = screen.getByRole('dialog', 'أرسل السعر للعميل');
   const price = dialog.getByLabel(/^السعر \(\$\)/);
   await dialog.getByRole('button', 'أرسل السعر').tap();
   await expect(price).toBeFocused();

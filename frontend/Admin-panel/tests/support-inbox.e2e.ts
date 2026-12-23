@@ -15,7 +15,7 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
 
   await screen.getByRole('navigation').getByRole('link', 'الرسائل').tap();
   await expect(screen.getByRole('tab', /المحادثات الداخلية/)).toBeVisible({ timeout: 15_000 });
-  await expect(screen.getByRole('tab', /دعم الزبائن/)).toBeVisible();
+  await expect(screen.getByRole('tab', /دعم العملاء/)).toBeVisible();
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
 
   // Switch to Fulfillment tasks sub-section inside Internal conversations.
@@ -24,11 +24,11 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
 
   // Verify Spec #62 tab URL/replaceState persistence across reload (Support -> reload -> Internal -> reload -> Support).
   const historyBeforeTab = await browser.evaluate(() => window.history.length);
-  await screen.getByRole('tab', /دعم الزبائن/).tap();
+  await screen.getByRole('tab', /دعم العملاء/).tap();
   await expect(browser).toHaveURL(/\/messages\?.*tab=support/, { timeout: 5_000 });
   expect(await browser.evaluate(() => window.history.length)).toBe(historyBeforeTab);
   await browser.reload();
-  await expect(screen.getByRole('tab', /دعم الزبائن/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
+  await expect(screen.getByRole('tab', /دعم العملاء/)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 
   await screen.getByRole('tab', /المحادثات الداخلية/).tap();
   await expect(browser).toHaveURL(/\/messages\?.*tab=internal/, { timeout: 5_000 });
@@ -38,7 +38,7 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
 
   // Switch to Customer support tab and start a proactive thread with a registered customer
   // in the «محادثة دعم جديدة» dialog (#230, approved layout B).
-  await screen.getByRole('tab', /دعم الزبائن/).tap();
+  await screen.getByRole('tab', /دعم العملاء/).tap();
   await expect(browser).toHaveURL(/\/messages\?.*tab=support/, { timeout: 5_000 });
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
   const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
@@ -57,7 +57,7 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await expect(startDialog.getByRole('option')).toHaveCount(1);
   await customerField.fill('no-such-customer-zzz');
   await expect(startDialog.getByRole('option')).toHaveCount(0);
-  await expect(startDialog.getByText('لا يوجد زبائن مطابقون.')).toBeVisible();
+  await expect(startDialog.getByText('لا يوجد عملاء مطابقون.')).toBeVisible();
   await browser.keyboard.press('Escape');
   await expect(startDialog.getByRole('listbox')).toHaveCount(0);
   await expect(startDialog).toBeVisible();

@@ -2,9 +2,9 @@ import { expect } from 'e2e';
 
 // The «محادثة دعم جديدة» dialog's customer field is a searchable combobox (#166), not a select.
 // The dialog opens before its customer list arrives, so the option appears once the list has loaded.
-const COMBOBOX_SELECTOR = '[role="combobox"][aria-label="اختر الزبون"]';
+const COMBOBOX_SELECTOR = '[role="combobox"][aria-label="اختر العميل"]';
 
-export const startCustomerCombobox = (startDialog) => startDialog.getByRole('combobox', 'اختر الزبون');
+export const startCustomerCombobox = (startDialog) => startDialog.getByRole('combobox', 'اختر العميل');
 
 export const startCustomerValue = (browser) => browser.evaluate(
   (selector: string) => document.querySelector<HTMLInputElement>(selector)?.value ?? '',

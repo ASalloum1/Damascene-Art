@@ -32,7 +32,7 @@ export default function FilterBar({ filters = [], onReset, activeCount = 0, clas
               {filter.label && <span className={styles.searchLabel}>{filter.label}</span>}
               <SearchInput
                 lang={lang}
-                placeholder={filter.placeholder || (isEn ? 'Search...' : 'بحث...')}
+                placeholder={filter.placeholder || (isEn ? 'Search…' : 'بحث…')}
                 value={filter.value}
                 onChange={filter.onChange}
               />

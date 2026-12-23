@@ -24,16 +24,16 @@ test('an admin issues a VIP coupon to one customer, pauses it and deletes it', {
   await dialog.getByText('قيمة ثابتة ($)', { exact: true }).tap();
   await expect(dialog.getByRole('radio', 'قيمة ثابتة ($)')).toBeChecked();
   await dialog.getByLabel('قيمة الخصم').fill('30');
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
   await expect(dialog.getByText('هذا الرمز مستخدم لكوبون آخر')).toBeVisible();
 
   await dialog.getByLabel('رمز الكوبون').fill(code);
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
   await expect(dialog).toHaveCount(0);
   const ticket = main.getByRole('listitem').filter({ hasText: code });
   await expect(ticket).toContainText('VIP: Omar Khaled');
   await expect(ticket).toContainText('$30');
-  const status = ticket.getByRole('switch', `الكوبون ${code} فعّال`);
+  const status = ticket.getByRole('switch', `الكوبون ${code} نشط`);
   await expect(status).toHaveAttribute('aria-checked', 'true');
 
   // The switch saves at once and stays disabled until its save and reload
@@ -47,9 +47,9 @@ test('an admin issues a VIP coupon to one customer, pauses it and deletes it', {
   await expect(status).toHaveAttribute('aria-checked', 'false');
   await expect(status).toBeEnabled();
   expect(statusSaves).toBe(1);
-  await expect(ticket).toContainText('متوقف');
+  await expect(ticket).toContainText('معطّل');
   await browser.reload();
-  await expect(ticket).toContainText('متوقف', { timeout: 15_000 });
+  await expect(ticket).toContainText('معطّل', { timeout: 15_000 });
 
   await ticket.getByRole('button', `حذف ${code}`).tap();
   await expect(ticket).toContainText(`حذف الكوبون ${code} نهائياً؟`);

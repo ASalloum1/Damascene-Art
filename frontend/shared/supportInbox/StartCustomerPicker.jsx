@@ -20,7 +20,7 @@ export default function StartCustomerPicker({ english, customers, failed, value,
     : customers;
   const active = open && results?.[index];
   const activeId = active ? `${listId}-${active.id}` : undefined;
-  const label = english ? 'Select customer' : 'اختر الزبون';
+  const label = english ? 'Select customer' : 'اختر العميل';
 
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
@@ -58,7 +58,7 @@ export default function StartCustomerPicker({ english, customers, failed, value,
 
   return (
     <div className={`${s.field} ${s.customer}`}>
-      <label className={s.fieldLabel} htmlFor={id}>{english ? 'Customer' : 'الزبون'}</label>
+      <label className={s.fieldLabel} htmlFor={id}>{english ? 'Customer' : 'العميل'}</label>
       <label className={picker.search}>
         <Search size={16} aria-hidden="true" />
         <input
@@ -108,8 +108,8 @@ export default function StartCustomerPicker({ english, customers, failed, value,
           {!results?.length && !failed ? (
             <p className={picker.note} role="status">
               {!customers
-                ? (english ? 'Loading customers…' : 'جارٍ تحميل الزبائن…')
-                : (english ? 'No matching customers.' : 'لا يوجد زبائن مطابقون.')}
+                ? (english ? 'Loading customers…' : 'جارٍ تحميل العملاء…')
+                : (english ? 'No matching customers.' : 'لا يوجد عملاء مطابقون.')}
             </p>
           ) : null}
         </div>

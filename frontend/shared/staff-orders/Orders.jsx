@@ -125,7 +125,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
   );
   return (
     <Dialog
-      title={t('بيانات الزبون', 'Customer profile')}
+      title={t('بيانات العميل', 'Customer profile')}
       backLabel={backToOrder ? t('رجوع للطلب', 'Back to order') : null}
       close={close}
     >
@@ -152,7 +152,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
         </ul>
         <div className="od-profile-orders">
           <h3>
-            {t('طلبات الزبون', 'Customer orders')} <small>({history.length})</small>
+            {t('طلبات العميل', 'Customer orders')} <small>({history.length})</small>
           </h3>
           <div className="od-profile-table-wrap">
             <table className="od-profile-table">
@@ -321,7 +321,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
             value={query.q || ''}
             onChange={(event) => filter({ q: event.target.value || null })}
             aria-label={t('بحث', 'Search')}
-            placeholder={t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')}
+            placeholder={t('رقم الطلب، العميل أو المنتج…', 'Order, customer or product…')}
           />
         </label>
         <DateFilter query={query} onFilter={filter} defaultMode="today" />
@@ -430,7 +430,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     ? t('طلبات التجهيز', 'Fulfilment tasks')
     : admin
       ? t('كل الطلبات', 'All orders')
-      : t('طلبات الزبائن', 'Customer orders');
+      : t('طلبات العملاء', 'Customer orders');
   const repeatsHeader = titleInHeader;
   const countTab = online && repeatsHeader ? activeTab : null;
   const resultCount = results.length;
@@ -544,7 +544,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
                 placeholder={
                   task
                     ? t('رقم الطلب أو المنتج…', 'Order or product…')
-                    : t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')
+                    : t('رقم الطلب، العميل أو المنتج…', 'Order, customer or product…')
                 }
               />
             </label>

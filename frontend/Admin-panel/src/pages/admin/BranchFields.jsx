@@ -28,7 +28,7 @@ export default function BranchFields({ en, dark, form, errors, updateField }) {
         </button>
       </div>
       {!form.coordinates.trim() && <p className={s.warning} role="status"><MapPinOff size={16} aria-hidden="true"/>
-        {en ? 'Without a location, this branch won’t appear on Our branches.' : 'ما في موقع، الفرع ما رح يظهر بصفحة الفروع'}</p>}
+        {en ? 'Without a location, this branch won’t appear on Our branches.' : 'لا يوجد موقع، لذلك لن يظهر الفرع في صفحة الفروع'}</p>}
       <h3>{en ? 'Opening hours' : 'ساعات الدوام'}</h3>
       <div className={s.hours}>
         <InputField type="time" dir="ltr" label={en ? 'Opens' : 'الفتح'} {...field('opens')} required/>

@@ -54,12 +54,12 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible({ timeout: 10_000 });
 
   // QR labels (#129): two row toggles open the selection bar, whose review window lists both products.
-  await main.getByRole('button', `تحديد ملصق QR للصنف ${SEED.bestSeller}`).tap();
-  await main.getByRole('button', 'تحديد ملصق QR للصنف Wooden Box').tap();
+  await main.getByRole('button', `تحديد ملصق QR للمنتج ${SEED.bestSeller}`).tap();
+  await main.getByRole('button', 'تحديد ملصق QR للمنتج Wooden Box').tap();
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
   await expect(qrSelection).toContainText('محدّد منتجان لطباعة ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
-  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصقات)');
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة منتجات (4 ملصقات)');
   await expect(qrReview.getByRole('listitem')).toHaveCount(2);
   await qrReview.getByRole('button', 'إغلاق').tap();
   await qrSelection.getByRole('button', 'إلغاء تحديد الكل').tap();
@@ -67,10 +67,10 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Create: the approved add window (#86) adds a new card straight into a location.
   await main.getByRole('button', 'إضافة منتج').tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   await intake.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
   await intake.getByRole('tab', 'المعلومات').tap();
-  await intake.getByLabel('اسم الصنف').fill(product);
+  await intake.getByLabel('اسم المنتج').fill(product);
   await intake.getByLabel('السعر المعتمد').fill('150');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
   await intake.getByLabel('الكمية المتاحة').fill('4');
@@ -104,7 +104,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   // More stock arrives as a batch for the existing card.
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'إضافة دفعة').tap();
-  const batch = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
+  const batch = screen.getByRole('dialog', 'إضافة دفعة لمنتج موجود');
   await batch.getByLabel('الكمية').fill('2');
   await batch.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await batch.getByRole('button', 'إضافة واعتماد مباشرة').tap();

@@ -8,7 +8,7 @@ export function isPublicationPending(error) {
 }
 
 const AR = {
-  generating: 'جاري التوليد...',
+  generating: 'جارٍ التوليد…',
   durationHint: 'قد تستغرق العملية بين 5 و30 ثانية',
   previewTitle: 'المعاينة',
   stageSourceLabel: 'صورة المصدر',
@@ -18,18 +18,18 @@ const AR = {
   stageSceneAttached: 'مرفق بالطلب',
   zoomSource: 'تكبير صورة المصدر',
   zoomScene: 'تكبير المشهد المقترح',
-  previewLoading: 'جاري إنشاء المشهد...',
+  previewLoading: 'جارٍ إنشاء المشهد…',
   previewEmpty: 'سيظهر المشهد المُولَّد هنا',
   needTheme: 'يرجى اختيار نمط',
   requestTitle: 'إرفاق مشهد تسويقي بطلب المنتج',
-  requestSub: 'اختر طلب إضافة أو تعديل صورة، أنشئ معاينة، ثم أرسلها للمراجعة. لا يظهر المشهد للزبائن قبل اعتماده.',
+  requestSub: 'اختر طلب إضافة أو تعديل صورة، أنشئ معاينة، ثم أرسلها للمراجعة. لا يظهر المشهد للعملاء قبل اعتماده.',
   stepRequest: 'اختر طلباً وصورة',
   requestLabel: 'طلب المنتج',
   requestPlaceholder: 'اختر طلباً بانتظار المراجعة',
   needRequest: 'يرجى اختيار طلب أولاً',
-  requestFallbackName: 'بطاقة صنف',
+  requestFallbackName: 'بطاقة منتج',
   requestsError: 'تعذّر تحميل طلبات الفرع',
-  requestsLoading: 'جاري تحميل الطلبات...',
+  requestsLoading: 'جارٍ تحميل الطلبات…',
   noRequests: 'لا توجد طلبات معلّقة لها صورة. أرسل طلب إضافة أو طلب تعديل صورة أولاً.',
   requestSourceAlt: 'صورة المنتج المرفقة بالطلب',
   requestSourceNote: 'يُولَّد المشهد من الصورة الرئيسية المقترحة في الطلب.',
@@ -45,7 +45,7 @@ const AR = {
 };
 
 const EN = {
-  generating: 'Generating...',
+  generating: 'Generating…',
   durationHint: 'This can take 5 to 30 seconds',
   previewTitle: 'Preview',
   stageSourceLabel: 'Source photo',
@@ -55,7 +55,7 @@ const EN = {
   stageSceneAttached: 'Attached to the request',
   zoomSource: 'Zoom the source photo',
   zoomScene: 'Zoom the proposed scene',
-  previewLoading: 'Creating the scene...',
+  previewLoading: 'Creating the scene…',
   previewEmpty: 'The generated scene will appear here',
   needTheme: 'Choose a theme',
   requestTitle: 'Attach a Marketing Scene to a Product Request',
@@ -66,7 +66,7 @@ const EN = {
   needRequest: 'Choose a request first',
   requestFallbackName: 'Product card',
   requestsError: 'Could not load the branch requests',
-  requestsLoading: 'Loading requests...',
+  requestsLoading: 'Loading requests…',
   noRequests: 'No pending requests have a photo. Send an addition or photo-change request first.',
   requestSourceAlt: 'Product photo attached to the request',
   requestSourceNote: 'The scene is generated from the request\'s proposed primary photo.',

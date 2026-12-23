@@ -40,7 +40,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
   const subtitle = english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR';
 
   const fallback = (
-    <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
+    <div role="status">{english ? 'Loading section…' : 'جارٍ تحميل القسم…'}</div>
   );
 
   return (

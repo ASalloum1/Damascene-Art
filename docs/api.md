@@ -3682,7 +3682,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests/log?period=` (#263, see below)
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
-- `POST /admin/special-requests/{specialOrder}/quote` with `{ "price", "message"? }`: «أرسل السعر للزبون» (round 4, see below)
+- `POST /admin/special-requests/{specialOrder}/quote` with `{ "price", "message"? }`: «أرسل السعر للعميل» (round 4, see below)
 - `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
 - `POST /admin/special-requests/{specialOrder}/reject` with `{ "reason"? }`
 - `POST /admin/special-requests/{specialOrder}/close` with `{ "note"? }`
@@ -3741,7 +3741,7 @@ Each request is the customer shape of `POST /customers/special-orders` plus `sta
 - `customer.user_id` is the account to message: `customer_user_id` in `POST /staff/support-conversations`
 - `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`. A cancelled request keeps its `accepted` decision
 - `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
-- `notes` is the customer's note of «أخرى» on a wholesale request, shown under «ملاحظات الزبون»; the admin shape has no `rejection_reason` (it is `decision.reason`)
+- `notes` is the customer's note of «أخرى» on a wholesale request, shown under «ملاحظات العميل»; the admin shape has no `rejection_reason` (it is `decision.reason`)
 - `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
 - `quote` is `null` until the admin sends a price, then `{ "price", "at", "by" }`, the last price sent; the accept dialog starts from it. The customer's shape never has it
 
@@ -3916,8 +3916,14 @@ Success shape:
         "id": 3,
         "type": "order",
         "type_label": "طلب",
-        "title": "طلب جديد",
-        "description": "تم إنشاء طلب جديد برقم ORD-20260505-0012",
+        "title": "طلب جديد ORD-20260505-0012",
+        "description": "تم استلام طلب جديد من سارة الأحمد بقيمة $185.50.",
+        "translation": {
+          "key": "new_order",
+          "order_number": "ORD-20260505-0012",
+          "customer": "سارة الأحمد",
+          "amount": "185.50"
+        },
         "timestamp": "2026-05-05T09:20:00.000000Z",
         "read": false,
         "link": "/admin/orders/12"
@@ -3926,6 +3932,8 @@ Success shape:
   }
 }
 ```
+
+`title` and `description` are the Arabic text. In every staff notification list (Admin, store manager and online manager), `translation` is `{key, ...values}` for every kind in [`StaffNotificationKind`](../backend/app/Support/StaffNotificationKind.php), which lists the values of each; the English interface writes its own sentence from them ([`staffNotificationText.mjs`](../frontend/shared/staffNotificationText.mjs)). It is absent on older rows, which show the Arabic text.
 
 ### Admin profile and password
 
@@ -4142,7 +4150,7 @@ Success shape:
 
 ### Store manager product requests
 
-Every branch request sends a staff notification after commit (`type: alert`) to its reviewers: Admin for all three types, linking to `/admin/products?tab=requests&request=<id>`, and the online manager for `addition` and `modification`, linking to `/store/products?tab=review-requests&request=<id>`. The titles are «طلب إضافة جديد», «طلب تعديل جديد» and «طلب تعبئة جديد». `translation: {key: "product_request", type, branch, products: [names]}` serves the English display. An online manager's own restock request notifies no one.
+Every branch request sends a staff notification after commit (`type: alert`) to its reviewers: Admin for all three types, linking to `/admin/products?tab=requests&request=<id>`, and the online manager for `addition` and `modification`, linking to `/store/products?tab=review-requests&request=<id>`. The titles are «طلب إضافة جديد», «طلب تعديل جديد» and «طلب تعبئة جديد». Their `translation` key is `product_request` (see [Admin notifications](#admin-notifications)). An online manager's own restock request notifies no one.
 
 `GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
 
@@ -4390,7 +4398,7 @@ A domestic shipped parcel ends in one of two ways (#297). The Admin and online o
 { "reason": "no_defect", "note": "optional, up to 1000 characters", "destination_store_id": 3 }
 ```
 
-`reason` is `defect` or `no_defect`. `destination_store_id` is where the courier returns the parcel: the Online store or an active branch, never the warehouse (`422` with that field key otherwise). The order becomes `refused`; no stock moves until the parcel is received. A refused order can no longer be cancelled, prepared or shipped (`can_ship` is `false`). When the destination is a branch, that branch's manager gets a staff notification after commit (`type: order`, title «طرد مرفوض عند الاستلام ORD-…», the order number in a Unicode LTR isolate per [ADR 0039](../decisions/0039-user-text-direction.md); new notices include `translation: {key: "refused_parcel", order_number: "ORD-…"}` for English display, with the original title and description as fallback), linking to `/store/returns?section=parcels&open=<refusal id>`; a parcel coming back to the Online store notifies no one.
+`reason` is `defect` or `no_defect`. `destination_store_id` is where the courier returns the parcel: the Online store or an active branch, never the warehouse (`422` with that field key otherwise). The order becomes `refused`; no stock moves until the parcel is received. A refused order can no longer be cancelled, prepared or shipped (`can_ship` is `false`). When the destination is a branch, that branch's manager gets a staff notification after commit (`type: order`, title «طرد مرفوض عند الاستلام ORD-…», the order number in a Unicode LTR isolate per [ADR 0039](../decisions/0039-user-text-direction.md); `translation` key `refused_parcel`, see [Admin notifications](#admin-notifications)), linking to `/store/returns?section=parcels&open=<refusal id>`; a parcel coming back to the Online store notifies no one.
 
 A refused order is not a sale, like a cancelled one ([ADR 0044](../decisions/0044-refused-delivery.md)): the financial reports, the online and Admin dashboards' online sales, restock sales in the comparison, the Admin's `/admin/analytics` monthly revenue and product sales counts and `/admin/financials` leave it out. Cash on delivery was never paid, so `/admin/financials` lists no transaction for it and counts it in neither revenue nor refunds. It is not a received order: product reviews, the store rating and return requests answer it as for an undelivered order.
 
@@ -4403,7 +4411,7 @@ Both answer `{ "message": "…", "data": { "order": { … } } }` with the online
   "refusal": {
     "id": 12,
     "reason": "no_defect",
-    "note": "الزبون غيّر رأيه",
+    "note": "العميل غيّر رأيه",
     "destination": { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" },
     "refused_at": "…",
     "refused_by": { "id": 5, "name": "Online Manager" },

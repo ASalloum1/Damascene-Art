@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { countWords } from '../../shared/countWords.mjs';
 import { discardTyped } from '../../tests/support/unsavedText.mjs';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php and CatalogSeeder.php:
@@ -94,7 +95,7 @@ test('an admin adds, edits and removes a public reply, and the log keeps each st
 
   await reply.getByRole('button', 'تعديل الرد').tap();
   await reply.getByLabel('تعديل الرد').fill('شكراً لك، نسعد دائماً بخدمتك.');
-  await reply.getByRole('button', 'حفظ التعديل').tap();
+  await reply.getByRole('button', 'حفظ التعديلات').tap();
   await expect(reply.getByText('شكراً لك، نسعد دائماً بخدمتك.')).toBeVisible({ timeout: 10_000 });
   await expect(log).toContainText('عُدّل الرد العلني');
 
@@ -162,7 +163,7 @@ test('an overdue review leads the queue, and the header counts every review awai
   const storeDecide = await decideCount();
   expect(productDecide).toBeGreaterThan(0);
   expect(storeDecide).toBeGreaterThan(0);
-  await expect(main.getByText(`${productDecide + storeDecide} تنتظر قراراً`, { exact: true })).toBeVisible();
+  await expect(main.getByText(countWords('reviewToDecide', productDecide + storeDecide), { exact: true })).toBeVisible();
   // «تحتاج قراراً» holds the overdue review and leaves out a published one.
   await showKind(main, 'product');
   await main.getByRole('button', /^تحتاج قراراً/).tap();
@@ -173,7 +174,7 @@ test('an overdue review leads the queue, and the header counts every review awai
   // never publishes itself, so its deadline promises no auto-publish.
   await overdueRow.tap();
   const contact = panel.getByRole('region', 'تواصل خاص');
-  await expect(contact.getByText('هذا التقييم غير مرتبط بحساب زبون، فلا يمكن مراسلته.')).toBeVisible();
+  await expect(contact.getByText('هذا التقييم غير مرتبط بحساب عميل، فلا يمكن مراسلته.')).toBeVisible();
   await expect(contact.getByRole('button')).toHaveCount(0);
   await expect(panel.getByText('متأخر 5 ساعات')).toBeVisible();
   await expect(panel.getByText(/يُنشر تلقائياً/)).toHaveCount(0);

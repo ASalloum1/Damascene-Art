@@ -234,10 +234,10 @@ test('an admin reviews a branch request and directly adds a product into the war
   await main.getByRole('tab', 'المنتجات', { exact: true }).tap();
   // The approved add window (#86) is the header's «إضافة منتج»: a new card, added and approved at once.
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   await dialog.getByRole('tab', 'المعلومات').tap();
   // #161 keeps the toggle and sends its value without a sample on a new card.
-  const qr = dialog.getByRole('region', 'رمز QR مشترك للصنف (اختياري)');
+  const qr = dialog.getByRole('region', 'رمز QR مشترك للمنتج (اختياري)');
   await qr.getByRole('button', 'مفعّل').tap();
   const images = await qr.getByRole('img').count();
   const placeholders = await dialog.getByText('QR-DA-XXX', { exact: true }).count();
@@ -247,7 +247,7 @@ test('an admin reviews a branch request and directly adds a product into the war
     return route.continue();
   });
   await dialog.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس دمشقي، قطعة اختبار للمستودع');
   await dialog.getByLabel('الكمية المتاحة').fill('6');
@@ -293,7 +293,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(restockDetails.getByLabel(/^سبب الإغلاق/)).toBeVisible();
   await restockDetails.getByRole('button', 'إلغاء').tap();
   await restockDetails.getByRole('button', 'مقارنة الفروع').tap();
-  const transferSourceButton = comparison.getByRole('button', 'تحويل من هالفرع').first();
+  const transferSourceButton = comparison.getByRole('button', 'تحويل من هذا الفرع').first();
   await transferSourceButton.tap();
   const transferFormLayout = await browser.evaluate(() => {
     const form = document.querySelector('[role="dialog"] form');

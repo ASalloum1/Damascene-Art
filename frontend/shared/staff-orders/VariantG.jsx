@@ -125,7 +125,7 @@ export default function VariantG({ rows, selected, select, close, details, sort,
           <thead>
             <tr>
               <th>{t('رقم الطلب', 'Order')}</th>
-              <th>{t('الزبون', 'Customer')}</th>
+              <th>{t('العميل', 'Customer')}</th>
               <th>{t('القطع', 'Items')}</th>
               <th>{t('الحالة', 'Status')}</th>
               <th aria-sort={ariaSort('date')}>
