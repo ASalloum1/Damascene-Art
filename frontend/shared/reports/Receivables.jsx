@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { WalletCards } from 'lucide-react';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { deriveReceivables, STATUS, STATUS_ORDER } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, formatMoneyCents } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, SendForm, SettlementActions, SettlementTimeline, StatusBadge } from './ReportParts.jsx';
+import { UnsavedChangesContext, useUnsavedChanges } from '../unsavedChanges.js';
 import { useReportLoad } from './useReportLoad.js';
 import parts from './parts.module.css';
 import styles from './Receivables.module.css';
@@ -72,6 +73,8 @@ function NewPayment({ model, english, api, onDone, notify }) {
 function Detail({ settlement, role, english, api, onDone, notify, userName, onClose }) {
   const t = tr(english);
   const dialog = useRef(null);
+  const [edited, setEdited] = useState(false);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
@@ -79,13 +82,15 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
   }, []);
   return (
     <dialog ref={dialog} className={styles.detail} data-staff-popup="" aria-labelledby="report-recv-detail"
-      id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
+      id={`dashboard-settlement-${settlement.id}`}
+      onInput={(event) => setEdited([...event.currentTarget.querySelectorAll('input, textarea')].some((field) => field.value !== ''))}
+      onCancel={(event) => { event.preventDefault(); requestClose(); }}>
       <header data-staff-dialog-header="accent">
         <div>
           <h3 id="report-recv-detail"><bdi dir="ltr">{settlement.reference}</bdi></h3>
           <p><bdi>{settlement.branch?.name}</bdi> · {t('أرسلها', 'sent by')} <bdi>{settlement.sent_by ?? '—'}</bdi></p>
         </div>
-        <StaffDialogClose label={t('إغلاق التفاصيل', 'Close details')} onClose={onClose} />
+        <StaffDialogClose label={t('إغلاق التفاصيل', 'Close details')} onClose={requestClose} />
       </header>
       <StatusBadge status={settlement.status} english={english} />
       <dl className={styles.detailFacts}>
@@ -113,7 +118,13 @@ export default function Receivables({ role, english, api, notify, userName, navi
   const load = useReportLoad(api.settlements, `${role}:${revision}`, 'Receivables');
   const model = useMemo(() => (load.data ? deriveReceivables(load.data, role) : null), [load.data, role]);
   const selected = model?.settlements.find((item) => item.id === navigationOptions.settlementId);
-  const close = () => onFilterChange({ settlement: undefined, settlementId: undefined, event: undefined });
+  // These keep the page, so an amount typed in «دفعة جديدة» stays and nothing asks to discard it.
+  const guard = useContext(UnsavedChangesContext);
+  const changeAddress = (change) => {
+    guard?.release();
+    onFilterChange(change);
+  };
+  const close = () => changeAddress({ settlement: undefined, settlementId: undefined, event: undefined });
 
   const title = role === 'branch' ? t('مستحقّاتي على الأونلاين', 'What online owes this branch') : t('مستحقّات الفروع', 'Branch dues');
 
@@ -170,7 +181,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
                         <p className={styles.laneEmpty}>{t('لا دفعات', 'None')}</p>
                       ) : model.byStatus[lane].map((settlement) => (
                         <article key={settlement.id} className={styles.payCard}>
-                          <button type="button" className={styles.cardOpen} aria-haspopup="dialog" onClick={() => onFilterChange({ settlement: settlement.id, settlementId: undefined, event: undefined })}>
+                          <button type="button" className={styles.cardOpen} aria-haspopup="dialog" onClick={() => changeAddress({ settlement: settlement.id, settlementId: undefined, event: undefined })}>
                             <span className={styles.cardTop}>
                               <span className={styles.cardRef}><bdi dir="ltr">{settlement.reference}</bdi></span>
                             </span>

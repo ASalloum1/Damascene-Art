@@ -12,6 +12,7 @@ import { formatTreasuryTimestamp } from '../../../shared/reports/siteTimestamp.j
 import { formatCurrency } from '../utils/formatters.js';
 import LoadFailure from '../../../shared/LoadFailure.jsx';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.mjs';
 import { dateTimeText, fullDateText } from '../../../shared/staffDateTime.mjs';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
 import '../../../shared/staffSurface.css';
@@ -131,6 +132,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
     const calculated = moneyCents(treasury?.calculated_balance);
     return actual === null || calculated === null ? null : actual - calculated;
   }, [countDraft, treasury?.calculated_balance]);
+  const countInvalid = countDraft !== '' && !isMoneyAmount(countDraft, { zero: true });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -177,7 +179,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   async function saveCount(event) {
     event.preventDefault();
-    if (!countDraft || variance === null || !treasury) return;
+    if (!countDraft || countInvalid || variance === null || !treasury) return;
     setIsSavingCount(true);
     try {
       const result = await request('recordTreasuryCount', {
@@ -251,11 +253,13 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
             </dl>
             <form className={styles.countForm} onSubmit={saveCount} data-edited={countDraft !== ''} noValidate>
               <div><h3>{t('عدّ نقد الخزينة', 'Count treasury cash')}</h3><p>{t('أدخل المبلغ الفعلي. سيظهر الفرق قبل الحفظ، ويمكنك إعادة العدّ في أي وقت.', 'Enter the actual amount. The difference shows before you save, and you can count again at any time.')}</p></div>
-              <label>{t('المبلغ الفعلي', 'Actual amount')}<input aria-label={t('المبلغ الفعلي', 'Actual amount')} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} onChange={(event) => setCountDraft(event.target.value)} /></label>
-              <p className={variance === null ? styles.varianceHint : (variance === 0 ? styles.varianceMatch : styles.varianceMismatch)} aria-live="polite">
-                {variance === null ? t('أدخل المبلغ لمقارنة العدّ بالرصيد المحسوب.', 'Enter the amount to compare the count with the calculated balance.') : <>{t('الفرق المتوقع:', 'Expected difference:')} <bdi dir="ltr">{formatCents(variance)}</bdi></>}
+              <label>{t('المبلغ الفعلي', 'Actual amount')}<input aria-label={t('المبلغ الفعلي', 'Actual amount')} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={countDraft} aria-invalid={countInvalid} aria-describedby={countInvalid ? 'treasury-count-error' : undefined} onChange={(event) => setCountDraft(event.target.value)} />
+                {countInvalid ? <span id="treasury-count-error" className={styles.fieldError} role="alert">{moneyAmountMessage(english, { zero: true })}</span> : null}
+              </label>
+              <p className={variance === null || countInvalid ? styles.varianceHint : (variance === 0 ? styles.varianceMatch : styles.varianceMismatch)} aria-live="polite">
+                {variance === null || countInvalid ? t('أدخل المبلغ لمقارنة العدّ بالرصيد المحسوب.', 'Enter the amount to compare the count with the calculated balance.') : <>{t('الفرق المتوقع:', 'Expected difference:')} <bdi dir="ltr">{formatCents(variance)}</bdi></>}
               </p>
-              <Button type="submit" loading={isSavingCount} disabled={!countDraft || variance === null}>{t('حفظ العدّ', 'Save count')}</Button>
+              <Button type="submit" loading={isSavingCount} disabled={!countDraft || countInvalid || variance === null}>{t('حفظ العدّ', 'Save count')}</Button>
             </form>
             <div className={styles.sectionHeader}><div><h3>{t('حركات الموقع', 'Location movements')}</h3><p><bdi>{storeDisplayName(treasury.store ?? {}, english)}</bdi> · <bdi dir="ltr">{fullDateText(treasury.date)}</bdi></p></div></div>
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[

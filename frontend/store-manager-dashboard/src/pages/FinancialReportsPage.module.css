@@ -37,6 +37,7 @@
 .countForm > div { max-inline-size: 56ch; }
 .countForm input { inline-size: 100%; }
 .countForm p { margin: 0; font-weight: var(--font-weight-bold); }
+.fieldError { color: var(--color-red); font-size: var(--font-size-sm); font-weight: var(--font-weight-normal); }
 .varianceHint { color: var(--color-text-secondary) !important; }
 .varianceMatch { color: var(--color-green) !important; }
 .varianceMismatch { color: var(--color-red) !important; }
