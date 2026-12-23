@@ -1,5 +1,6 @@
 import { PolicyLink } from './PolicyLink.jsx';
 import { cartCopy } from '../utils/cartCopy.js';
+import { cartQuantities } from '../utils/cartQuantities.js';
 import { soldOutCopy } from '../utils/soldOutCopy.js';
 import styles from './OrderLimitHint.module.css';
 
@@ -48,11 +49,9 @@ function LinkedSentence({ text, page, params, onNavigate }) {
 export function SoldOutRefusal({ productIds, cartLines, english, onNavigate }) {
   const { one, several, together } = soldOutCopy[english ? 'en' : 'ar'].refused;
   const { remove, order } = productIds.length === 1 ? one : several;
-  // Nobody can make a deleted product: its lines have none.
-  const products = productIds.map((id) => ({
-    id,
-    quantity: cartLines.reduce((sum, line) => (line.product && line.product_id === id ? sum + line.count : sum), 0),
-  })).filter(({ quantity }) => quantity > 0);
+  // The store no longer makes a product it hid or deleted.
+  const requestable = cartLines.filter((line) => line.customer_visible && productIds.includes(line.product_id));
+  const products = [...cartQuantities(requestable)].map(([id, { count }]) => ({ id, quantity: count }));
   return (
     <p>
       {remove}{' '}

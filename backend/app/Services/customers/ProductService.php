@@ -126,6 +126,8 @@ class ProductService
                 $line->setAttribute('in_stock', $available > 0);
                 $line->setAttribute('quantity_available', $enough);
                 $line->setAttribute('max_quantity', $maximum);
+                // Only a product customers can still see can be made for them (ADR 0056).
+                $line->setAttribute('customer_visible', (bool) $line->product?->isCustomerVisible());
                 $line->product?->makeHidden('amount')
                     ->setAttribute('in_stock', $line->in_stock)
                     ->setAttribute('max_quantity', $line->max_quantity);

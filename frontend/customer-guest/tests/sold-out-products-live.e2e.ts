@@ -24,7 +24,7 @@ test('the sold-out section and page read as an offer to make the product, not as
   );
 });
 
-test('a sold-out line stands apart in the English dark cart', { tags: ['live-model'], session: 'customer' }, async ({ app, browser, screen, agent }) => {
+test('a sold-out line stands apart in the English dark cart, and checkout says what to do about it', { tags: ['live-model'], session: 'customer' }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await emptyCart(browser);
@@ -50,6 +50,16 @@ test('a sold-out line stands apart in the English dark cart', { tags: ['live-mod
     await expect(screen.getByRole('main')).toContainText('Currently unavailable');
     await agent.assert(
       'The cart holds two products on a dark background. One shows its price. The other shows no dollar amount at all, neither on its own card nor in the order summary; a message on its card says it is currently unavailable and must be removed to place the order. The order total equals the price of the available product. No text overlaps or is clipped.',
+      { vision: 'only', timeout: 120_000 },
+    );
+
+    const main = screen.getByRole('main');
+    await app.open('/checkout');
+    await main.getByRole('button', 'Confirm order').tap();
+    await expect(main.getByRole('alert')).toContainText('Products currently unavailable');
+    await browser.evaluate(() => document.querySelector('main [role=alert]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await agent.assert(
+      'A red-bordered box lists one product under a heading that says it is currently unavailable. A paragraph under the product name, separate from it, asks the customer to remove the product and holds two underlined links inside its sentences: one to order the product separately and one to contact the store. A return to cart button follows. All its text is legible on the dark background, with no overlap or clipping.',
       { vision: 'only', timeout: 120_000 },
     );
   } finally {

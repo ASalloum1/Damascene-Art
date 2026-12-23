@@ -75,6 +75,11 @@ function CheckoutLayout({ children }) {
   );
 }
 
+/** The refused products from cart lines or the server, which repeats a product added twice. Deleted ones have no id. */
+const eachProductOnce = (items) => items
+  .filter(({ product_id: id }, index) => id === null || items.findIndex((item) => item.product_id === id) === index)
+  .map(({ product_id, name }) => ({ product_id, name }));
+
 function CheckoutProducts({ items, lang, refusal, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const counts = cartQuantities(items);
@@ -338,9 +343,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     setCheckoutErrors({});
     // The summary shows no price for a sold-out line. If its stock returns after the summary loads,
     // the server would accept and charge it, so the customer goes back to the cart first.
-    const soldOutIds = new Set(productCarts.filter((item) => item.in_stock === false).map((item) => item.product_id));
-    if (soldOutIds.size) {
-      setQuantityRefusal({ items: [...soldOutIds].map((id) => ({ product_id: id })) });
+    const soldOut = productCarts.filter((item) => item.in_stock === false);
+    if (soldOut.length) {
+      setQuantityRefusal({ items: eachProductOnce(soldOut) });
       return;
     }
     setIsPlacingOrder(true);
@@ -405,7 +410,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         return;
       }
       if (res.status === 409 && Array.isArray(data?.data?.unavailable_items)) {
-        setQuantityRefusal({ items: data.data.unavailable_items });
+        setQuantityRefusal({ items: eachProductOnce(data.data.unavailable_items) });
         try {
           const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
@@ -660,10 +665,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   <div className={styles.stockConflict} role="alert">
                     <h4>{soldOutRefusal ? soldOutCopy[lang].section : (english ? 'Review quantities' : 'راجع الكميات')}</h4>
                     <ul>
-                      {(quantityRefusal.items ?? quantityRefusal.limits).map((item) => {
+                      {(quantityRefusal.items ?? quantityRefusal.limits).map((item, index) => {
                         const line = productCarts.find((row) => row.product_id === item.product_id);
                         return (
-                          <li key={item.product_id ?? 'deleted'}>
+                          <li key={item.product_id ?? `deleted-${index}`}>
                             <bdi>{line ? cartLineName(line, lang) : item.name}</bdi>
                             {item.max_quantity && <> <OrderLimitExceeded limit={item.max_quantity} english={english} /></>}
                           </li>

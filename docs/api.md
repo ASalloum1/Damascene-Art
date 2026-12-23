@@ -2486,8 +2486,9 @@ The cart and checkout use `data.product_carts[].product.english_name` in English
 It follows [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)
 and falls back to `product.name` when null, just as on add and quantity changes.
 Each `data.product_carts[]` line carries `in_stock`, `quantity_available` (whether stock
-covers the combined quantity of this product), and `max_quantity` (the same effective
-limit as product details). Add and quantity changes return these fields on the
+covers the combined quantity of this product), `max_quantity` (the same effective
+limit as product details), and `customer_visible` (false once the store hides or deletes
+the product, which then cannot be asked for as a custom order either). Add and quantity changes return these fields on the
 updated line as well. Subtract the other rows' counts for a line's limit.
 When the product maximum is 1, show the saved quantity without a stepper.
 Offer a reduction for a saved line above 1 and keep removal available on every line.
@@ -2542,6 +2543,7 @@ Success `200`:
         "in_stock": true,
         "quantity_available": true,
         "max_quantity": 5,
+        "customer_visible": true,
         "product": { "id": 1, "name": "طاولة يدوية", "english_name": "Handmade Table" }
       }
     ]

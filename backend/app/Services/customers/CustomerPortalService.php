@@ -620,7 +620,7 @@ class CustomerPortalService
         ];
 
         if ($productCart->getAttribute('max_quantity') !== null) {
-            $mapped += $productCart->only(['in_stock', 'quantity_available', 'max_quantity']);
+            $mapped += $productCart->only(['in_stock', 'quantity_available', 'max_quantity', 'customer_visible']);
         }
 
         if ($productCart->getAttribute('current_unit_price') !== null) {

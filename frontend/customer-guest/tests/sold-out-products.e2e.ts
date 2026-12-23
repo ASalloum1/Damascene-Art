@@ -200,7 +200,7 @@ test('checkout offers to make the sold-out products it refuses, in the cart\'s q
   const id = await teapotId(app.baseUrl);
   const line = (lineId: number, product: { id: number; name: string }, count: number) => ({
     id: lineId, product_id: product.id, product, count, sum_price: 0, current_unit_price: 0, current_sum_price: 0,
-    in_stock: false, quantity_available: false, max_quantity: 5, allocations: [],
+    in_stock: false, quantity_available: false, max_quantity: 5, customer_visible: true, allocations: [],
   });
   const lines = [line(9201, { id, name: TEAPOT }, 2)];
   await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: {
@@ -231,6 +231,32 @@ test('checkout offers to make the sold-out products it refuses, in the cart\'s q
     await expect(requestLine(main, n).getByRole('button', /^المنتج /)).toContainText(name);
     await expect(requestLine(main, n).getByLabel('الكمية')).toHaveValue(quantity);
   }
+});
+
+test('checkout names a product hidden during the order once, and does not offer to make it', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  // The same product on two lines, which the server refuses one by one (OrderStockAllocator).
+  const hidden = { in_stock: false, quantity_available: false, customer_visible: false };
+  const line = (id: number) => ({
+    id, product_id: 78, product: { id: 78, name: 'إبريق نحاسي' }, count: 1, sum_price: 35, current_unit_price: 35, current_sum_price: 35,
+    in_stock: true, quantity_available: true, customer_visible: true, max_quantity: 5, allocations: [],
+  });
+  let lines = [line(9301), line(9302)];
+  await browser.route('**/api/customers/cart-summary', (route) => route.fulfill({ status: 200, json: { data: {
+    cart: { id: 9300 }, payment_method: 'cash_on_delivery', payment_method_label: 'الدفع عند الاستلام', items_count: 2, product_carts: lines,
+    subtotal: 70, discount: 0, shipping_cost: 0, wrapping_cost: 0, total: 70, price_review_required: false,
+  } } }));
+  await browser.route('**/api/customers/checkout', (route) => {
+    lines = lines.map((item) => ({ ...item, ...hidden }));
+    const refused = { product_id: 78, name: 'إبريق نحاسي' };
+    return route.fulfill({ status: 409, json: { code: 'insufficient_stock', data: { unavailable_items: [refused, refused] } } });
+  });
+  await app.open('/checkout');
+  await main.getByRole('button', 'تأكيد الطلب').tap();
+  const refusal = main.getByRole('alert').filter({ hasText: 'إبريق نحاسي' });
+  await expect(refusal.getByRole('listitem')).toHaveText(['إبريق نحاسي']);
+  await expect(refusal).toContainText('لإتمام طلبك، يُرجى إزالة هذا المنتج من السلة. وإذا رغبت في وصول جميع منتجاتك معاً في موعد واحد، يمكنك التواصل معنا.');
+  await expect(refusal.getByRole('link')).toHaveText(['التواصل معنا']);
 });
 
 test('a guest signs in and returns to the custom order with the sold-out product chosen', async ({ app, browser, screen }) => {

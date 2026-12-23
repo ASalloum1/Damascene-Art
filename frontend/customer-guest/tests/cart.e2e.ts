@@ -711,7 +711,7 @@ test('a cart line shows the current unit price, as the order summary does', { se
 
 test('a sold-out line shows no price in the cart or at checkout, and the order waits for its removal', { session: 'customer' }, async ({ app, browser, screen }) => {
   const soldOut = cartLine({
-    id: 9103, product_id: 78, current_unit_price: 35, current_sum_price: 35, in_stock: false, quantity_available: false,
+    id: 9103, product_id: 78, current_unit_price: 35, current_sum_price: 35, in_stock: false, quantity_available: false, customer_visible: true,
     product: { id: 78, name: 'إبريق نحاسي', english_name: 'Copper Teapot', image: null, price: 35 },
   });
   // The server leaves the sold-out line out of the totals (CartPriceRecalculationTest).
@@ -758,7 +758,7 @@ test('a sold-out line shows no price in the cart or at checkout, and the order w
 
 test('a cart line whose product is gone still renders', { session: 'customer' }, async ({ app, browser, screen }) => {
   // The server sends product: null for a line whose product was deleted.
-  const goneLine = cartLine({ id: 9102, product_id: 77, product: null, sum_price: 50, current_unit_price: 50, current_sum_price: 50, in_stock: false, quantity_available: false });
+  const goneLine = cartLine({ id: 9102, product_id: 77, product: null, sum_price: 50, current_unit_price: 50, current_sum_price: 50, in_stock: false, quantity_available: false, customer_visible: false });
   await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cartSummary([cartLine(), goneLine]) }));
   const main = screen.getByRole('main');
 

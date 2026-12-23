@@ -351,7 +351,8 @@ class CartPriceRecalculationTest extends TestCase
             ->assertCreated()->json('data.cart.id');
         $product->delete();
 
-        $this->assertCartTotals(0, 0, $this->getJson('/api/customers/cart-summary')->assertOk());
+        $this->assertCartTotals(0, 0, $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.product_carts.0.customer_visible', false));
         $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))
             ->assertStatus(409)->assertJsonPath('code', 'insufficient_stock');
         $this->assertDatabaseHas('carts', ['id' => $cartId, 'status' => 'in-progres']);
