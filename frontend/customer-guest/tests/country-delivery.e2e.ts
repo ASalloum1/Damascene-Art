@@ -129,6 +129,12 @@ test('the chosen shipping country controls whether the courier can record a refu
     await expect(summary.getByText('$8.00', { exact: true })).toBeVisible();
     await expect(delivery.getByText(CONTACT, { exact: true })).toHaveCount(0);
     await expect(delivery.getByText('الدفع عند الاستلام', { exact: true })).toHaveCount(code === 'DE' ? 0 : 1);
+    // The card in the list names the same price: only in Syria does a courier take it.
+    await main.getByRole('button', 'العودة إلى الطلبات').tap();
+    const current = main.getByRole('region', /^طلبات جارية/);
+    const card = current.getByRole('listitem').filter({ hasText: number });
+    await expect(card.getByText(code === 'DE' ? '$8.00 تكلفة الشحن' : '$8.00 للمندوب عند الاستلام', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(card.getByText(code === 'DE' ? '$8.00 للمندوب عند الاستلام' : '$8.00 تكلفة الشحن', { exact: true })).toHaveCount(0);
     const result = await post(online, path + '/refuse', {
       reason: 'no_defect', destination_store_id: allocation.source.id,
     }, code === 'SY' ? 200 : 422);

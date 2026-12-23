@@ -104,11 +104,12 @@ function OrderAmount({ order, lang }) {
   if (order.status !== 'shipped') return amount;
   const price = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
   if (price == null) return amount;
+  const copy = ORDERS_COPY[lang];
   return (
     <div className={styles.total}>
       {amount}
       <p className={styles.courierPrice}>
-        <Money value={price} lang={lang} /> {ORDERS_COPY[lang].toCourierOnDelivery}
+        <Money value={price} lang={lang} /> {agreedWithStore(order) ? copy.shippingCost : copy.toCourierOnDelivery}
       </p>
     </div>
   );
