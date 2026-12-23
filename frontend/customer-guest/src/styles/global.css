@@ -26,8 +26,10 @@
   padding: 0;
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -76,8 +78,6 @@ button {
   font-family: var(--font-arabic);
 }
 
-/* ─── Skip Link (Accessibility) ──────────────────────────────────── */
-.skip-link {
 /* An iPhone zooms the page into any field whose text is under 16px. `!important`, because every
    field's own class sets its size. Desktop keeps the smaller text. */
 @media (pointer: coarse) {
@@ -88,6 +88,8 @@ button {
   }
 }
 
+/* ─── Skip Link (Accessibility) ──────────────────────────────────── */
+.skip-link {
   position: absolute;
   top: -100%;
   inset-inline-start: var(--space-4);

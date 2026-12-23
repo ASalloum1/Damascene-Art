@@ -103,6 +103,44 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
   await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
 });
 
+test('a page opens at its top, and Back returns to the place left on the page before', async ({ app, browser, screen }) => {
+  // The page's content comes later than the page, as on a phone's connection.
+  await browser.route('**/api/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  const main = screen.getByRole('main');
+  const footer = screen.getByRole('contentinfo');
+  const place = () => browser.evaluate(() => Math.round(window.scrollY));
+  const toFooter = () => browser.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    return Math.round(window.scrollY);
+  });
+
+  for (const width of [1440, 390]) {
+    await browser.setViewport({ width, height: 700 });
+    await app.open('/shop');
+    await expect(main.getByRole('list', 'المنتجات').getByRole('listitem')).toHaveCount(9, { timeout: 10_000 });
+    const left = await toFooter();
+    expect(left).toBeGreaterThan(400);
+    await footer.getByRole('link', 'الأسئلة الشائعة').tap();
+    await expect(main.getByRole('heading', 'الأسئلة الشائعة', { level: 1 })).toBeVisible();
+    await expect.poll(place).toBe(0);
+
+    await browser.back();
+    await expect(main.getByRole('list', 'المنتجات').getByRole('listitem')).toHaveCount(9, { timeout: 10_000 });
+    await expect.poll(place).toBe(left);
+
+    await browser.forward();
+    await expect(main.getByRole('heading', 'الأسئلة الشائعة', { level: 1 })).toBeVisible();
+    await expect.poll(place).toBe(0);
+    // The link of the page already open goes to its top.
+    await toFooter();
+    await footer.getByRole('link', 'الأسئلة الشائعة').tap();
+    await expect.poll(place).toBe(0);
+  }
+});
+
 test('filters, search query, scene tabs use replaceState and drawers stay outside history', async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');

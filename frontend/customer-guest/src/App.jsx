@@ -23,6 +23,7 @@ import {
   parseStorefrontLocation,
   resolveHistoryAction,
 } from './router/storefrontRoutes.js';
+import { returnToPlace } from './router/scrollPlaces.js';
 const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const ShopPage = lazy(() => import('./pages/ShopPage.jsx'));
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
@@ -270,14 +271,23 @@ function AppContent() {
 
   const detailKey = `${activePage}:${pageParams?.productId ?? ''}:${pageParams?.categoryId ?? ''}:${pageParams?.orderId ?? ''}`;
 
+  // How `route` was reached, 'link' or 'history'; null when the page only changed its own address.
+  const arrival = useRef(null);
+  const openedDetail = useRef(null);
+  const stopReturning = useRef(null);
   useEffect(() => {
-    window.scrollTo(0, 0);
-    const mainContent = document.getElementById('main-content');
-    if (mainContent) {
-      // A plain focus scrolls the page until the sticky header covers its first lines.
-      mainContent.focus({ preventScroll: true });
-    }
-  }, [detailKey]);
+    const reached = arrival.current;
+    const newPage = openedDetail.current !== detailKey;
+    arrival.current = null;
+    openedDetail.current = detailKey;
+    if (!reached && !newPage) return;
+    stopReturning.current?.();
+    stopReturning.current = null;
+    if (reached === 'history') stopReturning.current = returnToPlace();
+    else window.scrollTo({ top: 0, behavior: 'instant' });
+    // A plain focus scrolls the page until the sticky header covers its first lines.
+    if (newPage) document.getElementById('main-content')?.focus({ preventScroll: true });
+  }, [route, detailKey]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -285,6 +295,7 @@ function AppContent() {
       setEntityTitle('');
       setMobileNavOpen(false);
       setChatbotOpen(false);
+      arrival.current = 'history';
       setRoute(next);
     };
     window.addEventListener('popstate', onPopState);
@@ -333,6 +344,7 @@ function AppContent() {
 
     setMobileNavOpen(false);
     setChatbotOpen(false);
+    arrival.current = 'link';
 
     if (AUTH_REQUIRED_PAGES.has(pageId) && session.status === 'ready' && !isLoggedIn) {
       setLoginRedirectInfo({ intendedPage: pageId, intendedParams: normalizedParams });
