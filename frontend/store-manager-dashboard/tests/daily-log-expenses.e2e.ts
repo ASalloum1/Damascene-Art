@@ -71,7 +71,7 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await expect(main.getByRole('table', 'Daily expenses')).toContainText(`Courier fee for order ${parcel.order_number}`);
   await choosePreference(screen, 'Language', 'العربية');
   await app.open('/store/expenses-vendors');
-  await main.getByRole('tab', /المصروفات/).tap();
+  await main.getByRole('tab', /المصاريف/).tap();
   await expect(main.getByRole('row').filter({ hasText: parcel.order_number })).toContainText('أجرة المندوب للطلب');
 
   await switchStaff(staff, credentials.user('admin'));
@@ -136,7 +136,7 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   const feeLabel = `أجرة المندوب للطلب ${parcel.order_number}`;
   const correctionPath = `/api/admin/expenses-vendors/expenses/${fee.id}/correction`;
   await app.open('/admin/expenses-vendors');
-  await main.getByRole('tab', /المصروفات/).tap();
+  await main.getByRole('tab', /المصاريف/).tap();
   const linked = main.getByRole('row').filter({ hasText: fee.expense_number });
   await expect(linked).toContainText(feeLabel);
   await linked.getByRole('button', 'تصحيح المصروف').tap();

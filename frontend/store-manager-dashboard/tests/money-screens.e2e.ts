@@ -157,7 +157,7 @@ test('saving an empty coupon names the first wrong field, and closing asks befor
 // A page that could not load says why. It shows dashes, never zeros or "nothing here".
 for (const page of [
   { name: 'coupons', address: '/store/coupons', api: /\/api\/online-manager\/coupons$/, title: 'تعذّر تحميل الكوبونات', back: /WELCOME10/ },
-  { name: 'expenses', address: '/store/expenses-vendors', api: /\/api\/online-manager\/expenses-vendors(\?|$)/, title: 'تعذر تحميل سجل المصروفات وفواتير التجار', back: /مستحق للتجار/ },
+  { name: 'expenses', address: '/store/expenses-vendors', api: /\/api\/online-manager\/expenses-vendors(\?|$)/, title: 'تعذر تحميل سجل المصاريف وفواتير التجار', back: /مستحق للتجار/ },
   { name: 'daily log', address: '/store/daily-log', api: /\/api\/online-manager\/daily-log(\?|$)/, title: 'تعذّر تحميل السجل اليومي', back: /المبيعات \$/ },
 ]) {
   test(`${page.name}: a failed load says why and shows no zeros`, { session: 'online-manager' }, async ({ app, browser, screen }) => {
