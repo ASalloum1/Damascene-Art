@@ -37,7 +37,7 @@ export function ConfirmationPage({ onNavigate, params }) {
   const shipping = order.shipping;
   // No courier collects money abroad: the store agrees shipping and payment with the customer,
   // which is also what the order's invoice says.
-  const abroad = order.is_domestic === false ? SHIPPING_COPY[lang].abroad : null;
+  const abroad = order.is_domestic === false;
   const address = shipping
     ? [shipping.street, shipping.city, countryName(shipping.country, lang)].filter(Boolean)
     : [];
@@ -72,10 +72,12 @@ export function ConfirmationPage({ onNavigate, params }) {
           </ul>
 
           <dl className={styles.detailList}>
-            <div className={styles.detailRow}>
-              <dt className={styles.detailLabel}>{SHIPPING_COPY[lang].label}</dt>
-              <dd className={styles.detailValue}>{abroad ?? SHIPPING_COPY[lang].payment}</dd>
-            </div>
+            {abroad ? null : (
+              <div className={styles.detailRow}>
+                <dt className={styles.detailLabel}>{SHIPPING_COPY[lang].label}</dt>
+                <dd className={styles.detailValue}>{SHIPPING_COPY[lang].payment}</dd>
+              </div>
+            )}
             {Number(order.discount) > 0 ? (
               <div className={styles.detailRow}>
                 <dt className={styles.detailLabel}>{english ? 'Discount' : 'الخصم'}</dt>
@@ -85,11 +87,14 @@ export function ConfirmationPage({ onNavigate, params }) {
             <div className={styles.detailRow}>
               <dt className={styles.detailLabel}>{english ? 'Total' : 'الإجمالي'}</dt>
               <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(order.total_price)}</bdi></dd>
+              {abroad ? <dd className={styles.detailNote}>{SHIPPING_COPY[lang].abroad}</dd> : null}
             </div>
-            <div className={styles.detailRow}>
-              <dt className={styles.detailLabel}>{english ? 'Payment method' : 'طريقة الدفع'}</dt>
-              <dd className={styles.detailValue}>{abroad ?? <bdi>{paymentLabel(order, lang)}</bdi>}</dd>
-            </div>
+            {abroad ? null : (
+              <div className={styles.detailRow}>
+                <dt className={styles.detailLabel}>{english ? 'Payment method' : 'طريقة الدفع'}</dt>
+                <dd className={styles.detailValue}><bdi>{paymentLabel(order, lang)}</bdi></dd>
+              </div>
+            )}
             {address.length ? (
               <div className={styles.detailRow}>
                 <dt className={styles.detailLabel}>{english ? 'Delivery address' : 'عنوان التوصيل'}</dt>

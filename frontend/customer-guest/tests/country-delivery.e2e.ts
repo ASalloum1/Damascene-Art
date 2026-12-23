@@ -60,17 +60,23 @@ test('the chosen shipping country controls whether the courier can record a refu
     const details = main.getByRole('region', /^(تفاصيل الطلب|Order details)$/);
     await expect(details.getByText(name, { exact: true })).toBeVisible();
     if (code === 'DE') {
-      // Shipping and payment, as the invoice says too: nothing is paid to a courier there.
-      await expect(details.getByText('سنتواصل معك بشأنها', { exact: true })).toHaveCount(2);
+      // One sentence in place of the shipping and payment rows: nothing is paid to a courier there.
+      await expect(details.getByText('سيتم التواصل معك لتحديد تكلفة الشحن وطريقة الدفع', { exact: true })).toBeVisible();
+      await expect(details.getByText('تكلفة الشحن', { exact: true })).toHaveCount(0);
+      await expect(details.getByText('طريقة الدفع', { exact: true })).toHaveCount(0);
       await expect(details).not.toContainText('المندوب');
       await expect(details).not.toContainText('الدفع عند الاستلام');
       await chooseLanguage('English');
-      await expect(details.getByText('We will contact you about it', { exact: true })).toHaveCount(2);
+      await expect(details.getByText('We will contact you to agree the shipping cost and payment method', { exact: true })).toBeVisible();
+      await expect(details.getByText('Shipping', { exact: true })).toHaveCount(0);
+      await expect(details.getByText('Payment method', { exact: true })).toHaveCount(0);
       await expect(details).not.toContainText('courier');
       await expect(details).not.toContainText('Cash on delivery');
       await chooseLanguage('العربية');
     } else {
+      await expect(details.getByText('تكلفة الشحن', { exact: true })).toBeVisible();
       await expect(details.getByText('تُدفع للمندوب عند الاستلام', { exact: true })).toBeVisible();
+      await expect(details.getByText('طريقة الدفع', { exact: true })).toBeVisible();
       await expect(details.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
     }
     const number = (await main.getByText(/^ORD-\d{8}-\d{4}$/).textContent())!.trim();

@@ -65,6 +65,17 @@
   color: var(--color-stone);
 }
 
+/* A sentence under a row's label and value, as wide as the card. */
+.detailRow:has(.detailNote) {
+  flex-wrap: wrap;
+}
+
+.detailNote {
+  flex-basis: 100%;
+  padding-block-start: var(--space-2);
+  color: var(--color-stone);
+}
+
 .detailValue {
   font-weight: var(--font-weight-semibold);
   color: var(--color-navy);
