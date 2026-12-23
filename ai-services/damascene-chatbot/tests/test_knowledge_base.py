@@ -18,6 +18,9 @@ cancellation, one rating request, and the links that activate an account, choose
 new password or confirm a new email. Only the entries in ABOUT_EMAILS may name an
 email or an invoice, and each says what the site does. Nothing is emailed when an
 order ships or moves on, and there is no PDF of the invoice and no newsletter.
+
+Spec #389 (ADR 0057): customers sign in and sign up with Google. Only the entries in
+ABOUT_GOOGLE, and the ones about signing up and a forgotten password, may name it.
 """
 
 import json
@@ -99,7 +102,7 @@ def affirmative_hits(answer, forbidden, negation):
 
 
 def test_knowledge_base_keeps_every_entry():
-    assert len(KB) == 2035
+    assert len(KB) == 2046
     assert len({entry["id"] for entry in KB}) == len(KB)
     for entry in KB:
         for field in ("category", "question_ar", "answer_ar", "question_en", "answer_en"):
@@ -145,7 +148,11 @@ FORGOTTEN_PASSWORD = (
     ("«نسيت كلمة المرور؟» في صفحة تسجيل الدخول", "كلمة مرور جديدة", "لمدة ساعة", "مرة واحدة", "رابطاً جديداً"),
     ("'Forgot your password?' on the sign-in page", "a new password", "one hour", "works once", "a new link"),
 )
+# The same link, where the answer is not about a forgotten one.
+FORGOTTEN_PASSWORD_LINK = (("كلمة مرور جديدة", "لمدة ساعة", "مرة واحدة"), ("a new password", "one hour", "works once"))
 ACTIVATION = ("لتفعيل الحساب", "24 ساعة", "رابطاً جديداً"), ("activate your account", "24 hours", "a new link")
+GOOGLE_OPENS_AT_ONCE = ("«الدخول عبر Google»", "Gmail أو Google Workspace", "دون رابط تفعيل"), ("'Continue with Google'", "Gmail or Google Workspace", "no activation link")
+GOOGLE_HAS_NONE = ("فُتح حسابكم عبر Google", "حتى تنشئوها"), ("opened your account with Google", "until you create one")
 NEW_EMAIL_CONFIRMED = ("صفحة «حسابي»", "رابط التأكيد", "البريد الجديد"), ("My account page", "confirmation link", "new address")
 CANCELLATION = ("عند إلغائه", "بريد حسابك"), ("When it is cancelled", "email of your account")
 RATING_ONCE = ("بعد تسليم طلبكم", "رسالة واحدة", "تقييم المتجر"), ("After your order is delivered", "one email", "rate the store", "My Orders")
@@ -186,9 +193,9 @@ ABOUT_EMAILS = {
     "ORD-068": [CANCELLATION],
     "ORD-150": [RATING_ONCE],
     # the account
-    "SVC-016": [ACTIVATION, SPAM_FIRST],
+    "SVC-016": [ACTIVATION, SPAM_FIRST, GOOGLE_OPENS_AT_ONCE],
     "ORD-102": [FORGOTTEN_PASSWORD, SPAM_FIRST],
-    "SVC-018": [FORGOTTEN_PASSWORD, SPAM_FIRST],
+    "SVC-018": [FORGOTTEN_PASSWORD, SPAM_FIRST, GOOGLE_HAS_NONE],
     "ORD-152": [NEW_EMAIL_CONFIRMED],
     "SVC-054": [NEW_EMAIL_CONFIRMED, (("24 ساعة",), ("24 hours",)), SPAM_FIRST],
     # newsletters
@@ -196,6 +203,41 @@ ABOUT_EMAILS = {
     "SVC-036": [NO_MARKETING],
     "SVC-070": [NO_MARKETING],
 }
+
+
+GOOGLE_BUTTON = ("«الدخول عبر Google»",), ("'Continue with Google'",)
+GOOGLE_VOUCHES = ("Gmail أو Google Workspace",), ("Gmail or Google Workspace",)
+NOT_THE_GOOGLE_PASSWORD = ("كلمة مرور حسابكم في موقعنا", "لا كلمة مرور Google", "لنتأكد من أن الحساب لكم"), (
+    "the password of your account on our site", "not your Google password", "to be sure that the account is yours",
+)
+FIRST_PASSWORD = ("«إنشاء كلمة مرور»", "صفحة «حسابي»"), ("'Create password'", "'My account' page")
+GOOGLE_AFTER_THE_PASSWORD = (
+    ("تنتهي جلساتكم على كل الأجهزة", "يبقى الدخول عبر Google", "وقد نطلب كلمة المرور الجديدة مرة واحدة"),
+    ("signed out on every device", "Google still opens the same account", "We may ask for the new password once"),
+)
+
+# Every entry about signing in with Google, with what its answer has to say (#393, ADR 0057).
+ABOUT_GOOGLE = {
+    # how
+    "SVC-201": [GOOGLE_BUTTON, GOOGLE_VOUCHES, (("صفحة تسجيل الدخول", "صفحة إنشاء الحساب", "دون نموذج"), ("sign-in page", "create-account page", "no form"))],
+    # why an activation email came, and why the password was asked for
+    "SVC-202": [GOOGLE_VOUCHES, GOOGLE_BUTTON, SPAM_FIRST, (("مرة واحدة", "Yahoo"), ("once", "Yahoo"))],
+    "SVC-203": [NOT_THE_GOOGLE_PASSWORD, GOOGLE_VOUCHES, (("مرة واحدة", "كلمة مرور جديدة، فقد نطلبها مرة واحدة", "«نسيت كلمة المرور؟»"), ("once", "a new password, we may ask for it once", "'Forgot your password?'"))],
+    # a password for an account without one, and Google after it
+    "SVC-204": [FIRST_PASSWORD, FORGOTTEN_PASSWORD_LINK, GOOGLE_AFTER_THE_PASSWORD, GOOGLE_VOUCHES],
+    # an account from before
+    "SVC-205": [GOOGLE_VOUCHES, (("الحساب نفسه", "لا يُنشأ حساب ثانٍ", "كلمة مرور الحساب مرة واحدة", "لم يُفعَّل", "كلمة مروره السابقة تتوقف"), ("the same account", "no second account", "the account's password once", "never activated", "its earlier password stops working"))],
+    # what comes from Google
+    "SVC-021": [(("إذا دخلتم عبر Google", "اسمكم وبريدكم وصورتكم", "والرقم الذي يميّز به حسابكم"), ("sign in with Google", "your name, your email address and your picture", "the number that Google gives your account"))],
+    "SVC-206": [(("اسمكم وبريدكم وصورتكم", "والرقم الذي تميّز به Google حسابكم", "لا نرى كلمة مرور Google"), ("Your name, your email address and your picture", "the number that Google gives your account", "never see your Google password"))],
+    "SVC-207": [(("مرة واحدة", "صفحة «حسابي»", "لا تعود صورة Google"), ("once", "'My account' page", "the Google picture does not come back"))],
+    "SVC-210": [(("رقم الهاتف", "عند أول طلب"), ("phone number", "when you place your first order"))],
+    # what there is not
+    "SVC-208": [(("لا يوجد زر", "صفحة تسجيل الدخول"), ("There is no button", "sign-in page")), FIRST_PASSWORD],
+    "SVC-209": [(("لا يتوفر", "Google", "البريد وكلمة المرور"), ("is not available", "Google", "email and password"))],
+    "SVC-211": [(("للزبائن فقط", "«دخول المدراء»"), ("for customers only", "'Staff sign in'"))],
+}
+ABOUT_BOTH = ABOUT_EMAILS | ABOUT_GOOGLE
 
 
 def in_order(text, facts):
@@ -208,10 +250,10 @@ def in_order(text, facts):
     return True
 
 
-@pytest.mark.parametrize("entry_id", ABOUT_EMAILS)
-def test_an_answer_about_an_email_says_what_the_site_does(entry_id):
+@pytest.mark.parametrize("entry_id", ABOUT_BOTH)
+def test_an_answer_about_an_email_or_google_says_what_the_site_does(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
-    for arabic, english in ABOUT_EMAILS[entry_id]:
+    for arabic, english in ABOUT_BOTH[entry_id]:
         for fact in arabic:
             assert fact in entry["answer_ar"], (entry_id, fact)
         for fact in english:
@@ -230,9 +272,40 @@ def test_no_other_answer_names_an_email_or_an_invoice(language, topic):
     offenders = {
         entry["id"]: match.group(0)
         for entry in KB
-        if entry["id"] not in ABOUT_EMAILS and (match := topic.search(entry[f"answer_{language}"]))
+        if entry["id"] not in ABOUT_BOTH and (match := topic.search(entry[f"answer_{language}"]))
     }
     assert offenders == {}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_no_other_answer_names_google(language):
+    named = {entry["id"] for entry in KB if "Google" in entry[f"answer_{language}"]}
+    assert named == {*ABOUT_GOOGLE, "SVC-016", "SVC-018"}
+
+
+# ADR 0057: linking and unlinking from the account page, and other companies' sign-in, do not exist.
+NOT_OFFERED_EN = re.compile(r"facebook|\bapple\b|\b(?:un)?link(?:s|ed|ing)?\b[^.]*\bGoogle\b", re.IGNORECASE)
+NOT_OFFERED_AR = re.compile(r"facebook|\bapple\b|فيسبوك|(?:ربط|فك ربط)[^.]*Google", re.IGNORECASE)
+
+
+@pytest.mark.parametrize(("language", "promise", "negation"), [("en", NOT_OFFERED_EN, NEGATION_EN), ("ar", NOT_OFFERED_AR, NEGATION_AR)], ids=["en", "ar"])
+def test_answers_name_what_google_sign_in_does_not_offer_only_to_deny_it(language, promise, negation):
+    answers = {entry_id: next(e for e in KB if e["id"] == entry_id)[f"answer_{language}"] for entry_id in ABOUT_GOOGLE}
+
+    assert {entry_id for entry_id, answer in answers.items() if promise.search(answer)} >= {"SVC-208", "SVC-209"}
+    assert {entry_id: hits for entry_id, answer in answers.items() if (hits := affirmative_hits(answer, promise, negation))} == {}
+
+
+def test_no_answer_offers_privacy_settings_the_site_does_not_have():
+    # The site has no visitor analytics and no cookie settings (SVC-123).
+    offered = re.compile(r"cookie settings|decline analytics|إعدادات ملفات تعريف الارتباط|رفض التحليلات")
+    assert [e["id"] for e in KB if offered.search(e["answer_en"] + e["answer_ar"])] == []
+
+
+@pytest.mark.parametrize(("path", "times"), [("README.md", 2), ("INTEGRATION.md", 3), ("../../docs/api.md", 1)])
+def test_the_docs_state_the_number_of_entries(path, times):
+    stated = re.findall(r"([\d,]+)(?: QA pairs|-pair knowledge base| bilingual Q&A pairs)|\"kb_size\": (\d+)", (KB_PATH.parent / path).read_text(encoding="utf-8"))
+    assert [int("".join(number).replace(",", "")) for number in stated] == [len(KB)] * times
 
 
 # Before #384 a customer who forgot the password had to ask the team.
@@ -266,7 +339,7 @@ def test_no_answer_promises_an_email_about_the_order_progress(language, promise,
     assert offenders == {}
 
 
-@pytest.mark.parametrize("entry_id", ABOUT_EMAILS)
+@pytest.mark.parametrize("entry_id", ABOUT_BOTH)
 def test_an_answer_about_an_email_never_says_when_it_arrives(entry_id):
     entry = next(e for e in KB if e["id"] == entry_id)
     for sentence in sentences(entry["answer_en"]):

@@ -1,9 +1,12 @@
-// Arabic and English copy of a forgotten password (#384). The words are the same for every
-// address: the page never learns whether one has an account (ADR 0055).
+// Arabic and English copy of a forgotten password (#384) and of a first one (#392). The words of the
+// public pages are the same for every address: they never learn whether one has an account (ADR 0055).
+// `first` speaks to a signed-in customer about their own inbox.
 import { ACTIVATION_COPY } from '../activation/activationCopy.js';
 
 const arabicLink = ACTIVATION_COPY.ar.newLink;
 const englishLink = ACTIVATION_COPY.en.newLink;
+const arabicHelp = 'لم تصلك الرسالة؟ ابحث في مجلد البريد غير المرغوب، أو اطلب رابطاً جديداً. الرابط صالح لمدة ساعة.';
+const englishHelp = 'No message? Look in your spam folder, or ask for a new link. The link is valid for one hour.';
 
 export const PASSWORD_COPY = {
   ar: {
@@ -17,7 +20,7 @@ export const PASSWORD_COPY = {
     sent: {
       title: 'افتح بريدك الإلكتروني',
       lineTo: ['إن كان لديك حساب بالبريد ', '، فسيصلك عليه قريباً رابط تختار منه كلمة مرور جديدة.'],
-      help: 'لم تصلك الرسالة؟ ابحث في مجلد البريد غير المرغوب، أو اطلب رابطاً جديداً. الرابط صالح لمدة ساعة.',
+      help: arabicHelp,
       wrongAddress: 'كتبت بريداً خاطئاً؟',
       change: 'اكتب بريداً آخر',
       link: { ...arabicLink, sent: 'إن كان لديك حساب بهذا البريد، فسيصلك رابط جديد قريباً.' },
@@ -39,6 +42,15 @@ export const PASSWORD_COPY = {
       line: 'يعمل الرابط لمدة ساعة ومرة واحدة، والرابط الأحدث يحلّ محلّ ما قبله. اطلب رابطاً جديداً لتختار كلمة المرور.',
       askAgain: 'طلب رابط جديد',
     },
+    first: {
+      line: 'تدخل إلى حسابك عبر Google. أنشئ كلمة مرور لتسجّل الدخول ببريدك أيضاً.',
+      create: 'إنشاء كلمة مرور',
+      lineTo: ['ستصلك قريباً رسالة على ', '. افتحها واضغط الزر الذي فيها لتختار كلمة المرور، ثم سجّل الدخول بها.'],
+      help: arabicHelp,
+      again: arabicLink.send,
+      sentAgain: 'سيصلك رابط جديد قريباً، والرابط السابق لم يعد يعمل.',
+      tooMany: 'طلبات كثيرة لرابط جديد. أعد المحاولة بعد ساعة.',
+    },
   },
   en: {
     forgot: {
@@ -51,7 +63,7 @@ export const PASSWORD_COPY = {
     sent: {
       title: 'Check your email',
       lineTo: ['If you have an account with ', ', a link to choose a new password will reach it soon.'],
-      help: 'No message? Look in your spam folder, or ask for a new link. The link is valid for one hour.',
+      help: englishHelp,
       wrongAddress: 'Wrong email address?',
       change: 'Enter another one',
       link: { ...englishLink, sent: 'If you have an account with this email, a new link will reach you soon.' },
@@ -72,6 +84,15 @@ export const PASSWORD_COPY = {
       title: 'This link no longer works',
       line: 'A link works for one hour and once, and a newer link replaces the one before it. Ask for a new link to choose your password.',
       askAgain: 'Ask for a new link',
+    },
+    first: {
+      line: 'You sign in with Google. Create a password to sign in with your email too.',
+      create: 'Create password',
+      lineTo: ['A message will reach you soon at ', '. Open it, press the button inside to choose your password, then sign in with it.'],
+      help: englishHelp,
+      again: englishLink.send,
+      sentAgain: 'A new link will reach you soon. The earlier one no longer works.',
+      tooMany: 'Too many requests for a new link. Try again in an hour.',
     },
   },
 };

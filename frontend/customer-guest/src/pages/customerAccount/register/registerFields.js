@@ -4,7 +4,6 @@ const FIELD_META = {
   last_name: { label: 'lastName', autoComplete: 'family-name', placeholder: 'lastName' },
   email: { label: 'email', type: 'email', autoComplete: 'email', fixedPlaceholder: 'email@example.com' },
   phone: { label: 'phone', type: 'tel', autoComplete: 'tel', fixedPlaceholder: '0987654321' },
-  address: { label: 'address', autoComplete: 'street-address', placeholder: 'address', hint: 'addressHint' },
   password: { label: 'password', type: 'password', autoComplete: 'new-password', hint: 'passwordHint' },
   password_confirmation: { label: 'confirm', type: 'password', autoComplete: 'new-password' },
 };

@@ -52,16 +52,23 @@ class CustomerEmailChangeService
     }
 
     /**
-     * Call this when an account was given an address, also by an admin. If it is another one, a
-     * change that still waits ends, and so does every link sent to the earlier address.
+     * Call this when an account was given an address. If it is another one, a change that still
+     * waits ends, and so does every link sent to the earlier address.
      */
-    public static function addressSaved(User $user, string $earlier): void
+    public static function addressSaved(User $user, string $earlier, bool $byAdmin = false): void
     {
         if ($user->hasEmail($earlier)) {
             return;
         }
         OneTimeLink::revokeUnused($user);
         DB::table(config('auth.passwords.users.table'))->where('email', $earlier)->delete();
+        if ($user->activated_at === null) {
+            // Google named the earlier address too, and nobody has proven that link (ADR 0057).
+            $user->forceFill(['google_id' => null])->save();
+        } elseif ($byAdmin) {
+            // An admin can be giving the account back, and whoever had the earlier address can have linked their own Google account.
+            $user->forceFill(['google_asks_password' => true])->save();
+        }
     }
 
     /**

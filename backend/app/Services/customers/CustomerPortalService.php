@@ -447,7 +447,8 @@ class CustomerPortalService
         $this->notificationService->notifyNewOrder($cart);
         // 16.19: a new fulfillment task shows on the source's open task page without a refresh.
         if ($cart->productCarts->contains(fn ($line): bool => $line->allocations->isNotEmpty())) {
-            $this->fulfillmentStatusAnnouncer->announce($cart->id, 'CustomerPortalService.checkout');
+            // After the commit of the whole request: Reverb can be slow, and nobody else can write until then (ADR 0054).
+            DB::afterCommit(fn () => $this->fulfillmentStatusAnnouncer->announce($cart->id, 'CustomerPortalService.checkout'));
         }
 
         return $this->mapOrder($cart);

@@ -13,6 +13,9 @@ export const DEFAULT_JEV_SECRETS_FILE = path.join(homedir(), '.config/damascene-
 // The store's Gmail account for real emails (ADR 0054). Having the file does not turn sending on.
 export const DEFAULT_GMAIL_SECRETS_FILE = path.join(homedir(), '.config/damascene-art/gmail.env');
 
+// The site's client at Google, for «الدخول عبر Google» (ADR 0057).
+export const DEFAULT_GOOGLE_SECRETS_FILE = path.join(homedir(), '.config/damascene-art/google.env');
+
 export const PORTS = {
   backend: 8000,
   reverb: 8080,
@@ -50,6 +53,7 @@ export function createLayout({
   secretsFile = process.env.DAMASCENE_SECRETS_FILE || DEFAULT_SECRETS_FILE,
   jevSecretsFile = process.env.DAMASCENE_JEV_SECRETS_FILE || DEFAULT_JEV_SECRETS_FILE,
   gmailSecretsFile = process.env.DAMASCENE_GMAIL_SECRETS_FILE || DEFAULT_GMAIL_SECRETS_FILE,
+  googleSecretsFile = process.env.DAMASCENE_GOOGLE_SECRETS_FILE || DEFAULT_GOOGLE_SECRETS_FILE,
   stateDir,
 } = {}) {
   const backendDir = path.join(root, 'backend');
@@ -60,6 +64,7 @@ export function createLayout({
     secretsFile,
     jevSecretsFile,
     gmailSecretsFile,
+    googleSecretsFile,
     stateDir: stateDir ?? path.join(root, '.dev'),
     backend: {
       dir: backendDir,
@@ -90,6 +95,9 @@ export function displayPath(layout, file) {
 
 // What Gmail needs in backend/.env, kept in the Gmail secrets file.
 export const GMAIL_KEYS = ['GMAIL_ADDRESS', 'GMAIL_APP_PASSWORD'];
+
+// What Google sign-in needs in backend/.env, kept in the Google secrets file.
+export const GOOGLE_KEYS = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'];
 
 // Keys that must hold the same value in backend/.env and in a service's .env. Each pair's
 // value is kept in the secrets file outside the repository under its Laravel key.

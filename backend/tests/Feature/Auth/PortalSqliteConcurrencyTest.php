@@ -6,16 +6,24 @@ use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request as OutgoingRequest;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\GoogleSignInSteps;
 use Tests\TestCase;
 
 class PortalSqliteConcurrencyTest extends TestCase
 {
+    use CreatesPortalFixtures;
+    use GoogleSignInSteps;
+
     private string $database;
 
     protected function setUp(): void
@@ -111,33 +119,8 @@ class PortalSqliteConcurrencyTest extends TestCase
         $xsrf = $bootstrap->getCookie('XSRF-CUSTOMER', false)->getValue();
         $children = [];
         foreach ([$first, $second] as $user) {
-            $script = <<<'PHP'
-require 'vendor/autoload.php';
-putenv('APP_ENV=testing');
-putenv('DB_CONNECTION=sqlite');
-putenv('DB_DATABASE='.$argv[1]);
-$_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $argv[1];
-$_ENV['DB_URL'] = $_SERVER['DB_URL'] = '';
-putenv('DB_BUSY_TIMEOUT=50');
-$app = require 'bootstrap/app.php';
-$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-$kernel->bootstrap();
-fwrite(STDOUT, "ready\n");
-fgets(STDIN);
-$request = Illuminate\Http\Request::create('/api/customers/login', 'POST', [], ['damascene_customer_session' => $argv[2]], [], [
-    'HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json',
-    'HTTP_X_XSRF_TOKEN' => $argv[3], 'CONTENT_TYPE' => 'application/json',
-], json_encode(['email' => $argv[4], 'password' => 'password123']));
-$response = $kernel->handle($request);
-fwrite(STDOUT, json_encode(['status' => $response->getStatusCode(), 'cookies' => count($response->headers->getCookies())])."\n");
-$kernel->terminate($request, $response);
-PHP;
-            $process = proc_open([PHP_BINARY, '-r', $script, $this->database, $session, $xsrf, $user->email], [
-                0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-            ], $pipes, base_path());
-            $this->assertIsResource($process);
-            $this->assertSame("ready\n", fgets($pipes[1]));
-            $children[] = [$process, $pipes];
+            $children[] = $this->requestFromAnotherProcess('/api/customers/login', ['email' => $user->email, 'password' => 'password123'],
+                ['damascene_customer_session' => $session], $xsrf);
         }
         foreach ($children as [, $pipes]) {
             fwrite($pipes[0], "go\n");
@@ -233,6 +216,84 @@ PHP;
         $this->assertDatabaseCount('sessions', 1);
     }
 
+    /** #390: what Google takes to answer is nobody else's problem. */
+    public function test_a_sign_in_that_waits_for_google_does_not_hold_the_database(): void
+    {
+        $this->setUpGoogle();
+        $product = $this->createLegacyProduct($this->createStoreManagerWithStore()[2], amount: 5);
+        $answer = $this->chooseGoogleAccount($this->startGoogle());
+        [$google, $googlePipes, $address] = $this->holdGoogle(json_encode(['id_token' => self::idToken($this->googleCodes[$answer['code']]['claims'])]));
+        [$browser, $token] = [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
+
+        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/google/verify', $answer, $browser, $token, [
+            'GOOGLE_CLIENT_ID' => 'test-client', 'GOOGLE_CLIENT_SECRET' => 'test-google-secret',
+            'GOOGLE_TEST_SERVER' => $address, 'STOREFRONT_URL' => 'http://localhost',
+        ]);
+        fwrite($waitingPipes[0], "go\n");
+        $this->assertSame("asked\n", fgets($googlePipes[1]), 'Google was not asked.');
+
+        $this->signedInCustomer();
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
+
+        fwrite($googlePipes[0], "answer\n");
+        $this->assertSame(['status' => 200, 'cookies' => 0], json_decode(fgets($waitingPipes[1]), true));
+        foreach ([[$waiting, $waitingPipes], [$google, $googlePipes]] as [$process, $pipes]) {
+            $this->finishWriter($process, $pipes);
+        }
+        $this->unencryptedCookies = $browser;
+        $this->withHeader('X-XSRF-TOKEN', $token);
+        $this->openWithGoogle($answer['state'])->assertOk()->assertJsonPath('data.user.email', 'huda_haddad@gmail.com');
+    }
+
+    /** #392: nor is what its picture takes to arrive. */
+    public function test_a_picture_that_waits_for_google_does_not_hold_the_database(): void
+    {
+        Storage::fake('public');
+        $this->setUpGoogle();
+        $product = $this->createLegacyProduct($this->createStoreManagerWithStore()[2], amount: 5);
+        $this->signInWithGoogle(['picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'])->assertOk();
+        [$google, $googlePipes, $address] = $this->holdGoogle('not a picture');
+
+        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/profile/photo/google', [], $this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN'], [
+            'GOOGLE_TEST_SERVER' => $address,
+        ]);
+        fwrite($waitingPipes[0], "go\n");
+        $this->assertSame("asked\n", fgets($googlePipes[1]), 'Google was not asked.');
+
+        $this->signedInCustomer();
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
+
+        fwrite($googlePipes[0], "answer\n");
+        $this->assertSame(200, json_decode(fgets($waitingPipes[1]), true)['status']);
+        foreach ([[$waiting, $waitingPipes], [$google, $googlePipes]] as [$process, $pipes]) {
+            $this->finishWriter($process, $pipes);
+        }
+    }
+
+    /** Google gives its answer once, so another writer at that moment must not cost the customer the sign-in. */
+    public function test_an_answer_from_google_waits_for_another_writer(): void
+    {
+        $this->setUpGoogle();
+        $answer = $this->chooseGoogleAccount($this->startGoogle());
+        $writers = [];
+        Http::swap(new Factory);
+        Http::fake([self::GOOGLE_TOKENS => function (OutgoingRequest $sent) use (&$writers): mixed {
+            $writers[] = $this->holdWriter(180000);
+
+            return $this->exchangeCode($sent);
+        }]);
+        $writers[] = $this->holdWriter(180000);
+        try {
+            $this->postJson('/api/customers/google/verify', $answer)->assertOk();
+        } finally {
+            foreach ($writers as [$process, $pipes]) {
+                $this->finishWriter($process, $pipes);
+            }
+        }
+        $this->assertCount(2, $writers);
+        $this->openWithGoogle($answer['state'])->assertOk();
+    }
+
     private function signedInCustomer(): User
     {
         $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
@@ -240,6 +301,47 @@ PHP;
         $this->signInPortal($user);
 
         return $user;
+    }
+
+    /** Google, which says "asked" when the request is there and answers when the test says so. */
+    private function holdGoogle(string $answer): array
+    {
+        $response = var_export("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n".$answer, true);
+
+        return $this->googleInAnotherProcess("echo \"asked\\n\"; fgets(STDIN); fwrite(\$connection, {$response});");
+    }
+
+    /** A second server process with its own connection. It is ready now, and sends the request after a line on its stdin. */
+    private function requestFromAnotherProcess(string $path, array $data, array $cookies, string $xsrf, array $env = []): array
+    {
+        $script = <<<'PHP'
+require 'vendor/autoload.php';
+[, $database, $path, $data, $cookies, $xsrf, $env] = $argv;
+$env = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'DB_BUSY_TIMEOUT' => '50'] + json_decode($env, true);
+foreach ($env as $name => $value) {
+    putenv("$name=$value");
+    $_ENV[$name] = $_SERVER[$name] = $value;
+}
+$app = require 'bootstrap/app.php';
+$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+$kernel->bootstrap();
+fwrite(STDOUT, "ready\n");
+fgets(STDIN);
+$request = Illuminate\Http\Request::create($path, 'POST', [], json_decode($cookies, true), [], [
+    'HTTP_ORIGIN' => 'http://localhost', 'HTTP_ACCEPT' => 'application/json',
+    'HTTP_X_XSRF_TOKEN' => $xsrf, 'CONTENT_TYPE' => 'application/json',
+], $data);
+$response = $kernel->handle($request);
+fwrite(STDOUT, json_encode(['status' => $response->getStatusCode(), 'cookies' => count($response->headers->getCookies())])."\n");
+$kernel->terminate($request, $response);
+PHP;
+        $process = proc_open([PHP_BINARY, '-r', $script, $this->database, $path, json_encode($data), json_encode($cookies), $xsrf, json_encode($env)], [
+            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
+        ], $pipes, base_path());
+        $this->assertIsResource($process);
+        $this->assertSame("ready\n", fgets($pipes[1]));
+
+        return [$process, $pipes];
     }
 
     /** Lets the other writer finish once SQLite has turned the request away. Returns how often that happened. */

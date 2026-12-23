@@ -422,6 +422,7 @@ The system shall allow new users to register by providing basic information and 
 **Notes:**
 - MVP: no email verification (add in Priority 2)
 - MVP: simple validation (enhanced security in Priority 2)
+- [#389](https://github.com/ASalloum1/Damascene-Art/issues/389) added a second way: a customer can create the account with Google, without the form and without a password
 
 ---
 
@@ -508,6 +509,7 @@ The system shall authenticate users via email and password using Laravel Sanctum
 - MVP uses Laravel Sanctum for stateless API authentication
 - Token sent as: `Authorization: Bearer {token}`
 - "Forgot Password" was added in [#384](https://github.com/ASalloum1/Damascene-Art/issues/384), through a link sent to the customer's email
+- [#389](https://github.com/ASalloum1/Damascene-Art/issues/389) added sign-in with Google for customers, beside the email and the password. Staff use only the password
 
 ---
 

@@ -27,7 +27,6 @@ class WholeSystemFlowTest extends TestCase
             'email' => 'customer@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-            'address' => 'Bab Touma, Damascus',
         ])->assertStatus(202);
         $email = Mail::mailer()->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getHtmlBody();
         $this->assertSame(1, preg_match('~/activate#(\w+)"~', $email, $link));

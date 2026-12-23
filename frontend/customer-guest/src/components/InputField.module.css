@@ -69,20 +69,48 @@ textarea.field {
   cursor: pointer;
 }
 
-.hasSuffix {
-  padding-inline: var(--space-10);
+.inputWrapper {
+  --reveal-width: 44px;
 }
 
-.suffix {
+/* A password starts on the left in both languages (ADR 0039), so its eye stands on the right in both. */
+.password {
+  padding-right: var(--reveal-width);
+}
+
+/* Edge draws an eye of its own. */
+.password::-ms-reveal {
+  display: none;
+}
+
+.reveal {
   position: absolute;
-  inset-inline-end: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
+  inset-block: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  inline-size: var(--reveal-width);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
   color: var(--color-stone-mid);
-  pointer-events: none;
-  z-index: 2;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.reveal:hover:not(:disabled) {
+  color: var(--color-navy-light);
+}
+
+.reveal:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+}
+
+.reveal:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .inputError {

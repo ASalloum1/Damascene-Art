@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Auth\PortalSessionManager;
 use App\Http\Controllers\ChatbotController;
 use App\Queue\PatientDatabaseConnector;
+use App\Services\Auth\AccountEmailLimit;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
@@ -20,8 +21,6 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    private const TOO_MANY_ACCOUNT_EMAILS = 'Too many requests for an email. Try again later.';
-
     /**
      * Register any application services.
      */
@@ -44,8 +43,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The last step of Google sign-in can try the same passwords as the form, so the two count together (ADR 0057).
         RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute((int) config('auth.portal_login_per_minute', 10))
-            ->by($request->ip().'|'.$request->path()));
+            ->by($request->ip().'|'.($request->is('api/customers/google/login') ? 'api/customers/login' : $request->path())));
         // POST /api/customers/register: each attempt costs a password hash and can send an email, so
         // attempts are capped per IP, failed ones included (#243). RegisterB.jsx shows the 429 as a Toast.
         RateLimiter::for('customer-register', function (Request $request): array {
@@ -74,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perHour((int) config('auth.email_changes_per_account'))
                     ->by('email-change:'.$customer->id)
-                    ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+                    ->response($this->tooMany(AccountEmailLimit::TOO_MANY)),
                 ...$this->accountEmailLimits($request),
             ];
         });
@@ -144,9 +144,9 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
      * that update at once while a request is writing, and Laravel then fails the job before its first
-     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it. Most
-     * requests do not: a portal request is one transaction from start to finish, and all of them would wait
-     * in a line. BootstrapPortalSession names the ones that do.
+     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it. Not
+     * every request does: a portal request is one transaction from start to finish, and all of them would
+     * wait in a line. BootstrapPortalSession decides which ones do.
      * Not in config/database.php, where `php artisan config:cache` would keep the value for requests.
      */
     private function letTheQueueWorkerWaitForSqlite(): void
@@ -167,10 +167,10 @@ class AppServiceProvider extends ServiceProvider
         return [
             Limit::perMinute((int) config('auth.account_email_requests_per_minute'))
                 ->by('account-email:minute:'.$request->ip())
-                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+                ->response($this->tooMany(AccountEmailLimit::TOO_MANY)),
             Limit::perHour((int) config('auth.account_email_requests_per_hour'))
                 ->by('account-email:hour:'.$request->ip())
-                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+                ->response($this->tooMany(AccountEmailLimit::TOO_MANY)),
         ];
     }
 

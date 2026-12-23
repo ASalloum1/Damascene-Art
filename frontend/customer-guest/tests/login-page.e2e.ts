@@ -37,7 +37,7 @@ test('registration focuses the first missing field even when an earlier value is
   await expect(toast(screen, 'Check the highlighted fields and try again.')).toBeVisible();
 });
 
-test('the sign-in page offers only what works: a forgotten password, and no social sign-in buttons', async ({ app, browser, screen }) => {
+test('the sign-in page offers only what works: a forgotten password and Google, and no other social sign-in button', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
 
   await app.open('/login');
@@ -48,9 +48,9 @@ test('the sign-in page offers only what works: a forgotten password, and no soci
   await expect(main.getByText('يبقى دخولك 30 يوماً على هذا الجهاز.')).toBeVisible();
   await expect(main.getByLabel('اللغة')).toHaveCount(0);
   await expect(main.getByLabel('المظهر')).toHaveCount(0);
-  // The server has no route behind either of them.
-  await expect(main.getByRole('button', 'Google')).toHaveCount(0);
-  await expect(main.getByRole('button', 'Facebook')).toHaveCount(0);
+  await expect(main.getByRole('button', 'الدخول عبر Google')).toBeVisible();
+  // The server has no route behind these.
+  await expect(main.getByRole('button', /Facebook|Apple/)).toHaveCount(0);
   await main.getByRole('button', 'نسيت كلمة المرور؟').tap();
   await expect(browser).toHaveURL('/forgot-password');
 });

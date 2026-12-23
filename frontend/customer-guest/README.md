@@ -52,6 +52,10 @@ this app against it, runs the tests in Chromium, and stops everything again.
    photo by its bytes: `tests/fixtures/reference.png` matches the seeded
    gallery, `tests/fixtures/visual-search-unavailable.png` gets a `503`, and
    any other photo gets no results.
+   Another stand-in (`scripts/google-stand-in.js`) shows Google's account
+   chooser for «الدخول عبر Google». The account that a test picks there decides
+   how Google answers: its `ACCOUNTS` list has a slow, a broken and an
+   unverified one.
 4. It checks PHP's upload limits and starts `php artisan serve` on another
    free port through `tools/dev/php-server.mjs`, with `backend/php/uploads.ini`
    raising them for 10 MB photos, and waits for `/up`. Limits too low for the

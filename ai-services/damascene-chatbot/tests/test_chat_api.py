@@ -151,12 +151,12 @@ def test_invalid_message_is_422(make_client, message):
 
 
 def test_health_is_ok_with_a_loaded_knowledge_base(make_client):
-    client = make_client(embeddings=FakeEmbeddingService(kb_size=2035))
+    client = make_client(embeddings=FakeEmbeddingService(kb_size=2046))
 
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "kb_size": 2035, "model": "fake-model"}
+    assert response.json() == {"status": "ok", "kb_size": 2046, "model": "fake-model"}
 
 
 def test_health_is_degraded_with_an_empty_knowledge_base(make_client):
@@ -179,7 +179,7 @@ def test_health_is_degraded_when_the_vector_store_fails(make_client):
 
 
 def test_health_is_degraded_without_an_llm_key(make_client):
-    client = make_client(api_key="", embeddings=FakeEmbeddingService(kb_size=2035))
+    client = make_client(api_key="", embeddings=FakeEmbeddingService(kb_size=2046))
 
     response = client.get("/health")
 

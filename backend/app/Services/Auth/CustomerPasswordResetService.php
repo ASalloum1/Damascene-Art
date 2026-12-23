@@ -32,6 +32,20 @@ class CustomerPasswordResetService
         });
     }
 
+    /** «إنشاء كلمة مرور»: the same link, to the email of the signed-in account. False past the limit. */
+    public function sendLinkTo(User $account, string $language): bool
+    {
+        if (! AccountEmailLimit::allows('password', $account->email)) {
+            return false;
+        }
+        DB::transaction(function () use ($account, $language): void {
+            $link = new PasswordResetLink($account->id, Password::createToken($account));
+            Mail::to($account->email)->locale($language)->send(new PasswordResetMail($link));
+        });
+
+        return true;
+    }
+
     /** Whether the link still works. Asking does not use it up. */
     public function works(string $link): bool
     {

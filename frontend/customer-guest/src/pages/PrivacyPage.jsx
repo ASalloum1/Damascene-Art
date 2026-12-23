@@ -10,8 +10,8 @@ const sections = [
     icon: Lock,
     title: { ar: 'جمع البيانات', en: 'Data we collect' },
     description: {
-      ar: 'نستخدم الاسم والبريد الإلكتروني ورقم الهاتف والعنوان لإدارة حسابك ومعالجة طلباتك وتوصيلها.',
-      en: 'We use your name, email address, phone number and address to manage your account and process and deliver your orders.',
+      ar: 'نستخدم الاسم والبريد الإلكتروني ورقم الهاتف والعنوان لإدارة حسابك ومعالجة طلباتك وتوصيلها. وإذا دخلت عبر Google، نأخذ منه فقط اسمك وبريدك الإلكتروني وصورتك، والرقم الذي يميّز به حسابك لنعرفه عندما تدخل مرة أخرى.',
+      en: 'We use your name, email address, phone number and address to manage your account and process and deliver your orders. If you sign in with Google, we take only your name, email address and picture from it, and the number that Google gives your account, so that we know it the next time.',
     },
   },
   {
