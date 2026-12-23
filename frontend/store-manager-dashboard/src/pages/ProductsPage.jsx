@@ -442,7 +442,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       {tab === 'catalog' ? (
         <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'} data-approved-theme="">
           {productsResource.error && <CatalogLoadError error={productsResource.error} english={english} retry={productsResource.refresh} />}
-          {productsResource.isLoading && !productsResource.data ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات المنتجات...'}</div> : productsResource.error && !productsResource.data ? null : (
+          {productsResource.isLoading && !productsResource.data ? <div className={styles.loading} role="status">{english ? 'Loading product cards…' : 'جارٍ تحميل بطاقات المنتجات…'}</div> : productsResource.error && !productsResource.data ? null : (
           <ProductCatalog
             english={english}
             products={catalogRows}
@@ -472,7 +472,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             {embedded ? <Button variant="outline" onClick={() => setTab('catalog')}>{english ? 'Back to products' : 'رجوع للمنتجات'}</Button> : null}
           </div>
           {productsResource.error ? <CatalogLoadError error={productsResource.error} english={english} retry={productsResource.refresh} /> : null}
-          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات المنتجات...'}</div> : null}
+          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards…' : 'جارٍ تحميل بطاقات المنتجات…'}</div> : null}
           {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title={english ? 'No matching products' : 'لا توجد منتجات مطابقة'} description={english ? 'Try another search or suggest a product.' : 'جرّب كلمة بحث أخرى أو اقترح منتجًا جديدًا.'} actionLabel={english ? 'Suggest a new product' : 'اقتراح منتج جديد'} onAction={() => openIntake()} /> : null}
           {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
             <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={english ? `Add a stock batch for ${product.name}` : `إضافة دفعة ${product.name}`}>
@@ -484,7 +484,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ) : tab === 'transfers' ? (
         <Suspense fallback={(
           <div className={styles.loading} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} role="status">
-            {english ? 'Loading transfers...' : 'جارٍ تحميل التحويلات...'}
+            {english ? 'Loading transfers…' : 'جارٍ تحميل التحويلات…'}
           </div>
         )}>
           <StockTransfersPage navigationOptions={navigationOptions} />
@@ -492,7 +492,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       ) : (
         <div>
           {requestsResource.error ? <ProductLoadFailure title={english ? 'Could not load your requests' : 'تعذّر تحميل طلباتك'} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
-          {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
+          {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
           {requestsResource.data ? <ProductRequestQueue
             readOnly
             requests={requests}

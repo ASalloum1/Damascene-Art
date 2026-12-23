@@ -5,7 +5,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
 // The approved catalog pages ten rows at a time (#86), so a journey searches for its product first.
-const findProduct = (main, name, english = false) => main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill(name);
+const findProduct = (main, name, english = false) => main.getByLabel(english ? 'Search name or QR…' : 'بحث عن منتج أو رمز QR…').fill(name);
 
 // Seeded by backend/database/seeders: branch and Online Manager accounts share
 // one seeded catalog. This test creates a pending intake, then resolves it as

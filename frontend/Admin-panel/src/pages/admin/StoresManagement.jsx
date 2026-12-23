@@ -540,7 +540,7 @@ export default function StoresManagementPage() {
           <InputField
             label={en ? 'Phone' : 'رقم الهاتف'}
             type="tel"
-            placeholder="+963 ..."
+            placeholder="+963 …"
             name="phone"
             value={form.phone}
             onChange={(e) => updateField('phone', e.target.value)}
@@ -549,7 +549,7 @@ export default function StoresManagementPage() {
           <InputField
             label={en ? 'Landline' : 'رقم الهاتف الأرضي'}
             type="tel"
-            placeholder="011 ..."
+            placeholder="011 …"
             name="landline"
             value={form.landline}
             onChange={(e) => updateField('landline', e.target.value)}

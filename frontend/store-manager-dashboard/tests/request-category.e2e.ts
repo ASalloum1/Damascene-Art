@@ -76,7 +76,7 @@ test('a branch manager suggests a new category in an edit request without changi
   expect(before.category).toBe('ديكور يدوي');
 
   await openFromRail(screen, 'إدارة المنتجات');
-  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...').fill(product);
+  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await row.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'طلب تعديل').tap();

@@ -233,7 +233,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
       </HubActions>
 
       {loadError && <CatalogLoadError error={loadError} english={english} retry={reload} />}
-      {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products...' : 'جاري تحميل المنتجات...'}</div> : null}
+      {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products…' : 'جارٍ تحميل المنتجات…'}</div> : null}
       {data ? (
         <ProductCatalog
           managesCardStatus

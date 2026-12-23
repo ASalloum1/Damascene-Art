@@ -232,7 +232,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         ? t('راجع الحقول المطلوبة والمبالغ ثم أعد المحاولة.', 'Review the required fields and amounts, then try again.')
         : saveError?.status === 409
           ? t('لا يمكن تعديل الفاتورة المغلقة. أعد فتحها أولاً.', 'A closed invoice cannot be changed. Reopen it first.')
-          : t('تعذر حفظ التغيير. أعد المحاولة.', 'The change could not be saved. Try again.'));
+          : t('تعذّر حفظ التغيير. أعد المحاولة.', 'The change could not be saved. Try again.'));
     } finally {
       setIsSaving(false);
     }
@@ -321,7 +321,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         {error ? (
           <LoadFailure
             inPanel
-            title={t('تعذر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
+            title={t('تعذّر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
             cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
             onRetry={refresh}
           />

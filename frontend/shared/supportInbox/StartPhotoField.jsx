@@ -37,8 +37,8 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
         value={body}
         onChange={(event) => onBodyChange(event.target.value)}
         placeholder={optional
-          ? (english ? 'Add a note to the photo (optional)...' : 'أضف تعليقاً على الصورة (اختياري)...')
-          : (english ? 'Initial message...' : 'الرسالة الأولى...')}
+          ? (english ? 'Add a note to the photo (optional)…' : 'أضف تعليقاً على الصورة (اختياري)…')
+          : (english ? 'Initial message…' : 'الرسالة الأولى…')}
         aria-label={english ? 'Initial support message' : 'الرسالة الأولى للدعم'}
         disabled={submitting}
         required={!optional}
@@ -129,7 +129,7 @@ export function StartActions({ english, submitting, onCancel }) {
       </button>
       <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
         {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
-        <span>{submitting ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
+        <span>{submitting ? (english ? 'Starting…' : 'جارٍ البدء…') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
       </button>
     </div>
   );

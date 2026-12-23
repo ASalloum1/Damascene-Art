@@ -5,7 +5,7 @@
 
 const AR = {
   pageTitle: 'الملف الشخصي',
-  loading: 'جاري تحميل الملف الشخصي…',
+  loading: 'جارٍ تحميل الملف الشخصي…',
   loadFailed: 'تعذّر تحميل الملف الشخصي.',
   retry: 'إعادة المحاولة',
   personalTitle: 'المعلومات الشخصية',
@@ -17,7 +17,7 @@ const AR = {
   store: 'المتجر',
   role: 'الدور',
   save: 'حفظ التغييرات',
-  saving: 'جاري الحفظ…',
+  saving: 'جارٍ الحفظ…',
   saved: 'تم حفظ المعلومات الشخصية',
   saveFailed: 'تعذّر حفظ المعلومات الشخصية، حاول مرة أخرى',
   avatarLabel: 'صورة الملف الشخصي',
@@ -28,7 +28,7 @@ const AR = {
   newPassword: 'كلمة المرور الجديدة',
   confirmPassword: 'تأكيد كلمة المرور',
   updatePassword: 'تحديث كلمة المرور',
-  updatingPassword: 'جاري التحديث…',
+  updatingPassword: 'جارٍ التحديث…',
   passwordChanged: 'تم تحديث كلمة المرور. سجّل الدخول من جديد.',
   passwordMissing: 'يرجى ملء جميع حقول كلمة المرور',
   passwordShort: 'كلمة المرور الجديدة 8 أحرف على الأقل',

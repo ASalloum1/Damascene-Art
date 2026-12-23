@@ -330,7 +330,7 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
       ) : (
         <button type="button" className={s.btn} data-tone="secondary" disabled={busy || !actions.startConversation} onClick={() => actions.startConversation?.(request)}>
           <MessageSquareText size={15} aria-hidden="true" />
-          {busy ? pick(english, 'جارٍ البدء...', 'Starting...') : pick(english, 'مراسلة العميل من رسائل الموقع', 'Message the customer on the site')}
+          {busy ? pick(english, 'جارٍ البدء…', 'Starting…') : pick(english, 'مراسلة العميل من رسائل الموقع', 'Message the customer on the site')}
         </button>
       )}
     </div>

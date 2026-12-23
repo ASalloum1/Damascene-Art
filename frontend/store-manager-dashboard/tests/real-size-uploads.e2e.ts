@@ -97,7 +97,7 @@ test('an online manager adds a card with five photos at the size limit and repla
   const productId = (await response.json()).data.request.resolved_product.id as number;
 
   // The «تعديل المنتج وصوره» window uploads straight to the saved gallery.
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill(product);
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();
@@ -130,7 +130,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
 
   // The branch's «طلب تعديل» window proposes one more photo for the saved card.
   await openProductsAs({ app, browser, screen }, 'manager');
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill(product);
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();

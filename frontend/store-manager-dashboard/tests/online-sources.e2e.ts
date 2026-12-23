@@ -61,7 +61,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   expect(await order()).toEqual([before[1], before[2], before[0]]);
 
   // The approved catalog pages ten rows at a time (#86); search narrows it to the product under test.
-  const search = main.getByLabel('بحث عن منتج أو رمز QR...');
+  const search = main.getByLabel('بحث عن منتج أو رمز QR…');
   await search.fill('Fulfillment Test Bowl');
   await expect(main.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toContainText('منحة المستودع 0');
   await search.fill('Mosaic Mirror');

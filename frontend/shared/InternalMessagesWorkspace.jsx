@@ -698,7 +698,7 @@ export default function InternalMessagesWorkspace({
             <span>
               {isConnected
                 ? (english ? 'Live connected' : 'متصل لحظياً')
-                : (english ? 'Connecting...' : 'جارٍ الاتصال...')}
+                : (english ? 'Connecting…' : 'جارٍ الاتصال…')}
             </span>
           </span>
         </div>
@@ -815,7 +815,7 @@ export default function InternalMessagesWorkspace({
                   autoComplete="off"
                   value={contactSearch}
                   onChange={(e) => setContactSearch(e.target.value)}
-                  placeholder={english ? 'Filter managers...' : 'تصفية المدراء...'}
+                  placeholder={english ? 'Filter managers…' : 'تصفية المدراء…'}
                   aria-label={english ? 'Filter managers' : 'تصفية المدراء'}
                 />
                 <div className="im-contact-list">
@@ -900,7 +900,7 @@ export default function InternalMessagesWorkspace({
                 </div>
               ) : listError ? null : loadingList ? (
                 <div className="im-empty-box" role="status">
-                  <p>{english ? 'Loading conversations...' : 'جارٍ تحميل المحادثات...'}</p>
+                  <p>{english ? 'Loading conversations…' : 'جارٍ تحميل المحادثات…'}</p>
                 </div>
               ) : (
                 <div className="im-empty-box">
@@ -978,7 +978,7 @@ export default function InternalMessagesWorkspace({
                     ) : null}
                     {loadingThread ? (
                       <div className="im-empty-box" role="status">
-                        <p>{english ? 'Loading messages...' : 'جارٍ تحميل الرسائل...'}</p>
+                        <p>{english ? 'Loading messages…' : 'جارٍ تحميل الرسائل…'}</p>
                       </div>
                     ) : messages.length === 0 ? (threadError ? null : (
                       <div className="im-empty-box">
@@ -1033,7 +1033,7 @@ export default function InternalMessagesWorkspace({
                       addPhoto: english ? 'Attach image' : 'إرفاق صورة',
                       photoFile: english ? 'Image attachment file' : 'ملف الصورة المرفقة',
                       removePhoto: english ? 'Remove image' : 'إزالة الصورة',
-                      replyPlaceholder: english ? 'Write a private message...' : 'اكتب رسالة خاصة...',
+                      replyPlaceholder: english ? 'Write a private message…' : 'اكتب رسالة خاصة…',
                       replyLabel: english ? 'Message text' : 'نص الرسالة',
                     }}
                   />

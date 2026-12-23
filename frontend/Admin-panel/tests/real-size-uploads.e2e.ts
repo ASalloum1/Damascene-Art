@@ -153,7 +153,7 @@ test('an admin starts a support conversation with a photo alone, then replies wi
   await expect(startDialog.getByText('admin-support-start.png')).toBeVisible();
 
   // With a photo attached the first message is optional, so the photo alone starts the conversation.
-  await expect(startDialog.getByLabel('الرسالة الأولى للدعم')).toHaveAttribute('placeholder', 'أضف تعليقاً على الصورة (اختياري)...');
+  await expect(startDialog.getByLabel('الرسالة الأولى للدعم')).toHaveAttribute('placeholder', 'أضف تعليقاً على الصورة (اختياري)…');
   const [started] = await Promise.all([
     browser.waitForResponse(/\/api\/staff\/support-conversations$/, { timeout: 60_000 }),
     startDialog.getByRole('button', 'بدء المحادثة').tap(),

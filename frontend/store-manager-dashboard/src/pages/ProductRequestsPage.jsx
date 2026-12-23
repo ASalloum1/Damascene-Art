@@ -112,7 +112,7 @@ export default function ProductRequestsPage({ navigationOptions = {}, onFilterCh
         <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} error={productsResource.error} onRetry={productsResource.refresh} english={english} />
       ) : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
+      {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
       {requestsResource.data ? <ProductRequestQueue
         requests={requests}
         types={REVIEW_TYPES}

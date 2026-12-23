@@ -296,7 +296,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
           <div className={d.actions}>
             <button type="button" className={p.btn} data-tone="primary" disabled={pending || !actions.advance} onClick={press(next.run)}>
               <NextStepIcon size={15} aria-hidden="true" />
-              {pending ? t('جارٍ الحفظ...', 'Saving...') : next.label}
+              {pending ? t('جارٍ الحفظ…', 'Saving…') : next.label}
             </button>
             {request.status === 'processing' ? (
               // Preparing has no button of its own: «تم الشحن» comes once it is ready and sent.

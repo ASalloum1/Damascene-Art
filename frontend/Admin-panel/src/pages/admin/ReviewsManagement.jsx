@@ -120,7 +120,7 @@ export default function ReviewsManagementPage({ navigationOptions = {}, onNaviga
   const filters = (
     <>
       <SearchInput
-        placeholder={t('بحث في التقييمات...', 'Search reviews…')}
+        placeholder={t('بحث في التقييمات…', 'Search reviews…')}
         value={search}
         onChange={(q) => onFilterChange({ q })}
         lang={english ? 'en' : 'ar'}

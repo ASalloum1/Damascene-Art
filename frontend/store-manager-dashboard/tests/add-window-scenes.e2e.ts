@@ -119,7 +119,7 @@ test('a branch manager proposes a generated scene in an English dark edit reques
   }, productName);
 
   await openFromRail(screen, 'Products');
-  await main.getByLabel('Search name or QR...').fill(productName);
+  await main.getByLabel('Search name or QR…').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
   await row.getByRole('button', 'Options').tap();
   await row.getByRole('menuitem', 'Request Edit').tap();

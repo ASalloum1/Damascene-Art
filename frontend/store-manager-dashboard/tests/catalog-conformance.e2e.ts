@@ -8,7 +8,7 @@ import { labelCutLine } from '../../tests/support/qrLabelCutLine.mjs';
 // (`prototype/product-multi-images` @ e13c4f18), which carries the #85 QR decision (fc183b12) and the
 // #86 hub (24c50983) forward. Register rows B160-01, B160-02, B160-03, B160-07, B160-10, B160-11.
 
-const findProduct = (main, name: string, english = false) => main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill(name);
+const findProduct = (main, name: string, english = false) => main.getByLabel(english ? 'Search name or QR…' : 'بحث عن منتج أو رمز QR…').fill(name);
 
 async function openCatalog({ app, browser, screen }, language: 'ar' | 'en', theme: 'light' | 'dark') {
   await browser.setViewport({ width: 1440, height: 900 });

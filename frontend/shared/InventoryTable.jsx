@@ -32,7 +32,7 @@ export default function InventoryTable({
         out: 'Out of stock', lowBadge: 'Low stock', inStock: 'In stock',
         levels: 'Product stock levels', heading: site ? <><bdi>{site}</bdi> Stock</> : 'Warehouse & Branch Stock',
         hint: site ? 'Alert at 3 units or less. Select products then click Review & Send Restock.' : 'Alert at 3 units or less.',
-        search: 'Search stock items', placeholder: 'Search by name or code...', clear: 'Clear search', showAll: 'Show all products',
+        search: 'Search stock items', placeholder: 'Search by name or code…', clear: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
         product: 'Product', balance: 'Physical Stock', status: 'Status',
       }
@@ -41,7 +41,7 @@ export default function InventoryTable({
         out: 'نافد', lowBadge: 'منخفض', inStock: 'متوفر',
         levels: 'أرصدة المنتجات', heading: site ? <>أرصدة <bdi>{site}</bdi></> : 'أرصدة المستودع والفروع',
         hint: site ? 'تنبيه عند 3 قطع أو أقل. حدّد المنتجات المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».' : 'تنبيه عند 3 قطع أو أقل.',
-        search: 'بحث في أرصدة المنتجات', placeholder: 'بحث بالاسم أو الكود...', clear: 'مسح البحث', showAll: 'عرض كل المنتجات',
+        search: 'بحث في أرصدة المنتجات', placeholder: 'بحث بالاسم أو الكود…', clear: 'مسح البحث', showAll: 'عرض كل المنتجات',
         noMatch: 'لا توجد منتجات مطابقة للبحث', noEmpty: 'لا توجد منتجات نافدة المخزون', noLow: 'لا توجد منتجات منخفضة المخزون', noProducts: 'لا توجد منتجات متوفرة',
         product: 'المنتج', balance: 'الرصيد الفعلي', status: 'الحالة',
       };

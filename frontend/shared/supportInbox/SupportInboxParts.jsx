@@ -34,7 +34,7 @@ export function SupportReplyComposer({ inbox }) {
         addPhoto,
         photoFile: english ? 'Support attachment file' : 'ملف صورة الدعم',
         removePhoto: english ? 'Remove image' : 'إزالة الصورة',
-        replyPlaceholder: english ? 'Reply as Support Team...' : 'اكتب ردّاً باسم فريق الدعم...',
+        replyPlaceholder: english ? 'Reply as Support Team…' : 'اكتب ردّاً باسم فريق الدعم…',
         replyLabel: english ? 'Support reply text' : 'نص رد الدعم',
       }}
     />
@@ -60,7 +60,7 @@ export function MessageList({ inbox, endRef }) {
       ) : null}
       {thread.loading ? (
         <div className="im-empty-box" role="status">
-          <p>{english ? 'Loading messages...' : 'جارٍ تحميل الرسائل...'}</p>
+          <p>{english ? 'Loading messages…' : 'جارٍ تحميل الرسائل…'}</p>
         </div>
       ) : thread.messages.length === 0 ? (thread.error ? null : (
         <div className="im-empty-box">
@@ -138,7 +138,7 @@ export function ListStatus({ english, loading }) {
   if (loading) {
     return (
       <div className="im-empty-box" role="status">
-        <p>{english ? 'Loading support inbox...' : 'جارٍ تحميل صندوق الدعم...'}</p>
+        <p>{english ? 'Loading support inbox…' : 'جارٍ تحميل صندوق الدعم…'}</p>
       </div>
     );
   }

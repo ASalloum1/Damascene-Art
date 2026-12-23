@@ -93,7 +93,7 @@ test('the expense sections and the coupon filter stay in the address', { session
 // A page that could not load says why. It shows dashes, never zeros or "nothing here".
 for (const page of [
   { name: 'treasury management', address: '/treasury-management', api: /\/api\/admin\/treasury\/management(\?|$)/, title: 'تعذّر تحميل أرصدة الخزائن', back: /نقد الفرع/ },
-  { name: 'expenses', address: '/expenses-vendors', api: /\/api\/admin\/expenses-vendors(\?|$)/, title: 'تعذر تحميل سجل المصاريف وفواتير التجار', back: /E2E Cedar Supplier/ },
+  { name: 'expenses', address: '/expenses-vendors', api: /\/api\/admin\/expenses-vendors(\?|$)/, title: 'تعذّر تحميل سجل المصاريف وفواتير التجار', back: /E2E Cedar Supplier/ },
   { name: 'coupons', address: '/coupons', api: /\/api\/admin\/coupons$/, title: 'تعذّر تحميل الكوبونات', back: /WELCOME10/ },
   { name: 'daily log', address: '/daily-log', api: /\/api\/admin\/daily-log(\?|$)/, title: 'تعذّر تحميل السجل اليومي', back: /المبيعات \$/ },
 ]) {

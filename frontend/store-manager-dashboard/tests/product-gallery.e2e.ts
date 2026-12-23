@@ -129,7 +129,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   await usePreferences(app, browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 800 });
   await openFromRail(screen, 'إدارة المنتجات');
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toBeVisible({ timeout: 10_000 });
   const productId = await browser.evaluate(async () => {
@@ -181,7 +181,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   await browser.setViewport({ width: 1280, height: 800 });
   await openFromRail(screen, 'Products');
   await app.open('/store/products?tab=catalog');
-  await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
+  await main.getByLabel('Search name or QR…').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toBeVisible({ timeout: 10_000 });
   const productId = await browser.evaluate(async () => {

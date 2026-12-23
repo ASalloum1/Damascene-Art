@@ -146,7 +146,7 @@ export default function FulfillmentMessagesPanel({
               className="im-search-input"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={english ? 'Search fulfillment tasks...' : 'بحث في مهام التجهيز...'}
+              placeholder={english ? 'Search fulfillment tasks…' : 'بحث في مهام التجهيز…'}
               aria-label={english ? 'Search fulfillment tasks' : 'بحث في مهام التجهيز'}
             />
           </div>
@@ -197,7 +197,7 @@ export default function FulfillmentMessagesPanel({
               </div>
             ) : error ? null : loading ? (
               <div className="im-empty-box" role="status">
-                <p>{english ? 'Loading fulfillment tasks...' : 'جارٍ تحميل مهام التجهيز...'}</p>
+                <p>{english ? 'Loading fulfillment tasks…' : 'جارٍ تحميل مهام التجهيز…'}</p>
               </div>
             ) : (
               <div className="im-empty-box">
@@ -302,7 +302,7 @@ export default function FulfillmentMessagesPanel({
                 sending={sending}
                 onSend={handleSend}
                 labels={{
-                  replyPlaceholder: english ? 'Write a fulfillment task note...' : 'اكتب ملاحظة لمهمة التجهيز...',
+                  replyPlaceholder: english ? 'Write a fulfillment task note…' : 'اكتب ملاحظة لمهمة التجهيز…',
                   replyLabel: english ? 'Fulfillment message text' : 'نص رسالة التجهيز',
                 }}
               />

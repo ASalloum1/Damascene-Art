@@ -139,11 +139,11 @@ export default function ThemeStrip({
         className={styles.stripLoading}
         role="status"
         aria-live="polite"
-        aria-label={english ? 'Loading themes' : 'جاري تحميل الأنماط'}
+        aria-label={english ? 'Loading themes' : 'جارٍ تحميل الأنماط'}
       >
         <span className={styles.loadingHint}>
           <Loader2 size={16} className={styles.spinner} />
-          <span>{english ? 'Loading themes...' : 'جاري تحميل الأنماط...'}</span>
+          <span>{english ? 'Loading themes…' : 'جارٍ تحميل الأنماط…'}</span>
         </span>
         <div className={styles.strip}>
           {Array.from({ length: 7 }).map((_, i) => (

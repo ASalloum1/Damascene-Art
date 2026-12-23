@@ -276,7 +276,7 @@ test('Admin hides and restores a stocked card from the row menu', { session: 'ad
   await app.open('/products');
   const id = await directAdd({ browser, screen, main }, name, [PHOTO]);
   const row = main.getByRole('row').filter({ hasText: name });
-  const search = main.getByLabel('بحث عن منتج أو رمز QR...');
+  const search = main.getByLabel('بحث عن منتج أو رمز QR…');
   await search.fill(name);
   await expect(row.getByRole('cell', 'نشط')).toBeVisible();
 

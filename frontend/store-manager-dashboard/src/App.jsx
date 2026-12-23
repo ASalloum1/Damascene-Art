@@ -309,7 +309,7 @@ function Dashboard() {
 
   const page = routeState.status === 'ok' && ActivePage ? (
     <div key={activePageId} className={styles.pageWrapper}>
-      <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
+      <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page…' : 'جارٍ تحميل الصفحة…'}</div>}>
         <ActivePage
           key={revision}
           draftGuard={draftGuard}

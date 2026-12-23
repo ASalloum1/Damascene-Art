@@ -246,7 +246,7 @@ test('online manager claims shared support thread reflected to admin, while bran
       const instances = (window as unknown as { Pusher?: { instances?: Array<{ disconnect: () => void }> } }).Pusher?.instances ?? [];
       for (const inst of instances) inst.disconnect();
     });
-    await expect(screen.getByText('جارٍ الاتصال...')).toBeVisible({ timeout: 10_000 });
+    await expect(screen.getByText('جارٍ الاتصال…')).toBeVisible({ timeout: 10_000 });
 
     const offlineMissedText = 'Offline-Missed-Message-2026';
     const sendOfflineStatus = await branchApiPage.evaluate(async ({ convId, body }) => {

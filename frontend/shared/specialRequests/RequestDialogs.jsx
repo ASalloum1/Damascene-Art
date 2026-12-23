@@ -266,7 +266,7 @@ function OpenDialog({ kind, request, english, actions, onClose, onSaved }) {
         <footer className={s.foot} data-staff-dialog-footer="">
           <button type="button" className={p.btn} data-tone="ghost" disabled={busy} onClick={requestClose}>{copy.dismiss ? t(copy.dismiss) : (english ? 'Cancel' : 'إلغاء')}</button>
           <button type="submit" className={p.btn} data-tone={copy.tone} disabled={busy}>
-            {busy ? (english ? 'Saving...' : 'جارٍ الحفظ...') : t(copy.submit)}
+            {busy ? (english ? 'Saving…' : 'جارٍ الحفظ…') : t(copy.submit)}
           </button>
         </footer>
       </form>

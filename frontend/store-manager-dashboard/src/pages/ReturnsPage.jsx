@@ -897,7 +897,7 @@ function BranchReturns({ catalog }) {
 
             {isLoading ? (
               <p className={styles.loading} role="status">
-                {t('جارٍ تحميل سجل التالف...', 'Loading damage register…')}
+                {t('جارٍ تحميل سجل التالف…', 'Loading damage register…')}
               </p>
             ) : null}
             {!isLoading && damagedItems.length === 0 ? (

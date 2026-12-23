@@ -27,7 +27,7 @@ for (const role of ['admin', 'online'] as const) {
         }, [language, theme]);
         await app.open(`${root}products?tab=catalog`);
         const main = screen.getByRole('main');
-        await main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill('Copper Tray');
+        await main.getByLabel(english ? 'Search name or QR…' : 'بحث عن منتج أو رمز QR…').fill('Copper Tray');
         const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
         await row.getByRole('button', english ? 'Options' : 'خيارات').tap();
         await screen.getByRole('menuitem', english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره').tap();
@@ -153,7 +153,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await usePreferences(app, browser, 'en', 'dark');
   await browser.setViewport({ width: 1280, height: 800 });
   await openFromRail(screen, 'Products');
-  await main.getByLabel('Search name or QR...').fill(productName);
+  await main.getByLabel('Search name or QR…').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
   const dialog = screen.getByRole('dialog', `Request Edit: ${productName}`);
 
@@ -297,7 +297,7 @@ test('the online add and edit windows show the scene section and raise toasts in
   await addProduct(true);
 
   // The online «تعديل المنتج وصوره» window: live gallery, then the scene section, then the fields.
-  await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
+  await main.getByLabel('Search name or QR…').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await productRow.getByRole('button', 'Options').tap();
   await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();

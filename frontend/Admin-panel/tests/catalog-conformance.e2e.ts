@@ -56,7 +56,7 @@ const isDarkChip = (colour: string) => colour === 'missing' || isDark(colour);
 
 test('an admin prints one product\'s QR labels from the row menu and from the details window', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'single-qr');
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Mosaic Mirror');
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(row).toBeVisible();
 
@@ -98,7 +98,7 @@ test('the English label windows mirror the reference layout and the dark catalog
   expect(isDark(await effectiveBackground(browser, 'main table tbody td'))).toBe(true);
   expect(isDark(await effectiveBackground(browser, 'main input[type="search"], main input'))).toBe(true);
 
-  await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
+  await main.getByLabel('Search name or QR…').fill('Mosaic Mirror');
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await row.getByRole('button', 'Options').tap();
   await expect(screen.getByRole('menu')).toBeVisible();
@@ -128,7 +128,7 @@ test('the English label windows mirror the reference layout and the dark catalog
   expect(labelCutLine(sheet.absolutePath)).toEqual({ dashed: 4, light: true, navy: false });
   await expect(single).toHaveCount(0);
 
-  await main.getByLabel('Search name or QR...').fill('');
+  await main.getByLabel('Search name or QR…').fill('');
   // Newest cards come first, and the category seed adds cards newer than the catalog seed.
   await main.getByLabel('Rows per page').selectOption('50');
   await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
@@ -161,7 +161,7 @@ test('the English label windows mirror the reference layout and the dark catalog
   await batch.getByRole('button', 'Close').tap();
 
   // The English details window names every stock location in English (Central Warehouse, Online Store).
-  await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
+  await main.getByLabel('Search name or QR…').fill('Mosaic Mirror');
   await row.getByRole('button', /^Mosaic Mirror/).tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details).toContainText('Stock by Store');
@@ -182,16 +182,16 @@ test('a multi-photo product shows its photo count in the table and the grid', { 
   });
   expect(count).toBeGreaterThan(1);
 
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Copper Tray');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Copper Tray');
   const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
   const photoCount = /^(صورتان|\d+ صورة?)$/;
   expect(countIn(await row.getByRole('img', photoCount).getAttribute('aria-label'))).toBe(count);
   // A single-photo product carries no count.
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Wooden Box');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Wooden Box');
   await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' })).toBeVisible();
   await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' }).getByRole('img', photoCount)).toHaveCount(0);
 
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Copper Tray');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Copper Tray');
   await main.getByRole('button', 'عرض الشبكة').tap();
   const card = main.getByRole('article').filter({ hasText: 'Copper Tray' });
   expect(countIn(await card.getByText(photoCount).textContent())).toBe(count);
@@ -199,7 +199,7 @@ test('a multi-photo product shows its photo count in the table and the grid', { 
 
 test('batch labels keep the R-RS chip and glyph with room for four quiet modules', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'batch-preview');
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Mosaic Mirror');
   await main.getByRole('button', 'تحديد ملصق QR للمنتج Mosaic Mirror').tap();
   await main.getByRole('button', 'مراجعة وطباعة (1)').tap();
   const dialog = screen.getByRole('dialog');
@@ -227,7 +227,7 @@ test('batch labels keep the R-RS chip and glyph with room for four quiet modules
 
 test('catalog and details show one product code, batch intake shows only the real QR code', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'product-code');
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('QR-DA-001');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('QR-DA-001');
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   const title = row.getByRole('button', /^Mosaic Mirror/);
   const codes = (text: string) => text.match(/(?:QR-)?DA-001/g);
@@ -260,7 +260,7 @@ test('a product with a 0 stock row at a store stays in that store\'s list', { se
   try {
     const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
     await main.getByLabel('المتجر').selectOption({ label: 'Damascene Art Downtown' });
-    await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Zero Row Vase');
+    await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Zero Row Vase');
     const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
     await expect(row).toBeVisible();
     await expect(row.getByText('نافد المخزون')).toBeVisible();
@@ -334,7 +334,7 @@ test('#179 the add-product window names each wrong field, and asks before it dro
 test('#179 the product filters stay in the address through a reload and Back, and an unknown value is ignored', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/products?tab=catalog&status=no-such-status&price=no-such-price');
   const main = screen.getByRole('main');
-  const search = main.getByLabel('بحث عن منتج أو رمز QR...');
+  const search = main.getByLabel('بحث عن منتج أو رمز QR…');
   const status = main.getByLabel('الحالة');
   await expect(main.getByRole('row').nth(2)).toBeVisible({ timeout: 15_000 });
   await expect(status).toHaveValue('');
@@ -388,7 +388,7 @@ test('#179 list photos load on demand and hold their place, and a grid card is h
     .map((image) => [image.getAttribute('loading'), image.hasAttribute('width') && image.hasAttribute('height')].join(' ')));
   await expect.poll(async () => (await photos()).length).toBeGreaterThan(0);
   expect([...new Set(await photos())]).toEqual(['lazy true']);
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill('Mosaic Mirror');
   await main.getByRole('button', 'عرض الشبكة').tap();
   await expect(main.getByRole('heading', 'Mosaic Mirror', { level: 2 })).toBeVisible();
   expect([...new Set(await photos())]).toEqual(['lazy true']);

@@ -33,7 +33,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
         <ConversationBar
           search={list.search}
           onSearch={list.setSearch}
-          placeholder={english ? 'Search support threads...' : 'بحث في دعم العملاء...'}
+          placeholder={english ? 'Search support threads…' : 'بحث في دعم العملاء…'}
           searchLabel={english ? 'Search support threads' : 'بحث في دعم العملاء'}
           onStart={start.openForm}
           startLabel={english ? 'New support thread' : 'محادثة دعم جديدة'}

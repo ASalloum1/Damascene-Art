@@ -189,7 +189,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
       });
       const rejected = saveError?.status === 422 ? required.filter((name) => saveError.body?.errors?.[name]) : EMPTY_LIST;
       if (rejected.length) markWrong(rejected);
-      else setFormError(describeApiError(saveError, t('تعذر حفظ التصحيح. راجع الحقول ثم أعد المحاولة.', 'The correction could not be saved. Review the fields and try again.')));
+      else setFormError(describeApiError(saveError, t('تعذّر حفظ التصحيح. راجع الحقول ثم أعد المحاولة.', 'The correction could not be saved. Review the fields and try again.')));
     } finally {
       setIsSaving(false);
     }
@@ -272,7 +272,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         {error ? (
           <LoadFailure
             inPanel
-            title={t('تعذر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
+            title={t('تعذّر تحميل سجل المصاريف وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
             cause={describeApiError(error, undefined, preferences.language)}
             onRetry={() => setRefreshVersion((version) => version + 1)}
           />

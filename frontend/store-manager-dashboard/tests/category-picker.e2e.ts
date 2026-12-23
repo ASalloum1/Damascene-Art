@@ -53,7 +53,7 @@ test('an online manager adds a card in a category chosen from the searchable lis
 
   // Saved on the card: the staff catalog shows it, and the server holds it.
   await expect(dialog).toHaveCount(0);
-  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...').fill(product);
+  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…').fill(product);
   await expect(main.getByRole('row').filter({ hasText: product })).toContainText(CATEGORY, { timeout: 10_000 });
   const saved = await browser.evaluate(async (id: number) => {
     const reply = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
@@ -81,7 +81,7 @@ test('an online manager changes a card category in the edit window', { session: 
   expect(await readCategory()).toBe('ديكور يدوي');
 
   await openFromRail(screen, 'إدارة المنتجات');
-  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...').fill(product);
+  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await row.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();

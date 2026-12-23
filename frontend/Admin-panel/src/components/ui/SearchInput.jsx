@@ -13,7 +13,7 @@ import styles from './SearchInput.module.css';
  * @param {'ar'|'en'} [lang] — active language for accessible labels
  */
 export default function SearchInput({
-  placeholder = 'بحث...',
+  placeholder = 'بحث…',
   onSearch,
   debounceMs = 300,
   value: controlledValue,
