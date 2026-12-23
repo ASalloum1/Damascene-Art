@@ -60,7 +60,7 @@ class CustomerPasswordResetTest extends TestCase
         $this->assertSame(array_keys($unknown->headers->all()), array_keys($known->headers->all()));
         $this->assertCount(0, $this->emailsTo('unknown@example.com'));
         $this->assertSame(
-            $getsLink ? ['اختر كلمة مرور جديدة لحسابك في Damascene Art'] : [],
+            $getsLink ? ['اختر كلمة مرور جديدة لحسابك على Damascene Art'] : [],
             $this->emailsTo('known@example.com')->map->getSubject()->all(),
         );
         // Asking changes nothing in the account, and stores no address that has none.

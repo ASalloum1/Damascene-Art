@@ -615,7 +615,7 @@ class CustomerEmailChangeTest extends TestCase
 
         $this->save(['email' => 'two@example.com'], 'ar');
         $arabic = $this->emailsTo('two@example.com')->sole();
-        $this->assertSame('أكّد بريدك الجديد في Damascene Art', $arabic->getSubject());
+        $this->assertSame('أكّد بريدك الجديد لحسابك على Damascene Art', $arabic->getSubject());
         $this->assertStringContainsString('dir="rtl"', $arabic->getHtmlBody());
     }
 
