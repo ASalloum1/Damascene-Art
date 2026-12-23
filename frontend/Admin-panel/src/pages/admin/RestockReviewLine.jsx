@@ -250,7 +250,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       {open && panel === 'compare' ? (
         <section className={styles.comparePanel} aria-label={english ? 'Branch comparison' : 'مقارنة الفروع'}>
           <div className={styles.compareTop}>
-            <strong>{english ? <>Compare Branches — <bdi>{name}</bdi></> : <>مقارنة الفروع — <bdi>{name}</bdi></>}</strong>
+            <strong>{english ? <>Compare Branches: <bdi>{name}</bdi></> : <>مقارنة الفروع: <bdi>{name}</bdi></>}</strong>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Sales period' : 'فترة المبيعات'}>
               {PERIODS.map((days) => (
                 <button key={days} type="button" className={look.chip} aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
@@ -348,7 +348,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         <form className={styles.inlinePanelForm} data-edited={Boolean(closeReason)} noValidate onSubmit={(event) => { event.preventDefault(); runLineAction('close', closeReason.trim()); }}>
           <strong>{hasTransfers ? (english ? 'Close Remaining Quantity' : 'إغلاق المتبقي من البند') : (english ? 'Close Item Unfulfilled' : 'إغلاق البند دون تلبية')}</strong>
           <label className={styles.closeReasonField}>
-            {english ? 'Close reason (optional — can be left blank)' : 'سبب الإغلاق (اختياري — يمكن تركه فارغاً)'}
+            {english ? 'Close reason (optional, can be left blank)' : 'سبب الإغلاق (اختياري، يمكن تركه فارغاً)'}
             <input
               dir="auto"
               type="text"
