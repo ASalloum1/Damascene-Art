@@ -736,7 +736,7 @@ test('the messages of the contact page follow a language switch', { session: 'cu
   const asked = lists;
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
-  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load your support conversations' })).toContainText('Something went wrong on the server. Try again shortly.');
+  await expect(main.getByRole('alert').filter({ hasText: 'Could not load your support conversations' })).toContainText('Something went wrong on the server. Try again shortly.');
   await expect(main.getByText('This field is required.')).toHaveCount(2);
   await expect(main.getByText('Write a subject and a message to send it.')).toBeVisible();
   await expect(main.getByText('Only JPG, PNG or WebP photos are accepted.')).toBeVisible();
@@ -830,8 +830,8 @@ test('a support conversation that fails to load offers a retry, a refused reply 
   failList = true;
   failThread = true;
   await comeBack();
-  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load your support conversations' })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load the conversation' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert').filter({ hasText: 'Could not load your support conversations' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert').filter({ hasText: 'Could not load the conversation' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', /Round 2 stub conversation/)).toBeVisible();
   await expect(main.getByText('Thread message 92430')).toBeVisible();
   await expect(main).not.toContainText('Unable to load support conversation');

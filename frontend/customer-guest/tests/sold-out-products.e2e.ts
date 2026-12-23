@@ -160,7 +160,7 @@ test('a sold-out product that fails to load says so, and loads on a retry', { se
   const id = await teapotId(app.baseUrl);
   let down = true;
   await browser.route('**/api/customers/products/details', (route) => (down ? route.fulfill({ status: 500, json: {} }) : route.continue()));
-  const failure = main.getByRole('alert').filter({ hasText: 'Unable to load product' });
+  const failure = main.getByRole('alert').filter({ hasText: 'Could not load the product' });
   await app.open(`/custom-order?product=${id}`);
   await expect(failure).toContainText('You can choose another product, or choose Other and describe what you want.');
   const retry = failure.getByRole('button', 'Try again');

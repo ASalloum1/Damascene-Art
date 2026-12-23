@@ -21,7 +21,7 @@ const NOTICES = {
     google_sign_in_off: 'Google sign-in is not available now. Use your email and password.',
     wrong_password: 'The password is incorrect.',
     already_authenticated: 'You are signed in to another account, so sign out of it first.',
-    failed: 'Unable to sign in with Google. Try again.',
+    failed: 'Could not sign in with Google. Try again.',
   },
 };
 

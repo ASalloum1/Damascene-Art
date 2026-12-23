@@ -252,7 +252,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
         <h1 className="visually-hidden">{english ? 'Product details' : 'تفاصيل المنتج'}</h1>
         <LoadErrorCard
-          title={english ? 'Unable to load product' : 'تعذّر تحميل المنتج'}
+          title={english ? 'Could not load the product' : 'تعذّر تحميل المنتج'}
           description={english ? 'Try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل'}
           onRetry={reloadDetails}
         />
@@ -353,7 +353,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               </p>
             )}
             {wishlist.loadFailed && (
-              <LoadErrorCard compact title={english ? 'Unable to load wishlist' : 'تعذّر تحميل المفضلة'}
+              <LoadErrorCard compact title={english ? 'Could not load your wishlist' : 'تعذّر تحميل المفضلة'}
                 onRetry={wishlist.retry} />
             )}
           </>}

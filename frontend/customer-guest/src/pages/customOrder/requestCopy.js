@@ -241,7 +241,7 @@ const COPY = {
     lineProduct: 'Product',
     lineProductChoose: 'Choose a product',
     lineProductLoading: 'Loading the product…',
-    askedErrorTitle: (count) => (count > 1 ? 'Unable to load products' : 'Unable to load product'),
+    askedErrorTitle: (count) => (count > 1 ? 'Could not load the products' : 'Could not load the product'),
     askedErrorHint: 'You can choose another product, or choose Other and describe what you want.',
     lineProductChange: 'Change',
     lineOtherBody: 'A product not in the list',

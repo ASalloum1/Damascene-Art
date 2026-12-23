@@ -151,7 +151,7 @@ test('the shop keeps browsing available while categories load and retries the fa
     await app.open(path);
     await expect(main.getByLabel('Loading products')).toHaveAttribute('aria-busy', 'true');
     search.resolve();
-    await expect(main.getByRole('heading', 'Unable to load products')).toBeVisible();
+    await expect(main.getByRole('heading', 'Could not load the products')).toBeVisible();
     await expect(main.getByRole('heading', 'No products found')).toHaveCount(0);
     await browser.unroute('**/api/customers/search*');
     await browser.route('**/storage/ramadan-candle-set.jpg', (route) => route.abort());

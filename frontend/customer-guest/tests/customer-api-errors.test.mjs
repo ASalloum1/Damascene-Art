@@ -33,7 +33,7 @@ test('English pages get the English copy', async () => {
   const copy = {
     lang: 'en',
     byField: { email: { ar: 'هذا البريد الإلكتروني مسجّل مسبقاً.', en: 'This email is already registered.' } },
-    fallback: { ar: 'فشل إنشاء الحساب.', en: 'Unable to create the account.' },
+    fallback: { ar: 'فشل إنشاء الحساب.', en: 'Could not create the account.' },
   };
   const error = await readCustomerResponse(response, copy).catch((thrown) => thrown);
 

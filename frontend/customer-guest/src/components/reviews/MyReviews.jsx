@@ -33,7 +33,7 @@ const COPY = {
   emptyAllBody: { ar: 'تظهر هنا تقييماتك للمنتجات التي استلمتها ولتجربتك مع المتجر.', en: 'Your reviews of products you received and of your experience with the store appear here.' },
   shop: { ar: 'تصفّح المتجر', en: 'Browse the shop' },
   orders: { ar: 'طلباتي', en: 'My orders' },
-  error: { ar: 'تعذّر تحميل تقييماتك', en: 'Your reviews could not be loaded' },
+  error: { ar: 'تعذّر تحميل تقييماتك', en: 'Could not load your reviews' },
   errorBody: { ar: 'تحقق من اتصالك ثم أعد المحاولة.', en: 'Check your connection, then try again.' },
   noText: { ar: 'تقييم بالنجوم دون تعليق.', en: 'Star rating with no comment.' },
   // A review can outlive its product or order (older rows): the API sends null.

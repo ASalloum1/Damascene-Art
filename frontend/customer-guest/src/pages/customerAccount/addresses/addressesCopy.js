@@ -56,7 +56,7 @@ export const ADDRESSES_COPY = {
     required: 'This field is required',
     zip: 'Postal code',
     loading: 'Loading addresses',
-    loadError: 'Your addresses could not be loaded',
+    loadError: 'Could not load your addresses',
     retry: 'Try again',
     emptyTitle: 'No saved addresses yet',
     emptyText: 'Add at least one address to choose it at checkout.',

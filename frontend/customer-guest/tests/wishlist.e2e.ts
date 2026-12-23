@@ -517,7 +517,7 @@ test('a failed removal on the English wishlist page names its close button in En
     ? route.fulfill({ status: 500, json: { message: 'internal failure' } }) : route.fallback());
   await app.open('/wishlist');
   await screen.getByRole('main').getByRole('button', /^Remove .+ from your wishlist$/).first().tap();
-  await expect(toast(screen, 'The product could not be removed').getByRole('button', 'Close')).toBeVisible();
+  await expect(toast(screen, 'Could not remove the product').getByRole('button', 'Close')).toBeVisible();
 });
 
 // #243: a wishlist that fails to load says so in Arabic, never with the server's English.

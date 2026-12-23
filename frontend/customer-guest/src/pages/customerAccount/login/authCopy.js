@@ -123,8 +123,8 @@ export const AUTH_COPY = {
         wrong_portal: 'This account belongs to the staff portal.',
         disabled: 'This account is disabled.',
         not_activated: 'Your account is not activated yet.',
-        failed: 'Unable to sign in. Try again.',
-        network: 'Unable to connect. Try again.',
+        failed: 'Could not sign in. Try again.',
+        network: 'Could not reach the server. Try again.',
       },
       fieldRequired: 'This field is required',
     },
@@ -147,7 +147,7 @@ export const AUTH_COPY = {
       errors: {
         fields: 'Check the highlighted fields and try again.',
         rate_limited: 'Too many attempts to create an account. Wait a few minutes and try again.',
-        failed: 'Unable to create the account. Check your details and try again.',
+        failed: 'Could not create the account. Check your details and try again.',
       },
       field: {
         required: 'This field is required',

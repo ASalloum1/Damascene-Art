@@ -378,7 +378,7 @@ test('a guest can retry failed details and a missing product opens the 404 page'
   } finally {
     held.resolve();
   }
-  await expect(screen.getByRole('heading', 'Unable to load product')).toBeVisible();
+  await expect(screen.getByRole('heading', 'Could not load the product')).toBeVisible();
   await browser.unroute(DETAILS);
   await screen.getByRole('button', 'Try again').tap();
   await expect(screen.getByRole('button', 'Enlarge Copper Tray, photo 1')).toBeVisible();
