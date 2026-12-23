@@ -12,6 +12,7 @@ const SEED = {
   replyReview: 'Very nice customer support.',
   messageReview: 'المرآة أجمل من الصور، والتغليف محكم ووصلت سليمة.',
   noAccountReview: 'Elegant design with practical storage.',
+  spareReview: 'Adds a strong traditional touch to rooms.',
   hiddenReplyReview: 'Excellent quality and packaging.',
 };
 
@@ -302,8 +303,8 @@ test('the review filters stay in the address, and a typed reply asks before anot
 test('#179 hiding a review asks before it drops the public reply being written', { session: 'admin' }, async ({ screen, app }) => {
   const { main, queue, panel } = await openReviews(app, screen);
   await main.getByRole('button', /^الكل/).tap();
-  await queue.getByRole('button').filter({ hasText: SEED.messageReview }).tap();
-  await expect(panel).toContainText(SEED.messageReview);
+  await queue.getByRole('button').filter({ hasText: SEED.spareReview }).tap();
+  await expect(panel).toContainText(SEED.spareReview);
   const reply = panel.getByRole('region', 'رد علني');
   const text = reply.getByRole('textbox');
   await reply.getByRole('button', 'أضف رداً علنياً').tap();
@@ -323,8 +324,8 @@ test('#179 hiding a review asks before it drops the public reply being written',
   await expect(panel.getByText('مخفي: خارج الموضوع', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(reply.getByText('التقييم مخفي عن الزوار، فلا يُضاف له رد علني.')).toBeVisible();
 
-  // Published again, the reply starts closed. The seed publishes this review too: a pending one
-  // would leave «تحتاج قراراً», where review-reply-email and staff-session look for it later in the run.
+  // Published again, the reply starts closed. A decision cannot be taken back, so this uses a review
+  // no other test reads: review-reply-email and staff-session look for the store's pending one.
   await decision.getByRole('button', 'نشر').tap();
   await expect(reply.getByRole('button', 'أضف رداً علنياً')).toBeVisible({ timeout: 10_000 });
   await expect(text).toHaveCount(0);
