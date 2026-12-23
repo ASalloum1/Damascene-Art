@@ -3,6 +3,7 @@ import { CircleCheck, Truck, X } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
 import ProductRequestQueue from '../../../../shared/ProductRequestQueue.jsx';
 import RestockReviewLine from './RestockReviewLine.jsx';
 import { RestockRequestFooter, RestockRequestHead } from '../../../../shared/RestockLineSummary.jsx';
@@ -34,7 +35,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
   const [section, setSection] = useState('all');
   const [statusFilter, setStatusFilter] = useState('open');
   const [requestSort, setRequestSort] = useState('newest');
-  const hasLoadedRequests = useRef(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   // The error itself is kept, so its text follows the language without reloading.
@@ -48,7 +49,6 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    if (!hasLoadedRequests.current) setIsLoading(true);
     // Without the category list the review falls back to the suggestion alone (#326).
     const categoryRequest = fetchAdminCategories(options).catch((error) => {
       if (!controller.signal.aborted) console.error('ProductRequestsManagementPage.load: categories failed', { status: error?.status });
@@ -59,7 +59,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
         setRequests(requestData?.requests ?? []);
         setProducts(productData?.products ?? []);
         setCategories(categoryData?.categories ?? []);
-        hasLoadedRequests.current = true;
+        setHasLoaded(true);
         setLoadError(null);
       })
       .catch((error) => {
@@ -153,10 +153,10 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
 
   return (
       <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Product requests could not be loaded.' : 'تعذّر تحميل طلبات المنتجات', preferences.language)}</p> : null}
+      {loadError ? <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} error={loadError} onRetry={reload} english={english} /> : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
-      {!isLoading ? <ProductRequestQueue
+      {isLoading && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
+      {!isLoading && hasLoaded ? <ProductRequestQueue
         requests={requests}
         lang={english ? 'en' : 'ar'}
         typeFilter={section}

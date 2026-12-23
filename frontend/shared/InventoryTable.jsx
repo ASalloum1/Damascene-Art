@@ -63,13 +63,13 @@ export default function InventoryTable({
           ['low', label.low, low.length, AlertTriangle, 'orange'],
           ['empty', label.empty, empty.length, XCircle, 'red'],
         ].map(([key, title, value, icon, color]) => (
-          <button key={key} type="button" className={styles.metricButton} aria-label={`${title} ${toLatinNum(value)}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>
-            <StatCard icon={icon} label={title} value={toLatinNum(value)} color={color} />
+          <button key={key} type="button" className={styles.metricButton} aria-label={loaded ? `${title} ${toLatinNum(value)}` : title} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            <StatCard icon={icon} label={title} value={loaded ? toLatinNum(value) : '—'} color={color} />
           </button>
         ))}
       </div>
 
-      <StockLoadState loaded={loaded} error={error} onRetry={onRetry} english={english} Button={Button} />
+      <StockLoadState loaded={loaded} error={error} onRetry={onRetry} english={english} />
       {children}
 
       <section className={styles.panel} aria-label={label.levels}>

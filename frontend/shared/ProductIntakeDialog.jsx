@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { GalleryModeContext } from './galleryModeContext.js';
 import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
 import CategoryPickerField from './CategoryPickerField.jsx';
+import LoadFailure from './LoadFailure.jsx';
 import { productCode } from './productCode.mjs';
 import { moneyText } from './productRequestLabels.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
@@ -279,10 +280,7 @@ export default function ProductIntakeDialog({
         )}
         {selected && <div className={styles.fields}>{quantity}{stockLocation}</div>}
         {loadError && (
-          <div className={styles.retry} role="alert">
-            {english ? 'Locations could not be loaded.' : 'تعذّر تحميل المواقع.'}
-            <Button size="sm" variant="outline" onClick={retry}>{english ? 'Retry' : 'إعادة المحاولة'}</Button>
-          </div>
+          <LoadFailure inPanel title={english ? 'Could not load the locations' : 'تعذّر تحميل المواقع'} onRetry={retry} />
         )}
         {!selected && (
           <section className={styles.inlineQrBox} aria-labelledby="product-qr-heading">

@@ -170,6 +170,21 @@ test('a failed catalog request does not report an empty catalog', { session: 'st
   await expect(main.getByText(/No product cards yet|No data/)).toHaveCount(0);
 });
 
+test('a failed request list shows one failure card with a retry and no empty queue', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const endpoint = '**/api/store-manager/product-requests';
+  await browser.route(endpoint, (route) => route.fulfill({ status: 503, json: {} }));
+  await app.open('/store/?page=products&tab=requests');
+  const main = screen.getByRole('main');
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل طلباتك' });
+  await expect(failure).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText('لا توجد طلبات مطابقة للفلاتر الحالية.')).toHaveCount(0);
+  await expect(main.getByRole('tablist', 'نوع طلباتي')).toHaveCount(0);
+  await browser.unroute(endpoint);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('tablist', 'نوع طلباتي')).toBeVisible();
+  await expect(failure).toHaveCount(0);
+});
+
 test('single QR labels use two copies without positive stock and stop at 1000', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   let stock: number | null = null;
   await browser.route('**/api/store-manager/products', async (route) => {

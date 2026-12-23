@@ -80,6 +80,20 @@ test('an admin can review additions and modifications in English', { session: 'a
   await screen.getByRole('dialog').getByRole('button', 'Close').tap();
 });
 
+test('a failed request list shows one failure card with a retry and no empty queue', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const endpoint = '**/api/admin/product-requests*';
+  await browser.route(endpoint, (route) => route.fulfill({ status: 503, json: {} }));
+  await app.open('/admin/products?tab=requests');
+  const main = screen.getByRole('main');
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل طلبات المنتجات' });
+  await expect(failure).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByText('لا توجد طلبات مطابقة للفلاتر الحالية.')).toHaveCount(0);
+  await browser.unroute(endpoint);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('tablist', 'نوع الطلب')).toBeVisible();
+  await expect(failure).toHaveCount(0);
+});
+
 test('an admin reviews a branch request and directly adds a product into the warehouse', { session: 'admin' }, async ({ app, screen, browser }) => {
   const pendingProduct = 'E2E Pending Brass Tray';
   const product = `E2E Warehouse Card ${Date.now()}`;

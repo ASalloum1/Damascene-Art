@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
+import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import { DescriptionField, OrderLimitField, ProductNames } from './ProductIntakeDialog.jsx';
 import productForm from './ProductForm.module.css';
@@ -77,10 +78,9 @@ function ImpactTable({ rows, failed, onRetry, english }) {
           <bdi>{after}</bdi>
         </span> : null}
       </div>
-      {failed ? <div className={styles.impactState} role="alert">
-        <span>{english ? 'Location balances could not be loaded.' : 'تعذّر تحميل أرصدة المواقع.'}</span>
-        <button type="button" className={styles.secondaryButton} onClick={onRetry}><RefreshCw size={14} aria-hidden="true" />{english ? 'Retry' : 'إعادة المحاولة'}</button>
-      </div> : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جاري تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
+      {failed ? (
+        <LoadFailure inPanel title={english ? 'Could not load location balances' : 'تعذّر تحميل أرصدة المواقع'} onRetry={onRetry} />
+      ) : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جاري تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
         <table className={styles.impactTable}>
           <thead>
             <tr>
@@ -486,7 +486,7 @@ export default function ProductRequestReviewDialog({
             <h3>{english ? 'Search and select matching product' : 'ابحث واختر المنتج الذي يمثّل نفس الصنف'}</h3>
             <label>
               {english ? 'Search catalog' : 'البحث في الكتالوج'}
-              <input name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
+              <input type="search" name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
             </label>
             <div className={styles.results}>
               {matches.map((product) => (

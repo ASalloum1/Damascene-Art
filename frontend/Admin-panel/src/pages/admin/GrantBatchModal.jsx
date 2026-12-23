@@ -161,7 +161,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
           <>
             <div className={stepperStyles.search}>
               <Search size={15} aria-hidden="true" className={styles.searchIcon} />
-              <input dir="auto" type="text" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
+              <input dir="auto" type="search" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
               {query ? <button type="button" aria-label={label.clearSearch} onClick={() => setQuery('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
             </div>
             {visible.map((product) => row(product, { meta: <small>{label.stock}: {toLatinNum(product.available_quantity)}</small> }))}

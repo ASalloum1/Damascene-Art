@@ -36,7 +36,8 @@ import ProductDetailsHost from './ProductDetailsHost.jsx';
 import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import '../../../shared/approvedRestockTheme.css';
 import ProductEditDialog from '../../../shared/ProductEditDialog.jsx';
-import formStyles from '../../../shared/ProductForm.module.css';
+import LoadFailure from '../../../shared/LoadFailure.jsx';
+import ProductLoadFailure from '../../../shared/ProductLoadFailure.jsx';
 import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
@@ -430,7 +431,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
       {tab === 'catalog' ? (
         <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'} data-approved-theme="">
-          {productsResource.error && <CatalogLoadError Button={Button} english={english} retry={productsResource.refresh} />}
+          {productsResource.error && <CatalogLoadError error={productsResource.error} english={english} retry={productsResource.refresh} />}
           {productsResource.isLoading && !productsResource.data ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : productsResource.error && !productsResource.data ? null : (
           <ProductCatalog
             english={english}
@@ -455,12 +456,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             <label className={styles.search}>
               <Search size={17} aria-hidden="true" />
               <span className={styles.visuallyHidden}>{english ? 'Search products' : 'البحث عن صنف'}</span>
-              <input dir="auto" aria-label={english ? 'Search products' : 'البحث عن صنف'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={(event) => setSearch(event.target.value)} />
+              <input type="search" dir="auto" aria-label={english ? 'Search products' : 'البحث عن صنف'} placeholder={english ? 'Search by name, card number, or details' : 'ابحث بالاسم أو رقم البطاقة أو المواصفات'} value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
             <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Suggest a new product' : 'اقتراح صنف جديد'}</Button>
             {embedded ? <Button variant="outline" onClick={() => setTab('catalog')}>{english ? 'Back to products' : 'رجوع للمنتجات'}</Button> : null}
           </div>
-          {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Could not load products. Refresh the page or check the connection.' : 'تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.'}</p> : null}
+          {productsResource.error ? <CatalogLoadError error={productsResource.error} english={english} retry={productsResource.refresh} /> : null}
           {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : null}
           {!productsResource.isLoading && !productsResource.error && !filteredProducts.length ? <EmptyState icon={Boxes} title={english ? 'No matching products' : 'لا توجد أصناف مطابقة'} description={english ? 'Try another search or suggest a product.' : 'جرّب كلمة بحث أخرى أو اقترح صنفًا جديدًا.'} actionLabel={english ? 'Suggest a new product' : 'اقتراح صنف جديد'} onAction={() => openIntake()} /> : null}
           {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
@@ -480,9 +481,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         </Suspense>
       ) : (
         <div>
-          {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Refresh and try again.' : 'تعذّر تحميل الطلبات. حدّث القائمة ثم أعد المحاولة.'}</p> : null}
+          {requestsResource.error ? <ProductLoadFailure title={english ? 'Could not load your requests' : 'تعذّر تحميل طلباتك'} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
           {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
-          {!requestsResource.isLoading ? <ProductRequestQueue
+          {requestsResource.data ? <ProductRequestQueue
             readOnly
             requests={requests}
             lang={english ? 'en' : 'ar'}
@@ -590,10 +591,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
                   baseRevision={0} initialEntries={gallerySnapshot.images} onChange={handleProposalChange} appendImages={sceneHandover}
                 />
               ) : (
-                <div role="alert" className={formStyles.retry}>
-                  {english ? 'Could not load the current product gallery.' : 'تعذّر تحميل معرض الصنف الحالي.'}
-                  <Button size="sm" variant="outline" onClick={() => loadProposalGallery(selectedProduct.id)}>{english ? 'Retry' : 'إعادة المحاولة'}</Button>
-                </div>
+                <LoadFailure inPanel title={english ? 'Could not load the current product gallery' : 'تعذّر تحميل معرض الصنف الحالي'} onRetry={() => loadProposalGallery(selectedProduct.id)} />
               )}
               <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene}
                 api={sceneMarketingApi} english={english} busy={submitting} />

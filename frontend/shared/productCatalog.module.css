@@ -3,18 +3,6 @@
  * (catalog table, stock chips, visibility switches, store visibility section) and ProductsPage.module.css
  * (table card, grid). Prototype-only scaffolding (top bar, role switcher, body classes) is left out.
  */
-.loadError {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:var(--space-3);
-  padding:var(--space-4);
-  border-radius:var(--radius-md);
-  background:var(--color-white);
-  color:var(--color-danger-text);
-}
-
 .headerActions {
   display: flex;
   align-items: center;

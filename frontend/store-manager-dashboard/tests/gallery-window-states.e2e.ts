@@ -161,7 +161,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await browser.route('**/api/store-manager/products/*/images', (route) => route.fulfill({ status: 500, json: { message: 'Gallery unavailable.' } }));
   await row.getByRole('button', 'Options').tap();
   await row.getByRole('menuitem', 'Request Edit').tap();
-  await expect(dialog.getByRole('alert').filter({ hasText: 'Could not load the current product gallery.' })).toBeVisible();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'Could not load the current product gallery' })).toBeVisible();
   const waitingScene = dialog.getByRole('region', 'Marketing Scene');
   await expect(waitingScene.getByText('Waiting for product photo')).toBeVisible();
   await expect(waitingScene.getByRole('button', 'Generate Scene')).toBeDisabled();

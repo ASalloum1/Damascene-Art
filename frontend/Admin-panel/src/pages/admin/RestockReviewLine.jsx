@@ -1,6 +1,7 @@
 // Ported from RestockLineRow in the approved #86 prototype (commit 24c50983), wired to the review API.
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeftRight, BarChart3, CircleAlert, CircleCheck, Clock, RotateCcw, XCircle } from 'lucide-react';
+import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
 import RestockLineSummary, { lineStatusClass } from '../../../../shared/RestockLineSummary.jsx';
 import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
@@ -28,7 +29,8 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const [period, setPeriod] = useState(30);
   const [comparison, setComparison] = useState(null);
   const [comparisonLoading, setComparisonLoading] = useState(false);
-  const [comparisonError, setComparisonError] = useState('');
+  const [comparisonError, setComparisonError] = useState(null);
+  const [comparisonAttempt, setComparisonAttempt] = useState(0);
   const [sourceId, setSourceId] = useState(null);
   const [quantity, setQuantity] = useState('');
   const [allocationKey, setAllocationKey] = useState('');
@@ -50,19 +52,21 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     if (panel !== 'compare') return undefined;
     const controller = new AbortController();
     setComparisonLoading(true);
-    setComparisonError('');
+    setComparisonError(null);
     fetchRestockComparison(line.id, period, { signal: controller.signal })
       .then((result) => setComparison(result?.comparison ?? null))
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('RestockReviewLine.loadComparison: comparison failed', { lineId: line.id, days: period, status: error?.status });
-        setComparisonError(describeApiError(error, english ? 'Branch comparison could not be loaded.' : 'تعذّر تحميل مقارنة الفروع.'));
+        // The rows of another period would stand under this period's heading.
+        setComparison(null);
+        setComparisonError(error);
       })
       .finally(() => {
         if (!controller.signal.aborted) setComparisonLoading(false);
       });
     return () => controller.abort();
-  }, [english, line.id, panel, period]);
+  }, [comparisonAttempt, line.id, panel, period]);
 
   function clearTransfer() {
     setSourceId(null);
@@ -245,7 +249,10 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             </div>
           </div>
           {comparisonLoading ? <p className={styles.noSurplusText} role="status">{english ? 'Loading comparison…' : 'جاري تحميل المقارنة…'}</p> : null}
-          {comparisonError ? <p className={styles.transferError} role="alert"><CircleAlert size={15} aria-hidden="true" /><span>{comparisonError}</span></p> : null}
+          {comparisonError ? (
+            <ProductLoadFailure inPanel title={english ? 'Could not load the branch comparison' : 'تعذّر تحميل مقارنة الفروع'} error={comparisonError}
+              onRetry={() => setComparisonAttempt((attempt) => attempt + 1)} english={english} />
+          ) : null}
           {comparison && !comparisonLoading ? (
             <table className={styles.compareTable}>
               <thead><tr>

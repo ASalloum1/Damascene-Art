@@ -11,10 +11,15 @@ test('a failed branch inventory load offers retry without an empty-stock message
   const alert = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل أرصدة المخزون' });
   await expect(alert).toBeVisible({ timeout: 15_000 });
   await expect(main).not.toContainText('لا توجد أصناف متوفرة');
+  // No count is known yet, so the three indicators say so instead of zero.
+  const indicators = main.getByRole('group', 'مؤشرات المخزون');
+  await expect(indicators.getByText('—')).toHaveCount(3);
+  await expect(indicators).not.toContainText('0');
   await browser.unroute(endpoint);
   await alert.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('button', /^Mosaic Mirror/)).toBeVisible();
   await expect(alert).toHaveCount(0);
+  await expect(indicators.getByText('—')).toHaveCount(0);
 });
 
 test('a branch manager adds a never-held catalog product to a refill and submits it once', { session: 'store-manager' }, async ({ app, browser, screen }) => {

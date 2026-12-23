@@ -1,4 +1,5 @@
-import { Loader2, AlertCircle, RefreshCw, Check } from 'lucide-react';
+import { Loader2, AlertCircle, Check } from 'lucide-react';
+import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import styles from './ThemeStrip.module.css';
 
 // Visual swatches keyed by the seven canonical theme ids documented in
@@ -152,18 +153,7 @@ export default function ThemeStrip({
 
   if (error) {
     return (
-      <div className={styles.errorBox} role="alert">
-        <AlertCircle size={18} />
-        <span className={styles.errorMessage}>{error}</span>
-        <button
-          type="button"
-          className={styles.retryButton}
-          onClick={onRetry}
-        >
-          <RefreshCw size={14} />
-          {english ? 'Try again' : 'إعادة المحاولة'}
-        </button>
-      </div>
+      <LoadFailure inPanel title={error} onRetry={onRetry} />
     );
   }
 

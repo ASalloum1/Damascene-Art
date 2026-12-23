@@ -28,7 +28,7 @@ const AR = {
   requestPlaceholder: 'اختر طلباً بانتظار المراجعة',
   needRequest: 'يرجى اختيار طلب أولاً',
   requestFallbackName: 'بطاقة صنف',
-  requestsError: 'تعذّر تحميل طلبات الفرع.',
+  requestsError: 'تعذّر تحميل طلبات الفرع',
   requestsLoading: 'جاري تحميل الطلبات...',
   noRequests: 'لا توجد طلبات معلّقة لها صورة. أرسل طلب إضافة أو طلب تعديل صورة أولاً.',
   requestSourceAlt: 'صورة المنتج المرفقة بالطلب',
@@ -41,7 +41,7 @@ const AR = {
   requestGenerate: 'توليد المشهد وإرفاقه بالطلب',
   requestNeedsImageError: 'أرفق صورة منتج مع الطلب قبل توليد المشهد.',
   requestGenerateFailed: 'تعذّر توليد المشهد. تحقق من الاتصال ثم حاول مجدداً.',
-  themesError: 'تعذّر تحميل الأنماط. أعد المحاولة.',
+  themesError: 'تعذّر تحميل الأنماط',
 };
 
 const EN = {
@@ -65,7 +65,7 @@ const EN = {
   requestPlaceholder: 'Choose a request awaiting review',
   needRequest: 'Choose a request first',
   requestFallbackName: 'Product card',
-  requestsError: 'The branch requests could not be loaded.',
+  requestsError: 'Could not load the branch requests',
   requestsLoading: 'Loading requests...',
   noRequests: 'No pending requests have a photo. Send an addition or photo-change request first.',
   requestSourceAlt: 'Product photo attached to the request',
@@ -78,7 +78,7 @@ const EN = {
   requestGenerate: 'Generate Scene and Attach to Request',
   requestNeedsImageError: 'Attach a product photo to the request before generating a scene.',
   requestGenerateFailed: 'The scene could not be generated. Check the connection and try again.',
-  themesError: 'The themes could not be loaded. Try again.',
+  themesError: 'Could not load the themes',
 };
 
 export function marketingSceneCopy(english) {

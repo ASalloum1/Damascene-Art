@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import ProductLoadFailure from '../../../shared/ProductLoadFailure.jsx';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
@@ -104,11 +105,15 @@ export default function ProductRequestsPage() {
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Check the connection and refresh.' : 'تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.'}</p> : null}
-      {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Product cards could not be loaded. Refresh and try again.' : 'تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.'}</p> : null}
+      {requestsResource.error ? (
+        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} />
+      ) : null}
+      {productsResource.error ? (
+        <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات الأصناف'} error={productsResource.error} onRetry={productsResource.refresh} english={english} />
+      ) : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
       {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
-      {!requestsResource.isLoading ? <ProductRequestQueue
+      {requestsResource.data ? <ProductRequestQueue
         requests={requests}
         types={REVIEW_TYPES}
         lang={english ? 'en' : 'ar'}

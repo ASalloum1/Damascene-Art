@@ -229,7 +229,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, in
         <CatalogControls Button={Button} english={english} view={view} setView={setView} onAdd={() => setAddFor(null)} />
       </HubActions>
 
-      {loadError && <CatalogLoadError Button={Button} english={english} retry={reload} />}
+      {loadError && <CatalogLoadError error={loadError} english={english} retry={reload} />}
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products...' : 'جاري تحميل المنتجات...'}</div> : null}
       {data ? (
         <ProductCatalog

@@ -5,6 +5,7 @@
 //   - CatalogPhotosDialog: product-search catalog popup with drill-down to all product photos
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import LoadFailure from '../LoadFailure.jsx';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import {
   AlertCircle,
@@ -20,7 +21,6 @@ import {
   Maximize2,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   Upload,
   X,
@@ -429,14 +429,7 @@ export function StylesDeck({
 
   if (error) {
     return (
-      <div className={styles.stateCard} role="alert">
-        <AlertCircle size={20} aria-hidden="true" />
-        <span>{error}</span>
-        <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetry}>
-          <RotateCcw size={14} aria-hidden="true" />
-          <span>{t.themesRetry}</span>
-        </button>
-      </div>
+      <LoadFailure inPanel title={english ? 'Could not load the styles' : 'تعذّر تحميل الأنماط'} cause={error} onRetry={onRetry} />
     );
   }
 
@@ -681,16 +674,7 @@ export function CatalogPhotosDialog({
               <span>{t.catalogLoading}</span>
             </div>
           ) : productsError && productsWithPhotos.length === 0 ? (
-            <div className={styles.stateCard} role="alert">
-              <AlertCircle size={20} aria-hidden="true" />
-              <span>{t.catalogError}</span>
-              {onRetryProducts ? (
-                <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetryProducts}>
-                  <RotateCcw size={14} aria-hidden="true" />
-                  <span>{t.themesRetry}</span>
-                </button>
-              ) : null}
-            </div>
+            <LoadFailure inPanel title={english ? 'Could not load the products' : 'تعذّر تحميل قائمة المنتجات'} onRetry={onRetryProducts} />
           ) : drillEntry ? (
             <>
               <div className={styles.drillHeader}>
