@@ -29,5 +29,5 @@ test('a staff reply to a review reaches the customer by email', { session: 'admi
   expect(email.links).toHaveLength(2);
   expect(email.links[1]).toBe(new URL('/contact', email.links[0]).href);
   await browser.goto(email.links[0]);
-  await expect(screen.getByRole('button', 'الرئيسية: Damascene Art')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('button', 'الرئيسية: الفن الدمشقي')).toBeVisible({ timeout: 15_000 });
 });
