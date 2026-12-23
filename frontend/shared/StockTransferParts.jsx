@@ -95,6 +95,13 @@ export function transferQty(value, english = false, options) {
   return countWords('piece', value, english ? 'en' : 'ar', options);
 }
 
+/** What is wrong with a quantity that must lie between 1 and `maximum`, or null. */
+export function quantityProblem(value, maximum, english = false) {
+  const count = Number(value);
+  if (Number.isInteger(count) && count >= 1 && count <= maximum) return null;
+  return english ? `Enter a whole number between 1 and ${maximum}.` : `أدخل عدداً صحيحاً بين 1 و${maximum}.`;
+}
+
 /** A date and time in the store's time zone; an event without one shows nothing. */
 export function transferTime(value, english = false) {
   return value ? dateTimeText(value, english) : '';
