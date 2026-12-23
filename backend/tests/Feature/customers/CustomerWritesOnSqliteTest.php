@@ -12,14 +12,19 @@ use App\Models\User;
 use App\Models\WishList;
 use App\Services\Auth\PasswordResetLink;
 use Closure;
+use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\Events\BroadcastNotificationCreated;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PDO;
+use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\GoogleSignInSteps;
 use Tests\Concerns\PlacesOnlineOrders;
@@ -39,6 +44,8 @@ class CustomerWritesOnSqliteTest extends TestCase
     }
 
     private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
+
+    private const NEW_SUPPORT_MESSAGE = ['support.message.sent', 'support.conversation.updated', BroadcastNotificationCreated::class];
 
     /** The other customer routes whose method can write. */
     private const WITHOUT_THE_LOCK = [
@@ -152,6 +159,47 @@ class CustomerWritesOnSqliteTest extends TestCase
                 return ['socket_id' => '1234.5678', 'channel_name' => "private-customer-support-inbox.{$channel}"];
             }],
         ];
+    }
+
+    /**
+     * Reverb can be slow or down. Whatever a request tells it goes out after the commit, when others can write.
+     *
+     * @param  list<string>  $events
+     */
+    #[TestWith(['POST checkout', ['fulfillment.status.changed']])]
+    #[TestWith(['POST contact-us', self::NEW_SUPPORT_MESSAGE])]
+    #[TestWith(['POST support-conversations', self::NEW_SUPPORT_MESSAGE])]
+    #[TestWith(['POST support-conversations/{conversation}/messages', self::NEW_SUPPORT_MESSAGE])]
+    public function test_a_live_announcement_leaves_the_write_lock_to_others(string $route, array $events): void
+    {
+        // Somebody has to be listening.
+        $this->signInPortal($this->createAdmin());
+        [, $status, $prepare] = self::writes()[$route];
+        [$body, $id] = $prepare($this) + [[], null];
+        $reverb = new class($this->otherRequest()) extends NullBroadcaster
+        {
+            /** @var list<string> */
+            public array $heard = [];
+
+            public function __construct(private readonly PDO $other) {}
+
+            public function broadcast(array $channels, $event, array $payload = []): void
+            {
+                try {
+                    $this->other->exec('BEGIN IMMEDIATE');
+                    $this->other->exec('ROLLBACK');
+                    $this->heard[] = $event;
+                } catch (PDOException) {
+                    $this->heard[] = $event.' while nobody else could write';
+                }
+            }
+        };
+        Broadcast::extend('listening', fn () => $reverb);
+        config(['broadcasting.default' => 'listening', 'broadcasting.connections.listening' => ['driver' => 'listening']]);
+
+        $this->write($route, $body, $id)->assertStatus($status);
+
+        $this->assertSame($events, $reverb->heard);
     }
 
     /** The scene service can take minutes. Its request does not take the lock before it has the picture. */
