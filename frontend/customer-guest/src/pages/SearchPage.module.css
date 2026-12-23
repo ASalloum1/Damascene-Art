@@ -91,14 +91,12 @@
 }
 
 @media (max-width: 480px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* The narrow phone margin of the whole site. */
-@media (max-width: 480px) {
+  /* The narrow phone margin of the whole site. */
   .container {
     padding-inline: var(--space-4);
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
   }
 }
