@@ -55,7 +55,8 @@
   font-size: var(--font-size-sm);
 }
 
-.products {
+/* `ul`: stronger than the receipt's own `.lines`, whichever file the build puts last. */
+ul.products {
   margin-block-end: var(--space-4);
   overflow-wrap: anywhere;
 }
