@@ -55,7 +55,6 @@ class OrderInvoiceMail extends OrderMail
             'totalRows' => $this->totalRows($totals, $order->coupon_name),
             'total' => $total,
             'shippingInTotal' => $totals['shipping_cost'] > 0,
-            'abroad' => $abroad,
             'payment' => match (true) {
                 ! $abroad => $method[app()->getLocale() === 'en' ? 'payment_method_label_en' : 'payment_method_label'],
                 in_array(ApiPresenter::normalizeOrderStatus($order->status), ['new', 'processing'], true) => __('emails.invoice.contact_abroad'),

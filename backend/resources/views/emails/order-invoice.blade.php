@@ -80,8 +80,8 @@
         </tr>
     </table>
     @if ($payment)
-        {{-- As far from the total as from the button. The sentence of an order abroad is one line on a phone only when smaller and not bold. --}}
-        <div style="padding-top:14px;{{ $abroad ? 'font-size:14px;' : 'font-size:15px;font-weight:bold;' }}color:{{ Color::RED }};">{{ $payment }}</div>
+        {{-- As far from the total as from the button. Not bold and no larger, or the sentence of an order abroad takes two lines on a phone. --}}
+        <div style="padding-top:15px;font-size:14px;color:{{ Color::RED }};">{{ $payment }}</div>
     @endif
     <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
     <div style="{{ $soft }}">{{ __('emails.invoice.check_address') }}</div>

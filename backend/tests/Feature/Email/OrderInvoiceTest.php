@@ -106,10 +106,10 @@ class OrderInvoiceTest extends TestCase
 
     /**
      * The owner's place for it, 2026-12-23: between the total and the button, small, red, and on the
-     * side where the text starts. Abroad the sentence is smaller and not bold, which leaves it one line on a phone.
+     * side where the text starts. Both sentences look the same: not bold, so the long one is one line on a phone.
      */
     #[DataProvider('paymentLines')]
-    public function test_the_payment_line_stands_between_the_total_and_the_button(string $country, string $language, string $line, string $size, bool $bold): void
+    public function test_the_payment_line_stands_between_the_total_and_the_button(string $country, string $language, string $line): void
     {
         $this->placeOrder($country, $language);
 
@@ -123,19 +123,18 @@ class OrderInvoiceTest extends TestCase
         $this->assertMatchesRegularExpression("/{$words[0]}\s*\\$[\d,.]+\s*{$words[1]}\s*{$words[2]}\s*{$words[3]}/u", $text);
         $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[1]}</u", $html, $payment));
         $this->assertStringContainsString('color:'.EmailColors::RED.';', $payment[1]);
-        $this->assertStringContainsString("font-size:{$size};", $payment[1]);
-        $this->assertSame($bold, str_contains($payment[1], 'font-weight:bold'));
-        $this->assertDoesNotMatchRegularExpression('/text-align|nowrap/', $payment[1]);
+        $this->assertStringContainsString('font-size:14px;', $payment[1]);
+        $this->assertDoesNotMatchRegularExpression('/font-weight|text-align|nowrap/', $payment[1]);
     }
 
-    /** @return array<string, array{string, string, string, string, bool}> */
+    /** @return array<string, array{string, string, string}> */
     public static function paymentLines(): array
     {
         return [
-            'inside Syria, Arabic' => ['SY', 'ar', 'الدفع عند الاستلام', '15px', true],
-            'inside Syria, English' => ['SY', 'en', 'Cash on delivery', '15px', true],
-            'abroad, Arabic' => ['DE', 'ar', "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع.", '14px', false],
-            'abroad, English' => ['DE', 'en', 'We will contact you to set the shipping cost and payment method.', '14px', false],
+            'inside Syria, Arabic' => ['SY', 'ar', 'الدفع عند الاستلام'],
+            'inside Syria, English' => ['SY', 'en', 'Cash on delivery'],
+            'abroad, Arabic' => ['DE', 'ar', "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع."],
+            'abroad, English' => ['DE', 'en', 'We will contact you to set the shipping cost and payment method.'],
         ];
     }
 
