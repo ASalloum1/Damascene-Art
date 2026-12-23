@@ -1155,6 +1155,7 @@ class BackofficeService
         }
 
         return $this->visibleNotificationsQuery($store ? 'store-manager' : 'admin', $store?->id, $actor?->id)
+            ->latest()
             ->latest('id')
             ->get()
             ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))
@@ -1166,6 +1167,7 @@ class BackofficeService
     public function onlineManagerNotifications(?User $actor = null): array
     {
         return $this->visibleNotificationsQuery('online-manager', null, $actor?->id)
+            ->latest()
             ->latest('id')
             ->get()
             ->map(fn (SystemNotification $notification): array => $this->mapNotification($notification))

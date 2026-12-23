@@ -4010,6 +4010,8 @@ Success shape:
 }
 ```
 
+The newest `timestamp` comes first. A stock transfer has one notification per location and title: each later step writes over it, marks it unread and gives it the time of that step.
+
 `title` and `description` are the Arabic text. In every staff notification list (Admin, store manager and online manager), `translation` is `{key, ...values}` for every kind in [`StaffNotificationKind`](../backend/app/Support/StaffNotificationKind.php), which lists the values of each; the English interface writes its own sentence from them ([`staffNotificationText.mjs`](../frontend/shared/staffNotificationText.mjs)). It is absent on older rows, which show the Arabic text.
 
 ### Admin profile and password
