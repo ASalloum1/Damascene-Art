@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-23
-- **Decided by:** the owner, in spec [#389](https://github.com/ASalloum1/Damascene-Art/issues/389). [#390](https://github.com/ASalloum1/Damascene-Art/issues/390) builds the button and the new customer, and [#391](https://github.com/ASalloum1/Damascene-Art/issues/391) the email that already has an account or that Google does not vouch for. The choices below that the spec leaves open come from there.
+- **Decided by:** the owner, in spec [#389](https://github.com/ASalloum1/Damascene-Art/issues/389). [#390](https://github.com/ASalloum1/Damascene-Art/issues/390) builds the button and the new customer, and [#391](https://github.com/ASalloum1/Damascene-Art/issues/391) the email that already has an account or that Google does not vouch for. The choices below that the spec leaves open come from there. [#392](https://github.com/ASalloum1/Damascene-Art/issues/392) adds the picture and the first password.
 
 ## Context
 
@@ -94,12 +94,29 @@ The page that the customer wanted waits in `sessionStorage` while they are at Go
 
 ### An account without a password
 
-`users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password, and [#392](https://github.com/ASalloum1/Damascene-Art/issues/392) adds a button for it to the account page.
+`users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password.
+
+The account page offers the same. A signed-in customer's own data says `has_password`, and nothing more about it. While it is false, «إنشاء كلمة مرور» stands where the change form stands, and sends the link of «نسيت كلمة المرور؟» to the account's email. From there on everything is as in [ADR 0055](0055-account-activation-by-email.md): the sessions end, the customer signs in with the new password, Google still opens the account (after that password once, when it did not vouch for the address), and the page shows the change form.
+
+**The page has a request of its own** (`POST /customers/profile/password-link`) instead of calling the public one with its own address:
+
+- It names no address, so nobody who is signed in can send the link anywhere else.
+- It can be honest about the limit. The public request answers `202` even when it sends nothing, so that it tells nothing about an address. "Open your email" would then be false. Here the reader owns the inbox, so past the limit the answer is `429` and the page says to try again in an hour.
+
+Both requests count together, per IP and per address, and make the same link with the same lifetime. The new one takes the write lock first ([ADR 0054](0054-store-emails-through-gmail.md)).
+
+### The picture
+
+- **It is copied once: the first time Google opens the account.** `users.google_opened_at` keeps that moment, also when Google sent no picture, the account already had a photo, or the download failed. A photo that the customer deletes or changes therefore never comes back, and an existing one stays.
+- **The open page asks for it.** `login` only notes the address of the picture (`users.google_picture`), so nobody waits for it. The customer's data then says `google_picture_waiting`, and a second later the page calls `POST /customers/profile/photo/google`. The photo appears in the header and on «حسابي» without a reload. That request runs outside a transaction, like `verify`, and clears the address before it waits for Google, so there is one try. A photo that the customer uploads meanwhile wins.
+- **Only a picture from Google is fetched:** `https://lh3.googleusercontent.com/`, no redirects, 2 seconds to connect and 3 in all, and no more than an uploaded photo may weigh. The file then passes the rule of an uploaded photo, which looks at its content, and is stored and deleted like one (`ProfilePhotoService`). libcurl before 8.4 stops a file that is too large only when the server announces its size; the time limit and the photo rule still hold there.
+- **A failure stays silent.** The initials remain, the customer reads no message, and the log line names neither the person nor the address.
+- **256 pixels,** because «حسابي» shows it at 64 and a phone's screen can need three times that. What Google documents is that the ID token can hold a `picture` address and can lack it ([OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)). Neither the host nor the size in the address is a documented promise: the host comes from the example in [Google's JavaScript reference](https://developers.google.com/identity/gsi/web/reference/js-reference#CredentialResponse). On 2026-12-23 Google's public default picture answered `=s96-c`, `=s256-c` and `=s1024-c` with exactly those sizes. So an address that ends in `=s<number>-c` is asked for at 256, any other address on that host is used as it is, and one on another host is skipped. That includes `lh4` to `lh6`, which answered too, because the examples of Google that we read name only `lh3`.
 
 ## What this does not hide
 
 - **The password page says that the address has an account here.** Sign-up and «نسيت كلمة المرور؟» say so only in the inbox. The page says it to somebody whose Google account proved the address at some time, one address for each press, and it says nothing about the kind of account.
-- **A stranger with an old Google account can still be first.** When they press the button and the owner of the inbox opens the activation email, the account opens for the stranger's Google account, with the name, phone and address that the owner may have typed at an earlier sign-up. That lasts until the owner sets a password through «نسيت كلمة المرور؟», which they need to get in at all: it ends the stranger's link and sessions. The email says to ignore it when the reader did not sign up. Closing this fully needs a code from the email typed where the button was pressed, or a question on the activation page. The spec chose the activation email as it is.
+- **A stranger with an old Google account can still be first.** When they press the button and the owner of the inbox opens the activation email, the account opens for the stranger's Google account, with the name, phone and address that the owner may have typed at an earlier sign-up. That lasts until the owner sets a password through «نسيت كلمة المرور؟», which they need to get in at all: it ends the stranger's link and sessions. The picture that came with that Google account stays until the owner deletes or changes it, as a name does that a stranger typed (ADR 0055). The email says to ignore it when the reader did not sign up. Closing this fully needs a code from the email typed where the button was pressed, or a question on the activation page. The spec chose the activation email as it is.
 
 ## Rejected
 
@@ -111,5 +128,8 @@ The page that the customer wanted waits in `sessionStorage` while they are at Go
 - **Saying at once that an account is disabled or belongs to staff,** when Google does not vouch: anybody with an old Google account could ask.
 - **A request of its own for the password:** it would need the same limit, the same lock and the same cookie as `login`, kept equal by hand.
 - **A table for links that wait:** the waiting account says it already. A row that refers to it would also stop it from giving its address up to somebody who proves it (ADR 0055).
+- **Fetching the picture in `verify`:** each first sign-in would wait for it, 0.8 to 1.7 seconds in a measurement on the development laptop, also for people whose account then does not open.
+- **Fetching it in the queue:** the page would have to ask again and again, or listen for an event, to show it without a reload.
+- **Showing the picture from Google's address:** each visit would call Google from the customer's browser, and the photo would change or vanish without the customer.
 - **Linking by email:** an address changes hands, and [Google says](https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo) not to use it as the identifier.
 - **Keeping the attempt in the visitor's session:** `verify` would have to write the session outside the transaction that owns it.

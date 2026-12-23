@@ -4,6 +4,7 @@ namespace App\Services\Auth\Google;
 
 use App\Support\Storefront;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -22,6 +23,17 @@ class GoogleClient
     private const CONNECT_SECONDS = 3;
 
     private const ANSWER_SECONDS = 5;
+
+    /** The host in the examples of Google's documentation. Its other names at googleusercontent.com hold other people's files. */
+    private const PICTURES = 'https://lh3.googleusercontent.com/';
+
+    /** The account page shows the picture at 64 pixels, and a phone draws each of them with up to three. */
+    private const PICTURE_PIXELS = 256;
+
+    /** Everything else waits meanwhile where one PHP process serves the whole site, as in development. */
+    private const PICTURE_CONNECT_SECONDS = 2;
+
+    private const PICTURE_SECONDS = 3;
 
     /** Google sign-in is on only with both keys. */
     public function isConfigured(): bool
@@ -76,6 +88,32 @@ class GoogleClient
         }
 
         return $this->checked(self::claims($answer->json('id_token')), $nonce);
+    }
+
+    /**
+     * What Google keeps at the address of a profile picture: nobody has checked yet that it is one.
+     * As with identity(), nobody may call it while a transaction is open.
+     *
+     * @return ?string null when Google does not give it in time
+     */
+    public function picture(string $address, int $maxBytes): ?string
+    {
+        if (! str_starts_with($address, self::PICTURES)) {
+            return $this->noPicture('another host');
+        }
+        // Google does not document this ending. An address without it is used as it is.
+        $address = preg_replace('~=s\d+-c$~D', '=s'.self::PICTURE_PIXELS.'-c', $address);
+        try {
+            $answer = Http::withoutRedirecting()
+                ->connectTimeout(self::PICTURE_CONNECT_SECONDS)->timeout(self::PICTURE_SECONDS)
+                // Stops the download itself. libcurl before 8.4 does so only when Google says the size first.
+                ->withOptions(['curl' => [CURLOPT_MAXFILESIZE_LARGE => $maxBytes]])
+                ->get($this->address($address));
+        } catch (ConnectionException|RequestException) {
+            return $this->noPicture('no answer');
+        }
+
+        return $answer->successful() ? $answer->body() : $this->noPicture('refused', $answer->status());
     }
 
     /**
@@ -142,6 +180,14 @@ class GoogleClient
         ]);
 
         return new GoogleSignInRefused(GoogleSignInRefused::UNAVAILABLE);
+    }
+
+    /** Without a picture nothing is broken, so this is only a warning. It names neither the address nor the customer. */
+    private function noPicture(string $problem, ?int $status = null): null
+    {
+        Log::warning('GoogleClient.picture: no profile picture from Google.', ['problem' => $problem, 'status' => $status]);
+
+        return null;
     }
 
     private static function base64Url(string $bytes): string

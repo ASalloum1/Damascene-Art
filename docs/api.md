@@ -250,8 +250,10 @@ Customers browse one online assortment and never see or choose the branch that s
 | `PUT` | `/customers/profile` | Customer profile/settings form save, and «إرسال رابط جديد» for a new email that waits. |
 | `DELETE` | `/customers/profile/pending-email` | «إلغاء التغيير» for a new email that waits. |
 | `PUT` | `/customers/profile/password` | Customer password change form submit. |
+| `POST` | `/customers/profile/password-link` | «إنشاء كلمة مرور» on «حسابي» for a customer who came with Google and has no password. |
 | `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
 | `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
+| `POST` | `/customers/profile/photo/google` | The open page fetches the picture of a customer who came with Google, while `google_picture_waiting` is true. |
 | `GET` | `/customers/cart-summary` | Cart badge, mini-cart, checkout totals, and order summary sidebar. |
 | `POST` | `/customers/checkout/quote` | Check a saved delivery address and retrieve the current merchandise total. |
 | `GET` | `/customers/orders` | Full order-history page. |
@@ -488,7 +490,10 @@ Success `200`:
 ```
 
 Customer identity responses also include `profile_photo_url` (a relative
-`/storage/...` path, or `null` without a photo). Staff identity responses
+`/storage/...` path, or `null` without a photo), `has_password` (`false` for a
+customer who came with Google and has not made one) and `google_picture_waiting`
+(`true` until the page asks for the picture with
+`POST /customers/profile/photo/google`). Staff identity responses
 also include server-derived `actor_profile_id` and `store_id` fields. The session cookie is scoped to the requested portal;
 customer and staff cookies cannot be substituted for one another. Send the
 URL-decoded matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie in
@@ -2575,6 +2580,22 @@ Possible errors:
 
 - `422` current password is incorrect
 
+### POST `/customers/profile/password-link`
+
+Send the link of `POST /customers/password-reset-link` to the email of the signed-in account. The earlier link stops
+working. The page offers it when `has_password` is `false` ([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)).
+
+Auth: customer cookie session
+
+Body: none, and an address in it is ignored. `Accept-Language` sets the language of the email.
+
+Success `202`: `{ "message": "Check your email to continue." }`
+
+Past a limit `429`, and nothing is sent: `{ "error_code": "rate_limited", "message": "Too many requests for an email. Try again later." }`.
+The limits and their counts are those of `/customers/password-reset-link`, but this answer also shows the limit per address.
+
+Possible errors: `401` not signed in, `419` missing or stale CSRF token, `500` `Unable to send the email right now.`
+
 ### POST `/customers/profile/photo`
 
 Upload the logged-in customer's profile photo, replacing any earlier one. The
@@ -2627,6 +2648,26 @@ Possible errors:
 
 - `401` not signed in
 - `429` more than 20 photo changes a minute
+
+### POST `/customers/profile/photo/google`
+
+Fetch the picture that Google gave when it opened the account for the first time, and keep it as the profile photo
+([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)). It waits for Google, 3 seconds at most, and
+tries once.
+
+Auth: customer cookie session
+
+Body: none
+
+Success `200`: as `POST /customers/profile/photo`, with `"message": "Profile photo checked."`. `profile_photo_url` is the
+photo the account has now: Google's picture, one the customer already had, or `null` when nothing was waiting or the
+download failed.
+
+Possible errors:
+
+- `401` not signed in
+- `429` more than 20 requests a minute
+- `503` the photo could not be stored
 
 ### GET `/customers/cart-summary`
 

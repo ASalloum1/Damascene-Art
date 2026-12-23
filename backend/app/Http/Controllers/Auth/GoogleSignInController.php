@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Auth\Google\GoogleAccounts;
 use App\Services\Auth\Google\GoogleClient;
 use App\Services\Auth\Google\GoogleIdentity;
+use App\Services\Auth\Google\GooglePicture;
 use App\Services\Auth\Google\GoogleSignInRefused;
 use App\Support\Storefront;
 use GuzzleHttp\Psr7\Uri;
@@ -40,7 +41,11 @@ class GoogleSignInController extends Controller
         GoogleSignInRefused::UNAVAILABLE => [503, 'Google did not confirm the sign-in.'],
     ];
 
-    public function __construct(private readonly GoogleClient $google, private readonly GoogleAccounts $accounts) {}
+    public function __construct(
+        private readonly GoogleClient $google,
+        private readonly GoogleAccounts $accounts,
+        private readonly GooglePicture $picture,
+    ) {}
 
     /** What the sign-in pages offer besides the email with its password. */
     public function options(): JsonResponse
@@ -134,9 +139,11 @@ class GoogleSignInController extends Controller
             : response()->json(['message' => 'Enter the password of this account once.', 'code' => 'password_needed', 'email' => $attempt->provenIdentity()->email], 409);
     }
 
-    /** Every way in with Google ends here. */
+    /** Every way in with Google ends here, once nothing keeps the account closed. */
     private function openWithGoogle(Request $request, User $account, GoogleIdentity $google, bool $remember): JsonResponse
     {
+        $this->picture->note($account, $google->picture);
+
         return $this->openSession($request, $account, $remember);
     }
 

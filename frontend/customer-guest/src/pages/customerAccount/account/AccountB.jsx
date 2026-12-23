@@ -9,8 +9,10 @@ import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
+import { useApi } from '../../../context/apiContext.js';
 import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
+import { FirstPassword } from './FirstPassword.jsx';
 import { ProfilePhoto } from './ProfilePhoto.jsx';
 import {
   initialsOf, useAccountCounts, useLatestOrders, usePasswordChange, useProfile, useProfilePhoto,
@@ -72,6 +74,7 @@ function WaitingEmail({ email, copy, busy, onResend, onCancel }) {
 export default function AccountB({ onNavigate, onLogout }) {
   const { lang, english, theme, dir } = useAccountLanguage();
   const t = ACCOUNT_COPY[lang];
+  const { session } = useApi();
   const { counts, settled } = useAccountCounts();
   const orders = useLatestOrders();
   const profile = useProfile(t.emailChange);
@@ -79,7 +82,7 @@ export default function AccountB({ onNavigate, onLogout }) {
   const [editing, setEditing] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const editButton = useRef(null);
-  const photo = useProfilePhoto({ limits: profile.photoLimits, copy: t.photo, onChange: profile.setPhotoUrl });
+  const photo = useProfilePhoto({ limits: profile.photoLimits, copy: t.photo });
 
   const countsLoading = !settled;
   const profileLoad = profile.load;
@@ -122,7 +125,7 @@ export default function AccountB({ onNavigate, onLogout }) {
           <aside className={styles.identity} aria-label={t.profile}>
             <div className={styles.person}>
               <ProfilePhoto
-                url={person?.profile_photo_url ?? null}
+                url={session.user?.profile_photo_url ?? null}
                 initials={initials}
                 t={t}
                 busy={photo.busy}
@@ -322,53 +325,55 @@ export default function AccountB({ onNavigate, onLogout }) {
               )}
             </section>
 
-            <section className={styles.section} aria-labelledby="account-b-password">
-              <div className={styles.sectionHead}>
-                <div className={styles.passwordHead}>
-                  <KeyRound size={18} aria-hidden="true" className={styles.headIcon} />
-                  <div>
-                    <h2 id="account-b-password" className={styles.sectionTitle}>{t.password}</h2>
-                    <p className={styles.muted}>{t.passwordSummary}</p>
+            {session.user?.has_password === false ? <FirstPassword title={t.password} lang={lang} /> : (
+              <section className={styles.section} aria-labelledby="account-b-password">
+                <div className={styles.sectionHead}>
+                  <div className={styles.passwordHead}>
+                    <KeyRound size={18} aria-hidden="true" className={styles.headIcon} />
+                    <div>
+                      <h2 id="account-b-password" className={styles.sectionTitle}>{t.password}</h2>
+                      <p className={styles.muted}>{t.passwordSummary}</p>
+                    </div>
                   </div>
+                  <Button
+                    variant={passwordOpen ? 'ghost' : 'outline'}
+                    size="sm"
+                    className={passwordOpen ? undefined : styles.outlineButton}
+                    onClick={togglePassword}
+                    aria-expanded={passwordOpen}
+                    aria-controls="account-b-password-form"
+                  >
+                    {passwordOpen ? t.cancel : t.change}
+                  </Button>
                 </div>
-                <Button
-                  variant={passwordOpen ? 'ghost' : 'outline'}
-                  size="sm"
-                  className={passwordOpen ? undefined : styles.outlineButton}
-                  onClick={togglePassword}
-                  aria-expanded={passwordOpen}
-                  aria-controls="account-b-password-form"
-                >
-                  {passwordOpen ? t.cancel : t.change}
-                </Button>
-              </div>
-              {passwordOpen ? (
-                <form id="account-b-password-form" onSubmit={savePassword} noValidate className={styles.passwordForm}>
-                  <div className={styles.formGrid}>
-                    {['current_password', 'password', 'password_confirmation'].map((field) => (
-                      <div key={field} className={field === 'current_password' ? styles.fullRow : undefined}>
-                        <InputField
-                          label={t.fields[field]}
-                          name={field}
-                          type="password"
-                          autoComplete={field === 'current_password' ? 'current-password' : 'new-password'}
-                          value={password.form[field]}
-                          onChange={(event) => password.setField(field, event.target.value)}
-                          error={password.errors[field] ? t.fieldErrors[password.errors[field]] : undefined}
-                          hint={field === 'password' ? t.passwordHint : undefined}
-                          disabled={password.saving}
-                          required
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <StatusLine status={password.status} t={t} />
-                  <div className={styles.actions}>
-                    <Button type="submit" variant="primary" loading={password.saving}>{t.changePassword}</Button>
-                  </div>
-                </form>
-              ) : null}
-            </section>
+                {passwordOpen ? (
+                  <form id="account-b-password-form" onSubmit={savePassword} noValidate className={styles.passwordForm}>
+                    <div className={styles.formGrid}>
+                      {['current_password', 'password', 'password_confirmation'].map((field) => (
+                        <div key={field} className={field === 'current_password' ? styles.fullRow : undefined}>
+                          <InputField
+                            label={t.fields[field]}
+                            name={field}
+                            type="password"
+                            autoComplete={field === 'current_password' ? 'current-password' : 'new-password'}
+                            value={password.form[field]}
+                            onChange={(event) => password.setField(field, event.target.value)}
+                            error={password.errors[field] ? t.fieldErrors[password.errors[field]] : undefined}
+                            hint={field === 'password' ? t.passwordHint : undefined}
+                            disabled={password.saving}
+                            required
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <StatusLine status={password.status} t={t} />
+                    <div className={styles.actions}>
+                      <Button type="submit" variant="primary" loading={password.saving}>{t.changePassword}</Button>
+                    </div>
+                  </form>
+                ) : null}
+              </section>
+            )}
           </div>
         </div>
       </div>

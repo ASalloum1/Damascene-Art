@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['first_name', 'last_name', 'phone', 'email', 'password', 'address', 'type', 'status', 'last_active_at'])]
-#[Hidden(['password', 'google_id', 'google_unvouched_email', 'remember_token', 'session_version'])]
+#[Hidden(['password', 'google_id', 'google_unvouched_email', 'google_opened_at', 'google_picture', 'remember_token', 'session_version'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -138,6 +138,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'last_active_at' => 'datetime',
             'activated_at' => 'datetime',
+            'google_opened_at' => 'datetime',
         ];
     }
 }

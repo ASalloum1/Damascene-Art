@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\CustomerPasswordResetController;
 use App\Http\Controllers\customers\AddressController;
 use App\Http\Controllers\customers\BranchController;
 use App\Http\Controllers\customers\CartController;
@@ -45,8 +46,10 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::put('profile', [PortalController::class, 'updateProfile'])->middleware('throttle:email-change');
     Route::delete('profile/pending-email', [PortalController::class, 'cancelEmailChange']);
     Route::put('profile/password', [PortalController::class, 'updatePassword']);
+    Route::post('profile/password-link', [CustomerPasswordResetController::class, 'requestOwnLink'])->middleware('throttle:account-email');
     Route::post('profile/photo', [ProfilePhotoController::class, 'store'])->middleware('throttle:20,1');
     Route::delete('profile/photo', [ProfilePhotoController::class, 'destroy'])->middleware('throttle:20,1');
+    Route::post('profile/photo/google', [ProfilePhotoController::class, 'takeFromGoogle'])->middleware('throttle:20,1');
     Route::get('cart-summary', [PortalController::class, 'cartSummary']);
     Route::post('checkout/quote', [PortalController::class, 'checkoutQuote']);
     Route::get('orders', [PortalController::class, 'orders']);

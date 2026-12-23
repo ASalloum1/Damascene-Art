@@ -247,6 +247,11 @@ class EmailOnSqliteTest extends TestCase
                 return ['token' => OneTimeLink::issue($user, OneTimeLink::ACTIVATION, $user->email)];
             })],
             'password link' => ['password-reset-link', 202, $visitor(fn (User $user): array => ['email' => $user->email])],
+            'first password link' => ['profile/password-link', 202, function (self $test): array {
+                $test->signInPortal($test->createCustomer()[0]);
+
+                return [];
+            }],
             'new password' => ['password-reset', 200, $visitor(fn (User $user): array => ['token' => (new PasswordResetLink($user->id, Password::createToken($user)))->sealed(), ...$password])],
             'email confirmation' => ['email-confirmation', 200, $visitor(fn (User $user): array => ['token' => OneTimeLink::issue($user, OneTimeLink::EMAIL_CHANGE, 'other@example.com')])],
             'add to cart' => ['product-carts', 201, function (self $test): array {

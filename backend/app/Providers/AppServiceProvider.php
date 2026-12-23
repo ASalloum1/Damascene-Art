@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Auth\PortalSessionManager;
 use App\Http\Controllers\ChatbotController;
 use App\Queue\PatientDatabaseConnector;
+use App\Services\Auth\AccountEmailLimit;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
@@ -20,8 +21,6 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    private const TOO_MANY_ACCOUNT_EMAILS = 'Too many requests for an email. Try again later.';
-
     /**
      * Register any application services.
      */
@@ -74,7 +73,7 @@ class AppServiceProvider extends ServiceProvider
             return [
                 Limit::perHour((int) config('auth.email_changes_per_account'))
                     ->by('email-change:'.$customer->id)
-                    ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+                    ->response($this->tooMany(AccountEmailLimit::TOO_MANY)),
                 ...$this->accountEmailLimits($request),
             ];
         });
@@ -167,10 +166,10 @@ class AppServiceProvider extends ServiceProvider
         return [
             Limit::perMinute((int) config('auth.account_email_requests_per_minute'))
                 ->by('account-email:minute:'.$request->ip())
-                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+                ->response($this->tooMany(AccountEmailLimit::TOO_MANY)),
             Limit::perHour((int) config('auth.account_email_requests_per_hour'))
                 ->by('account-email:hour:'.$request->ip())
-                ->response($this->tooMany(self::TOO_MANY_ACCOUNT_EMAILS)),
+                ->response($this->tooMany(AccountEmailLimit::TOO_MANY)),
         ];
     }
 

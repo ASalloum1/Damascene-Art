@@ -55,7 +55,7 @@ A customer who signs up with Google has no password ([ADR 0057](0057-google-sign
 
 - **Sign-in with a password** gives the general `401` after one hash, whatever the visitor types.
 - **Signing up again with the address** changes nothing, and the email says "you have an account".
-- **«نسيت كلمة المرور؟»** gives the account its first password. Google still opens it afterwards, and asks for that password once when it did not vouch for the address.
+- **«نسيت كلمة المرور؟»** gives the account its first password, and «إنشاء كلمة مرور» on the account page sends the same link. Google still opens the account afterwards, and asks for that password once when it did not vouch for the address.
 - **A proven address wins** over an account that Google left waiting too, and not over one that Google activated.
 - **Changing the email** works as for everybody. Google opens the account by its own number for the person, not by the address.
 
