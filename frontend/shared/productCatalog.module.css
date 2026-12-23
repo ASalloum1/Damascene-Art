@@ -219,16 +219,16 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
   .catalogTable { overflow-x:auto; -webkit-overflow-scrolling:touch; }
   .catalogTable table { min-width:760px; }
 }
-.catalogTable > div:not(.productGrid) > div:last-child { background:var(--dark-bar); color:var(--color-on-media); border-block-start:1px solid var(--dark-line); }
-.catalogTable > div:not(.productGrid) > div:last-child strong,.catalogTable > div:not(.productGrid) > div:last-child span { color:var(--color-on-media); }
-.catalogTable > div:not(.productGrid) > div:last-child button { border-color:var(--dark-line-strong); background:var(--dark-surface); color:var(--color-on-media); }
-.catalogTable > div:not(.productGrid) > div:last-child button:hover:not(:disabled) { border-color:var(--dark-gold); background:var(--dark-hover); color:var(--color-on-media); }
-.catalogTable > div:not(.productGrid) > div:last-child button:disabled { color:var(--color-on-media); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child { background:var(--dark-bar); color:var(--color-on-media); border-block-start:1px solid var(--dark-line); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child strong,.catalogTable > div:where(:not(.productGrid)) > div:last-child span { color:var(--color-on-media); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button { border-color:var(--dark-line-strong); background:var(--dark-surface); color:var(--color-on-media); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button:hover:not(:disabled) { border-color:var(--dark-gold); background:var(--dark-hover); color:var(--color-on-media); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button:disabled { color:var(--color-on-media); }
 /* The 28px page buttons answer to a 44px high touch; the ring is light on the navy bar. */
-.catalogTable > div:not(.productGrid) > div:last-child button { position:relative; }
-.catalogTable > div:not(.productGrid) > div:last-child button::after { content:''; position:absolute; inset:-9px -3px; }
-.catalogTable > div:not(.productGrid) > div:last-child :is(button,select):focus-visible { outline-color:var(--color-gold); }
-.catalogTable > div:not(.productGrid) > div:last-child select { border-color:var(--color-field-border); background:var(--color-white); color:var(--color-navy); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button { position:relative; }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child button::after { content:''; position:absolute; inset:-9px -3px; }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child :is(button,select):focus-visible { outline-color:var(--color-gold); }
+.catalogTable > div:where(:not(.productGrid)) > div:last-child select { border-color:var(--color-field-border); background:var(--color-white); color:var(--color-navy); }
 .detailGlobalVisibility { display:flex; align-items:center; }
 .siteList { display:grid; gap:6px; min-width:138px; }
 .siteList>span { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:var(--font-size-sm); }
