@@ -586,7 +586,7 @@ export function CatalogPhotosDialog({
       photos: productPhotoEntries(product, resolveImageUrl),
       label: displayProductName(product, english),
       code: productCode(product.id),
-      category: categoryNameOf(product),
+      category: categoryNameOf(product, english),
     })),
     [products, resolveImageUrl, english],
   );
@@ -599,6 +599,7 @@ export function CatalogPhotosDialog({
       || normaliseSearch(entry.product.english_name || entry.product.name_en).includes(needle)
       || normaliseSearch(entry.code).includes(needle)
       || normaliseSearch(entry.category).includes(needle)
+      || normaliseSearch(categoryNameOf(entry.product)).includes(needle)
     ));
   }, [productsWithPhotos, needle]);
 

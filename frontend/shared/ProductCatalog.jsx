@@ -92,7 +92,11 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
   const canPublish = Boolean(publication);
   const lang = english ? 'en' : 'ar';
 
-  const categories = useMemo(() => [...new Set(products.map((product) => product.categoryName).filter(Boolean))].sort(), [products]);
+  // The Arabic name is the filter's value; the label follows the interface.
+  const categories = useMemo(() => [...new Map(products
+    .filter((product) => product.categoryName)
+    .map((product) => [product.categoryName, english ? product.categoryNameEn : product.categoryName]))]
+    .sort(([, a], [, b]) => a.localeCompare(b, lang)), [products, english, lang]);
   const hasUncategorized = useMemo(() => products.some((product) => !product.categoryName), [products]);
   const sites = useMemo(() => {
     const seen = new Map();
@@ -174,7 +178,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         ? <bdi>{english ? sites.find((site) => String(site.key) === location)?.nameEn : sites.find((site) => String(site.key) === location)?.name}</bdi>
         : <SiteChips product={product} english={english} />),
     }] : []),
-    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
+    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{english ? product.categoryNameEn : product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
     { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
     { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => countWords('piece', stockAt(product, location), lang) },
     { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
@@ -217,7 +221,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
             onChange: filterChange(setCategory),
             options: [
               ...(hasUncategorized ? [{ value: '__uncategorized__', label: english ? 'Uncategorized' : 'غير مصنف' }] : []),
-              ...categories.map((name) => ({ value: name, label: name })),
+              ...categories.map(([value, label]) => ({ value, label })),
             ],
           },
           {
@@ -268,7 +272,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                 <div className={catalog.cardContent}>
                   <h3 className={catalog.cardName}><bdi>{card.name}</bdi></h3>
                   <div className={catalog.cardMeta}>
-                    <Badge text={card.categoryName ? <bdi>{card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
+                    <Badge text={card.categoryName ? <bdi>{english ? card.categoryNameEn : card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
                     <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
                   </div>
                   <div className={catalog.cardFooter}>

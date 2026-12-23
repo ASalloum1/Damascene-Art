@@ -109,7 +109,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     const normalizedSearch = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
     if (!normalizedSearch) return products;
     return products.filter((product) =>
-      `${product.name} ${product.id} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''} ${product.category?.name ?? product.category ?? ''}`
+      `${product.name} ${product.id} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''} ${product.category?.name ?? product.category ?? ''} ${product.category_english_name ?? ''}`
         .toLocaleLowerCase(english ? 'en' : 'ar')
         .includes(normalizedSearch),
     );
