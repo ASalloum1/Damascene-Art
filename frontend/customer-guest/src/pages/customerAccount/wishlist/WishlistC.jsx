@@ -6,6 +6,7 @@ import { EmptyState } from '../../../components/EmptyState.jsx';
 import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { PolicyLink } from '../../../components/PolicyLink.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
+import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { useToast } from '../../../components/toastContext.js';
 import { formatMoney, useAccountLanguage } from '../format.js';
 import { useWishlistPage } from './useWishlistPage.js';
@@ -113,7 +114,7 @@ export default function WishlistC({ onNavigate }) {
             </div>
           </div>
         ) : status === 'error' ? (
-          <LoadErrorCard title={copy.errorTitle} description={live.error || copy.errorText} onRetry={live.reload} />
+          <LoadErrorCard title={copy.errorTitle} description={shownErrorMessage(live.error, { lang })} onRetry={live.reload} />
         ) : items.length === 0 ? (
           <EmptyState icon={Heart} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} />
         ) : (

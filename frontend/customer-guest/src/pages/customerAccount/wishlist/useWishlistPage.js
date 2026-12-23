@@ -3,7 +3,7 @@
 // each variant writes its own copy in both languages.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { customerFetch } from '../../../api/customerAuth.js';
-import { customerErrorMessage, readCustomerResponse } from '../../../utils/customerApi.js';
+import { readCustomerResponse } from '../../../utils/customerApi.js';
 import { useApi } from '../../../context/apiContext.js';
 import { mapCatalogProduct } from '../../../api/catalogApi.js';
 import { replaceWishlist, setWishlisted, useWishlistState, wishlistChanges } from '../../../hooks/useWishlist.js';
@@ -26,7 +26,7 @@ export async function loadWishlist(baseUrl, customerId, signal) {
 }
 
 /**
- * @returns {{ status: 'loading' | 'error' | 'ready', items: object[], reload: () => Promise<void>,
+ * @returns {{ status: 'loading' | 'error' | 'ready', error: Error | null, items: object[], reload: () => Promise<void>,
  *   remove: (productId: number) => Promise<boolean>, removingId: number | null }}
  */
 export function useWishlistPage() {
@@ -35,7 +35,7 @@ export function useWishlistPage() {
   const wishlist = useWishlistState();
   const [items, setItems] = useState([]);
   const [status, setStatus] = useState('loading');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [removingId, setRemovingId] = useState(null);
   const requestRef = useRef(null);
 
@@ -52,7 +52,7 @@ export function useWishlistPage() {
     } catch (err) {
       if (controller.signal.aborted) return;
       console.error('useWishlistPage.reload: wishlist request failed', { customerId, status: err?.status });
-      setError(customerErrorMessage(err));
+      setError(err);
       setStatus('error');
     } finally {
       if (requestRef.current === controller) requestRef.current = null;

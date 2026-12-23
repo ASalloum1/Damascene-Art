@@ -113,3 +113,17 @@ test('the breadcrumb category opens the product\'s own category', async ({ app, 
   await expect(main.getByRole('heading', 'هدايا تقليدية')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('link', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
 });
+
+test('a refused quantity is explained in the language chosen after it', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+  await browser.route('**/api/customers/product-carts', (route) => (route.request.method === 'POST'
+    ? route.fulfill({ status: 422, json: { errors: { count: ['internal validation'] } } })
+    : route.fallback()));
+  await app.open('/products/3');
+  await main.getByRole('button', 'أضف للسلة').tap();
+  await expect(main.getByRole('alert')).toHaveText('اختر كمية صالحة.');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByRole('alert')).toHaveText('Choose a valid quantity.');
+});

@@ -544,6 +544,14 @@ test('the wishlist shows its error card when the list fails, and a retry brings 
   const failure = main.getByRole('alert');
   await expect(failure).toHaveCount(1);
   await expect(failure.getByRole('heading', 'تعذّر تحميل المفضلة')).toBeVisible();
+  await expect(failure).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  // The whole message follows a change of language.
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(failure).toContainText('Something went wrong on the server. Try again shortly.');
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
   await browser.unroute(WISHLIST);
   await failure.getByRole('button', 'إعادة المحاولة').tap();
   await expect(fullHeart(main, 'Copper Tray')).toBeVisible();
