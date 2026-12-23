@@ -11,7 +11,6 @@ export const API_CONFIG = {
   // Endpoints
   ENDPOINTS: {
     specialOrders: '/api/customers/special-orders',
-    contactUs: '/api/contact',
     products: '/api/customers/products',
     productDetails: '/api/customers/products/details',
     login: '/api/customers/login',
@@ -33,7 +32,6 @@ export const API_CONFIG = {
     visualSearch: '/api/visual-search',
     visualSearchClick: '/api/visual-search/click',
     chat: '/api/chat',
-    chatHealth: '/api/chat/health',
     // Scene generation — customer flow (§2.1, §2.2 of
     // docs/scene-generation-integration.md). Strings are verbatim; do not
     // edit without coordinated changes to the integration doc.
