@@ -35,6 +35,7 @@ import {
   useCatalogProducts,
   useRequestForm,
 } from './customOrder/requestLines.js';
+import { useStepHistory } from './customOrder/useStepHistory.js';
 import { FormAlert, FormSurface, PhotoPicker } from './customOrder/FormParts.jsx';
 import { RequestLinesEditor, ReviewLines } from './customOrder/RequestLines.jsx';
 import { WholesaleField } from './customOrder/WholesaleFields.jsx';
@@ -296,12 +297,41 @@ export function CustomOrderPage({ onNavigate, params }) {
   const errors = errorTexts(form.errors, t, type);
   const fieldProps = { t, english, values, errors, onField: form.setField, disabled: sending };
 
-  const goTo = (next) => {
+  const showStep = (next) => {
     setStep(next);
     setSend({ status: 'idle', sent: null });
     // What a step still misses is said on that step only.
     form.setErrors({});
     window.requestAnimationFrame(() => headingRef.current?.focus());
+  };
+
+  // The browser's Back and Forward move between the steps too (#179). The page stays mounted, so
+  // both keep what was typed.
+  const history = useStepHistory(step, (to) => {
+    if (send.status === 'sent') return to;
+    if (sending) return step;
+    // Forward asks for what «التالي» asks for, so no step is passed over unfinished.
+    for (let at = step; at < to; at += 1) {
+      if (!type) return step;
+      const found = checkRequestStep(values, STEP_CHECKS[type][at], type);
+      if (found.form) {
+        if (at !== step) showStep(at);
+        form.setErrors(found);
+        focusFirstInvalid(formRef.current);
+        return at;
+      }
+    }
+    showStep(to);
+    return to;
+  });
+
+  const goTo = (next) => {
+    if (next < step) {
+      history.back(step - next, next, () => showStep(next));
+      return;
+    }
+    history.push(next);
+    showStep(next);
   };
 
   const chooseType = (next) => {
@@ -346,6 +376,8 @@ export function CustomOrderPage({ onNavigate, params }) {
       }
       const payload = await response.json();
       setSend({ status: 'sent', sent: payload.data.special_order });
+      // Back leaves the page from here instead of opening the sent form again.
+      history.restart(0);
       setFromScene(false);
     } catch (error) {
       console.error('CustomOrderPage.sendRequest: the request could not be sent', { type, message: error?.message });
@@ -377,6 +409,7 @@ export function CustomOrderPage({ onNavigate, params }) {
     setType('');
     setStep(0);
     setSend({ status: 'idle', sent: null });
+    history.restart(0);
   };
 
   const stepHeading = step === 0 ? t.typeQuestion : labels[step];
