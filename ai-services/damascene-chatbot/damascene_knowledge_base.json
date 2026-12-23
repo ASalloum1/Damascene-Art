@@ -371,7 +371,7 @@
   {
     "id": "PRD-008",
     "category": "products_and_craftsmanship",
-    "question_ar": "من هم الحرفيون الذين يبدعون قطع فن دمشق؟",
+    "question_ar": "من هم الحرفيون الذين يبدعون قطع Damascene Art؟",
     "answer_ar": "تُبدع قطعنا على أيدي كبار الحرفيين السوريين، الذين يُعد الكثير منهم أمناء على معرفة متوارثة عبر الأجيال والقرون. يعمل هؤلاء الحرفيون في ورشات تاريخية هادئة في دمشق ومحيطها، مكرسين حياتهم لإتقان تخصصات دقيقة، سواء في حفر الخشب، أو نفخ الزجاج، أو نسج الحرير. تحمل أياديهم الذاكرة الحية لتراثنا الثقافي.",
     "question_en": "Who are the artisans behind Damascene Art pieces?",
     "answer_en": "Our pieces are created by Syrian master craftsmen, many of whom are the custodians of generational knowledge passed down through centuries. Working in quiet, historic workshops in Damascus and its surroundings, these artisans dedicate their lives to perfecting singular disciplines, whether it be wood carving, glass blowing, or silk weaving. Their hands hold the living memory of our cultural heritage.",
@@ -936,7 +936,7 @@
     "id": "PRD-049",
     "category": "products_and_craftsmanship",
     "question_ar": "كيف تنتقل أسرار هذه الحرف إلى الأجيال الجديدة من الحرفيين؟",
-    "answer_ar": "تُمرر أسرار الفن الدمشقي عبر نظام التلمذة التقليدي، حيث يقضي الحرفي الشاب سنوات طويلة تحت إشراف \"المعلم\" (الخبير). لا يتعلم المتدرب تقنيات الحفر والنفخ فحسب، بل يتشرب الصبر، واحترام المواد، والارتباط الروحي بالتراث. نحن في 'فن دمشق' نفخر بدعم هذه الورش العائلية لضمان استمرار هذا الإرث حياً.",
+    "answer_ar": "تُمرر أسرار الفن الدمشقي عبر نظام التلمذة التقليدي، حيث يقضي الحرفي الشاب سنوات طويلة تحت إشراف \"المعلم\" (الخبير). لا يتعلم المتدرب تقنيات الحفر والنفخ فحسب، بل يتشرب الصبر، واحترام المواد، والارتباط الروحي بالتراث. نحن في 'Damascene Art' نفخر بدعم هذه الورش العائلية لضمان استمرار هذا الإرث حياً.",
     "question_en": "How is the knowledge of these crafts passed down to new generations of artisans?",
     "answer_en": "The secrets of Damascene art are transmitted through a traditional apprenticeship system, where a young artisan spends years under the strict, guiding eye of a 'Mu'allem' (Master). The apprentice learns not just the techniques of carving and blowing, but absorbs the patience, the respect for materials, and the spiritual connection to the heritage. We take pride in supporting these family workshops to ensure this lineage remains unbroken.",
     "tags": [
@@ -4843,8 +4843,8 @@
   {
     "id": "PRD-330",
     "category": "products_and_craftsmanship",
-    "question_ar": "لماذا أختار اقتناء قطعة من فن دمشق بدلاً من العلامات التجارية الفاخرة المنتجة آلياً؟",
-    "answer_ar": "المنتجات الفاخرة المصنعة آلياً توفر دقة باردة ومكررة. أما قطع فن دمشق، فهي تحمل البصمة الحية والتنفس الإنساني لأساتذة الحرفة. أنت لا تقتني مجرد غرض، بل تتبنى جزءاً من الذاكرة الإنسانية، وتدعم استمرارية فنون عمرها قرون وتأبى الاندثار.",
+    "question_ar": "لماذا أختار اقتناء قطعة من Damascene Art بدلاً من العلامات التجارية الفاخرة المنتجة آلياً؟",
+    "answer_ar": "المنتجات الفاخرة المصنعة آلياً توفر دقة باردة ومكررة. أما قطع Damascene Art، فهي تحمل البصمة الحية والتنفس الإنساني لأساتذة الحرفة. أنت لا تقتني مجرد غرض، بل تتبنى جزءاً من الذاكرة الإنسانية، وتدعم استمرارية فنون عمرها قرون وتأبى الاندثار.",
     "question_en": "Why should I choose to acquire a piece of Damascene Art over mass-produced luxury brands?",
     "answer_en": "Mass-produced luxury offers a cold, repetitive precision. Damascene artworks, however, carry the living imprint and human breath of master artisans. You are not merely acquiring an object; you are adopting a piece of human memory, supporting the continuity of centuries-old arts that refuse to fade away.",
     "tags": [
@@ -10643,7 +10643,7 @@
     "id": "ORD-180",
     "category": "orders_and_payment",
     "question_ar": "هل يتم توقيع القطع الفنية باسم الحرفي الذي صنعها؟",
-    "answer_ar": "الحرفة الدمشقية هي إرث جماعي متوارث، وغالباً ما تكون القطعة ثمرة تعاون بين عدة حرفيين مختصين (كالنجار والمطعم والملمع). لذلك تحمل القطع بصمة 'الفن الدمشقي' التي تجسد هذا الإرث الأصيل.",
+    "answer_ar": "الحرفة الدمشقية هي إرث جماعي متوارث، وغالباً ما تكون القطعة ثمرة تعاون بين عدة حرفيين مختصين (كالنجار والمطعم والملمع). لذلك تحمل القطع بصمة 'Damascene Art' التي تجسد هذا الإرث الأصيل.",
     "question_en": "Are the artworks signed by the artisan who crafted them?",
     "answer_en": "Damascene craft is a collective, inherited legacy, and a piece is often the collaborative fruit of several specialized artisans (such as the carpenter, the inlayer, and the polisher). Therefore, pieces bear the hallmark of 'Damascene Art', embodying this authentic heritage.",
     "tags": [
@@ -14079,7 +14079,7 @@
   {
     "id": "SVC-001",
     "category": "customer_service",
-    "question_ar": "كيف يمكنني التواصل مع فريق فن دمشقي؟",
+    "question_ar": "كيف يمكنني التواصل مع فريق Damascene Art؟",
     "answer_ar": "يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، مع إمكانية إرفاق صور. فريقنا يسعد بالاستماع إلى استفساراتكم والرد عليها بعناية تليق باهتمامكم بتراثنا.",
     "question_en": "How can I get in touch with the Damascene Art team?",
     "answer_en": "You can message our team through a support conversation on the Contact page, and attach photos. Our team is glad to listen and respond with the care your interest in our heritage deserves.",
@@ -14132,7 +14132,7 @@
     "id": "SVC-005",
     "category": "customer_service",
     "question_ar": "هل يمكنني زيارة ورشة العمل أو صالة العرض الخاصة بكم؟",
-    "answer_ar": "نقدّر شغفكم برؤية الحرفيين أثناء إبداعهم. لدى فن دمشقي فروع يسعدنا استقبالكم فيها، أما زيارة الورش فيسعد فريقنا إفادتكم بإمكانيتها عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "نقدّر شغفكم برؤية الحرفيين أثناء إبداعهم. لدى Damascene Art فروع يسعدنا استقبالكم فيها، أما زيارة الورش فيسعد فريقنا إفادتكم بإمكانيتها عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Can I visit your workshop or showroom in person?",
     "answer_en": "We appreciate your passion for watching our artisans at work. Damascene Art has branches where we are happy to welcome you; for a workshop visit, our team can tell you what is possible through a support conversation on the Contact page.",
     "tags": [
@@ -14663,7 +14663,7 @@
     "id": "SVC-046",
     "category": "customer_service",
     "question_ar": "هل من يتواصل معي في خدمة العملاء شخص حقيقي أم نظام آلي؟",
-    "answer_ar": "في فن دمشقي، نؤمن باللمسة الإنسانية في كل تفاصيلنا، تماماً كصناعتنا. كل رسالة تصلكم هي من فرد حقيقي في فريقنا يقرأ استفساركم بعناية ويجيبكم بشغف واحترام.",
+    "answer_ar": "في Damascene Art، نؤمن باللمسة الإنسانية في كل تفاصيلنا، تماماً كصناعتنا. كل رسالة تصلكم هي من فرد حقيقي في فريقنا يقرأ استفساركم بعناية ويجيبكم بشغف واحترام.",
     "question_en": "Are the customer service representatives real people or automated systems?",
     "answer_en": "At Damascene Art, we believe in the human touch in every detail, just like our craftsmanship. Every message you receive is from a real member of our team who carefully reads your inquiry and responds with passion and respect.",
     "tags": [
@@ -14868,7 +14868,7 @@
     "id": "SVC-062",
     "category": "customer_service",
     "question_ar": "هل يوجد متجر فعلي يمكنني زيارته لاقتناء القطع شخصياً؟",
-    "answer_ar": "نعم، لدى فن دمشقي فروع يسعدنا استقبالكم فيها، وهي تستقبل أيضاً القطع المرتجعة لفحصها. ولمعرفة الفرع الأقرب إليكم يسعد فريقنا إفادتكم عبر صفحة تواصل معنا، كما يمكنكم تصفح مجموعاتنا والطلب عبر متجرنا الإلكتروني.",
+    "answer_ar": "نعم، لدى Damascene Art فروع يسعدنا استقبالكم فيها، وهي تستقبل أيضاً القطع المرتجعة لفحصها. ولمعرفة الفرع الأقرب إليكم يسعد فريقنا إفادتكم عبر صفحة تواصل معنا، كما يمكنكم تصفح مجموعاتنا والطلب عبر متجرنا الإلكتروني.",
     "question_en": "Do you have a physical store I can visit to acquire pieces in person?",
     "answer_en": "Yes, Damascene Art has branches where we are happy to welcome you, and they also receive returned pieces for inspection. To find the branch nearest you, our team will gladly help through the Contact page, and you can also browse our collections and order through our online store.",
     "tags": [
@@ -14894,7 +14894,7 @@
     "id": "SVC-064",
     "category": "customer_service",
     "question_ar": "هل توفرون إرشادات حول كيفية العناية بالقطع الفنية؟",
-    "answer_ar": "بالتأكيد. كل تحفة من فن دمشقي تُرافق ببطاقة تتضمن إرشادات العناية الخاصة بها لضمان استمرار جمالها عبر الأجيال. كما يمكنكم العثور على نصائح مفصلة للعناية بالخشب والصدف في قسم العناية بالتراث على موقعنا.",
+    "answer_ar": "بالتأكيد. كل تحفة من Damascene Art تُرافق ببطاقة تتضمن إرشادات العناية الخاصة بها لضمان استمرار جمالها عبر الأجيال. كما يمكنكم العثور على نصائح مفصلة للعناية بالخشب والصدف في قسم العناية بالتراث على موقعنا.",
     "question_en": "Do you provide care instructions for the art pieces?",
     "answer_en": "Certainly. Every masterpiece from Damascene Art is accompanied by a card containing specific care instructions to ensure its beauty endures across generations. You can also find detailed advice for wood and mother-of-pearl maintenance in the Heritage Care section of our website.",
     "tags": [
@@ -15348,7 +15348,7 @@
     "id": "SVC-099",
     "category": "customer_service",
     "question_ar": "هل لديكم برنامج للسفراء أو التسويق بالعمولة؟",
-    "answer_ar": "نحن نؤمن بأن شغف مقتني أعمالنا هو أفضل سفير لنا. حالياً، ندرس بعناية إطلاق برنامج حصري لأصدقاء 'فن دمشقي' الذين يشاركوننا رؤية الحفاظ على التراث. سنعلن عن التفاصيل حين اكتمالها.",
+    "answer_ar": "نحن نؤمن بأن شغف مقتني أعمالنا هو أفضل سفير لنا. حالياً، ندرس بعناية إطلاق برنامج حصري لأصدقاء 'Damascene Art' الذين يشاركوننا رؤية الحفاظ على التراث. سنعلن عن التفاصيل حين اكتمالها.",
     "question_en": "Do you have an ambassador or affiliate marketing program?",
     "answer_en": "We believe the passion of our collectors is our finest ambassador. Currently, we are carefully considering the launch of an exclusive program for friends of 'Damascene Art' who share our vision of preserving heritage. We will announce details when finalized.",
     "tags": [
@@ -15360,7 +15360,7 @@
   {
     "id": "SVC-100",
     "category": "customer_service",
-    "question_ar": "أين يقع المقر الرئيسي لإدارة فن دمشقي؟",
+    "question_ar": "أين يقع المقر الرئيسي لإدارة Damascene Art؟",
     "answer_ar": "تُدار عملياتنا بعناية، بينما ينبض قلبنا في ورش العمل حيث يمارس الحرفيون إبداعهم. فريق الإدارة ودعم العملاء يعملان لضمان وصول هذه التحف بسلاسة من أيدي الحرفيين إلى مساحاتكم.",
     "question_en": "Where is the headquarters of Damascene Art located?",
     "answer_en": "Our operations are managed with care, while our heart beats in the workshops where our artisans practice their creativity. The management and customer support teams work to ensure these masterpieces move seamlessly from the hands of artisans to your spaces.",
@@ -15725,7 +15725,7 @@
     "id": "SVC-128",
     "category": "customer_service",
     "question_ar": "أنا صانع محتوى، هل توفرون ملفاً إعلامياً (Media Kit) عن العلامة التجارية؟",
-    "answer_ar": "يسعدنا اهتمامكم بنقل رسالة فن دمشقي برقي. يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، وسيفيدكم بالمواد المتاحة من صور ومعلومات عن الحرف.",
+    "answer_ar": "يسعدنا اهتمامكم بنقل رسالة Damascene Art برقي. يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، وسيفيدكم بالمواد المتاحة من صور ومعلومات عن الحرف.",
     "question_en": "I am a content creator; do you provide a Media Kit about the brand?",
     "answer_en": "We are delighted by your refined interest in conveying the message of Damascene Art. You can message our team through a support conversation on the Contact page, and they will let you know which images and information about the crafts are available.",
     "tags": [
@@ -15803,7 +15803,7 @@
     "id": "SVC-134",
     "category": "customer_service",
     "question_ar": "هل يُسمح لي باستخدام صور القطع من موقعكم في مدونتي أو حساباتي الاجتماعية؟",
-    "answer_ar": "نقدر إعجابكم بتوثيقنا البصري ونرحب بمشاركتكم لصورنا. نرجو فقط الإشارة الواضحة لاسم 'فن دمشقي' وإرفاق رابط لمنصتنا، تقديراً لجهود الحرفيين والمصورين الذين أظهروا هذا الجمال.",
+    "answer_ar": "نقدر إعجابكم بتوثيقنا البصري ونرحب بمشاركتكم لصورنا. نرجو فقط الإشارة الواضحة لاسم 'Damascene Art' وإرفاق رابط لمنصتنا، تقديراً لجهود الحرفيين والمصورين الذين أظهروا هذا الجمال.",
     "question_en": "Am I allowed to use images of the pieces from your website on my blog or social media?",
     "answer_en": "We appreciate your admiration for our visual documentation and welcome you to share our images. We gracefully ask that you clearly credit 'Damascene Art' and include a link to our platform, honoring the artisans and photographers who revealed this beauty.",
     "tags": [
@@ -16310,7 +16310,7 @@
     "id": "SVC-174",
     "category": "customer_service",
     "question_ar": "هل يمكننا تصميم خط منتجات حصري لمتجرنا الخاص؟",
-    "answer_ar": "نرحب بالتعاون مع البوتيكات الراقية التي تشاركنا تقدير الفن اليدوي. يمكننا مناقشة تصميم مجموعة حصرية تحمل روح فن دمشقي وتتناغم مع هوية مساحتكم؛ يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، ويُتفق على التفاصيل والسعر والمدة وطريقة الدفع مع الفريق.",
+    "answer_ar": "نرحب بالتعاون مع البوتيكات الراقية التي تشاركنا تقدير الفن اليدوي. يمكننا مناقشة تصميم مجموعة حصرية تحمل روح Damascene Art وتتناغم مع هوية مساحتكم؛ يمكنكم مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا، ويُتفق على التفاصيل والسعر والمدة وطريقة الدفع مع الفريق.",
     "question_en": "Can we commission an exclusive product line for our boutique?",
     "answer_en": "We welcome collaborations with refined boutiques that share our appreciation for handmade art. We can discuss an exclusive collection that carries the spirit of Damascene Art while harmonizing with your space's identity; please message our team through a support conversation on the Contact page, and the details, price, timeline and payment terms are agreed with them.",
     "tags": [
@@ -16412,7 +16412,7 @@
     "id": "SVC-182",
     "category": "customer_service",
     "question_ar": "هل يمكنني معرفة اسم الحرفي الذي قام بصنع قطعتي تحديداً؟",
-    "answer_ar": "الفن الدمشقي غالباً ما يكون سيمفونية تعاونية يشترك فيها نجار وصانع صدف ونحات. لذلك، ننسب العمل لـ 'ورشة فن دمشقي'، تقديراً للروح الجماعية التي تحافظ على هذا التراث الأصيل.",
+    "answer_ar": "الفن الدمشقي غالباً ما يكون سيمفونية تعاونية يشترك فيها نجار وصانع صدف ونحات. لذلك، ننسب العمل لـ 'ورشة Damascene Art'، تقديراً للروح الجماعية التي تحافظ على هذا التراث الأصيل.",
     "question_en": "Can I find out the name of the specific artisan who made my piece?",
     "answer_en": "Damascene art is often a collaborative symphony involving a woodworker, a mother-of-pearl inlayer, and a carver. Therefore, we attribute the work to the 'Damascene Art Workshop,' honoring the collective spirit that preserves this authentic heritage.",
     "tags": [
@@ -16643,7 +16643,7 @@
     "id": "SVC-200",
     "category": "customer_service",
     "question_ar": "كيف تتعاملون مع شكاوى العملاء غير الراضين؟",
-    "answer_ar": "ننظر إلى كل ملاحظة كفرصة نادرة للتعلم. نتعامل مع أي عتب بمنتهى الجدية والهدوء، ونعمل مع المقتني عن كثب حتى نعيد له الثقة والرضا الذي يليق بتجربة فن دمشقي.",
+    "answer_ar": "ننظر إلى كل ملاحظة كفرصة نادرة للتعلم. نتعامل مع أي عتب بمنتهى الجدية والهدوء، ونعمل مع المقتني عن كثب حتى نعيد له الثقة والرضا الذي يليق بتجربة Damascene Art.",
     "question_en": "How do you handle feedback from unhappy customers?",
     "answer_en": "We view every piece of feedback as a rare opportunity to learn. We address any concern with utmost seriousness and calm, working closely with the collector until we restore the trust and satisfaction befitting the Damascene Art experience.",
     "tags": [
@@ -16798,7 +16798,7 @@
   {
     "id": "CRE-001",
     "category": "care_and_maintenance",
-    "question_ar": "كيف أعتني بقطعي الفنية من دمشق آرت بشكل عام؟",
+    "question_ar": "كيف أعتني بقطعي الفنية من Damascene Art بشكل عام؟",
     "answer_ar": "تعامل مع قطعتك كعمل فني ينبض بالحياة، فهي لا تتطلب سوى العناية اللطيفة. يكفي مسح الغبار بانتظام باستخدام قطعة قماش قطنية ناعمة وجافة للحفاظ على حضورها. تجنب تماماً استخدام المنظفات الكيميائية، لأنها قد تخل بالتناغم الطبيعي للمواد العريقة.",
     "question_en": "How should I care for my Damascene Art pieces in general?",
     "answer_en": "Treat your piece as a living artwork that requires only gentle attention. Regular dusting with a soft, dry cotton cloth is sufficient to maintain its presence. Avoid chemical cleaners entirely, as they can disrupt the natural harmony of the heritage materials.",
@@ -18643,7 +18643,7 @@
     "id": "CRE-143",
     "category": "care_and_maintenance",
     "question_ar": "هل يختلف الزجاج المنفوخ الملون في العناية عن الزجاج الشفاف؟",
-    "answer_ar": "الزجاج المنفوخ الملون في دمشق آرت يُصنع بدمج الأكاسيد المعدنية أثناء الصهر، مما يعني أن اللون هو جزء من نسيج الزجاج نفسه ولن يبهت أو يتقشر. لذلك، فإن العناية به مطابقة تماماً للزجاج الشفاف، حيث يكفي الغسيل اليدوي اللطيف بالماء الفاتر.",
+    "answer_ar": "الزجاج المنفوخ الملون في Damascene Art يُصنع بدمج الأكاسيد المعدنية أثناء الصهر، مما يعني أن اللون هو جزء من نسيج الزجاج نفسه ولن يبهت أو يتقشر. لذلك، فإن العناية به مطابقة تماماً للزجاج الشفاف، حيث يكفي الغسيل اليدوي اللطيف بالماء الفاتر.",
     "question_en": "Does colored blown glass require different care than clear glass?",
     "answer_en": "The colored blown glass at Damascene Art is created by blending metal oxides during the melting process, meaning the color is an integral part of the glass and will never fade or peel. Therefore, its care is identical to that of clear glass; gentle hand washing in lukewarm water is perfectly sufficient.",
     "tags": [
@@ -19384,7 +19384,7 @@
     "id": "CRE-200",
     "category": "care_and_maintenance",
     "question_ar": "ما هو العمر الافتراضي المتوقع لقطعي الفنية الدمشقية مع العناية الصحيحة؟",
-    "answer_ar": "لا نقيس عمر تحف دمشق آرت بالسنوات، بل بالأجيال. المواد الطبيعية الأصيلة والحرفية اليدوية المتأنية تضمن أن القطعة التي تقتنيها اليوم ستصبح إرثاً عائلياً يحمل ذاكرتك. العناية اللطيفة والمحترمة هي ما يكتب للقطعة خلودها البصري والمادي.",
+    "answer_ar": "لا نقيس عمر تحف Damascene Art بالسنوات، بل بالأجيال. المواد الطبيعية الأصيلة والحرفية اليدوية المتأنية تضمن أن القطعة التي تقتنيها اليوم ستصبح إرثاً عائلياً يحمل ذاكرتك. العناية اللطيفة والمحترمة هي ما يكتب للقطعة خلودها البصري والمادي.",
     "question_en": "What is the expected lifespan of my Damascene art pieces with proper care?",
     "answer_en": "We do not measure the lifespan of Damascene Art artifacts in years, but in generations. Authentic natural materials and patient handcraftsmanship ensure that the piece you acquire today becomes a family heirloom carrying your memory. Gentle, respectful care is what writes the piece's visual and physical immortality.",
     "tags": [

@@ -89,7 +89,7 @@ export default function SceneEditorPage(props) {
           </button>
         </header>
 
-        <SectionHeader title={t.title} subtitle={t.subtitle} />
+        <SectionHeader as="h1" title={t.title} subtitle={t.subtitle} />
 
         <div className={`${a.workArea} ${styles.workArea}`}>
           <section className={a.controlsColumn} aria-label={t.controls}>

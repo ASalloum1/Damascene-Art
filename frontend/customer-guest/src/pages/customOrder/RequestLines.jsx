@@ -81,7 +81,7 @@ function LineEditor({ t, type, line, index, canRemove, errors, disabled, onChang
   return (
     <li className={own.line} data-line={line.key}>
       <div className={own.lineHead}>
-        <h4>{t.lineLabel(index)}</h4>
+        <h3 className={own.lineTitle}>{t.lineLabel(index)}</h3>
         {canRemove ? (
           <Button variant="ghost" size="sm" icon={Trash2} onClick={onRemove} ariaLabel={t.removeLineLabel(index)} disabled={disabled}>
             {t.removeLine}

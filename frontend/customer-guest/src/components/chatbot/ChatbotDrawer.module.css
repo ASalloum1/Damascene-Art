@@ -88,8 +88,8 @@
   bottom: calc(var(--space-6) + 56px + var(--space-4));
   inset-inline-end: var(--space-6);
   width: 420px;
-  height: min(680px, calc(100svh - 32px));
-  max-height: calc(100svh - 32px);
+  /* It stops 12px under the site's header, so the header and the window's close button stay in view (#179). */
+  height: min(680px, calc(100svh - 96px - var(--navbar-height) - 12px));
   border-radius: var(--radius-xl);
   animation: drawerFloatIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: bottom right;

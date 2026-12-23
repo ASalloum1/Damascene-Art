@@ -19,7 +19,8 @@ test('a signed-in customer sends a custom order with a catalog line, an «أخر
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'طلب مخصص').tap();
-  await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
+  // The page's own title is its first heading (#179).
+  await expect(main.getByRole('heading', 'طلب مخصص', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   await chooseCustomOrder(main);
 
@@ -84,6 +85,95 @@ test('a guest is sent to sign in before the custom order form, then returns to i
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(browser).toHaveURL('/custom-order');
   await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible({ timeout: 10_000 });
+});
+
+// #179: the browser's Back used to leave the page from any step and lose everything typed.
+test('Back and Forward move between the steps of a custom order and keep what was typed', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const described = 'صندوق مطعّم بالصدف بطول 30 سم';
+  await app.open('/about');
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
+  await chooseCustomOrder(main);
+  await fillOtherLineAndContinue(screen, main, described);
+  await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await next(main, 'مراجعة وإرسال');
+  // The step's title is focused below the fixed header, not behind it.
+  expect(await browser.evaluate(() => document.activeElement!.getBoundingClientRect().top
+    - document.querySelector('header')!.getBoundingClientRect().bottom)).toBeGreaterThan(0);
+
+  await browser.back();
+  await expect(stepHeading(main, 'الميزانية والصورة')).toBeVisible();
+  await expect(main.getByLabel('الميزانية التقريبية ($)')).toHaveValue('500');
+  await browser.back();
+  await expect(stepHeading(main, 'المنتج')).toBeVisible();
+  await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue(described);
+  await browser.forward();
+  await expect(stepHeading(main, 'الميزانية والصورة')).toBeVisible();
+
+  // Forward asks for what «التالي» asks for: a step that is missing something keeps the customer on it.
+  await main.getByLabel('الميزانية التقريبية ($)').fill('');
+  await browser.forward();
+  await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toBeVisible();
+  await expect(stepHeading(main, 'الميزانية والصورة')).toBeVisible();
+  await main.getByLabel('الميزانية التقريبية ($)').fill('650');
+  await next(main, 'مراجعة وإرسال');
+
+  // «تعديل» and «السابق» go back in the same history, so they leave no extra steps behind.
+  await main.getByRole('button', 'تعديل: المنتج').tap();
+  await expect(stepHeading(main, 'المنتج')).toBeVisible();
+  await main.getByRole('button', 'السابق').tap();
+  await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible();
+  await browser.back();
+  await expect(browser).toHaveURL('/about');
+});
+
+test('Back after a custom order is sent leaves the form instead of opening the sent one again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await app.open('/about');
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
+  await chooseCustomOrder(main);
+  await fillOtherLineAndContinue(screen, main, 'إطار مرآة صغير من خشب الجوز');
+  await main.getByLabel('الميزانية التقريبية ($)').fill('300');
+  await next(main, 'مراجعة وإرسال');
+  await main.getByRole('button', 'إرسال الطلب').tap();
+  await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toBeVisible({ timeout: 10_000 });
+  await browser.back();
+  await expect(browser).toHaveURL('/about');
+
+  // Coming back opens an empty form, and a step it never reached does not open.
+  await browser.forward();
+  await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible({ timeout: 10_000 });
+  await browser.forward();
+  await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible();
+});
+
+// #179: a message shown before the language is switched used to stay in the old language.
+test('the messages of a refused step follow a language switch', { session: 'customer' }, async ({ app, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await app.open('/custom-order');
+  await chooseCustomOrder(main);
+  await main.getByRole('button', 'التالي').tap();
+  await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toBeVisible();
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Fill in the required fields')).toBeVisible();
+  await expect(main.getByText('Choose a product, or choose Other and describe what you want')).toBeVisible();
+  await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toHaveCount(0);
+});
+
+test('the message of a refused step stays on that step', { session: 'customer' }, async ({ app, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/custom-order');
+  await chooseCustomOrder(main);
+  await fillOtherLineAndContinue(screen, main, 'صندوق مطعّم بالصدف');
+  await main.getByRole('button', 'التالي').tap();
+  await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toBeVisible();
+  await main.getByRole('button', 'السابق').tap();
+  await expect(stepHeading(main, 'المنتج')).toBeVisible();
+  await expect(main.getByText('يرجى تعبئة الحقول المطلوبة')).toHaveCount(0);
 });
 
 // «صِف ما تحتاجه» (owner, 11 Dec 2026): optional on a line with a catalog product,

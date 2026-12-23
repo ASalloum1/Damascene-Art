@@ -1,13 +1,21 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ArrowUpRight, ChevronDown, Clock, MapPin, Smartphone } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import BranchMap from '../../../shared/BranchMap.jsx';
 import { LandlineIcon } from '../components/ContactIcons.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import './contact/surface.css';
 import page from './ContactPage.module.css';
 import button from '../components/Button.module.css';
 import s from './Branches.module.css';
+
+// The words BranchMap.jsx shows when the map's tiles do not load.
+const MapUnavailable = ({ en }) => <p role="status">{en ? 'Map unavailable.' : 'تعذّر تحميل الخريطة.'}</p>;
+
+// The map's code is most of this page, so the list draws first and the map follows into its place (#179).
+const BranchMap = lazy(() => import('../../../shared/BranchMap.jsx').catch(error => {
+  console.error('Branches: the code of the map did not load', { message: error?.message });
+  return { default: MapUnavailable };
+}));
 
 const media = matchMedia('(prefers-color-scheme: dark)');
 function subscribe(listener) {
@@ -42,7 +50,7 @@ function Details({ branch, en }) {
 
 function Name({ branch, index, en }) {
   return <>
-    <span className={s.number}>{index + 1}</span>
+    <span className={`centred-digits ${s.number}`}>{index + 1}</span>
     <span><bdi>{branch.name}</bdi>
       <small className={branch.open ? s.open : s.closed}>
         {branch.open ? (en ? 'Open now' : 'مفتوح الآن') : (en ? 'Closed now' : 'مغلق الآن')}
@@ -104,7 +112,9 @@ export default function Branches() {
       </header>
       {branches.length ? <BranchDirectory branches={branches} selected={selected} choose={choose} en={en}>
         <div className={s.map}>
-          <BranchMap key={language + dark} en={en} dark={dark} branches={branches} selected={selected} onSelect={choose}/>
+          <Suspense fallback={null}>
+            <BranchMap key={language + dark} en={en} dark={dark} branches={branches} selected={selected} onSelect={choose}/>
+          </Suspense>
         </div>
       </BranchDirectory> : data === false ? <LoadErrorCard title={en ? 'Could not load branches.' : 'تعذّر تحميل الفروع.'}
         retryLabel={en ? 'Try again' : 'إعادة المحاولة'} onRetry={() => {setData(null); retry(n => n + 1);}}/> : <p role="status">{data ? (en ? 'No branches to show.' : 'لا توجد فروع للعرض حالياً.') : (en ? 'Loading…' : 'جارٍ التحميل…')}</p>}

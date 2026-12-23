@@ -121,6 +121,39 @@ test('branch details, phone and directions remain usable without the map host', 
   await expectVisitLinks(browser, directory, '+963 900000002', '33.5116%2C36.3041');
 });
 
+// #179: the map's code is the heaviest part of the page, so the list does not wait for it.
+test('the branch list is ready before the code of the map, whose place is kept', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await mockMapHost(browser);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await browser.route('**/shared/BranchMap.jsx*', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await app.open('/branches');
+  const directory = screen.getByRole('region', 'الفروع');
+  // From the top of the document: choosing a branch scrolls smoothly.
+  const listTop = () => browser.evaluate(() => Math.round(document.querySelector('[id^="branch-"]')!.getBoundingClientRect().top + window.scrollY));
+  await expect(directory.getByRole('article')).toHaveCount(3);
+  await directory.getByRole('button', /^2 فرع الحميدية /).tap();
+  await expect(directory).toContainText('دمشق القديمة، سوق الحميدية');
+  const before = await listTop();
+  release();
+  const pin = screen.getByRole('button', second, { exact: true });
+  await expect(pin).toBeVisible();
+  // The map opens with the branch chosen while it was loading, and the list has not moved.
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  expect(await listTop()).toBe(before);
+});
+
+test('branches stay usable when the code of the map does not load', async ({ app, browser, screen }) => {
+  await browser.route('**/shared/BranchMap.jsx*', (route) => route.abort());
+  await app.open('/branches');
+  await expect(screen.getByRole('main').getByRole('status')).toHaveText('تعذّر تحميل الخريطة.');
+  await expectVisitLinks(browser, screen.getByRole('region', 'الفروع'), '+963 900000001', '33.5217%2C36.2929', '0112245001');
+});
+
 test('a tile that fails after the map loads leaves the map and its pins in place', async ({ app, browser, screen }) => {
   // Story 20: a phone in the street can drop one tile; MapLibre asks for it again on the next pan.
   const tiles = { down: false, aborted: 0 };
@@ -178,9 +211,12 @@ test('guests enter from desktop and mobile navigation, the footer and both Conta
   await expectDirectory();
   for (const label of ['عناوين فروعنا', 'ساعات دوام الفروع']) {
     await app.open('/contact');
-    await expect(main).toContainText('info@damascene-art.com');
-    await expect(main).toContainText('+963 11 000 0000');
-    await expect(main).toContainText('+963 900 000 000');
+    // #179: the store's email, phone and WhatsApp open the visitor's own program.
+    for (const [name, href] of [
+      ['info@damascene-art.com', 'mailto:info@damascene-art.com'],
+      ['+963 11 224 2521', 'tel:+963112242521'],
+      ['واتساب: +963 937 257 257', 'https://wa.me/963937257257'],
+    ]) await expect(main.getByRole('link', name)).toHaveAttribute('href', href);
     await main.getByRole('link', label).tap();
     await expectDirectory();
   }

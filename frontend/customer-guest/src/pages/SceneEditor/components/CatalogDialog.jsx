@@ -4,7 +4,8 @@
 // GET /api/customers/products returns the whole catalog, so filtering it here misses no product.
 import TruncatedValue from '../../../../../shared/TruncatedValue.jsx';
 import { useEffect, useId, useMemo, useState } from 'react';
-import { ImageIcon, RotateCcw, Search } from 'lucide-react';
+import { ImageIcon, Search } from 'lucide-react';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import Modal from '../../../components/Modal.jsx';
 import { useApi } from '../../../context/apiContext.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
@@ -80,13 +81,7 @@ export function CatalogDialog({ open, onClose, onPick, selectedId, theme, t }) {
         {catalog === null ? (
           <p className={styles.status} role="status">{t.catalogLoading}</p>
         ) : catalog.error ? (
-          <div className={styles.failure} role="alert">
-            <span>{t.catalogFailed}</span>
-            <button type="button" className={styles.retry} onClick={() => setCatalog(null)}>
-              <RotateCcw size={14} aria-hidden="true" />
-              {t.catalogRetry}
-            </button>
-          </div>
+          <LoadErrorCard compact title={t.catalogFailed} retryLabel={t.catalogRetry} onRetry={() => setCatalog(null)} />
         ) : products.length === 0 ? (
           <p className={styles.status} role="status">{t.noMatch}</p>
         ) : (
