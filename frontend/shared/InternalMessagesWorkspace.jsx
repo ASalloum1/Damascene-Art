@@ -31,9 +31,9 @@ const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoStr
 
 function roleLabel(role, storeName, english) {
   if (role === 'admin') return english ? 'Stores Manager' : 'مدير المتاجر';
-  if (role === 'online-manager') return english ? 'Online Manager' : 'مدير متجر إلكتروني';
+  if (role === 'online-manager') return english ? 'Online manager' : 'مدير متجر إلكتروني';
   if (role === 'store-manager') {
-    const base = english ? 'Store Manager' : 'مدير متجر';
+    const base = english ? 'Store manager' : 'مدير متجر';
     return storeName ? <>{base} (<bdi>{storeName}</bdi>)</> : base;
   }
   return role || '';

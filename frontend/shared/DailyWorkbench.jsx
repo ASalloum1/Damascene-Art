@@ -958,7 +958,7 @@ function WorkbenchTasks({
           {otherTasks.length > 0 ? (
             <>
               <div className={styles.taskSectionLabel}>
-                <span>{isEn ? 'Active Admin Operations' : 'مهام تشغيلية بانتظار إجراء الإدارة'}</span>
+                <span>{isEn ? 'Operational Tasks Waiting for Management Action' : 'مهام تشغيلية بانتظار إجراء الإدارة'}</span>
                 <span className={`${styles.pill} ${styles.countPill} centred-digits ${styles.pillNeutral} ${styles.num}`}>{formatNum(otherTasks.length)}</span>
               </div>
               {otherTasks.map(renderExpandableTask)}
@@ -1571,7 +1571,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
           </h2>
         </div>
         <span className={`${styles.pill} ${styles.pillGold}`}>
-          {isEn ? 'Admin Only' : 'للمدير حصراً'}
+          {isEn ? 'Stores Manager Only' : 'للمدير حصراً'}
         </span>
       </div>
 

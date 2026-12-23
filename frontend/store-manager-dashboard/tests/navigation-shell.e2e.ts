@@ -216,7 +216,7 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   ])).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
   await screen.getByRole('button', 'Account menu').tap();
   const account = screen.getByRole('group', 'Account menu');
-  await expect(account.getByText('Store Manager', { exact: true })).toBeVisible();
+  await expect(account.getByText('Store manager', { exact: true })).toBeVisible();
   await expect(account.getByText('Store Manager One')).toBeVisible();
   await browser.keyboard.press('Escape');
 

@@ -88,8 +88,8 @@ const EN = {
   joined: 'Joined',
   roles: {
     admin: 'Stores Manager',
-    'store-manager': 'Store Manager',
-    'online-manager': 'Online Manager',
+    'store-manager': 'Store manager',
+    'online-manager': 'Online manager',
   },
 };
 
