@@ -93,9 +93,10 @@ trait GoogleSignInSteps
         return ['code' => $code, 'state' => $request['state']];
     }
 
-    private function openWithGoogle(string $state): TestResponse
+    /** @param  mixed  $password  of the account, once the site has asked for it */
+    private function openWithGoogle(string $state, mixed $password = null): TestResponse
     {
-        $response = $this->postJson('/api/customers/google/login', ['state' => $state]);
+        $response = $this->postJson('/api/customers/google/login', ['state' => $state, ...($password === null ? [] : ['password' => $password])]);
         if ($session = $response->getCookie('damascene_customer_session', false)) {
             $this->withUnencryptedCookie('damascene_customer_session', $session->getValue());
             $this->withHeader('X-XSRF-TOKEN', $response->getCookie('XSRF-CUSTOMER', false)->getValue());
@@ -111,5 +112,21 @@ trait GoogleSignInSteps
         $this->postJson('/api/customers/google/verify', $answer)->assertOk();
 
         return $this->openWithGoogle($answer['state']);
+    }
+
+    /** Runs the steps in a browser with its own cookies, then goes back to the first one. */
+    private function fromAnotherBrowser(callable $steps): void
+    {
+        [$cookies, $token] = [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
+        $this->unencryptedCookies = [];
+        $this->bootstrapCustomerCsrf();
+        $steps();
+        $this->unencryptedCookies = $cookies;
+        $this->withHeader('X-XSRF-TOKEN', $token);
+    }
+
+    private function assertExpired(TestResponse $response): void
+    {
+        $response->assertGone()->assertJsonPath('code', 'google_sign_in_expired');
     }
 }
