@@ -4757,7 +4757,7 @@ Body:
 }
 ```
 
-`note` is optional (maximum 10,000 characters). Multiple payments and payments above the remaining invoice amount are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
+`note` has a maximum of 10,000 characters. It is optional up to the amount still due and required above it, so also for every payment when nothing is due ([ADR 0058](../decisions/0058-vendor-entries-above-the-amount-due.md)). Without it, a payment above the amount due returns `422` with `errors.note` in the language of `Accept-Language` and `amount_due`, the amount still due when the payment was refused. Multiple payments are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
 
 ### POST `/store-manager/vendor-invoices/{invoice}/notes`
 
@@ -4765,7 +4765,7 @@ Body: `{ "request_key": "<uuid>", "body": "Remaining items expected tomorrow" }`
 
 ### POST `/store-manager/vendor-invoices/{invoice}/discounts`
 
-Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first.
+Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first. A discount above the amount still due, or any discount when nothing is due, returns `422` with `errors.amount` in the language of `Accept-Language` and `amount_due`, the amount still due when the discount was refused.
 
 ### PATCH `/store-manager/vendor-invoices/{invoice}/status`
 

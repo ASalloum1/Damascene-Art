@@ -13,6 +13,7 @@ import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import look from '../../../shared/tabLook.module.css';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import { useTabKeys } from '../../../shared/useTabKeys.js';
+import { discountAboveDueMessage, isAboveDue, paymentReasonMessage, stillDueHint } from '../../../shared/vendorInvoiceDue.mjs';
 import '../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, FilePlus2, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
@@ -89,7 +90,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
     onSelect: (id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id }),
     panelId,
   });
-  const [search, setSearch] = useState('');
+  const search = navigationOptions.q ?? '';
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [openedForm, setOpenedForm] = useState({});
@@ -97,6 +98,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   const [formError, setFormError] = useState('');
   const [wrongFields, setWrongFields] = useState(EMPTY_LIST);
   const [isSaving, setIsSaving] = useState(false);
+  // The balance the server refused an amount against: someone else recorded an entry since this page loaded.
+  const [refusedDue, setRefusedDue] = useState(null);
   const formRef = useRef(null);
   const edited = draftChanged(form, openedForm);
   const { requestClose, closeSaved } = useUnsavedChanges(edited, closeDialog);
@@ -121,6 +124,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
     });
   }, [invoices, search, statusFilter]);
   const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
+  const due = refusedDue ?? selectedInvoice?.remaining_amount ?? 0;
+  const needsReason = dialog === 'payment' && isAboveDue(form.amount, due);
   const filteredExpenses = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
     return expenses.filter((expense) => !needle || `${expense.displayDescription} ${expense.expense_number} ${expense.category}`.toLocaleLowerCase().includes(needle));
@@ -141,6 +146,10 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
     setForm({});
     setFormError('');
     setWrongFields(EMPTY_LIST);
+    if (refusedDue !== null) {
+      setRefusedDue(null);
+      refresh();
+    }
   }
 
   function markWrong(names) {
@@ -157,8 +166,9 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   async function saveDialog(event) {
     event.preventDefault();
     if (!dialog || isSaving) return;
-    const required = REQUIRED_FIELDS[form.status ?? dialog] ?? EMPTY_LIST;
-    const wrong = required.filter((name) => (AMOUNTS.includes(name) ? !isMoneyAmount(form[name]) : !form[name]?.trim()));
+    const required = needsReason ? [...REQUIRED_FIELDS.payment, 'note'] : REQUIRED_FIELDS[form.status ?? dialog] ?? EMPTY_LIST;
+    const limits = dialog === 'discount' ? { max: due } : undefined;
+    const wrong = required.filter((name) => (AMOUNTS.includes(name) ? !isMoneyAmount(form[name], limits) : !form[name]?.trim()));
     if (wrong.length) {
       markWrong(wrong);
       return;
@@ -217,7 +227,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
 
       closeSaved();
       if (savedSection !== section) onFilterChange({ section: savedSection === SECTIONS[0].id ? undefined : savedSection });
-      refresh();
+      // Closing after a refused amount has already refreshed.
+      if (refusedDue === null) refresh();
     } catch (saveError) {
       console.error('ExpensesVendorsPage.saveDialog: ledger write failed', {
         action: dialog,
@@ -225,7 +236,13 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         status: saveError?.status,
         message: saveError?.message,
       });
-      const rejected = saveError?.status === 422 ? required.filter((name) => saveError.body?.errors?.[name]) : EMPTY_LIST;
+      const refusal = saveError?.status === 422 ? saveError.body : null;
+      const rejected = required.filter((name) => refusal?.errors?.[name]);
+      if (refusal?.amount_due !== undefined) {
+        setRefusedDue(refusal.amount_due);
+        // The note was optional until this refusal, so `required` may lack it.
+        if (refusal.errors.note && !rejected.includes('note')) rejected.push('note');
+      }
       if (rejected.length) markWrong(rejected);
       else setFormError(saveError?.status === 422
         ? t('راجع الحقول المطلوبة والمبالغ ثم أعد المحاولة.', 'Review the required fields and amounts, then try again.')
@@ -303,7 +320,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>{t('بحث في السجلات', 'Search records')}</span>
-            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
+            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => onFilterChange({ q: event.target.value })} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
           </label>
         </div>
 
@@ -415,9 +432,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
                       <button type="button" key={invoice.id} aria-label={t(`فتح فاتورة ${vendor.name} ${invoice.invoice_number}`, `Open invoice ${invoice.invoice_number} from ${vendor.name}`)} onClick={() => {
-                        setSearch('');
                         setSelectedInvoiceId(invoice.id);
-                        onFilterChange({ section: undefined, status: undefined });
+                        onFilterChange({ q: undefined, section: undefined, status: undefined });
                       }}>
                         <b><bdi dir="ltr">{invoice.invoice_number}</bdi></b>
                         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>
@@ -436,6 +452,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
       <LedgerDialog
         dialog={dialog}
         form={form}
+        due={due}
+        needsReason={needsReason}
         formRef={formRef}
         edited={edited}
         formError={formError}
@@ -528,7 +546,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
   );
 }
 
-function LedgerDialog({ dialog, form, formRef, edited, formError, wrongFields, isSaving, onClose, onSave, onChange, english }) {
+function LedgerDialog({ dialog, form, due, needsReason, formRef, edited, formError, wrongFields, isSaving, onClose, onSave, onChange, english }) {
   const t = tr(english);
   const title = {
     invoice: t('فاتورة تاجر جديدة', 'New vendor invoice'),
@@ -543,6 +561,8 @@ function LedgerDialog({ dialog, form, formRef, edited, formError, wrongFields, i
   const set = (name) => (event) => onChange(name, event.target.value);
   const errorOf = (name) => {
     if (!wrongFields.includes(name)) return undefined;
+    if (dialog === 'discount' && name === 'amount' && isAboveDue(form.amount, due)) return isolateMoney(discountAboveDueMessage(english, due));
+    if (name === 'note') return isolateMoney(paymentReasonMessage(english, due));
     return AMOUNTS.includes(name) ? moneyAmountMessage(english) : t(...REQUIRED_MESSAGES[name]);
   };
 
@@ -584,13 +604,13 @@ function LedgerDialog({ dialog, form, formRef, edited, formError, wrongFields, i
             <InputField label={t('المبلغ المدفوع', 'Amount paid')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>
-            <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
-            <TextArea label={t('ملاحظة الدفعة', 'Payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
-            <p className={styles.formHint}>{t('تُسجّل كل دفعة نقدية حتى إذا تجاوز مجموعها المستحق. يظهر الرصيد المتبقي بحد أدنى صفر.', 'Every cash payment is recorded, even if the total goes over the amount due. The remaining balance never shows below zero.')}</p>
+            <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(stillDueHint(english, due))} />
+            <TextArea label={t('ملاحظة الدفعة', 'Payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} error={needsReason ? errorOf('note') : undefined} required={needsReason} hint={needsReason ? isolateMoney(paymentReasonMessage(english, due)) : undefined} />
+            <p className={styles.formHint}>{t('تُسجّل الدفعة التي تتجاوز المستحق مع ذكر سببها، مثل إكرامية للتاجر. يظهر الرصيد المتبقي بحد أدنى صفر.', 'A payment above the amount due is recorded with its reason, such as a tip for the vendor. The remaining balance never shows below zero.')}</p>
           </> : null}
           {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}
           {dialog === 'discount' ? <>
-            <InputField label={t('مبلغ الحسم', 'Discount amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
+            <InputField label={t('مبلغ الحسم', 'Discount amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(stillDueHint(english, due))} />
             <TextArea label={t('سبب الحسم', 'Discount reason')} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} error={errorOf('reason')} required />
             <p className={styles.formHint}>{t('الحسم يخفض الرصيد المستحق ولا يضيف خروجاً نقدياً.', 'A discount lowers the balance due and adds no cash out.')}</p>
           </> : null}

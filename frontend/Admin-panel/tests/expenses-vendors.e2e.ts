@@ -39,6 +39,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
 
   await paymentEntry.getByRole('button', 'تصحيح دفعة').tap();
   const paymentDialog = screen.getByRole('dialog');
+  await expect(paymentDialog.getByText('المتبقي للتاجر من دون هذه الدفعة: $1,000,000')).toBeVisible();
   await paymentDialog.getByLabel('المبلغ المصحح').fill('250000');
   await paymentDialog.getByLabel('ملاحظة الدفعة المصححة').fill('E2E payment corrected');
   await paymentDialog.getByLabel('سبب التصحيح').fill('E2E payment amount verified');
@@ -88,4 +89,29 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await app.screenshot('admin-expenses-vendors-mobile');
+});
+
+// #62: a search survives a reload, and typing it adds no step for the Back button.
+test('the search of the expenses page stays in the address', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/expenses-vendors');
+  const search = main.getByRole('searchbox', 'بحث في السجلات');
+  const invoices = main.getByRole('button', /^فتح فاتورة/);
+  await expect(invoices.first()).toBeVisible({ timeout: 15_000 });
+  const before = await browser.evaluate(() => history.length);
+
+  await search.pressSequentially('Damascene');
+  await expect(search).toHaveValue('Damascene');
+  await search.fill('Damascene Art Coast');
+  await expect(invoices).toHaveCount(1);
+  expect(await browser.evaluate(() => history.length)).toBe(before);
+  await browser.reload();
+  await expect(search).toHaveValue('Damascene Art Coast');
+  await expect(invoices).toHaveCount(1);
+
+  // The branch filter joins the search in the address.
+  await main.getByLabel('الفرع').selectOption('Damascene Art Coast');
+  await expect.poll(() => browser.evaluate(() => [...new URLSearchParams(location.search).keys()].sort().join())).toBe('q,store_id');
+  await search.fill('');
+  await expect.poll(() => browser.evaluate(() => [...new URLSearchParams(location.search).keys()].join())).toBe('store_id');
 });

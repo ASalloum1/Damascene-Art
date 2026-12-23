@@ -14,8 +14,10 @@ use App\Models\VendorInvoiceDiscount;
 use App\Models\VendorInvoiceNote;
 use App\Models\VendorInvoicePayment;
 use App\Support\ApiPresenter;
+use App\Support\StaffText;
 use DateTimeInterface;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -211,9 +213,10 @@ class ExpensesVendorsService
 
     /**
      * @param  array{request_key: string, amount: int|float|string, note?: ?string}  $data
+     * @param  string  $language  of the sentence that asks for the reason of a payment above the amount due
      * @return array{payment: array<string, mixed>, created: bool}
      */
-    public function createVendorPayment(Store $store, int $invoiceId, User $actor, array $data): array
+    public function createVendorPayment(Store $store, int $invoiceId, User $actor, array $data, string $language = 'ar'): array
     {
         $note = trim($data['note'] ?? '');
         $requestFingerprint = $this->fingerprint([
@@ -222,7 +225,7 @@ class ExpensesVendorsService
         ]);
 
         try {
-            $result = DB::transaction(function () use ($store, $invoiceId, $actor, $data, $note, $requestFingerprint): array {
+            $result = DB::transaction(function () use ($store, $invoiceId, $actor, $data, $note, $requestFingerprint, $language): array {
                 $this->lockStoreForTreasury($store->id);
                 $invoice = VendorInvoice::query()
                     ->where('store_id', $store->id)
@@ -239,6 +242,19 @@ class ExpensesVendorsService
 
                 if ($invoice->status === 'closed') {
                     throw new HttpException(409, 'Reopen the invoice before adding a payment.');
+                }
+
+                $dueCents = $this->remainingCents($invoice);
+                if ($note === '' && $this->toCents($data['amount']) > $dueCents) {
+                    $due = StaffText::money($this->fromCents($dueCents));
+                    $this->refuseAboveDue('note', $dueCents, match (true) {
+                        $dueCents === 0 => $language === 'en'
+                            ? 'Nothing is still due on this invoice. Write the reason for the payment.'
+                            : 'لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.',
+                        default => $language === 'en'
+                            ? "The amount is above the {$due} still due. Write the reason for the extra."
+                            : "المبلغ أكبر من المتبقي للتاجر ({$due}). اكتب سبب الزيادة.",
+                    });
                 }
 
                 $paidAt = now();
@@ -343,9 +359,10 @@ class ExpensesVendorsService
 
     /**
      * @param  array{request_key: string, amount: int|float|string, reason: string}  $data
+     * @param  string  $language  of the sentence that refuses a discount above the amount due
      * @return array{discount: array<string, mixed>, created: bool}
      */
-    public function createVendorDiscount(Store $store, int $invoiceId, User $actor, array $data): array
+    public function createVendorDiscount(Store $store, int $invoiceId, User $actor, array $data, string $language = 'ar'): array
     {
         $reason = trim($data['reason']);
         $fingerprint = $this->fingerprint([
@@ -354,7 +371,7 @@ class ExpensesVendorsService
         ]);
 
         try {
-            $result = DB::transaction(function () use ($store, $invoiceId, $actor, $data, $reason, $fingerprint): array {
+            $result = DB::transaction(function () use ($store, $invoiceId, $actor, $data, $reason, $fingerprint, $language): array {
                 $invoice = VendorInvoice::query()
                     ->where('store_id', $store->id)
                     ->whereKey($invoiceId)
@@ -370,6 +387,19 @@ class ExpensesVendorsService
 
                 if ($invoice->status === 'closed') {
                     throw new HttpException(409, 'Reopen the invoice before adding a discount.');
+                }
+
+                $dueCents = $this->remainingCents($invoice);
+                if ($this->toCents($data['amount']) > $dueCents) {
+                    $due = StaffText::money($this->fromCents($dueCents));
+                    $this->refuseAboveDue('amount', $dueCents, match (true) {
+                        $dueCents === 0 => $language === 'en'
+                            ? 'Nothing is left to discount on this invoice. You can record the reason in a note.'
+                            : 'لم يبقَ على الفاتورة مبلغ لحسمه. يمكنك تسجيل السبب في ملاحظة.',
+                        default => $language === 'en'
+                            ? "Only {$due} is still due. Enter a discount up to that amount."
+                            : "المتبقي للتاجر {$due} فقط. أدخل حسماً لا يتجاوزه.",
+                    });
                 }
 
                 $discount = $invoice->discounts()->create([
@@ -934,12 +964,26 @@ class ExpensesVendorsService
         ];
     }
 
+    /**
+     * What the store still owes on the invoice, never below zero. To check a new entry against it, read
+     * the invoice under its lock first, in the transaction that saves the entry (ADR 0058).
+     */
     private function remainingCents(VendorInvoice $invoice): int
     {
         $paidCents = $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount));
         $discountCents = $invoice->discounts->sum(fn ($discount): int => $this->toCents($discount->amount));
 
         return max(0, $this->toCents($invoice->total_amount) - $paidCents - $discountCents);
+    }
+
+    /** The forms write these sentences themselves (vendorInvoiceDue.mjs), from the `amount_due` sent beside them. */
+    private function refuseAboveDue(string $field, int $dueCents, string $message): never
+    {
+        throw new HttpResponseException(response()->json([
+            'message' => 'Validation failed.',
+            'errors' => [$field => [$message]],
+            'amount_due' => $this->fromCents($dueCents),
+        ], 422));
     }
 
     private function normalizeVendorName(string $name): string

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -193,6 +196,126 @@ class ExpensesVendorsSystemTest extends TestCase
             ->assertJsonPath('data.invoices.0.status_changes.1.status_before', 'closed')
             ->assertJsonPath('data.invoices.0.status_changes.1.status_after', 'open')
             ->assertJsonPath('data.invoices.0.status_changes.1.changed_by_user_id', $manager->id);
+    }
+
+    /** A discount lowers what is owed, so it stops there (ADR 0058). */
+    public function test_a_discount_stops_at_what_the_invoice_still_owes(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $invoiceId = $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(), 'vendor_name' => 'ورشة الياسمين', 'total_amount' => 1_000,
+        ])->assertCreated()->json('data.invoice.id');
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(), 'amount' => 899.5,
+        ])->assertCreated();
+        $discount = fn (float $amount, string $language = 'ar') => $this->postJson(
+            "/api/store-manager/vendor-invoices/{$invoiceId}/discounts",
+            ['request_key' => (string) Str::uuid(), 'amount' => $amount, 'reason' => 'قطع معيبة'],
+            ['Accept-Language' => $language],
+        );
+
+        $discount(100.51)->assertUnprocessable()
+            ->assertJsonPath('errors.amount.0', 'المتبقي للتاجر $100.50 فقط. أدخل حسماً لا يتجاوزه.')
+            ->assertJsonPath('amount_due', 100.5);
+        $discount(100.51, 'en')->assertUnprocessable()
+            ->assertJsonPath('errors.amount.0', 'Only $100.50 is still due. Enter a discount up to that amount.');
+        $this->assertDatabaseCount('vendor_invoice_discounts', 0);
+
+        $settling = ['request_key' => (string) Str::uuid(), 'amount' => 100.5, 'reason' => 'قطع معيبة'];
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/discounts", $settling)->assertCreated();
+        // The same request again is the one already recorded, not a second discount on a settled invoice.
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/discounts", $settling)->assertOk();
+        $this->assertDatabaseCount('vendor_invoice_discounts', 1);
+
+        $discount(0.01)->assertUnprocessable()
+            ->assertJsonPath('errors.amount.0', 'لم يبقَ على الفاتورة مبلغ لحسمه. يمكنك تسجيل السبب في ملاحظة.')
+            ->assertJsonPath('amount_due', 0);
+        $discount(0.01, 'en')->assertUnprocessable()
+            ->assertJsonPath('errors.amount.0', 'Nothing is left to discount on this invoice. You can record the reason in a note.');
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(), 'amount' => 25, 'note' => 'إكرامية للتاجر',
+        ])->assertCreated();
+        // Paid above its total: still nothing to discount, and never a negative amount due.
+        $discount(0.01)->assertUnprocessable()->assertJsonPath('amount_due', 0);
+    }
+
+    /** The extra may be a tip or a typing mistake, so the store writes which one (ADR 0058). */
+    public function test_a_payment_above_the_amount_due_needs_a_reason(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $invoiceId = $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(), 'vendor_name' => 'ورشة الياسمين', 'total_amount' => 1_000,
+        ])->assertCreated()->json('data.invoice.id');
+        $pay = fn (float $amount, ?string $note = null, string $language = 'ar') => $this->postJson(
+            "/api/store-manager/vendor-invoices/{$invoiceId}/payments",
+            ['request_key' => (string) Str::uuid(), 'amount' => $amount, 'note' => $note],
+            ['Accept-Language' => $language],
+        );
+
+        $pay(899.5)->assertCreated();
+        $pay(100.51)->assertUnprocessable()
+            ->assertJsonPath('errors.note.0', 'المبلغ أكبر من المتبقي للتاجر ($100.50). اكتب سبب الزيادة.')
+            ->assertJsonPath('amount_due', 100.5);
+        $pay(100.51, '   ', 'en')->assertUnprocessable()
+            ->assertJsonPath('errors.note.0', 'The amount is above the $100.50 still due. Write the reason for the extra.');
+        $this->assertDatabaseCount('vendor_invoice_payments', 1);
+        $this->assertDatabaseCount('treasury_movements', 1);
+
+        $pay(100.5)->assertCreated();
+        $pay(0.01)->assertUnprocessable()
+            ->assertJsonPath('errors.note.0', 'لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.')
+            ->assertJsonPath('amount_due', 0);
+        $pay(0.01, null, 'en')->assertUnprocessable()
+            ->assertJsonPath('errors.note.0', 'Nothing is still due on this invoice. Write the reason for the payment.');
+
+        $tip = ['request_key' => (string) Str::uuid(), 'amount' => 25, 'note' => 'إكرامية للتاجر'];
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", $tip)->assertCreated();
+        $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", $tip)->assertOk();
+        $this->getJson('/api/store-manager/expenses-vendors')->assertOk()
+            ->assertJsonPath('data.invoices.0.paid_amount', 1_025)
+            ->assertJsonPath('data.invoices.0.remaining_amount', 0);
+        $this->assertDatabaseHas('treasury_movements', ['signed_amount' => '-25.00']);
+    }
+
+    public function test_a_payment_corrected_above_the_amount_due_keeps_to_the_reason_of_the_correction(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $invoiceId = $this->postJson('/api/store-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(), 'vendor_name' => 'ورشة الياسمين', 'total_amount' => 100,
+        ])->assertCreated()->json('data.invoice.id');
+        $paymentId = $this->postJson("/api/store-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(), 'amount' => 100,
+        ])->assertCreated()->json('data.payment.id');
+
+        $this->signInPortal($this->createAdmin());
+        $this->patchJson("/api/admin/expenses-vendors/vendor-payments/{$paymentId}/correction", [
+            'amount' => 130, 'reason' => 'إيصال التاجر',
+        ])->assertOk();
+        $this->assertDatabaseHas('vendor_invoice_payments', ['id' => $paymentId, 'amount' => 130, 'note' => null]);
+    }
+
+    public function test_the_online_manager_is_held_to_what_the_invoice_owes(): void
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online', 'last_name' => 'Manager', 'email' => 'vendor-online@example.com',
+            'password' => 'password123', 'type' => 'online-manager', 'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->firstOrFail()->update(['store_manager_id' => $profile->id]);
+        $this->signInPortal($user);
+        $invoiceId = $this->postJson('/api/online-manager/vendor-invoices', [
+            'request_key' => (string) Str::uuid(), 'vendor_name' => 'ورشة الياسمين', 'total_amount' => 40,
+        ])->assertCreated()->json('data.invoice.id');
+
+        $this->postJson("/api/online-manager/vendor-invoices/{$invoiceId}/discounts", [
+            'request_key' => (string) Str::uuid(), 'amount' => 41, 'reason' => 'قطع معيبة',
+        ])->assertUnprocessable()->assertJsonValidationErrors('amount')->assertJsonPath('amount_due', 40);
+        $this->postJson("/api/online-manager/vendor-invoices/{$invoiceId}/payments", [
+            'request_key' => (string) Str::uuid(), 'amount' => 41,
+        ])->assertUnprocessable()->assertJsonValidationErrors('note')->assertJsonPath('amount_due', 40);
     }
 
     public function test_admin_reviews_cross_store_ledgers_and_corrects_original_entries_with_audit(): void
