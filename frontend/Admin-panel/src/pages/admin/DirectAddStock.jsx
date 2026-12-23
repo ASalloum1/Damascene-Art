@@ -12,7 +12,7 @@ import { describeApiError, directAddProductRequest, fetchAdminCategories, fetchP
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 
 import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntakeDialog.jsx';
-import { draftChanged } from '../../../../shared/productDraft.mjs';
+import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 

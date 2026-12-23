@@ -25,6 +25,7 @@ import { describeApiError, fetchExpenseVendorLedger, correctVendorNote, correctV
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import '../../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsManagement.module.css';
+import { draftChanged } from '../../../../shared/draftChanged.mjs';
 
 const SECTIONS = [
   { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'], icon: ReceiptText },
@@ -73,8 +74,8 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
   const [isSaving, setIsSaving] = useState(false);
   const [notice, setNotice] = useState(null);
   const formRef = useRef(null);
-  const edited = Object.keys(form).some((name) => form[name] !== openedForm[name]);
-  const { asking, requestClose } = useUnsavedChanges(edited, closeDialog);
+  const edited = draftChanged(form, openedForm);
+  const { requestClose } = useUnsavedChanges(edited, closeDialog);
   const dropUnknownStore = useEffectEvent(() => onFilterChange({ store_id: undefined }));
 
   useEffect(() => {

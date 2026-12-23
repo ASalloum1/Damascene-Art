@@ -15,6 +15,7 @@ import SelectField from '../../components/ui/SelectField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import styles from './ExpensesVendorsManagement.module.css';
+import { draftChanged } from '../../../../shared/draftChanged.mjs';
 
 export default function ExpenseCorrectionDialog({ expense, parcel, categories, onClose, onSaved }) {
   const { preferences } = useAuthPreferences();
@@ -34,8 +35,8 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
   const [saving, setSaving] = useState(false);
   const formRef = useRef(null);
   const amountRef = useRef(null);
-  const edited = Object.keys(form).some((name) => form[name] !== opened[name]);
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const edited = draftChanged(form, opened);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const close = saving ? undefined : requestClose;
   function change(event) {
     const { name, value } = event.target;

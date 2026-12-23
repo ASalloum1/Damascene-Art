@@ -13,6 +13,7 @@ import {
 } from './coupons.mjs';
 import { focusFirstInvalid } from './focusFirstInvalid.mjs';
 import { useUnsavedChanges } from './unsavedChanges.js';
+import { draftChanged } from './draftChanged.mjs';
 
 const IDLE_CUSTOMERS = { status: 'idle', items: [] };
 
@@ -33,8 +34,8 @@ export default function useCouponsWorkspace({ api, english, notify }) {
   const [deleting, setDeleting] = useState(false);
   const customersRequested = useRef(false);
   const formRef = useRef(null);
-  const edited = formOpen && Object.keys(form).some((field) => form[field] !== openedForm[field]);
-  const { asking, requestClose } = useUnsavedChanges(edited, () => setFormOpen(false));
+  const edited = formOpen && draftChanged(form, openedForm);
+  const { requestClose } = useUnsavedChanges(edited, () => setFormOpen(false));
 
   const loadCoupons = useCallback(async (signal) => {
     setLoading(true);

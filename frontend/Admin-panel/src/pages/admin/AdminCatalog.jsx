@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
 import ProductEditDialog from '../../../../shared/ProductEditDialog.jsx';
-import { draftChanged } from '../../../../shared/productDraft.mjs';
+import { draftChanged } from '../../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { catalogFilters } from '../../../../shared/productFilters.mjs';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';

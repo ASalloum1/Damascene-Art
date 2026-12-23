@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { draftChanged, productDraftErrors } from './productDraft.mjs';
+import { draftChanged } from './draftChanged.mjs';
+import { productDraftErrors } from './productDraft.mjs';
 
 const fields = ['name', 'details', 'price', 'quantity', 'store_id'];
 const wrong = (draft) => Object.keys(productDraftErrors(draft, { english: true, fields }));
@@ -29,4 +30,7 @@ test('a draft counts as changed only while it differs from what the form opened 
   const opened = { name: 'Tray', price: '10' };
   assert.equal(draftChanged({ name: 'Tray', price: '10' }, opened), false);
   assert.equal(draftChanged({ name: 'Tray', price: '12' }, opened), true);
+  assert.equal(draftChanged({ name: 'Tray', note: '' }, opened), false);
+  assert.equal(draftChanged({ name: 'Tray', note: 'Fragile' }, opened), true);
+  assert.equal(draftChanged({}, opened), false, 'a closed form asks nothing');
 });

@@ -27,6 +27,7 @@ import { useStoreManager, useStoreResource } from '../context/StoreManagerContex
 import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import '../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsPage.module.css';
+import { draftChanged } from '../../../shared/draftChanged.mjs';
 
 const SECTIONS = [
   { id: 'invoices', label: ['فواتير التجار', 'Vendor invoices'], icon: ReceiptText },
@@ -98,8 +99,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   const [wrongFields, setWrongFields] = useState(EMPTY_LIST);
   const [isSaving, setIsSaving] = useState(false);
   const formRef = useRef(null);
-  const edited = Object.keys(form).some((name) => form[name] !== (openedForm[name] ?? ''));
-  const { asking, requestClose, closeSaved } = useUnsavedChanges(edited, closeDialog);
+  const edited = draftChanged(form, openedForm);
+  const { requestClose, closeSaved } = useUnsavedChanges(edited, closeDialog);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
   const expenses = useMemo(() => (data?.expenses ?? EMPTY_LIST).map(expense => ({

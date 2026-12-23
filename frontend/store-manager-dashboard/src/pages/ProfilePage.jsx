@@ -29,6 +29,7 @@ import LoadFailure from '../../../shared/LoadFailure.jsx';
 import { passwordFieldErrors } from '../../../shared/passwordFieldErrors.mjs';
 import '../../../shared/staffSurface.css';
 import styles from './ProfilePage.module.css';
+import { draftChanged } from '../../../shared/draftChanged.mjs';
 
 function PasswordStrengthBar({ password, labels }) {
   const strength = passwordStrength(password);
@@ -94,7 +95,7 @@ export default function ProfilePage() {
   const personalCard = useRef(null);
   const passwordCard = useRef(null);
   const savedPersonal = profileFormFromProfile(loadState.profile);
-  const personalEdited = Object.keys(savedPersonal).some((field) => personal[field] !== savedPersonal[field]);
+  const personalEdited = draftChanged(personal, savedPersonal);
   const passwordsEdited = Object.values(passwords).some(Boolean);
 
   useEffect(() => {

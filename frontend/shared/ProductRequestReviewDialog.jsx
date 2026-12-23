@@ -5,7 +5,7 @@ import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import { DescriptionField, OrderLimitField, PriceField, ProductNames } from './ProductIntakeDialog.jsx';
 import { focusFirstInvalid } from './focusFirstInvalid.mjs';
-import { draftChanged } from './productDraft.mjs';
+import { draftChanged } from './draftChanged.mjs';
 import { useUnsavedChanges } from './unsavedChanges.js';
 import useProductDraftCheck from './useProductDraftCheck.js';
 import productForm from './ProductForm.module.css';

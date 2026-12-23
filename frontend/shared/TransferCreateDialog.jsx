@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { ArrowLeft, ArrowRight, LayoutGrid, Package } from 'lucide-react';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { productCode } from './productCode.mjs';
-import { draftChanged } from './productDraft.mjs';
+import { draftChanged } from './draftChanged.mjs';
 import { TransferBalances, quantityProblem, transferQty } from './StockTransferParts.jsx';
 import { useUnsavedChanges } from './unsavedChanges.js';
 import StaffCatalogPicker, { PickerFooter } from './StaffCatalogPicker.jsx';

@@ -10,7 +10,7 @@ import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '..
 import restockStyles from '../../../shared/restockLine.module.css';
 import Tabs from '../components/ui/Tabs.jsx';
 import ProductIntakeDialog, { FieldError } from '../../../shared/ProductIntakeDialog.jsx';
-import { draftChanged } from '../../../shared/productDraft.mjs';
+import { draftChanged } from '../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 import { catalogFilters, requestFilters } from '../../../shared/productFilters.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';

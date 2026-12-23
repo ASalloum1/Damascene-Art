@@ -38,6 +38,7 @@ import {
 } from '../../api/adminApi.js';
 import { formatDate, relativeTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './UserManagement.module.css';
+import { draftChanged } from '../../../../shared/draftChanged.mjs';
 
 const roles = {
   admin: ['مدير المتاجر', 'Stores Manager'],
@@ -332,7 +333,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
   }, []);
 
   const startForm = formOf(editingUser);
-  const formEdited = formOpen && Object.keys(form).some((field) => form[field] !== startForm[field]);
+  const formEdited = formOpen && draftChanged(form, startForm);
   const formChanges = useUnsavedChanges(formEdited, () => {
     setFormOpen(false);
     setEditingUser(null);
