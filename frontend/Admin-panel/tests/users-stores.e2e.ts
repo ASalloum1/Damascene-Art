@@ -2486,6 +2486,8 @@ test('the users table and its details panel sit side by side as approved', { ses
   await app.open('/users');
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('table')).toBeVisible({ timeout: 15_000 });
+  // The table stands there while its rows load; the panel opens once they are in.
+  await expect.poll(async () => (await readDetails(browser))?.title, { timeout: 15_000 }).toBeTruthy();
   await agent.assert(
     'The page shows a table of user accounts and, side by side with it, a separate details panel for one selected user that lists their role, email and phone and has an edit button.',
     { vision: true, timeout: 120_000 },
