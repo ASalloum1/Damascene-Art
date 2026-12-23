@@ -121,9 +121,7 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
             {children}
           </div>
         ) : children}
-        {draftGuard.confirming ? (
-          <DiscardDialog answer={draftGuard.answer} />
-        ) : lightbox && (
+        {lightbox ? (
           <Dialog
             title={<bdi>{lightbox.name}</bdi>}
             label={lightbox.name}
@@ -133,28 +131,9 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
           >
             <img className="slip-full" width="720" height="720" src={lightbox.src} alt={lightbox.name} />
           </Dialog>
-        )}
+        ) : null}
       </div>
     </DeskContext.Provider>
-  );
-}
-
-function DiscardDialog({ answer }) {
-  const { t, ConfirmModal, dark } = useDesk();
-  return (
-    <ConfirmModal
-      isOpen
-      focusCancel
-      size="discard"
-      theme={dark ? 'dark' : 'light'}
-      title={t('تغييرات غير محفوظة', 'Unsaved changes')}
-      message={t('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟', 'Discard your unsaved changes?')}
-      cancelLabel={t('متابعة التعديل', 'Keep editing')}
-      confirmLabel={t('تجاهل التغييرات', 'Discard changes')}
-      closeLabel={t('إغلاق', 'Close')}
-      onClose={() => answer(false)}
-      onConfirm={() => answer(true)}
-    />
   );
 }
 

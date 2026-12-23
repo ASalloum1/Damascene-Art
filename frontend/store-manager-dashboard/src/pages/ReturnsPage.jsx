@@ -160,7 +160,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       query={query}
       variant="D"
       change={onFilterChange}
-      kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
+      kit={{ products: catalog.data?.products, showToast, Button, money: formatCurrency, date: formatDate }}
     >
       <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft])} catalog={catalog} />
     </Desk>

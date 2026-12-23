@@ -13,7 +13,7 @@ export default function UnsavedChangesProvider({ guard, ConfirmModal, children }
   return (
     <UnsavedChangesContext.Provider value={guard}>
       {children}
-      {guard.confirming && !guard.deskAsks ? <Question answer={guard.answer} ConfirmModal={ConfirmModal} /> : null}
+      {guard.confirming ? <Question answer={guard.answer} ConfirmModal={ConfirmModal} /> : null}
     </UnsavedChangesContext.Provider>
   );
 }

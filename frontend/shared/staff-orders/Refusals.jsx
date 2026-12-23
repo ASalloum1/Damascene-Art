@@ -45,7 +45,7 @@ export function Reason({ parcel }) {
 }
 
 export function Delivery({ order, run, pending }) {
-  const { t, query, change, Button, date, confirming } = useDesk();
+  const { t, query, change, Button, date } = useDesk();
   const [mode, setMode] = useState(query.open === 'refuse' && order.can_refuse ? 'refuse' : '');
   const deliverButton = useRef(null);
   const refuseButton = useRef(null);
@@ -261,9 +261,8 @@ export function Delivery({ order, run, pending }) {
         </div>
       </div>
       {/* Both forms open in a popup (owner review, 2026-12-19). The desk's native dialog stacks over
-          the Admin order window, which is itself a modal <dialog>, and keeps the form inside `.od`
-          for the draft guard. It steps aside while the unsaved-changes question (a portal) is open. */}
-      {mode && !confirming ? (
+          the Admin order window, which is itself a modal <dialog>. */}
+      {mode ? (
         <Dialog
           title={
             <>

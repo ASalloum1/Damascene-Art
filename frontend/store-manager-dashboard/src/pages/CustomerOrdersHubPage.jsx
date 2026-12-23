@@ -4,7 +4,6 @@ import { useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency as money, formatDate as date } from '../utils/formatters.js';
 import Button from '../components/ui/Button.jsx';
-import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import Desk, { State } from '../../../shared/staff-orders/Desk.jsx';
 
 const OnlineOrdersPage = lazy(() => import('./OnlineOrdersPage.jsx'));
@@ -30,7 +29,6 @@ export default function CustomerOrdersHubPage({ navigationOptions: query, onFilt
         products: catalog.data?.products,
         showToast,
         Button,
-        ConfirmModal,
         money,
         date,
         onNavigate,

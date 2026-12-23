@@ -478,7 +478,7 @@ function CancellationForm({ row, active, run, pending, close }) {
 }
 
 function ShippingActions({ row, active, run, pending }) {
-  const { t, Button, confirming } = useDesk();
+  const { t, Button } = useDesk();
   const [mode, setMode] = useState(null);
   const [price, setPrice] = useState(NO_PRICE);
   const shipButton = useRef(null);
@@ -519,8 +519,7 @@ function ShippingActions({ row, active, run, pending }) {
           {ship}
         </Button>
       </div>
-      {/* It steps aside while the unsaved-changes question (a portal) is open, so the price lives here. */}
-      {mode && !confirming ? (
+      {mode ? (
         <Dialog
           title={
             <>
