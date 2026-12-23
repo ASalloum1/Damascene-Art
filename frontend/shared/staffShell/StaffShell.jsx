@@ -52,11 +52,11 @@ function Navigation({ ui }) {
 
   return (
     <>
-      <aside className={s.rail} ref={rail}
+      <div className={s.rail} ref={rail}
         onPointerEnter={event => revealCurrent(event.currentTarget)}>
         <Brand t={t} />
         <nav aria-label={label}><Destinations ui={ui} /></nav>
-      </aside>
+      </div>
       <button type="button" className={s.menu} aria-label={t('فتح القائمة', 'Open menu')}
         onClick={() => { drawer.current.showModal(); revealCurrent(drawer.current); }}><Menu /></button>
       <dialog className={s.drawer} ref={drawer} aria-label={label}

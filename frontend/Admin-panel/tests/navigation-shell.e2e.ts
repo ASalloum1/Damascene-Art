@@ -81,13 +81,14 @@ test('admin sidebar (15 items), header controls, history sync, 403/404, and matr
     await expect(links.nth(index)).toHaveAttribute('aria-label', name);
   }
   await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
-  const brand = screen.getByRole('complementary').getByText('الفن الدمشقي');
+  // The phone drawer has the name too; its dialog comes after the rail.
+  const brand = screen.getByRole('banner').getByText('الفن الدمشقي').first();
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
   // The page moves over with the open rail, so the rail covers none of it.
   await expect.poll(() => browser.evaluate(() => {
-    const rail = document.querySelector('aside')!.getBoundingClientRect();
+    const rail = document.querySelector('header nav')!.parentElement!.getBoundingClientRect();
     const page = document.querySelector('main')!.getBoundingClientRect();
     return rail.width > 300 && Math.abs(page.right - rail.left) < 1;
   })).toBe(true);

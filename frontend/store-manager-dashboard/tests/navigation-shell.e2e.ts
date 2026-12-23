@@ -49,7 +49,8 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   expect((await banner.boundingBox())?.height).toBe(64);
   const title = banner.getByText('الرئيسية', { visible: true });
   await expect(title).toBeVisible();
-  const brand = banner.getByRole('complementary').getByText('الفن الدمشقي');
+  // The phone drawer has the name too; its dialog comes after the rail.
+  const brand = banner.getByText('الفن الدمشقي').first();
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
