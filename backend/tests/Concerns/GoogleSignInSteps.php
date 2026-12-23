@@ -139,6 +139,26 @@ trait GoogleSignInSteps
         $response->assertUnauthorized()->assertExactJson(['message' => 'The password is incorrect.', 'code' => 'wrong_password']);
     }
 
+    /**
+     * Google as a server on this machine, for one request: a faked answer has no size, no speed and keeps nobody waiting.
+     *
+     * @param  string  $answer  PHP that answers on $connection
+     * @return array{resource, array<int, resource>, string} the process, its pipes and its address for GOOGLE_TEST_SERVER
+     */
+    private function googleInAnotherProcess(string $answer): array
+    {
+        $process = proc_open([PHP_BINARY, '-r', <<<'PHP'
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        echo explode(':', stream_socket_get_name($server, false))[1], "\n";
+        $connection = stream_socket_accept($server, 20);
+        fread($connection, 8192);
+
+        PHP.$answer], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+
+        return [$process, $pipes, 'http://127.0.0.1:'.trim(fgets($pipes[1]))];
+    }
+
     /** Runs the steps in a browser with its own cookies, then goes back to the first one. */
     private function fromAnotherBrowser(callable $steps): void
     {

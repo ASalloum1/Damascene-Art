@@ -45,7 +45,7 @@ trait CustomerAccountSteps
 
             public function check($value, $hashedValue, array $options = [])
             {
-                // Against an account without a password it answers at once, before it hashes anything.
+                // BcryptHasher::check() answers at once for an account without a password, before it hashes anything.
                 if ((string) $hashedValue !== '') {
                     ($this->onHash)();
                 }

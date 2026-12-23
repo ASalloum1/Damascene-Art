@@ -157,15 +157,18 @@ class GoogleSignInTest extends TestCase
 
     public function test_the_return_works_only_for_a_short_time(): void
     {
-        $late = $this->chooseGoogleAccount($this->startGoogle());
-        $this->travel(11)->minutes();
+        $this->freezeTime();
+        [$first, $second, $late] = array_map(fn (): array => $this->chooseGoogleAccount($this->startGoogle()), range(1, 3));
+        $this->travel(GoogleSignInAttempt::MINUTES_AT_GOOGLE * 60 - 1)->seconds();
+        $this->postJson('/api/customers/google/verify', $first)->assertOk();
+        $this->postJson('/api/customers/google/verify', $second)->assertOk();
+        $this->travel(1)->seconds();
         $this->assertExpired($this->postJson('/api/customers/google/verify', $late));
 
-        $answer = $this->chooseGoogleAccount($this->startGoogle());
-        $this->postJson('/api/customers/google/verify', $answer)->assertOk();
-        $this->travel(6)->minutes();
-        $this->assertExpired($this->openWithGoogle($answer['state']));
-        $this->assertDatabaseCount('users', 0);
+        $this->travel(GoogleSignInAttempt::MINUTES_TO_OPEN * 60 - 2)->seconds();
+        $this->openWithGoogle($first['state'])->assertOk();
+        $this->travel(1)->seconds();
+        $this->assertExpired($this->openWithGoogle($second['state']));
 
         $this->startGoogle()->assertOk();
         $this->assertDatabaseCount('google_sign_in_attempts', 1);
@@ -210,7 +213,7 @@ class GoogleSignInTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
-    /** Google's documentation shows it as text, its real answers as true. */
+    /** As in the example of Google's documentation (GoogleClient::checked()). */
     public function test_a_verified_email_written_as_text_counts(): void
     {
         $this->signInWithGoogle(['email_verified' => 'true'])->assertOk();

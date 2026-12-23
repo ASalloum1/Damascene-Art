@@ -24,7 +24,10 @@ class GoogleClient
 
     private const ANSWER_SECONDS = 5;
 
-    /** The host in the examples of Google's documentation. Its other names at googleusercontent.com hold other people's files. */
+    /**
+     * The host in the examples of Google's documentation. Other names at googleusercontent.com lead to machines that
+     * anybody can rent: https://docs.cloud.google.com/compute/docs/instances/create-ptr-record
+     */
     private const PICTURES = 'https://lh3.googleusercontent.com/';
 
     /** The account page shows the picture at 64 pixels, and a phone draws each of them with up to three. */
@@ -33,7 +36,7 @@ class GoogleClient
     /** Everything else waits meanwhile where one PHP process serves the whole site, as in development. */
     private const PICTURE_CONNECT_SECONDS = 2;
 
-    private const PICTURE_SECONDS = 3;
+    public const PICTURE_SECONDS = 3;
 
     /** Google sign-in is on only with both keys. */
     public function isConfigured(): bool
@@ -106,7 +109,8 @@ class GoogleClient
         try {
             $answer = Http::withoutRedirecting()
                 ->connectTimeout(self::PICTURE_CONNECT_SECONDS)->timeout(self::PICTURE_SECONDS)
-                // Stops the download itself. libcurl before 8.4 does so only when Google says the size first.
+                // Stops the download itself. libcurl before 8.4 does so only when Google says the size first:
+                // https://curl.se/libcurl/c/CURLOPT_MAXFILESIZE_LARGE.html
                 ->withOptions(['curl' => [CURLOPT_MAXFILESIZE_LARGE => $maxBytes]])
                 ->get($this->address($address));
         } catch (ConnectionException|RequestException) {
@@ -137,7 +141,7 @@ class GoogleClient
         if ($problem !== null) {
             throw $this->unavailable("ID token with a wrong {$problem}");
         }
-        // Google's own example shows it as text.
+        // The example shows it as text: https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload
         if (! in_array($claims['email_verified'] ?? null, [true, 'true'], true)) {
             throw new GoogleSignInRefused(GoogleSignInRefused::EMAIL_UNVERIFIED);
         }

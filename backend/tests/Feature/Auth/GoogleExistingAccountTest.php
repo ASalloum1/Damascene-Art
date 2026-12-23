@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\GoogleSignInAttempt;
 use App\Models\User;
 use App\Services\backoffice\BackofficeService;
 use Closure;
@@ -142,17 +143,17 @@ class GoogleExistingAccountTest extends TestCase
         $this->openWithGoogle($state, 'password123')->assertOk();
     }
 
-    /** Ten minutes after Google's answer, however often the customer tries. */
+    /** Counted from Google's answer, however often the customer tries. */
     public function test_the_password_step_is_over_after_a_short_time(): void
     {
         $this->account('rana@example.com');
         $this->freezeTime();
         $state = $this->askedForPassword();
 
-        $this->travel(9)->minutes();
+        $this->travel(GoogleSignInAttempt::MINUTES_FOR_PASSWORD * 60 - 1)->seconds();
         $this->assertWrongPassword($this->openWithGoogle($state, 'wrong-password'));
         $this->openWithGoogle($state)->assertConflict();
-        $this->travel(1)->minutes();
+        $this->travel(1)->seconds();
         $this->assertExpired($this->openWithGoogle($state, 'password123'));
         $this->getJson('/api/customers/me')->assertUnauthorized();
     }
