@@ -4,6 +4,7 @@ import { CustomerPrivateVisibilityContext } from './context/customerPrivateVisib
 import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
+import { takeGooglePicture } from './api/googlePicture.js';
 import { disconnectCustomerEcho } from './utils/customerEcho.js';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
@@ -255,6 +256,14 @@ function AppContent() {
     void refreshCartCount();
     return () => cartCountRequestRef.current?.abort();
   }, [refreshCartCount]);
+
+  const pictureWaiting = session.status === 'ready' && Boolean(session.user?.google_picture_waiting);
+  useEffect(() => {
+    if (!pictureWaiting) return undefined;
+    // The page that sign-in opened loads its own data first.
+    const timer = setTimeout(takeGooglePicture, 1000);
+    return () => clearTimeout(timer);
+  }, [pictureWaiting]);
 
   const detailKey = `${activePage}:${pageParams?.productId ?? ''}:${pageParams?.categoryId ?? ''}:${pageParams?.orderId ?? ''}`;
 

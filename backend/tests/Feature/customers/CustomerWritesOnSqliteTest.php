@@ -50,7 +50,9 @@ class CustomerWritesOnSqliteTest extends TestCase
     /** The other customer routes whose method can write. */
     private const WITHOUT_THE_LOCK = [
         'POST scene/customer-edit', // takes minutes: test_a_scene_being_drawn_leaves_the_write_lock_to_others
-        'POST google/verify', // waits for Google and commits its own changes: PortalSqliteConcurrencyTest
+        // These wait for Google and commit their own changes: PortalSqliteConcurrencyTest.
+        'POST google/verify',
+        'POST profile/photo/google',
         // Public pages without a session, so without a transaction around the request. They only read.
         'POST products/details',
         'POST products/by-category',
@@ -287,6 +289,7 @@ class CustomerWritesOnSqliteTest extends TestCase
                 return [];
             })],
             'PUT profile/password' => [200, $customer(fn (): array => [['current_password' => 'password123', ...$password]])],
+            'POST profile/password-link' => [202, $customer(fn (): array => [[]])],
             'POST profile/photo' => [200, $customer(fn (): array => [['photo' => self::photo()]])],
             'DELETE profile/photo' => [200, $customer(function (Customer $customer, User $user): array {
                 $user->forceFill(['profile_photo_path' => 'profile-photos/me.png'])->save();

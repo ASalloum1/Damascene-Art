@@ -26,7 +26,7 @@ On 2026-12-22 the owner chose the store's own Gmail account with an app password
   | --- | --- |
   | `checkout/quote`, `password-reset/check`, `broadcasting/auth` | They only read. |
   | `products/details`, `products/by-category` | They only read, and have no session and no transaction. |
-  | `google/verify` | It waits for Google, so it runs outside such a transaction and commits its own changes ([ADR 0057](0057-google-sign-in-through-our-own-client.md)). |
+  | `google/verify`, `profile/photo/google` | They wait for Google, so they run outside such a transaction and commit their own changes ([ADR 0057](0057-google-sign-in-through-our-own-client.md)). |
   | `scene/customer-edit` | It waits for the scene service, for as long as `SCENE_SERVICE_TIMEOUT` allows. See "Not covered" below. |
 
   Rejected: a longer list of the requests that take the lock. A request missing from it works in every test and is refused only when somebody else happens to write. Also rejected: taking the lock inside our own services, which has no effect, because the session was read before.
