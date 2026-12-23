@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\GoogleSignInAttempt;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
@@ -80,6 +81,37 @@ class GoogleSignInTest extends TestCase
         $this->assertSame('http://localhost/login/google', $request['redirect_uri']);
         $this->assertSame('en', $request['hl']);
         $this->assertStringNotContainsString('test-google-secret', $url);
+    }
+
+    /** The rule of the same browser rests on it: no script reads it, and no other site's form brings it along. */
+    public function test_the_cookie_that_marks_the_browser_stays_with_the_google_requests(): void
+    {
+        $cookie = $this->startGoogle()->assertOk()->getCookie('damascene_google_browser', false);
+
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('/api/customers/google', $cookie->getPath());
+        $this->assertSame('lax', $cookie->getSameSite());
+    }
+
+    /** Each start writes a row, and each verify can keep a PHP process waiting for Google. */
+    #[TestWith(['start', 200])]
+    #[TestWith(['verify', 410])]
+    public function test_the_steps_before_the_account_opens_have_the_limit_of_sign_in(string $step, int $status): void
+    {
+        config(['auth.portal_login_per_minute' => 2]);
+
+        foreach ([$status, $status, 429] as $expected) {
+            $this->postJson('/api/customers/google/'.$step, ['state' => 'state', 'code' => 'code'])->assertStatus($expected);
+        }
+    }
+
+    public function test_the_database_holds_neither_the_identity_nor_the_verifier_in_clear(): void
+    {
+        $this->postJson('/api/customers/google/verify', $this->chooseGoogleAccount($this->startGoogle()))->assertOk();
+
+        $row = json_encode(DB::table('google_sign_in_attempts')->sole());
+        $this->assertStringNotContainsString('huda_haddad', $row);
+        $this->assertStringNotContainsString(GoogleSignInAttempt::query()->sole()->code_verifier, $row);
     }
 
     /** Google sends the customer to the site's own address, where this browser's cookie would be missing. */
@@ -192,7 +224,10 @@ class GoogleSignInTest extends TestCase
             'expired' => [['exp' => 1_700_000_000]],
             'for another sign-in' => [['nonce' => 'another-nonce']],
             'no account number' => [['sub' => null]],
+            'an empty account number' => [['sub' => '']],
+            'an account number that no column holds' => [['sub' => str_repeat('1', 256)]],
             'no email' => [['email' => null]],
+            'an email that is none' => [['email' => 'huda haddad@example.com']],
         ];
     }
 
@@ -227,6 +262,20 @@ class GoogleSignInTest extends TestCase
 
         $this->postJson('/api/customers/google/verify', $answer)->assertServiceUnavailable()->assertJsonPath('code', 'google_unavailable');
         $this->assertExpired($this->openWithGoogle($answer['state']));
+    }
+
+    /** Our secret would go along. */
+    public function test_the_question_to_google_follows_no_redirect(): void
+    {
+        $answer = $this->chooseGoogleAccount($this->startGoogle());
+        Http::swap(new Factory);
+        Http::fake([
+            self::GOOGLE_TOKENS => Http::response(status: 307, headers: ['Location' => 'https://example.com/token']),
+            'example.com/*' => $this->exchangeCode(...),
+        ]);
+
+        $this->postJson('/api/customers/google/verify', $answer)->assertServiceUnavailable();
+        Http::assertSentCount(1);
     }
 
     public function test_a_code_that_google_no_longer_takes_is_an_old_sign_in(): void
@@ -398,6 +447,28 @@ class GoogleSignInTest extends TestCase
         foreach ([$refused['code'], $refused['state'], $unsent['code'], $unsent['state'], 'test-google-secret', 'huda_haddad'] as $private) {
             $this->assertStringNotContainsString($private, $log);
         }
+    }
+
+    public function test_a_long_error_from_google_does_not_fill_the_log(): void
+    {
+        $logged = null;
+        Log::listen(function (MessageLogged $line) use (&$logged): void {
+            $logged = $line->context['error'];
+        });
+        $answer = $this->chooseGoogleAccount($this->startGoogle());
+        Http::swap(new Factory);
+        Http::fake([self::GOOGLE_TOKENS => Http::response(['error' => str_repeat('x', 5000)], 400)]);
+
+        $this->postJson('/api/customers/google/verify', $answer)->assertServiceUnavailable();
+        $this->assertSame(60, strlen($logged));
+    }
+
+    /** Wherever a user is part of an answer: that somebody uses Google is their own business. */
+    public function test_a_user_in_an_answer_says_nothing_about_google(): void
+    {
+        $this->signInWithGoogle(['picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'])->assertOk();
+
+        $this->assertStringNotContainsString('google', User::query()->sole()->toJson());
     }
 
     /** No setting of a real site can send a customer's code, and our secret with it, anywhere but to Google. */

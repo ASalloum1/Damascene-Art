@@ -103,6 +103,16 @@ class GoogleExistingAccountTest extends TestCase
         $this->assertCount(0, $this->sentEmails());
     }
 
+    /** Anybody can own a domain with such a name, and the addresses in it. */
+    #[TestWith(['rana@example-gmail.com'])]
+    #[TestWith(['rana@gmail.com.example'])]
+    public function test_an_address_that_only_looks_like_gmail_needs_the_password(string $email): void
+    {
+        $this->account($email);
+
+        $this->askedForPassword(['sub' => '200', 'email' => $email]);
+    }
+
     public function test_a_wrong_password_links_nothing_and_can_be_corrected(): void
     {
         $this->account('rana@example.com');

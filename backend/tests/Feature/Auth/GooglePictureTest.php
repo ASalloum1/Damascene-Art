@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\Auth\Google\GooglePicture;
 use App\Services\customers\ProfilePhotoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as OutgoingRequest;
@@ -119,6 +120,18 @@ class GooglePictureTest extends TestCase
 
         $this->takeGooglePicture()->assertOk()->assertJsonPath('data.profile.profile_photo_url', '/storage/profile-photos/mine.jpg');
         $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    /** Two tabs, which both read the account before either asked Google. */
+    public function test_the_picture_is_fetched_once_for_two_requests_at_once(): void
+    {
+        $this->googleHasThePicture();
+        $this->signInWithGoogle(['picture' => self::PICTURE])->assertOk();
+
+        foreach ([User::query()->sole(), User::query()->sole()] as $account) {
+            app(GooglePicture::class)->take($account);
+        }
+        Http::assertSentCount(2); // the sign-in and one picture
     }
 
     /** The public disk returns false on a failed write instead of throwing. */
