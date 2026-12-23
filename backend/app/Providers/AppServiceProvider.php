@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\PortalSessionManager;
 use App\Http\Controllers\ChatbotController;
+use App\Queue\PatientDatabaseConnector;
 use App\Services\reviews\JevReviewEmotionAnalyser;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use App\Services\reviews\UnavailableReviewEmotionAnalyser;
@@ -12,6 +13,7 @@ use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -142,8 +144,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
      * that update at once while a request is writing, and Laravel then fails the job before its first
-     * attempt (ADR 0054). So a worker takes the write lock first and waits for it. Requests do not: a
-     * portal request is one transaction from start to finish, and all of them would wait in a line.
+     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it. Requests do
+     * not: a portal request is one transaction from start to finish, and all of them would wait in a line.
      * Not in config/database.php, where `php artisan config:cache` would keep the value for requests.
      */
     private function letTheQueueWorkerWaitForSqlite(): void
@@ -154,6 +156,7 @@ class AppServiceProvider extends ServiceProvider
                 'database.connections.sqlite.transaction_mode' => 'IMMEDIATE',
                 'database.connections.sqlite.busy_timeout' => 5000,
             ]);
+            $this->callAfterResolving('queue', fn (QueueManager $queue) => $queue->addConnector('database', fn () => new PatientDatabaseConnector($this->app['db'])));
         }
     }
 

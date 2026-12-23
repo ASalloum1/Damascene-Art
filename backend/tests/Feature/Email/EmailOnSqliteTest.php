@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\View;
+use PDO;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
@@ -135,7 +136,7 @@ class EmailOnSqliteTest extends TestCase
         // Two emails with the same content are still two emails.
         Mail::to('customer@example.com')->send(new SampleMail);
         Mail::to('customer@example.com')->send(new SampleMail);
-        $writer = new \PDO('sqlite:'.$this->folder.'/store.sqlite');
+        $writer = new PDO('sqlite:'.$this->folder.'/store.sqlite');
         $sent = 0;
         Event::listen(function (MessageSent $event) use ($writer, &$sent): void {
             if (++$sent === 1) {
@@ -192,14 +193,27 @@ class EmailOnSqliteTest extends TestCase
         $this->assertStringNotContainsString('database is locked', $log);
     }
 
+    /** It asks every few seconds, day and night, and would each time refuse the request that is about to write. */
+    public function test_a_worker_without_a_job_never_asks_for_the_write_lock(): void
+    {
+        $writer = new PDO('sqlite:'.$this->folder.'/store.sqlite');
+        $writer->exec('BEGIN IMMEDIATE');
+
+        $worker = $this->startDevWorker('queue:work', '--once', '--sleep=0');
+
+        // Asking for it would end after 5 seconds with "database is locked".
+        $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
+        $this->assertSame('', $worker->getErrorOutput());
+    }
+
     /**
      * The worker of `npm run dev` (tools/dev/parts.mjs) with the database settings of .env.example.
      * `timeout` gives it a process group of its own, so stop() also ends the child it started.
      */
-    private function startDevWorker(): Process
+    private function startDevWorker(string ...$command): Process
     {
         mkdir($this->folder.'/storage/framework/views', recursive: true);
-        $worker = new Process(['timeout', '90', PHP_BINARY, 'artisan', 'queue:listen', '--tries=1', '--timeout=0'], base_path(), [
+        $worker = new Process(['timeout', '90', PHP_BINARY, 'artisan', ...($command ?: ['queue:listen', '--tries=1', '--timeout=0'])], base_path(), [
             'APP_KEY' => config('app.key'),
             'DB_DATABASE' => $this->folder.'/store.sqlite',
             'DB_BUSY_TIMEOUT' => '250',
