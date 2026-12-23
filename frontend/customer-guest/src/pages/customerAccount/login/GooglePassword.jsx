@@ -1,8 +1,9 @@
 // The password of the account that already has the address, once, before Google opens it (#391, ADR 0057).
 // The field, the button and the links are those of the approved sign-in page (#250 B, LoginForm.jsx).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
+import { useKeptFocus } from '../../../hooks/useKeptFocus.js';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY } from './authCopy.js';
 import { AuthNotice } from './AuthNotice.jsx';
@@ -24,6 +25,8 @@ export function GooglePassword({ email, open, onDone, onNavigate }) {
   const [missing, setMissing] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const button = useRef(null);
+  useKeptFocus(button, sending);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -60,7 +63,7 @@ export function GooglePassword({ email, open, onDone, onNavigate }) {
         error={missing ? copy.fieldRequired : undefined}
         required
       />
-      <Button type="submit" variant="primary" full loading={sending} className={styles.submit}>
+      <Button type="submit" variant="primary" full loading={sending} className={styles.submit} ref={button}>
         {sending ? copy.submitting : copy.submit}
       </Button>
       <p className={styles.links}>

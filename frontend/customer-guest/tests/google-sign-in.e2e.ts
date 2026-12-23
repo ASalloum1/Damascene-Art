@@ -265,6 +265,7 @@ test('the return page gives the reason when the account does not open', { sessio
 test('the password can be sent again after a failure, and the page leaves when its time is over', { timeout: 60_000 }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const password = main.getByLabel('كلمة المرور');
+  const submit = main.getByRole('button', 'تسجيل الدخول', { exact: true });
   const sent: unknown[] = [];
   const answers = [
     { status: 409, json: { code: 'password_needed', email: 'rana@example.com' } },
@@ -280,10 +281,12 @@ test('the password can be sent again after a failure, and the page leaves when i
   await app.open('/login/google?state=a-state&code=a-code');
   await password.fill('a-password');
   for (const reason of ['محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.', 'تعذّر الدخول عبر Google، حاول مرة أخرى.']) {
-    await main.getByRole('button', 'تسجيل الدخول', { exact: true }).tap();
+    await submit.tap();
     await expect(toast(screen, reason)).toBeVisible({ timeout: 10_000 });
+    // The keyboard stays where it was: the button was disabled while the request ran.
+    await expect(submit).toBeFocused();
   }
-  await main.getByRole('button', 'تسجيل الدخول', { exact: true }).tap();
+  await submit.tap();
   await expect(toast(screen, 'انتهت مهلة الدخول عبر Google، أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL('/login');
   expect(sent).toEqual([{ state: 'a-state' }, ...Array(3).fill({ state: 'a-state', password: 'a-password' })]);

@@ -1,7 +1,7 @@
 // «حسابي», variant B (#250 prototype): profile with a side column. The identity and
 // the account shortcuts sit in a start-side column; the main column holds the recent
 // orders, the personal details (read first, edited in place) and the password.
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star,
 } from 'lucide-react';
@@ -10,6 +10,7 @@ import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useApi } from '../../../context/apiContext.js';
+import { useKeptFocus } from '../../../hooks/useKeptFocus.js';
 import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
 import { FirstPassword } from './FirstPassword.jsx';
@@ -46,12 +47,8 @@ function EmailHint({ waiting, copy }) {
 function WaitingEmail({ email, copy, busy, onResend, onCancel }) {
   const resendButton = useRef(null);
   const cancelButton = useRef(null);
-  // The pressed button is disabled while the request runs, and a disabled button loses the focus.
-  useEffect(() => {
-    if (!busy) return undefined;
-    const pressed = (busy === 'resend' ? resendButton : cancelButton).current;
-    return () => { if (document.activeElement === document.body) pressed.focus(); };
-  }, [busy]);
+  useKeptFocus(resendButton, busy === 'resend');
+  useKeptFocus(cancelButton, busy === 'cancel');
 
   return (
     <div className={`${styles.detail} ${styles.fullRow}`}>

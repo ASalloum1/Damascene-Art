@@ -1,9 +1,10 @@
 // «كلمة المرور» on «حسابي» for a customer who came with Google and has none (#392, ADR 0057). It stands
 // where the change form stands and is built from that section's parts. The password itself is chosen
 // behind the link of «نسيت كلمة المرور؟», which proves that the inbox is theirs.
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { KeyRound } from 'lucide-react';
 import { Button } from '../../../components/Button.jsx';
+import { useKeptFocus } from '../../../hooks/useKeptFocus.js';
 import { PASSWORD_COPY } from '../password/passwordCopy.js';
 import { useFirstPassword } from './useAccountData.js';
 import styles from './AccountB.module.css';
@@ -12,12 +13,7 @@ export function FirstPassword({ title, lang }) {
   const copy = PASSWORD_COPY[lang].first;
   const { sentTo, sending, send } = useFirstPassword(copy);
   const button = useRef(null);
-  // The button is disabled while the request runs, and a disabled button loses the focus.
-  useEffect(() => {
-    if (!sending) return undefined;
-    const pressed = button.current;
-    return () => { if (document.activeElement === document.body) pressed.focus(); };
-  }, [sending]);
+  useKeptFocus(button, sending);
 
   return (
     <section className={styles.section} aria-labelledby="account-b-password">
