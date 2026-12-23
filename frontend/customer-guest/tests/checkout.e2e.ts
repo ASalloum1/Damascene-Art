@@ -574,6 +574,46 @@ test('the confirm button says why it waits while a new address is not saved', { 
   await expect(main.getByRole('button', 'تأكيد الطلب')).toBeEnabled();
 });
 
+test('a phone moves to the first field that needs a correction', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const checkout = '**/api/customers/checkout';
+  // Where the customer is after a press: the field in focus, once the page has scrolled to it.
+  const expectFocus = (name: string) => expect.poll(() => browser.evaluate(() => {
+    const field = document.activeElement as HTMLInputElement;
+    const { top, bottom } = field.getBoundingClientRect();
+    const header = document.querySelector('header')!.getBoundingClientRect().bottom;
+    return { name: field.name ?? field.tagName, seen: top >= header && bottom <= window.innerHeight, invalid: field.getAttribute?.('aria-invalid') };
+  }), { timeout: 5_000 }).toEqual({ name, seen: true, invalid: 'true' });
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/checkout');
+  const confirm = main.getByRole('button', 'تأكيد الطلب');
+  await expect(confirm).toBeEnabled({ timeout: 10_000 });
+  await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama', { timeout: 10_000 });
+
+  await main.getByLabel('اسم العائلة').fill('');
+  await main.getByLabel('رقم الهاتف').fill('');
+  await confirm.tap();
+  await expectFocus('last_name');
+
+  // The server refuses the phone number.
+  await main.getByLabel('اسم العائلة').fill('Haddad');
+  await main.getByLabel('رقم الهاتف').fill('12');
+  await browser.route(checkout, (route) => route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { phone: ['invalid'] } } }));
+  await confirm.tap();
+  await expectFocus('phone');
+
+  // The address form: an empty field, then one that the server refuses.
+  await main.getByLabel('عنوان التوصيل').selectOption('+ إضافة عنوان جديد');
+  await main.getByLabel('الشارع').fill('Straight Street');
+  await main.getByRole('button', 'حفظ العنوان').tap();
+  await expectFocus('city');
+  await main.getByLabel('المدينة').fill('Damascus');
+  await main.getByLabel('الرمز البريدي').fill('1'.repeat(256));
+  await main.getByRole('button', 'حفظ العنوان').tap();
+  await expectFocus('zip_code');
+});
+
 test('the cart and the checkout are headed by their own title, with their parts one level under it', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
   const headings = () => browser.evaluate(() => [...document.querySelectorAll('main :is(h1, h2, h3, h4)')].map((item) => `${item.tagName} ${item.textContent?.trim()}`));

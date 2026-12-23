@@ -5,10 +5,11 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import { SHIPPING_COPY } from '../utils/shippingCopy.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { countryName, countryOptions, suggestedCountry } from '../../../shared/countries.mjs';
+import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
 import { customerFetch } from '../api/customerAuth.js';
 import { customerErrorMessage, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_FIELDS, ADDRESS_FIELD_ERRORS, saveAddress } from './customerAccount/addresses/addressApi.js';
-import { lazy, Suspense, useId, useState, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useId, useRef, useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -145,6 +146,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   // Set by a future payments route; until then the Stripe step is hidden.
   const [clientSecret] = useState('');
   const waitId = useId();
+  const formRef = useRef(null);
+  const addressFormRef = useRef(null);
   const selectedAddress = useMemo(
     () => addresses.find((address) => String(address.id) === selectedValue),
     [addresses, selectedValue],
@@ -281,6 +284,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     }
     if (Object.keys(next).length) {
       setFieldErrors(next);
+      focusFirstInvalid(addressFormRef);
       return;
     }
     setFieldErrors({});
@@ -312,6 +316,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       const field = refusedField(err, ADDRESS_FIELDS);
       if (field) {
         setFieldErrors({ [field]: ADDRESS_FIELD_ERRORS[field] });
+        focusFirstInvalid(addressFormRef);
       } else {
         notifyFailure(customerErrorMessage(err, { lang }));
       }
@@ -340,6 +345,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     if (!selectedAddress) nextErrors.address_id = FIELD_ERROR_MESSAGES.address_id;
     if (Object.keys(nextErrors).length) {
       setCheckoutErrors(nextErrors);
+      focusFirstInvalid(formRef);
       return;
     }
 
@@ -381,6 +387,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       if (res.status === 422 && data?.errors) {
         const fields = mapCheckoutErrors(data.errors);
         setCheckoutErrors(fields);
+        focusFirstInvalid(formRef);
         if (data.errors.payment_method || !Object.keys(fields).length) {
           notifyFailure(apiErrorMessage({ status: res.status, body: data }, {
             lang,
@@ -487,7 +494,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   return (
     <CheckoutLayout>
-      <div className={styles.grid}>
+      <div ref={formRef} className={styles.grid}>
         <div className={styles.details}>
           {/* 1. Shipping info */}
           <div className={`${styles.card} ${styles.shippingInfo}`}>
@@ -548,7 +555,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 />
 
                 {showAddForm ? (
-                  <div className={styles.inlineForm}>
+                  <div ref={addressFormRef} className={styles.inlineForm}>
                     <div className={styles.twoCol}>
                       <InputField
                         label={english ? 'Street' : 'الشارع'}
