@@ -39,6 +39,22 @@ test('the Google button reads easily after the register form on a dark English p
   );
 });
 
+test('the sign-up form shows where Arabic names, an email, a phone and a shown password start', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
+  await browser.setViewport({ width: 1280, height: 1000 });
+  await app.open('/register');
+  const main = screen.getByRole('main');
+  await main.getByLabel('الاسم الأول').fill('هدى');
+  await main.getByLabel('البريد الإلكتروني').fill('huda@example.com');
+  await main.getByLabel('رقم الهاتف').fill('0987654321');
+  // Shown, so the runner does not paint this field black.
+  await main.getByLabel('كلمة المرور', { exact: true }).fill('Shown-389');
+  await main.getByRole('button', 'إظهار كلمة المرور').first().tap();
+  await agent.assert(
+    'On the white half of an Arabic card, a sign-up form has two groups, بياناتك and كلمة المرور, and none about a delivery address. Every label stands at the right edge above its field. In the first name field هدى stands at the right end, and the grey example in the family name field stands at the right end too. The email huda@example.com, the phone 0987654321 and the password Shown-389 each start at the left end of their field. At the right end of the password field is a small crossed-out eye, which the text does not touch. Nothing overlaps.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});
+
 test('a manager who picked Google sees where to sign in on a dark Arabic phone', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/faq');
