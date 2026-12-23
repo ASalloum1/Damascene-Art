@@ -9,7 +9,7 @@
 // decision. Without them the board renders exactly as #96 approved it.
 
 import TruncatedValue from '../TruncatedValue.jsx';
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, EyeOff, Gavel, Lock, Mail, MessageCircle, MessagesSquare, MessageSquareReply, PencilLine, Trash2, X,
 } from 'lucide-react';
@@ -23,12 +23,15 @@ import {
 } from './ReviewModerationParts.jsx';
 import { ReviewRulesContext } from './reviewRulesContext.js';
 import { useModerationActions, useNow } from './useModerationActions.js';
+import { handleRadioKeys } from '../radioGroupKeys.js';
+import { hasDraft } from '../staff-orders/useDraftNavigation.js';
+import { UnsavedChangesContext } from '../unsavedChanges.js';
 import partStyles from './ReviewModeration.module.css';
 import styles from './ReviewModerationBoard.module.css';
 
 /**
  * `status` is the host's list state: 'loading', 'error', 'empty' (no reviews at all) or
- * 'ready'. A search or filter that matches nothing keeps the toolbar and says so in the queue.
+ * 'ready', with the failed load's `loadError`. A search or filter that matches nothing keeps the toolbar and says so in the queue.
  * `api` holds updateStatus, savePublicReply, removePublicReply, startConversation and events.
  * `rules` is the review list response's `rules` (the text limits and the auto-publish days).
  *
@@ -37,14 +40,14 @@ import styles from './ReviewModerationBoard.module.css';
  *   into the queue row, the panel head's badge cluster and the panel before the decision.
  * - `queueFilter` and `onQueueFilterChange` let the host own the status filter.
  */
-export default function ReviewModerationBoard({ status, onRetry, ui, english, rules, ...props }) {
+export default function ReviewModerationBoard({ status, loadError, onRetry, ui, english, rules, ...props }) {
   return (
     <div className={partStyles.board} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
       {status === 'ready' ? (
         <ReviewRulesContext.Provider value={rules}>
           <ReviewQueue ui={ui} english={english} {...props} />
         </ReviewRulesContext.Provider>
-      ) : <ListState status={status} english={english} ui={ui} onRetry={onRetry} />}
+      ) : <ListState status={status} error={loadError} english={english} ui={ui} onRetry={onRetry} />}
     </div>
   );
 }
@@ -66,6 +69,7 @@ function ReviewQueue({
   });
   const [panelOpen, setPanelOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
+  const guard = useContext(UnsavedChangesContext);
 
   const ordered = useMemo(() => sortByUrgency(reviews, now), [reviews, now]);
   const counts = useMemo(() => queueCounts(ordered, now), [ordered, now]);
@@ -75,7 +79,9 @@ function ReviewQueue({
   const selected = ordered.find((review) => reviewKey(review) === selectedKey) ?? queue[0] ?? null;
   const selectedId = selected ? reviewKey(selected) : null;
 
-  function select(review) {
+  async function select(review) {
+    // Opening another review closes this one's reply form, with what was typed in it.
+    if (reviewKey(review) !== selectedId && hasDraft() && !await guard.confirmDiscard()) return;
     setSelectedKey(reviewKey(review));
     setPanelOpen(true);
   }
@@ -173,6 +179,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
   const [hiding, setHiding] = useState(false);
   const [reason, setReason] = useState(null);
   const [missing, setMissing] = useState(false);
+  const reasons = useRef(null);
   const [composing, setComposing] = useState(false);
   const [messaging, setMessaging] = useState(false);
   const busy = Boolean(actions.busy);
@@ -192,6 +199,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
   async function confirmHide() {
     if (!reason) {
       setMissing(true);
+      reasons.current.querySelector('[role=radio]').focus();
       return;
     }
     if (await actions.hide(review, reason)) cancelHide();
@@ -235,13 +243,22 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
           {hiding ? (
             <div className={styles.hideForm}>
               <p className={styles.legend} id={`${ids.decision}-reason`}>{copy.hideReasonLegend}</p>
-              <div className={styles.chips} role="radiogroup" aria-labelledby={`${ids.decision}-reason`} aria-invalid={missing && !reason}>
-                {HIDE_REASONS.map((value) => (
+              <div
+                ref={reasons}
+                className={styles.chips}
+                role="radiogroup"
+                aria-labelledby={`${ids.decision}-reason`}
+                aria-describedby={`${ids.decision}-hint`}
+                aria-invalid={missing && !reason}
+                onKeyDown={handleRadioKeys}
+              >
+                {HIDE_REASONS.map((value, index) => (
                   <button
                     key={value}
                     type="button"
                     role="radio"
                     aria-checked={reason === value}
+                    tabIndex={(reason ? reason === value : index === 0) ? 0 : -1}
                     className={styles.chip}
                     disabled={hideBusy}
                     onClick={() => { setReason(value); setMissing(false); }}
@@ -251,7 +268,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
                   </button>
                 ))}
               </div>
-              <p className={styles.reasonHint} data-missing={missing && !reason ? 'true' : undefined} aria-live="polite">
+              <p id={`${ids.decision}-hint`} className={styles.reasonHint} data-missing={missing && !reason ? 'true' : undefined} aria-live="polite">
                 {reason ? reasonHint(reason, english) : missing ? copy.hideReasonRequired : copy.hideKeepsText}
               </p>
               <div className={styles.inlineActions}>
@@ -359,7 +376,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
 
       <section className={styles.block} aria-labelledby={ids.log}>
         <h3 id={ids.log} className={styles.blockTitle}>{copy.log}</h3>
-        <ModerationLog review={review} api={api} english={english} ui={ui} />
+        <ModerationLog review={review} api={api} english={english} />
       </section>
     </article>
   );

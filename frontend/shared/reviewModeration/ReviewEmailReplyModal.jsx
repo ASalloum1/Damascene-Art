@@ -3,9 +3,11 @@
 // the email, the subject the draft starts with, and the review list's `rules`
 // (the email body's minimum length).
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { customerName, localDigits, reviewKey, reviewSubject } from './reviewModerationModel.js';
+import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
+import { useUnsavedChanges } from '../unsavedChanges.js';
 import styles from './ReviewEmailReplyModal.module.css';
 
 const draftFor = (review, subjectFor) => ({
@@ -30,9 +32,9 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
     errors: { ...prev.errors, [field]: '' },
   }));
 
-  function close() {
-    if (!sending) onClose();
-  }
+  const edited = Boolean(review && (draft.message.trim() || draft.subject !== subjectFor(review)));
+  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const fields = useRef(null);
 
   async function submit() {
     if (!review || sending) return;
@@ -51,6 +53,7 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
     };
     if (errors.subject || errors.message) {
       setDraft((prev) => ({ ...prev, errors }));
+      focusFirstInvalid(fields);
       return;
     }
 
@@ -78,7 +81,8 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
   return (
     <Modal
       isOpen={!!review}
-      onClose={close}
+      onClose={sending ? undefined : requestClose}
+      suspended={asking}
       title={t('الرد على التقييم بالبريد الإلكتروني', 'Reply to the review by email')}
       closeLabel={t('إغلاق', 'Close')}
       dir={english ? 'ltr' : 'rtl'}
@@ -88,13 +92,13 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
       closeOnBackdrop={!sending}
       footer={(
         <>
-          <Button variant="ghost" onClick={close} disabled={sending}>{t('إلغاء', 'Cancel')}</Button>
+          <Button variant="ghost" onClick={requestClose} disabled={sending}>{t('إلغاء', 'Cancel')}</Button>
           <Button variant="primary" icon={Send} loading={sending} onClick={submit}>{t('إرسال الرد', 'Send reply')}</Button>
         </>
       )}
     >
       {review ? (
-        <div className={styles.body}>
+        <div ref={fields} className={styles.body} data-edited={edited}>
           <div className={styles.summary}>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>{t('العميل', 'Customer')}</span>

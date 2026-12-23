@@ -20,7 +20,7 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
-  border-radius: var(--radius-full);
+  border-radius: 12px;
   background: var(--color-white);
   box-shadow: var(--shadow-card);
 }
@@ -32,37 +32,16 @@
   min-block-size: 38px;
   padding: 6px 16px;
   border: 0;
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--color-text-secondary);
-  font: inherit;
+  font-family: inherit;
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.source:hover { color: var(--color-text-primary); }
-
-.source[aria-pressed='true'] {
-  background: var(--color-navy);
-  color: var(--color-white);
-}
-
-.sourceCount {
+.sourceCount,
+.toggleCount {
   min-inline-size: 22px;
-  padding: 0 6px;
-  border-radius: var(--radius-full);
-  background: var(--rm-surface-sunk);
-  color: var(--color-text-primary);
+  block-size: 1.2rem;
+  padding-inline: 6px;
   font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.source[aria-pressed='true'] .sourceCount {
-  background: var(--color-gold);
-  color: var(--color-text-on-gold);
 }
 
 .emotionTools {
@@ -97,14 +76,10 @@
 }
 
 .toggleCount {
-  min-inline-size: 22px;
-  padding: 0 6px;
   border-radius: var(--radius-full);
   background: var(--rm-danger-text);
   color: var(--color-white);
-  font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
 .select {

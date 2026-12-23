@@ -234,8 +234,6 @@
   color: var(--color-text-secondary);
 }
 
-.logState[role='alert'] { color: var(--rm-danger-text); }
-
 .logSkeleton {
   display: flex;
   flex-direction: column;
@@ -290,33 +288,23 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--color-text-secondary);
-  font: inherit;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  font-family: inherit;
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
-  cursor: pointer;
-}
-
-.filter:hover { color: var(--color-text-primary); }
-
-.filter[aria-pressed='true'] {
-  background: var(--color-white);
-  color: var(--color-text-primary);
-  box-shadow: 0 1px 3px var(--color-black-alpha-15);
 }
 
 .filterCount {
   min-inline-size: 20px;
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-cream-dark);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+  block-size: calc(1.2rem + 2px);
+  padding-inline: 6px;
+}
+
+/* The selected chip is navy in light and gold in dark, so its count takes the chip's own text colour. */
+.filter[aria-pressed='true'] .filterCount {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  color: inherit;
 }
 
 .filter[data-tone='danger'] .filterCount {

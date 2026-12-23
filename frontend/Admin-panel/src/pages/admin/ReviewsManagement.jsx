@@ -43,7 +43,7 @@ const sendEmailReply = (review, body) => replyToReview(review.source, review.id,
 
 const RATING_VALUES = ['5', '4', '3', '2', '1'];
 
-export default function ReviewsManagementPage({ onNavigate }) {
+export default function ReviewsManagementPage({ navigationOptions = {}, onNavigate, onFilterChange }) {
   const { showToast } = useToast();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -56,8 +56,9 @@ export default function ReviewsManagementPage({ onNavigate }) {
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [search, setSearch]             = useState('');
-  const [ratingFilter, setRatingFilter] = useState('');
+  // The filters live in the address, so a refresh or a shared link keeps them.
+  const search = navigationOptions.q ?? '';
+  const ratingFilter = RATING_VALUES.includes(navigationOptions.rating) ? navigationOptions.rating : '';
 
   const [replyReview, setReplyReview] = useState(null);
 
@@ -121,9 +122,8 @@ export default function ReviewsManagementPage({ onNavigate }) {
     <>
       <SearchInput
         placeholder={t('بحث في التقييمات...', 'Search reviews…')}
-        onSearch={setSearch}
         value={search}
-        onChange={setSearch}
+        onChange={(q) => onFilterChange({ q })}
         lang={english ? 'en' : 'ar'}
       />
       <SelectField
@@ -131,7 +131,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
         ariaLabel={t('تصفية حسب التقييم', 'Filter by rating')}
         options={ratingOptions}
         value={ratingFilter}
-        onChange={(e) => setRatingFilter(e.target.value)}
+        onChange={(e) => onFilterChange({ rating: e.target.value })}
         placeholder={t('كل التقييمات', 'All ratings')}
       />
     </>
@@ -158,7 +158,10 @@ export default function ReviewsManagementPage({ onNavigate }) {
 
       <InlineAnalysis
         status={listStatus}
+        loadError={loadError}
         onRetry={reload}
+        chosen={navigationOptions}
+        onChoose={onFilterChange}
         reviews={filtered}
         catalog={analysisCatalog}
         rules={rules}

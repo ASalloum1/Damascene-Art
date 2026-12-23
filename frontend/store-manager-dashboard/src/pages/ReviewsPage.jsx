@@ -22,7 +22,7 @@ import styles from './ReviewsPage.module.css';
 
 const MODERATION_UI = { Button, Badge, ConfirmModal, Modal, TextArea, EmptyState, InputField };
 
-export function ReviewsPage({ onNavigate }) {
+export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange }) {
   const { showToast } = useToast();
   const { request } = useStoreManager();
   const reviewsResource = useStoreResource('reviews');
@@ -95,7 +95,10 @@ export function ReviewsPage({ onNavigate }) {
 
       <InlineAnalysis
         status={listStatus}
+        loadError={reviewsResource.error}
         onRetry={reviewsResource.refresh}
+        chosen={navigationOptions}
+        onChoose={onFilterChange}
         reviews={reviews}
         catalog={analysisCatalog}
         rules={rules}
