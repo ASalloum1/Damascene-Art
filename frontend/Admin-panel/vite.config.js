@@ -25,6 +25,6 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ['maplibre-gl'],
-    include: ['lucide-react', 'recharts'],
+    include: ['lucide-react'],
   },
 });

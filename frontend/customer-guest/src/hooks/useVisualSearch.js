@@ -17,7 +17,7 @@
 //   any           ── reset() ──▶ idle (revoke previewUrl, clear queryId)
 //   any           ── cancel() ──▶ idle (also abort in-flight, fire onCancel)
 //
-// Memory-leak defenses (all six are mandatory):
+// Memory-leak defenses (all five are mandatory):
 //   1. previewUrlRef mirrors previewUrl so the unmount cleanup can revoke
 //      without listing previewUrl as a dep on every effect.
 //   2. URL.revokeObjectURL is called BEFORE replacing previewUrl in
@@ -26,11 +26,9 @@
 //   4. mountedRef gates every setState that runs after an await.
 //   5. All exported callbacks are stable (deps minimal; we read mutable
 //      values from refs).
-//   6. The mock's abortableSleep clears its setTimeout and removes its
-//      abort listener on resolve — handled inside the mock module.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import * as visualSearchApi from '../api/visualSearchApi.index.js';
+import * as visualSearchApi from '../api/visualSearchApi.js';
 import { MAX_UPLOAD_BYTES, SUPPORTED_UPLOAD_TYPES } from '../components/visualSearch/visualSearchCopy.js';
 
 const PER_PAGE = 10;
