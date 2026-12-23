@@ -23,6 +23,7 @@ import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx
 import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
 import useProductPicker from '../../../shared/useProductPicker.js';
 import { productCode } from '../../../shared/productCode.mjs';
+import { inventoryFilters } from '../../../shared/productFilters.mjs';
 
 const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
 const stockVariant = (balance) => (balance === 0 ? 'danger' : balance <= 3 ? 'warning' : 'success');
@@ -203,6 +204,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
         error={productsResource.error} onRetry={productsResource.refresh}
         components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
+        filters={inventoryFilters(navigationOptions)} onFilterChange={onFilterChange}
         actionColumn={{
           key: 'action', label: label.restock, render: (_, product) => {
             const added = selectedIds.has(product.id);

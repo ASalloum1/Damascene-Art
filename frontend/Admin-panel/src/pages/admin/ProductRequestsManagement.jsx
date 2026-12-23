@@ -12,6 +12,7 @@ import ProductRequestReviewDialog from '../../../../shared/ProductRequestReviewD
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
+import { requestFilters } from '../../../../shared/productFilters.mjs';
 import { hasDraft } from '../../../../shared/staff-orders/useDraftNavigation.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
@@ -27,15 +28,14 @@ import {
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import styles from './ProductRequestsManagement.module.css';
 
-export default function ProductRequestsManagementPage({ onNavigate }) {
+export default function ProductRequestsManagementPage({ onNavigate, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
   const [requests, setRequests] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [section, setSection] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('open');
+  const filters = requestFilters(navigationOptions);
   const [requestSort, setRequestSort] = useState('newest');
   const [hasLoaded, setHasLoaded] = useState(false);
   const [busyId, setBusyId] = useState(null);
@@ -165,10 +165,9 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
       {!isLoading && hasLoaded ? <ProductRequestQueue
         requests={requests}
         lang={english ? 'en' : 'ar'}
-        typeFilter={section}
-        onTypeFilterChange={setSection}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
+        typeFilter={filters.type}
+        statusFilter={filters.status}
+        onFilterChange={onFilterChange}
         sortBy={requestSort}
         onSortByChange={setRequestSort}
         openRequest={openRequest}

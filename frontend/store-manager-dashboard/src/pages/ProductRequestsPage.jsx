@@ -11,10 +11,11 @@ import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDial
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
+import { requestFilters } from '../../../shared/productFilters.mjs';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
-export default function ProductRequestsPage() {
+export default function ProductRequestsPage({ navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { request } = useStoreManager();
@@ -24,8 +25,7 @@ export default function ProductRequestsPage() {
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const categories = useMemo(() => productsResource.data?.categories ?? [], [productsResource.data]);
-  const [section, setSection] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('open');
+  const filters = requestFilters(navigationOptions, REVIEW_TYPES);
   const [requestSort, setRequestSort] = useState('newest');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -117,10 +117,9 @@ export default function ProductRequestsPage() {
         requests={requests}
         types={REVIEW_TYPES}
         lang={english ? 'en' : 'ar'}
-        typeFilter={section}
-        onTypeFilterChange={setSection}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
+        typeFilter={filters.type}
+        statusFilter={filters.status}
+        onFilterChange={onFilterChange}
         sortBy={requestSort}
         onSortByChange={setRequestSort}
         openRequest={openRequest}

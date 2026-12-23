@@ -64,10 +64,11 @@ const stockAt = (product, location) => (location ? product.locations.find((site)
 
 /**
  * @param products rows `{ id, name, details, image, price, categoryName, qr_code, stock, status, locations, onlineVisible }`
+ * @param filters what `catalogFilters` read from the address; `onFilterChange({ field: value })` writes it back
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
  * @param ui the app's `{ ActionMenu, Badge, DataTable, FilterBar }`; `onToggleQr` with `qrClasses` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, managesCardStatus = false, view, location, setLocation, initialCategory = '', selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, managesCardStatus = false, view, filters, onFilterChange, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { Badge, DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function openDetails(product) {
@@ -83,10 +84,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       },
     }));
   }
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState(() => initialCategory || '');
-  const [status, setStatus] = useState('');
-  const [price, setPrice] = useState('');
+  const { q: search, category, status, price, location } = filters;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const canPublish = Boolean(publication);
@@ -190,18 +188,11 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     },
   ];
 
-  const resetFilters = () => {
-    setSearch('');
-    setCategory('');
-    setStatus('');
-    setPrice('');
-    setLocation('');
+  const changeFilters = (change) => {
+    onFilterChange(change);
     setPage(1);
   };
-  const filterChange = (setter) => (value) => {
-    setter(value);
-    setPage(1);
-  };
+  const filterChange = (field) => (value) => changeFilters({ [field]: value });
 
   return (
     <>
@@ -210,15 +201,15 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         resetIcon={RotateCcw}
         className={`${catalog.filters} ${!canPublish ? catalog.ownSiteFilters : ''}`}
         filters={[
-          { type: 'search', label: english ? 'Search' : 'البحث', placeholder: english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...', value: search, onChange: filterChange(setSearch) },
+          { type: 'search', label: english ? 'Search' : 'البحث', placeholder: english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...', value: search, onChange: filterChange('q') },
           ...(canPublish
-            ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange(setLocation), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
+            ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange('location'), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
             : []),
           {
             type: 'select',
             label: english ? 'Category' : 'التصنيف',
             value: category,
-            onChange: filterChange(setCategory),
+            onChange: filterChange('category'),
             options: [
               ...(hasUncategorized ? [{ value: '__uncategorized__', label: english ? 'Uncategorized' : 'غير مصنف' }] : []),
               ...categories.map(([value, label]) => ({ value, label })),
@@ -228,21 +219,21 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
             type: 'select',
             label: english ? 'Status' : 'الحالة',
             value: status,
-            onChange: filterChange(setStatus),
+            onChange: filterChange('status'),
             options: managesCardStatus ? Object.values(statuses) : [statuses.active, statuses.empty],
           },
           {
             type: 'select',
             label: english ? 'Price' : 'السعر',
             value: price,
-            onChange: filterChange(setPrice),
+            onChange: filterChange('price'),
             options: [
               { value: 'low', label: english ? 'Under $200' : 'أقل من $200' },
               { value: 'high', label: english ? '$200+' : '$200 وأكثر' },
             ],
           },
         ]}
-        onReset={resetFilters}
+        onReset={() => changeFilters({ q: '', category: '', status: '', price: '', location: '' })}
         activeCount={[search, category, status, price, location].filter(Boolean).length}
       />
 

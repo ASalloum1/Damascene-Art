@@ -18,11 +18,13 @@ export function ProductImage({ product, imageFor }) {
 const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
 
 export default function InventoryTable({
-  products, site, english, loaded, error, onRetry, onDetails, actionColumn, children,
+  products, site, english, loaded, error, onRetry, onDetails, actionColumn, children, filters, onFilterChange,
   imageFor, toLatinNum, components: { StatCard, DataTable, Badge, Button },
 }) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  // Read from the address by `inventoryFilters`.
+  const { q: search, status: filter } = filters;
+  const setSearch = (q) => onFilterChange({ q });
+  const setFilter = (status) => onFilterChange({ status: status === 'all' ? undefined : status });
   const lang = english ? 'en' : 'ar';
   const label = english
     ? {

@@ -7,6 +7,7 @@ import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-r
 import ProductEditDialog from '../../../../shared/ProductEditDialog.jsx';
 import { draftChanged } from '../../../../shared/productDraft.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
+import { catalogFilters } from '../../../../shared/productFilters.mjs';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { CatalogControls, CatalogLoadError } from '../../../../shared/CatalogControls.jsx';
@@ -138,14 +139,13 @@ function EditCardDialog({ product, categories, english, theme, onClose, onSaved 
   );
 }
 
-export default function AdminCatalog({ onProductAction, productAction = null, initialCategory = '' }) {
+export default function AdminCatalog({ onProductAction, productAction = null, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [catalogLocation, setCatalogLocation] = useState('');
   const [view, setView] = useState('table');
   const [detailsId, setDetailsId] = useState(null);
   const [addFor, setAddFor] = useState(undefined);
@@ -174,6 +174,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, in
   }, [reloadKey]);
 
   const rows = useMemo(() => (data ? adminCatalogRows(data.products, data.stock, data.online) : []), [data]);
+  const filters = catalogFilters(navigationOptions, rows, { managesCardStatus: true, choosesLocation: true });
   const storeSources = useMemo(() => (data?.online.sources ?? []).map((source) => ({ ...source, name: sourceName(source, false), nameEn: sourceName(source, true) })), [data]);
 
   const visibility = useAdminOnlineVisibility({ english, reload });
@@ -240,9 +241,8 @@ export default function AdminCatalog({ onProductAction, productAction = null, in
           products={rows}
           view={view}
           actions={actions}
-          location={catalogLocation}
-          setLocation={setCatalogLocation}
-          initialCategory={initialCategory}
+          filters={filters}
+          onFilterChange={onFilterChange}
           selectedQrIds={queue.ids}
           onToggleQr={queue.toggle}
           qrClasses={QR_CLASSES}
@@ -256,10 +256,10 @@ export default function AdminCatalog({ onProductAction, productAction = null, in
       ) : null}
 
       {details ? (
-        <AdminProductDetails product={details} location={catalogLocation} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
+        <AdminProductDetails product={details} location={filters.location} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
       ) : null}
 
-      {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
+      {singleQrProduct ? <QrSingleDialog location={filters.location} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
       {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
       {editing ? <EditCardDialog key={editing.id} product={editing} categories={data.categories} english={english} theme={preferences.theme} onClose={() => setEditId(null)} onSaved={reload} /> : null}

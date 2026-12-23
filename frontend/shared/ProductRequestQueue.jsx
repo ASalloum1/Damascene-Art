@@ -33,10 +33,10 @@ export default function ProductRequestQueue({
   requests = [],
   lang = 'ar',
   types = ['restock', 'addition', 'modification'],
+  // Both read from the address by `requestFilters`; `onFilterChange({ type, status })` writes them back.
   typeFilter,
-  onTypeFilterChange,
   statusFilter,
-  onStatusFilterChange,
+  onFilterChange,
   sortBy,
   onSortByChange,
   readOnly = false,
@@ -45,8 +45,8 @@ export default function ProductRequestQueue({
   fallbackStoreName = '',
 }) {
   const english = lang === 'en';
-  const activeType = types.includes(typeFilter) ? typeFilter : 'all';
-  const { listProps, tabProps } = useTabKeys({ active: activeType, onSelect: onTypeFilterChange, panelId });
+  const activeType = typeFilter;
+  const { listProps, tabProps } = useTabKeys({ active: activeType, onSelect: (type) => onFilterChange({ type: type === 'all' ? undefined : type }), panelId });
   const pool = requests
     .filter((item) => types.includes(item.type))
     .filter((item) => statusFilter === 'all' || isRequestOpen(item))
@@ -95,8 +95,8 @@ export default function ProductRequestQueue({
           </div>
           <div className={styles.filterControls}>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Request status' : 'حالة الطلبات'}>
-              <button type="button" className={look.chip} aria-pressed={statusFilter === 'open'} onClick={() => onStatusFilterChange('open')}>{english ? 'Open Requests' : 'الطلبات المفتوحة'}</button>
-              <button type="button" className={look.chip} aria-pressed={statusFilter === 'all'} onClick={() => onStatusFilterChange('all')}>{english ? 'All Statuses' : 'كل الحالات'}</button>
+              <button type="button" className={look.chip} aria-pressed={statusFilter === 'open'} onClick={() => onFilterChange({ status: undefined })}>{english ? 'Open Requests' : 'الطلبات المفتوحة'}</button>
+              <button type="button" className={look.chip} aria-pressed={statusFilter === 'all'} onClick={() => onFilterChange({ status: 'all' })}>{english ? 'All Statuses' : 'كل الحالات'}</button>
             </div>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Sort requests' : 'ترتيب الطلبات'}>
               <button type="button" className={look.chip} aria-pressed={sortBy === 'newest'} onClick={() => onSortByChange('newest')}><ArrowUpDown size={13} aria-hidden="true" />{english ? 'Newest First' : 'الأحدث أولاً'}</button>

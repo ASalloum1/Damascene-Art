@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import ProductsHubChrome from '../../../shared/ProductsHubChrome.jsx';
+import { NO_PRODUCT_FILTERS } from '../../../shared/productFilters.mjs';
 
 const ProductsPage = lazy(() => import('./ProductsPage.jsx'));
 const InventoryPage = lazy(() => import('./InventoryPage.jsx'));
@@ -23,7 +24,7 @@ const ONLINE_TABS = [
   { id: 'my-requests', ar: 'طلباتي', en: 'My Requests' },
 ];
 
-export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
+export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onFilterChange }) {
   const { user, storeName } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -37,22 +38,22 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
   const [refillProductId, setRefillProductId] = useState(null);
   // Details actions chosen in the inventory tab run where the products tab keeps them.
   const [productAction, setProductAction] = useState(null);
+  const openTab = (tab) => onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
   const selectTab = (tabId) => {
     setRefillProductId(null);
     setProductAction(null);
-    onTabChange?.(tabId);
+    openTab(tabId);
   };
   const requestRefill = (productId) => {
     setRefillProductId(productId);
-    onTabChange?.('inventory');
+    openTab('inventory');
   };
   const runProductAction = (action, id) => {
     setRefillProductId(null);
     setProductAction({ action, id });
     const tab = action === 'transfer' ? 'transfers' : 'catalog';
     // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
-    if (onFilterChange) onFilterChange({ tab, product: undefined, productId: undefined });
-    else onTabChange?.(tab);
+    onFilterChange({ ...NO_PRODUCT_FILTERS, tab, product: undefined, productId: undefined });
   };
 
   const subtitle = isOnlineManager
@@ -67,15 +68,15 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
     <ProductsHubChrome english={english} subtitle={subtitle} tabs={tabs} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'catalog' ? (
-          <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
+          <ProductsPage key="catalog" embedded onTabChange={openTab} onFilterChange={onFilterChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
           <InventoryPage onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={productAction?.action === 'transfer' ? productAction.id : null} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
-          <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (
-          <ProductsPage key="requests" embedded onTabChange={onTabChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
+          <ProductsPage key="requests" embedded onTabChange={openTab} onFilterChange={onFilterChange} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'requests' }} />
         )}
       </Suspense>
     </ProductsHubChrome>

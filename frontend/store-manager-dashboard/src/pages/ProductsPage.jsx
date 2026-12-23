@@ -12,6 +12,7 @@ import Tabs from '../components/ui/Tabs.jsx';
 import ProductIntakeDialog, { FieldError } from '../../../shared/ProductIntakeDialog.jsx';
 import { draftChanged } from '../../../shared/productDraft.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
+import { catalogFilters, requestFilters } from '../../../shared/productFilters.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -58,7 +59,7 @@ function ProductImage({ image, name, className, english }) {
     : <div className={className} aria-label={`${english ? 'No image for' : 'لا توجد صورة لـ'} ${name}`}><Package size={22} aria-hidden="true" /></div>;
 }
 
-export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onRequestRefill, productAction = null }) {
+export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onFilterChange, onRequestRefill, productAction = null }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -77,14 +78,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   useEffect(() => {
     if (navigationOptions.tab === 'transfers' || navigationOptions.tab === 'requests') setTab(navigationOptions.tab);
   }, [navigationOptions.tab]);
-  const [catalogLocation, setCatalogLocation] = useState('');
   const [view, setView] = useState('table');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [kind, setKind] = useState('existing');
   const [requestType, setRequestType] = useState('addition');
-  const [requestFilter, setRequestFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('open');
+  const listFilters = requestFilters(navigationOptions);
   const [requestSort, setRequestSort] = useState('newest');
   const [requestDetailId, setRequestDetailId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -123,6 +122,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [handledAction, setHandledAction] = useState(null);
   const onlineStoreName = english ? 'Online Store' : 'المتجر الإلكتروني';
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName });
+  const filters = catalogFilters(navigationOptions, catalogRows, { choosesLocation: onlineManager });
   const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources, onError: (message) => showToast({ message, type: 'error' }) });
   const detailsProduct = catalogRows.find((product) => product.id === detailsId) ?? null;
 
@@ -447,8 +447,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             english={english}
             products={catalogRows}
             view={view}
-            location={catalogLocation}
-            setLocation={setCatalogLocation}
+            filters={filters}
+            onFilterChange={onFilterChange}
             selectedQrIds={queue.ids}
             onToggleQr={queue.toggle}
             actions={productActions}
@@ -497,10 +497,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             readOnly
             requests={requests}
             lang={english ? 'en' : 'ar'}
-            typeFilter={requestFilter}
-            onTypeFilterChange={setRequestFilter}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
+            typeFilter={listFilters.type}
+            statusFilter={listFilters.status}
+            onFilterChange={onFilterChange}
             sortBy={requestSort}
             onSortByChange={setRequestSort}
             openRequest={(requestItem) => setRequestDetailId(requestItem.id)}
@@ -609,7 +608,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           )}
         </ProductEditDialog>
       )}
-      {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} theme={preferences.theme} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
+      {singleQrProduct ? <QrSingleDialog location={filters.location} ui={labelUi} theme={preferences.theme} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} theme={preferences.theme} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
     </div>
   );
