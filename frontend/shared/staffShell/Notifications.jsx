@@ -42,7 +42,7 @@ function useNotificationList(ui, query = {}) {
   const timeLocale = t('ar-SY-u-nu-latn', 'en-US');
   const { date, time } = useMemo(() => ({
     date: new Intl.DateTimeFormat(dateLocale, { dateStyle: 'long' }),
-    time: new Intl.DateTimeFormat(timeLocale, { hour: 'numeric', minute: '2-digit', hour12: true }),
+    time: new Intl.DateTimeFormat(timeLocale, { hour: '2-digit', minute: '2-digit', hour12: true }),
   }), [dateLocale, timeLocale]);
   function open(item, close) {
     if (!item.read) void feed.markRead(item.id);

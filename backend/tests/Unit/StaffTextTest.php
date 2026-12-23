@@ -46,6 +46,7 @@ class StaffTextTest extends TestCase
             'a hundred products' => ['product', 100, '100 منتج', '100 products'],
             'a hundred and two products' => ['product', 102, '102 منتج', '102 products'],
             'a hundred and three products' => ['product', 103, '103 منتجات', '103 products'],
+            'over a thousand pieces' => ['piece', 1250, '1,250 قطعة', '1,250 pieces'],
             'a hundred and eleven products' => ['product', 111, '111 منتجاً', '111 products'],
         ];
     }
@@ -62,7 +63,7 @@ class StaffTextTest extends TestCase
     {
         return [
             'just after midnight' => ['00:05', '12:05 ص', '12:05 AM'],
-            'morning' => ['09:30', '9:30 ص', '9:30 AM'],
+            'morning' => ['09:30', '09:30 ص', '09:30 AM'],
             'noon' => ['12:00', '12:00 م', '12:00 PM'],
             'night' => ['23:20', '11:20 م', '11:20 PM'],
         ];

@@ -86,7 +86,7 @@ class DashboardTaskTextTest extends TestCase
             '10 قطع من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين', '10 pieces from approved warehouse allowance · Awaiting handoff to Online');
 
         $this->assertSubtitle($tasks, 'cash_count_discrepancies',
-            'الرصيد المحسوب $1,300 · المعدود فعلياً $1,287.50 · سجّله Admin User الساعة 3:05 م', 'Calculated $1,300 · Counted $1,287.50 · Recorded by Admin User at 3:05 PM');
+            'الرصيد المحسوب $1,300 · المعدود فعلياً $1,287.50 · سجّله Admin User الساعة 03:05 م', 'Calculated $1,300 · Counted $1,287.50 · Recorded by Admin User at 03:05 PM');
         $count = $tasks->firstWhere('key', 'cash_count_discrepancies');
         $this->assertSame('نقص $12.50 في العدّ الفعلي لخزينة '.$online->name, $count['ar']['title']);
         $this->assertSame('$12.50 shortage in Online Store physical cash count', $count['en']['title']);

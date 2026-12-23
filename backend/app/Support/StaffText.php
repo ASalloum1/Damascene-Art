@@ -32,7 +32,7 @@ final class StaffText
     {
         [$one, $two, $few, $many, $rest, $english] = self::COUNTED[$kind];
         if ($lang === 'en') {
-            return $count.' '.$english[$count === 1 ? 0 : 1];
+            return number_format($count).' '.$english[$count === 1 ? 0 : 1];
         }
 
         $lastTwo = $count % 100;
@@ -40,19 +40,19 @@ final class StaffText
         return match (true) {
             $count === 1 => $one,
             $count === 2 => $two,
-            $lastTwo >= 3 && $lastTwo <= 10 => $count.' '.$few,
-            $lastTwo >= 11 => $count.' '.$many,
-            default => $count.' '.$rest,
+            $lastTwo >= 3 && $lastTwo <= 10 => number_format($count).' '.$few,
+            $lastTwo >= 11 => number_format($count).' '.$many,
+            default => number_format($count).' '.$rest,
         };
     }
 
-    /** An `H:i` time on the 12-hour clock, as the staff screens write it: «3:05 م», `3:05 PM`. */
+    /** An `H:i` time on the 12-hour clock, as the staff screens write it: «03:05 م», `03:05 PM`. */
     public static function clock(string $time, string $lang = 'ar'): string
     {
         [$hour, $minute] = explode(':', $time);
         $afternoon = (int) $hour >= 12;
 
-        return ((int) $hour % 12 ?: 12).':'.$minute.' '.($lang === 'en' ? ($afternoon ? 'PM' : 'AM') : ($afternoon ? 'م' : 'ص'));
+        return sprintf('%02d', (int) $hour % 12 ?: 12).':'.$minute.' '.($lang === 'en' ? ($afternoon ? 'PM' : 'AM') : ($afternoon ? 'م' : 'ص'));
     }
 
     /** A name, a title or free text in either language, in plain text where no markup works (ADR 0039). */
