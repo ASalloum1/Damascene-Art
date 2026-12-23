@@ -133,25 +133,24 @@ test('a customer whose email Google does not vouch for types the password once, 
 
 test('a new customer whose email Google does not vouch for opens the emailed link once, then Google signs them in', { timeout: 90_000 }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
-  const main = screen.getByRole('main');
-  await signInWithGoogle(app, screen, 'rana_haddad');
+  const email = 'rana_haddad@example.com';
+  await signInWithGoogle(app, screen, email);
   await expect(browser).toHaveURL('/check-email', { timeout: 10_000 });
-  const email = await main.getByText(/^rana_haddad\..*@example\.com$/).textContent();
-  await expectEmailSent(screen, email!);
+  await expectEmailSent(screen, email);
   expect((await customerRequest(browser, '/api/customers/me')).status).toBe(401);
 
   // Before the link is opened, the button leads back to the same page and the first link still works.
-  await signInWithGoogle(app, screen, email!);
+  await signInWithGoogle(app, screen, email);
   await expect(browser).toHaveURL('/check-email', { timeout: 10_000 });
-  await expectEmailSent(screen, email!);
-  const link = await emailedLink('activate', email!);
-  expect(capturedEmails().filter((sent) => sent.to.includes(email!))).toHaveLength(1);
+  await expectEmailSent(screen, email);
+  const link = await emailedLink('activate', email);
+  expect(capturedEmails().filter((sent) => sent.to.includes(email))).toHaveLength(1);
   await scanLink(link);
   await app.open(link);
   await expect(toast(screen, 'تم تفعيل حسابك، سجّل الدخول الآن.')).toBeVisible({ timeout: 10_000 });
 
   for (let press = 0; press < 2; press += 1) {
-    await signInWithGoogle(app, screen, email!);
+    await signInWithGoogle(app, screen, email);
     await expect(browser).toHaveURL('/account', { timeout: 10_000 });
     await header.getByRole('button', 'رنا قائمة الحساب').tap();
     await header.getByRole('button', 'تسجيل الخروج').tap();

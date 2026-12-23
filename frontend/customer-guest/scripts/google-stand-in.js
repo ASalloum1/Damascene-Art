@@ -32,9 +32,8 @@ const ACCOUNTS = [
   { sub: '390000000000000000004', email: 'customer1@example.com', given_name: 'Rama', family_name: 'Khalil', hd: 'example.com' },
   { sub: '390000000000000000005', email: 'manager1@example.com', given_name: 'Sami', family_name: 'Darwish', hd: 'example.com' },
   { sub: '390000000000000000009', email: 'customer3@example.com', given_name: 'Lina', family_name: 'Saad' },
-  // Without an account, and Google does not vouch for it, so this one opens an activation link. The backend
-  // keeps its count of the emails to an address between runs, so each run has its own address.
-  { sub: '390000000000000000010', email: `rana_haddad.${Date.now()}@example.com`, given_name: 'رنا', family_name: 'الحداد' },
+  // Without an account, and Google does not vouch for it, so this one opens an activation link.
+  { sub: '390000000000000000010', email: 'rana_haddad@example.com', given_name: 'رنا', family_name: 'الحداد' },
   { sub: '390000000000000000006', email: 'unverified@example.com', given_name: 'Nour', family_name: 'Aziz', email_verified: false },
   { sub: '390000000000000000007', email: 'slow_answer@gmail.com', given_name: 'Slow', family_name: 'Answer', answer: 'slow' },
   { sub: '390000000000000000008', email: 'broken_answer@gmail.com', given_name: 'Broken', family_name: 'Answer', answer: 'broken' },

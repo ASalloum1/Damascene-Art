@@ -354,6 +354,25 @@ class GoogleExistingAccountTest extends TestCase
         $this->signInWithGoogle(self::YAHOO)->assertOk();
     }
 
+    /** #392 brings the picture the first time that Google opens the account, however the address was proven. */
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_the_picture_comes_after_the_address_is_proven(bool $byPassword): void
+    {
+        $claims = [...self::YAHOO, 'picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'];
+        if ($byPassword) {
+            $this->account('rana@example.com');
+            $opened = $this->openWithGoogle($this->askedForPassword($claims), 'password123');
+        } else {
+            // Without a picture yet, so that a press which opens nothing would show if it counted as the first time.
+            $this->signInWithGoogle(self::YAHOO)->assertForbidden();
+            $this->activate($this->linkSentTo('rana@example.com', 'activate'))->assertOk();
+            $opened = $this->signInWithGoogle($claims);
+        }
+
+        $opened->assertOk()->assertJsonPath('data.user.google_picture_waiting', true);
+    }
+
     // The account is linked to another Google account with the same address.
 
     /** @param  array<string, mixed>  $vouched  what Google adds when it vouches for the address */
