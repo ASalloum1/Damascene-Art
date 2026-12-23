@@ -82,11 +82,11 @@
 }
 
 /* ── CTA ─────────────────────────────────────────────── */
+/* Side by side with one width, or under each other where two do not fit. */
 .ctaRow {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
 /* ── Item and total lists ────────────────────────────── */

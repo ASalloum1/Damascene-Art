@@ -133,7 +133,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
   // The new order is in My orders.
-  await main.getByRole('button', 'طلباتي').tap();
+  await app.open('/orders');
   await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
   const viewOrder = main.getByRole('button', `عرض الطلب ${orderNumber}`);
   await expect(viewOrder).toBeVisible({ timeout: 10_000 });

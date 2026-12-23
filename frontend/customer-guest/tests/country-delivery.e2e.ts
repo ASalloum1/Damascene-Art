@@ -79,6 +79,15 @@ test('the chosen shipping country controls whether the courier can record a refu
       await expect(details.getByText('طريقة الدفع', { exact: true })).toBeVisible();
       await expect(details.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
     }
+    // Two buttons of one width: beside each other on a wide screen, the second under the first on a phone.
+    await expect(main.getByRole('button', 'طلباتي')).toHaveCount(0);
+    const [view, shop] = await Promise.all(['عرض الطلب', 'متابعة التسوق'].map((name) => main.getByRole('button', name).boundingBox()));
+    expect(shop!.width).toBe(view!.width);
+    if (code === 'DE') expect(shop!.y).toBe(view!.y);
+    else {
+      expect(shop!.y).toBeGreaterThan(view!.y + view!.height);
+      expect(view!.width).toBe((await details.boundingBox())!.width);
+    }
     const number = (await main.getByText(/^ORD-\d{8}-\d{4}$/).textContent())!.trim();
 
     const orders = '/api/online-manager/orders';
