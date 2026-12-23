@@ -4,8 +4,8 @@ import { expect } from 'e2e';
 import type { App, Screen } from 'e2e';
 import { saveLook } from './support/looks.ts';
 
-// Owner, 2026-12-23: every password field has an eye that shows what was typed, and a typed email, phone
-// or password starts on the left in Arabic too (ADR 0039).
+// Owner, 2026-12-23: every password field has an eye that shows what was typed, a typed email, phone or
+// password starts on the left in Arabic too, and a free-text field on the side of its language (ADR 0039).
 type Page = { path: string; passwords: string[]; others: string[]; stand?: (browser: Browser) => Promise<unknown>; open?: (screen: Screen, language: Language) => Promise<unknown> };
 type Language = 'ar' | 'en';
 
@@ -75,3 +75,20 @@ for (const language of ['ar', 'en'] as const) {
 
   test(`the eye and the side of the password fields on the account page (${language})`, { session: 'customer' }, (fixtures) => checkPage(fixtures, ACCOUNT, language));
 }
+
+test('a free-text field starts on the side of what is typed, and an empty one on the side of the page', { session: 'customer', timeout: 60_000 }, async ({ app, browser, screen }) => {
+  for (const [language, empty] of [['ar', 'rtl'], ['en', 'ltr']] as const) {
+    await app.open('/faq');
+    await saveLook(browser, language, 'light');
+    for (const [path, selector] of [['/checkout', 'input[name="first_name"]'], ['/contact', 'textarea']]) {
+      await app.open(path);
+      const field = browser.locator(`main ${selector}`).first();
+      await expect(field).toBeVisible({ timeout: 10_000 });
+      for (const [text, side] of [['', empty], ['أحمد', 'rtl'], ['Ahmad', 'ltr'], ['', empty]]) {
+        await field.fill(text);
+        const direction = await browser.evaluate((wanted: string) => getComputedStyle(document.querySelector(`main ${wanted}`)!).direction, selector);
+        expect(`${path} ${language} «${text}» ${direction}`).toBe(`${path} ${language} «${text}» ${side}`);
+      }
+    }
+  }
+});
