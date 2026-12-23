@@ -29,6 +29,7 @@ const SIZE_MAP = {
  * @param {ReactNode} [footer] — custom footer
  * @param {boolean} [closeOnBackdrop=true]
  * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
+ * @param {Element} [container=document.body] — where the dialog is drawn
  */
 export default function Modal({
   isOpen,
@@ -46,6 +47,7 @@ export default function Modal({
   variant,
   initialFocus,
   describedBy,
+  container,
 }) {
   // Every staff dialog follows the staff theme unless its caller names one (owner, 2026-12-20).
   // Read without throwing: a Modal may render outside the preferences provider.
@@ -173,5 +175,5 @@ export default function Modal({
     </div>
   );
 
-  return createPortal(content, document.body);
+  return createPortal(content, container ?? document.body);
 }

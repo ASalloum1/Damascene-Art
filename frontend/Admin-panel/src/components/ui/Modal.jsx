@@ -18,6 +18,7 @@ const SIZE_MAP = {
  * Modal — generic modal dialog with portal, backdrop, focus trap
  *
  * @param {boolean} isOpen
+ * @param {boolean} [suspended] — hide the form and pause its focus trap during a draft decision
  * @param {function} onClose
  * @param {React.ReactNode} title — Dialog heading
  * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
@@ -26,6 +27,7 @@ const SIZE_MAP = {
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
  * @param {boolean} [closeOnBackdrop=true]
+ * @param {Element} [container=document.body] — where the dialog is drawn
  */
 export default function Modal({
   isOpen,
@@ -43,6 +45,7 @@ export default function Modal({
   variant,
   initialFocus,
   describedBy,
+  container,
   backdropClassName,
   backdropTheme,
 }) {
@@ -174,5 +177,5 @@ export default function Modal({
     </div>
   );
 
-  return createPortal(content, document.body);
+  return createPortal(content, container ?? document.body);
 }

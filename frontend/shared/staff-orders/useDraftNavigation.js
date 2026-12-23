@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { pushRoute, replaceRoute } from '../staffRouter.mjs';
 
+/** Whether any form on the page, or in a dialog over it, holds something typed and not saved. */
 export function hasDraft() {
-  return Boolean(document.querySelector('.od [data-edited=true]'));
+  return Boolean(document.querySelector('[data-edited=true]'));
 }
 
 function currentUrl() {
@@ -15,7 +17,9 @@ function currentIndex() {
 
 export default function useDraftNavigation(routeState, setLocationTick) {
   const pending = useRef(null);
+  const released = useRef(false);
   const [confirming, setConfirming] = useState(false);
+  const [deskAsks, setDeskAsks] = useState(false);
   const [revision, setRevision] = useState(0);
 
   const confirmDiscard = useCallback(() => new Promise((resolve) => {
@@ -27,17 +31,28 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     // Staff confirmations use a portal below the browser's top-layer menus.
     document.querySelector('header [popover]:popover-open')?.hidePopover();
     pending.current = resolve;
+    // The orders and returns desks draw this question themselves.
+    setDeskAsks(Boolean(document.querySelector('.od')));
     setConfirming(true);
   }), []);
 
-  function answer(discard) {
+  // A form that closes can change the address before React removes its `data-edited` mark. That is
+  // the same decision, so it must not ask a second time.
+  const release = useCallback(() => {
+    released.current = true;
+    setTimeout(() => { released.current = false; });
+  }, []);
+
+  const answer = useCallback((discard) => {
+    if (discard) release();
+    // The question goes first, so the form is back on top when it closes and can return the focus.
+    flushSync(() => setConfirming(false));
     pending.current?.(discard);
     pending.current = null;
-    setConfirming(false);
-  }
+  }, [release]);
 
   const leave = useCallback(async (action) => {
-    if (hasDraft()) {
+    if (hasDraft() && !released.current) {
       if (!await confirmDiscard()) return;
       // A query change can keep the same page mounted. Drop its local edits too.
       setRevision((value) => value + 1);
@@ -95,5 +110,9 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [routeState, leave, setLocationTick]);
 
-  return { draftGuard: { confirming, confirmDiscard, answer }, revision, navigate, leave };
+  const draftGuard = useMemo(
+    () => ({ confirming, deskAsks, confirmDiscard, release, answer }),
+    [confirming, deskAsks, confirmDiscard, release, answer],
+  );
+  return { draftGuard, revision, navigate, leave };
 }

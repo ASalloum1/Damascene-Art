@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEchoNotification } from '@laravel/echo-react';
+import ConfirmModal from './components/ui/ConfirmModal.jsx';
 import { ToastProvider } from './components/ui/Toast.jsx';
 import { useToast } from './components/ui/toastContext.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
@@ -17,6 +18,7 @@ import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { fetchInternalConversations, fetchSupportConversations } from '../../shared/internalMessagingApi.mjs';
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
+import UnsavedChangesProvider from '../../shared/UnsavedChangesProvider.jsx';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import StaffShell from '../../shared/staffShell/StaffShell.jsx';
 import { Icon } from './components/SvgIcons.jsx';
@@ -327,43 +329,45 @@ function Dashboard() {
   );
 
   return (
-    <div
-      className={styles.layout}
-      lang={english ? 'en' : 'ar'}
-      dir={english ? 'ltr' : 'rtl'}
-      data-staff-theme={preferences.theme}
-    >
-      {echoReady && user?.id && user?.broadcastChannelKey ? (
-        <StaffNotificationSubscriber
-          userId={user.id}
-          broadcastChannelKey={user.broadcastChannelKey}
-          onNotify={handleRealtimeNotification}
-        />
-      ) : null}
-      <StaffShell
-        query={routeState.query}
-        changeQuery={replaceQuery}
-        active={activePageId}
-        title={pageTitle}
-        navigate={navigateToPage}
-        navigationKey={navigationKey}
-        items={navigationItems}
-        MenuIcon={Icon}
-        badges={{ messages: messagesUnreadCount }}
-        identity={{
-          role,
-          name: user?.fullName,
-          store: storeDisplayName({ name: user?.storeName, kind: role === 'online-manager' ? 'online' : 'branch' }, english),
-        }}
-        logout={() => leave(logout)}
-        formatNumber={formatNumber}
-        showToast={showToast}
-        feed={feed}
-        contentClass={styles.content}
+    <UnsavedChangesProvider guard={draftGuard} ConfirmModal={ConfirmModal}>
+      <div
+        className={styles.layout}
+        lang={english ? 'en' : 'ar'}
+        dir={english ? 'ltr' : 'rtl'}
+        data-staff-theme={preferences.theme}
       >
-        {page}
-      </StaffShell>
-    </div>
+        {echoReady && user?.id && user?.broadcastChannelKey ? (
+          <StaffNotificationSubscriber
+            userId={user.id}
+            broadcastChannelKey={user.broadcastChannelKey}
+            onNotify={handleRealtimeNotification}
+          />
+        ) : null}
+        <StaffShell
+          query={routeState.query}
+          changeQuery={replaceQuery}
+          active={activePageId}
+          title={pageTitle}
+          navigate={navigateToPage}
+          navigationKey={navigationKey}
+          items={navigationItems}
+          MenuIcon={Icon}
+          badges={{ messages: messagesUnreadCount }}
+          identity={{
+            role,
+            name: user?.fullName,
+            store: storeDisplayName({ name: user?.storeName, kind: role === 'online-manager' ? 'online' : 'branch' }, english),
+          }}
+          logout={() => leave(logout)}
+          formatNumber={formatNumber}
+          showToast={showToast}
+          feed={feed}
+          contentClass={styles.content}
+        >
+          {page}
+        </StaffShell>
+      </div>
+    </UnsavedChangesProvider>
   );
 }
 
