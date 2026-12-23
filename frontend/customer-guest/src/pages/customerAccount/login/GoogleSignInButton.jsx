@@ -22,7 +22,7 @@ export function GoogleSignInButton({ onClick, busy = false, disabled = false }) 
         <span className={styles.logo}>
           {busy
             ? <Loader2 size={18} strokeWidth={2} className={styles.spinner} aria-hidden="true" />
-            : <img src={googleG} alt="" width="20" height="20.4" />}
+            : <img src={googleG} alt="" width="100" height="102" />}
         </span>
         {copy.button}
       </button>
