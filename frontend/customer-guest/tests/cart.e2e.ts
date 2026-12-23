@@ -1021,6 +1021,25 @@ test('the checkout arrow points forward in both languages, and an applied coupon
   expect(english.bin).toEqual(english.line);
 });
 
+test('the header shows an empty cart after its last product goes, also when the server cannot count again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  await app.open('/');
+  await emptyCart(browser);
+  try {
+    await addProductToCart(browser, PRODUCT.name);
+    await app.open('/cart');
+    await expect(header.getByRole('link', 'السلة: منتج واحد')).toBeVisible({ timeout: 10_000 });
+    const remove = screen.getByRole('main').getByRole('button', 'إزالة المنتج');
+    await expect(remove).toBeEnabled();
+    await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 500, json: {} }));
+    await remove.tap();
+    await screen.getByRole('dialog', 'إزالة من السلة').getByRole('button', 'إزالة').tap();
+    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible();
+  } finally {
+    await emptyCart(browser);
+  }
+});
+
 test('the cart stays on the screen, and the focus on its button, while it is read again', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const plus = main.getByRole('button', 'زيادة الكمية');

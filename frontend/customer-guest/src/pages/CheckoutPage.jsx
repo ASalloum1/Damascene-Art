@@ -448,7 +448,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       }
       const order = data?.data?.order;
       setQuantityRefusal(null);
-      await onCartChange?.();
+      // The order is placed and the cart is empty: the confirmation does not wait for the count.
+      onCartChange?.({ emptied: true });
       onNavigate?.('confirmation', { order }, { replace: true });
     } catch (err) {
       console.error('CheckoutPage: checkout request failed', err);
