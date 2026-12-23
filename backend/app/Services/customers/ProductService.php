@@ -80,6 +80,24 @@ class ProductService
         }
     }
 
+    /**
+     * The cart lines whose product the customer cannot buy at all now, by line id.
+     *
+     * @param  Collection<int, ProductCart>  $lines
+     * @return list<int>
+     */
+    public function soldOutLineIds(Collection $lines): array
+    {
+        $ids = [];
+        foreach ($this->cartQuantities($lines) as [$rows, , $available]) {
+            if ($available <= 0) {
+                array_push($ids, ...$rows->modelKeys());
+            }
+        }
+
+        return $ids;
+    }
+
     public function assertCartLimits(Collection $lines): void
     {
         $excess = [];
@@ -108,6 +126,8 @@ class ProductService
                 $line->setAttribute('in_stock', $available > 0);
                 $line->setAttribute('quantity_available', $enough);
                 $line->setAttribute('max_quantity', $maximum);
+                // Only a product customers can still see can be made for them (ADR 0056).
+                $line->setAttribute('customer_visible', (bool) $line->product?->isCustomerVisible());
                 $line->product?->makeHidden('amount')
                     ->setAttribute('in_stock', $line->in_stock)
                     ->setAttribute('max_quantity', $line->max_quantity);
@@ -138,7 +158,7 @@ class ProductService
      */
     public function byCategory(Category $category)
     {
-        return $this->availableForShop(Product::query()
+        return $this->forShop(Product::query()
             ->customerVisible()
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])
@@ -147,16 +167,17 @@ class ProductService
     }
 
     /**
-     * Apply the shop rule to visible products before counting or paging (ADR 0041).
+     * Apply the shop rule to visible products before counting or paging (ADR 0041), or with
+     * `$soldOut` keep only the products it leaves out, which the shop lists apart (ADR 0056).
      * Details, request pickers and visual search may still show sold-out products.
      *
      * @param  Collection<int, Product>  $products
      * @return Collection<int, Product>
      */
-    public function availableForShop(Collection $products): Collection
+    public function forShop(Collection $products, bool $soldOut = false): Collection
     {
         return $this->forCustomers($products)
-            ->filter(fn (Product $product): bool => $product->amount > 0)
+            ->filter(fn (Product $product): bool => ($product->amount <= 0) === $soldOut)
             ->values();
     }
 

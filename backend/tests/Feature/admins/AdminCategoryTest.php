@@ -393,7 +393,8 @@ class AdminCategoryTest extends TestCase
         $this->postJson('/api/customers/product-carts', $item + ['count' => 1])->assertNotFound();
         $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])->assertNotFound();
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk()
-            ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', false);
+            ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', false)
+            ->assertJsonPath('data.product_carts.0.customer_visible', false);
         $this->assertSame(0, app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id]);
         $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555',
@@ -409,7 +410,8 @@ class AdminCategoryTest extends TestCase
         $this->getJson('/api/customers/wish-lists')->assertOk()->assertJsonCount(1, 'data.wish_lists');
         $this->getJson('/api/customers/account')->assertOk()->assertJsonPath('data.stats.wish_list_count', 1);
         $this->getJson('/api/customers/cart-summary')->assertOk()
-            ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', true);
+            ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', true)
+            ->assertJsonPath('data.product_carts.0.customer_visible', true);
         $this->assertSame(5, app(OnlineInventoryService::class)->customerAvailability([$product->fresh()])[$product->id]);
     }
 

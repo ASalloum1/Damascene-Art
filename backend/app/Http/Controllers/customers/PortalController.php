@@ -37,6 +37,7 @@ class PortalController extends Controller
                 'data' => $this->customerPortalService->searchProducts(
                     $request->query('q'),
                     $request->integer('category_id') ?: null,
+                    $request->boolean('sold_out'),
                 ),
             ]);
         }, 'Unable to search products right now.', 'Customer search failed.');

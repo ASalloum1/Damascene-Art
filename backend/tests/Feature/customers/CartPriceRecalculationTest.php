@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\customers;
 
+use App\Models\Address;
 use App\Models\Cart;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Store;
@@ -11,6 +13,7 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class CartPriceRecalculationTest extends TestCase
@@ -263,6 +266,103 @@ class CartPriceRecalculationTest extends TestCase
             'id' => $cartId,
             'total_price_before_coupon' => 0,
             'total_price_after_coupon' => 0,
+        ]);
+    }
+
+    /** The customer sees no price on a sold-out line (#375), so no total may count it. */
+    public function test_a_sold_out_line_is_left_out_of_every_total_the_customer_sees(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $soldOut = $this->createProduct();
+        $available = Product::query()->create([
+            'category_id' => $soldOut->category_id,
+            'name' => 'Copper Tray',
+            'old_price' => 50,
+            'amount' => 5,
+            'status' => 'available',
+        ]);
+        Coupon::query()->create(['name' => 'Ten', 'code' => 'TEN', 'type' => 'percentage', 'value' => 10, 'is_active' => true]);
+
+        $this->signInPortal($customerUser);
+        $this->postJson('/api/customers/product-carts', ['product_id' => $soldOut->id, 'count' => 1])->assertCreated();
+        $line = $this->postJson('/api/customers/product-carts', ['product_id' => $available->id, 'count' => 1])
+            ->assertCreated()->json('data.product_cart.id');
+        $this->postJson('/api/customers/carts/apply-coupon', ['code' => 'TEN'])->assertOk();
+        $soldOut->forceFill(['amount' => 0])->save();
+
+        $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $this->assertSame([50.0, 5.0, 45.0], [
+            (float) $summary->json('data.subtotal'),
+            (float) $summary->json('data.discount'),
+            (float) $summary->json('data.total'),
+        ]);
+        $this->assertCartTotals(50, 45, $summary);
+        $address = Address::query()->create(['customer_id' => $customer->id, 'country' => 'SY', 'city' => 'Damascus', 'street' => 'Bab Touma']);
+        $quote = $this->postJson('/api/customers/checkout/quote', ['address_id' => $address->id, 'shipping_type' => 'standard'])->assertOk();
+        $this->assertSame([50.0, 5.0, 45.0], [(float) $quote->json('data.subtotal'), (float) $quote->json('data.discount'), (float) $quote->json('data.total')]);
+        $this->assertCartTotals(50, 45, $this->getJson('/api/customers/carts/in-progres')->assertOk());
+        $this->assertCartTotals(100, 90, $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])->assertOk());
+
+        // Checkout still refuses the cart, and an order never leaves a line uncharged.
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))->assertStatus(409);
+
+        $soldOut->forceFill(['amount' => 5])->save();
+        $this->assertCartTotals(180, 162, $this->getJson('/api/customers/cart-summary')->assertOk());
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))->assertSuccessful();
+        $this->assertDatabaseHas('carts', [
+            'status' => 'new', 'total_price_before_coupon' => 180, 'total_price_after_coupon' => 162,
+        ]);
+    }
+
+    /** No visible price changed, so there is none to accept, and no approval covers the hidden one (#375). */
+    public function test_a_sold_out_line_asks_for_no_price_review_and_its_return_voids_the_token(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $soldOut = $this->createProduct();
+        $available = Product::query()->create([
+            'category_id' => $soldOut->category_id, 'name' => 'Copper Tray', 'old_price' => 50, 'amount' => 5, 'status' => 'available',
+        ]);
+        $this->signInPortal($customerUser);
+        foreach ([$soldOut, $available] as $product) {
+            $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
+        }
+        $soldOut->forceFill(['amount' => 0, 'new_price' => 60])->save();
+
+        $shown = $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.price_review_required', false);
+        foreach ([null, $shown->json('data.price_review_token')] as $token) {
+            $this->postJson('/api/customers/checkout', $this->checkoutPayload($token))
+                ->assertStatus(409)->assertJsonPath('data.unavailable_items.0.product_id', $soldOut->id);
+        }
+
+        $soldOut->forceFill(['amount' => 5])->save();
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload($shown->json('data.price_review_token')))
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Cart prices changed. Review the current prices before confirming.');
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.price_review_required', true);
+    }
+
+    public function test_a_deleted_products_line_shows_no_price_and_stops_the_order(): void
+    {
+        [$customerUser] = $this->createCustomer();
+        $product = $this->createProduct();
+        $this->signInPortal($customerUser);
+        $cartId = $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])
+            ->assertCreated()->json('data.cart.id');
+        $product->delete();
+
+        $this->assertCartTotals(0, 0, $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.product_carts.0.customer_visible', false));
+        $this->postJson('/api/customers/checkout', $this->checkoutPayload(null))
+            ->assertStatus(409)->assertJsonPath('code', 'insufficient_stock');
+        $this->assertDatabaseHas('carts', ['id' => $cartId, 'status' => 'in-progres']);
+    }
+
+    private function assertCartTotals(float $before, float $after, TestResponse $response): void
+    {
+        $this->assertSame([$before, $after], [
+            (float) $response->json('data.cart.total_price_before_coupon'),
+            (float) $response->json('data.cart.total_price_after_coupon'),
         ]);
     }
 

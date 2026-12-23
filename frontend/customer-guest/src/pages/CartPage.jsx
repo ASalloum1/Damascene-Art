@@ -15,9 +15,10 @@ import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { useToast } from '../components/toastContext.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { pageLanguage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
-import { cartCopy, cartErrorMessage } from '../utils/cartCopy.js';
+import { cartCopy, cartErrorMessage, removeSoldOut } from '../utils/cartCopy.js';
+import { soldOutCopy } from '../utils/soldOutCopy.js';
 import { formatNumber, useAccountLanguage } from './customerAccount/format.js';
-import { productName } from './customerAccount/orders/orderCopy.js';
+import { cartLineName } from './customerAccount/orders/orderCopy.js';
 import './customerAccount/accountSurface.css';
 import styles from './CartPage.module.css';
 
@@ -309,11 +310,13 @@ export function CartPage({ onNavigate, onCartChange }) {
 
   // Prepare summary items from cart data
   const summaryItems = cartData?.product_carts?.map((item) => {
+    const name = cartLineName(item, lang);
+    if (item.in_stock === false) return { name, note: soldOutCopy[lang].now };
     const qty = item.count;
     const unitPrice = currentUnitPrice(item);
     const subtotal = unitPrice * qty;
     return {
-      name: productName(item, lang) || `#${item.product_id}`,
+      name,
       unitPrice: formatPrice(unitPrice),
       qty: formatNumber(qty, lang),
       subtotal: formatPrice(subtotal),
@@ -365,7 +368,7 @@ export function CartPage({ onNavigate, onCartChange }) {
               const refusal = quantityRefusal?.id === item.id ? quantityRefusal.stockCode : null;
               const showHint = item.id === firstId && item.in_stock && !productRefusal?.stockCode
                 && (productRefusal?.limitRefused || (item.quantity_available && count >= maximum));
-              const name = productName(item, lang) || (english ? 'Unavailable product' : 'منتج غير متوفر');
+              const name = cartLineName(item, lang);
               const imageUrl = resolveImageUrl(item.product?.image);
               return (
                 <div key={item.id} className={styles.cartItem}>
@@ -384,9 +387,11 @@ export function CartPage({ onNavigate, onCartChange }) {
                   </div>
                   <div className={styles.itemInfo}>
                     <p className={styles.itemName}><bdi>{name}</bdi></p>
-                    <p className={styles.itemCat}>
-                      {english ? 'Price' : 'السعر'}: <bdi dir="ltr">{formatPrice(currentUnitPrice(item))}</bdi>
-                    </p>
+                    {item.in_stock === false ? null : (
+                      <p className={styles.itemCat}>
+                        {english ? 'Price' : 'السعر'}: <bdi dir="ltr">{formatPrice(currentUnitPrice(item))}</bdi>
+                      </p>
+                    )}
                     {count > item.max_quantity && (
                       <div className={styles.stockNotice} role="alert">
                         <OrderLimitExceeded english={english} limit={item.max_quantity} />
@@ -396,7 +401,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                       <div className={styles.stockNotice} role={refusal ? 'alert' : 'status'}>
                         <StockRefusal english={english} productId={item.product_id} onNavigate={onNavigate} code={refusal ?? 'insufficient_stock'}>
                           {!refusal && !item.in_stock
-                            ? <p>{english ? 'This product is unavailable. Remove it from your cart to place your order.' : 'هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.'}</p>
+                            ? <p>{removeSoldOut[english ? 'en' : 'ar']}</p>
                             : null}
                         </StockRefusal>
                       </div>
@@ -419,7 +424,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                       />
                     )}
                     <span className={styles.itemPrice}>
-                      <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>
+                      {item.in_stock === false ? null : <bdi dir="ltr">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi>}
                     </span>
                     <button
                       type="button"

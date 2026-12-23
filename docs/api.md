@@ -1087,6 +1087,8 @@ The server evaluates `open` once per response on the [site clock](../decisions/0
 
 List active categories in the order the Admin saved. Each must have at least one visible product with positive available online stock. `products_count` counts those products once each, before the shopper's search, category, price or rating filters. Eligible uncategorized products appear in `/customers/search` without a category filter. They have no category entry.
 
+With `sold_out=1`, the list and the counts cover the sold-out products of [`GET /customers/search?sold_out=1`](#get-customerssearch) instead.
+
 Auth: none
 
 Body: none
@@ -1158,7 +1160,7 @@ Success `200`:
 
 Get one visible product by id, even when its available online stock reaches zero.
 
-`data.product.in_stock` controls whether customers can add the product.
+`data.product.in_stock` controls whether customers can add the product. When it is `false`, the product page shows no price and offers a custom order ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)); the price fields are still sent.
 `data.product.max_quantity` gives the effective FR-002 limit before subtracting cart contents.
 The [global limit](../backend/config/cart.php) caps any product override. Exactly one
 available online unit sets the maximum to 1. Otherwise the response gives the policy
@@ -1258,6 +1260,8 @@ line retains `sum_price` as its recorded line amount;
 `current_unit_price`, `current_sum_price`, and `price_changed` show the current
 catalog price and whether it differs from that recorded amount. The cart also
 includes `price_review_required` and the current `price_review_token`.
+The totals leave out lines with `in_stock: false`, whose price the cart does not
+show ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)).
 
 Auth: customer cookie session
 
@@ -2126,7 +2130,7 @@ Common normalized values used in the portal APIs:
 
 Search products by product name and category name. The supplying branch is never matched, filtered or sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
-Guests and signed-in customers get every matching visible product with `in_stock: true`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
+By default, guests and signed-in customers get every matching visible product with `in_stock: true`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
 
 Search, category results and similar products return the mean of the product's public reviews under [ADR 0031](../decisions/0031-review-moderation-policy.md) as `average_rate`, or `null` when there are none. The shop compares this value to the selected minimum before rounding.
 
@@ -2138,6 +2142,7 @@ Query params:
 
 - `q` optional free-text search
 - `category_id` optional category filter
+- `sold_out` optional: `1` returns the matching visible products with `in_stock: false` instead («غير متوفر حالياً», [ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)). The price fields are still sent, and the shop does not show them
 - `store_id`, `store` and `in_stock` are ignored
 
 Body: none
@@ -2481,8 +2486,9 @@ The cart and checkout use `data.product_carts[].product.english_name` in English
 It follows [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)
 and falls back to `product.name` when null, just as on add and quantity changes.
 Each `data.product_carts[]` line carries `in_stock`, `quantity_available` (whether stock
-covers the combined quantity of this product), and `max_quantity` (the same effective
-limit as product details). Add and quantity changes return these fields on the
+covers the combined quantity of this product), `max_quantity` (the same effective
+limit as product details), and `customer_visible` (false once the store hides or deletes
+the product, which then cannot be asked for as a custom order either). Add and quantity changes return these fields on the
 updated line as well. Subtract the other rows' counts for a line's limit.
 When the product maximum is 1, show the saved quantity without a stepper.
 Offer a reduction for a saved line above 1 and keep removal available on every line.
@@ -2490,7 +2496,9 @@ If the limit drops below a saved quantity, keep the line visible with the curren
 limit and allow reductions. At the effective limit or after a limit refusal, the
 hint shows that limit and links only to the contact page. Stock refusals replace
 the hint with a number-free explanation and an inline contact link.
-`total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
+`total` is the merchandise after discounts. `subtotal`, `discount` and `total` leave out
+lines with `in_stock: false`: the cart and checkout show no price for them, and
+the order is refused while a line is sold out ([ADR 0056](../decisions/0056-sold-out-products-stay-visible.md)). `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
@@ -2535,6 +2543,7 @@ Success `200`:
         "in_stock": true,
         "quantity_available": true,
         "max_quantity": 5,
+        "customer_visible": true,
         "product": { "id": 1, "name": "طاولة يدوية", "english_name": "Handmade Table" }
       }
     ]
@@ -2545,7 +2554,9 @@ Success `200`:
 `price_review_required` becomes true when a current line total differs from its
 recorded `sum_price`. Refresh this endpoint when the customer needs to see the
 current quote. The token is bound to the cart, customer, item quantities and
-current effective prices, coupon totals, and cart pricing revision.
+current effective prices, coupon totals, and cart pricing revision. A sold-out line
+shows no price, so its price change asks for no review, and a token given while a line
+was sold out approves no order.
 
 ### POST `/customers/checkout/quote`
 
@@ -3216,6 +3227,8 @@ Query params for `GET /admin/products`:
 - `store_id` optional store filter: products with a balance row at that store, even at 0 ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md))
 - `category` optional category-name filter
 - `status` optional product status filter
+
+Each row also carries `english_name` and `category_english_name`, which the English QR label prints, or `null` for the Arabic names ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). `GET /store-manager/products` and `GET /online-manager/products` carry them too.
 
 Create body for `POST /admin/products`:
 
@@ -3991,6 +4004,8 @@ Success shape:
 ```
 
 ### Store manager product requests
+
+Every branch request sends a staff notification after commit (`type: alert`) to its reviewers: Admin for all three types, linking to `/admin/products?tab=requests&request=<id>`, and the online manager for `addition` and `modification`, linking to `/store/products?tab=review-requests&request=<id>`. The titles are «طلب إضافة جديد», «طلب تعديل جديد» and «طلب تعبئة جديد». `translation: {key: "product_request", type, branch, products: [names]}` serves the English display. An online manager's own restock request notifies no one.
 
 `GET /store-manager/product-requests` returns requests belonging to the authenticated manager's assigned branch. Optional `type` values are `addition`, `modification`, and `restock`; optional `status` filters a request status. Restocks are grouped into a parent request with stable `id`/`number` and `lines`, each containing a product, line status, optional requested quantity, and current branch balance. Restock lines also include allocated, actually received, outstanding, remaining, and closed quantities; linked transfers and their receipt/shortage events; reviewer decisions, actor, time, and any closure reason. This history is read-only for branch managers.
 

@@ -128,7 +128,9 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
                     {meta ? <span className={styles.rowMeta}>{meta}</span> : null}
                   </span>
                   <span className={styles.rowEnd}>
-                    <span className={styles.price}><bdi dir="ltr">{t.price(product.price)}</bdi></span>
+                    {product.inStock
+                      ? <span className={styles.price}><bdi dir="ltr">{t.price(product.price)}</bdi></span>
+                      : <span className={styles.rowMeta}>{t.unavailableNow}</span>}
                     {selected ? (
                       <span className={styles.chosen}>
                         <Check size={14} aria-hidden="true" />

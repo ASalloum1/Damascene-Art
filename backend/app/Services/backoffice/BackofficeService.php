@@ -1624,6 +1624,8 @@ class BackofficeService
                 'name' => $product->category->name,
                 'name_en' => $product->category->name_en,
             ] : null,
+            // The English QR label prints it, as it prints `english_name` (#375).
+            'category_english_name' => $product->category?->english_name,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,
         ];

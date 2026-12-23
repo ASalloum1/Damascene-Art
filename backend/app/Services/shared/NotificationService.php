@@ -7,6 +7,8 @@ use App\Models\ContactUs;
 use App\Models\OrderItemAllocation;
 use App\Models\OrderRefusal;
 use App\Models\Product;
+use App\Models\ProductRequest;
+use App\Models\RestockRequest;
 use App\Models\SpecialOrder;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
@@ -16,6 +18,9 @@ use App\Support\ApiPresenter;
 class NotificationService
 {
     private const LOW_STOCK = 5;
+
+    /** A long restock request names its first products and counts the rest. */
+    private const NAMED_PRODUCTS = 3;
 
     public function notifyNewOrder(Cart $cart): void
     {
@@ -132,6 +137,44 @@ class NotificationService
             $description,
             '/admin/special-requests?request='.$specialOrder->id,
         );
+    }
+
+    /**
+     * A branch manager's product request, told to the people who review it; the link opens the
+     * review page (owner, 22 Dec 2026, #375). The online manager reviews additions and edits only,
+     * so a restock request is for the admin alone (owner, 23 Dec 2026).
+     */
+    public function notifyNewProductRequest(ProductRequest|RestockRequest $request): void
+    {
+        $restock = $request instanceof RestockRequest;
+        $type = $restock ? 'restock' : $request->type;
+        $products = $restock
+            ? $request->loadMissing('lines.product')->lines->map(fn (ProductRequest $line): ?string => $line->product?->name)->filter()->values()->all()
+            : array_values(array_filter([$request->product?->name ?? $request->proposal['name'] ?? null]));
+        $branch = (string) $request->store?->name;
+
+        $label = ['addition' => 'طلب إضافة', 'modification' => 'طلب تعديل', 'restock' => 'طلب تعبئة'][$type];
+        // ADR 0039: plain text, so each name sits in a Unicode isolate.
+        $names = implode('، ', array_map(fn (string $name): string => "\u{2068}".$name."\u{2069}", array_slice($products, 0, self::NAMED_PRODUCTS)));
+        $more = count($products) - self::NAMED_PRODUCTS;
+        $description = $label." من \u{2068}".$branch."\u{2069}".($names === '' ? '' : ': '.$names).($more > 0 ? ' (+'.$more.')' : '').'.';
+
+        $reviewPages = ['admin' => '/admin/products?tab=requests'];
+        if (! $restock) {
+            $reviewPages['online-manager'] = '/store/products?tab=review-requests';
+        }
+        foreach ($reviewPages as $audience => $page) {
+            $this->createNotification(
+                $audience,
+                null,
+                'alert',
+                $label.' جديد',
+                $description,
+                // The request's id as the review page lists it, which also keeps two requests on one day apart.
+                $page.'&request='.($restock ? 'restock-' : '').$request->id,
+                translation: ['key' => 'product_request', 'type' => $type, 'branch' => $branch, 'products' => $products],
+            );
+        }
     }
 
     /**

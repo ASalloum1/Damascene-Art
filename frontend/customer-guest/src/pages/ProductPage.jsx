@@ -13,7 +13,7 @@ import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
-import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
+import { categoryLabel, fetchProductDetails, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
@@ -21,6 +21,7 @@ import { cartCopy } from '../utils/cartCopy.js';
 import { galleryImages } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
 import ProductDetails from './ProductDetails.jsx';
+import SoldOutDetails from './SoldOutDetails.jsx';
 import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
 
@@ -32,7 +33,7 @@ export function ProductPage({ params, ...props }) {
 
 function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, activeProductId }) {
   const { theme, english, dir } = useAccountLanguage();
-  const { baseUrl, buildRequestInit, endpoints, session } = useApi();
+  const { baseUrl, buildRequestInit, session } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,7 +44,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   const [cart, setCart] = useState({ status: 'idle' });
   const adding = useRef(false);
   const isAddingToCart = cart.status === 'pending';
-  const canAdd = productData?.inStock && quantity <= productData.maxQuantity && !isAddingToCart;
+  const canAdd = productData && quantity <= productData.maxQuantity && !isAddingToCart;
   const wishlist = useWishlistToggle(activeProductId);
   // Keyed by product so a list for the previous product never shows on the next one.
   const [similar, setSimilar] = useState({ productId: null, products: [] });
@@ -59,9 +60,9 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   const isLoggedIn = Boolean(session.user);
   const customerKey = session.user?.id ?? 'guest';
 
-  const fetchProductDetails = useCallback(async (signal) => {
+  const loadProduct = useCallback(async (signal) => {
     if (!activeProductId) {
-      console.error('ProductPage.fetchProductDetails: no product id to load');
+      console.error('ProductPage.loadProduct: no product id to load');
       setLoadFailed(true);
       setIsLoading(false);
       return;
@@ -71,39 +72,15 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
     setLoadFailed(false);
 
     try {
-      const apiUrl = `${baseUrl}${endpoints.productDetails}`;
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-        },
-        body: JSON.stringify({ product_id: activeProductId }),
-        signal,
-      });
-
+      const product = await fetchProductDetails(baseUrl, activeProductId, signal);
       if (signal.aborted) return;
-      // Hidden products return 404. A missing ID fails the details endpoint's exists rule.
-      if (response.status === 404 || response.status === 422) {
-        onNotFound?.();
-        return;
-      }
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `API Error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      if (signal.aborted) return;
-
-      const product = data.data.product;
       // Price, old price and category follow the same rule as every product card.
       const card = mapCatalogProduct(product);
 
       setProductData({
         id: product.id,
         name: product.name,
+        description: product.details?.trim() || null,
         englishName: card.englishName,
         price: card.price,
         oldPrice: card.oldPrice,
@@ -117,12 +94,17 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       });
     } catch (err) {
       if (signal.aborted) return;
-      console.error('ProductPage.fetchProductDetails: product request failed', { productId: activeProductId, message: err?.message });
+      // Hidden products return 404. A missing ID fails the details endpoint's exists rule.
+      if (err?.status === 404 || err?.status === 422) {
+        onNotFound?.();
+        return;
+      }
+      console.error('ProductPage.loadProduct: product request failed', { productId: activeProductId, message: err?.message });
       setLoadFailed(true);
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [activeProductId, baseUrl, endpoints, onNotFound]);
+  }, [activeProductId, baseUrl, onNotFound]);
 
   const name = english && productData?.englishName || productData?.name;
   useEffect(() => {
@@ -131,9 +113,9 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchProductDetails(controller.signal);
+    void loadProduct(controller.signal);
     return () => controller.abort();
-  }, [fetchProductDetails, detailsKey]);
+  }, [loadProduct, detailsKey]);
 
   const reloadDetails = useCallback(() => setDetailsKey((key) => key + 1), []);
   // A visitor signs in first and comes back to this product, as the review button does.
@@ -220,13 +202,20 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       const code = err.body?.code;
       console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, status: err.status });
       const message = customerErrorMessage(err, cartCopy);
-      if (code === 'sold_out' || code === 'product_unavailable') {
+      if (code === 'sold_out') {
+        // The sold-out details replace the purchase card and take the focus of the pressed button.
         setProductData((current) => ({ ...current, inStock: false }));
+        setCart({ status: 'sold-out' });
+        return;
+      }
+      if (code === 'product_unavailable') {
+        // Staff hid the product: the details request answers with the 404 page.
+        reloadDetails();
       } else if (code === 'cart_quantity_limit' && Number.isInteger(err.body.max_quantity)) {
         setProductData((current) => ({ ...current, maxQuantity: err.body.max_quantity }));
         setQuantity((current) => Math.min(current, err.body.max_quantity));
       }
-      if (code === 'sold_out' || code === 'insufficient_stock') {
+      if (code === 'insufficient_stock') {
         setCart({ status: 'shortage', code });
         return;
       }
@@ -305,7 +294,10 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           </div>
         )}
 
-        <ProductDetails
+        {!productData.inStock ? (
+          <SoldOutDetails english={english} product={productData} name={name} takeFocus={cart.status === 'sold-out'}
+            rating={<ProductRatingSlot reviews={reviews} />} onNavigate={onNavigate} />
+        ) : <ProductDetails
           english={english}
           product={productData}
           name={name}
@@ -320,10 +312,10 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               : cart.message}
           selector={
             <QuantitySelector
-              value={productData.inStock ? quantity : 0}
+              value={quantity}
               max={productData.maxQuantity}
               invalid={cart.status === 'invalid' || cart.status === 'shortage'}
-              disabled={isAddingToCart || !productData.inStock}
+              disabled={isAddingToCart}
               onChange={(next) => {
                 setCart({ status: 'idle' });
                 setQuantity(next);
@@ -368,7 +360,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
                 retryLabel={english ? 'Retry' : 'إعادة المحاولة'} onRetry={wishlist.retry} />
             )}
           </>}
-        />
+        />}
       </div>
 
       {/* ── Reviews (#96, approved variant B) ── */}

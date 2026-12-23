@@ -1,5 +1,7 @@
 import { PolicyLink } from './PolicyLink.jsx';
 import { cartCopy } from '../utils/cartCopy.js';
+import { cartQuantities } from '../utils/cartQuantities.js';
+import { soldOutCopy } from '../utils/soldOutCopy.js';
 import styles from './OrderLimitHint.module.css';
 
 export function CartLimitRefusal({ count, english }) {
@@ -31,6 +33,32 @@ export function StockRefusal({ code = 'insufficient_stock', productId, english, 
         {english ? (reduce ? 'contact us' : 'Contact us') : 'تواصل معنا'}
       </ContactLink>
     </>
+  );
+}
+
+/** A sentence whose words in brackets are a link. */
+function LinkedSentence({ text, page, params, onNavigate }) {
+  const [before, label, after] = text.split(/[[\]]/);
+  return <>{before}<PolicyLink page={page} params={params} className={styles.contact} onNavigate={onNavigate}>{label}</PolicyLink>{after}</>;
+}
+
+/**
+ * What to do about the sold-out products that checkout refused (owner, 23 Dec 2026): remove them, order
+ * them as a custom order in the cart's quantities, or contact the store to receive everything together.
+ * One short line each, because nobody reads a long paragraph here.
+ */
+export function SoldOutRefusal({ productIds, cartLines, english, onNavigate }) {
+  const { one, several, together } = soldOutCopy[english ? 'en' : 'ar'].refused;
+  const { remove, order } = productIds.length === 1 ? one : several;
+  // The store no longer makes a product it hid or deleted.
+  const requestable = cartLines.filter((line) => line.customer_visible && productIds.includes(line.product_id));
+  const products = [...cartQuantities(requestable)].map(([id, { count }]) => ({ id, quantity: count }));
+  return (
+    <div className={styles.refusal}>
+      <p>{remove}</p>
+      {products.length ? <p><LinkedSentence text={order} page="custom" params={{ products }} onNavigate={onNavigate} /></p> : null}
+      <p><LinkedSentence text={together} page="contact" params={{ productId: productIds.length === 1 ? productIds[0] : null }} onNavigate={onNavigate} /></p>
+    </div>
   );
 }
 

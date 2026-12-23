@@ -117,23 +117,8 @@ class CustomerPortalService
             ->latest('id')
             ->first();
 
-        $quote = $cart ? $this->cartPricingService->quoteCart($cart, $customer) : null;
-
-        if ($cart && $quote) {
-            $cart->forceFill([
-                'total_price_before_coupon' => $quote['subtotal'],
-                'total_price_after_coupon' => $quote['discounted_total'],
-            ]);
-            $cart->setAttribute('price_review_required', $quote['price_review_required']);
-            $cart->setAttribute('price_review_token', $quote['price_review_token']);
-        }
-
+        $charges = $this->presentedCharges($cart, $customer);
         $productCarts = $cart?->productCarts ?? collect();
-        if ($cart) {
-            $this->productService->presentCartLines($productCarts);
-        }
-        $subtotal = (float) ($quote['subtotal'] ?? 0);
-        $discount = (float) ($quote['discount'] ?? 0);
         $itemsCount = (int) $productCarts->sum('count');
 
         return [
@@ -142,13 +127,7 @@ class CustomerPortalService
             'count' => $itemsCount,
             'items_count' => $itemsCount,
             'products_count' => $productCarts->count(),
-            'subtotal' => $subtotal,
-            'discount' => $discount,
-            'price_review_required' => $quote['price_review_required'] ?? false,
-            'price_review_token' => $quote['price_review_token'] ?? null,
-            'shipping_cost' => 0,
-            'wrapping_cost' => 0,
-            'total' => (float) ($quote['discounted_total'] ?? 0),
+            ...$charges,
             'product_carts' => $productCarts
                 ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                 ->values()
@@ -174,9 +153,6 @@ class CustomerPortalService
             ->with('productCarts.product')
             ->latest('id')
             ->first();
-        $pricing = $cart
-            ? $this->cartPricingService->quoteCart($cart, $customer)
-            : ['subtotal' => 0.0, 'discount' => 0.0, 'discounted_total' => 0.0];
 
         return [
             'destination' => [
@@ -184,13 +160,31 @@ class CustomerPortalService
                 'city' => $address->city,
             ],
             'shipping_type' => 'standard',
-            'subtotal' => (float) $pricing['subtotal'],
-            'discount' => (float) $pricing['discount'],
+            ...$this->presentedCharges($cart, $customer),
+        ];
+    }
+
+    /**
+     * The totals and price review the cart and checkout show, zero for a customer without a cart.
+     *
+     * @return array<string, mixed>
+     */
+    private function presentedCharges(?Cart $cart, Customer $customer): array
+    {
+        if ($cart) {
+            $this->cartPricingService->presentCartQuote($cart, $customer);
+        }
+        $subtotal = (float) $cart?->total_price_before_coupon;
+        $total = (float) $cart?->total_price_after_coupon;
+
+        return [
+            'subtotal' => $subtotal,
+            'discount' => round($subtotal - $total, 2),
             'shipping_cost' => 0,
             'wrapping_cost' => 0,
-            'total' => (float) $pricing['discounted_total'],
-            'price_review_required' => (bool) ($pricing['price_review_required'] ?? false),
-            'price_review_token' => $pricing['price_review_token'] ?? null,
+            'total' => $total,
+            'price_review_required' => (bool) $cart?->price_review_required,
+            'price_review_token' => $cart?->price_review_token,
         ];
     }
 
@@ -204,9 +198,11 @@ class CustomerPortalService
     }
 
     /**
+     * The products a customer can buy now, or with `$soldOut` the visible ones that are sold out (#375).
+     *
      * @return array<string, mixed>
      */
-    public function searchProducts(?string $query, ?int $categoryId = null): array
+    public function searchProducts(?string $query, ?int $categoryId = null, bool $soldOut = false): array
     {
         // Matches product and category names only, never the supplying branch (ADR 0041).
         $products = $this->shopProducts()
@@ -223,7 +219,7 @@ class CustomerPortalService
 
         return [
             'query' => $query,
-            'products' => $this->productService->availableForShop($products)
+            'products' => $this->productService->forShop($products, $soldOut)
                 ->map(fn (Product $product): array => $this->mapShopProduct($product))
                 ->all(),
         ];
@@ -274,7 +270,7 @@ class CustomerPortalService
             })
             ->get();
 
-        return $this->productService->availableForShop($candidates)
+        return $this->productService->forShop($candidates)
             ->sortBy([
                 fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
                 fn (Product $a, Product $b): int => $this->sharesCategory($b, $product) <=> $this->sharesCategory($a, $product),
@@ -624,7 +620,7 @@ class CustomerPortalService
         ];
 
         if ($productCart->getAttribute('max_quantity') !== null) {
-            $mapped += $productCart->only(['in_stock', 'quantity_available', 'max_quantity']);
+            $mapped += $productCart->only(['in_stock', 'quantity_available', 'max_quantity', 'customer_visible']);
         }
 
         if ($productCart->getAttribute('current_unit_price') !== null) {

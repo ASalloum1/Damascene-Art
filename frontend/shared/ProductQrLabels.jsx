@@ -3,7 +3,7 @@ import { formatCurrency } from './staffCurrency.mjs';
 import { useState } from 'react';
 import { Download, Minus, Plus, Printer, QrCode, X } from 'lucide-react';
 import { countWords } from './countWords.mjs';
-import { MAX_LABEL_COPIES, singleLabelCopies } from './useLabelQueue.js';
+import { labelName, MAX_LABEL_COPIES, singleLabelCopies } from './useLabelQueue.js';
 import './approvedRestockTheme.css';
 import styles from './ProductQrLabels.module.css';
 
@@ -95,6 +95,7 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
   const [format, setFormat] = useState('a4');
   const { creating, exportLabels } = useLabelExport({ english, format, ui, onClose, logName: 'QrSingleDialog' });
   const items = [{ product, quantity }];
+  const name = labelName(product, english);
   const lang = english ? 'en' : 'ar';
   const dir = english ? 'ltr' : 'rtl';
 
@@ -117,10 +118,10 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
     >
       <div className={styles.qrModalContent} data-approved-theme="" lang={lang} dir={dir}>
         <div className={styles.singleQrPreviewCard}>
-          <QrCodePreview value={product.qr_code} size={86} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
+          <QrCodePreview value={product.qr_code} size={86} className={styles.qrSvg} label={english ? `QR code for ${name}` : `رمز QR للصنف ${name}`} />
           <div className={styles.inlineQrMeta} data-approved-type-scale="">
             <div className={styles.inlineQrTitleRow}>
-              <strong><bdi>{product.name}</bdi></strong>
+              <strong><bdi>{name}</bdi></strong>
               <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
             </div>
             <strong className={styles.singleQrPrice}><bdi dir="ltr">{formatCurrency(product.price)}</bdi></strong>
@@ -143,6 +144,7 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
 export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
   const { Button, Modal, QrCodePreview } = ui;
   const { items, setQueuedQty } = queue;
+  const rows = items.map((item) => ({ ...item, name: labelName(item.product, english) }));
   const [format, setFormat] = useState('a4');
   const { creating, exportLabels } = useLabelExport({ english, format, ui, onClose, logName: 'QrBatchDialog' });
   const total = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -171,19 +173,19 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
     >
       <div className={styles.qrModalContent} data-approved-theme="" lang={lang} dir={dir}>
         <ul className={styles.qrLabelList} aria-label={english ? 'Selected products' : 'الأصناف المحددة'}>
-          {items.map(({ product, quantity }) => (
+          {rows.map(({ product, quantity, name }) => (
             <li key={product.id} className={styles.qrLabelRow}>
               <div className={styles.pickerRowInfo}>
-                <QrCodePreview value={product.qr_code} size={48} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
+                <QrCodePreview value={product.qr_code} size={48} className={styles.qrSvg} label={english ? `QR code for ${name}` : `رمز QR للصنف ${name}`} />
                 <div className={styles.inlineQrMeta} data-approved-type-scale="">
                   <div className={styles.inlineQrTitleRow}>
-                    <strong><bdi>{product.name}</bdi></strong>
+                    <strong><bdi>{name}</bdi></strong>
                     <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
                   </div>
                   <small><bdi dir="ltr">{formatCurrency(product.price)}</bdi></small>
                 </div>
               </div>
-              <LabelQuantityStepper value={quantity} min={0} onChange={(value) => setQueuedQty(product.id, value)} label={english ? `Labels for ${product.name}` : `ملصقات ${product.name}`} english={english} />
+              <LabelQuantityStepper value={quantity} min={0} onChange={(value) => setQueuedQty(product.id, value)} label={english ? `Labels for ${name}` : `ملصقات ${name}`} english={english} />
             </li>
           ))}
         </ul>

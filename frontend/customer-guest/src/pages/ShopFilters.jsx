@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Search, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, PackageX, Search, Star } from 'lucide-react';
+import { Button } from '../components/Button.jsx';
+import { soldOutCopy } from '../utils/soldOutCopy.js';
 import styles from './ShopPage.module.css';
 
 function CategoryList({ categories, categoryId, onSelect, english, mode }) {
@@ -105,8 +107,23 @@ function RatingList({ mode, minRating, ratingLabel, ratings, onSelect }) {
   );
 }
 
+/** Opens the sold-out products as their own section, or goes back to the available ones (#375). */
+export function SoldOutSectionButton({ english, soldOut, onChange }) {
+  const Go = english ? ArrowRight : ArrowLeft;
+  const Back = english ? ArrowLeft : ArrowRight;
+  return soldOut ? (
+    <Button variant="outline" size="sm" full className={styles.sectionButton} icon={Back} onClick={() => onChange(false)}>
+      {english ? 'Available products' : 'المنتجات المتوفرة'}
+    </Button>
+  ) : (
+    <Button variant="outline" size="sm" full className={styles.sectionButton} icon={PackageX} onClick={() => onChange(true)}>
+      <span className={styles.sectionButtonLabel}>{soldOutCopy[english ? 'en' : 'ar'].section}<Go size={14} aria-hidden="true" /></span>
+    </Button>
+  );
+}
+
 export function ShopFilters({ mode, english, filters, categories, categoryName, updateFilters }) {
-  const { categoryId, minRating } = filters;
+  const { soldOut, categoryId, minRating } = filters;
   const selectCategory = (id) => updateFilters({ categoryId: id });
   const selectRating = (value) => updateFilters({ minRating: value });
   const ratingLabel = english ? 'Rating' : 'التقييم';
@@ -122,7 +139,8 @@ export function ShopFilters({ mode, english, filters, categories, categoryName, 
       <FilterPicker id={mode + '-category'} label={english ? 'Category' : 'التصنيف'} value={categoryId}
         summary={categoryName ?? (english ? 'All categories' : 'كل التصنيفات')}
         onSelect={selectCategory} list={CategoryList} listProps={categoryProps} />
-      <fieldset className={styles.filterSection}>
+      {/* A sold-out product has no price (#375). */}
+      {!soldOut && <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>{english ? 'Price range ($)' : 'نطاق السعر ($)'}</legend>
         <div className={styles.priceRow}>
           <input className={styles.priceInput} type="number" inputMode="decimal" min="0" dir="ltr"
@@ -133,7 +151,7 @@ export function ShopFilters({ mode, english, filters, categories, categoryName, 
             aria-label={english ? 'Maximum price' : 'أعلى سعر'} placeholder={english ? 'To' : 'إلى'}
             value={filters.maxPrice} onChange={(event) => updateFilters({ maxPrice: event.target.value })} />
         </div>
-      </fieldset>
+      </fieldset>}
       <FilterPicker id={mode + '-rating'} label={ratingLabel} value={minRating}
         summary={ratings.find(({ value }) => value === minRating)?.label}
         onSelect={selectRating} list={RatingList} listProps={ratingProps} />

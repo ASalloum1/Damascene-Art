@@ -5,7 +5,7 @@ const unavailable = { ar: 'لم يعد هذا المنتج متاحاً.', en: '
 export const cartCopy = {
   byCode: {
     product_unavailable: unavailable,
-    sold_out: { ar: 'نفدت كمية هذا المنتج.', en: 'This product is sold out.' },
+    sold_out: { ar: 'هذا المنتج غير متوفر حالياً.', en: 'This product is currently unavailable.' },
     insufficient_stock: {
       ar: 'الكمية المطلوبة غير متوفرة حالياً.',
       en: 'The requested quantity is unavailable.',
@@ -43,6 +43,12 @@ const errors = {
     byStatus: { 404: { ar: 'لم نجد سلة مفتوحة لإزالة كود الخصم منها، حدّث الصفحة.', en: 'There is no active cart to remove the coupon from. Refresh the page.' } },
     fallback: { ar: 'تعذّر إزالة كود الخصم.', en: 'Could not remove the coupon.' },
   },
+};
+
+/** What to do about a sold-out line in the cart. */
+export const removeSoldOut = {
+  ar: 'هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.',
+  en: 'This product is currently unavailable. Remove it from your cart to place your order.',
 };
 
 // A visible refusal can outlive a change of language in the header.
