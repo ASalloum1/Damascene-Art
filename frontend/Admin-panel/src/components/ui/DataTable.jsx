@@ -203,7 +203,7 @@ export default function DataTable({
       </div>
 
       {/* Pagination Footer */}
-      {pagination ? (
+      {pagination?.total > 0 ? (
         <div className={styles.paginationBar}>
           <div className={styles.paginationInfo}>
             <span className={styles.infoText}>

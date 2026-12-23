@@ -24,7 +24,7 @@ export default function EmptyState({
           <Icon size={64} strokeWidth={1.2} className={styles.icon} />
         </div>
       ) : null}
-      <h3 className={styles.title}>{title}</h3>
+      <h2 className={styles.title}>{title}</h2>
       {description ? <p className={styles.description}>{description}</p> : null}
       {actionLabel && onAction ? (
         <Button variant="outline" onClick={onAction}>
