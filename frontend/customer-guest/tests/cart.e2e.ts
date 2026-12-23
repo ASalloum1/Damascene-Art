@@ -295,7 +295,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
     await addProductToCart(browser, PRODUCT.name);
     await app.open('/cart');
     await main.getByRole('button', 'تطبيق').tap();
-    await expect(main).toContainText('برجاء إدخال كود الخصم');
+    await expect(main).toContainText('أدخل رمز الكوبون');
     await header.getByRole('button', /قائمة الحساب/).tap();
     await header.getByRole('radio', 'English').tap();
     await header.getByRole('radio', 'Dark').tap();
@@ -811,7 +811,7 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     // A code this customer does not have: the server answers 404 «Coupon not found for your account.»
     await main.getByPlaceholder('كوبون الخصم').fill('NOPE243');
     await main.getByRole('button', 'تطبيق').tap();
-    await expect.soft(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
+    await expect.soft(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
     await expect.soft(main).not.toContainText('Coupon not found');
 
     // Round 2: an unknown code is about the field, so it stays under it; a server failure is a Toast.
@@ -819,7 +819,7 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     await main.getByRole('button', 'تطبيق').tap();
     await expect.soft(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
     await expect.soft(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
-    await expect.soft(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toHaveCount(0);
+    await expect.soft(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toHaveCount(0);
 
     // The line disappeared meanwhile (another tab removed it). Round 2: changing the
     // quantity and removing the line are operations, so their failures are Toasts and the
@@ -880,30 +880,30 @@ test('an applied coupon stays shown and can be removed', { session: 'customer' }
     // backend/database/seeders/CouponSeeder.php: 10% off for every customer.
     await main.getByPlaceholder('كوبون الخصم').fill('WELCOME10');
     await main.getByRole('button', 'تطبيق').tap();
-    await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByText('✓ تم تطبيق الكوبون')).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText('الخصم', { exact: true })).toBeVisible();
     const orderSummary = main.getByRole('complementary');
     await expect(orderSummary.getByText('الإجمالي', { exact: true })).toHaveCount(1);
     await expect(orderSummary).toContainText(/المجموع الفرعي[\s\S]+الخصم[\s\S]+الإجمالي/);
 
     // The success note goes after 2 s; the applied code stays.
-    await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeHidden({ timeout: 5_000 });
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible();
+    await expect(main.getByText('✓ تم تطبيق الكوبون')).toBeHidden({ timeout: 5_000 });
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible();
 
     // It comes from the server's cart, so it is still there when the cart opens again.
     await app.open('/cart');
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
 
     // Round 2: a failed removal is an operation error, a Toast; the code stays applied.
     await browser.route('**/api/customers/carts/remove-coupon', (route) => route.fulfill({ status: 500, json: { message: 'Unable to remove coupon right now.' } }));
-    await main.getByRole('button', 'إزالة كود الخصم WELCOME10').tap();
+    await main.getByRole('button', 'إزالة الكوبون WELCOME10').tap();
     await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible();
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible();
     await browser.unroute('**/api/customers/carts/remove-coupon');
 
-    await main.getByRole('button', 'إزالة كود الخصم WELCOME10').tap();
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toHaveCount(0, { timeout: 10_000 });
+    await main.getByRole('button', 'إزالة الكوبون WELCOME10').tap();
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toHaveCount(0, { timeout: 10_000 });
     await expect(main.getByText('الخصم', { exact: true })).toHaveCount(0);
     await expect(main.getByPlaceholder('كوبون الخصم')).toBeVisible();
     const summary = await customerRequest(browser, '/api/customers/cart-summary');
@@ -981,7 +981,7 @@ test('Enter in the coupon field applies the coupon once', { session: 'customer' 
   await expect.poll(() => codes.length).toBe(1);
   await browser.keyboard.press('Enter');
   held.resolve();
-  await expect(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
   await expect(coupon).toBeFocused();
   await expect(browser).toHaveURL('/cart');
   expect(codes).toEqual(['NOPE179']);
@@ -991,7 +991,7 @@ test('Enter in the coupon field applies the coupon once', { session: 'customer' 
   await apply.focus();
   await browser.keyboard.press('Enter');
   await expect.poll(() => codes.length).toBe(2);
-  await expect(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toBeVisible();
+  await expect(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toBeVisible();
   await expect(apply).toBeFocused();
 });
 
@@ -1007,8 +1007,8 @@ test('the checkout arrow points forward in both languages, and an applied coupon
     return { arrow: next.querySelector('svg')!.classList.toString().match(/arrow-(left|right)/)?.[1], bin: look(bin), line: look(remove) };
   }, [checkout, coupon, line]);
   await app.open('/cart');
-  await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
-  const arabic = await read('متابعة الشراء', 'إزالة كود الخصم WELCOME10', 'حذف المنتج');
+  await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
+  const arabic = await read('متابعة الشراء', 'إزالة الكوبون WELCOME10', 'حذف المنتج');
   expect(arabic.arrow).toBe('left');
   expect(arabic.bin).toEqual(arabic.line);
   expect(arabic.line.slice(0, 2)).toEqual([34, 34]);

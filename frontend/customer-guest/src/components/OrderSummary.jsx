@@ -59,7 +59,7 @@ export function OrderSummary({
         <div className={styles.couponSection}>
           {appliedCoupon ? (
             <div className={styles.appliedCoupon}>
-              <span>{english ? 'Applied coupon' : 'كود الخصم المطبّق'}: <bdi dir="ltr">{appliedCoupon}</bdi></span>
+              <span>{english ? 'Applied coupon' : 'الكوبون المطبّق'}: <bdi dir="ltr">{appliedCoupon}</bdi></span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -67,7 +67,7 @@ export function OrderSummary({
                 icon={<Trash2 size={18} aria-hidden="true" />}
                 onClick={onRemoveCoupon}
                 loading={isRemovingCoupon}
-                ariaLabel={english ? `Remove coupon ${appliedCoupon}` : `إزالة كود الخصم ${appliedCoupon}`}
+                ariaLabel={english ? `Remove coupon ${appliedCoupon}` : `إزالة الكوبون ${appliedCoupon}`}
               />
             </div>
           ) : (

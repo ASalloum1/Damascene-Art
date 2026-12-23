@@ -13,7 +13,7 @@ test('cart failures follow language changes and distinguish missing lines from i
   assert.equal(cartErrorMessage(missing, 'quantity', 'en'), GONE.en);
   assert.equal(cartErrorMessage(missing, 'remove', 'ar'), GONE.ar);
   assert.equal(cartErrorMessage(missing, 'applyCoupon', 'en'), 'This coupon is invalid or unavailable for your account.');
-  assert.equal(cartErrorMessage(missing, 'applyCoupon', 'ar'), 'كود الخصم غير صالح أو غير متاح لحسابك.');
+  assert.equal(cartErrorMessage(missing, 'applyCoupon', 'ar'), 'الكوبون غير صالح أو غير متاح لحسابك.');
   assert.equal(cartErrorMessage(new TypeError(), 'load', 'en'), 'Could not reach the server. Check the connection and try again.');
 });
 

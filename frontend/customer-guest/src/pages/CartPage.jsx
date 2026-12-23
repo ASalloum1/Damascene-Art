@@ -341,8 +341,8 @@ export function CartPage({ onNavigate, onCartChange }) {
   }) || [];
 
   let couponMessage = '';
-  if (couponNotice === 'required') couponMessage = english ? 'Enter a coupon code.' : 'برجاء إدخال كود الخصم';
-  else if (couponNotice === 'applied') couponMessage = english ? '✓ Coupon applied.' : '✓ تم تطبيق الكود بنجاح';
+  if (couponNotice === 'required') couponMessage = english ? 'Enter a coupon code.' : 'أدخل رمز الكوبون';
+  else if (couponNotice === 'applied') couponMessage = english ? '✓ Coupon applied.' : '✓ تم تطبيق الكوبون';
   else if (couponNotice) couponMessage = cartErrorMessage(couponNotice, 'applyCoupon', lang);
 
   return (
