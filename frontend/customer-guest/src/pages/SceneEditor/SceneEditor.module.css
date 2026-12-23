@@ -236,6 +236,7 @@
   font-size: var(--font-size-sm);
   color: var(--color-navy);
   text-align: start;
+  overflow-wrap: anywhere;
 }
 
 .thumbClear {
