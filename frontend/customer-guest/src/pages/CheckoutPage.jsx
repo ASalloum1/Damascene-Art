@@ -487,7 +487,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   return (
     <CheckoutLayout>
       <div className={styles.grid}>
-        <div>
+        <div className={styles.details}>
           {/* 1. Shipping info */}
           <div className={`${styles.card} ${styles.shippingInfo}`}>
             <h3 className={styles.cardHeading}>
@@ -630,107 +630,108 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             </label>
             {abroad ? null : <p className={styles.quoteStatus}>{shipping.notice}</p>}
           </div>
-
-          {/* 3. Payment */}
-          <section data-stripe-mount-target className={styles.card}>
-            <h3 className={styles.cardHeading}>
-              <CreditCard size={18} aria-hidden="true" />
-              {english ? 'Payment method' : 'طريقة الدفع'}
-            </h3>
-
-            {PAYMENTS_ENABLED && clientSecret ? (
-              <Suspense fallback={<p role="status">{english ? 'Preparing payment…' : 'جارٍ إعداد الدفع…'}</p>}>
-                <StripeCheckout clientSecret={clientSecret} totalLabel={formatPrice(total)} />
-              </Suspense>
-            ) : (
-              <>
-                {abroad ? <p className={styles.abroad}>{shipping.abroad}</p> : (
-                  <p className={styles.stateMsg}>
-                    {cartSummary && (
-                      <>
-                        <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
-                        {english ? 'Pay in cash when your order arrives.' : 'تدفع ثمن طلبك نقداً عند وصوله إليك.'}
-                      </>
-                    )}
-                  </p>
-                )}
-                <GrowingNote
-                  label={english ? 'Order notes (optional)' : 'ملاحظات على الطلب (اختياري)'}
-                  name="note"
-                  value={orderNotes}
-                  onChange={(e) => {
-                    setOrderNotes(e.target.value);
-                    clearCheckoutError('note');
-                  }}
-                  placeholder={english ? 'For example, call before delivery…' : 'مثلاً: اتصل بي قبل التوصيل…'}
-                  error={checkoutErrors.note?.[lang]}
-                />
-                {quantityRefusal && (
-                  <div className={styles.stockConflict} role="alert">
-                    <h4>{soldOutRefusal ? soldOutCopy[lang].section : (english ? 'Review quantities' : 'راجع الكميات')}</h4>
-                    <ul>
-                      {(quantityRefusal.items ?? quantityRefusal.limits).map((item, index) => {
-                        const line = productCarts.find((row) => row.product_id === item.product_id);
-                        return (
-                          <li key={item.product_id ?? `deleted-${index}`}>
-                            <bdi>{line ? cartLineName(line, lang) : item.name}</bdi>
-                            {item.max_quantity && <> <OrderLimitExceeded limit={item.max_quantity} english={english} /></>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    {quantityRefusal.items && (soldOutRefusal ? (
-                      <SoldOutRefusal
-                        productIds={quantityRefusal.items.map((item) => item.product_id)}
-                        cartLines={productCarts}
-                        english={english}
-                        onNavigate={onNavigate}
-                      />
-                    ) : (
-                      <StockRefusal
-                        productId={quantityRefusal.items.length === 1 ? quantityRefusal.items[0].product_id : null}
-                        english={english}
-                        onNavigate={onNavigate}
-                      />
-                    ))}
-                    <div className={styles.stockActions}>
-                      <Button variant="outline" onClick={() => onNavigate?.('cart')}>
-                        {soldOutRefusal
-                          ? (english ? 'Return to cart' : 'العودة للسلة')
-                          : (english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية')}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-                {priceReviewRequired ? (
-                  <div className={styles.priceReview}>
-                    <p>{english ? 'Review each product’s current price in the summary before confirming.' : 'راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.'}</p>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={priceReviewAcknowledged}
-                        onChange={(event) => setPriceReviewAcknowledged(event.target.checked)}
-                      />
-                      <span>{english ? 'I accept the updated prices before confirming my order' : PRICE_REVIEW_CHECKBOX_LABEL}</span>
-                    </label>
-                  </div>
-                ) : null}
-                <Button
-                  variant="primary"
-                  full
-                  onClick={handlePlaceOrder}
-                  disabled={isPlacingOrder || summaryState !== 'ready' || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
-                >
-                  {isPlacingOrder
-                    ? (english ? 'Confirming order…' : 'جاري تأكيد الطلب…')
-                    : (english ? 'Confirm order' : 'تأكيد الطلب')}
-                </Button>
-              </>
-            )}
-          </section>
         </div>
 
+        {/* 3. The summary: beside the form on a wide screen, before the payment on a phone (owner, 2026-12-23) */}
         {summary}
+
+        {/* 4. Payment */}
+        <section data-stripe-mount-target className={`${styles.card} ${styles.payment}`}>
+          <h3 className={styles.cardHeading}>
+            <CreditCard size={18} aria-hidden="true" />
+            {english ? 'Payment method' : 'طريقة الدفع'}
+          </h3>
+
+          {PAYMENTS_ENABLED && clientSecret ? (
+            <Suspense fallback={<p role="status">{english ? 'Preparing payment…' : 'جارٍ إعداد الدفع…'}</p>}>
+              <StripeCheckout clientSecret={clientSecret} totalLabel={formatPrice(total)} />
+            </Suspense>
+          ) : (
+            <>
+              {abroad ? <p className={styles.abroad}>{shipping.abroad}</p> : (
+                <p className={styles.stateMsg}>
+                  {cartSummary && (
+                    <>
+                      <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
+                      {english ? 'Pay in cash when your order arrives.' : 'تدفع ثمن طلبك نقداً عند وصوله إليك.'}
+                    </>
+                  )}
+                </p>
+              )}
+              <GrowingNote
+                label={english ? 'Order notes (optional)' : 'ملاحظات على الطلب (اختياري)'}
+                name="note"
+                value={orderNotes}
+                onChange={(e) => {
+                  setOrderNotes(e.target.value);
+                  clearCheckoutError('note');
+                }}
+                placeholder={english ? 'For example, call before delivery…' : 'مثلاً: اتصل بي قبل التوصيل…'}
+                error={checkoutErrors.note?.[lang]}
+              />
+              {quantityRefusal && (
+                <div className={styles.stockConflict} role="alert">
+                  <h4>{soldOutRefusal ? soldOutCopy[lang].section : (english ? 'Review quantities' : 'راجع الكميات')}</h4>
+                  <ul>
+                    {(quantityRefusal.items ?? quantityRefusal.limits).map((item, index) => {
+                      const line = productCarts.find((row) => row.product_id === item.product_id);
+                      return (
+                        <li key={item.product_id ?? `deleted-${index}`}>
+                          <bdi>{line ? cartLineName(line, lang) : item.name}</bdi>
+                          {item.max_quantity && <> <OrderLimitExceeded limit={item.max_quantity} english={english} /></>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {quantityRefusal.items && (soldOutRefusal ? (
+                    <SoldOutRefusal
+                      productIds={quantityRefusal.items.map((item) => item.product_id)}
+                      cartLines={productCarts}
+                      english={english}
+                      onNavigate={onNavigate}
+                    />
+                  ) : (
+                    <StockRefusal
+                      productId={quantityRefusal.items.length === 1 ? quantityRefusal.items[0].product_id : null}
+                      english={english}
+                      onNavigate={onNavigate}
+                    />
+                  ))}
+                  <div className={styles.stockActions}>
+                    <Button variant="outline" onClick={() => onNavigate?.('cart')}>
+                      {soldOutRefusal
+                        ? (english ? 'Return to cart' : 'العودة للسلة')
+                        : (english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية')}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {priceReviewRequired ? (
+                <div className={styles.priceReview}>
+                  <p>{english ? 'Review each product’s current price in the summary before confirming.' : 'راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.'}</p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={priceReviewAcknowledged}
+                      onChange={(event) => setPriceReviewAcknowledged(event.target.checked)}
+                    />
+                    <span>{english ? 'I accept the updated prices before confirming my order' : PRICE_REVIEW_CHECKBOX_LABEL}</span>
+                  </label>
+                </div>
+              ) : null}
+              <Button
+                variant="primary"
+                full
+                onClick={handlePlaceOrder}
+                disabled={isPlacingOrder || summaryState !== 'ready' || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
+              >
+                {isPlacingOrder
+                  ? (english ? 'Confirming order…' : 'جاري تأكيد الطلب…')
+                  : (english ? 'Confirm order' : 'تأكيد الطلب')}
+              </Button>
+            </>
+          )}
+        </section>
       </div>
     </CheckoutLayout>
   );

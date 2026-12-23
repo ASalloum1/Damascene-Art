@@ -5,20 +5,35 @@
   padding-block: var(--space-8);
 }
 
+/* In the page's order: the form's cards, the order summary, the payment with the confirm button. */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-6);
+  /* A summary taller than the form's cards leaves its extra height under the payment. */
+  grid-template-rows: auto 1fr;
+  column-gap: var(--space-6);
   align-items: flex-start;
+}
+
+.grid > aside {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 @media (max-width: 768px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     row-gap: var(--space-5);
   }
 
-  .grid section:last-child {
+  .grid > aside {
+    grid-area: auto;
+  }
+
+  .grid > aside,
+  .details > :last-child,
+  .payment {
     margin-block-end: 0;
   }
 }

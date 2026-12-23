@@ -475,3 +475,50 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await expect(failure.getByRole('button', 'Close')).toBeVisible();
   await expect(failure.getByRole('button')).toHaveCount(1);
 });
+
+// #179: the checkout with a stand-in cart and addresses, for what the seeded customer cannot show.
+const SUMMARY = '**/api/customers/cart-summary';
+const ADDRESSES = '**/api/customers/addresses';
+const cartOf42 = (charges: { discount: number; total: number } = { discount: 0, total: 42 }) => ({ data: {
+  cart: { id: 9200, coupon_name: charges.discount ? 'WELCOME10' : null, total_price_before_coupon: 42, total_price_after_coupon: charges.total },
+  items_count: 1, products_count: 1, subtotal: 42, ...charges, price_review_required: false, shipping_cost: 0, wrapping_cost: 0,
+  payment_method: 'cash_on_delivery', payment_method_label: 'الدفع عند الاستلام', payment_method_label_en: 'Cash on delivery',
+  product_carts: [{ id: 9201, product_id: 1, count: 1, sum_price: 42, current_unit_price: 42, current_sum_price: 42, in_stock: true, quantity_available: true, max_quantity: 10,
+    product: { id: 1, name: PRODUCT.name, image: '/storage/wooden-box.jpg', new_price: 42 } }],
+} });
+const savedAddress = (street: string) => ({ id: 9301, street, city: 'Damascus', zip_code: '12345', country: 'SY', is_domestic: true });
+
+test('on a phone the customer meets the total, then the payment, then the confirm button', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
+  const read = () => browser.evaluate(() => {
+    const all = (selector: string, text: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((item) => item.textContent?.trim() === text)!;
+    const parts = {
+      details: all('main :is(h2, h3)', 'معلومات الشحن'), method: all('main :is(h2, h3)', 'طريقة الشحن'), summary: all('main :is(h2, h3)', 'ملخص الطلب'),
+      total: all('main aside span', 'الإجمالي'), payment: all('main :is(h2, h3)', 'طريقة الدفع'), confirm: all('main button', 'تأكيد الطلب'),
+    };
+    const names = Object.keys(parts) as (keyof typeof parts)[];
+    const inPage = [...names].sort((a, b) => (parts[a].compareDocumentPosition(parts[b]) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    const box = (name: keyof typeof parts) => parts[name].getBoundingClientRect();
+    return {
+      inPage,
+      downTheScreen: [...names].sort((a, b) => box(a).top - box(b).top),
+      columns: { payment: box('payment').right === box('details').right, summaryBeside: box('summary').right < box('details').left, summaryTop: Math.round(box('summary').top - box('details').top) },
+      wider: document.documentElement.scrollWidth > window.innerWidth,
+    };
+  });
+  const order = ['details', 'method', 'summary', 'total', 'payment', 'confirm'];
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/checkout');
+  await expect(main.getByRole('button', 'تأكيد الطلب')).toBeEnabled({ timeout: 10_000 });
+  const phone = await read();
+  expect(phone.downTheScreen).toEqual(order);
+  expect(phone.inPage).toEqual(order);
+  expect(phone.wider).toBe(false);
+
+  // On a computer the summary stays beside the form, level with its first card.
+  await browser.setViewport({ width: 1440, height: 900 });
+  const wide = await read();
+  expect(wide.inPage).toEqual(order);
+  expect(wide.columns).toEqual({ payment: true, summaryBeside: true, summaryTop: 0 });
+});
