@@ -77,7 +77,7 @@ class BootstrapPortalSession
         $attempt = 0;
         while (true) {
             try {
-                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $connection, $commitsItself): array {
+                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $onlyReads, $connection, $commitsItself): array {
                     if ($locksFirst && $connection->getDriverName() === 'sqlite') {
                         try {
                             $connection->table(config('session.table'))->where('id', $request->cookies->get($store->getName()))
@@ -116,7 +116,7 @@ class BootstrapPortalSession
                         try {
                             $store->save();
                         } catch (\Throwable $exception) {
-                            if ($activity && $request->isMethodSafe() && $connection->getDriverName() === 'sqlite'
+                            if ($activity && $onlyReads && $connection->getDriverName() === 'sqlite'
                                 && (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
                                 throw new PortalRenewalBusy($response);
                             }

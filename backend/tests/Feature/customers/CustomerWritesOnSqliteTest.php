@@ -110,6 +110,22 @@ class CustomerWritesOnSqliteTest extends TestCase
         $this->assertSame(0, $other->exec('ROLLBACK'));
     }
 
+    /**
+     * Its one write is the session's renewal after the answer, which is repeated as for a page.
+     *
+     * @param  Closure(self): array<string, mixed>  $prepare
+     */
+    #[DataProvider('reads')]
+    public function test_a_request_that_only_reads_repeats_the_renewal_of_its_session(string $route, int $status, Closure $prepare): void
+    {
+        $body = $prepare($this);
+        $writer = $this->holdWriteLockFor(100);
+
+        $this->write($route, $body)->assertStatus($status);
+
+        $this->assertSame(0, $writer->wait(), $writer->getErrorOutput());
+    }
+
     /** @return array<string, array{string, int, Closure(self): array<string, mixed>}> */
     public static function reads(): array
     {
