@@ -64,12 +64,12 @@ test('neither refusal reason shows the courier charge or a grand total', async (
     await app.open('/orders');
     const row = main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: product });
     await expect(row).toContainText('مرفوض عند الاستلام');
-    await expect.soft(row).toContainText('$45.00');
+    await expect.soft(row).toContainText(/\$45(?![\d.])/);
     await expect.soft(row).not.toContainText(/للمندوب|\$12\.50/);
 
     await row.getByRole('button', VIEW).tap();
     const summary = main.getByRole('region', 'الملخص');
-    await expect(summary).toContainText('$45.00');
+    await expect(summary).toContainText(/\$45(?![\d.])/);
     await expect.soft(summary).not.toContainText(/للمندوب|\$12\.50/);
     await expect.soft(summary).not.toContainText(/المبلغ الكلي|\$57\.50/);
   }

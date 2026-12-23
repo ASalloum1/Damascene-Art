@@ -94,6 +94,14 @@ export function customerErrorMessage(error, copy = {}) {
 }
 
 /**
+ * What to show for a failed request whose message stays on the page: worded again for `copy.lang`,
+ * so it follows a change of language in the header. Keep the error in state, not its message.
+ */
+export function shownErrorMessage(error, copy = {}) {
+  return apiErrorMessage(error instanceof TypeError ? { status: 0 } : error ?? undefined, localizeCopy(copy));
+}
+
+/**
  * The field a failed customer request was refused for, among `fields`, or '' (#243 round 2).
  * Pages show a refused field under that field and any other failure as a Toast. The first
  * field the 422 `errors` names wins, the same one whose copy `apiErrorMessage` picked.

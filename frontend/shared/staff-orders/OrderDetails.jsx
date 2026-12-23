@@ -330,6 +330,7 @@ export function PieceActions({ piece, order, run, pending }) {
               autoComplete="off"
               name="shortage"
               dir="auto"
+              placeholder=" "
               rows={2}
               maxLength={1000}
               value={note}

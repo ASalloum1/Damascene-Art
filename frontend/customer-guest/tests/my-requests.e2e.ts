@@ -101,7 +101,7 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   await expect(progress.getByRole('listitem')).toHaveCount(4);
   await expect(progress.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
   await expect(progress.getByRole('listitem').nth(1)).toContainText(/[0-9]/);
-  await expect(accepted.getByText('السعر المتفق عليه: $380.00')).toBeVisible();
+  await expect(accepted.getByText('السعر المتفق عليه: $380', { exact: true })).toBeVisible();
   await expect(accepted.getByText('Mosaic Mirror')).toBeVisible();
   await expect(accepted.getByText('علبة مجوهرات خشبية مطعّمة بالصدف')).toBeVisible();
   await expect(accepted).toContainText('منتجان');
@@ -159,7 +159,7 @@ test('the requests block reads in English too', async ({ app, browser, screen })
   const rows = requestCards(block);
   await expect(rows).toHaveCount(5, { timeout: 10_000 });
   await expect(rows.nth(0).getByRole('list', 'Preparing').getByText(/^Being prepared/)).toBeVisible();
-  await expect(rows.nth(0).getByText('Agreed price: $380.00')).toBeVisible();
+  await expect(rows.nth(0).getByText('Agreed price: $380', { exact: true })).toBeVisible();
   await expect(rows.nth(1).getByText('Rejected')).toBeVisible();
   await expect(rows.nth(2).getByText('Closed')).toBeVisible();
   await expect(rows.nth(3).getByRole('list', 'Awaiting approval')).toBeVisible();

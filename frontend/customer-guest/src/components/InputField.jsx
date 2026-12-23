@@ -74,7 +74,7 @@ export function InputField({
             dir={dir}
             id={fieldId}
             name={name}
-            placeholder={placeholder}
+            placeholder={placeholder || ' '}
             rows={rows}
             className={[
               styles.field,
@@ -125,7 +125,7 @@ export function InputField({
             id={fieldId}
             name={name}
             type={isPassword && shown ? 'text' : type}
-            placeholder={placeholder}
+            placeholder={placeholder || ' '}
             dir={ALWAYS_LTR.has(type) ? 'ltr' : dir}
             className={[
               styles.field,

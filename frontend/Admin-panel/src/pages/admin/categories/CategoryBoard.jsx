@@ -176,6 +176,7 @@ function CategoryCardTile({
               name="card_name"
               type="text"
               dir="auto"
+              placeholder=" "
               autoComplete="off"
               maxLength={100}
               className={styles.input}
@@ -427,6 +428,7 @@ export default function CategoryBoard({
                     type="search"
                     name="cards_category_search"
                     dir="auto"
+                    placeholder=" "
                     autoComplete="off"
                     className={styles.searchInput}
                     aria-label={english ? 'Search categories' : 'ابحث في التصنيفات'}

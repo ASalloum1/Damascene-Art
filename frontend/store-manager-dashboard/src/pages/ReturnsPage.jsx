@@ -1154,6 +1154,7 @@ function BranchReturns({ catalog }) {
                 <span>{t('ملاحظة اختيارية', 'Optional note')}</span>
                 <textarea
                   dir="auto"
+                  placeholder=" "
                   id="damage-note"
                   name="damageNote"
                   autoComplete="off"

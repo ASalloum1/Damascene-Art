@@ -224,6 +224,7 @@ export function Delivery({ order, run, pending }) {
               autoComplete="off"
               name="note"
               dir="auto"
+              placeholder=" "
               rows={1}
               maxLength={1000}
               value={note}

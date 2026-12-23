@@ -130,6 +130,7 @@ export function AddCategoryDialog({
             name="category_name"
             type="text"
             dir="auto"
+            placeholder=" "
             autoComplete="off"
             required
             maxLength={100}

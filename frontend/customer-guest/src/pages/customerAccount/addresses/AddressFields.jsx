@@ -1,7 +1,8 @@
 // The four address inputs both #250 address variants use; each variant lays them out.
+// An error is 'required' or 'refused', worded here so that it follows the page's language.
 import { InputField } from '../../../components/InputField.jsx';
 import { countryOptions } from '../../../../../shared/countries.mjs';
-import { ADDRESS_FIELDS } from './useAddresses.js';
+import { ADDRESS_FIELDS, ADDRESS_FIELD_ERRORS } from './addressApi.js';
 
 const AUTOCOMPLETE = { country: 'country', city: 'address-level2', street: 'address-line1', zip_code: 'postal-code' };
 
@@ -20,7 +21,7 @@ export function AddressFields({ values, errors, onChange, disabled, t, lang, idP
       inputMode={field === 'zip_code' ? 'numeric' : undefined}
       value={values[field]}
       onChange={(event) => onChange(field, event.target.value)}
-      error={errors[field] === 'required' ? t.required : errors[field]}
+      error={errors[field] === 'refused' ? ADDRESS_FIELD_ERRORS[field][lang] : errors[field] && t.required}
       disabled={disabled}
       required
     />
