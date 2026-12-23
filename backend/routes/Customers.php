@@ -47,6 +47,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::put('profile/password', [PortalController::class, 'updatePassword']);
     Route::post('profile/photo', [ProfilePhotoController::class, 'store'])->middleware('throttle:20,1');
     Route::delete('profile/photo', [ProfilePhotoController::class, 'destroy'])->middleware('throttle:20,1');
+    Route::post('profile/photo/google', [ProfilePhotoController::class, 'takeFromGoogle'])->middleware('throttle:20,1');
     Route::get('cart-summary', [PortalController::class, 'cartSummary']);
     Route::post('checkout/quote', [PortalController::class, 'checkoutQuote']);
     Route::get('orders', [PortalController::class, 'orders']);

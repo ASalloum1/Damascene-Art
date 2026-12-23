@@ -67,6 +67,7 @@ class BootstrapPortalSession
         // seconds, such as waiting for Google (ADR 0057).
         $commitsItself = $request->isMethod('POST') && $request->is(
             'api/customers/google/verify',
+            'api/customers/profile/photo/google',
             'api/staff/scene/marketing/*/save',
             'api/admin/product-requests/*/review',
             'api/online-manager/product-requests/*/review',

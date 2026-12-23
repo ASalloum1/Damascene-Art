@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\GoogleSignInSteps;
@@ -221,7 +222,7 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->setUpGoogle();
         $product = $this->createLegacyProduct($this->createStoreManagerWithStore()[2], amount: 5);
         $answer = $this->chooseGoogleAccount($this->startGoogle());
-        [$google, $googlePipes] = $this->holdGoogle($this->googleCodes[$answer['code']]['claims']);
+        [$google, $googlePipes] = $this->holdGoogle(json_encode(['id_token' => self::idToken($this->googleCodes[$answer['code']]['claims'])]));
         [$browser, $token] = [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
 
         [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/google/verify', $answer, $browser, $token, [
@@ -242,6 +243,31 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->unencryptedCookies = $browser;
         $this->withHeader('X-XSRF-TOKEN', $token);
         $this->openWithGoogle($answer['state'])->assertOk()->assertJsonPath('data.user.email', 'huda_haddad@gmail.com');
+    }
+
+    /** #392: nor is what its picture takes to arrive. */
+    public function test_a_picture_that_waits_for_google_does_not_hold_the_database(): void
+    {
+        Storage::fake('public');
+        $this->setUpGoogle();
+        $product = $this->createLegacyProduct($this->createStoreManagerWithStore()[2], amount: 5);
+        $this->signInWithGoogle(['picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'])->assertOk();
+        [$google, $googlePipes] = $this->holdGoogle('not a picture');
+
+        [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/profile/photo/google', [], $this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN'], [
+            'GOOGLE_TEST_SERVER' => 'http://127.0.0.1:'.trim(fgets($googlePipes[1])),
+        ]);
+        fwrite($waitingPipes[0], "go\n");
+        $this->assertSame("asked\n", fgets($googlePipes[1]), 'Google was not asked.');
+
+        $this->signedInCustomer();
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
+
+        fwrite($googlePipes[0], "answer\n");
+        $this->assertSame(200, json_decode(fgets($waitingPipes[1]), true)['status']);
+        foreach ([[$waiting, $waitingPipes], [$google, $googlePipes]] as [$process, $pipes]) {
+            $this->finishWriter($process, $pipes);
+        }
     }
 
     /** Google gives its answer once, so another writer at that moment must not cost the customer the sign-in. */
@@ -277,8 +303,8 @@ class PortalSqliteConcurrencyTest extends TestCase
         return $user;
     }
 
-    /** Google's token address on this machine. It prints its port, then "asked", and answers when the test says so. */
-    private function holdGoogle(array $claims): array
+    /** Google on this machine, for one request. It prints its port, then "asked", and answers when the test says so. */
+    private function holdGoogle(string $answer): array
     {
         $script = <<<'PHP'
 $server = stream_socket_server('tcp://127.0.0.1:0');
@@ -290,7 +316,7 @@ fgets(STDIN);
 fwrite($connection, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ".strlen($argv[1])."\r\n\r\n".$argv[1]);
 fclose($connection);
 PHP;
-        $process = proc_open([PHP_BINARY, '-r', $script, json_encode(['id_token' => self::idToken($claims)])], [
+        $process = proc_open([PHP_BINARY, '-r', $script, $answer], [
             0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
         ], $pipes);
         $this->assertIsResource($process);
