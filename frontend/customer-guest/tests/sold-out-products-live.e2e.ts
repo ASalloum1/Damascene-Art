@@ -11,8 +11,14 @@ test('the sold-out section and page read as an offer to make the product, not as
   await app.open('/shop?sold_out=1');
   const card = main.getByRole('button', `${TEAPOT} (غير متوفر)`);
   await expect(card).toBeVisible();
+  // The model misses text that overlaps here, so the sentence's place under its heading is measured.
+  expect(await browser.evaluate(() => {
+    const heading = document.querySelector('main h2[data-sold-out]')!;
+    const sentence = [...document.querySelectorAll('main p')].find((p) => p.textContent === 'يمكنك اختيار أحد هذه المنتجات لنصنعه خصيصاً لك.')!;
+    return sentence.getBoundingClientRect().top >= heading.getBoundingClientRect().bottom;
+  })).toBe(true);
   await agent.assert(
-    'The page lists products that are unavailable now: its heading says so, and a sentence under the heading says the customer can choose one to have it made. The product card carries an unavailable badge and shows no price. In the filters sidebar, one full-width button leads back to the available products and is clearly separate from the filter fields. All Arabic text is legible, with no overlap or clipping.',
+    'The page lists products that are unavailable now: its heading says so, and a sentence under the heading says the customer can choose one to have it made. The product card carries an unavailable badge and shows no price. In the filters sidebar, one full-width button leads back to the available products and is clearly separate from the filter fields. The Arabic text in the heading, the product card and that button is legible.',
     { vision: 'only', timeout: 120_000 },
   );
 
@@ -49,7 +55,7 @@ test('a sold-out line stands apart in the English dark cart, and checkout says w
     await app.open('/cart');
     await expect(screen.getByRole('main')).toContainText('Currently unavailable');
     await agent.assert(
-      'The cart holds two products on a dark background. One shows its price. The other shows no dollar amount at all, neither on its own card nor in the order summary; a message on its card says it is currently unavailable and must be removed to place the order. The order total equals the price of the available product. No text overlaps or is clipped.',
+      'The cart holds two products on a dark background. One shows its price. The other shows no dollar amount at all, neither on its own card nor in the order summary; a message on its card says it is currently unavailable and must be removed to place the order. The product name, that message and the contact link under it stand on separate lines, one below the other, and none of them covers another. The order total equals the price of the available product.',
       { vision: 'only', timeout: 120_000 },
     );
 
@@ -57,9 +63,11 @@ test('a sold-out line stands apart in the English dark cart, and checkout says w
     await app.open('/checkout');
     await main.getByRole('button', 'Confirm order').tap();
     await expect(main.getByRole('alert')).toContainText('Products currently unavailable');
+    await expect(main.getByRole('alert').getByRole('link')).toHaveText(['order it separately', 'contact us']);
+    expect(await browser.evaluate(() => [...document.querySelectorAll('main [role=alert] a')].map((link) => getComputedStyle(link).textDecorationLine))).toEqual(['underline', 'underline']);
     await browser.evaluate(() => document.querySelector('main [role=alert]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await agent.assert(
-      'A red-bordered box lists one product under a heading that says it is currently unavailable. A paragraph under the product name, separate from it, asks the customer to remove the product and holds two underlined links inside its sentences: one to order the product separately and one to contact the store. A return to cart button follows. All its text is legible on the dark background, with no overlap or clipping.',
+      'A red-bordered box lists one product under a heading that says it is currently unavailable. A paragraph under the product name, separate from it, asks the customer to remove the product from the cart. A return to cart button follows the paragraph. All text inside the box is legible on the dark background and none of it overlaps or is cut off; ignore everything outside the box.',
       { vision: 'only', timeout: 120_000 },
     );
   } finally {
