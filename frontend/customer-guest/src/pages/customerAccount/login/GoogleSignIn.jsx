@@ -12,13 +12,13 @@ const COPY = {
 };
 
 /** After the form's own submit button (the owner's choice, 2026-12-23): «أو», then the button. */
-export function GoogleSignIn({ onClick, busy = false }) {
+export function GoogleSignIn({ onClick, busy = false, disabled = false }) {
   const { lang } = useAccountLanguage();
   const copy = COPY[lang];
   return (
     <>
       <p className={styles.divider}>{copy.or}</p>
-      <button type="button" className={styles.button} onClick={onClick} disabled={busy} aria-busy={busy}>
+      <button type="button" className={styles.button} onClick={onClick} disabled={busy || disabled} aria-busy={busy}>
         <span className={styles.logo}>
           {busy
             ? <Loader2 size={18} strokeWidth={2} className={styles.spinner} aria-hidden="true" />

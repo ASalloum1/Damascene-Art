@@ -5,7 +5,7 @@ import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY } from '../login/authCopy.js';
 import { AuthNotice } from '../login/AuthNotice.jsx';
 import { AuthSplitFrame } from '../login/AuthSplitFrame.jsx';
-import { GoogleSignIn } from '../login/GoogleSignIn.jsx';
+import { ContinueWithGoogle } from '../login/ContinueWithGoogle.jsx';
 import { focusFirstInvalid, registerFieldProps } from './registerFields.js';
 import { useCustomerRegister } from './useCustomerRegister.js';
 import styles from '../login/authForm.module.css';
@@ -60,7 +60,7 @@ export default function RegisterB({ onNavigate }) {
         <Button type="submit" variant="primary" full loading={form.submitting} className={styles.submit}>
           {form.submitting ? copy.submitting : copy.submit}
         </Button>
-        <GoogleSignIn />
+        <ContinueWithGoogle disabled={form.submitting} />
         <p className={styles.links}>
           <span>
             {copy.haveAccount}{' '}
