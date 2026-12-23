@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { discardTyped } from '../../tests/support/unsavedText.mjs';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php and CatalogSeeder.php:
 // - Omar Khaled's store rating and the third customer's store rating are pending;
@@ -18,13 +19,6 @@ const KIND = { product: /^تقييمات المنتجات/, store: /^تقييم�
 
 async function showKind(main, kind) {
   await main.getByRole('group', 'نوع التقييم').getByRole('button', KIND[kind]).tap();
-}
-
-/** Closing a form that holds typed text asks first. */
-async function discardTyped(screen) {
-  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
-  await question.getByRole('button', 'تجاهل التغييرات').tap();
-  await expect(question).toHaveCount(0);
 }
 
 async function openReviews(app, screen, kind = 'product') {
