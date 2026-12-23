@@ -10,7 +10,7 @@ async function openHome(app, screen, address = '/store/') {
 }
 
 // ADR 0013: the count is what the manager counted, so the field never starts from the calculated balance.
-for (const role of ['store-manager', 'online-manager']) {
+for (const { role, calculated } of [{ role: 'store-manager', calculated: '$200' }, { role: 'online-manager', calculated: '$1,000' }]) {
   test(`the ${role} cash count opens empty and saves only a counted amount`, { session: role }, async ({ app, screen }) => {
     await openHome(app, screen);
     await screen.getByRole('main').getByTestId('open-treasury-popup').tap();
@@ -18,16 +18,40 @@ for (const role of ['store-manager', 'online-manager']) {
     const save = popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي');
     await count.waitFor();
     const opened = { value: await count.inputValue(), canSave: await save.isEnabled(), verdicts: await popupOf(screen).getByText(/^مطابق تماماً|^فرق قبل الحفظ/).count() };
+    // The calculated balance stays written beside the empty field.
+    const balance = await popupOf(screen).textContent();
 
     await count.fill('-3');
     const negative = { canSave: await save.isEnabled(), invalid: await count.getAttribute('aria-invalid') };
     await count.fill('0');
 
     expect(opened).toEqual({ value: '', canSave: false, verdicts: 0 });
+    expect(balance).toMatch(new RegExp(`(الرصيد|الناتج)[^$]*\\${calculated}(?![\\d,.])`));
     expect(negative).toEqual({ canSave: false, invalid: 'true' });
     await expect(save).toBeEnabled();
   });
 }
+
+test('a balance that is not known shows a dash, never zero, and nothing is compared with it', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.route(/\/api\/store-manager\/dashboard$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.data.workbench.site.treasury.calculated_balance = null;
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await openHome(app, screen);
+  const rail = await screen.getByRole('main').getByTestId('rail-calculated-treasury').textContent();
+  await screen.getByRole('main').getByTestId('open-cash-count-popup').tap();
+  const count = popupOf(screen).getByRole('spinbutton');
+  const opened = { value: await count.inputValue(), text: await popupOf(screen).textContent() };
+  await count.fill('0');
+
+  expect(rail).toBe('—');
+  expect(opened.value).toBe('');
+  expect(opened.text).toContain('الرصيد المحسوب حتى اللحظة —');
+  await expect(popupOf(screen).getByText(/مطابق تماماً|فرق قبل الحفظ/)).toHaveCount(0);
+  await expect(popupOf(screen).getByRole('button', 'حفظ العدّ الفعلي')).toBeDisabled();
+});
 
 test('the branch count popup keeps its save button in the footer', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await openHome(app, screen);

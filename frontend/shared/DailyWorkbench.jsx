@@ -139,7 +139,9 @@ function EmptyQueueState({ icons, role, isEn }) {
   );
 }
 
-const calculatedBalance = (site) => String(site.treasury?.calculated_balance ?? '0.00');
+const calculatedBalance = (site) => site?.treasury?.calculated_balance;
+/** The calculated balance as money, or a dash while the server did not send one: it is not $0. */
+const balanceText = (site, lang) => (calculatedBalance(site) == null ? '—' : formatMoney(calculatedBalance(site), lang));
 const isCount = (value) => isMoneyAmount(value, { zero: true });
 
 /** The amount field, with our own message under it while the typed amount is not allowed. */
@@ -177,7 +179,7 @@ function SaveCountButton({ site, value, isEn, busy, onSave }) {
       type="button"
       className={styles.primaryBtn}
       data-testid={`cash-count-submit-${site.store_id}`}
-      disabled={busy || !isCount(value)}
+      disabled={busy || !isCount(value) || calculatedBalance(site) == null}
       onClick={() => onSave(value, calculatedBalance(site))}
     >
       {busy
@@ -189,8 +191,9 @@ function SaveCountButton({ site, value, isEn, busy, onSave }) {
 
 /** Opens empty, so the count is never the calculated balance by default (ADR 0013). Without `onSave` the popup's footer saves. */
 function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave }) {
-  const calculatedStr = calculatedBalance(site);
-  const diffCents = isCount(value) ? toCents(value) - (toCents(calculatedStr) ?? 0) : null;
+  const calculatedCents = toCents(calculatedBalance(site));
+  const calculatedText = balanceText(site, lang);
+  const diffCents = isCount(value) && calculatedCents !== null ? toCents(value) - calculatedCents : null;
 
   return (
     <div className={styles.stack10}>
@@ -217,12 +220,12 @@ function CashCountForm({ site, value, onChange, lang, isEn, busy, onSave }) {
         <div className={`${styles.varianceNotice} ${diffCents === 0 ? styles.varianceMatch : styles.varianceDiff}`} role="status">
           {isolateMoney(diffCents === 0 ? (
             isEn
-              ? `Matches calculated balance (${formatMoney(calculatedStr, lang)}). Saving records this count silently without alerting Admin.`
-              : `مطابق تماماً للرصيد المحسوب (${formatMoney(calculatedStr, lang)}). يُحفظ في السجل دون إرسال إشعار لمدير المتاجر.`
+              ? `Matches calculated balance (${calculatedText}). Saving records this count silently without alerting Admin.`
+              : `مطابق تماماً للرصيد المحسوب (${calculatedText}). يُحفظ في السجل دون إرسال إشعار لمدير المتاجر.`
           ) : (
             isEn
-              ? `Variance detected before saving: ${diffCents < 0 ? `${formatMoney(Math.abs(diffCents) / 100, lang)} shortage` : `${formatMoney(diffCents / 100, lang)} surplus`} vs calculated ${formatMoney(calculatedStr, lang)}. You may recount, or save to notify the Stores Manager.`
-              : `فرق قبل الحفظ: ${diffCents < 0 ? `نقص ${formatMoney(Math.abs(diffCents) / 100, lang)}` : `زيادة ${formatMoney(diffCents / 100, lang)}`} عن المحسوب (${formatMoney(calculatedStr, lang)}). يمكنك إعادة العدّ أو الحفظ مع إشعار مدير المتاجر.`
+              ? `Variance detected before saving: ${diffCents < 0 ? `${formatMoney(Math.abs(diffCents) / 100, lang)} shortage` : `${formatMoney(diffCents / 100, lang)} surplus`} vs calculated ${calculatedText}. You may recount, or save to notify the Stores Manager.`
+              : `فرق قبل الحفظ: ${diffCents < 0 ? `نقص ${formatMoney(Math.abs(diffCents) / 100, lang)}` : `زيادة ${formatMoney(diffCents / 100, lang)}`} عن المحسوب (${calculatedText}). يمكنك إعادة العدّ أو الحفظ مع إشعار مدير المتاجر.`
           ))}
         </div>
       ) : null}
@@ -383,16 +386,16 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
           <span className={styles.acctFinalLabel}>
             {isEn ? '3. Final Calculated Branch Treasury Now' : '3. الناتج النهائي لخزينة الفرع (الرصيد المحسوب الآن)'}
           </span>
-          <span className={styles.acctFinalValue}>{formatMoney(t.calculated_balance, lang)}</span>
+          <span className={styles.acctFinalValue}>{balanceText(site, lang)}</span>
         </div>
         <div className={styles.acctFinalFormula}>
           {isolateMoney(hasManagementMovements
             ? (isEn
-                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
-                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي الأونلاين (${formatSignedMoney(netOnline, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)
+                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${balanceText(site, lang)}`
+                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي الأونلاين (${formatSignedMoney(netOnline, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${balanceText(site, lang)}`)
             : (isEn
-                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows −${formatMoney(t.total_outflows, lang)})`
-                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج −${formatMoney(t.total_outflows, lang)})`))}
+                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${balanceText(site, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows −${formatMoney(t.total_outflows, lang)})`
+                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${balanceText(site, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج −${formatMoney(t.total_outflows, lang)})`))}
         </div>
         <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
           <span className={styles.textSmInk}>
@@ -502,16 +505,16 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
           <span className={styles.acctFinalLabel}>
             {isEn ? '3. Final Calculated Online Treasury Balance' : '3. الناتج النهائي لخزينة الأونلاين (الرصيد المحسوب النهائي)'}
           </span>
-          <span className={styles.acctFinalValue}>{formatMoney(t.calculated_balance, lang)}</span>
+          <span className={styles.acctFinalValue}>{balanceText(site, lang)}</span>
         </div>
         <div className={styles.acctFinalFormula}>
           {isolateMoney(hasManagementMovements
             ? (isEn
-                ? `Section 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Paid to Branches (${formatMoney(t.paid_to_branches_today, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
-                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - المدفوع للفروع (${formatMoney(t.paid_to_branches_today, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)
+                ? `Section 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Paid to Branches (${formatMoney(t.paid_to_branches_today, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${balanceText(site, lang)}`
+                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - المدفوع للفروع (${formatMoney(t.paid_to_branches_today, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${balanceText(site, lang)}`)
             : (isEn
-                ? `Section 1 Subtotal (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Total Paid to Branches Today (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
-                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - إجمالي المدفوع للفروع اليوم (${formatMoney(t.paid_to_branches_today, lang)}) = ${formatMoney(t.calculated_balance, lang)}`))}
+                ? `Section 1 Subtotal (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - Total Paid to Branches Today (${formatMoney(t.paid_to_branches_today, lang)}) = ${balanceText(site, lang)}`
+                : `مجموع القسم 1 (${formatMoney(t.subtotal_before_branch_settlements, lang)}) - إجمالي المدفوع للفروع اليوم (${formatMoney(t.paid_to_branches_today, lang)}) = ${balanceText(site, lang)}`))}
         </div>
         <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
           <span className={styles.textSmInk}>
@@ -764,7 +767,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                   </td>
                   <td>
                     <button type="button" className={styles.tableMetricBtn} onClick={() => onAuditSite(site.store_id)}>
-                      {formatMoney(site.treasury?.calculated_balance, lang)}
+                      {balanceText(site, lang)}
                     </button>
                   </td>
                   <td>
@@ -1348,7 +1351,7 @@ function CenteredPopupModal({
           ) : null}
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
             <span>{isEn ? 'Calculated Balance Now' : 'الرصيد المحسوب حتى اللحظة'}</span>
-            <strong>{formatMoney(t.calculated_balance, lang)}</strong>
+            <strong>{balanceText(site, lang)}</strong>
           </div>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Latest Count Status' : 'حالة آخر عدّ فعلي'}</span>
@@ -2327,7 +2330,7 @@ export default function DailyWorkbench({
                   <strong className={styles.textLgStrong} data-testid="rail-calculated-treasury">
                     {role === 'admin'
                       ? formatMoney(totals.combined_treasury, lang)
-                      : formatMoney(primarySite?.treasury?.calculated_balance, lang)}
+                      : balanceText(primarySite, lang)}
                   </strong>
                 </div>
 
