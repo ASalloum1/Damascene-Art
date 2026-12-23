@@ -37,7 +37,7 @@
 
 .pageBtnActive {
   background: var(--color-gold);
-  color: var(--color-white);
+  color: var(--color-ink);
   border-color: var(--color-gold);
 }
 
