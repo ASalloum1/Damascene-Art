@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  FolderTree,
-  Plus,
-  RotateCcw,
-} from 'lucide-react';
+import { FolderTree, Plus } from 'lucide-react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import { resolveEffectiveTheme } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
@@ -245,21 +241,11 @@ export default function CategoriesManagementPage({ onNavigate }) {
       </header>
 
       {state.error && !state.data ? (
-        <section className={styles.panel} role="alert">
-          <div className={styles.stateBox}>
-            <AlertTriangle size={24} aria-hidden="true" />
-            <strong>
-              {english ? 'Could not load categories.' : 'تعذّر تحميل التصنيفات.'}
-            </strong>
-            <p className={styles.panelHint}>
-              {describeApiError(state.error, english ? 'Please try again.' : 'أعد المحاولة بعد قليل.', preferences.language)}
-            </p>
-            <button type="button" className={styles.secondaryBtn} onClick={reload}>
-              <RotateCcw size={14} aria-hidden="true" />
-              <span>{english ? 'Retry' : 'إعادة المحاولة'}</span>
-            </button>
-          </div>
-        </section>
+        <LoadFailure
+          title={english ? 'Could not load categories' : 'تعذّر تحميل التصنيفات'}
+          cause={describeApiError(state.error, undefined, preferences.language)}
+          onRetry={reload}
+        />
       ) : state.loading && !state.data ? (
         <section className={styles.panel} aria-busy="true" aria-label={english ? 'Loading categories…' : 'جارٍ تحميل التصنيفات…'}>
           <div className={styles.skeletonList}>

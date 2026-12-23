@@ -1,0 +1,116 @@
+/* The staff home's failure card (DailyWorkbench.module.css), with one 38px retry button. */
+.card,
+.inPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--wb-ink);
+}
+
+.card {
+  align-items: center;
+  padding: 36px 20px;
+  border: 1px solid var(--wb-border);
+  border-radius: 14px;
+  background: var(--wb-surface);
+  text-align: center;
+}
+
+.inPanel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding: 16px 18px;
+  text-align: start;
+}
+
+.glyph {
+  display: grid;
+  place-items: center;
+  color: var(--wb-danger);
+}
+
+.card .glyph {
+  inline-size: 48px;
+  block-size: 48px;
+  border: 1px solid var(--wb-danger-border);
+  border-radius: 9999px;
+  background: var(--wb-danger-bg);
+}
+
+.card .glyph svg {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.inPanel .glyph svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.title,
+.cause {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.inPanel .title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cause {
+  max-inline-size: 420px;
+  color: var(--wb-ink-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.inPanel :is(.cause, .retry) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-block-size: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--wb-gold);
+  border-radius: 10px;
+  background: var(--wb-gold);
+  color: var(--wb-on-gold);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, filter 150ms ease;
+}
+
+.card .retry:hover:not([aria-disabled='true']) {
+  filter: brightness(1.06);
+}
+
+.inPanel .retry {
+  border-color: var(--wb-border-strong);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+
+.inPanel .retry:hover:not([aria-disabled='true']) {
+  background: var(--wb-surface-hover);
+}
+
+.retry[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: default;
+}

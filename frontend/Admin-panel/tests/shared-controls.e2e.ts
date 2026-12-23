@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { choosePreference } from './support/account.ts';
 
 // #179: the controls every staff page shares (src/components/ui, a copy in each staff app).
 const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -87,11 +88,11 @@ test('a busy button keeps the keyboard and sends one request', { session: 'admin
   await expect(remove).toHaveAttribute('aria-busy', 'true');
   await browser.keyboard.press('Enter');
   await browser.evaluate(() => (document.activeElement as HTMLElement).click());
-  await wait(300);
   // The browser takes the focus off a disabled button a frame later, so look after a pause.
+  await wait(300);
   expect(sent).toBe(1);
-  answer();
   await expect(remove).toBeFocused();
+  answer();
   await expect(remove).toHaveCount(0);
   await expect(ticket.getByRole('button', 'حذف BASKET12')).toBeFocused();
 });
@@ -108,4 +109,30 @@ test('a choice’s error text is read with its field', { session: 'admin' }, asy
     return (field.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
   });
   expect(read).toMatch(/مدير/);
+});
+
+test('a page that could not load says why once, and its button asks again', { session: 'admin' }, async ({ app, browser, screen }) => {
+  let down = true;
+  await browser.route(/\/api\/admin\/categories(\?|$)/, (route) => (down
+    ? route.fulfill({ status: 500, json: { message: 'SQLSTATE[HY000]' } })
+    : route.continue()));
+  await app.open('/categories');
+  const main = screen.getByRole('main');
+  const card = main.getByRole('alert');
+  await expect(card).toContainText('تعذّر تحميل التصنيفات');
+  await expect(card).not.toContainText('SQLSTATE');
+  await expect(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+
+  await choosePreference(screen, 'اللغة', 'English');
+  await expect(card).toContainText('Could not load categories');
+  const again = card.getByRole('button', 'Try again');
+  await expect(again).toBeVisible();
+  expect(await browser.evaluate(() => document.querySelector('main [role="alert"] button')!.getBoundingClientRect().height)).toBe(38);
+
+  await again.tap();
+  await expect(card).toContainText('Could not load categories');
+  down = false;
+  await again.tap();
+  await expect(card).toHaveCount(0);
+  await expect(main.getByRole('article').first()).toBeVisible();
 });
