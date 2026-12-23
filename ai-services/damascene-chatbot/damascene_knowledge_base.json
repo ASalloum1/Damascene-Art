@@ -16682,9 +16682,9 @@
     "id": "SVC-203",
     "category": "customer_service",
     "question_ar": "لماذا طلب الموقع كلمة المرور بعد أن اخترت حسابي في Google؟",
-    "answer_ar": "لأن لدينا حساباً مفعّلاً بهذا البريد، فنطلب كلمة مروره مرة واحدة لنتأكد من أن الحساب لكم. اكتبوا كلمة مرور حسابكم في موقعنا، لا كلمة مرور Google. يحدث ذلك إذا لم يكن بريدكم على Gmail أو Google Workspace، أو إذا كان حسابكم مرتبطاً بحساب Google آخر. وإذا اخترتم لاحقاً كلمة مرور جديدة من رابط، فقد نطلبها مرة واحدة أيضاً. بعد ذلك يفتح الزر حسابكم دون كلمة مرور. وإن نسيتموها، فاضغطوا «نسيت كلمة المرور؟» في الصفحة نفسها.",
+    "answer_ar": "لأن لدينا حساباً مفعّلاً بهذا البريد، فنطلب كلمة مروره مرة واحدة لنتأكد من أن الحساب لكم. اكتبوا كلمة مرور حسابكم في موقعنا، لا كلمة مرور Google. يحدث ذلك إذا لم يكن بريدكم على Gmail أو Google Workspace، أو إذا كان حسابكم مرتبطاً بحساب Google آخر. وإذا اخترتم لاحقاً كلمة مرور جديدة، فقد نطلبها مرة واحدة أيضاً. بعد ذلك يفتح الزر حسابكم دون كلمة مرور. وإن نسيتموها، فاضغطوا «نسيت كلمة المرور؟» في الصفحة نفسها.",
     "question_en": "Why did the site ask for a password after I chose my Google account?",
-    "answer_en": "Because we already have an active account with that address, so we ask for its password once, to be sure that the account is yours. Enter the password of your account on our site, not your Google password. This happens when your address is not a Gmail or Google Workspace one, or when your account was linked to another Google account and not to this one. If you later choose a new password through a link, we may ask for it once as well. After that, the button opens your account without a password. If you forgot it, press 'Forgot your password?' on the same page.",
+    "answer_en": "Because we already have an active account with that address, so we ask for its password once, to be sure that the account is yours. Enter the password of your account on our site, not your Google password. This happens when your address is not a Gmail or Google Workspace one, or when your account was linked to another Google account and not to this one. If you later choose a new password, we may ask for it once as well. After that, the button opens your account without a password. If you forgot it, press 'Forgot your password?' on the same page.",
     "tags": [
       "account",
       "google",
@@ -16695,9 +16695,9 @@
     "id": "SVC-204",
     "category": "customer_service",
     "question_ar": "فتحت حسابي عبر Google، فكيف أنشئ كلمة مرور، وهل يبقى الدخول عبر Google بعدها؟",
-    "answer_ar": "اضغطوا «إنشاء كلمة مرور» في صفحة «حسابي»، فيصل إلى بريد حسابكم رابط تختارون منه كلمة مرور جديدة. ويؤدي «نسيت كلمة المرور؟» في صفحة تسجيل الدخول الغرض نفسه. الرابط صالح لمدة ساعة ويعمل مرة واحدة. عند حفظها تنتهي جلساتكم على كل الأجهزة، فسجّلوا الدخول من جديد ببريدكم وكلمة المرور. نعم، يبقى الدخول عبر Google متاحاً للحساب نفسه، وإذا لم يكن بريدكم على Gmail أو Google Workspace نطلب كلمة المرور الجديدة مرة واحدة عند الضغطة التالية على الزر.",
+    "answer_ar": "اضغطوا «إنشاء كلمة مرور» في صفحة «حسابي»، فيصل إلى بريد حسابكم رابط تختارون منه كلمة مرور جديدة. ويؤدي «نسيت كلمة المرور؟» في صفحة تسجيل الدخول الغرض نفسه. الرابط صالح لمدة ساعة ويعمل مرة واحدة. عند حفظها تنتهي جلساتكم على كل الأجهزة، فسجّلوا الدخول من جديد ببريدكم وكلمة المرور. نعم، يبقى الدخول عبر Google متاحاً للحساب نفسه، وقد نطلب كلمة المرور الجديدة مرة واحدة عند الضغطة التالية على الزر، خصوصاً إذا لم يكن بريدكم على Gmail أو Google Workspace.",
     "question_en": "I opened my account with Google. How do I create a password, and does Google still sign me in after that?",
-    "answer_en": "Press 'Create password' on the 'My account' page, and a link to choose a new password reaches the email of your account. 'Forgot your password?' on the sign-in page does the same. The link is valid for one hour and works once. When you save the password you are signed out on every device, so sign in again with your email and the password. Yes, Google still opens the same account; if your address is not a Gmail or Google Workspace one, we ask for the new password once, the next time you press the button.",
+    "answer_en": "Press 'Create password' on the 'My account' page, and a link to choose a new password reaches the email of your account. 'Forgot your password?' on the sign-in page does the same. The link is valid for one hour and works once. When you save the password you are signed out on every device, so sign in again with your email and the password. Yes, Google still opens the same account. We may ask for the new password once, the next time you press the button, especially if your address is not a Gmail or Google Workspace one.",
     "tags": [
       "account",
       "google",

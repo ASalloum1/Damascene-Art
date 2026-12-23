@@ -176,7 +176,7 @@ GOOGLE_FACTS = {
         "لا كلمة مرور Google، ليتأكد من أن الحساب للزبون",
         # a password for an account without one, and Google after it
         "«إنشاء كلمة مرور» في صفحة «حسابي»", "تنتهي جلساته على كل الأجهزة",
-        "ويبقى الدخول عبر Google يعمل", "كلمة المرور الجديدة مرة واحدة عند الضغطة التالية على الزر",
+        "ويبقى الدخول عبر Google يعمل", "وبعد أي كلمة مرور جديدة", "كلمة المرور الجديدة مرة واحدة عند الضغطة التالية على الزر",
         # what comes from Google, and what does not
         "اسم الزبون وبريده وصورته", "لا يرى الموقع كلمة مرور Google",
         "ولا تعود صورة Google بعدها", "مع أول طلب",
@@ -189,7 +189,7 @@ GOOGLE_FACTS = {
         "the activation email", 'then press "Continue with Google" again', "its earlier password stops working",
         "not the Google password, to be sure that the account is theirs",
         '"Create password" on the "My account" page', "signs them out on every device",
-        "Google still opens the account", "the new password once, at the next press of the button",
+        "Google still opens the account", "After any new password", "the new password once, at the next press of the button",
         "the customer's name, email address and picture", "never sees their Google password",
         "the Google picture does not come back", "with the first order",
         "for customers only", '"Staff sign in"',
