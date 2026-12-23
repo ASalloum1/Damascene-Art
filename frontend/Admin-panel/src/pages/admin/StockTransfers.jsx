@@ -160,7 +160,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       if (action === 'ship' || action === 'receipt') captureJourney(transfer.id);
       const result = await performStockTransferAction(transfer.id, action, body);
       const message = action === 'report-found'
-        ? tx(`أُبلغ عن العثور على ${quantity(count)} في ${transfer.reference}. اعتمد فك الحجز لإغلاق النقص.`, `Reported ${quantity(count)} found on ${transfer.reference}. Approve the release to close the shortage.`)
+        ? tx(`أُبلغ عن العثور على ${transferQty(count, false, { afterPreposition: true })} في ${transfer.reference}. اعتمد فك الحجز لإغلاق النقص.`, `Reported ${quantity(count)} found on ${transfer.reference}. Approve the release to close the shortage.`)
         : transferSuccess(english, action, result.transfer, count);
       showToast({ type: 'success', message });
       refresh();

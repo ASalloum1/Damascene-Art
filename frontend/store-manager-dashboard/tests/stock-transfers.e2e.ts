@@ -23,7 +23,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(workspace).toBeFocused();
   await expect(workspace.getByRole('columnheader')).toHaveCount(4);
   const trayBalance = workspace.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' });
-  await expect(trayBalance).toContainText('3 قطعة');
+  await expect(trayBalance).toContainText('3 قطع');
   const layout = await browser.evaluate(() => {
     const table = document.querySelector<HTMLTableElement>('[role="dialog"] table')!;
     return {
@@ -107,15 +107,15 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await task.getByRole('button', 'فتح السجل', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(transfer).toBeVisible();
-  await transfer.getByRole('button', 'تأكيد إرسال 2 قطعة').tap();
+  await transfer.getByRole('button', 'تأكيد إرسال قطعتين').tap();
   await expect(alerts.filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
   await showBalances.tap();
   await expect(searchBalances).toHaveValue('');
-  await expect(trayBalance).toContainText('3 قطعة');
-  await expect(trayBalance).toContainText('2 قطعة');
-  await expect(trayBalance).toContainText('1 قطعة');
+  await expect(trayBalance).toContainText('3 قطع');
+  await expect(trayBalance).toContainText('قطعتان');
+  await expect(trayBalance).toContainText('قطعة واحدة');
   await workspace.getByRole('button', 'إغلاق').tap();
   await expect(showBalances).toBeFocused();
   const historyButton = transfer.getByRole('button', /^سجل الحركة/);
@@ -146,7 +146,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(main.getByRole('heading', 'Stock Transfers', { level: 2 })).toBeVisible({ timeout: 15_000 });
   const englishTransfer = main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(englishTransfer).toContainText('In Transit');
-  await expect(englishTransfer).toContainText('Qty: 2 pcs');
+  await expect(englishTransfer).toContainText('Qty: 2 pieces');
   const route = englishTransfer.getByLabel('Route for Stock Transfer Test Tray');
   await expect(route).toBeVisible();
   await expect(route).toContainText('Online Store');

@@ -2,6 +2,7 @@ import { openFromRail } from './support/navigation.ts';
 import { staffXsrfToken } from './support/staffSignIn';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { countIn } from '../../tests/support/countIn.mjs';
 import { labelCutLine } from '../../tests/support/qrLabelCutLine.mjs';
 
 // #160 (spec #157): the stores manager's «المنتجات» tab against design A for product images
@@ -66,7 +67,7 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   await expect(single).toContainText('QR-DA-001');
   await expect(single).toContainText('رمز QR واحد مشترك لكل وحدات هذا الصنف');
   const quantity = single.getByRole('group', 'عدد الملصقات');
-  const stock = Number.parseInt(await row.getByRole('cell', /قطعة$/).textContent(), 10);
+  const stock = countIn(await row.getByRole('cell', /قطع/).textContent());
   await expect(quantity).toHaveText(String(stock));
   await quantity.getByRole('button', 'زيادة عدد الملصقات').tap();
   await expect(quantity).toHaveText(String(stock + 1));

@@ -124,7 +124,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       onFeedback({
         title: english ? <>Transfer Created (<bdi dir="ltr">{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi dir="ltr">{reference}</bdi>)</>,
         message: english
-          ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({value} pcs from <bdi>{storeDisplayName(source, english)}</bdi> to <bdi>{requesterName}</bdi>).</>
+          ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({qtyText(value, true)} from <bdi>{storeDisplayName(source, english)}</bdi> to <bdi>{requesterName}</bdi>).</>
           : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{storeDisplayName(source, english)}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
         showTransfers: true,
       });
@@ -311,7 +311,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                   <CircleAlert size={15} aria-hidden="true" />
                   <span>
                     {english
-                      ? `Heads up: ${requested} pcs exceeds the remaining requested quantity (${line.remaining_quantity} pcs). You can still confirm if you intend to send extra.`
+                      ? `Heads up: the quantity entered (${qtyText(requested, true)}) exceeds the remaining requested quantity (${qtyText(line.remaining_quantity, true)}). You can still confirm if you intend to send extra.`
                       : `تنبيه: الكمية المدخلة (${qtyText(requested, false)}) تتجاوز المتبقي المطلوب (${qtyText(line.remaining_quantity, false)}). يمكنك المتابعة إذا كنت تقصد إرسال كمية إضافية.`}
                   </span>
                 </p>

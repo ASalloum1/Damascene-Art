@@ -146,7 +146,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         }
         await request('reportFoundTransfer', transfer.id, count, actionKey());
         setFoundDrafts((current) => ({ ...current, [transfer.id]: '' }));
-        showToast({ type: 'success', message: tx(`أُبلغ عن العثور على ${quantity(count)}. يعتمد المشرف فك حجزها.`, `Reported ${quantity(count)} as found. The supervisor approves releasing it.`) });
+        showToast({ type: 'success', message: tx(`أُبلغ عن العثور على ${transferQty(count, false, { afterPreposition: true })}. يعتمد المشرف فك حجزها.`, `Reported ${quantity(count)} as found. The supervisor approves releasing it.`) });
       }
       refresh();
       return true;

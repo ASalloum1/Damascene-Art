@@ -65,7 +65,7 @@ export default function ProductRequestQueue({
   function highlight(item) {
     if (item.type !== 'restock') return moneyText(item.proposal?.price ?? item.product?.price ?? item.resolved_product?.price, english);
     const open = item.lines?.filter(isLineOpen).length ?? 0;
-    return english ? `${open} open` : `${open} مفتوح`;
+    return countWords('openItem', open, english ? 'en' : 'ar');
   }
 
   return (

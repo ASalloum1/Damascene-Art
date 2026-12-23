@@ -6,6 +6,8 @@ import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { useGSAP } from '@gsap/react';
 import { CheckCircle2, MapPin, Package, Truck } from 'lucide-react';
+import { countWords } from './countWords.mjs';
+import { dateTimeText } from './staffDateTime.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import './approvedRestockTheme.css';
 import styles from './stockTransfers.module.css';
@@ -88,17 +90,14 @@ const STATUS = {
   cancelled: { label: 'أُلغي التحويل', en: 'Cancelled', tone: 'statusCancelled' },
 };
 
-const numberFormat = new Intl.NumberFormat('en-US');
-
-/** A quantity in 0–9 digits for both languages, as the prototype writes it (#157). */
-export function transferQty(value, english = false) {
-  return `${numberFormat.format(value ?? 0)} ${english ? 'pcs' : 'قطعة'}`;
+/** A quantity of pieces: «قطعتان», «3 قطع», "1 piece". `options` are those of countWords(). */
+export function transferQty(value, english = false, options) {
+  return countWords('piece', value, english ? 'en' : 'ar', options);
 }
 
-/** A date and time in 0–9 digits for both languages. */
+/** A date and time in the store's time zone; an event without one shows nothing. */
 export function transferTime(value, english = false) {
-  if (!value) return '';
-  return new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  return value ? dateTimeText(value, english) : '';
 }
 
 /** The person who acts for a location, as the prototype names them. */
@@ -200,9 +199,9 @@ export function waitingText(transfer, english = false) {
   return english ? 'Receipt confirmed after count.' : 'الاستلام مؤكّد بعد العدّ.';
 }
 
-/** One movement-history line: who did what, with quantities in 0–9 digits. */
+/** One movement-history line: who did what, with its quantity after a verb or a preposition. */
 export function transferEventText(event, english = false) {
-  const qty = transferQty(event.quantity, english);
+  const qty = transferQty(event.quantity, english, { afterPreposition: true });
   switch (event.type) {
     case 'shipped': return english ? 'Confirmed dispatch' : 'أكد الإرسال';
     case 'receipt': return english ? `Confirmed receipt of ${qty}` : `أكد استلام ${qty}`;

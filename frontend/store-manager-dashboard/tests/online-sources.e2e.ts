@@ -66,7 +66,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await expect(main.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toContainText('منحة المستودع 0');
   await search.fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
-  await expect(productRow).toContainText('8 قطعة');
+  await expect(productRow).toContainText('8 قطع');
   // The warehouse chip is the offered grant, never the warehouse's stock (ADR 0006).
   await expect(productRow).toContainText('منحة المستودع 2');
   const branchToggle = storeSection.getByRole('switch', 'ظهور كل منتجات Damascene Art Downtown أونلاين');
@@ -76,20 +76,20 @@ test('an online manager controls global and per-product sales sources', { sessio
 
   await branchToggle.tap();
   await expect(branchToggle).toHaveAttribute('aria-checked', 'false');
-  await expect(productRow).toContainText('5 قطعة');
+  await expect(productRow).toContainText('5 قطع');
   // Hiding the store keeps the product's own choice: its switch is disabled, not cleared.
   await openDetails();
   await expect(productSource()).toBeDisabled();
   await closeDetails();
 
   await branchToggle.tap();
-  await expect(productRow).toContainText('8 قطعة');
+  await expect(productRow).toContainText('8 قطع');
   await openDetails();
   await expect(productSource()).toHaveAttribute('aria-checked', 'true');
   await productSource().tap();
   await expect(productSource()).toHaveAttribute('aria-checked', 'false');
   await closeDetails();
-  await expect(productRow).toContainText('5 قطعة');
+  await expect(productRow).toContainText('5 قطع');
 
   // The product-wide online switch (#86 «إخفاء/إظهار المنتج»).
   const productOnline = productRow.getByRole('switch', 'ظهور Mosaic Mirror أونلاين');
@@ -131,6 +131,6 @@ test('an online manager controls global and per-product sales sources', { sessio
   await expect(storeSection).toBeVisible();
   await expect(warehouse).toHaveText('3');
   await search.fill('Mosaic Mirror');
-  await expect(productRow).toContainText('5 قطعة');
+  await expect(productRow).toContainText('5 قطع');
   await expectRtlViewport(browser, 390);
 });

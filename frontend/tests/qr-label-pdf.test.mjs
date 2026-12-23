@@ -39,6 +39,8 @@ test('QR label PDFs retain their paper size and printable text', async (t) => {
         extraction.child.stdin.end(input);
         const { stdout: text } = await extraction;
         for (const value of [name, '$85.50', code]) assert.ok(text.includes(value), text);
+        // Only the A4 sheet has a header with the number of labels.
+        if (format === 'a4') assert.ok(text.includes(language === 'ar' ? 'ملصق واحد' : '1 label ·'), text);
       });
     }
   }

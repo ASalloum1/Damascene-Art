@@ -92,7 +92,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await search.fill('Tray');
   await search.press('Escape');
   await expect(selected).toBeFocused();
-  await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطعة/)).toBeVisible();
+  await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطع/)).toBeVisible();
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Damascene Art Downtown');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -109,7 +109,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(transfer).toContainText('من المستودع المركزي');
   await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
-  await transfer.getByRole('button', 'تأكيد إرسال 1 قطعة').tap();
+  await transfer.getByRole('button', 'تأكيد إرسال قطعة واحدة').tap();
   await expect(toasts.getByRole('alert').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
@@ -120,9 +120,9 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(balances).toBeFocused();
   await expect(balances.getByRole('columnheader')).toHaveCount(5);
   const warehouseRow = balances.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });
-  await expect(warehouseRow).toContainText('7 قطعة');
-  await expect(warehouseRow).toContainText('1 قطعة');
-  await expect(warehouseRow).toContainText('6 قطعة');
+  await expect(warehouseRow).toContainText('7 قطع');
+  await expect(warehouseRow).toContainText('قطعة واحدة');
+  await expect(warehouseRow).toContainText('6 قطع');
   const searchBalances = balances.getByLabel('بحث في أرصدة المواقع');
   for (const term of ['mosaic mirror', 'DA-001', 'QR-DA-001']) {
     await searchBalances.fill(term);
@@ -149,7 +149,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', 'Stock Transfers', { level: 2 })).toBeVisible({ timeout: 15_000 });
   const englishTransfer = main.getByRole('article', `Transfer ${reference}`);
   await expect(englishTransfer).toContainText('In Transit');
-  await expect(englishTransfer).toContainText('Qty: 1 pcs');
+  await expect(englishTransfer).toContainText('Qty: 1 piece');
   await expect(englishTransfer).toContainText('From Central Warehouse');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="stock-transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -183,7 +183,7 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await app.open('/products?tab=transfers');
   const transfer = main.getByRole('article', `التحويل ${sent.reference}`);
   await expect(transfer).toContainText('نقص قيد التحقق', { timeout: 15_000 });
-  await expect(transfer).toContainText('باقي 2 قطعة');
+  await expect(transfer).toContainText('باقي قطعتان');
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeVisible();
   await transfer.getByLabel('الكمية التي وُجدت في المستودع').fill('2');
   await transfer.getByRole('button', 'إبلاغ عن كمية وُجدت').tap();
@@ -198,8 +198,8 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await historyButton.tap();
   const history = screen.getByRole('dialog', /سجل الحركة/);
   await expect(history).toBeFocused();
-  await expect(history).toContainText('أبلغ عن العثور على 2 قطعة');
-  await expect(history).toContainText('اعتمد فك 2 قطعة');
+  await expect(history).toContainText('أبلغ عن العثور على قطعتين');
+  await expect(history).toContainText('اعتمد فك قطعتين');
   await history.press('Escape');
   await expect(historyButton).toBeFocused();
 });

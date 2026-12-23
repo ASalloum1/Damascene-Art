@@ -51,7 +51,7 @@ export default function TransferActions({
   onShip, onReceive, onCancel, children,
 }) {
   const tx = (ar, en) => (english ? en : ar);
-  const quantity = transferQty(transfer.quantity, english);
+  const quantity = transferQty(transfer.quantity, english, { afterPreposition: true });
   const StatusIcon = ['received', 'resolved'].includes(transfer.status) ? CheckCircle2 : transfer.status === 'cancelled' ? Ban : Clock3;
   return (
     <footer className={t.movementFooter}>

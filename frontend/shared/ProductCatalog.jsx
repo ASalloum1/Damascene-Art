@@ -1,3 +1,4 @@
+import { countWords } from './countWords.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 // R-IMG Hub (e13c4f18) with real site balances, product codes and shared role adapters.
 import { useMemo, useState } from 'react';
@@ -9,8 +10,6 @@ import catalog from './productCatalog.module.css';
 
 const LOW_PRICE = 200;
 
-const pieces = (count, english) => (english ? `${count} pcs` : `${count} قطعة`);
-
 function CatalogImage({ product, className, resolveImage }) {
   const [failedSrc, setFailedSrc] = useState(null);
   const src = resolveImage(product.image);
@@ -21,7 +20,7 @@ function CatalogImage({ product, className, resolveImage }) {
 
 /** `R-IMG` (#98): a card with more than one photo shows how many it has. */
 const photoCount = (product) => product.images?.length ?? 0;
-const photoLabel = (count, english) => (english ? `${count} photos` : `${count} صور`);
+const photoLabel = (count, english) => countWords('photo', count, english ? 'en' : 'ar');
 
 function SiteChips({ product, english }) {
   return (
@@ -177,7 +176,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     }] : []),
     { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
     { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
-    { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => pieces(stockAt(product, location), english) },
+    { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => countWords('piece', stockAt(product, location), lang) },
     { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
     ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', render: (_, product) => productSwitch(product, true) }] : []),
     {
@@ -273,7 +272,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                     <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
                   </div>
                   <div className={catalog.cardFooter}>
-                    <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${pieces(stockAt(card, location), false)}`}</span>
+                    <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${countWords('piece', stockAt(card, location))}`}</span>
                     <RowActions product={card} english={english} qrSelected={selected.has(card.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} qrClasses={qrClasses} />
                   </div>
                   {canPublish && (

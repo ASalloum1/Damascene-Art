@@ -155,7 +155,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
     <Modal
       isOpen
       onClose={() => { if (!creating) onClose(); }}
-      title={english ? `Print Batch QR Labels (${total})` : `طباعة ملصقات QR لعدة أصناف (${total} ملصق)`}
+      title={english ? `Print Batch QR Labels (${countWords('label', total, 'en')})` : `طباعة ملصقات QR لعدة أصناف (${countWords('label', total)})`}
       size="md"
       variant={ui.variant}
       theme={theme}

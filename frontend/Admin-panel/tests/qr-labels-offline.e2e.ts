@@ -40,7 +40,7 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
   await qrPicks.nth(1).tap();
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
-  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصق)');
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصقات)');
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
 
   await qrReview.getByRole('button', 'تنزيل PDF للمطبعة').tap();

@@ -1,3 +1,4 @@
+import { countIn } from '../../tests/support/countIn.mjs';
 import { movePhoto } from '../../tests/support/savedPhoto.ts';
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
@@ -30,9 +31,9 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await openFromRail(screen, 'إدارة المنتجات');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await findProduct(main, 'Mosaic Mirror');
-  const mosaicStock = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell', /قطعة$/);
+  const mosaicStock = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell', /قطع/);
   await expect(mosaicStock).toBeVisible();
-  const balanceBefore = (await mosaicStock.textContent()).replace('قطعة', '').trim();
+  const balanceBefore = String(countIn(await mosaicStock.textContent()));
   expect(balanceBefore).toMatch(/^[0-9]+$/);
   const balance = Number(balanceBefore);
   const balanceAfter = String(balance + 4);
@@ -266,7 +267,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await app.screenshot('single-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
   const singleQuantity = singleDialog.getByRole('group', 'Label quantity');
-  const stock = Number.parseInt(await productRow.getByRole('cell', /pcs$/).textContent(), 10);
+  const stock = countIn(await productRow.getByRole('cell', /pieces?$/).textContent());
   await expect(singleQuantity).toHaveText(String(stock));
   await singleQuantity.getByRole('button', 'Increase label count').tap();
   await expect(singleQuantity).toHaveText(String(stock + 1));
