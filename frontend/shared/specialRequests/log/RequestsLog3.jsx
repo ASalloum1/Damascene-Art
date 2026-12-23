@@ -224,14 +224,14 @@ function FiguresGroups({ log, english }) {
         <div data-lead="">
           <dt>{t('المقبوض في الفترة', 'Received in the period')}</dt>
           <dd>{formatMoney(log.collected, english)}</dd>
-          <span className={s.figNote}>
+          <dd className={s.figNote}>
             {t(`الطلبات المسلَّمة: ${formatNumber(log.received, false)}`, `Requests delivered: ${log.received}`)}
-          </span>
+          </dd>
         </div>
         <div>
           <dt>{pick(english, ...PENDING_LABEL)}</dt>
           <dd>{formatMoney(log.pending, english)}</dd>
-          <span className={s.figNote}>{t('يُقبض عند التسليم', 'Collected on delivery')}</span>
+          <dd className={s.figNote}>{t('يُقبض عند التسليم', 'Collected on delivery')}</dd>
         </div>
       </dl>
       <dl className={s.figCounts}>
