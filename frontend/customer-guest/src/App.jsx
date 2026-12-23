@@ -299,7 +299,8 @@ function AppContent() {
       setEntityTitle('');
       setMobileNavOpen(false);
       setChatbotOpen(false);
-      arrival.current = 'history';
+      // The steps of a form on one address (useStepHistory) keep their own place.
+      if (window.history.state?.formStep === undefined) arrival.current = 'history';
       setRoute(next);
     };
     window.addEventListener('popstate', onPopState);
