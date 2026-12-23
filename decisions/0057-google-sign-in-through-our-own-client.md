@@ -101,7 +101,7 @@ The [backend README](../backend/README.md#sign-in-with-google) has the steps. Th
 - **External, and always in the status Testing.** Testing normally admits only listed test users, at most 100, and warns them. [Google exempts](https://support.google.com/cloud/answer/15549945#publishing-status-testing) an app that asks only for the name, the email and the profile: every Google account can sign in, with no list and no warning. Publishing would add nothing for the customer, and Google would then show the store's name only [after a verification](https://support.google.com/cloud/answer/15549049) that needs a domain of our own.
 - **No other scope.** One more would end that exemption, and Google would refuse everybody who is not on the list.
 - **Never Personal.** Google offers it as the quick way to a client, but [only the account that created the project](https://support.google.com/cloud/answer/15549945#user-type-personal) can sign in, and it cannot become External later. **Internal** admits only the members of an organisation.
-- **Not settled by the help pages:** which name customers read on Google's page. The page on branding says that a project in Testing needs no verification for it, and also that only a verified app shows its name. The first real sign-in will tell.
+- **Customers read "Damascene Art" on Google's page,** in Arabic and in English (read there on 2026-12-23, before choosing an account). The help pages left it open: one says that a project in Testing needs no verification for its name, and also that only a verified app shows it.
 
 ### The picture
 
