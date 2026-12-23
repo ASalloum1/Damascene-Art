@@ -46,10 +46,6 @@
   border-color: var(--color-field-border);
 }
 
-.surface :is(input, textarea)[dir="auto"]:placeholder-shown {
-  direction: inherit;
-}
-
 .surface :is(input, textarea)::placeholder {
   color: var(--wb-ink-muted);
   opacity: 1;
