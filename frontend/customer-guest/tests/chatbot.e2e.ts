@@ -138,14 +138,14 @@ test('a failed message is resent by pressing it, also after the informing toast 
   const message = `[fail-once:${Date.now()}] مرحبا بكم`;
 
   await send(drawer, 'رسالة إلى المساعد الذكي', message);
-  const toasts = screen.getByRole('alert');
-  await expect(toasts.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
+  const shown = toasts(screen);
+  await expect(shown.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
   await expect(drawer.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toHaveCount(0);
   await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await expect(drawer.getByText(AR_NOT_SENT)).toBeVisible();
 
   // Closing the toast leaves the resend on the message.
-  await toasts.getByRole('button', 'إغلاق الإشعار').tap();
+  await shown.getByRole('button', 'إغلاق الإشعار').tap();
   await expect(screen.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toHaveCount(0);
 
   // A real button: the keyboard resends it.
@@ -164,19 +164,19 @@ test('a third failed attempt shows the service unavailable toast, not a banner i
   await expect(drawer.getByText('متاح لخدمتك على مدار الساعة')).toBeVisible();
 
   await send(drawer, 'رسالة إلى المساعد الذكي', '[provider-down] هل المنتج متوفر؟');
-  const toasts = screen.getByRole('alert');
-  await expect(toasts.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
+  const shown = toasts(screen);
+  await expect(shown.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
   await expect(screen.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
 
   // Each resend is a tap on the failed message; the second failure informs the same way.
   await drawer.getByRole('button', AR_RESEND).tap();
   await expect(drawer.getByRole('button', AR_RESEND)).toBeVisible();
-  await expect(toasts.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
+  await expect(shown.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
   await drawer.getByRole('button', AR_RESEND).tap();
 
-  await expect(toasts.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
+  await expect(shown.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
   await expect(screen.getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toHaveCount(0);
-  await expect(toasts.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await expect(shown.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toHaveCount(0);
   await expect(drawer.getByText(AR_NOT_SENT)).toBeVisible();
   await expect(drawer.getByRole('button', AR_RESEND)).toBeVisible();
@@ -193,7 +193,7 @@ test('going offline shows a toast until the connection returns, not a bar in the
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
     window.dispatchEvent(new Event('offline'));
   });
-  await expect(screen.getByRole('alert').getByText('أنت غير متصل بالإنترنت')).toBeVisible();
+  await expect(toasts(screen).getByText('أنت غير متصل بالإنترنت')).toBeVisible();
   await expect(drawer.getByText('أنت غير متصل بالإنترنت')).toHaveCount(0);
 
   await browser.evaluate(() => {
@@ -254,7 +254,7 @@ for (const language of ['ar', 'en'] as const) {
     const ar = language === 'ar';
     const drawer = await openChat(screen, ar ? 'المساعد الذكي، Damascene Art' : 'Smart assistant, Damascene Art', ar ? 'نافذة المساعد الذكي' : 'Smart assistant window');
     await send(drawer, ar ? 'رسالة إلى المساعد الذكي' : 'Message to the smart assistant', '[provider-down] 1');
-    await expect(screen.getByRole('alert').getByText(ar ? 'تعذّر الوصول إلى المساعد. أعد المحاولة.' : 'The assistant could not be reached. Try again.')).toBeVisible();
+    await expect(toasts(screen).getByText(ar ? 'تعذّر الوصول إلى المساعد. أعد المحاولة.' : 'The assistant could not be reached. Try again.')).toBeVisible();
     await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
 
     const b = await boxes(browser);
@@ -275,7 +275,7 @@ test('on a phone the failure toast sits below the header, clear of the chat inpu
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
   await send(drawer, 'رسالة إلى المساعد الذكي', '[provider-down] 1');
-  await expect(screen.getByRole('alert').getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
+  await expect(toasts(screen).getByText('تعذّر الوصول إلى المساعد. أعد المحاولة.')).toBeVisible();
   await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
 
   const open = await boxes(browser);
@@ -309,7 +309,7 @@ test('an English conversation stays English on a phone in dark mode, with digits
   // The earlier turns travel with the message: the stand-in counts them.
   await expect(drawer.getByText('English reply 2: OK')).toBeVisible();
   await send(drawer, 'Message to the smart assistant', '[provider-down] 1');
-  await expect(screen.getByRole('alert').getByText('The assistant could not be reached. Try again.')).toBeVisible();
+  await expect(toasts(screen).getByText('The assistant could not be reached. Try again.')).toBeVisible();
   await expect(screen.getByRole('button', 'Try again')).toHaveCount(0);
   await expect(drawer.getByText('Not sent · Tap to resend')).toBeVisible();
   await expect(drawer.getByRole('button', /^Resend the unsent message: /)).toBeVisible();
@@ -402,7 +402,7 @@ test('the chat limit shows a usage-limit message, not offline', async ({ app, br
 
   await send(drawer, 'رسالة إلى المساعد الذكي', 'سؤال بعد بلوغ الحد');
 
-  await expect(screen.getByRole('alert').getByText('وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم أعد المحاولة.')).toBeVisible();
+  await expect(toasts(screen).getByText('وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم أعد المحاولة.')).toBeVisible();
   await expect(drawer.getByText('وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم أعد المحاولة.')).toHaveCount(0);
   await expect(screen.getByText('يبدو أنك غير متصل بالإنترنت. أعد المحاولة.')).toBeHidden();
   await expect(screen.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();

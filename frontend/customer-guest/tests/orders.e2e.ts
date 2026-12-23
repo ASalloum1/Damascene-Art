@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
 // customer has one completed order (3 × Mosaic Mirror, cash on delivery, standard
@@ -188,7 +189,7 @@ test('a refused return request shows Arabic copy, never the server English', { s
   // A refused submit is an operation error: the app's toast tells it (ADR 0034), and the
   // dialog stays open with no inline alert of its own.
   const open = 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.';
-  await expect(screen.getByRole('alert').filter({ hasText: open })).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, open)).toBeVisible({ timeout: 10_000 });
   await expect(returns).toBeVisible();
   await expect(returns.getByRole('alert')).toHaveCount(0);
   await expect(main.getByText(open)).toHaveCount(0);
