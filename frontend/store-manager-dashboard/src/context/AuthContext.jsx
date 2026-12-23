@@ -117,11 +117,11 @@ function CookieAuthProvider({ children }) {
   }
   if (!user) {
     if (profileState.error) {
-      return <SessionScreen state="unreachable" message={english ? 'Could not load your store manager profile.' : 'تعذّر تحميل بيانات مدير المتجر.'} onRetry={retry} />;
+      return <SessionScreen state="unreachable" message={english ? 'Could not load your account details.' : 'تعذّر تحميل بيانات حسابك.'} onRetry={retry} />;
     }
     return identity.status === 'unavailable'
       ? <SessionScreen state="unreachable" onRetry={retry} />
-      : <SessionScreen state="checking" message={english ? 'Loading your dashboard…' : 'جارٍ تحميل لوحة مدير المتجر…'} />;
+      : <SessionScreen state="checking" message={english ? 'Loading your dashboard…' : 'جارٍ تحميل لوحة التحكم…'} />;
   }
   // The page of a confirmed manager stays mounted through a check, and through one that failed.
   const screen = <SessionScreen state={identity.status === 'unavailable' ? 'unreachable' : 'checking'} onRetry={retry} />;

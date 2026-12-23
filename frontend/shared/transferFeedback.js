@@ -52,7 +52,7 @@ export function transferFailure(error, english, action, admin = false) {
           ? tx('غادر هذا التحويل موقع الإرسال أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left its sender or was already cancelled, so it can no longer be cancelled. Refresh the page.')
           : tx('غادر هذا التحويل موقعك أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left your location or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
       },
-      byStatus: admin ? {} : { 403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The stores manager directed this transfer, so only they can cancel it.') },
+      byStatus: admin ? {} : { 403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The Stores Manager directed this transfer, so only they can cancel it.') },
       fallback: tx('تعذّر إلغاء التحويل. أعد المحاولة.', 'Could not cancel the transfer. Try again.'),
     });
   }

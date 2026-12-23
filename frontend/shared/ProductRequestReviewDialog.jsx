@@ -125,7 +125,7 @@ function ResolutionPanel({ item, english }) {
           <div>
             <h3>{english ? 'Pending Review' : 'بانتظار المراجعة'}</h3>
             <p>{english
-              ? 'Awaiting review by Stores or Online Manager. The decision will appear here once reviewed.'
+              ? 'Awaiting review by the Stores Manager or the Online manager. The decision will appear here once reviewed.'
               : 'بانتظار مراجعة مدير المتاجر أو مدير المتجر الإلكتروني. سيظهر القرار وتفاصيله هنا فور الحسم.'}</p>
           </div>
         </div>

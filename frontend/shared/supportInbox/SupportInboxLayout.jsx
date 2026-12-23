@@ -22,6 +22,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const [closedOpen, setClosedOpen] = useState(false);
   const groups = supportGroups(list.items, inbox.currentUserId);
+  const searching = list.search.trim() !== '';
 
   return (
     <div
@@ -51,10 +52,11 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
             />
           ) : null}
           {list.items.length === 0 ? (
-            list.error ? null : <ListStatus english={english} loading={list.loading} />
+            list.error ? null : <ListStatus english={english} loading={list.loading} searching={searching} />
           ) : (
             groups.map((group) => {
-              if (group.items.length === 0 && group.key !== 'unclaimed') return null;
+              // "Nothing waiting" is about the whole inbox, so not while a search hides rows.
+              if (group.items.length === 0 && (searching || group.key !== 'unclaimed')) return null;
               const collapsed = group.collapsible && !closedOpen;
               const title = group.title[english ? 1 : 0];
               return (

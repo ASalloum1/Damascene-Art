@@ -5,18 +5,18 @@ namespace App\Services\customers;
 use App\Models\ContactUs;
 use App\Models\Customer;
 use App\Services\messaging\SupportConversationService;
-use App\Services\shared\NotificationService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 class ContactUsService
 {
     public function __construct(
-        private readonly NotificationService $notificationService,
         private readonly SupportConversationService $supportConversationService,
     ) {}
 
     /**
+     * The conversation notifies the staff who answer it, once each.
+     *
      * @param  array{subject: string, message: string, description?: string|null, type?: string|null, store_id?: int|null, linked_type?: string|null, linked_id?: int|null}  $data
      * @return array{contact_us: ContactUs, conversation: array<string, mixed>, message: array<string, mixed>}
      */
@@ -47,8 +47,6 @@ class ContactUsService
                 $image,
                 $contactUs,
             );
-
-            $this->notificationService->notifyNewContact($contactUs);
 
             return [
                 'contact_us' => $contactUs,

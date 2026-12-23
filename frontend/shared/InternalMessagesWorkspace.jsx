@@ -14,6 +14,7 @@ import {
 import FulfillmentMessagesPanel from './FulfillmentMessagesPanel.jsx';
 import ConversationBar from './ConversationBar.jsx';
 import LoadFailure from './LoadFailure.jsx';
+import NoSearchMatch from './NoSearchMatch.jsx';
 import dialogStyles from './supportInbox/SupportInboxLayout.module.css';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { countWords } from './countWords.mjs';
@@ -30,9 +31,9 @@ const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoStr
 
 function roleLabel(role, storeName, english) {
   if (role === 'admin') return english ? 'Stores Manager' : 'مدير المتاجر';
-  if (role === 'online-manager') return english ? 'Online Manager' : 'مدير متجر إلكتروني';
+  if (role === 'online-manager') return english ? 'Online manager' : 'مدير متجر إلكتروني';
   if (role === 'store-manager') {
-    const base = english ? 'Store Manager' : 'مدير متجر';
+    const base = english ? 'Store manager' : 'مدير متجر';
     return storeName ? <>{base} (<bdi>{storeName}</bdi>)</> : base;
   }
   return role || '';
@@ -835,7 +836,9 @@ export default function InternalMessagesWorkspace({
                     <p className="im-conv-preview" role="status">{english ? 'Loading managers…' : 'جارٍ تحميل المدراء…'}</p>
                   ) : filteredContacts.length === 0 ? (
                     <p className="im-conv-preview" role="status">
-                      {english ? 'No active managers available.' : 'لا يوجد مدراء نشطون متاحون.'}
+                      {contacts.length > 0
+                        ? (english ? 'No managers match your search' : 'لا يوجد مدراء مطابقون للبحث')
+                        : (english ? 'No active managers available.' : 'لا يوجد مدراء نشطون متاحون.')}
                     </p>
                   ) : (
                     filteredContacts.map((contact) => (
@@ -907,6 +910,8 @@ export default function InternalMessagesWorkspace({
                 <div className="im-empty-box" role="status">
                   <p>{english ? 'Loading conversations…' : 'جارٍ تحميل المحادثات…'}</p>
                 </div>
+              ) : search.trim() ? (
+                <NoSearchMatch>{english ? 'No conversations match your search' : 'لا توجد محادثات مطابقة للبحث'}</NoSearchMatch>
               ) : (
                 <div className="im-empty-box">
                   <MessageSquare size={28} />

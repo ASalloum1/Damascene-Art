@@ -4,6 +4,7 @@ import { useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency as money, formatDate as date } from '../utils/formatters.js';
 import Button from '../components/ui/Button.jsx';
+import ProductsFailure from '../components/ProductsFailure.jsx';
 import Desk, { State } from '../../../shared/staff-orders/Desk.jsx';
 
 const OnlineOrdersPage = lazy(() => import('./OnlineOrdersPage.jsx'));
@@ -34,6 +35,7 @@ export default function CustomerOrdersHubPage({ navigationOptions: query, onFilt
         onNavigate,
       }}
     >
+      <ProductsFailure catalog={catalog} />
       <Suspense fallback={<State loading />}>
         {onlineReturns ? <Followups /> : <OnlineOrdersPage user={user} />}
       </Suspense>

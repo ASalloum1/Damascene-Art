@@ -2114,6 +2114,7 @@ Notes:
 - `type` is optional and defaults to `inquiry`
 - `store_id` is optional and lets the frontend attach the message to a specific store
 - `linked_type` and `linked_id` together identify the customer's own `order`, `return_request` or `special_order`. Only the admin receives a `special_order` contact on the staff side, even when a store is specified. This applies to both the support conversation and its Contact inbox entry.
+- Every message puts one entry, live, in the bell of each person who answers it; the entry opens the conversation. The same request sent again within minutes opens its own conversation without a second entry.
 
 Success `201`:
 
@@ -4008,6 +4009,8 @@ Success shape:
   }
 }
 ```
+
+The newest `timestamp` comes first. A stock transfer has one notification per location and title: each later step writes over it, marks it unread and gives it the time of that step.
 
 `title` and `description` are the Arabic text. In every staff notification list (Admin, store manager and online manager), `translation` is `{key, ...values}` for every kind in [`StaffNotificationKind`](../backend/app/Support/StaffNotificationKind.php), which lists the values of each; the English interface writes its own sentence from them ([`staffNotificationText.mjs`](../frontend/shared/staffNotificationText.mjs)). It is absent on older rows, which show the Arabic text.
 

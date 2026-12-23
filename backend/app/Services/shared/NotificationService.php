@@ -116,6 +116,10 @@ class NotificationService
         );
     }
 
+    /**
+     * A contact message from before the first admin visit (ensureAdminNotifications()).
+     * A new message is notified through its support conversation.
+     */
     public function notifyNewContact(ContactUs $contactUs): void
     {
         $contactUs->loadMissing('customer.user', 'store');
