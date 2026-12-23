@@ -67,7 +67,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-19');
@@ -189,7 +189,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();

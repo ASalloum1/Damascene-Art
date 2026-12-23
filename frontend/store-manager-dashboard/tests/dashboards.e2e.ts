@@ -142,7 +142,7 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
     return (await response.json()).data.workbench.business_date;
   });
   await main.getByTestId('dashboard-metric-today_pos_sales').tap();
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/SalesReport.jsx')))).toBe(true);
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
@@ -219,7 +219,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   const businessDate = await browser.evaluate(async () => {
     const response = await fetch('/api/online-manager/dashboard', { headers: { accept: 'application/json' } });

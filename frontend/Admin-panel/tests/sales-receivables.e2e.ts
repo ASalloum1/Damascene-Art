@@ -30,7 +30,7 @@ test('admin sales opens on today with the report, the analytics view and the sto
 
   const period = main.getByRole('group', 'الفترة');
   await expect(period.getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await expect(main.getByText('كل المتاجر، أو متجر واحد من الفلتر')).toBeVisible();
 
   const day = await serverDay(browser);
@@ -59,7 +59,7 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await expect(browser).toHaveURL(/section=returns/);
   await expect(main.getByRole('columnheader', 'متجر ردّ المبلغ')).toBeVisible();
   await details.getByRole('tab', 'المصاريف ودفعات التجار').tap();
-  const spending = main.getByRole('tabpanel');
+  const spending = main.getByRole('tabpanel', 'المصاريف ودفعات التجار');
   await expect(spending).toContainText(`إجمالي المصاريف ${money(Number(report.expenses.expense_total))}`);
   await expect(spending).toContainText(`إجمالي دفعات التجّار ${money(Number(report.expenses.vendor_payment_total))}`);
   await expect(spending.getByRole('link', 'المصاريف والدفعات')).toHaveAttribute('href', '/expenses-vendors');
@@ -118,7 +118,7 @@ test('old settlement links open the dues tab, whose board sorts every payment by
   await browser.setViewport({ width: 1440, height: 900 });
   for (const link of ['/reports?section=settlements', '/reports?tab=sales&section=settlements', '/financial-reports?section=settlements']) {
     await app.open(link);
-    await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(browser).toHaveURL(/tab=settlements/);
     await expect(browser).not.toHaveURL(/section=/);
   }
