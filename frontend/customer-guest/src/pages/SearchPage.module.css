@@ -88,3 +88,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .container {
+    padding-inline: var(--space-4);
+  }
+}

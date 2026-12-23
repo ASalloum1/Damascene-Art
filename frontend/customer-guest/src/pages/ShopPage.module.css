@@ -668,3 +668,10 @@ body:has(.bottomSheet[open]) {
   color: var(--color-navy-light);
   max-inline-size: 65ch;
 }
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+}

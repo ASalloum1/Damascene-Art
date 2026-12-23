@@ -23,7 +23,7 @@ export async function checkPurchaseRow(browser: Browser, label: string, english:
       };
     }, label);
     expect.soft(row).toEqual({
-      rowWidth: width - 48, sameLine: true, fits: true, headerFits: true,
+      rowWidth: width - 32, sameLine: true, fits: true, headerFits: true,
       heights: [46, 46, 46], fonts: ['15px', '15px'],
       label: width < 360 ? (english ? 'Wishlist' : 'المفضلة') : label,
     });

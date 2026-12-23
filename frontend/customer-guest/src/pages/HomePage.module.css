@@ -202,3 +202,12 @@
   color: var(--color-stone);
   font-size: var(--font-size-sm);
 }
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .hero,
+  .container,
+  .story {
+    padding-inline: var(--space-4);
+  }
+}

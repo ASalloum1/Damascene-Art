@@ -457,3 +457,10 @@ main:has(> .page[data-auth-theme="dark"]) {
   font-size: var(--font-size-sm);
   margin: 0;
 }
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+}
