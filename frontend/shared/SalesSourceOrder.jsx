@@ -28,7 +28,7 @@ function StoreSource({ source, index, english, publication }) {
         className={catalog.storeOrder} title={hint} aria-disabled={busy}
         aria-label={english ? `Priority ${index + 1} for ${name}. ${hint}` : `أولوية ${name}، ${index + 1}. ${hint}`}>
         <GripVertical size={18} aria-hidden="true" />
-        <span>{index + 1}</span>
+        <span className="centred-digits">{index + 1}</span>
       </button>
       <VisibilitySwitch
         english={english}

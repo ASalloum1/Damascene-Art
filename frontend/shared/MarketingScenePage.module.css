@@ -87,8 +87,7 @@
 }
 
 .stepNumber {
-  display: inline-grid;
-  place-items: center;
+  composes: centred-digits from global;
   flex: 0 0 auto;
   inline-size: 24px;
   block-size: 24px;
@@ -218,10 +217,10 @@
     transform: rotate(360deg);
   }
 }
+
 @media (max-width: 600px) {
   .title { font-size: 20px; }
 }
-
 
 @media (prefers-reduced-motion: reduce) {
   .spinIcon {
