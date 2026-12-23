@@ -322,6 +322,8 @@ main:has(.page[data-auth-theme='dark']) {
   color: var(--color-navy);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .filters {

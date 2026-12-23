@@ -276,3 +276,29 @@ test('a loading card is as tall as the card that replaces it', async ({ app, bro
     }
   }
 });
+
+test('a long unbroken word stays inside its card on every catalog page', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const WORD = 'Handmadedamascenemotherofpearlinlaidwalnutjewelleryboxwithdrawer';
+  await browser.setViewport({ width: 390, height: 844 });
+  // Every name the catalog sends becomes one word without a place to break.
+  await browser.route(/\/api\/customers\/(search|categories|products)/, async (route) => {
+    const upstream = await route.fetch();
+    const body = JSON.stringify(await upstream.json()).replace(/"(name|name_en|english_name|category)":"[^"]*"/g, `"$1":"${WORD}"`);
+    await route.fulfill({ status: upstream.status, json: JSON.parse(body) });
+  });
+  for (const path of ['/', '/shop', '/search?q=tray', '/categories', '/products/1']) {
+    await app.open(path);
+    await expect(main.getByText(WORD).first()).toBeVisible();
+    const wide = await browser.evaluate((word: string) => ({
+      // The breadcrumb belongs to every page and is not part of this check.
+      outside: [...document.querySelectorAll('main *:not(nav, nav *, .visually-hidden)')].filter((node) => {
+        const box = node.getBoundingClientRect();
+        return box.width > 1 && node.textContent?.includes(word) && (box.left < -1 || box.right > window.innerWidth + 1);
+      }).map((node) => node.tagName),
+      cut: [...document.querySelectorAll('main article, main h1, main h2, main h3')]
+        .filter((node) => node.textContent?.includes(word) && node.scrollWidth > node.clientWidth + 1).map((node) => node.tagName),
+    }), WORD);
+    expect({ path, ...wide }).toEqual({ path, outside: [], cut: [] });
+  }
+});

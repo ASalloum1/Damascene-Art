@@ -55,6 +55,7 @@
 }
 
 .resultsMeta {
+  overflow-wrap: anywhere;
   font-size: var(--font-size-sm);
   color: var(--color-stone);
   margin-block-end: var(--space-4);
