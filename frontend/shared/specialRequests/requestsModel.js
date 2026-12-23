@@ -1,5 +1,5 @@
 import { formatCurrency } from '../staffCurrency.mjs';
-import { timeText } from '../staffDateTime.mjs';
+import { listDayText, timeText } from '../staffDateTime.mjs';
 // The admin's board of custom («طلب مخصص») and wholesale («طلب جملة») requests (spec #245).
 // The stage list mirrors backend/app/Support/SpecialOrderStatus.php; `fromApi` maps the admin
 // API's request (SpecialOrderPresenter::forAdmin) to the shape the board's components read.
@@ -292,14 +292,7 @@ export const deliverySoon = (request) => request.type === 'wholesale'
 
 export function formatDate(iso, english, withTime = false) {
   if (!iso) return '';
-  const date = new Date(iso.length === 10 ? `${iso}T12:00:00+03:00` : iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const day = new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'Asia/Damascus',
-    ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
-  }).format(date);
+  const day = listDayText(iso, english);
   return withTime ? `${day} · ${timeText(iso, english)}` : day;
 }
 

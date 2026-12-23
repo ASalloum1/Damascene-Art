@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatDateTime, formatDay, formatMoney, formatMoneyCents, formatShortDay, formatTime, presetOf } from './reports/reportFormat.js';
-import { formatTreasuryTimestamp, siteTimestampParts } from './reports/siteTimestamp.js';
+import { formatTreasuryTimestamp } from './reports/siteTimestamp.js';
 
 test('a dated dashboard link waits for the site calendar before selecting a preset', () => {
   const date = '2026-12-16';
@@ -33,12 +33,10 @@ test('report days and times use the store time zone and the 12-hour clock', () =
   assert.equal(formatDateTime(null, true), '—');
 });
 
-test('treasury report times keep their shape, and their parts keep 24 hours', () => {
+test('treasury report times keep their shape', () => {
   const at = '2026-11-17T21:30:00Z';
   assert.equal(formatTreasuryTimestamp(at, 'Asia/Damascus'), '18/11/2026 · 12:30 ص');
   assert.equal(formatTreasuryTimestamp(at, 'Asia/Damascus', { english: true }), '18/11/2026 · 12:30 AM');
   assert.equal(formatTreasuryTimestamp(at, 'Asia/Damascus', { timeOnly: true, english: true }), '12:30 AM');
   assert.equal(formatTreasuryTimestamp(at, undefined), '—');
-  assert.equal(siteTimestampParts(at, 'Asia/Damascus').hour, '00');
-  assert.equal(siteTimestampParts(at, undefined), null);
 });

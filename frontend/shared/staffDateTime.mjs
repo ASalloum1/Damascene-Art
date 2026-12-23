@@ -14,6 +14,7 @@ const CLOCK = /^(\d{2}):(\d{2})(?::\d{2})?$/;
 const SHAPES = {
   parts: { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   shortDay: { day: 'numeric', month: 'short' },
+  shortDayWithYear: { day: 'numeric', month: 'short', year: 'numeric' },
   dayHeading: { weekday: 'short', day: 'numeric', month: 'short' },
 };
 
@@ -74,6 +75,12 @@ export function dateTimeText(value, english, timeZone) {
 /** Short day, where the year is clear from the page: `22 كانون الأول` / `22 Dec`. */
 export function shortDayText(value, english, timeZone) {
   return named('shortDay', value, english, timeZone);
+}
+
+/** Short day in a list that reaches back years: `22 Dec`, and `22 Dec 2025` once the year is over. */
+export function listDayText(value, english, timeZone) {
+  const thisYear = siteParts(value, timeZone)?.year === siteParts(new Date(), timeZone).year;
+  return named(thisYear ? 'shortDay' : 'shortDayWithYear', value, english, timeZone);
 }
 
 /** Short day with time: `22 كانون الأول · 11:20 م`. */
