@@ -359,7 +359,7 @@ test('an admin searches users, filters them with role counts, clears the filters
   await expect(search).toHaveValue('');
   await expect(roleFilter).toHaveValue('');
   await expect(statusFilter).toHaveValue('');
-  const total = await main.getByText(/^عرض \d+ — \d+ من \d+$/).textContent();
+  const total = await main.getByText(/^عرض \d+ إلى \d+ من \d+$/).textContent();
   expect(Number(total?.match(/من (\d+)$/)?.[1])).toBeGreaterThan(14);
 
   // A search with no match shows its own state, offers no «add» action, and hides the details.
