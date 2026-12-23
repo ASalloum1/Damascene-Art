@@ -128,7 +128,7 @@ Requirements: Python 3.12. Each service has its own virtual environment and `req
 
 - [ai-services/damascene-chatbot/README.md](ai-services/damascene-chatbot/README.md)
 - [ai-services/scene-generation/README.md](ai-services/scene-generation/README.md)
-- `ai-services/visual-search/` (install from `requirements.txt`; tests live in `tests/` and `scripts/`)
+- `ai-services/visual-search/` (install from `requirements.txt`; tests live in `tests/`)
 
 To run all three behind one gateway:
 
