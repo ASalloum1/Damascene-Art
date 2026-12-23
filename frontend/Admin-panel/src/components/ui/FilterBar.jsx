@@ -33,7 +33,6 @@ export default function FilterBar({ filters = [], onReset, activeCount = 0, clas
               <SearchInput
                 lang={lang}
                 placeholder={filter.placeholder || (isEn ? 'Search...' : 'بحث...')}
-                onSearch={filter.onChange}
                 value={filter.value}
                 onChange={filter.onChange}
               />

@@ -1,0 +1,26 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+// #179: the controls every staff page shares (src/components/ui, a copy in each staff app).
+const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+test('the products table stays on the page it was turned to, and still searches', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/products');
+  const main = screen.getByRole('main');
+  const position = main.getByText(/^\d+ \/ \d+$/);
+  await main.getByRole('button', 'الصفحة التالية').tap();
+  await expect(position).toHaveText(/^2 \/ \d+$/);
+  // The search box used to repeat its empty search 300 ms later, which went back to page 1.
+  await wait(1000);
+  await expect(position).toHaveText(/^2 \/ \d+$/);
+
+  const search = main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...');
+  const rows = main.getByRole('table').getByRole('row');
+  await search.fill('لا يوجد منتج بهذا الاسم');
+  await expect(main.getByText(/^2 \/ \d+$/)).toHaveCount(0);
+  await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') })).toHaveCount(0);
+  await main.getByRole('button', /مسح الفلاتر/).tap();
+  await expect(search).toHaveValue('');
+  await expect(position).toHaveText(/^1 \/ \d+$/);
+  await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') }).first()).toBeVisible();
+});
