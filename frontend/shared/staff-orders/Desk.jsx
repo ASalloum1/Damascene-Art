@@ -11,7 +11,6 @@ import './desk.css';
 import './dispatch.css';
 
 import { DeskContext, useDesk } from './deskContext.js';
-import { hasDraft } from './useDraftNavigation.js';
 
 function catalogIndex(products = []) {
   const index = new Map();
@@ -36,16 +35,6 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   );
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  useEffect(() => {
-    function warn(event) {
-      if (hasDraft()) {
-        event.preventDefault();
-        event.returnValue = true;
-      }
-    }
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, []);
   const active = tabs?.some(([id]) => id === query.tab) ? query.tab : tabs?.[0]?.[0];
   const { listProps, tabProps } = useTabKeys({
     active,

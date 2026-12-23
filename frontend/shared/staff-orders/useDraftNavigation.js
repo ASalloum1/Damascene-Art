@@ -107,6 +107,17 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [routeState, leave, setLocationTick]);
 
+  // A reload, a closed tab or another site leaves the app: only the browser can ask there, in its own words.
+  useEffect(() => {
+    function warn(event) {
+      if (!hasDraft()) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+
   const draftGuard = useMemo(
     () => ({ confirming, confirmDiscard, release, answer }),
     [confirming, confirmDiscard, release, answer],
