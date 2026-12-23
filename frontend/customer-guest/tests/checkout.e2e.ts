@@ -515,9 +515,17 @@ test('on a phone the customer meets the total, then the payment, then the confir
   expect(phone.downTheScreen).toEqual(order);
   expect(phone.inPage).toEqual(order);
   expect(phone.wider).toBe(false);
+  // Further down the summary scrolls away with the page. Held at the top, it would cover the payment.
+  await browser.evaluate(() => [...document.querySelectorAll('main button')].find((item) => item.textContent?.trim() === 'تأكيد الطلب')!.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  expect((await read()).downTheScreen).toEqual(order);
+  expect(await browser.evaluate(() => {
+    const payment = [...document.querySelectorAll('main :is(h2, h3)')].find((item) => item.textContent?.trim() === 'طريقة الدفع')!;
+    return document.querySelector('main aside')!.getBoundingClientRect().bottom <= payment.getBoundingClientRect().top;
+  })).toBe(true);
 
   // On a computer the summary stays beside the form, level with its first card.
   await browser.setViewport({ width: 1440, height: 900 });
+  await browser.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   const wide = await read();
   expect(wide.inPage).toEqual(order);
   expect(wide.columns).toEqual({ payment: true, summaryBeside: true, summaryTop: 0 });

@@ -27,8 +27,10 @@
     row-gap: var(--space-5);
   }
 
+  /* The card stands between the others here, so it may not stay at the top and cover the payment. */
   .grid > aside {
     grid-area: auto;
+    position: static;
   }
 
   .grid > aside,
