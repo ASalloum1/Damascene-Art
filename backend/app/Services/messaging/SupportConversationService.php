@@ -22,6 +22,8 @@ use App\Notifications\SupportMessageReceivedNotification;
 use App\Support\ApiPresenter;
 use App\Support\SpecialOrderStatus;
 use App\Support\SpecialRequestFollowUp;
+use App\Support\StaffNotificationKind;
+use App\Support\StaffText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -1285,30 +1287,30 @@ class SupportConversationService
     private function createStaffNotifications(Conversation $conversation, ConversationMessage $message, User $customerUser, string $eventType): array
     {
         $customerName = ApiPresenter::fullName($customerUser->first_name, $customerUser->last_name) ?: $customerUser->email;
-        $preview = $message->body !== null
-            ? Str::limit($message->body, 140)
-            : 'أرسل صورة مرفقة في محادثة دعم.';
-
+        $preview = $message->body !== null ? Str::limit($message->body, 140) : null;
         $title = match ($eventType) {
-            'reopened' => 'إعادة فتح محادثة دعم من '.$customerName,
-            'created' => 'محادثة دعم جديدة من '.$customerName,
-            default => 'رد جديد في دعم الزبائن من '.$customerName,
-        };
+            'reopened' => 'إعادة فتح محادثة دعم من ',
+            'created' => 'محادثة دعم جديدة من ',
+            default => 'رد جديد في دعم العملاء من ',
+        }.StaffText::name($customerName);
 
         $staffUsers = $this->activeSupportStaffUsers()
             ->filter(fn (User $staff): bool => $staff->type === 'admin' || ! self::isAdminOnly($conversation->linked_type));
         $created = [];
 
         foreach ($staffUsers as $staff) {
-            $notification = SystemNotification::query()->create([
+            $notification = SystemNotification::record(StaffNotificationKind::SupportMessage, [
+                'event' => $eventType,
+                'customer' => $customerName,
+                'preview' => $preview,
+            ], [
                 'audience' => $staff->type,
                 'store_id' => null,
                 'user_id' => $staff->id,
                 'type' => 'message',
                 'title' => $title,
-                'description' => $preview,
+                'description' => $preview ?? 'أرسل صورة مرفقة في محادثة دعم.',
                 'link' => $this->staffNotificationLink($staff, $conversation->id),
-                'is_read' => false,
             ]);
 
             $created[] = [

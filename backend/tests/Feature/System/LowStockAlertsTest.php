@@ -30,7 +30,7 @@ class LowStockAlertsTest extends TestCase
         app(NotificationService::class)->notifyLowStock($low);
         app(NotificationService::class)->notifyLowStock($stocked);
 
-        $this->assertSame(['admin' => 'المنتج "Legacy Low Tray" انخفض مخزونه إلى 3 قطعة.'], $this->alerts());
+        $this->assertSame(['admin' => $this->text('Legacy Low Tray', '3 قطع')], $this->alerts());
     }
 
     public function test_only_the_branch_whose_own_stock_is_low_hears_of_it(): void
@@ -43,7 +43,7 @@ class LowStockAlertsTest extends TestCase
         app(NotificationService::class)->notifyLowStock($product);
 
         // 23 in all: the admin is not alerted.
-        $this->assertSame(['store:'.$low->id => 'المنتج "Brass Lantern" انخفض مخزونه إلى 3 قطعة.'], $this->alerts());
+        $this->assertSame(['store:'.$low->id => $this->text('Brass Lantern', '3 قطع')], $this->alerts());
     }
 
     public function test_the_admin_hears_when_the_total_across_all_locations_is_low(): void
@@ -55,8 +55,8 @@ class LowStockAlertsTest extends TestCase
         app(NotificationService::class)->notifyLowStock($product);
 
         $this->assertSame([
-            'admin' => 'المنتج "Inlaid Box" انخفض مخزونه إلى 5 قطعة.',
-            'store:'.$branch->id => 'المنتج "Inlaid Box" انخفض مخزونه إلى 2 قطعة.',
+            'admin' => $this->text('Inlaid Box', '5 قطع'),
+            'store:'.$branch->id => $this->text('Inlaid Box', 'قطعتان'),
         ], $this->alerts());
     }
 
@@ -69,8 +69,8 @@ class LowStockAlertsTest extends TestCase
         app(NotificationService::class)->notifyLowStock($product);
 
         $this->assertSame([
-            'admin' => 'المنتج "Mosaic Mirror" انخفض مخزونه إلى 4 قطعة.',
-            'store:'.$branch->id => 'المنتج "Mosaic Mirror" انخفض مخزونه إلى 4 قطعة.',
+            'admin' => $this->text('Mosaic Mirror', '4 قطع'),
+            'store:'.$branch->id => $this->text('Mosaic Mirror', '4 قطع'),
         ], $this->alerts());
     }
 
@@ -106,9 +106,9 @@ class LowStockAlertsTest extends TestCase
             ->where('type', 'alert')->pluck('description')->sort()->values()->all();
 
         $this->assertSame([
-            'المنتج "Legacy Low Vase" انخفض مخزونه إلى 3 قطعة.',
-            'المنتج "Low Older Vase" انخفض مخزونه إلى 2 قطعة.',
-            'المنتج "Reserved Vase" انخفض مخزونه إلى 4 قطعة.',
+            $this->text('Legacy Low Vase', '3 قطع'),
+            $this->text('Low Older Vase', 'قطعتان'),
+            $this->text('Reserved Vase', '4 قطع'),
         ], $alerts);
     }
 
@@ -130,8 +130,8 @@ class LowStockAlertsTest extends TestCase
             ->where('type', 'alert')->pluck('description')->sort()->values()->all();
 
         $this->assertSame([
-            'المنتج "Low Here Plate" انخفض مخزونه إلى 3 قطعة.',
-            'المنتج "Reserved Plate" انخفض مخزونه إلى 4 قطعة.',
+            $this->text('Low Here Plate', '3 قطع'),
+            $this->text('Reserved Plate', '4 قطع'),
         ], $alerts);
     }
 
@@ -158,9 +158,14 @@ class LowStockAlertsTest extends TestCase
         ])->assertCreated();
 
         $this->assertSame([
-            'admin' => 'المنتج "Dropping Lamp" انخفض مخزونه إلى 5 قطعة.',
-            'store:'.$branch->id => 'المنتج "Dropping Lamp" انخفض مخزونه إلى 5 قطعة.',
+            'admin' => $this->text('Dropping Lamp', '5 قطع'),
+            'store:'.$branch->id => $this->text('Dropping Lamp', '5 قطع'),
         ], $this->alerts());
+    }
+
+    private function text(string $product, string $left): string
+    {
+        return "انخفض مخزون المنتج \"\u{2068}{$product}\u{2069}\". الكمية المتبقية: {$left}.";
     }
 
     /** @return array<string, string> low-stock alerts keyed by recipient */

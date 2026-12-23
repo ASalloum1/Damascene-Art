@@ -14,6 +14,8 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Support\ApiPresenter;
 use App\Support\RestockProgress;
+use App\Support\StaffNotificationKind;
+use App\Support\StaffText;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,14 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class StockTransferService
 {
+    /** A notification's title before the transfer's reference. Together they find the row a later step writes over. */
+    private const NOTIFICATION_TITLES = [
+        'incoming' => 'تحويل وارد',
+        'shortage' => 'نقص في تحويل بضاعة',
+        'follow_up' => 'متابعة نقص تحويل بضاعة',
+        'cancelled' => 'إلغاء التحويل',
+    ];
+
     public function managerIndex(User $actor): array
     {
         $location = $this->assignedLocation($actor);
@@ -125,11 +135,15 @@ class StockTransferService
             ])->save();
 
             $this->recordEvent($transfer, $actor, 'shipped', $transfer->quantity, null, $idempotencyKey);
-            $this->notifyLocation(
-                $transfer->toStore,
-                $this->incomingTitle($transfer),
-                sprintf('وصل إليك التحويل %s: %s، الكمية %d. افتح التحويل لتأكيد ما عُدّ فعلياً.', $transfer->reference(), $transfer->product_name, $transfer->quantity),
-            );
+            $this->notifyLocation($transfer, $transfer->toStore, 'incoming', StaffNotificationKind::TransferShipped, [
+                'product' => $this->englishProductName($transfer),
+                'quantity' => $transfer->quantity,
+            ], sprintf(
+                'وصل إليك التحويل %s: %s، الكمية %d. افتح التحويل لتأكيد ما عُدّ فعلياً.',
+                StaffText::code($transfer->reference()),
+                StaffText::name($transfer->product_name),
+                $transfer->quantity,
+            ));
 
             return $this->mapTransfer($transfer->fresh());
         }, attempts: 5);
@@ -224,16 +238,23 @@ class StockTransferService
             $transfer->increment('found_reported_quantity', $quantity);
             $transfer->refresh();
             $this->recordEvent($transfer, $actor, 'found_reported', $quantity, null, $idempotencyKey);
-            $this->notifyLocation(
-                $transfer->fromStore,
-                $this->senderShortageTitle($transfer),
-                sprintf('أبلغت عن العثور على %d من %s في التحويل %s. بانتظار اعتماد المشرف.', $quantity, $transfer->product_name, $transfer->reference()),
-            );
-            $this->notifyLocation(
-                $this->adminLocation(),
-                $this->adminFollowUpTitle($transfer),
-                sprintf('أبلغ المرسل في %s عن العثور على %d من %s في التحويل %s. يلزم اعتماد فك الحجز.', $transfer->fromStore->name, $quantity, $transfer->product_name, $transfer->reference()),
-            );
+            $found = ['product' => $this->englishProductName($transfer), 'found' => $quantity];
+            $this->notifyLocation($transfer, $transfer->fromStore, 'shortage', StaffNotificationKind::TransferFoundReported, $found, sprintf(
+                'أبلغت عن العثور على %d من %s في التحويل %s. بانتظار اعتماد المشرف.',
+                $quantity,
+                StaffText::name($transfer->product_name),
+                StaffText::code($transfer->reference()),
+            ));
+            $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', StaffNotificationKind::TransferFoundToApprove, [
+                ...$found,
+                'sender' => $transfer->fromStore->englishName(),
+            ], sprintf(
+                'أبلغ المرسل في %s عن العثور على %d من %s في التحويل %s. يلزم اعتماد فك الحجز.',
+                StaffText::name($transfer->fromStore->name),
+                $quantity,
+                StaffText::name($transfer->product_name),
+                StaffText::code($transfer->reference()),
+            ));
 
             return $this->mapTransfer($transfer);
         }, attempts: 5);
@@ -788,37 +809,38 @@ class StockTransferService
 
     private function notifyShortage(StockTransfer $transfer): void
     {
+        $values = [
+            'product' => $this->englishProductName($transfer),
+            'quantity' => $transfer->quantity,
+            'received' => $transfer->received_quantity,
+            'remaining' => $transfer->outstandingQuantity(),
+        ];
         $description = sprintf(
             'التحويل %s: أُرسل %d من %s ووصل %d، والمتبقي %d قيد التحقق.',
-            $transfer->reference(),
+            StaffText::code($transfer->reference()),
             $transfer->quantity,
-            $transfer->product_name,
+            StaffText::name($transfer->product_name),
             $transfer->received_quantity,
             $transfer->outstandingQuantity(),
         );
 
-        $senderTitle = $transfer->fromStore->system_key === 'central-warehouse'
-            ? $this->adminFollowUpTitle($transfer)
-            : $this->senderShortageTitle($transfer);
-        $this->notifyLocation($transfer->fromStore, $senderTitle, $description);
-        $this->notifyLocation($this->adminLocation(), $this->adminFollowUpTitle($transfer), $description);
+        $this->notifyLocation($transfer, $transfer->fromStore, $this->senderTitle($transfer), StaffNotificationKind::TransferShort, $values, $description);
+        $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', StaffNotificationKind::TransferShort, $values, $description);
     }
 
     private function notifyResolved(StockTransfer $transfer): void
     {
+        $values = ['quantity' => $transfer->quantity, 'received' => $transfer->received_quantity];
         $description = sprintf(
             'أُغلقت متابعة التحويل %s. أُرسل %d ووصل %d، وسُوّي المتبقي بحسب نتيجة التحقق.',
-            $transfer->reference(),
+            StaffText::code($transfer->reference()),
             $transfer->quantity,
             $transfer->received_quantity,
         );
 
-        $senderTitle = $transfer->fromStore->system_key === 'central-warehouse'
-            ? $this->adminFollowUpTitle($transfer)
-            : $this->senderShortageTitle($transfer);
-        $this->notifyLocation($transfer->fromStore, $senderTitle, $description);
-        $this->notifyLocation($transfer->toStore, $this->incomingTitle($transfer), $description);
-        $this->notifyLocation($this->adminLocation(), $this->adminFollowUpTitle($transfer), $description);
+        $this->notifyLocation($transfer, $transfer->fromStore, $this->senderTitle($transfer), StaffNotificationKind::TransferResolved, $values, $description);
+        $this->notifyLocation($transfer, $transfer->toStore, 'incoming', StaffNotificationKind::TransferResolved, $values, $description);
+        $this->notifyLocation($transfer, $this->adminLocation(), 'follow_up', StaffNotificationKind::TransferResolved, $values, $description);
     }
 
     /** Tells every location on the transfer except the one that cancelled it. */
@@ -827,46 +849,66 @@ class StockTransferService
         $actorLocationId = $actor->type === 'admin'
             ? $this->adminLocation()->id
             : $this->assignedLocation($actor)->id;
+        $values = ['product' => $this->englishProductName($transfer), 'quantity' => $transfer->quantity];
         $description = sprintf(
             'أُلغي التحويل %s قبل إرساله: %s، الكمية %d. لم تتحرك أي كمية.',
-            $transfer->reference(),
-            $transfer->product_name,
+            StaffText::code($transfer->reference()),
+            StaffText::name($transfer->product_name),
             $transfer->quantity,
         );
 
         foreach ([$transfer->fromStore, $transfer->toStore] as $location) {
             if ($location->id !== $actorLocationId) {
-                $this->notifyLocation($location, 'إلغاء التحويل '.$transfer->reference(), $description);
+                $this->notifyLocation($transfer, $location, 'cancelled', StaffNotificationKind::TransferCancelled, $values, $description);
             }
         }
     }
 
     private function notifyRecipientReceipt(StockTransfer $transfer): void
     {
-        $description = $transfer->status === 'shortage'
-            ? sprintf('سُجل استلام %d من %s في التحويل %s. بقي %d قيد التحقق ومحجوزاً.', $transfer->received_quantity, $transfer->product_name, $transfer->reference(), $transfer->outstandingQuantity())
-            : sprintf('اكتمل استلام %s في التحويل %s: وصل %d من أصل %d.', $transfer->product_name, $transfer->reference(), $transfer->received_quantity, $transfer->quantity);
+        $product = StaffText::name($transfer->product_name);
+        $reference = StaffText::code($transfer->reference());
+        $values = ['product' => $this->englishProductName($transfer), 'received' => $transfer->received_quantity];
+        [$kind, $values, $description] = $transfer->status === 'shortage'
+            ? [
+                StaffNotificationKind::TransferReceivedShort,
+                [...$values, 'remaining' => $transfer->outstandingQuantity()],
+                sprintf('سُجل استلام %d من %s في التحويل %s. بقي %d قيد التحقق ومحجوزاً.', $transfer->received_quantity, $product, $reference, $transfer->outstandingQuantity()),
+            ]
+            : [
+                StaffNotificationKind::TransferReceived,
+                [...$values, 'quantity' => $transfer->quantity],
+                sprintf('اكتمل استلام %s في التحويل %s: وصل %d من أصل %d.', $product, $reference, $transfer->received_quantity, $transfer->quantity),
+            ];
 
-        $this->notifyLocation($transfer->toStore, $this->incomingTitle($transfer), $description);
+        $this->notifyLocation($transfer, $transfer->toStore, 'incoming', $kind, $values, $description);
     }
 
-    private function incomingTitle(StockTransfer $transfer): string
+    private function senderTitle(StockTransfer $transfer): string
     {
-        return 'تحويل وارد '.$transfer->reference();
+        return $transfer->fromStore->system_key === 'central-warehouse' ? 'follow_up' : 'shortage';
     }
 
-    private function senderShortageTitle(StockTransfer $transfer): string
+    /** ADR 0038: the product's English name, else the name kept with the transfer. */
+    private function englishProductName(StockTransfer $transfer): string
     {
-        return 'نقص في تحويل بضاعة '.$transfer->reference();
+        return $transfer->product?->english_name ?? $transfer->product_name;
     }
 
-    private function adminFollowUpTitle(StockTransfer $transfer): string
-    {
-        return 'متابعة نقص تحويل بضاعة '.$transfer->reference();
-    }
-
-    private function notifyLocation(Store $location, string $title, string $description): void
-    {
+    /**
+     * One notification per transfer, title and location: a later step writes over the earlier one.
+     *
+     * @param  key-of<self::NOTIFICATION_TITLES>  $title
+     * @param  array<string, mixed>  $values
+     */
+    private function notifyLocation(
+        StockTransfer $transfer,
+        Store $location,
+        string $title,
+        StaffNotificationKind $kind,
+        array $values,
+        string $description,
+    ): void {
         [$audience, $storeId] = $location->system_key === 'central-warehouse'
             ? ['admin', null]
             : ['store-manager', $location->id];
@@ -876,19 +918,14 @@ class StockTransferService
             default => '/store/?page=products&tab=transfers',
         };
 
-        SystemNotification::query()->updateOrCreate(
-            [
-                'audience' => $audience,
-                'store_id' => $storeId,
-                'type' => 'transfer',
-                'link' => $link,
-                'title' => $title,
-            ],
-            [
-                'description' => $description,
-                'is_read' => false,
-            ],
-        );
+        SystemNotification::record($kind, ['title' => $title, 'reference' => $transfer->reference(), ...$values], [
+            'audience' => $audience,
+            'store_id' => $storeId,
+            'type' => 'transfer',
+            'link' => $link,
+            'title' => self::NOTIFICATION_TITLES[$title].' '.$transfer->reference(),
+            'description' => $description,
+        ], replacing: ['audience', 'store_id', 'type', 'link', 'title']);
     }
 
     private function adminLocation(): Store

@@ -70,7 +70,8 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertDatabaseMissing('system_notifications', ['audience' => 'store-manager', 'store_id' => $categoryBranch->id, 'type' => 'order']);
         $notification = SystemNotification::query()->where('audience', 'store-manager')->where('store_id', $source->id)->firstOrFail();
         $this->assertStringNotContainsString('Rama', $notification->description);
-        $this->assertStringNotContainsString('300.00', $notification->description);
+        $this->assertStringNotContainsString('300', $notification->description);
+        $this->assertStringNotContainsString('300', json_encode($notification->translation, JSON_THROW_ON_ERROR));
         foreach (['shipped', 'cancelled', 'completed', 'returned'] as $status) {
             $this->signInPortal($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => $status])->assertStatus(409);
         }
