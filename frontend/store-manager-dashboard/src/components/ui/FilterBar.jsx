@@ -18,7 +18,7 @@ export default function FilterBar({ filters = [], onReset, activeCount = 0, clas
       ? `Clear filters (${activeCount} active)`
       : 'Clear filters'
     : activeCount > 0
-      ? `مسح الفلاتر (${activeCount} نشط)`
+      ? `مسح الفلاتر (النشطة: ${activeCount})`
       : 'مسح الفلاتر';
 
   return (
