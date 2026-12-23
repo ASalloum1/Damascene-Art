@@ -1,4 +1,5 @@
 import { formatCurrency } from './staffCurrency.mjs';
+import { dateTimeText } from './staffDateTime.mjs';
 // Wording and state rules for the product-request surfaces approved in #86.
 const OPEN_LINE_STATUSES = new Set(['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase']);
 const OPEN_REQUEST_STATUSES = new Set(['pending', 'processing']);
@@ -54,6 +55,4 @@ export function requestTitle(item, english) {
 export const requestImage = (item) => item.lines?.[0]?.product?.image
   || item.proposal?.image || item.product?.image || item.resolved_product?.image || '';
 
-export const requestDateText = (item, english) => (item.created_at
-  ? new Intl.DateTimeFormat(english ? 'en' : 'ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.created_at))
-  : '');
+export const requestDateText = (item, english) => (item.created_at ? dateTimeText(item.created_at, english) : '');

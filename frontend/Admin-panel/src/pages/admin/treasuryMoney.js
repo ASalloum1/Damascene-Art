@@ -30,7 +30,4 @@ export function newIdempotencyKey() {
   return generateIdempotencyKey('treasury');
 }
 
-export function formatDateTime(value, english) {
-  if (!value) return '—';
-  return new Intl.DateTimeFormat(english ? 'en-US' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-}
+export { dateTimeText as formatDateTime } from '../../../../shared/staffDateTime.mjs';

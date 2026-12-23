@@ -550,7 +550,7 @@ test('the store row reverses an adjustment posted on an earlier day, in English'
   const dialog = screen.getByRole('dialog');
   expect(await dialog.getAttribute('dir')).toBe('ltr');
   await expect(dialog).toContainText('Reverse Movement (VA-00000007)');
-  await expect(dialog).toContainText('Nov 30, 2026');
+  await expect(dialog).toContainText('30/11/2026');
   await expect(dialog).toContainText('Shortage approved last week');
   await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+$30.00 ($70.00 → $100.00)');
   await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
