@@ -12,6 +12,7 @@ import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-reac
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
+import { GrowingNote } from '../components/GrowingNote.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
@@ -632,9 +633,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     )}
                   </p>
                 )}
-                <InputField
+                <GrowingNote
                   label={english ? 'Order notes (optional)' : 'ملاحظات على الطلب (اختياري)'}
-                  textarea
                   name="note"
                   value={orderNotes}
                   onChange={(e) => {
