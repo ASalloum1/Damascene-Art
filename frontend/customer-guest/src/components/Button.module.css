@@ -19,11 +19,6 @@
   user-select: none;
 }
 
-.btn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -77,14 +72,16 @@
   transform: scale(0.97);
 }
 
-/* Sizes */
+/* Sizes. The line height keeps a button's height the same before the site font arrives. */
 .sm {
   padding: 6px 14px;
   font-size: var(--font-size-sm);
+  line-height: 16px;
 }
 .md {
   padding: 12px 24px;
   font-size: var(--font-size-base);
+  line-height: 18px;
 }
 .lg {
   padding: 14px 32px;

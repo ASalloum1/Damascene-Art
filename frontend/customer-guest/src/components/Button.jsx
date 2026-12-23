@@ -17,8 +17,6 @@ export function Button({
   className,
   ...rest
 }) {
-  const isDisabled = disabled || loading;
-
   const classes = [
     styles.btn,
     styles[variant],
@@ -44,12 +42,20 @@ export function Button({
       : <span className={styles.icon}>{Icon}</span>
   ) : null;
 
+  // While it loads the button does nothing, but `disabled` would also throw the keyboard focus off it.
+  // Enter in a form field clicks its submit button, so this stops a second submit too.
+  function ignoreClick(event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   return (
     <button
       type={type}
       className={classes}
-      onClick={onClick}
-      disabled={isDisabled}
+      onClick={loading ? ignoreClick : onClick}
+      disabled={disabled && !loading}
+      aria-disabled={loading || undefined}
       aria-label={ariaLabel}
       aria-busy={loading}
       {...rest}
