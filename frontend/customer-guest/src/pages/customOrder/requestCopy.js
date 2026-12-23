@@ -5,6 +5,7 @@
 import { categoryLabel } from '../../api/catalogApi.js';
 
 import { formatCurrency } from '../../utils/currency.js';
+import { soldOutCopy } from '../../utils/soldOutCopy.js';
 
 const COPY = {
   ar: {
@@ -106,6 +107,9 @@ const COPY = {
 
     lineProduct: 'المنتج',
     lineProductChoose: 'اختر منتجاً',
+    lineProductLoading: 'جارٍ تحميل المنتج...',
+    askedErrorTitle: (count) => (count > 1 ? 'تعذّر تحميل المنتجات' : 'تعذّر تحميل المنتج'),
+    askedErrorHint: 'تستطيع اختيار منتج آخر، أو اختيار «أخرى» ووصف ما تريده.',
     lineProductChange: 'تغيير',
     lineOtherBody: 'منتج غير موجود في القائمة',
     lineDescribeCustom: 'صِف ما تحتاجه',
@@ -133,6 +137,8 @@ const COPY = {
     pickerOnLine: (n) => `تم اختياره (المنتج ${n})`,
     pickerSelected: 'المختار',
     price: formatCurrency,
+    // A sold-out product has no price (#375).
+    unavailableNow: soldOutCopy.ar.now,
 
     sendAsAccount: 'يُرسل الطلب من حسابك، ويظهر بعد الإرسال في «طلباتي» بحالة «بانتظار الموافقة».',
     sentStatusLabel: 'الحالة',
@@ -236,6 +242,9 @@ const COPY = {
 
     lineProduct: 'Product',
     lineProductChoose: 'Choose a product',
+    lineProductLoading: 'Loading the product...',
+    askedErrorTitle: (count) => (count > 1 ? 'Unable to load products' : 'Unable to load product'),
+    askedErrorHint: 'You can choose another product, or choose Other and describe what you want.',
     lineProductChange: 'Change',
     lineOtherBody: 'A product not in the list',
     lineDescribeCustom: 'Describe what you need',
@@ -264,6 +273,7 @@ const COPY = {
     pickerOnLine: (n) => `Already selected (Product ${n})`,
     pickerSelected: 'Chosen',
     price: formatCurrency,
+    unavailableNow: soldOutCopy.en.now,
 
     sendAsAccount: 'The request is sent from your account and appears in My Orders as Awaiting approval.',
     sentStatusLabel: 'Status',

@@ -14,6 +14,7 @@ use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
+use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageCleanupService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
@@ -43,6 +44,7 @@ class ProductRequestService
         private readonly ProductImageGalleryService $galleryService,
         private readonly ProductRequestGalleryService $requestGalleryService,
         private readonly ProductImageCleanupService $cleanupService,
+        private readonly NotificationService $notificationService,
     ) {}
 
     /** @return array<int, array{id:int,name:string,kind:string}> */
@@ -77,7 +79,7 @@ class ProductRequestService
         $storedPaths = [];
 
         try {
-            return DB::transaction(function () use ($requester, $store, $data, $galleryManifest, $images, $proposal, &$storedPaths): array {
+            $request = DB::transaction(function () use ($requester, $store, $data, $galleryManifest, $images, $proposal, &$storedPaths): ProductRequest {
                 $product = isset($data['product_id'])
                     ? $this->galleryService->lockForGalleryChange(Product::query()->findOrFail((int) $data['product_id']))
                     : null;
@@ -135,12 +137,16 @@ class ProductRequestService
 
                 $request->forceFill(['proposal' => $proposal])->save();
 
-                return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
+                return $request->fresh(['store', 'product', 'resolvedProduct']);
             });
         } catch (Throwable $exception) {
             $this->cleanupService->queue($storedPaths);
             throw $exception;
         }
+
+        $this->notificationService->notifyNewProductRequest($request);
+
+        return $this->map($request);
     }
 
     /**
@@ -201,7 +207,13 @@ class ProductRequestService
             return $restockRequest;
         });
 
-        return $this->mapRestock($restockRequest->fresh(['store', 'lines.store', 'lines.product']));
+        $restockRequest = $restockRequest->fresh(['store', 'lines.store', 'lines.product']);
+        // The online manager's own request has no branch behind it.
+        if ($store->kind === 'physical') {
+            $this->notificationService->notifyNewProductRequest($restockRequest);
+        }
+
+        return $this->mapRestock($restockRequest);
     }
 
     /**

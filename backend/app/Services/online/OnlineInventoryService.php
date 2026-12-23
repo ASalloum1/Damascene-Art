@@ -52,6 +52,7 @@ class OnlineInventoryService
                 'images' => $product->images,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'category' => $product->category?->name,
+                'category_english_name' => $product->category?->english_name,
                 // The edit form opens on the card's category (#325).
                 'category_id' => $product->category_id,
                 'qr_code' => $product->qr_code,

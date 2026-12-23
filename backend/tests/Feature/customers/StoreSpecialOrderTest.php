@@ -129,6 +129,29 @@ class StoreSpecialOrderTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    /** #375: a sold-out product's page asks for one like it; staff-hidden products stay refused. */
+    public function test_a_sold_out_product_is_accepted_and_a_hidden_one_is_not(): void
+    {
+        [$user] = $this->createCustomer('custom-sold-out@example.com');
+        $this->signInPortal($user);
+        $product = $this->catalogProduct();
+        $product->forceFill(['amount' => 0])->save();
+        $product->stockBalances()->update(['quantity' => 0]);
+        $this->postJson('/api/customers/products/details', ['product_id' => $product->id])
+            ->assertOk()
+            ->assertJsonPath('data.product.in_stock', false);
+
+        $lines = fn (): array => $this->multipart(['lines' => [['product_id' => $product->id, 'quantity' => 1]]]);
+        $this->postJson('/api/customers/special-orders', $lines())
+            ->assertCreated()
+            ->assertJsonPath('data.special_order.items.0.product.id', $product->id);
+
+        $product->update(['online_hidden' => true]);
+        $this->postJson('/api/customers/special-orders', $lines())
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lines.0.product_id']);
+    }
+
     /** «صِف ما تحتاجه»: optional on a catalog line, required on an «أخرى» line (owner, 11 Dec 2026). */
     public function test_a_line_description_is_optional_for_a_catalog_product_and_required_for_other(): void
     {

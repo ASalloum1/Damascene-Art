@@ -291,6 +291,11 @@ The quantity of a warehouse product the admin currently offers for online sale. 
 
 The online store's own stock plus the stock of enabled, product-visible sources. Warehouse stock contributes only up to the allowance remaining for online sale. Customers learn whether a product and their requested quantity are available. The balance stays private except for the single-unit **Effective maximum**.
 
+**Currently unavailable** (غير متوفر حالياً)
+
+A product customers can see whose **Available online stock** is zero: its category is active and it is not hidden online. The shop lists it only on request and never with a price. Its page offers a custom order for one like it.
+_Avoid_: Hidden product, deleted product
+
 **Damaged inventory**
 
 The shared count of damaged goods across stores, excluded from available stock until repaired, inspected and released by the receiving manager.

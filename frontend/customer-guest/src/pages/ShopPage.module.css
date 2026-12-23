@@ -650,3 +650,39 @@ body:has(.bottomSheet[open]) {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* The sold-out section (#375) */
+.sectionTitle[data-sold-out] {
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .sectionTitle[data-sold-out] {
+    order: -1;
+    inline-size: 100%;
+  }
+}
+
+.sectionRow {
+  border-block-start: 1px solid var(--edge);
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+}
+
+.page .sectionButton {
+  line-height: 16px;
+  white-space: normal;
+}
+
+.sectionButtonLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sectionNote {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
+  font-size: var(--font-size-sm);
+  color: var(--color-navy-light);
+  max-inline-size: 65ch;
+}

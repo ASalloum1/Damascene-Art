@@ -6,9 +6,7 @@ import styles from './ProductPage.module.css';
 export default function ProductDetails({
   english, product, name, quantity, rating, selector, quantityError, limitRefused, onNavigate, cart, favorite, feedback,
 }) {
-  const available = product.inStock;
-  const stock = available ? (english ? 'In stock' : 'متوفر') : (english ? 'Out of stock' : 'غير متوفر');
-  const badge = <Badge text={stock} variant={available ? 'primary' : 'sale'} />;
+  const badge = <Badge text={english ? 'In stock' : 'متوفر'} variant="primary" />;
   const title = <h1 className={styles.productTitle}><bdi>{name}</bdi></h1>;
   const price = (
     <div className={styles.priceBlock}>
@@ -18,7 +16,7 @@ export default function ProductDetails({
   );
   const heading = (
     <div className={styles.heading}>
-      <div className={styles.titleRow} data-available={available}>{title}{badge}</div>
+      <div className={styles.titleRow} data-available="true">{title}{badge}</div>
       {rating}
     </div>
   );
@@ -28,27 +26,25 @@ export default function ProductDetails({
     <div className={styles.details}>
       {heading}
       <div className={styles.order}>
-        <div className={styles.split} role="group" aria-label={english ? 'Unit price' : 'سعر القطعة'}>
-          <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
+        <div className={styles.split} role="group" aria-label={english ? 'Unit price' : 'سعر المنتج'}>
+          <span>{english ? 'Unit price' : 'سعر المنتج'}</span>
           {price}
         </div>
-        {(!available || product.maxQuantity !== 1) && (
+        {product.maxQuantity !== 1 && (
           <div className={styles.split} role="group" aria-label={english ? 'Quantity' : 'الكمية'}
             aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? 'quantity-error' : undefined}>
             <span>{english ? 'Quantity' : 'الكمية'}</span>
             {selector}
           </div>
         )}
-        {available && (limitRefused || (!quantityError && quantity === product.maxQuantity)) && (
+        {(limitRefused || (!quantityError && quantity === product.maxQuantity)) && (
           <OrderLimitHint productId={product.id} onNavigate={onNavigate} limit={product.maxQuantity} english={english} />
         )}
         {quantityError && <p id="quantity-error" role="alert" className={styles.statusError}>{quantityError}</p>}
-        {available && (
-          <div className={styles.split} aria-live="polite" aria-atomic="true">
-            <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
-            <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>
-          </div>
-        )}
+        <div className={styles.split} aria-live="polite" aria-atomic="true">
+          <strong>{english ? 'Subtotal' : 'مجموع المنتجات'}</strong>
+          <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>
+        </div>
       </div>
       <div className={styles.purchase}>{cart}{favorite}</div>
       {feedback}

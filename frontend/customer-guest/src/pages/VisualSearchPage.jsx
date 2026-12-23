@@ -66,7 +66,7 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
         </span>
         <MatchMeter score={result.similarity_score} copy={copy} extra={extra} />
-        <span className={styles.rowPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>
+        {product?.in_stock === false ? null : <span className={styles.rowPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>}
         {english ? <ChevronRight className={styles.chevron} size={18} aria-hidden="true" /> : <ChevronLeft className={styles.chevron} size={18} aria-hidden="true" />}
       </button>
     </li>
@@ -108,8 +108,9 @@ function BestMatch({ screen, best }) {
         <span className={styles.bestCaption}>
           <span className={styles.bestName}><TruncatedValue>{product?.name}</TruncatedValue></span>
           <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
-          <span className={styles.bestPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>
-          {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
+          {product?.in_stock === false
+            ? <span className={styles.soldOut}>{copy.outOfStock}</span>
+            : <span className={styles.bestPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>}
           <span className={styles.bestArrow}>{arrow}</span>
         </span>
       </button>

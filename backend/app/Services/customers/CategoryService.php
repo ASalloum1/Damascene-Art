@@ -13,18 +13,19 @@ class CategoryService
     ) {}
 
     /**
-     * Count the whole shop assortment before the shopper's filters (ADR 0041).
+     * Count the whole shop assortment before the shopper's filters (ADR 0041), or with
+     * `$soldOut` the sold-out products the shop lists apart (#375).
      *
      * @return Collection<int, Category>
      */
-    public function all()
+    public function all(bool $soldOut = false)
     {
         $products = Product::query()
             ->customerVisible()
             ->whereNotNull('category_id')
             ->with('category:id,is_active')
             ->get(['id', 'category_id', 'amount', 'online_hidden']);
-        $counts = $this->productService->availableForShop($products)->countBy('category_id');
+        $counts = $this->productService->forShop($products, $soldOut)->countBy('category_id');
 
         return Category::query()
             ->where('is_active', true)

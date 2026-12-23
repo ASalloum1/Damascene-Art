@@ -11,7 +11,7 @@ import { expect } from 'e2e';
 
 const MATCHING_PHOTO = 'tests/fixtures/reference.png';
 const DROP_ZONE = 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك';
-const SOLD_OUT = 'نفدت الكمية';
+const SOLD_OUT = 'غير متوفر';
 
 test('design C result rows show the sold-out badge, show a new search\'s details and open the product', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1280, height: 800 });
@@ -28,12 +28,14 @@ test('design C result rows show the sold-out badge, show a new search\'s details
   await expect(others.getByRole('button', /^عرض المنتج: /)).toHaveCount(2);
   await expect(others.getByText(SOLD_OUT)).toHaveCount(0);
 
-  // The same products again: the first row's product is now sold out, the second is renamed and repriced.
+  // The same products again: the first row is now the seeded sold-out product, the second is renamed and repriced.
   const [soldOutResult, renamedResult] = body.results.slice(1);
-  const soldOutName = soldOutResult.product.name;
+  const listed = await (await fetch(new URL('/api/customers/products', app.baseUrl))).json();
+  const soldOutProduct = listed.data.products.find((product: { in_stock: boolean }) => !product.in_stock);
+  const soldOutName = soldOutProduct.name;
   const renamedName = `Updated ${renamedResult.product.name}`;
   const updated = structuredClone(body);
-  updated.results[1].product = { ...soldOutResult.product, in_stock: false };
+  updated.results[1].product = { ...soldOutResult.product, id: soldOutProduct.id, name: soldOutName, in_stock: false };
   updated.results[2].product = { ...renamedResult.product, name: renamedName, price: 125 };
   await browser.route('**/api/visual-search', (route) => route.fulfill({ status: 200, json: updated }));
   const clickLogs: unknown[] = [];
@@ -47,7 +49,7 @@ test('design C result rows show the sold-out badge, show a new search\'s details
 
   const soldOutRow = others.getByRole('button', `عرض المنتج: ${soldOutName}`);
   await expect(soldOutRow.getByText(SOLD_OUT)).toBeVisible({ timeout: 10_000 });
-  await expect(soldOutRow.getByText(`$${soldOutResult.product.price}`)).toBeVisible();
+  await expect(soldOutRow).not.toContainText('$');
   const renamedRow = others.getByRole('button', `عرض المنتج: ${renamedName}`);
   await expect(renamedRow.getByText('$125')).toBeVisible();
   await expect(renamedRow.getByText(SOLD_OUT)).toHaveCount(0);
@@ -56,10 +58,11 @@ test('design C result rows show the sold-out badge, show a new search\'s details
   // A sold-out row still opens its product, and the click log names that product and its row.
   await soldOutRow.tap();
   await expect(main.getByRole('heading', soldOutName, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveURL(new RegExp(`/products/${soldOutResult.product.id}$`));
+  await expect(browser).toHaveURL(new RegExp(`/products/${soldOutProduct.id}$`));
+  await expect(main.getByRole('button', 'اطلبه لنصنعه من أجلك')).toBeVisible();
   expect(clickLogs).toEqual([{
     query_id: updated.query_id,
-    product_id: soldOutResult.product.id,
+    product_id: soldOutProduct.id,
     result_position: soldOutResult.rank,
     similarity_score: soldOutResult.similarity_score,
   }]);

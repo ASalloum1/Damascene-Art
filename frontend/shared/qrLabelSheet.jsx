@@ -2,7 +2,7 @@ import { formatCurrency } from './staffCurrency.mjs';
 // R-QR fc183b12, renderLabelPages. Scale the design coordinates to PDF points
 // before drawing text and real QR images. Paper colors stay fixed across UI themes.
 import { pdfTextStyle } from './textDirection.js';
-import { MAX_LABEL_COPIES } from './useLabelQueue.js';
+import { labelName, MAX_LABEL_COPIES } from './useLabelQueue.js';
 
 const A4_PAGE = { width: 595.28, height: 841.89 };
 const THERMAL_PAGE = { width: 141.73, height: 85.04 };
@@ -211,7 +211,10 @@ export function createQrLabelsDocument(props) {
     const priceFontSize = (isThermal ? 50 : 36) * scaleX;
     const pricePaddingX = (isThermal ? 28 : 22) * scaleX;
     const priceHeight = (isThermal ? 86 : 64) * scaleY;
-    const category = item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
+    const name = labelName(item, isEnglish);
+    // Same rule as the name.
+    const category = (isEnglish && item.category_english_name)
+      || item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
     const priceText = formatPrice(item.price);
     const priceWidth = Math.min(maxTextWidth, priceText.length * priceFontSize * 0.58 + pricePaddingX * 2);
     const qrCodeFontSize = Math.min((isThermal ? 28 : 22) * scaleX, qrAreaSize / Math.max(String(item.qr_code).length * 0.62, 1));
@@ -247,8 +250,8 @@ export function createQrLabelsDocument(props) {
           Damascene Art
         </Text>
         <View style={{ ...styles.labelText, left: textLeft, top: textTop, width: maxTextWidth, maxHeight: height - textTop - priceHeight - innerPad }}>
-          <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, textOverflow: 'ellipsis', ...pdfTextStyle(item.name, textDirection) }}>
-            {item.name}
+          <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, textOverflow: 'ellipsis', ...pdfTextStyle(name, textDirection) }}>
+            {name}
           </Text>
           {category ? (
             <Text style={{ ...styles.category, marginTop: (isThermal ? 12 : 8) * scaleY, fontSize: categoryFontSize, maxLines: 1, ...pdfTextStyle(category, textDirection) }}>

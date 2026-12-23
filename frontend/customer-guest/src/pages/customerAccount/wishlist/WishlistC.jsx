@@ -33,15 +33,18 @@ function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) 
       </div>
       <div className={styles.caption}>
         <button type="button" className={styles.name} onClick={onView}><bdi>{product.name}</bdi></button>
-        <p className={styles.price}>
-          <bdi dir="ltr" className="tabular">{formatMoney(product.price, lang)}</bdi>
-          {product.oldPrice ? (
-            <s className={styles.oldPrice}>
-              <span className={styles.visuallyHidden}>{copy.oldPrice}: </span>
-              <bdi dir="ltr" className="tabular">{formatMoney(product.oldPrice, lang)}</bdi>
-            </s>
-          ) : null}
-        </p>
+        {/* A sold-out product stays saved, without its price (#375). */}
+        {product.inStock ? (
+          <p className={styles.price}>
+            <bdi dir="ltr" className="tabular">{formatMoney(product.price, lang)}</bdi>
+            {product.oldPrice ? (
+              <s className={styles.oldPrice}>
+                <span className={styles.visuallyHidden}>{copy.oldPrice}: </span>
+                <bdi dir="ltr" className="tabular">{formatMoney(product.oldPrice, lang)}</bdi>
+              </s>
+            ) : null}
+          </p>
+        ) : null}
         {feature && product.cat ? <p className={styles.category}><bdi>{product.cat}</bdi></p> : null}
       </div>
     </li>

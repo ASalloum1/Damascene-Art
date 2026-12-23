@@ -46,7 +46,7 @@ export function OrderSummary({
                   <bdi>{item.name}</bdi>
                 </span>
                 <span className={styles.calculation}>
-                  <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>
+                  {item.note ?? <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>}
                 </span>
               </div>
             </li>

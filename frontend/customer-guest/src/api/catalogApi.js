@@ -1,7 +1,8 @@
 // Catalog discovery on the public customer routes (backend/routes/Customers.php):
-//   GET /api/customers/categories                      -> data.categories: Category[]
+//   GET /api/customers/categories?sold_out=            -> data.categories: Category[]
 //   GET /api/customers/categories/{category}/products  -> data.category, data.products
-//   GET /api/customers/search?q=&category_id=          -> data.query, data.products
+//   GET /api/customers/search?q=&category_id=&sold_out= -> data.query, data.products
+//   POST /api/customers/products/details {product_id}  -> data.product
 //   GET /api/customers/products/{product}/similar      -> data.products
 //   GET /api/customers/products/{product}/reviews      -> data.summary, data.reviews
 //   GET /api/customers/store-feedback/highlights       -> data.reviews
@@ -17,8 +18,8 @@ const JSON_HEADERS = {
   'ngrok-skip-browser-warning': 'true',
 };
 
-async function getJson(url, signal, label) {
-  const response = await fetch(url, { method: 'GET', headers: JSON_HEADERS, signal });
+async function requestJson(url, signal, label, init = { method: 'GET', headers: JSON_HEADERS }) {
+  const response = await fetch(url, { ...init, signal });
   const data = await readJson(response);
   if (!response.ok) {
     const error = new Error(`${label}: HTTP ${response.status}`);
@@ -58,6 +59,16 @@ export function mapCatalogProduct(product) {
   };
 }
 
+/** One visible product as the server sends it. A hidden or missing one throws with status 404 or 422. */
+export async function fetchProductDetails(baseUrl, productId, signal) {
+  const data = await requestJson(`${baseUrl}/api/customers/products/details`, signal, 'fetchProductDetails', {
+    method: 'POST',
+    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ product_id: productId }),
+  });
+  return data.product;
+}
+
 /**
  * A category's name in the interface language (#327): in English, the staff's English
  * name or its translation (`englishName`, or `english_name` as the API sends it), else the
@@ -73,10 +84,11 @@ function mapCategory(category) {
 
 /**
  * Categories as { id, name, englishName, productCount }, in the saved order. The backend lists only
- * categories with visible, available products and counts each such product once.
+ * categories with visible, available products (with `soldOut`, visible sold-out ones) and counts
+ * each such product once.
  */
-export async function fetchCategories(baseUrl, signal) {
-  const data = await getJson(`${baseUrl}/api/customers/categories`, signal, 'fetchCategories');
+export async function fetchCategories(baseUrl, signal, { soldOut = false } = {}) {
+  const data = await requestJson(`${baseUrl}/api/customers/categories${soldOut ? '?sold_out=1' : ''}`, signal, 'fetchCategories');
   const categories = Array.isArray(data.categories) ? data.categories : [];
   return categories.map((category) => ({
     ...mapCategory(category),
@@ -86,7 +98,7 @@ export async function fetchCategories(baseUrl, signal) {
 
 /** One category ({ id, name, englishName }) and its products. A missing category throws with status 404. */
 export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/categories/${encodeURIComponent(categoryId)}/products`,
     signal,
     'fetchCategoryProducts',
@@ -98,15 +110,17 @@ export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
 }
 
 /**
- * All visible products available online that match the given filters. The backend
- * matches `q` against product and category names and returns the full list for paging.
+ * All visible products available online that match the given filters, or with `soldOut` the
+ * visible ones that are not available now (#375). The backend matches `q` against product and
+ * category names and returns the full list for paging.
  */
-export async function searchProducts(baseUrl, { q, categoryId } = {}, signal) {
+export async function searchProducts(baseUrl, { q, categoryId, soldOut = false } = {}, signal) {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (categoryId) params.set('category_id', String(categoryId));
+  if (soldOut) params.set('sold_out', '1');
   const query = params.toString();
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/search${query ? `?${query}` : ''}`,
     signal,
     'searchProducts',
@@ -119,7 +133,7 @@ export async function searchProducts(baseUrl, { q, categoryId } = {}, signal) {
  * then the closest price within 20%. A hidden or unknown product throws with status 404.
  */
 export async function fetchSimilarProducts(baseUrl, productId, signal) {
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/similar`,
     signal,
     'fetchSimilarProducts',
@@ -146,7 +160,7 @@ function mapPublicReview(review) {
  */
 export async function fetchProductReviews(baseUrl, productId, signal, { rating } = {}) {
   const query = rating ? `?rating=${encodeURIComponent(rating)}` : '';
-  const data = await getJson(
+  const data = await requestJson(
     `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/reviews${query}`,
     signal,
     'fetchProductReviews',
@@ -164,7 +178,7 @@ export async function fetchProductReviews(baseUrl, productId, signal, { rating }
 
 /** The newest published store ratings that have text, for the home page's testimonials. */
 export async function fetchStoreHighlights(baseUrl, signal) {
-  const data = await getJson(`${baseUrl}/api/customers/store-feedback/highlights`, signal, 'fetchStoreHighlights');
+  const data = await requestJson(`${baseUrl}/api/customers/store-feedback/highlights`, signal, 'fetchStoreHighlights');
   return (Array.isArray(data.reviews) ? data.reviews : []).map(mapPublicReview);
 }
 

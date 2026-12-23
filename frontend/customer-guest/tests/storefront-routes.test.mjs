@@ -37,6 +37,34 @@ test('an email link to rate the store for an order survives navigation and sign-
   assert.equal(parseStorefrontLocation('/orders', '?rate=store').params, null);
 });
 
+test('sold-out products open the custom order with those products, also after sign-in', () => {
+  const { pageId, params } = parseStorefrontLocation('/custom-order', '?product=42');
+  assert.equal(pageId, 'custom');
+  assert.deepEqual(params, { products: [{ id: '42', quantity: '1' }] });
+  assert.equal(buildStorefrontUrl(pageId, params), '/custom-order?product=42');
+  assert.equal(parseStorefrontLocation('/custom-order', '?product=abc').params, null);
+
+  // Checkout asks for all it refused, in the cart's quantities.
+  const several = { products: [{ id: 42, quantity: 3 }, { id: 7 }, { id: null, quantity: 2 }] };
+  assert.equal(buildStorefrontUrl('custom', several), '/custom-order?product=42,7&quantity=3,1');
+  assert.deepEqual(parseStorefrontLocation('/custom-order', '?product=42,7&quantity=3,1').params, {
+    products: [{ id: '42', quantity: '3' }, { id: '7', quantity: '1' }],
+  });
+  assert.deepEqual(parseStorefrontLocation('/custom-order', '?product=42,abc,7,42&quantity=-3,5').params, {
+    products: [{ id: '42', quantity: '1' }, { id: '7', quantity: '1' }],
+  });
+  assert.equal(buildStorefrontUrl('custom', { products: [{ id: null }] }), '/custom-order');
+});
+
+test('the sold-out section keeps its link and drops every price choice, because its products show none', () => {
+  const { filters, page } = parseShopQuery('sold_out=1&category=3&min_price=20&max_price=90&min_rating=4&sort=price-asc&page=2');
+  assert.deepEqual(filters, { soldOut: true, categoryId: '3', minPrice: '', maxPrice: '', minRating: 4, sort: 'newest' });
+  assert.equal(serializeShopQuery(filters, page), '?sold_out=1&category=3&min_rating=4&page=2');
+  assert.equal(serializeShopQuery({ ...filters, minPrice: '20', sort: 'price-desc' }), '?sold_out=1&category=3&min_rating=4');
+  assert.equal(parseShopQuery('sold_out=0').filters.soldOut, false);
+  assert.equal(serializeShopQuery(parseShopQuery('').filters), '');
+});
+
 test('the public branches directory has its own URL, navigation entry and bilingual title', () => {
   assert.deepEqual(parseStorefrontLocation('/branches'), { pageId: 'branches', params: null, query: {} });
   assert.equal(buildStorefrontUrl('branches'), '/branches');
@@ -147,6 +175,7 @@ test('parses and serializes shop filters and search query; the scene editor keep
   // The shop always shows available products from one assortment (ADR 0041).
   assert.deepEqual(parseShopQuery(shopParsed.query), {
     filters: {
+      soldOut: false,
       categoryId: '5',
       minPrice: '10',
       maxPrice: '200',

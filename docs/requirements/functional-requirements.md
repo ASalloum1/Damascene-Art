@@ -75,7 +75,7 @@ The shop displays visible products with positive available online stock. Guests 
 
 **Business Rules:**
 - The server applies publication and visibility rules, then excludes products with zero or negative available online stock before counts and pagination. Each product appears once regardless of how many sources supply it ([ADR 0041](../../decisions/0041-shop-branch-visibility.md)).
-- Clearing filters or opening an old `in_stock` link keeps sold-out products out of the shop. Their detail links remain accessible while the products are visible.
+- Clearing filters or opening an old `in_stock` link keeps sold-out products out of the default list. A choice in the filter panel lists them by themselves, without prices, and their detail links remain accessible while the products are visible ([ADR 0056](../../decisions/0056-sold-out-products-stay-visible.md)).
 - Products without images show brand-appropriate placeholder
 - Products sorted by newest first by default
 
@@ -174,7 +174,7 @@ When a user clicks on a product, the system shall display a dedicated page with 
 
 **Business Rules:**
 - If product not found, show 404 page
-- If product is out of stock, disable "Add to Cart" button
+- If the product is out of stock, show no price, quantity, cart or wishlist button, and offer a custom order with the product already chosen ([ADR 0056](../../decisions/0056-sold-out-products-stay-visible.md))
 - Only admins and online managers may set **Max quantity per order** (أقصى كمية بالطلب) on creation or edit. Limits apply only to online orders, and in-store (POS) sales have no per-order limit. Accept whole numbers from 1 through the [global limit](../../backend/config/cart.php), default 5. Empty uses the global limit. A product limit can only lower that ceiling.
 - A branch manager submits a new product without a limit, and the reviewer may set one when approving it with or without edits.
 - Exactly one available online unit makes the effective maximum 1. At a maximum of 1, omit the product and cart steppers and add one unit. For stock of 2 or more, keep the count private and use the policy limit regardless of stock ([ADR 0051](../../decisions/0051-product-order-limits.md)).

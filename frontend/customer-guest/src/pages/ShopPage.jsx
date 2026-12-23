@@ -11,9 +11,11 @@ import {
   hasRetiredShopParams,
   parseShopQuery,
   serializeShopQuery,
+  shopSorts,
 } from '../router/storefrontRoutes.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { ShopFilters } from './ShopFilters.jsx';
+import { ShopFilters, SoldOutSectionButton } from './ShopFilters.jsx';
+import { soldOutCopy } from '../utils/soldOutCopy.js';
 import '../styles/smartSurface.css';
 import styles from './ShopPage.module.css';
 
@@ -39,6 +41,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const copy = soldOutCopy[english ? 'en' : 'ar'];
   const sheet = useRef(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const resultsTop = useRef(null);
@@ -47,7 +50,11 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     [routeQuery],
   );
   const [resetKey, setResetKey] = useState(0);
-  const [catalogCategories, setCategories] = useState(null);
+  const { soldOut, categoryId } = filters;
+  // Each assortment lists its own categories; a chosen one keeps its name in the other.
+  const [categoryLists, setCategoryLists] = useState({ available: null, soldOut: null });
+  const assortment = soldOut ? 'soldOut' : 'available';
+  const catalogCategories = categoryLists[assortment];
   const categories = useMemo(() => (catalogCategories ?? []).map((category) => ({
     ...category, name: categoryLabel(category, english),
   })), [catalogCategories, english]);
@@ -55,37 +62,36 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const [loaded, setLoaded] = useState({ key: null, status: 'loading', products: [] });
   const [reloadKey, setReloadKey] = useState(0);
 
-  const { categoryId } = filters;
-  const requestKey = `${categoryId}|${reloadKey}`;
+  const requestKey = `${assortment}|${categoryId}|${reloadKey}`;
   const status = loaded.key === requestKey ? loaded.status : 'loading';
   const products = loaded.key === requestKey ? loaded.products : EMPTY_PRODUCTS;
 
   // Categories for the filter list; the shop still works without them.
   useEffect(() => {
     const controller = new AbortController();
-    fetchCategories(baseUrl, controller.signal)
-      .then(setCategories)
+    fetchCategories(baseUrl, controller.signal, { soldOut })
+      .then((list) => setCategoryLists((lists) => ({ ...lists, [assortment]: list })))
       .catch((err) => {
         if (!controller.signal.aborted) console.error('ShopPage: categories request failed', err);
       });
     return () => controller.abort();
-  }, [baseUrl]);
+  }, [assortment, baseUrl, soldOut]);
 
-  // Customers browse a single online assortment (ADR 0041).
+  // Customers browse a single online assortment (ADR 0041), or what is sold out of it (#375).
   useEffect(() => {
     const controller = new AbortController();
-    searchProducts(baseUrl, { categoryId }, controller.signal)
+    searchProducts(baseUrl, { categoryId, soldOut }, controller.signal)
       .then((nextProducts) => {
         if (controller.signal.aborted) return;
         setLoaded({ key: requestKey, status: 'ready', products: nextProducts });
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        console.error('ShopPage: products request failed', { categoryId, err });
+        console.error('ShopPage: products request failed', { categoryId, soldOut, err });
         setLoaded({ key: requestKey, status: 'error', products: [] });
       });
     return () => controller.abort();
-  }, [baseUrl, categoryId, requestKey]);
+  }, [baseUrl, categoryId, soldOut, requestKey]);
 
   const commitShopState = useCallback((nextFilters, nextPage) => {
     onReplaceUrl?.(`/shop${serializeShopQuery(nextFilters, nextPage)}`);
@@ -104,9 +110,10 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     resultsTop.current?.scrollIntoView({ block: 'start' });
   }, [commitShopState, filters]);
 
+  // The sold-out section is its own place, so clearing the filters stays in it.
   const resetFilters = () => {
     setResetKey((value) => value + 1);
-    commitShopState({ ...DEFAULT_SHOP_FILTERS, sort: filters.sort }, 1);
+    commitShopState({ ...DEFAULT_SHOP_FILTERS, soldOut, sort: filters.sort }, 1);
   };
 
   const shown = useMemo(() => {
@@ -115,7 +122,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     const sort = SORTS.find((option) => option.value === filters.sort) ?? SORTS[0];
     return products
       .filter((product) =>
-        product.inStock
+        product.inStock !== filters.soldOut
         && (min === null || product.price >= min)
         && (max === null || product.price <= max)
         && product.rating >= filters.minRating)
@@ -136,12 +143,21 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     onNavigate?.('product', { productId });
   };
 
-  const selectedCategory = categories.find((category) => String(category.id) === categoryId);
+  const selectedCategory = [...(categoryLists[assortment] ?? []), ...(categoryLists[soldOut ? 'available' : 'soldOut'] ?? [])]
+    .find((category) => String(category.id) === categoryId);
   const unknownCategory = catalogCategories === null
     ? (english ? 'Selected category' : 'التصنيف المحدّد')
     : (english ? 'Unavailable category' : 'تصنيف غير متاح');
-  const categoryName = categoryId ? selectedCategory?.name ?? unknownCategory : null;
+  const categoryName = categoryId ? (categoryLabel(selectedCategory, english) || unknownCategory) : null;
   const controls = { categories, categoryName, filters, updateFilters, english };
+  const sectionButton = (
+    <div className={styles.sectionRow}>
+      <SoldOutSectionButton english={english} soldOut={soldOut} onChange={(value) => {
+        sheet.current?.close();
+        updateFilters({ soldOut: value });
+      }} />
+    </div>
+  );
   const filterTitle = english ? 'Filters' : 'الفلاتر';
   const clearText = english ? 'Clear filters' : 'مسح الفلاتر';
   const Prev = english ? ChevronLeft : ChevronRight;
@@ -172,6 +188,8 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
         onAction={() => setReloadKey((key) => key + 1)}
       />
     );
+  } else if (soldOut && !hasActiveFilters && shown.length === 0) {
+    results = <EmptyState icon={ShoppingBag} title={copy.noneTitle} description={copy.noneHint} />;
   } else if (shown.length === 0) {
     results = (
       <EmptyState
@@ -232,7 +250,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
       <label className={styles.sortLabel} htmlFor="shop-sort">{english ? 'Sort by' : 'ترتيب حسب'}</label>
       <select id="shop-sort" className={styles.sortSelect} value={filters.sort}
         onChange={(event) => updateFilters({ sort: event.target.value })}>
-        {SORTS.map(({ value, label }) => <option key={value} value={value}>{english ? EN_SORT[value] : label}</option>)}
+        {SORTS.filter(({ value }) => shopSorts(soldOut).has(value)).map(({ value, label }) => <option key={value} value={value}>{english ? EN_SORT[value] : label}</option>)}
       </select>
     </div>
   );
@@ -245,14 +263,16 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
           <h2 className={styles.sidebarHeading}><SlidersHorizontal size={16} />{filterTitle}</h2>
           <ShopFilters key={resetKey} {...controls} mode="sidebar" />
           <div className={styles.resetRow}>{clearButton}</div>
+          {sectionButton}
         </aside>
         <div className={styles.main}>
           <div className={styles.sortRow} ref={resultsTop}>
             {filterButton}
-            <h2 className={styles.sectionTitle}>{categoryName
+            <h2 className={styles.sectionTitle} data-sold-out={soldOut || undefined}>{soldOut ? copy.section : categoryName
               ? <bdi>{categoryName}</bdi> : (english ? 'All products' : 'كل المنتجات')}</h2>
             {sort}
           </div>
+          {soldOut && (status !== 'ready' || shown.length > 0) && <p className={styles.sectionNote}>{copy.sectionNote}</p>}
           {results}
         </div>
       </div>
@@ -265,6 +285,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               aria-label={english ? 'Close filters' : 'إغلاق الفلاتر'}><X size={20} /></button>
           </div>
           {sheetOpen && <ShopFilters key={resetKey} {...controls} mode="sheet" />}
+          {sectionButton}
           <div className={styles.sheetActions}>
             {clearButton}
             <Button variant="primary" className={styles.viewResults} size="sm" onClick={() => sheet.current.close()}>

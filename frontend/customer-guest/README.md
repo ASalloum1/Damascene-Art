@@ -43,8 +43,9 @@ this app against it, runs the tests in Chromium, and stops everything again.
    `backend/database/database.sqlite` and `backend/.env` are never changed:
    the script passes its database and settings as environment variables,
    which win over `backend/.env`. For an owner preview, `OWNER_PREVIEW_SEED=1`
-   adds `OwnerPreviewCustomerSeeder` after the E2E seeders: customer1's orders in
-   every stage, saved products and addresses. Test runs never set it.
+   adds two seeders after the E2E ones: `OwnerPreviewCustomerSeeder` (customer1's
+   orders in every stage, saved products and addresses) and `OwnerPreviewSoldOutSeeder`
+   (products that are unavailable now). Test runs never set it.
 3. It starts a visual-search stand-in (`scripts/visual-search-stand-in.js`)
    and indexes the seeded gallery into it with the real
    `php artisan product-images:sync-visual-search`. The stand-in matches a

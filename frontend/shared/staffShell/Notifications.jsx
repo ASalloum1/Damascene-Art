@@ -109,15 +109,36 @@ function Results({ list, children }) {
   return children;
 }
 
+// The Arabic text names as many (NotificationService::NAMED_PRODUCTS).
+const NAMED_PRODUCTS = 3;
+const PRODUCT_REQUESTS = { addition: 'addition', modification: 'edit', restock: 'restock' };
+
+/** A notification's English text; the server sends its Arabic text and the values inside it. */
+function englishText({ translation, title, description }) {
+  // Each value sits in a Unicode isolate, as in the Arabic text (ADR 0039).
+  if (translation?.key === 'refused_parcel' && translation.order_number) {
+    const code = `\u2066${translation.order_number}\u2069`;
+    return {
+      title: `Parcel refused at delivery ${code}`,
+      description: `The customer refused order ${code} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`,
+    };
+  }
+  const request = translation?.key === 'product_request' && PRODUCT_REQUESTS[translation.type];
+  if (request) {
+    const names = translation.products.slice(0, NAMED_PRODUCTS).map(name => `\u2068${name}\u2069`).join(', ');
+    const more = translation.products.length - NAMED_PRODUCTS;
+    return {
+      title: `New ${request} request`,
+      description: `${request[0].toUpperCase()}${request.slice(1)} request from \u2068${translation.branch}\u2069${names && `: ${names}`}${more > 0 ? ` (+${more})` : ''}.`,
+    };
+  }
+  return { title, description };
+}
+
 function Entry({ list, item, close }) {
   const { t, feed, types, typeOf, time, date, open } = list;
   const [Glyph, category] = types[typeOf(item)];
-  const number = item.translation?.key === 'refused_parcel' && item.translation.order_number;
-  const code = `\u2066${number}\u2069`;
-  const title = number ? t(item.title, `Parcel refused at delivery ${code}`) : item.title;
-  const description = number
-    ? t(item.description, `The customer refused order ${code} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`)
-    : item.description;
+  const { title, description } = t(item, englishText(item));
   const stamp = new Date(item.timestamp);
   const canOpen = Boolean(item.link || !item.read);
   return (
