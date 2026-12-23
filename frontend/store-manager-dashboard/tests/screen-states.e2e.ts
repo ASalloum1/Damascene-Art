@@ -1,7 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { browserApi } from './support/staffSignIn';
 
-// #179: a staff screen says what is wrong when a list fails.
+// #179: a staff screen says what is wrong when a list fails and what a search did not find.
 
 const unavailable = (route) => route.fulfill({ status: 503, json: {} });
 
@@ -50,4 +51,42 @@ test('the branch tasks and returns say that the products did not load, and retry
   } finally {
     await setLanguage(app, browser, 'ar');
   }
+});
+
+test('a search that finds nothing says so in the three message lists', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const missing = 'zzz-no-such-text';
+  // One conversation of the reader's own, so the only group the search leaves is theirs.
+  await app.open('/store/messages?tab=support');
+  const customers = (await browserApi(browser, '/api/staff/support-conversations/customers')).payload.data.customers;
+  const subject = 'متابعة طلب التغليف 179';
+  const started = await browserApi(browser, '/api/staff/support-conversations', 'POST', {
+    customer_user_id: customers[0].id, subject, body: 'نتابع معك طلب التغليف.',
+  });
+  expect(started.status).toBe(201);
+
+  const lists = [
+    { address: '/store/messages?tab=support', ar: ['بحث في دعم العملاء', 'لا توجد محادثات مطابقة للبحث', 'لا توجد محادثات دعم'], en: ['Search support threads', 'No conversations match your search', 'No support conversations'] },
+    { address: '/store/messages?tab=internal', ar: ['بحث في المحادثات الداخلية', 'لا توجد محادثات مطابقة للبحث', 'لا توجد محادثات داخلية بعد'], en: ['Search internal conversations', 'No conversations match your search', 'No internal conversations yet'] },
+    { address: '/store/messages?tab=internal&section=fulfillment', ar: ['بحث في مهام التجهيز', 'لا توجد مهام مطابقة للبحث', 'لا توجد رسائل مهام تجهيز'], en: ['Search fulfillment tasks', 'No tasks match your search', 'No fulfillment task messages'] },
+  ];
+  try {
+    for (const language of ['ar', 'en'] as const) {
+      await setLanguage(app, browser, language);
+      for (const list of lists) {
+        const [label, nothingFound, nothingYet] = list[language];
+        await app.open(list.address);
+        await main.getByLabel(label).fill(missing);
+        await expect(main.getByRole('status').filter({ hasText: nothingFound })).toBeVisible({ timeout: 15_000 });
+        await expect(main.getByText(nothingYet)).toHaveCount(0);
+      }
+    }
+  } finally {
+    await setLanguage(app, browser, 'ar');
+  }
+
+  await app.open('/store/messages?tab=support');
+  await main.getByLabel('بحث في دعم العملاء').fill(subject);
+  await expect(main.getByRole('button').filter({ hasText: subject })).toBeVisible();
+  await expect(main.getByText('لا شيء ينتظر الاستلام.')).toHaveCount(0);
 });

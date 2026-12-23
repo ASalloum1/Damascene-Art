@@ -40,7 +40,8 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   const managerPicker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
   await expect(managerPicker).toBeVisible({ timeout: 10_000 });
   await managerPicker.getByLabel('تصفية المدراء').fill('no-such-manager-zzz');
-  await expect(managerPicker.getByText('لا يوجد مدراء نشطون متاحون.')).toBeVisible();
+  await expect(managerPicker.getByText('لا يوجد مدراء مطابقون للبحث')).toBeVisible();
+  await expect(managerPicker.getByText('لا يوجد مدراء نشطون متاحون.')).toHaveCount(0);
   await browser.keyboard.press('Escape');
   await expect(managerPicker).toBeHidden();
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('محادثة جديدة');
