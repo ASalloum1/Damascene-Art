@@ -920,6 +920,30 @@ const counted = (count: number) => {
   return { ...summary, data: { ...summary.data, cart: { ...summary.data.cart, product_carts: summary.data.product_carts } } };
 };
 
+test('Enter in the coupon field applies the coupon once', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: counted(1) }));
+  const codes: string[] = [];
+  const held = Promise.withResolvers<void>();
+  await browser.route('**/api/customers/carts/apply-coupon', async (route) => {
+    codes.push(JSON.parse(route.request.postData!).code);
+    await held.promise;
+    return route.fulfill({ status: 404, json: { message: 'Coupon not found for your account.' } });
+  });
+  await app.open('/cart');
+  const coupon = main.getByPlaceholder('كوبون الخصم');
+  await expect(coupon).toBeVisible({ timeout: 10_000 });
+  await coupon.fill('NOPE179');
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => codes.length).toBe(1);
+  await browser.keyboard.press('Enter');
+  held.resolve();
+  await expect(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
+  await expect(coupon).toBeFocused();
+  await expect(browser).toHaveURL('/cart');
+  expect(codes).toEqual(['NOPE179']);
+});
+
 test('the checkout arrow points forward in both languages, and an applied coupon has the red bin of a cart line', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const cart = counted(1);

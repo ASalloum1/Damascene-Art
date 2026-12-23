@@ -71,7 +71,14 @@ export function OrderSummary({
               />
             </div>
           ) : (
-            <div className={styles.couponRow}>
+            <form
+              className={styles.couponRow}
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                onApplyCoupon?.();
+              }}
+            >
               <InputField
                 dir="ltr"
                 name="coupon"
@@ -83,16 +90,16 @@ export function OrderSummary({
                 onChange={(e) => onCouponChange?.(e.target.value)}
               />
               <Button
+                type="submit"
                 variant="primary"
                 size="sm"
-                onClick={onApplyCoupon}
                 disabled={isApplyingCoupon}
               >
                 {isApplyingCoupon
                   ? (english ? 'Applying…' : 'جاري…')
                   : (english ? 'Apply' : 'تطبيق')}
               </Button>
-            </div>
+            </form>
           )}
           {couponMessage && (
             <p
