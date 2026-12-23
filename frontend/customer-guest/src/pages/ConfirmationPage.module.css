@@ -5,6 +5,12 @@
   text-align: center;
 }
 
+@media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+}
+
 .icon {
   display: block;
   margin-inline: auto;

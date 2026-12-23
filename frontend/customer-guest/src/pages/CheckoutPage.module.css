@@ -307,6 +307,10 @@
 }
 
 @media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+
   .stockActions {
     align-items: stretch;
     flex-direction: column;
