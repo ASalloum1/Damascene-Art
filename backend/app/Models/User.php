@@ -27,9 +27,10 @@ class User extends Authenticatable
     protected $attributes = ['status' => 'active'];
 
     /**
-     * Only sign-up on the site leaves an account waiting for its owner to prove the email, by
-     * setting activated_at to null. Every other account, made by an admin, a seeder or a test, is
-     * active at once. This is not a model event, because DatabaseSeeder switches those off.
+     * Only a customer's sign-up leaves an account waiting for its owner to prove the email, by
+     * setting activated_at to null: with the form, or with Google when it does not vouch for the
+     * email (ADR 0057). Every other account, made by an admin, a seeder or a test, is active at
+     * once. This is not a model event, because DatabaseSeeder switches those off.
      */
     protected function performInsert(Builder $query): bool
     {
@@ -62,7 +63,7 @@ class User extends Authenticatable
         return $this->type === 'customers' && PortalActorAccess::isActive($this);
     }
 
-    /** Signed up on the site, and nobody has proven the email yet (ADR 0055). */
+    /** Signed up with the form or with Google, and nobody has proven the email yet (ADR 0055). */
     public function isWaitingForActivation(): bool
     {
         return $this->activated_at === null && $this->isActiveCustomer();
