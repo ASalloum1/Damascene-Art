@@ -552,8 +552,7 @@ Body:
   "phone": "0999999999",
   "email": "customer@example.com",
   "password": "password123",
-  "password_confirmation": "password123",
-  "address": "Damascus, Syria"
+  "password_confirmation": "password123"
 }
 ```
 

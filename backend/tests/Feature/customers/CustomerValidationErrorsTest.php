@@ -125,7 +125,6 @@ class CustomerValidationErrorsTest extends TestCase
             'email' => 'taken@example.com',
             'password' => 'short',
             'password_confirmation' => 'short',
-            'address' => 'Damascus',
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed.')

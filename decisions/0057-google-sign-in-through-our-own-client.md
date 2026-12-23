@@ -6,7 +6,7 @@
 
 ## Context
 
-A customer types a name, a phone, an address and a password, then waits for an email, before the first order ([ADR 0055](0055-account-activation-by-email.md)). Google can prove the email and give the name in one press. Staff keep the password form.
+A customer types a name, a phone, an email and a password, then waits for an email, before the first order ([ADR 0055](0055-account-activation-by-email.md)). Google can prove the email and give the name in one press. Staff keep the password form.
 
 Two facts shape the solution. A customer request is one transaction, and SQLite has one writer ([ADR 0054](0054-store-emails-through-gmail.md)), so a request that waits for Google must not be such a request. And the customer app is a page that talks to an API with its own cookies ([ADR 0014](0014-scoped-browser-sessions.md)), not pages rendered by Laravel.
 
@@ -49,7 +49,7 @@ The times and sizes below are constants in `GoogleSignInAttempt` and `GoogleClie
   | staff, or disabled | The reason, and nothing changes. | The reason after the password, and nothing changes. |
 
 - **A new account** gets the name and email, and [no password](0055-account-activation-by-email.md#an-account-without-a-password), phone or address. The order form asks for the phone and the address. An account at Google without a family name leaves that field empty.
-- **A waiting account keeps its name, phone and address,** and loses what a stranger may have set up before: its password, its activation and password links, and another Google account that waited with it. A second press before the emailed link is opened leads back to the page that says to open it. It sends another email only when that link is over. The limits on these emails are the ones of sign-up, and past them the page stays the same.
+- **A waiting account keeps its name and phone,** and loses what a stranger may have set up before: its password, its activation and password links, and another Google account that waited with it. A second press before the emailed link is opened leads back to the page that says to open it. It sends another email only when that link is over. The limits on these emails are the ones of sign-up, and past them the page stays the same.
 - **The link moves only after the password,** also when Google vouches: an organisation gives an address to its next employee.
 - **The rules of who may come in are the ones of the password form.** Both ways in end in `OpensPortalSessions`.
 - **The reason for a refusal is told only to the owner:** when the account is linked to this Google account (also after it was taken back, because a customer without a password could not learn it otherwise), when Google vouches for the address, or after the right password. Anybody else gets the same password page as for every account, so nobody can ask Google sign-in who has a staff or a disabled account.
@@ -114,7 +114,7 @@ The [backend README](../backend/README.md#sign-in-with-google) has the steps. Th
 ## What this does not hide
 
 - **The password page says that the address has an account here,** and nothing about its kind. Sign-up and «نسيت كلمة المرور؟» say so only in the inbox. The page says it only to somebody whose Google account proved the address at some time.
-- **A stranger with an old Google account can still be first.** When they press the button and the owner of the inbox opens the activation email, the account opens for the stranger's Google account, with the name, phone and address that the owner may have typed at an earlier sign-up. That lasts until the owner sets a password through «نسيت كلمة المرور؟», which they need to get in at all. The picture of that Google account stays until the owner deletes or changes it, as a name does that a stranger typed (ADR 0055). Closing this fully needs a code from the email typed where the button was pressed, or a question on the activation page. The spec chose the activation email as it is.
+- **A stranger with an old Google account can still be first.** When they press the button and the owner of the inbox opens the activation email, the account opens for the stranger's Google account, with the name and phone that the owner may have typed at an earlier sign-up. That lasts until the owner sets a password through «نسيت كلمة المرور؟», which they need to get in at all. The picture of that Google account stays until the owner deletes or changes it, as a name does that a stranger typed (ADR 0055). Closing this fully needs a code from the email typed where the button was pressed, or a question on the activation page. The spec chose the activation email as it is.
 - **A customer who only puts their address back leaves the intruder's link.** The spec wants Google to go on opening an account whose customer changed the address, and the site cannot tell the two apart. No page shows a link either. A new password ends it, as it ends the intruder's sessions, which another address alone does not ([ADR 0055](0055-account-activation-by-email.md)).
 
 ## Rejected

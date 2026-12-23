@@ -23,7 +23,6 @@ async function fillForm(screen: Screen, email: string, english = false) {
   await main.getByLabel(english ? 'Last name' : 'اسم العائلة').fill('Haddad');
   await main.getByLabel(english ? 'Email address' : 'البريد الإلكتروني').fill(email);
   await main.getByLabel(english ? 'Phone number' : 'رقم الهاتف').fill('0999000243');
-  await main.getByLabel(english ? 'Address' : 'العنوان').fill('Damascus');
   // A throwaway password: these accounts are never created.
   await main.getByLabel(english ? 'Password' : 'كلمة المرور', { exact: true }).fill('Register-243-r2');
   await main.getByLabel(english ? 'Confirm password' : 'تأكيد كلمة المرور').fill('Register-243-r2');
@@ -47,7 +46,9 @@ test('a failure Toast has no action, only a close X without a box', async ({ app
   await app.open('/register');
   await expect(main.getByRole('heading', 'إنشاء حساب جديد')).toBeVisible();
   await expect(main.getByRole('group', 'بياناتك')).toBeVisible();
-  await expect(main.getByRole('group', 'عنوان التوصيل')).toBeVisible();
+  // Addresses belong to the account page and the order (owner, 2026-12-23, ADR 0055).
+  await expect(main.getByRole('group')).toHaveCount(2);
+  await expect(main.getByLabel('العنوان')).toHaveCount(0);
   await expect(main.getByRole('group', 'كلمة المرور')).toBeVisible();
   await expect(main.getByLabel('اللغة')).toHaveCount(0);
   await expect(main.getByLabel('المظهر')).toHaveCount(0);

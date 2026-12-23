@@ -72,7 +72,7 @@ trait CustomerAccountSteps
         return $this->postJson('/api/customers/register', [
             'first_name' => 'Huda', 'last_name' => 'Haddad', 'phone' => '0999000243', 'email' => $email,
             'password' => 'password123', 'password_confirmation' => $data['password'] ?? 'password123',
-            'address' => 'Damascus', ...$data,
+            ...$data,
         ], ['Accept-Language' => $language]);
     }
 

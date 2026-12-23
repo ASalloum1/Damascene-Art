@@ -1,4 +1,5 @@
-// #250 register, variant B «لوحة مقسومة بمجموعات / Split panel, grouped».
+// #250 register, variant B «لوحة مقسومة بمجموعات / Split panel, grouped», without its delivery address, which
+// customers add inside the site (owner, 2026-12-23, ADR 0055).
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { useAccountLanguage } from '../format.js';
@@ -42,11 +43,6 @@ export default function RegisterB({ onNavigate }) {
           </div>
           <InputField {...field('email')} />
           <InputField {...field('phone')} />
-        </fieldset>
-
-        <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>{copy.groups.address}</legend>
-          <InputField {...field('address')} />
         </fieldset>
 
         <fieldset className={styles.fieldset}>

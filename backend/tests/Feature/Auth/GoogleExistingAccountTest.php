@@ -54,15 +54,14 @@ class GoogleExistingAccountTest extends TestCase
 
     public function test_google_activates_an_account_that_waits_and_ends_what_was_set_up_before(): void
     {
-        $this->signUp('huda_haddad@gmail.com', ['first_name' => 'Stranger', 'password' => 'strangers-password', 'phone' => '0999000391', 'address' => 'Homs']);
+        $this->signUp('huda_haddad@gmail.com', ['first_name' => 'Stranger', 'password' => 'strangers-password', 'phone' => '0999000391']);
         $activation = $this->linkSentTo('huda_haddad@gmail.com', 'activate');
         $this->postJson('/api/customers/password-reset-link', ['email' => 'huda_haddad@gmail.com'])->assertAccepted();
         $password = $this->linkSentTo('huda_haddad@gmail.com', 'reset-password');
 
         $this->signInWithGoogle()->assertOk()
             ->assertJsonPath('data.user.first_name', 'Stranger')
-            ->assertJsonPath('data.user.phone', '0999000391')
-            ->assertJsonPath('data.user.address', 'Homs');
+            ->assertJsonPath('data.user.phone', '0999000391');
 
         $this->fromAnotherBrowser(function () use ($activation, $password): void {
             $this->signIn('huda_haddad@gmail.com', 'strangers-password')->assertUnauthorized();
@@ -270,7 +269,7 @@ class GoogleExistingAccountTest extends TestCase
     /** Password first, then Google: whoever chose that password has not proven the address. */
     public function test_google_ends_the_password_and_the_links_of_an_account_that_waits(): void
     {
-        $this->signUp('Rana@example.com', ['password' => 'earlier-password', 'phone' => '0999000391', 'address' => 'Homs', 'first_name' => 'Rana']);
+        $this->signUp('Rana@example.com', ['password' => 'earlier-password', 'phone' => '0999000391', 'first_name' => 'Rana']);
         $activation = $this->linkSentTo('rana@example.com', 'activate');
         $this->postJson('/api/customers/password-reset-link', ['email' => 'rana@example.com'])->assertAccepted();
         $password = $this->linkSentTo('rana@example.com', 'reset-password');
@@ -284,8 +283,7 @@ class GoogleExistingAccountTest extends TestCase
         $this->signIn('rana@example.com', 'earlier-password')->assertUnauthorized();
         $this->signInWithGoogle(self::YAHOO)->assertOk()
             ->assertJsonPath('data.user.first_name', 'Rana')
-            ->assertJsonPath('data.user.phone', '0999000391')
-            ->assertJsonPath('data.user.address', 'Homs');
+            ->assertJsonPath('data.user.phone', '0999000391');
         $this->assertDatabaseCount('users', 1);
     }
 

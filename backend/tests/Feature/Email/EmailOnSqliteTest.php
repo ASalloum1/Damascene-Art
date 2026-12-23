@@ -236,7 +236,7 @@ class EmailOnSqliteTest extends TestCase
     {
         return $this->postJson('/api/customers/register', [
             'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555', 'email' => 'rama@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123', 'address' => 'Bab Touma, Damascus',
+            'password' => 'password123', 'password_confirmation' => 'password123',
         ]);
     }
 }

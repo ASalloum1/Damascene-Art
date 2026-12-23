@@ -94,9 +94,11 @@ class CustomerActivationTest extends TestCase
     public function test_signing_up_again_before_activation_replaces_the_details_the_password_and_the_link(): void
     {
         $this->signUp('huda@example.com');
+        // Sign-up asked for an address until 2026-12-23.
+        User::query()->where('email', 'huda@example.com')->update(['address' => 'Homs']);
         $old = $this->linkSentTo('huda@example.com', 'activate');
 
-        $this->signUp('HUDA@example.com', ['first_name' => 'Huda Maria', 'phone' => '0999111222', 'address' => 'Homs', 'password' => 'second-password']);
+        $this->signUp('HUDA@example.com', ['first_name' => 'Huda Maria', 'phone' => '0999111222', 'password' => 'second-password']);
 
         $this->activate($old)->assertStatus(410)->assertJsonPath('code', 'link_invalid');
         $this->signIn('huda@example.com', 'second-password')->assertForbidden();
@@ -105,7 +107,7 @@ class CustomerActivationTest extends TestCase
         $this->signIn('huda@example.com', 'second-password')->assertOk()
             ->assertJsonPath('data.user.first_name', 'Huda Maria')
             ->assertJsonPath('data.user.phone', '0999111222')
-            ->assertJsonPath('data.user.address', 'Homs');
+            ->assertJsonPath('data.user.address', null);
         $this->assertDatabaseCount('customers', 1);
     }
 

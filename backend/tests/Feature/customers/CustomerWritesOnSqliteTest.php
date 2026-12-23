@@ -295,7 +295,7 @@ class CustomerWritesOnSqliteTest extends TestCase
             ->assertCreated()->json('data.conversation.id');
 
         $writes = [
-            'POST register' => [202, $visitor(fn (): array => [['first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555', 'email' => 'rama@example.com', 'address' => 'Bab Touma', ...$password]])],
+            'POST register' => [202, $visitor(fn (): array => [['first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555', 'email' => 'rama@example.com', ...$password]])],
             'POST activation-link' => [202, $visitor(fn (User $user): array => [['email' => $user->email]])],
             'POST activation' => [200, $visitor(function (User $user): array {
                 $user->forceFill(['activated_at' => null])->save();

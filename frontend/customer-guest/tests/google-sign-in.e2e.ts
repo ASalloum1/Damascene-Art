@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { emailedLink, expectEmailSent, scanLink, signInAs } from './support/account.ts';
+import { emailedLink, expectEmailSent, saveFirstAddress, scanLink, signInAs } from './support/account.ts';
 import { addProductToCart, customerRequest } from './support/customer-api.ts';
 import { goToGoogle, pickGoogleAccount, rememberedDays, signInWithGoogle } from './support/google.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
@@ -34,10 +34,7 @@ test('a visitor signs up with Google and completes an order after typing a phone
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('هدى', { timeout: 10_000 });
   await expect(main.getByLabel('اسم العائلة')).toHaveValue('الحداد');
   // Google gives neither of these, so the customer types them once, here.
-  await main.getByLabel('الشارع').fill('شارع باب توما');
-  await main.getByLabel('المدينة').fill('دمشق');
-  await main.getByLabel('الرمز البريدي').fill('00000');
-  await main.getByRole('button', 'حفظ العنوان').tap();
+  await saveFirstAddress(screen);
   const confirm = main.getByRole('button', 'تأكيد الطلب');
   await expect(confirm).toBeEnabled({ timeout: 10_000 });
   await expect(main.getByLabel('رقم الهاتف')).toHaveValue('');

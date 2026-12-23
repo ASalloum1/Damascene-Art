@@ -27,7 +27,6 @@ class CustomerRegisterService
             'last_name' => $data['last_name'],
             'phone' => $data['phone'] ?? null,
             'password' => Hash::make($data['password']),
-            'address' => $data['address'],
         ];
 
         $allowed = AccountEmailLimit::allows('sign-up', $email);
@@ -40,7 +39,8 @@ class CustomerRegisterService
 
             if (! $user->wasRecentlyCreated && $user->isWaitingForActivation()) {
                 // A Google account linked before is as unproven as the earlier password, and can be a stranger's (ADR 0057).
-                $user->forceFill([...$details, 'google_id' => null])->save();
+                // An address is left from when sign-up asked for one, and belongs to the old details too.
+                $user->forceFill([...$details, 'address' => null, 'google_id' => null])->save();
                 // Also past the limit, when no new link follows: the old one belongs to the old details.
                 OneTimeLink::revokeUnused($user, OneTimeLink::ACTIVATION);
             }

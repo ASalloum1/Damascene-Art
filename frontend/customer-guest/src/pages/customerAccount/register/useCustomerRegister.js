@@ -7,9 +7,9 @@ import { useAccountLanguage } from '../format.js';
 import { API_CONFIG } from '../../../config/api.config.js';
 import { useAccountForm } from './useAccountForm.js';
 
-const REGISTER_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'address', 'password', 'password_confirmation'];
+const REGISTER_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'password', 'password_confirmation'];
 
-/** `onRegistered` gets the address. The server answers the same for one that already has an account (#383). */
+/** `onRegistered` gets the email. The server answers the same for one that already has an account (#383). */
 export function useCustomerRegister(onRegistered) {
   const { lang } = useAccountLanguage();
   const { baseUrl, buildRequestInit } = useApi();
@@ -32,7 +32,6 @@ export function useCustomerRegister(onRegistered) {
             email: values.email.trim(),
             password: values.password,
             password_confirmation: values.password_confirmation,
-            address: values.address.trim(),
           }),
         }),
         { purpose: 'guest' },

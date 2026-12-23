@@ -1,7 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { emailedLink, scanLink, signIn, signUp } from './support/account.ts';
+import { emailedLink, saveFirstAddress, scanLink, signIn, signUp } from './support/account.ts';
+import { addProductToCart } from './support/customer-api.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
 import { toast } from './support/toast.ts';
 
@@ -12,7 +13,7 @@ const PASSWORD = 'Activation-383';
 const run = Date.now();
 const SENT_AGAIN = 'إن كان حسابك بانتظار التفعيل، فسيصلك رابط جديد قريباً.';
 
-test('a new customer signs up, opens the emailed link and signs in', async ({ app, browser, screen }) => {
+test('a new customer signs up without an address, opens the emailed link, signs in and completes an order', { timeout: 90_000 }, async ({ app, browser, screen }) => {
   const email = `activation.${run}@example.com`;
   const main = screen.getByRole('main');
   await signUp(app, screen, email, PASSWORD);
@@ -28,6 +29,15 @@ test('a new customer signs up, opens the emailed link and signs in', async ({ ap
   await signIn(screen, email, PASSWORD);
   await expect(browser).toHaveURL('/account', { timeout: 10_000 });
   await expect(main.getByText('Huda', { exact: false }).first()).toBeVisible();
+
+  // The order asks for the address, which sign-up did not (owner, 2026-12-23).
+  await addProductToCart(browser, 'Wooden Box');
+  await app.open('/checkout');
+  await expect(main.getByLabel('الاسم الأول')).toHaveValue('Huda', { timeout: 10_000 });
+  await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0999000379');
+  await saveFirstAddress(screen);
+  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   await app.open('/about');
   await app.open(link);

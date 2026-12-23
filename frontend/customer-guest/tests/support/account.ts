@@ -11,7 +11,6 @@ export async function signUp(app: App, screen: Screen, email: string, password: 
   await main.getByLabel('اسم العائلة').fill('Haddad');
   await main.getByLabel('البريد الإلكتروني').fill(email);
   await main.getByLabel('رقم الهاتف').fill('0999000379');
-  await main.getByLabel('العنوان').fill('Damascus');
   await main.getByLabel('كلمة المرور', { exact: true }).fill(password);
   await main.getByLabel('تأكيد كلمة المرور').fill(password);
   await main.getByRole('button', 'إنشاء الحساب').tap();
@@ -39,6 +38,15 @@ export async function signIn(screen: Screen, email: string, password: string) {
 export function signInAs(screen: Screen, name: string) {
   const { username, password } = credentials.user(name);
   return signIn(screen, username, password);
+}
+
+/** Types a first delivery address on the open Arabic order page and saves it. */
+export async function saveFirstAddress(screen: Screen) {
+  const main = screen.getByRole('main');
+  await main.getByLabel('الشارع').fill('شارع باب توما');
+  await main.getByLabel('المدينة').fill('دمشق');
+  await main.getByLabel('الرمز البريدي').fill('00000');
+  await main.getByRole('button', 'حفظ العنوان').tap();
 }
 
 const LINKS = {

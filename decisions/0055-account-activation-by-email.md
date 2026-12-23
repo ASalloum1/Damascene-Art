@@ -13,6 +13,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
   | an active customer | Nothing changes. An email says "you have an account" and leads to sign-in. |
   | staff, or a disabled account | Nothing changes and no email goes out. |
 
+- **No delivery address** (owner, 2026-12-23). A customer adds addresses on the account page or while ordering, so the group «عنوان التوصيل» of the approved sign-up design ([#250](https://github.com/ASalloum1/Damascene-Art/issues/250), variant B) is gone. The server ignores an address that a page opened earlier still sends. Addresses saved before stay, but an account that still waits loses it with its other old details when somebody signs up again.
 - **The same time as well.** Every address costs one password hash and one queued email. An address that must get no email still queues one: its token belongs to no link, so the email is dropped when its turn comes. Sign-in does one hash for an unknown address too.
 - **These emails are saved inside the transaction,** also "you have an account", which changes nothing and could wait for the commit under ADR 0054. If one kind of address skipped the transaction's write, a busy SQLite database would refuse only the others, and the errors would tell them apart.
 - **The link** carries a random token, works once, for 24 hours, and a new link replaces the earlier one. Only the token's SHA-256 hash is stored (`one_time_links`). A slow password hash would add nothing: nobody can guess 64 random characters.
@@ -65,7 +66,7 @@ A customer who signs up with Google has no password ([ADR 0057](0057-google-sign
 - Someone who signs up with an address and then signs in with the same password sees `not_activated` for a new address and `401` for one that has an active account. The clear message at sign-in, which the spec asks for, makes this possible. Only the limits slow it down.
 - Whoever reads the inbox of a mistyped address can confirm it, and then choose a new password through it (#384), which gives them the account. The account page therefore shows the address while it waits, so that the customer can cancel or replace it, and the email says to ignore it when the reader did not ask for it. The old address gets no message about the change.
 - The latest sign-up wins, with the form or with Google. When a stranger signs up with the same address after its owner did, the owner's earlier link stops working, and the newest link opens an account with the stranger's password. The email therefore says to ignore it when the reader did not sign up.
-- When a stranger signed up with an address and its owner opens that account with "Forgot password", the name, phone and address that the stranger typed stay in it. The owner sees them on the account page and can change them.
+- When a stranger signed up with an address and its owner opens that account with "Forgot password", the name and phone that the stranger typed stay in it. The owner sees them on the account page and can change them.
 - A stranger who signs up and asks for links until both limits of an address are used up keeps its owner from getting a working link for an hour. "Forgot password" is the way out: it opens a waiting account too, and has its own limit per address.
 
 ## Rejected
