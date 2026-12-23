@@ -14,6 +14,10 @@ import { usePairingTheme } from './usePairingTheme.js';
 
 const MAX_PHONES = 5;
 
+function ConnectedDot() {
+  return <span className={styles.connectedPulseDot} aria-hidden="true" />;
+}
+
 function timestamp(value) {
   return value ? Date.parse(`${value.replace(' ', 'T')}Z`) : NaN;
 }
@@ -122,10 +126,9 @@ export default function PhonePairingControls({ request, english, storeName, them
   const connected = devices.filter((device) => device.last_seen_at && now - timestamp(device.last_seen_at) < 15000).length;
   return (
     <>
-      <button type="button" className={connected ? styles.connectedBadgeBtn : styles.pairTriggerBtn} onClick={() => devices.length ? setModal('manage') : pair()}>
-        {connected ? <span className={styles.connectedPulseDot} aria-hidden="true" /> : <Smartphone size={16} aria-hidden="true" />}
+      <Button variant="outline" className={connected ? styles.connectedBadgeBtn : undefined} icon={connected ? ConnectedDot : Smartphone} onClick={() => devices.length ? setModal('manage') : pair()}>
         {devices.length ? countWords('connectedPhone', connected, english ? 'en' : 'ar') : (english ? 'Pair phone scanner' : 'ربط الهاتف كقارئ')}
-      </button>
+      </Button>
       <Modal isOpen={modal === 'pair'} onClose={() => setModal(null)} title={english ? 'Pair Employee Phone as QR Scanner' : 'ربط هاتف موظف كقارئ QR'} size="md" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
         footer={<div className={styles.modalFooterSpread}>{devices.length ? <Button variant="outline" size="sm" icon={Smartphone} onClick={() => setModal('manage')}>{english ? `Manage Paired (${devices.length}/${MAX_PHONES})` : <>إدارة الهواتف (<bdi dir="ltr">{devices.length}/{MAX_PHONES}</bdi>)</>}</Button> : <span className={styles.footerCapacityHint}>{english ? `Capacity: 0 / ${MAX_PHONES} phones` : <>السعة المتاحة: <bdi dir="ltr">0 / {MAX_PHONES}</bdi> هواتف</>}</span>}<Button variant="outline" size="sm" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
         <div className={styles.pairingModalBody} dir={english ? 'ltr' : 'rtl'}>

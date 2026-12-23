@@ -741,17 +741,13 @@ export default function PosSalesPage({ onNavigate }) {
               <p className={hub.pageSubtitle}>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
             </div>
           </div>
+          <div className={`${hub.headerActions} ${styles.bandActions}`}>
+            <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
+            <Button variant="outline" icon={Undo2} onClick={() => onNavigate('returns')}>
+              {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
+            </Button>
+          </div>
         </header>
-      </div>
-      <div className={styles.pageHeading}>
-        <h2>{english ? 'In-Store Sale' : 'البيع الحضوري'}</h2>
-        <div className={pairStyles.headerMetaGroup}>
-          <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
-          <button type="button" className={pairStyles.pairTriggerBtn} onClick={() => onNavigate('returns')}>
-            <Undo2 size={16} aria-hidden="true" />
-            {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
-          </button>
-        </div>
       </div>
 
       {phoneToast ? (
