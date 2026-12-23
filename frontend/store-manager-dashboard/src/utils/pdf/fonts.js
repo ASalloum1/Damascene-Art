@@ -4,8 +4,7 @@
 // dependency. The hyphenation callback is disabled so
 // Arabic words don't get split at unexpected points.
 //
-// This module must be imported once, before any PDF render. The
-// ReportPdfDocument module imports it for that side effect.
+// Call registerPdfFonts() before any PDF render, as QrLabelsDocument does.
 
 import { Font } from '@react-pdf/renderer';
 

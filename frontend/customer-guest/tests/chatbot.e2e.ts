@@ -63,6 +63,22 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   expect(ARABIC_INDIC_DIGITS.test(formatting.text)).toBe(false);
 });
 
+// What a locator cannot judge about the bubbles. A plain question: the model takes the literal
+// marks of the [markdown] reply for a fault.
+test('the question and the answer are easy to read in the chat', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  // The phone width: the chat fills the picture, so the model sees its text large enough.
+  await browser.setViewport({ width: 390, height: 844 });
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/');
+  const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+  await send(drawer, 'رسالة إلى المساعد الذكي', 'كيف أدفع؟');
+  await expect(drawer.getByText('رد عربي 0: كيف أدفع؟')).toBeVisible();
+  await agent.assert(
+    'In the chat window, the question of the customer and the answer of the assistant are two separate bubbles, and the text in both is easy to read against its bubble.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});
+
 // #252 round 6 (owner): as in WhatsApp, the customer's messages sit on the right and the
 // assistant's on the left in Arabic and English alike, each with its flat corner (the tail) at
 // the bottom on its own side.

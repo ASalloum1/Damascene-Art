@@ -43,7 +43,7 @@ cp .env.example .env
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 18003
 ```
 
-Or run `ai-services/start-ai-services.sh` (Linux) or `start-ai-services.bat` (Windows); `serve_all.py` spawns this service automatically.
+Or run `ai-services/start-ai-services.sh` (Linux) or `py -3.12 ai-services/serve_all.py` (Windows); `serve_all.py` spawns this service automatically.
 
 ## Verify
 

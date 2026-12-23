@@ -1,9 +1,6 @@
 // Real visual-search API client. Talks to the Laravel endpoints described
 // in visual-search-FRONTEND-spec-v2.md §3.
 //
-// This module is paired with `visualSearchApi.mock.js` and selected via
-// `visualSearchApi.index.js` based on VITE_VISUAL_SEARCH_USE_MOCK.
-//
 // Auth: this feature is available to guests, so we DO NOT send an
 // Authorization header and DO NOT set credentials: 'include'. The ngrok
 // tunnel browser-warning interstitial is bypassed with the dedicated

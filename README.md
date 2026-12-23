@@ -128,7 +128,7 @@ Requirements: Python 3.12. Each service has its own virtual environment and `req
 
 - [ai-services/damascene-chatbot/README.md](ai-services/damascene-chatbot/README.md)
 - [ai-services/scene-generation/README.md](ai-services/scene-generation/README.md)
-- `ai-services/visual-search/` (install from `requirements.txt`; tests live in `tests/` and `scripts/`)
+- `ai-services/visual-search/` (install from `requirements.txt`; tests live in `tests/`)
 
 To run all three behind one gateway:
 
@@ -137,7 +137,7 @@ ai-services/start-ai-services.sh                  # Linux/macOS: gateway on 8100
 ai-services/start-ai-services.sh --services-only  # services only, on 18001-18003
 ```
 
-On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`). Each service needs its own virtual environment in `<service>/.venv` with that service's `requirements.txt` (`bin/python` on Linux/macOS, `Scripts/python.exe` on Windows); the gateway process needs `ai-services/requirements.txt`. The gateway listens on port 8100 (`PUBLIC_PORT`) and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. Laravel calls the services directly through `CHATBOT_URL`, `VISUAL_SEARCH_SERVICE_URL`, and `SCENE_SERVICE_URL`, so the gateway is optional locally and does not clash with Laravel on port 8000.
+On Windows, run `py -3.12 ai-services/serve_all.py`. Each service needs its own virtual environment in `<service>/.venv` with that service's `requirements.txt` (`bin/python` on Linux/macOS, `Scripts/python.exe` on Windows); the gateway process needs `ai-services/requirements.txt`. The gateway listens on port 8100 (`PUBLIC_PORT`) and routes `/chatbot/`, `/visual-search/`, and `/scene/` to the services on ports 18001, 18002, and 18003. Laravel calls the services directly through `CHATBOT_URL`, `VISUAL_SEARCH_SERVICE_URL`, and `SCENE_SERVICE_URL`, so the gateway is optional locally and does not clash with Laravel on port 8000.
 
 ## Branching and contributing
 
