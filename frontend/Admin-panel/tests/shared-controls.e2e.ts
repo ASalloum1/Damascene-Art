@@ -25,6 +25,28 @@ test('the products table stays on the page it was turned to, and still searches'
   await expect(rows.filter({ has: screen.getByRole('button', 'خيارات') }).first()).toBeVisible();
 });
 
+test('the table pager stays inside a small screen', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/products');
+  await expect(screen.getByRole('main').getByLabel('عدد الصفوف في الصفحة')).toBeVisible();
+  for (const width of [360, 320]) {
+    await browser.setViewport({ width, height: 780 });
+    const outside = await browser.evaluate(() => {
+      const select = document.querySelector('main select[aria-label="عدد الصفوف في الصفحة"]')!;
+      const next = document.querySelector('main button[aria-label="الصفحة التالية"]')!;
+      const last = document.querySelector('main button[aria-label="الصفحة الأخيرة"]')!;
+      const first = document.querySelector('main button[aria-label="الصفحة الأولى"]')!;
+      return {
+        select: select.getBoundingClientRect().height,
+        cut: [select, next, last, first].filter((item) => {
+          const box = item.getBoundingClientRect();
+          return box.left < 0 || box.right > window.innerWidth;
+        }).map((item) => item.getAttribute('aria-label')),
+      };
+    });
+    expect(outside).toEqual({ select: 32, cut: [] });
+  }
+});
+
 test('a choice’s error text is read with its field', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/stores');
   await screen.getByRole('main').getByRole('button', /إضافة متجر/).tap();
