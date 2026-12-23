@@ -209,9 +209,11 @@ export function CustomOrderPage({ onNavigate, params }) {
   const { baseUrl, endpoints } = useApi();
   const catalog = useCatalogProducts(baseUrl, endpoints.products);
   // Read once, on the first render: a scene from the editor opens the form on the product step.
-  const [handoff] = useState(takeSceneHandoff);
+  const [scene] = useState(takeSceneHandoff);
   // Sold-out products to make for the customer (#375): the form opens with one on each line.
   const [asked] = useState(() => askedLines(params?.products ?? []));
+  // A scene left from an earlier visit has nothing to do with them.
+  const handoff = asked.length ? null : scene;
   const [type, setType] = useState(handoff || asked.length ? 'custom' : params?.type === 'wholesale' ? 'wholesale' : '');
   const [step, setStep] = useState(type ? 1 : 0);
   // One form per type, so switching back keeps what each type had (the scene handoff is a custom order).
@@ -246,8 +248,12 @@ export function CustomOrderPage({ onNavigate, params }) {
   }, [handoff, setField]);
 
   const loadAsked = useCallback((lines, signal) => Promise.all(lines.map(async ({ key, asked: { id } }) => {
-    // The customer may already have picked something on this line, or removed it.
-    const update = (fields) => setField('lines', (current) => current.map((line) => (line.key === key && !line.choice ? { ...line, ...fields } : line)));
+    // The customer may already have picked something on this line, or removed it, or picked this
+    // product on another line: a product has one line, so the empty one goes.
+    const update = (fields) => setField('lines', (current) => (
+      fields.product_id && current.some((line) => line.key !== key && line.product_id === fields.product_id)
+        ? current.filter((line) => line.key !== key || line.choice)
+        : current.map((line) => (line.key === key && !line.choice ? { ...line, ...fields } : line))));
     try {
       const product = mapCatalogProduct(await fetchProductDetails(baseUrl, Number(id), signal));
       if (signal?.aborted) return;
@@ -271,14 +277,11 @@ export function CustomOrderPage({ onNavigate, params }) {
   const notLoaded = custom.values.lines.filter((line) => !line.choice && ['failed', 'gone'].includes(line.asked?.status));
   // A product the shop no longer shows would fail again.
   const retryable = notLoaded.filter((line) => line.asked.status === 'failed');
-  const retryAsked = async () => {
+  const retryAsked = () => {
+    // The pressed button goes away: go on from the first line it asks for.
+    formRef.current?.querySelector(`[data-line="${retryable[0].key}"] [aria-haspopup]`)?.focus();
     setField('lines', (lines) => lines.map((line) => (line.asked?.status === 'failed' ? { ...line, asked: { ...line.asked, status: 'loading' } } : line)));
-    await loadAsked(retryable);
-    // The pressed button is gone: go on from the first line it asked for, unless the customer moved on.
-    window.requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
-      formRef.current?.querySelector(`[data-line="${retryable[0].key}"] [aria-haspopup]`)?.focus();
-    });
+    loadAsked(retryable);
   };
 
   const sending = send.status === 'sending';

@@ -178,18 +178,20 @@ test('the customer goes on without the sold-out products that did not load', { s
   const main = screen.getByRole('main');
   const id = await teapotId(app.baseUrl);
   await browser.route('**/api/customers/products/details', (route) => (
-    route.request.postData?.includes(`${id}`) ? route.fulfill({ status: 500, json: {} }) : route.continue()));
-  // The last one is not in the catalog: hidden or deleted since, so asking again cannot help.
-  await app.open(`/custom-order?product=${id},999999&quantity=2,1`);
+    route.fulfill({ status: route.request.postData?.includes('888888') ? 404 : route.request.postData?.includes('999999') ? 422 : 500, json: {} })));
+  // The server's answers for a hidden and a deleted product (product-gallery.e2e.ts): asking again cannot help.
+  await app.open(`/custom-order?product=${id},888888,999999&quantity=2,1,1`);
   const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المنتجات' });
   await expect(failure).toContainText('تستطيع اختيار منتج آخر، أو اختيار «أخرى» ووصف ما تريده.');
   await expect(requestLine(main, 1).getByLabel('الكمية')).toHaveValue('2');
 
   await pickProduct(screen, main, 1, 'أخرى');
   await describeLine(main, 1, 'إبريق نحاسي محفور');
-  // One is left, and its retry is gone with the one that could load.
-  await expect(main.getByRole('heading', 'تعذّر تحميل المنتج', { exact: true })).toBeVisible();
+  // The retry is gone with the one that could load.
+  await expect(failure).toBeVisible();
   await expect(main.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await main.getByRole('button', 'إزالة المنتج 3').tap();
+  await expect(main.getByRole('heading', 'تعذّر تحميل المنتج', { exact: true })).toBeVisible();
   await main.getByRole('button', 'إزالة المنتج 2').tap();
   await expect(main.getByText('تعذّر تحميل المنتج')).toHaveCount(0);
   await next(main, 'الميزانية والصورة');
@@ -257,6 +259,35 @@ test('checkout names a product hidden during the order once, and does not offer 
   await expect(refusal.getByRole('listitem')).toHaveText(['إبريق نحاسي']);
   await expect(refusal).toContainText('لإتمام طلبك، يُرجى إزالة هذا المنتج من السلة. وإذا رغبت في وصول جميع منتجاتك معاً في موعد واحد، يمكنك التواصل معنا.');
   await expect(refusal.getByRole('link')).toHaveText(['التواصل معنا']);
+});
+
+test('a retry does not repeat a product picked by hand, and an old scene stays out of the request', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const id = await teapotId(app.baseUrl);
+  let down = true;
+  await browser.route('**/api/customers/products/details', (route) => (down ? route.fulfill({ status: 500, json: {} }) : route.continue()));
+  let sceneReads = 0;
+  await browser.route('**/storage/scenes/old-scene.png', (route) => {
+    sceneReads += 1;
+    return route.fulfill({ path: 'tests/fixtures/reference.png' });
+  });
+  await app.open('/');
+  await browser.evaluate(() => {
+    for (const [key, value] of [['Url', '/storage/scenes/old-scene.png'], ['Id', '1'], ['Prompt', 'غرفة جلوس']]) sessionStorage.setItem(`damascene.scene.referenceImage${key}`, value);
+  });
+  await app.open(`/custom-order?product=${id}`);
+  const retry = main.getByRole('button', 'إعادة المحاولة');
+  await expect(retry).toBeVisible();
+  await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue('');
+  await main.getByRole('button', 'أضف منتجاً آخر').tap();
+  await pickProduct(screen, main, 2, TEAPOT);
+  down = false;
+  await retry.tap();
+  await expect(requestLine(main, 2)).toHaveCount(0);
+  await expect(requestLine(main, 1).getByRole('button', /^المنتج /)).toContainText(TEAPOT);
+  await next(main, 'الميزانية والصورة');
+  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toHaveCount(0);
+  expect(sceneReads).toBe(0);
 });
 
 test('a guest signs in and returns to the custom order with the sold-out product chosen', async ({ app, browser, screen }) => {
