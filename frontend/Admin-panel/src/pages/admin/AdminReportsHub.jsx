@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { fetchBranchSettlements, fetchFinancialReport, fetchStores, receiveBranchSettlement, releaseBranchSettlementShortfall } from '../../api/adminApi.js';
+import ReportTabs from '../../../../shared/reports/ReportTabs.jsx';
 import styles from './HubTabs.module.css';
 
 const FinancialReportsPage = lazy(() => import('./FinancialReports.jsx'));
@@ -60,6 +61,7 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
         settlement: undefined,
         settlementId: undefined,
         event: undefined,
+        lane: undefined,
         ...(tabId === 'sales' && activeTab !== 'sales' ? { date: undefined, from: undefined, to: undefined } : {}),
         ...(tabId !== 'treasury' ? { countId: undefined } : {}),
       });
@@ -74,44 +76,28 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
 
   return (
     <div className={styles.hub}>
-      <div className={styles.tabBar} role="tablist" aria-label={english ? 'Report sections' : 'أقسام التقارير والإحصائيات'}>
-        {TABS.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => handleOuterTabChange(tab.id)}
-            >
-              {english ? tab.en : tab.ar}
-            </button>
-          );
-        })}
-      </div>
-
-      <Suspense fallback={fallback}>
-        {activeTab === 'settlements' ? (
-          <Receivables role={role} english={english} api={api} notify={showToast}
-            navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
-        ) : activeTab === 'sales' ? (
-          <SalesReport role={role} english={english} api={api} filters={mergedFilters} section={incomingSection} onFilterChange={onFilterChange} />
-        ) : (
-          <FinancialReportsPage
-            embedded
-            onNavigate={onNavigate}
-            onFilterChange={onFilterChange}
-            navigationOptions={{
-              ...navigationOptions,
-              tab: activeTab,
-              section: 'treasury',
-              filters: mergedFilters,
-            }}
-          />
-        )}
-      </Suspense>
+      <ReportTabs tabs={TABS} active={activeTab} onSelect={handleOuterTabChange} english={english} barClassName={styles.tabBar}>
+        <Suspense fallback={fallback}>
+          {activeTab === 'settlements' ? (
+            <Receivables role={role} english={english} api={api} notify={showToast}
+              navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          ) : activeTab === 'sales' ? (
+            <SalesReport role={role} english={english} api={api} filters={mergedFilters} section={incomingSection} onFilterChange={onFilterChange} />
+          ) : (
+            <FinancialReportsPage
+              embedded
+              onNavigate={onNavigate}
+              onFilterChange={onFilterChange}
+              navigationOptions={{
+                ...navigationOptions,
+                tab: activeTab,
+                section: 'treasury',
+                filters: mergedFilters,
+              }}
+            />
+          )}
+        </Suspense>
+      </ReportTabs>
     </div>
   );
 }

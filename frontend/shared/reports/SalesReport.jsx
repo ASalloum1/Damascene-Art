@@ -4,6 +4,7 @@ import { deriveSales } from './salesModel.js';
 import { tr, formatDay, formatTime, formatMoney, formatMoneyCents, formatShortDay } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PeriodControl, SiteFilter } from './ReportParts.jsx';
 import { storeDisplayName } from '../storeDisplayName.mjs';
+import { useTabKeys } from '../useTabKeys.js';
 import { useReportLoad } from './useReportLoad.js';
 import { useSalesScope } from './useSalesScope.js';
 import parts from './parts.module.css';
@@ -69,7 +70,7 @@ function Ledger({ model, kind, english, columns, empty, label }) {
       {days.map((day) => (
         <section key={day.key} className={styles.day} aria-label={formatDay(day.key, english)}>
           <header>
-            <h4>{formatDay(day.key, english)}</h4>
+            <h2>{formatDay(day.key, english)}</h2>
             <span>{kind === 'sale'
               ? t(`المبيعات: ${day.count}`, `${day.count} ${day.count === 1 ? 'sale' : 'sales'}`)
               : t(`المبالغ المردودة: ${day.refundCount}`, `${day.refundCount} ${day.refundCount === 1 ? 'refund' : 'refunds'}`)}</span>
@@ -86,6 +87,7 @@ function Details({ model, role, english, section, onFilterChange }) {
   const t = tr(english);
   const tab = section === 'returns' ? 'refunds' : section === 'expenses' ? 'expenses' : 'sales';
   const setTab = (next) => onFilterChange({ section: next === 'refunds' ? 'returns' : next === 'sales' ? undefined : 'expenses' });
+  const { listProps, tabProps } = useTabKeys({ active: tab, onSelect: setTab, panelId: () => 'report-sales-panel' });
   const money = (cents) => formatMoneyCents(cents, english);
   const tabs = [
     { id: 'sales', label: t(`المبيعات (${model.sales.length})`, `Sales (${model.sales.length})`) },
@@ -94,9 +96,9 @@ function Details({ model, role, english, section, onFilterChange }) {
   ];
   return (
     <section className={styles.details} aria-label={t('التفاصيل', 'Details')}>
-      <div className={styles.tabs} role="tablist" aria-label={t('التفاصيل', 'Details')}>
+      <div {...listProps} className={styles.tabs} aria-label={t('التفاصيل', 'Details')}>
         {tabs.map((item) => (
-          <button key={item.id} type="button" role="tab" id={`report-sales-tab-${item.id}`} aria-controls="report-sales-panel" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
+          <button key={item.id} {...tabProps(item.id)} id={`report-sales-tab-${item.id}`}>{item.label}</button>
         ))}
       </div>
       <div id="report-sales-panel" role="tabpanel" aria-labelledby={`report-sales-tab-${tab}`}>
@@ -146,7 +148,7 @@ function Analytics({ model, english }) {
   return (
     <div className={styles.analytics}>
       <section className={styles.panel} aria-labelledby="report-mix">
-        <h3 id="report-mix">{t('توزيع البيع بين القناتين', 'Sales by channel')}</h3>
+        <h2 id="report-mix">{t('توزيع البيع بين القناتين', 'Sales by channel')}</h2>
         <div className={styles.mix} role="img" aria-label={t(`الأونلاين ${onlineShare}%، الحضوري ${storeShare}%`, `Online ${onlineShare}%, in store ${storeShare}%`)}>
           <span data-channel="online" style={{ flexGrow: onlineShare }} />
           <span data-channel="in_store" style={{ flexGrow: storeShare }} />
@@ -157,7 +159,7 @@ function Analytics({ model, english }) {
         </dl>
       </section>
       <section className={styles.panel} aria-labelledby="report-facts">
-        <h3 id="report-facts">{t('مؤشرات الفترة', 'Period indicators')}</h3>
+        <h2 id="report-facts">{t('مؤشرات الفترة', 'Period indicators')}</h2>
         <dl className={styles.facts}>
           <div><dt>{t('عدد المبيعات', 'Number of sales')}</dt><dd>{model.saleCount}</dd></div>
           <div><dt>{t('متوسط قيمة البيع', 'Average sale')}</dt><dd>{money(average)}</dd></div>
@@ -166,7 +168,7 @@ function Analytics({ model, english }) {
         </dl>
       </section>
       <section className={`${styles.panel} ${styles.wide}`} aria-labelledby="report-sites">
-        <h3 id="report-sites">{t('ترتيب المتاجر حسب قيمة البيع', 'Stores ranked by sale value')}</h3>
+        <h2 id="report-sites">{t('ترتيب المتاجر حسب قيمة البيع', 'Stores ranked by sale value')}</h2>
         {model.sites.length ? (
           <ol className={styles.ranking}>
             {model.sites.map((site) => (
@@ -180,7 +182,7 @@ function Analytics({ model, english }) {
         ) : <p className={styles.muted}>{t('لا مبيعات في هذه الفترة.', 'No sales in this period.')}</p>}
       </section>
       <section className={`${styles.panel} ${styles.wide}`} aria-labelledby="report-products">
-        <h3 id="report-products">{t('أكثر المنتجات مبيعاً', 'Best-selling products')}</h3>
+        <h2 id="report-products">{t('أكثر المنتجات مبيعاً', 'Best-selling products')}</h2>
         {model.topProducts?.length ? (
           <ol className={styles.ranking}>
             {model.topProducts.map((product) => (
@@ -221,7 +223,7 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
     <section className={`${parts.surface} ${styles.page}`} aria-labelledby="report-sales-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <div className={parts.head}>
         <div>
-          <h2 id="report-sales-title">{t('لوحة المبيعات', 'Sales overview')}</h2>
+          <h1 id="report-sales-title">{t('لوحة المبيعات', 'Sales overview')}</h1>
           <p>{scope}</p>
         </div>
         <div className={parts.toolbar}>
@@ -249,7 +251,7 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
               {!model.onlineInScope && model.inStore.refunds > 0 ? <div><dt>{t('ردّ بيع الفرع', 'In-store sale refunds')}</dt><dd className={styles.minus}>{money(-model.inStore.refunds)}</dd></div> : null}
               {model.onlineInScope
                 ? <div><dt>{t('المبالغ المردودة بتاريخ ردّها', 'Refunds, by refund date')}</dt><dd className={styles.minus}>{money(-model.refundCents)}</dd></div>
-                : <div><dt>{t('دفعه الفرع عن مرتجعات أونلاين', 'Branch paid for online returns')}</dt><dd className={styles.owed}>{money(model.online.refunds)}</dd><small>{t('مستحق على الأونلاين، لا يُخصم', 'Owed back by online, not deducted')}</small></div>}
+                : <div><dt>{t('دفعه الفرع عن مرتجعات أونلاين', 'Branch paid for online returns')}</dt><dd className={styles.owed}>{money(model.online.refunds)}</dd><dd className={styles.owedNote}>{t('مستحق على الأونلاين، لا يُخصم', 'Owed back by online, not deducted')}</dd></div>}
             </dl>
             {empty ? <EmptyBlock icon={ReceiptText} title={t('لا مبيعات ولا مبالغ مردودة في هذه الفترة', 'No sales or refunds in this period')}>{t('اختر فترة أطول من أزرار الفترة.', 'Pick a longer period with the period buttons.')}</EmptyBlock> : <DailyChart model={model} english={english} />}
           </section>

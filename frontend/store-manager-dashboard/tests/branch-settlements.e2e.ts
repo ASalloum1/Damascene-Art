@@ -89,8 +89,8 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const lane = (name: string) => main.getByRole('region', name, { exact: true });
   const card = (name: string) => lane(name).getByRole('button').filter({ hasText: 'BS-0001' });
   const detail = screen.getByRole('dialog', 'BS-0001');
-  const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
-  const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 2 });
+  const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true });
+  const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 1 });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/);
@@ -192,7 +192,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(branchTitle).toBeVisible();
   // A phone shows one lane at a time, chosen from the status tabs.
   await main.getByRole('tablist', 'حالات الدفعات').getByRole('tab', /^وصلت كاملة/).tap();
-  await expect(card('وصلت كاملة')).toBeVisible();
+  await expect(main.getByRole('tabpanel', 'وصلت كاملة').getByRole('button').filter({ hasText: 'BS-0001' })).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await expectMobileDrawerClosed(screen);

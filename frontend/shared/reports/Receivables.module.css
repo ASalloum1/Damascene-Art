@@ -9,7 +9,7 @@
 .topRow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: var(--space-4); align-items: start; }
 
 .newPayment { display: grid; gap: var(--space-2); padding: var(--space-4); }
-.newPayment h3 { margin: 0; color: var(--r-ink); font-size: var(--font-size-lg); }
+.newPayment h2 { margin: 0; color: var(--r-ink); font-size: var(--font-size-lg); }
 .newPayment > label { color: var(--r-muted); font-size: var(--font-size-sm); }
 .newPayment select {
   min-block-size: 2.5rem;
@@ -25,14 +25,13 @@
 
 .count {
   min-inline-size: 20px;
+  block-size: 20px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--r-card);
   color: var(--r-muted);
   font-size: 12px;
   font-weight: 700;
-  line-height: 20px;
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
@@ -162,7 +161,7 @@
 :global(body):has(.detail[open]) { overflow: hidden; }
 .detail:focus-visible { outline: 2px solid var(--r-focus); outline-offset: 2px; }
 .detail header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
-.detail h3 { margin: 0; color: var(--r-ink); font-size: var(--font-size-xl); }
+.detail h2 { margin: 0; color: var(--r-ink); font-size: var(--font-size-xl); }
 .detail header p { margin: var(--space-1) 0 0; color: var(--r-muted); font-size: var(--font-size-sm); }
 .detail > span { justify-self: start; }
 .detailFacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; padding-block: var(--space-2); border-block: 1px solid var(--r-line-soft); }

@@ -42,15 +42,15 @@ test('daily log separates transfers from intake and sale deductions and totals b
   await expect(main.getByRole('row')).toHaveCount(2);
   await expect(main.getByRole('table')).toContainText('IN-1');
   await main.getByRole('button', 'النقل بين المتاجر').tap();
-  await expect(main.getByText('الوارد 4 قطعة')).toBeVisible();
-  await expect(main.getByText('الصادر 2 قطعة')).toBeVisible();
+  await expect(main.getByText('الوارد 4 قطع')).toBeVisible();
+  await expect(main.getByText('الصادر قطعتان')).toBeVisible();
   const rows = main.getByRole('row');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText('TR-2');
   await expect(rows.nth(1).getByRole('cell').nth(3)).toHaveText('2');
   await expect(rows.nth(2)).toContainText('TR-1');
   await expect(rows.nth(2).getByRole('cell').nth(3)).toHaveText('4');
-  await expect(rows.nth(2).getByRole('cell').first()).toHaveText('10:00');
+  await expect(rows.nth(2).getByRole('cell').first()).toHaveText('10:00 ص');
   await main.getByRole('searchbox').fill('coast');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1)).toContainText('تحويل صادر');

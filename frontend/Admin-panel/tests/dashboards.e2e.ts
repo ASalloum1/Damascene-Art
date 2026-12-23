@@ -161,7 +161,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
     return (await response.json()).data.workbench.business_date;
   });
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
@@ -213,9 +213,9 @@ test('open admin workbench automatically reflects external financial movement wi
   const sitesTable = main.getByTestId('admin-sites-table');
   await expect(sitesTable).toContainText('مطابق');
 
-  // External movement arrives while workbench stays open; do NOT click Refresh.
+  // External movement arrives while workbench stays open; do NOT click Refresh. It refreshes on its own every 30 s.
   externalMovementPosted = true;
-  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 12_000 });
+  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 40_000 });
 });
 
 // Owner 2026-12-18: «المستحق» is what the online store still owes a branch, the receivable less the money

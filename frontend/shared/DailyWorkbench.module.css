@@ -356,37 +356,17 @@
 .chip {
   min-height: 32px;
   padding: 0 12px;
-  border-radius: 9999px;
-  border: 1px solid var(--wb-border);
-  background: var(--wb-surface-subtle);
-  color: var(--wb-ink-body);
+  border-width: 1px;
+  border-style: solid;
   font-size: 12px;
-  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-.chip:not(.chipActive):hover {
-  background: var(--wb-surface-hover);
-}
-
-.chipActive {
-  background: var(--wb-ink);
-  color: var(--wb-bg);
-  border-color: var(--wb-ink);
-}
-
-.workbench[data-theme="dark"] .chipActive {
-  background: var(--wb-gold);
-  color: var(--wb-on-gold);
-  border-color: var(--wb-gold);
-}
-
-.chipCount {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.85;
+/* The paper plane points forward: left in Arabic. */
+.sendIcon:dir(rtl) {
+  transform: scaleX(-1);
 }
 
 /* ─── Split Workbench Grid ─────────────────────────────────────── */
@@ -609,6 +589,7 @@
 }
 
 .railMetricLink {
+  position: relative;
   border: none;
   background: transparent;
   padding: 0;
@@ -618,6 +599,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* The line is 21px high: the tap area reaches 40px, the drawing stays. */
+.railMetricLink::after {
+  content: '';
+  position: absolute;
+  inset-block: -10px;
+  inset-inline: 0;
 }
 
 .railMetricLink:hover {
@@ -1310,12 +1299,6 @@
   color: var(--wb-ink);
 }
 
-.emptyGlyphDanger {
-  background: var(--wb-danger-bg);
-  border-color: var(--wb-danger-border);
-  color: var(--wb-danger);
-}
-
 .goldIcon {
   color: var(--wb-gold-text);
 }
@@ -1415,18 +1398,6 @@
 .railLoadFailure {
   align-items: flex-start;
   border-block-end: 0;
-}
-
-.railLoadFailureTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--wb-ink);
-}
-
-.railLoadFailureIcon {
-  flex: none;
-  color: var(--wb-danger);
 }
 
 .railSubNote {

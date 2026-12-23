@@ -1,8 +1,12 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
+import { isolateMoney } from '../../../../shared/inlineValue.jsx';
 import { formatCurrency } from '../../utils/formatters.js';
 import { toLatinDecimal } from '../../../../shared/toLatinDigits.mjs';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { correctCourierPayment, correctStoreExpense } from '../../api/adminApi.js';
 import Button from '../../components/ui/Button.jsx';
 import InputField from '../../components/ui/InputField.jsx';
@@ -19,16 +23,20 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
   const courier = Boolean(parcel || expense?.order_number);
   const maximum = parcel?.courier_paid_max ?? expense?.courier_paid_max;
   const title = parcel ? (en ? 'Correct courier payment' : 'تصحيح مبلغ المندوب') : (en ? 'Correct expense' : 'تصحيح مصروف');
-  const [form, setForm] = useState({
+  const [opened] = useState({
     description: expense?.displayDescription,
     category: expense?.category,
     amount: String(parcel?.courier_paid ?? expense?.amount),
     reason: '',
   });
+  const [form, setForm] = useState(opened);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const formRef = useRef(null);
   const amountRef = useRef(null);
-  const close = () => { if (!saving) onClose(); };
+  const edited = Object.keys(form).some((name) => form[name] !== opened[name]);
+  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const close = saving ? undefined : requestClose;
   function change(event) {
     const { name, value } = event.target;
     setForm(previous => ({ ...previous, [name]: name === 'amount' ? toLatinDecimal(value) : value }));
@@ -81,14 +89,18 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
           if (copy[field]) fields[field] = copy[field];
         }
       }
-      if (Object.keys(fields).length) setErrors(fields);
+      // The fields are marked and enabled on screen before the focus moves to the first wrong one.
+      flushSync(() => {
+        setErrors(fields);
+        setSaving(false);
+      });
+      if (Object.keys(fields).length) focusFirstInvalid(formRef);
       else showToast({ type: 'error', message: apiErrorMessage(error, { lang: preferences.language }) });
-      setSaving(false);
     }
   }
 
   return (
-    <Modal isOpen onClose={close} title={title} size="md" initialFocus={amountRef}
+    <Modal isOpen suspended={asking} onClose={close} title={title} size="md" initialFocus={amountRef}
       closeLabel={en ? 'Close' : 'إغلاق'} backdropClassName={styles.correction}
       closeOnBackdrop={!saving} footer={
         <>
@@ -96,14 +108,14 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
           <Button type="submit" form="expense-vendor-correction" loading={saving}>{en ? 'Save correction' : 'حفظ التصحيح'}</Button>
         </>
       }>
-      <form id="expense-vendor-correction" className={styles.form} onSubmit={submit} autoComplete="off" noValidate>
+      <form id="expense-vendor-correction" ref={formRef} className={styles.form} data-edited={edited} onSubmit={submit} autoComplete="off" noValidate>
         {expense && <>
           <InputField name="description" autoComplete="off" label={en ? 'Corrected expense description' : 'وصف المصروف المصحح'} value={form.description} onChange={change} error={errors.description} required maxLength={255} disabled={saving} />
           <SelectField name="category" label={en ? 'Category' : 'التصنيف'} value={form.category} onChange={change} options={categories} required disabled={courier || saving} error={errors.category} />
         </>}
         <InputField ref={amountRef} name="amount" autoComplete="off" label={en ? 'Corrected amount' : 'المبلغ المصحح'}
           type={courier ? 'text' : 'number'} min={courier ? undefined : '0.01'} step={courier ? undefined : '0.01'}
-          inputMode="decimal" dir="ltr" value={form.amount} onChange={change} required disabled={saving} error={errors.amount} />
+          inputMode="decimal" dir="ltr" value={form.amount} onChange={change} required disabled={saving} error={errors.amount && isolateMoney(errors.amount)} />
         <TextArea name="reason" label={en ? 'Reason for correction' : 'سبب التصحيح'} rows={3} maxLength={10000} value={form.reason} onChange={change} required disabled={saving} error={errors.reason} />
         <p className={styles.formHint}>{courier
           ? (en ? 'Enter 0 to void the expense and reverse the treasury debit. A new expense is dated today.' : 'أدخل 0 لإلغاء المصروف وعكس الخصم من الخزينة. يُسجّل المصروف الجديد بتاريخ اليوم.')

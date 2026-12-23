@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, RefreshCw, WalletCards } from 'lucide-react';
-import Button from '../../components/ui/Button.jsx';
+import { WalletCards } from 'lucide-react';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { tr } from '../../../../shared/reports/reportFormat.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { expenseDescription } from '../../../../shared/expenseDescription.mjs';
+import LoadFailure from '../../../../shared/LoadFailure.jsx';
+import { dateTimeText, fullDateText } from '../../../../shared/staffDateTime.mjs';
 import {
+  describeApiError,
   fetchFinancialReport,
   fetchStores,
   fetchTreasury,
@@ -15,7 +17,7 @@ import {
 } from '../../api/adminApi.js';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { formatTreasuryTimestamp } from '../../../../shared/reports/siteTimestamp.js';
-import { formatCurrency, formatDate, formatTime } from '../../utils/formatters.js';
+import { formatCurrency } from '../../utils/formatters.js';
 import '../../../../shared/staffSurface.css';
 import styles from './FinancialReports.module.css';
 
@@ -65,7 +67,7 @@ function TreasurySite({ site, language }) {
   const name = storeDisplayName(site.store ?? {}, english);
   return (
     <section className={styles.site} aria-label={t(`خزينة ${name}`, `${name} treasury`)}>
-      <div className={styles.siteHeading}><div><h3><bdi>{name}</bdi></h3><p>{site.date} · {t('حتى', 'as of')} {formatTreasuryTimestamp(site.as_of, site.timezone, { timeOnly: true, english })}</p></div><strong><bdi dir="ltr">{formatCurrency(site.calculated_balance)}</bdi></strong></div>
+      <div className={styles.siteHeading}><div><h3><bdi>{name}</bdi></h3><p><bdi dir="ltr">{fullDateText(site.date)}</bdi> · {t('حتى', 'as of')} {formatTreasuryTimestamp(site.as_of, site.timezone, { timeOnly: true, english })}</p></div><strong><bdi dir="ltr">{formatCurrency(site.calculated_balance)}</bdi></strong></div>
       <dl className={styles.balanceLine}>
         <div><dt>{t('رصيد بداية اليوم', 'Opening balance')}</dt><dd><bdi dir="ltr">{formatCurrency(site.opening_balance)}</bdi></dd></div>
         <div><dt>{t('داخل', 'In')}</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
@@ -120,7 +122,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
     ? `treasury:${treasuryDate}:${storeId || 'all'}:${revision}`
     : `report:${activeTab}:${from}:${to}:${storeId || 'all'}:${revision}`;
   const isLoading = isWaitingForCount || loadState.key !== requestKey || loadState.status === 'loading';
-  const hasError = loadState.key === requestKey && loadState.status === 'error';
+  const failure = loadState.key === requestKey && loadState.status === 'error' ? loadState.error : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -155,10 +157,10 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       });
     load.then(() => {
       if (!controller.signal.aborted) setLoadState({ key: requestKey, status: 'ready' });
-    }).catch((failure) => {
+    }).catch((error) => {
       if (controller.signal.aborted) return;
-      console.error('AdminFinancialReportsPage: failed to load financial data', { status: failure?.status, message: failure?.message });
-      setLoadState({ key: requestKey, status: 'error' });
+      console.error('AdminFinancialReportsPage: failed to load financial data', { status: error?.status, message: error?.message });
+      setLoadState({ key: requestKey, status: 'error', error });
     });
     return () => controller.abort();
   }, [activeTab, from, to, treasuryDate, storeId, requestKey, siteFilter, isWaitingForCount]);
@@ -225,10 +227,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       <header className={styles.header}>
         <span className={styles.headerMark}><WalletCards size={22} aria-hidden="true" /></span>
         <div><h1>{t('تقارير المبيعات والخزينة', 'Sales and treasury reports')}</h1><p>{t('تفاصيل البيع الفعلي وردّ المبالغ، مع كشوف منفصلة لكل موقع.', 'Actual sales and refunds, with a separate statement for each location.')}</p></div>
-        <Button variant="outline" icon={RefreshCw} onClick={() => setRevision((value) => value + 1)}>{t('تحديث', 'Refresh')}</Button>
       </header>
       <div className={styles.filtersBar}>
-        {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
+        {!embedded ? <Tabs tabs={TABS.map(({ id, label }) => ({ id, label: t(...label) }))} activeTab={activeTab} onChange={handleTabChange} variant="underline" label={t('أقسام التقرير', 'Report sections')} /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label> : null}
         {activeTab === 'treasury' ? <label className={styles.treasuryDate}>{t('تاريخ الكشف', 'Statement date')}<input aria-label={t('تاريخ كشف الخزينة', 'Treasury statement date')} type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
@@ -239,9 +240,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         </select></label>
       )}
       {isLoading ? <p className={styles.loading} role="status">{t('جارٍ تحميل التقرير…', 'Loading report…')}</p> : null}
-      {hasError ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{t('تعذر تحميل التقرير. تحقق من الفلاتر ثم أعد المحاولة.', 'The report could not be loaded. Check the filters, then try again.')}<button type="button" onClick={() => setRevision((value) => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></p> : null}
+      {failure ? <LoadFailure title={t('تعذّر تحميل التقرير', 'The report could not be loaded')} cause={describeApiError(failure, undefined, preferences.language)} onRetry={() => setRevision((value) => value + 1)} /> : null}
 
-      {activeTab === 'sales' && report ? <section className={styles.section}>
+      {activeTab === 'sales' && report && !failure ? <section className={styles.section}>
         <h2>{t('ملخص المبيعات حسب القناة', 'Sales by channel')}</h2>
         <div className={styles.tableWrap}><table className={styles.table}>
           <thead><tr><th scope="col">{t('القناة', 'Channel')}</th><th scope="col">{t('المبيعات', 'Sales')}</th><th scope="col">{t('المبالغ المردودة', 'Refunds')}</th><th scope="col">{t('الصافي', 'Net')}</th></tr></thead>
@@ -256,7 +257,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           { key: 'reference', label: t('المرجع', 'Reference'), render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
           { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
           { key: 'amount', label: t('قيمة البيع', 'Sale amount'), render: formatCurrency },
-          { key: 'sold_at', label: t('تاريخ البيع', 'Sold on'), render: (value) => `${formatDate(value)} · ${formatTime(value, english)}` },
+          { key: 'sold_at', label: t('تاريخ البيع', 'Sold on'), render: (value) => dateTimeText(value, english) },
         ]} />
         <h2>{t('المصاريف ودفعات التجار', 'Expenses and vendor payments')}</h2>
         <p className={styles.inlineTotals}>{t('مصاريف:', 'Expenses:')} <bdi dir="ltr">{formatCurrency(report.expenses.expense_total)}</bdi> · {t('دفعات التجار:', 'Vendor payments:')} <bdi dir="ltr">{formatCurrency(report.expenses.vendor_payment_total)}</bdi></p>
@@ -265,22 +266,23 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           { key: 'store', label: t('الموقع', 'Location'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
           { key: 'description', label: t('التفاصيل', 'Details'), render: (_, item) => <bdi>{expenseDescription(item, english) ?? '—'}</bdi> },
           { key: 'amount', label: t('المبلغ', 'Amount'), render: formatCurrency },
-          { key: 'paid_at', label: t('تاريخ الدفع', 'Paid on'), render: (value) => `${formatDate(value)} · ${formatTime(value, english)}` },
+          { key: 'paid_at', label: t('تاريخ الدفع', 'Paid on'), render: (value) => dateTimeText(value, english) },
         ]} />
       </section> : null}
 
-      {activeTab === 'returns' && report ? <section className={styles.section}>
+      {activeTab === 'returns' && report && !failure ? <section className={styles.section}>
         <h2>{t('المبالغ المردودة في تاريخ دفعها', 'Refunds by payment date')}</h2>
         <MoneyTable label={t('تفاصيل المبالغ المردودة', 'Refund details')} rows={report.returns} columns={[
           { key: 'reference', label: t('المرجع', 'Reference'), render: (value, row) => <bdi dir="ltr">{value ?? row.order_number ?? '—'}</bdi> },
           { key: 'store', label: t('موقع ردّ المبلغ', 'Refunded at'), render: (value) => <bdi>{value ? storeDisplayName(value, english) : '—'}</bdi> },
           { key: 'amount', label: t('المبلغ المردود', 'Refund amount'), render: formatCurrency },
-          { key: 'refunded_at', label: t('تاريخ ردّ المبلغ', 'Refunded on'), render: (value) => `${formatDate(value)} · ${formatTime(value, english)}` },
+          { key: 'refunded_at', label: t('تاريخ ردّ المبلغ', 'Refunded on'), render: (value) => dateTimeText(value, english) },
           { key: 'recorded_by', label: t('سجّله', 'Recorded by'), render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} />
       </section> : null}
 
-      {activeTab === 'treasury' ? <section className={styles.section}>
+      {/* Nothing is drawn before the statement arrives: empty tables would push the page down when it does. */}
+      {activeTab === 'treasury' && treasury && !failure ? <section className={styles.section}>
         <h2>{t('كشف الخزائن اليومي', 'Daily treasury statement')}</h2><p className={styles.caption}>{t('رصيد اليوم الجاري حتى لحظة العرض. التاريخ السابق يعرض حركة اليوم كاملة.', 'Today’s balance is up to now. An earlier date shows the whole day.')}</p>
         {treasurySites.length ? treasurySites.map((site) => <TreasurySite key={site.store?.id} site={site} language={preferences.language} />) : <p className={styles.emptyText}>{t('لا توجد مواقع نشطة لعرضها.', 'There are no active locations to show.')}</p>}
         <h2>{t('سجل العدّ الفعلي', 'Cash count log')}</h2>

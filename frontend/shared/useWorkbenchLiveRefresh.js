@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-const DEFAULT_INTERVAL_MS = 4000;
+const DEFAULT_INTERVAL_MS = 30_000;
 
 /**
  * Keeps an open financial workbench synchronized with external treasury movements

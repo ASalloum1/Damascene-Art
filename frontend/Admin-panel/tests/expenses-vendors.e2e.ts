@@ -83,7 +83,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   const expenseMovement = main.getByRole('row').filter({ hasText: 'E2E packing corrected' });
   await expect(paymentMovement.getByText('$250,000', { exact: true })).toBeVisible();
   await expect(expenseMovement.getByText('$80,000', { exact: true })).toBeVisible();
-  await expect(main.getByText(/1 حركة فقط لكل قيد/)).toBeVisible();
+  await expect(main.getByText(/حركة واحدة فقط لكل قيد/)).toBeVisible();
 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);

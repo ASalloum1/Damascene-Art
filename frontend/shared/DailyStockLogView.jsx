@@ -22,7 +22,7 @@ export default function DailyStockLogView({ loadDailyLog, showStoreFilter, filte
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error('DailyStockLogView.fetchLog: failed to load daily stock log', { status: error?.status });
-        setResult(previous => ({ requestKey, error: true, stores: previous?.data?.stores ?? previous?.stores }));
+        setResult(previous => ({ requestKey, error, stores: previous?.data?.stores ?? previous?.stores }));
       }
     }
     fetchLog();

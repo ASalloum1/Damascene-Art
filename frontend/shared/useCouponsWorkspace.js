@@ -1,6 +1,7 @@
 // The coupons screen's state and API calls (list, VIP customers, save,
 // status, delete), kept apart from its layout.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   EMPTY_COUPON_FORM,
   couponCopy,
@@ -10,16 +11,19 @@ import {
   couponSaveErrors,
   validateCouponForm,
 } from './coupons.mjs';
+import { focusFirstInvalid } from './focusFirstInvalid.mjs';
+import { useUnsavedChanges } from './unsavedChanges.js';
 
 const IDLE_CUSTOMERS = { status: 'idle', items: [] };
 
 export default function useCouponsWorkspace({ api, english, notify }) {
   const copy = couponCopy(english);
-  const [coupons, setCoupons] = useState([]);
+  const [coupons, setCoupons] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [openedForm, setOpenedForm] = useState(EMPTY_COUPON_FORM);
   const [form, setForm] = useState(EMPTY_COUPON_FORM);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -28,18 +32,21 @@ export default function useCouponsWorkspace({ api, english, notify }) {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const customersRequested = useRef(false);
+  const formRef = useRef(null);
+  const edited = formOpen && Object.keys(form).some((field) => form[field] !== openedForm[field]);
+  const { asking, requestClose } = useUnsavedChanges(edited, () => setFormOpen(false));
 
   const loadCoupons = useCallback(async (signal) => {
     setLoading(true);
-    setLoadFailed(false);
     try {
       const data = await api.list(signal);
       if (signal?.aborted) return;
       setCoupons((data?.coupons ?? []).map((coupon) => ({ ...coupon, resourceId: coupon.id, id: couponKey(coupon) })));
+      setLoadError(null);
     } catch (error) {
       if (error?.name === 'AbortError' || signal?.aborted) return;
       console.error('useCouponsWorkspace.loadCoupons: failed', { status: error?.status });
-      setLoadFailed(true);
+      setLoadError(error);
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -68,15 +75,12 @@ export default function useCouponsWorkspace({ api, english, notify }) {
   function openForm(coupon = null) {
     const next = coupon ? couponFormFromCoupon(coupon) : EMPTY_COUPON_FORM;
     setEditing(coupon);
+    setOpenedForm(next);
     setForm(next);
     setErrors({});
     setFormError('');
     setFormOpen(true);
     if (next.audience === 'vip') loadCustomers();
-  }
-
-  function closeForm() {
-    if (!saving) setFormOpen(false);
   }
 
   function updateField(field, value) {
@@ -95,7 +99,10 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     const fieldErrors = validateCouponForm(form, copy);
     setFormError('');
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) return;
+    if (Object.keys(fieldErrors).length > 0) {
+      focusFirstInvalid(formRef);
+      return;
+    }
 
     setSaving(true);
     const body = couponPayload(form, { editing: Boolean(editing) });
@@ -108,8 +115,12 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     } catch (error) {
       console.error('useCouponsWorkspace.save: failed', { couponId: editing?.id, status: error?.status });
       const mapped = couponSaveErrors(error, copy);
-      setErrors(mapped.fields);
-      setFormError(mapped.form);
+      // The field is marked on screen before the focus moves to it.
+      flushSync(() => {
+        setErrors(mapped.fields);
+        setFormError(mapped.form);
+      });
+      focusFirstInvalid(formRef);
     } finally {
       setSaving(false);
     }
@@ -158,18 +169,21 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     copy,
     coupons,
     loading,
-    loadFailed,
+    loadError,
     loadCoupons,
     customers,
     loadCustomers,
     editing,
     formOpen,
     form,
+    formRef,
+    edited,
+    asking,
     errors,
     formError,
     saving,
     openForm,
-    closeForm,
+    closeForm: saving ? undefined : requestClose,
     updateField,
     save,
     toggleStatus,

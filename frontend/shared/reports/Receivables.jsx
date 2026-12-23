@@ -1,12 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { WalletCards } from 'lucide-react';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { deriveReceivables, STATUS, STATUS_ORDER } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, formatMoneyCents } from './reportFormat.js';
 import { EmptyBlock, ErrorBlock, LoadingBlock, SendForm, SettlementActions, SettlementTimeline, StatusBadge } from './ReportParts.jsx';
+import { UnsavedChangesContext, useUnsavedChanges } from '../unsavedChanges.js';
+import { useTabKeys } from '../useTabKeys.js';
 import { useReportLoad } from './useReportLoad.js';
 import parts from './parts.module.css';
 import styles from './Receivables.module.css';
+
+// The width where the board becomes one column behind the state tabs (Receivables.module.css).
+const phone = window.matchMedia('(max-width: 760px)');
+const lanePanelId = (lane) => `report-recv-lane-${lane}`;
+
+function subscribePhone(onChange) {
+  phone.addEventListener('change', onChange);
+  return () => phone.removeEventListener('change', onChange);
+}
 
 function BalancesTable({ model, role, english }) {
   const t = tr(english);
@@ -59,7 +70,7 @@ function NewPayment({ model, english, api, onDone, notify }) {
   if (!branch) return null;
   return (
     <section className={styles.newPayment} aria-labelledby="report-recv-new">
-      <h3 id="report-recv-new">{t('دفعة جديدة', 'New payment')}</h3>
+      <h2 id="report-recv-new">{t('دفعة جديدة', 'New payment')}</h2>
       <label htmlFor="report-recv-branch">{t('إلى الفرع', 'To branch')}</label>
       <select id="report-recv-branch" value={String(branch.id)} onChange={(event) => setBranchId(event.target.value)}>
         {model.branches.map((item) => <option key={item.id} value={item.id}>{`\u2068${item.name}\u2069`} · {t('متاح', 'available')} {formatMoneyCents(item.available, english)}</option>)}
@@ -72,6 +83,8 @@ function NewPayment({ model, english, api, onDone, notify }) {
 function Detail({ settlement, role, english, api, onDone, notify, userName, onClose }) {
   const t = tr(english);
   const dialog = useRef(null);
+  const [edited, setEdited] = useState(false);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
@@ -79,13 +92,15 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
   }, []);
   return (
     <dialog ref={dialog} className={styles.detail} data-staff-popup="" aria-labelledby="report-recv-detail"
-      id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
+      id={`dashboard-settlement-${settlement.id}`}
+      onInput={(event) => setEdited([...event.currentTarget.querySelectorAll('input, textarea')].some((field) => field.value !== ''))}
+      onCancel={(event) => { event.preventDefault(); requestClose(); }}>
       <header data-staff-dialog-header="accent">
         <div>
-          <h3 id="report-recv-detail"><bdi dir="ltr">{settlement.reference}</bdi></h3>
+          <h2 id="report-recv-detail"><bdi dir="ltr">{settlement.reference}</bdi></h2>
           <p><bdi>{settlement.branch?.name}</bdi> · {t('أرسلها', 'sent by')} <bdi>{settlement.sent_by ?? '—'}</bdi></p>
         </div>
-        <StaffDialogClose label={t('إغلاق التفاصيل', 'Close details')} onClose={onClose} />
+        <StaffDialogClose label={t('إغلاق التفاصيل', 'Close details')} onClose={requestClose} />
       </header>
       <StatusBadge status={settlement.status} english={english} />
       <dl className={styles.detailFacts}>
@@ -108,12 +123,24 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
 export default function Receivables({ role, english, api, notify, userName, navigationOptions, onFilterChange }) {
   const t = tr(english);
   const [revision, setRevision] = useState(0);
-  const [mobileLane, setMobileLane] = useState('in_transit');
+  const onPhone = useSyncExternalStore(subscribePhone, () => phone.matches);
+  const mobileLane = STATUS_ORDER.includes(navigationOptions.lane) ? navigationOptions.lane : 'in_transit';
   const refresh = () => setRevision((value) => value + 1);
   const load = useReportLoad(api.settlements, `${role}:${revision}`, 'Receivables');
   const model = useMemo(() => (load.data ? deriveReceivables(load.data, role) : null), [load.data, role]);
   const selected = model?.settlements.find((item) => item.id === navigationOptions.settlementId);
-  const close = () => onFilterChange({ settlement: undefined, settlementId: undefined, event: undefined });
+  // These keep the page, so an amount typed in «دفعة جديدة» stays and nothing asks to discard it.
+  const guard = useContext(UnsavedChangesContext);
+  const changeAddress = (change) => {
+    guard?.release();
+    onFilterChange(change);
+  };
+  const close = () => changeAddress({ settlement: undefined, settlementId: undefined, event: undefined });
+  const { listProps, tabProps } = useTabKeys({
+    active: mobileLane,
+    onSelect: (lane) => changeAddress({ lane: lane === 'in_transit' ? undefined : lane }),
+    panelId: lanePanelId,
+  });
 
   const title = role === 'branch' ? t('مستحقّاتي على الأونلاين', 'What online owes this branch') : t('مستحقّات الفروع', 'Branch dues');
 
@@ -121,7 +148,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
     <section className={`${parts.surface} ${styles.page}`} aria-labelledby="report-recv-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <div className={parts.head}>
         <div>
-          <h2 id="report-recv-title">{title}</h2>
+          <h1 id="report-recv-title">{title}</h1>
           <p>{t('كل دفعة في عمود حالتها. اختر دفعة لترى حركتها كاملة وما يمكنك فعله بها.', 'Every payment sits in the column of its state. Choose one to see its full movement and what you can do with it.')}</p>
         </div>
       </div>
@@ -131,7 +158,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
         <div className={styles.body} aria-busy={load.status === 'loading'}>
           {model.branches.length ? (
             <div className={role === 'online' ? styles.topRow : undefined}>
-              <section className={styles.card} aria-label={t('أرصدة الفروع', 'Branch balances')}><BalancesTable model={model} role={role} english={english} /></section>
+              <div className={styles.card}><BalancesTable model={model} role={role} english={english} /></div>
               {role === 'online' ? <NewPayment model={model} english={english} api={api} onDone={refresh} notify={notify} /> : null}
             </div>
           ) : null}
@@ -140,12 +167,12 @@ export default function Receivables({ role, english, api, notify, userName, navi
           ) : null}
           {model.settlements.length ? (
             <div className={styles.workspace}>
-              <div className={styles.phoneLanes} role="tablist" aria-label={t('حالات الدفعات', 'Payment states')}>
+              <div {...listProps} className={styles.phoneLanes} aria-label={t('حالات الدفعات', 'Payment states')}>
                 {STATUS_ORDER.map((lane) => (
-                  <button key={lane} type="button" role="tab" aria-selected={mobileLane === lane} data-lane={lane} onClick={() => setMobileLane(lane)}>
+                  <button key={lane} {...tabProps(lane)} data-lane={lane}>
                     <span className={styles.laneDot} aria-hidden="true" />
                     {STATUS[lane][english ? 'en' : 'ar']}
-                    <span className={styles.count}>{model.byStatus[lane].length}</span>
+                    <span className={`${styles.count} centred-digits`}>{model.byStatus[lane].length}</span>
                   </button>
                 ))}
               </div>
@@ -153,24 +180,26 @@ export default function Receivables({ role, english, api, notify, userName, navi
                 {STATUS_ORDER.map((lane) => (
                   <section
                     key={lane}
+                    id={lanePanelId(lane)}
+                    role={onPhone ? 'tabpanel' : undefined}
                     className={styles.lane}
                     data-lane={lane}
                     data-phone-visible={mobileLane === lane ? '' : undefined}
                     aria-label={STATUS[lane][english ? 'en' : 'ar']}
                   >
                     <header className={styles.laneHead}>
-                      <h3 className={styles.laneTitle}>
+                      <h2 className={styles.laneTitle}>
                         <span className={styles.laneDot} aria-hidden="true" />
                         {STATUS[lane][english ? 'en' : 'ar']}
-                        <span className={styles.count}>{model.byStatus[lane].length}</span>
-                      </h3>
+                        <span className={`${styles.count} centred-digits`}>{model.byStatus[lane].length}</span>
+                      </h2>
                     </header>
                     <div className={styles.cards}>
                       {model.byStatus[lane].length === 0 ? (
                         <p className={styles.laneEmpty}>{t('لا دفعات', 'None')}</p>
                       ) : model.byStatus[lane].map((settlement) => (
                         <article key={settlement.id} className={styles.payCard}>
-                          <button type="button" className={styles.cardOpen} aria-haspopup="dialog" onClick={() => onFilterChange({ settlement: settlement.id, settlementId: undefined, event: undefined })}>
+                          <button type="button" className={styles.cardOpen} aria-haspopup="dialog" onClick={() => changeAddress({ settlement: settlement.id, settlementId: undefined, event: undefined })}>
                             <span className={styles.cardTop}>
                               <span className={styles.cardRef}><bdi dir="ltr">{settlement.reference}</bdi></span>
                             </span>
