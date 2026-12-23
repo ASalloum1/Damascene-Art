@@ -149,7 +149,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         title: english ? 'Line Marked Fulfilled' : 'تم تأكيد اكتمال التلبية',
         message: english
           ? <><bdi>{name}</bdi> marked as fulfilled ({qtyText(line.transferred_quantity, true)} allocated).</>
-          : <>تم تأكيد اكتمال تلبية «<bdi>{name}</bdi>» ({qtyText(line.transferred_quantity, false)} محوّلة).</>,
+          : <>تم تأكيد اكتمال تلبية «<bdi>{name}</bdi>» (المحوّل: {qtyText(line.transferred_quantity, false)}).</>,
       };
     }
     if (action === 'reopen') {

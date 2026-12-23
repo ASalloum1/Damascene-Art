@@ -352,7 +352,7 @@ export default function ProductRequestReviewDialog({
     <strong><bdi>{storeDisplayName(item.store, english)}</bdi></strong>
     <span>{linking && !candidate
       ? (english ? 'Select the existing product to link' : 'اختر المنتج الذي ستُضاف كميته إلى هذا المتجر')
-      : (english ? `Add ${item.quantity} pcs to this site only` : `إضافة ${qtyText(item.quantity, false)} إلى رصيد هذا المتجر فقط`)}</span>
+      : (english ? `Add ${qtyText(item.quantity, true)} to this site only` : `إضافة ${qtyText(item.quantity, false, { afterPreposition: true })} إلى رصيد هذا المتجر فقط`)}</span>
   </div> : null;
 
   const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} onChange={setCategoryId} english={english} theme={theme} />;

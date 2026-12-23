@@ -203,7 +203,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
             <span className={styles.selectionSummary}>
               {english
                 ? `${countWords('product', selectedProducts.length, 'en')} selected for restock`
-                : `تم تحديد ${countWords('product', selectedProducts.length)} لطلب التعبئة`}
+                : `تم تحديد ${countWords('product', selectedProducts.length, 'ar', { afterPreposition: true })} لطلب التعبئة`}
             </span>
             <div className={styles.selectionActions}>
               <Button size="sm" icon={Send} onClick={() => { setActionError(''); setModalOpen(true); }}>
