@@ -245,5 +245,7 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;
+  padding-block: 0.36em 0; /* the font draws digits high in their line */
   padding-inline: var(--space-2);
+  line-height: 1;
 }
