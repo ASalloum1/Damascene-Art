@@ -61,7 +61,7 @@ function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
         </>
       ) : (
         <>
-          <span id={valueId} className={own.placeholder}>{t.lineProductChoose}</span>
+          <span id={valueId} className={own.placeholder}>{line.asked?.status === 'loading' ? t.lineProductLoading : t.lineProductChoose}</span>
           <ChevronDown size={18} aria-hidden="true" className={own.chevron} />
         </>
       )}

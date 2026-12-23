@@ -1,7 +1,7 @@
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { customerRequest } from './support/customer-api.ts';
-import { next, requestLine, stepHeading } from './support/customOrderForm.ts';
+import { describeLine, next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
 
 // #375 «غير متوفر حالياً»: a visible product without online stock (E2ECustomerShopAvailabilitySeeder)
 // has its own shop section and page, stays in the wishlist, and is asked for as a custom order.
@@ -12,10 +12,14 @@ const ASK = 'اطلبه لنصنعه من أجلك';
 const NOTE = 'يمكنك اختيار أحد هذه المنتجات لنصنعه خصيصاً لك.';
 const PRICE = /\$\s?\d/;
 
-async function teapotId(baseUrl: string): Promise<number> {
+async function catalogProducts(baseUrl: string) {
   const response = await fetch(new URL('/api/customers/products', baseUrl));
   const { data } = await response.json() as { data: { products: { id: number; name: string; in_stock: boolean }[] } };
-  const teapot = data.products.find((product) => product.name === TEAPOT);
+  return data.products;
+}
+
+async function teapotId(baseUrl: string): Promise<number> {
+  const teapot = (await catalogProducts(baseUrl)).find((product) => product.name === TEAPOT);
   if (!teapot || teapot.in_stock) throw new Error('The sold-out fixture is missing or in stock.');
   return teapot.id;
 }
@@ -148,6 +152,47 @@ test('a sold-out product that arrives late replaces the complaint about its empt
   }
   await expect(requestLine(main, 1).getByRole('button', new RegExp(TEAPOT))).toBeVisible();
   await expect(complaint).toHaveCount(0);
+});
+
+test('a sold-out product that fails to load says so, and loads on a retry', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await useEnglish(browser);
+  const main = screen.getByRole('main');
+  const id = await teapotId(app.baseUrl);
+  let down = true;
+  await browser.route('**/api/customers/products/details', (route) => (down ? route.fulfill({ status: 500, json: {} }) : route.continue()));
+  const failure = main.getByRole('alert').filter({ hasText: 'Unable to load product' });
+  await app.open(`/custom-order?product=${id}`);
+  await expect(failure).toContainText('You can choose another product, or choose Other and describe what you want.');
+  const retry = failure.getByRole('button', 'Try again');
+  await retry.tap();
+  await expect(failure).toBeVisible();
+  down = false;
+  await retry.tap();
+  const chosen = main.getByRole('button', new RegExp(`${TEAPOT}.*Currently unavailable`));
+  await expect(chosen).toBeVisible();
+  await expect(failure).toHaveCount(0);
+  await expect(chosen).toBeFocused();
+});
+
+test('the customer goes on without the sold-out products that did not load', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const id = await teapotId(app.baseUrl);
+  await browser.route('**/api/customers/products/details', (route) => (
+    route.request.postData?.includes(`${id}`) ? route.fulfill({ status: 500, json: {} }) : route.continue()));
+  // The last one is not in the catalog: hidden or deleted since, so asking again cannot help.
+  await app.open(`/custom-order?product=${id},999999&quantity=2,1`);
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المنتجات' });
+  await expect(failure).toContainText('تستطيع اختيار منتج آخر، أو اختيار «أخرى» ووصف ما تريده.');
+  await expect(requestLine(main, 1).getByLabel('الكمية')).toHaveValue('2');
+
+  await pickProduct(screen, main, 1, 'أخرى');
+  await describeLine(main, 1, 'إبريق نحاسي محفور');
+  // One is left, and its retry is gone with the one that could load.
+  await expect(main.getByRole('heading', 'تعذّر تحميل المنتج', { exact: true })).toBeVisible();
+  await expect(main.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await main.getByRole('button', 'إزالة المنتج 2').tap();
+  await expect(main.getByText('تعذّر تحميل المنتج')).toHaveCount(0);
+  await next(main, 'الميزانية والصورة');
 });
 
 test('a guest signs in and returns to the custom order with the sold-out product chosen', async ({ app, browser, screen }) => {

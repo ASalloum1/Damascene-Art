@@ -27,12 +27,23 @@ test('only a product contact link carries a product through navigation and sign-
   assert.equal(parseStorefrontLocation('/contact', '?product=https://example.com/image.jpg').params, null);
 });
 
-test('a sold-out product opens the custom order with that product, also after sign-in', () => {
+test('sold-out products open the custom order with those products, also after sign-in', () => {
   const { pageId, params } = parseStorefrontLocation('/custom-order', '?product=42');
   assert.equal(pageId, 'custom');
-  assert.deepEqual(params, { productId: '42' });
+  assert.deepEqual(params, { products: [{ id: '42', quantity: '1' }] });
   assert.equal(buildStorefrontUrl(pageId, params), '/custom-order?product=42');
   assert.equal(parseStorefrontLocation('/custom-order', '?product=abc').params, null);
+
+  // Checkout asks for all it refused, in the cart's quantities.
+  const several = { products: [{ id: 42, quantity: 3 }, { id: 7 }, { id: null, quantity: 2 }] };
+  assert.equal(buildStorefrontUrl('custom', several), '/custom-order?product=42,7&quantity=3,1');
+  assert.deepEqual(parseStorefrontLocation('/custom-order', '?product=42,7&quantity=3,1').params, {
+    products: [{ id: '42', quantity: '3' }, { id: '7', quantity: '1' }],
+  });
+  assert.deepEqual(parseStorefrontLocation('/custom-order', '?product=42,abc,7,42&quantity=-3,5').params, {
+    products: [{ id: '42', quantity: '1' }, { id: '7', quantity: '1' }],
+  });
+  assert.equal(buildStorefrontUrl('custom', { products: [{ id: null }] }), '/custom-order');
 });
 
 test('the sold-out section keeps its link and drops every price choice, because its products show none', () => {

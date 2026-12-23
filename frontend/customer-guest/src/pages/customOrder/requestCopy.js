@@ -107,6 +107,9 @@ const COPY = {
 
     lineProduct: 'المنتج',
     lineProductChoose: 'اختر منتجاً',
+    lineProductLoading: 'جارٍ تحميل المنتج...',
+    askedErrorTitle: (count) => (count > 1 ? 'تعذّر تحميل المنتجات' : 'تعذّر تحميل المنتج'),
+    askedErrorHint: 'تستطيع اختيار منتج آخر، أو اختيار «أخرى» ووصف ما تريده.',
     lineProductChange: 'تغيير',
     lineOtherBody: 'منتج غير موجود في القائمة',
     lineDescribeCustom: 'صِف ما تحتاجه',
@@ -239,6 +242,9 @@ const COPY = {
 
     lineProduct: 'Product',
     lineProductChoose: 'Choose a product',
+    lineProductLoading: 'Loading the product...',
+    askedErrorTitle: (count) => (count > 1 ? 'Unable to load products' : 'Unable to load product'),
+    askedErrorHint: 'You can choose another product, or choose Other and describe what you want.',
     lineProductChange: 'Change',
     lineOtherBody: 'A product not in the list',
     lineDescribeCustom: 'Describe what you need',

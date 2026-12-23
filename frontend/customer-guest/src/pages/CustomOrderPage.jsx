@@ -8,7 +8,7 @@
 // the product step with the scene's prompt on line 1, and the scene attached as the photo.
 
 import { formatCurrency } from '../utils/currency.js';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle, Gem, Pencil, UserRound } from 'lucide-react';
 import { fetchProductDetails, mapCatalogProduct } from '../api/catalogApi.js';
 import { customerFetch } from '../api/customerAuth.js';
@@ -17,12 +17,14 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { InputField } from '../components/InputField.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { useToast } from '../components/toastContext.js';
 import { fetchImageFile, resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { customizationLabel, organizationTypeLabel } from '../../../shared/specialRequests/wholesaleFields.js';
 import { requestCopyFor } from './customOrder/requestCopy.js';
 import {
+  askedLines,
   checkRequestStep,
   emptyCustomRequest,
   emptyWholesaleRequest,
@@ -208,13 +210,14 @@ export function CustomOrderPage({ onNavigate, params }) {
   const catalog = useCatalogProducts(baseUrl, endpoints.products);
   // Read once, on the first render: a scene from the editor opens the form on the product step.
   const [handoff] = useState(takeSceneHandoff);
-  // A sold-out product's page asks for one like it (#375): the form opens with it on line 1.
-  const [askedProductId] = useState(params?.productId ?? null);
-  const [type, setType] = useState(handoff || askedProductId ? 'custom' : params?.type === 'wholesale' ? 'wholesale' : '');
+  // Sold-out products to make for the customer (#375): the form opens with one on each line.
+  const [asked] = useState(() => askedLines(params?.products ?? []));
+  const [type, setType] = useState(handoff || asked.length ? 'custom' : params?.type === 'wholesale' ? 'wholesale' : '');
   const [step, setStep] = useState(type ? 1 : 0);
   // One form per type, so switching back keeps what each type had (the scene handoff is a custom order).
   const custom = useRequestForm(() => {
     const initial = emptyCustomRequest();
+    if (asked.length) return { ...initial, lines: asked };
     return handoff?.prompt ? { ...initial, lines: [newRequestLine({ description: handoff.prompt })] } : initial;
   });
   const wholesale = useRequestForm(emptyWholesaleRequest);
@@ -226,7 +229,6 @@ export function CustomOrderPage({ onNavigate, params }) {
   // (click count 2) must not send. Enter submits with a click count of 0.
   const clickCount = useRef(0);
   const { setField, clearErrors } = custom;
-  const [askedLineKey] = useState(() => custom.values.lines[0].key);
 
   // Attach the scene's image as the reference photo.
   useEffect(() => {
@@ -243,25 +245,41 @@ export function CustomOrderPage({ onNavigate, params }) {
     return () => controller.abort();
   }, [handoff, setField]);
 
+  const loadAsked = useCallback((lines, signal) => Promise.all(lines.map(async ({ key, asked: { id } }) => {
+    // The customer may already have picked something on this line, or removed it.
+    const update = (fields) => setField('lines', (current) => current.map((line) => (line.key === key && !line.choice ? { ...line, ...fields } : line)));
+    try {
+      const product = mapCatalogProduct(await fetchProductDetails(baseUrl, Number(id), signal));
+      if (signal?.aborted) return;
+      update({ choice: 'product', product_id: product.id, product });
+      // They may also have tried to go on without it.
+      clearErrors([`${key}.product`]);
+    } catch (error) {
+      if (signal?.aborted) return;
+      console.error('CustomOrderPage.loadAsked: a sold-out product could not be loaded', { productId: id, status: error?.status });
+      // Hidden products return 404. A missing ID fails the details endpoint's exists rule.
+      update({ asked: { id, status: [404, 422].includes(error?.status) ? 'gone' : 'failed' } });
+    }
+  })), [baseUrl, clearErrors, setField]);
+
   useEffect(() => {
-    if (!askedProductId) return undefined;
     const controller = new AbortController();
-    fetchProductDetails(baseUrl, Number(askedProductId), controller.signal)
-      .then((details) => {
-        if (controller.signal.aborted) return;
-        const product = mapCatalogProduct(details);
-        // The customer may already have picked something on this line, or tried to go on without it.
-        setField('lines', (lines) => lines.map((line) => (line.key === askedLineKey && !line.choice
-          ? { ...line, choice: 'product', product_id: product.id, product } : line)));
-        clearErrors([`${askedLineKey}.product`]);
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        // The line stays empty: customers can still pick a product themselves.
-        console.error('CustomOrderPage: the asked product could not be loaded', { productId: askedProductId, status: error?.status });
-      });
+    loadAsked(asked, controller.signal);
     return () => controller.abort();
-  }, [askedLineKey, askedProductId, baseUrl, clearErrors, setField]);
+  }, [asked, loadAsked]);
+
+  const notLoaded = custom.values.lines.filter((line) => !line.choice && ['failed', 'gone'].includes(line.asked?.status));
+  // A product the shop no longer shows would fail again.
+  const retryable = notLoaded.filter((line) => line.asked.status === 'failed');
+  const retryAsked = async () => {
+    setField('lines', (lines) => lines.map((line) => (line.asked?.status === 'failed' ? { ...line, asked: { ...line.asked, status: 'loading' } } : line)));
+    await loadAsked(retryable);
+    // The pressed button is gone: go on from the first line it asked for, unless the customer moved on.
+    window.requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      formRef.current?.querySelector(`[data-line="${retryable[0].key}"] [aria-haspopup]`)?.focus();
+    });
+  };
 
   const sending = send.status === 'sending';
   const isWholesale = type === 'wholesale';
@@ -387,6 +405,15 @@ export function CustomOrderPage({ onNavigate, params }) {
               {form.errors.form ? <FormAlert>{form.errors.form}</FormAlert> : null}
 
               {step === 0 ? <TypeChoices t={t} value={type} onChoose={chooseType} goIcon={NextIcon} /> : null}
+
+              {step === 1 && !isWholesale && notLoaded.length ? (
+                <LoadErrorCard
+                  compact
+                  title={t.askedErrorTitle(notLoaded.length)}
+                  description={t.askedErrorHint}
+                  onRetry={retryable.length ? retryAsked : undefined}
+                />
+              ) : null}
 
               {step === 1 ? (
                 <RequestLinesEditor

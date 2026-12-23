@@ -6,8 +6,9 @@
 // A sent line (StoreSpecialOrderRequest): { product_id: number | null, quantity, description }.
 // `product_id: null` is «أخرى», whose description is then required. In the form a line
 // also carries `key` and `choice` ('' until the customer picks, then 'product' or 'other'),
-// because an unpicked line and an «أخرى» line both have no product id, and `product`,
-// the catalog product shown on the line.
+// because an unpicked line and an «أخرى» line both have no product id, `product`,
+// the catalog product shown on the line, and `asked` on a line a sold-out product opened
+// (#375): `{ id, status }`, where status is 'loading', then 'failed' or 'gone' if it did not load.
 
 import { useCallback, useEffect, useState } from 'react';
 import { customerFetch } from '../../api/customerAuth.js';
@@ -42,6 +43,10 @@ export function newRequestLine(fields, type = 'custom') {
 }
 
 export const emptyCustomRequest = () => ({ lines: [newRequestLine()], budget: '', photo: null });
+
+/** One line for each sold-out product the form was opened for (#375), empty until it loads. */
+export const askedLines = (products) => products.slice(0, MAX_LINES)
+  .map(({ id, quantity }) => newRequestLine({ quantity, asked: { id, status: 'loading' } }));
 
 /** The wholesale form: the lines, then the organization and delivery (form C's fields). */
 export const emptyWholesaleRequest = () => ({

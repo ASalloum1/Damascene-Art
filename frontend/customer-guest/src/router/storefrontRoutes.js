@@ -138,6 +138,20 @@ function normalizePositiveId(value) {
   return POSITIVE_INT_RE.test(text) ? text : null;
 }
 
+/**
+ * The sold-out products a custom order opens with (#375): `?product=42` from a product's page, or
+ * `?product=42,7&quantity=3,1` from checkout, which asks for all it refused.
+ */
+function askedProducts(query) {
+  const quantities = (query.quantity ?? '').split(',');
+  const products = new Map();
+  (query.product ?? '').split(',').forEach((value, index) => {
+    const id = normalizePositiveId(value);
+    if (id && !products.has(id)) products.set(id, { id, quantity: normalizePositiveId(quantities[index]) ?? '1' });
+  });
+  return [...products.values()];
+}
+
 function normalizeNonNegativePrice(value) {
   if (value === null || value === undefined || value === '') return '';
   const text = String(value).trim();
@@ -213,9 +227,8 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
     }
     if (staticPageId === 'custom') {
       if (query.type === 'wholesale') return { pageId: 'custom', params: { type: 'wholesale' }, query };
-      // A sold-out product's page asks for one like it (#375).
-      const productId = normalizePositiveId(query.product);
-      return { pageId: 'custom', params: productId ? { productId } : null, query };
+      const products = askedProducts(query);
+      return { pageId: 'custom', params: products.length ? { products } : null, query };
     }
     if (staticPageId === 'search') {
       const q = (query.q ?? '').trim();
@@ -294,8 +307,11 @@ export function buildStorefrontUrl(pageId, params = null) {
   }
   if (pageId === 'custom') {
     if (params?.type === 'wholesale') return '/custom-order?type=wholesale';
-    const productId = normalizePositiveId(params?.productId);
-    return productId ? `/custom-order?product=${productId}` : '/custom-order';
+    const products = (params?.products ?? []).filter(({ id }) => normalizePositiveId(id));
+    if (!products.length) return '/custom-order';
+    const quantities = products.map(({ quantity }) => normalizePositiveId(quantity) ?? '1');
+    const quantityQuery = quantities.some((quantity) => quantity !== '1') ? `&quantity=${quantities}` : '';
+    return `/custom-order?product=${products.map(({ id }) => id)}${quantityQuery}`;
   }
   if (pageId === 'product') {
     const productId = normalizePositiveId(params?.productId);

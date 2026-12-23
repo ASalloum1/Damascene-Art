@@ -29,7 +29,7 @@ export default function SoldOutDetails({ english, product, name, rating, onNavig
       {product.description && <p className={styles.description} dir="auto">{product.description}</p>}
       <div className={styles.order}>
         <p ref={offerRef} tabIndex={-1} className={styles.offer}>{copy.offer}</p>
-        <Button variant="primary" icon={Gem} full onClick={() => onNavigate?.('custom', { productId: product.id })}>
+        <Button variant="primary" icon={Gem} full onClick={() => onNavigate?.('custom', { products: [{ id: product.id }] })}>
           {copy.request}
         </Button>
       </div>
