@@ -376,19 +376,20 @@ test('the user filters stay in the address, and a half-typed account asks before
   const customer = main.getByRole('row').filter({ hasText: SEED.customerEmail });
   const onlineManager = main.getByRole('row').filter({ hasText: SEED.onlineManagerEmail });
   await browser.setViewport({ width: 1440, height: 900 });
+  // Earlier tests add accounts, so each row is searched for: it may not be on the first page.
   await app.open('/users');
+  await search.fill(SEED.customerEmail);
   await expect(customer).toBeVisible({ timeout: 15_000 });
   await roleFilter.selectOption({ value: 'online-manager' });
+  await expect(customer).toHaveCount(0);
   await search.fill('online');
   await expect(onlineManager).toBeVisible();
-  await expect(customer).toHaveCount(0);
   await browser.reload();
   await expect(onlineManager).toBeVisible({ timeout: 15_000 });
-  await expect(customer).toHaveCount(0);
   await expect(search).toHaveValue('online');
   await expect(roleFilter).toHaveValue('online-manager');
   // A role the page does not know shows every account.
-  await app.open('/users?role=unknown');
+  await app.open(`/users?role=unknown&q=${SEED.customerEmail}`);
   await expect(customer).toBeVisible({ timeout: 15_000 });
 
   await main.getByRole('button', 'إضافة مستخدم جديد').tap();
