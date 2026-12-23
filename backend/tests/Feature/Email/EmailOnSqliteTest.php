@@ -5,11 +5,8 @@ namespace Tests\Feature\Email;
 use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Customer;
-use App\Models\OneTimeLink;
 use App\Models\RateFeedback;
 use App\Models\User;
-use App\Services\Auth\PasswordResetLink;
-use Closure;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobQueueing;
 use Illuminate\Support\Facades\Artisan;
@@ -18,53 +15,32 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\View;
 use PDO;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\PlacesOnlineOrders;
 use Tests\Concerns\ReadsSentEmails;
+use Tests\Concerns\UsesSqliteFile;
 use Tests\TestCase;
 
 /**
  * Emails in the database queue of a real SQLite file, where another request can hold the only
- * write lock (#380). The in-memory database of the other tests has no second connection.
+ * write lock (#380). CustomerWritesOnSqliteTest covers the customer's own actions there.
  */
 class EmailOnSqliteTest extends TestCase
 {
     use CreatesPortalFixtures;
     use PlacesOnlineOrders;
     use ReadsSentEmails;
-
-    private string $folder;
+    use UsesSqliteFile {
+        setUp as private setUpSqliteFile;
+    }
 
     protected function setUp(): void
     {
-        parent::setUp();
+        $this->setUpSqliteFile();
         View::addNamespace('email-tests', __DIR__.'/views');
-        $this->folder = sys_get_temp_dir().'/damascene-email-sqlite-'.bin2hex(random_bytes(6));
-        mkdir($this->folder);
-        touch($this->folder.'/store.sqlite');
-        config([
-            'database.default' => 'sqlite',
-            'database.connections.sqlite.database' => $this->folder.'/store.sqlite',
-            // Long enough for a slow machine. SQLite ignores it when it refuses a lock at once.
-            'database.connections.sqlite.busy_timeout' => 5000,
-            'session.connection' => null,
-            'queue.default' => 'database',
-            'cache.stores.file' => ['driver' => 'file', 'path' => $this->folder.'/cache'],
-        ]);
-        DB::purge('sqlite');
-        Artisan::call('migrate', ['--force' => true]);
-    }
-
-    protected function tearDown(): void
-    {
-        DB::purge('sqlite');
-        exec('rm -rf '.escapeshellarg($this->folder));
-        parent::tearDown();
     }
 
     public function test_when_the_email_cannot_be_stored_the_change_is_not_saved_either(): void
@@ -212,59 +188,6 @@ class EmailOnSqliteTest extends TestCase
     }
 
     /**
-     * On 2026-12-23 a customer's new password was refused because the queue worker was writing. A
-     * portal request reads its session first, and SQLite refuses the first write after a read at once.
-     *
-     * @param  Closure(self): array<string, mixed>  $prepare  what the request sends
-     */
-    #[DataProvider('customerActions')]
-    public function test_a_customers_action_waits_out_another_request_that_is_writing(string $path, int $status, Closure $prepare): void
-    {
-        $body = $prepare($this);
-        $writer = $this->holdWriteLockFor(100);
-
-        $this->postJson("/api/customers/{$path}", $body)->assertStatus($status);
-
-        $this->assertSame(0, $writer->wait(), $writer->getErrorOutput());
-    }
-
-    /** @return array<string, array{string, int, Closure(self): array<string, mixed>}> */
-    public static function customerActions(): array
-    {
-        $password = ['password' => 'new-password', 'password_confirmation' => 'new-password'];
-        $visitor = fn (Closure $body): Closure => function (self $test) use ($body): array {
-            $test->bootstrapCustomerCsrf();
-
-            return $body($test->createCustomer()[0]);
-        };
-
-        return [
-            'sign-up' => ['register', 202, $visitor(fn (): array => ['first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555', 'email' => 'rama@example.com', 'address' => 'Bab Touma', ...$password])],
-            'activation link' => ['activation-link', 202, $visitor(fn (User $user): array => ['email' => $user->email])],
-            'activation' => ['activation', 200, $visitor(function (User $user): array {
-                $user->forceFill(['activated_at' => null])->save();
-
-                return ['token' => OneTimeLink::issue($user, OneTimeLink::ACTIVATION, $user->email)];
-            })],
-            'password link' => ['password-reset-link', 202, $visitor(fn (User $user): array => ['email' => $user->email])],
-            'new password' => ['password-reset', 200, $visitor(fn (User $user): array => ['token' => (new PasswordResetLink($user->id, Password::createToken($user)))->sealed(), ...$password])],
-            'email confirmation' => ['email-confirmation', 200, $visitor(fn (User $user): array => ['token' => OneTimeLink::issue($user, OneTimeLink::EMAIL_CHANGE, 'other@example.com')])],
-            'add to cart' => ['product-carts', 201, function (self $test): array {
-                [$user, $cart] = $test->fillCart();
-                $test->signInPortal($user);
-
-                return ['product_id' => $cart->productCarts->first()->product_id, 'count' => 1];
-            }],
-            'order' => ['checkout', 201, function (self $test): array {
-                [$user, $cart] = $test->fillCart();
-                $test->signInPortal($user);
-
-                return $test->checkoutDetails($cart);
-            }],
-        ];
-    }
-
-    /**
      * The worker of `npm run dev` (tools/dev/parts.mjs) with the database settings of .env.example.
      * `timeout` gives it a process group of its own, so stop() also ends the child it started.
      */
@@ -307,22 +230,6 @@ class EmailOnSqliteTest extends TestCase
         $requests->waitUntil(fn (string $type, string $output): bool => str_contains($output, 'locked'));
 
         return $requests;
-    }
-
-    /** Another process takes the write lock before this returns, and gives it back by itself. */
-    private function holdWriteLockFor(int $milliseconds): Process
-    {
-        $writer = new Process([PHP_BINARY, '-r', <<<'PHP'
-            $database = new PDO('sqlite:'.$argv[1]);
-            $database->exec('BEGIN IMMEDIATE');
-            echo 'locked';
-            usleep($argv[2] * 1000);
-            $database->exec('ROLLBACK');
-            PHP, $this->folder.'/store.sqlite', (string) $milliseconds]);
-        $writer->start();
-        $writer->waitUntil(fn (string $type, string $output): bool => $output === 'locked');
-
-        return $writer;
     }
 
     private function register()

@@ -20,6 +20,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 class BootstrapPortalSession
 {
+    /** Customer requests that change nothing, although their method could. */
+    private const ONLY_READ = [
+        'api/customers/checkout/quote',
+        'api/customers/password-reset/check',
+        'api/customers/broadcasting/auth',
+    ];
+
+    /** Customer requests that can take minutes before they write (ADR 0054, "Not covered"). */
+    private const TOO_LONG_TO_LOCK = [
+        'api/customers/scene/customer-edit', // the scene service draws a picture
+    ];
+
     public function handle(Request $request, Closure $next, string $scope): Response
     {
         if (! EnsureFrontendRequestsAreStateful::fromFrontend($request)) {
@@ -47,22 +59,6 @@ class BootstrapPortalSession
         Auth::forgetGuards();
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
-        // Each of these reads before it writes, and SQLite refuses such a write at once while anybody else, such
-        // as the queue worker, is writing (ADR 0054). So they take the write lock before the first read and wait for it.
-        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is(
-            'api/customers/login',
-            'api/staff/login',
-            'api/customers/google/start',
-            'api/customers/google/login',
-            'api/customers/register',
-            'api/customers/activation-link',
-            'api/customers/activation',
-            'api/customers/password-reset-link',
-            'api/customers/password-reset',
-            'api/customers/email-confirmation',
-            'api/customers/product-carts',
-            'api/customers/checkout',
-        );
         // These get no transaction around the request: each commits its own changes, then does what can take
         // seconds, such as waiting for Google (ADR 0057).
         $commitsItself = $request->isMethod('POST') && $request->is(
@@ -71,6 +67,12 @@ class BootstrapPortalSession
             'api/admin/product-requests/*/review',
             'api/online-manager/product-requests/*/review',
         );
+        $onlyReads = $request->isMethodSafe() || $request->is(self::ONLY_READ);
+        // Every other request reads its session before it writes, and SQLite refuses such a write at once while
+        // anybody else, such as the queue worker, is writing (ADR 0054). So a customer's request that writes takes
+        // the write lock before the first read and waits for it. A new one does too, unless it is named above.
+        $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is('api/staff/login')
+            || $scope === 'customer' && ! $onlyReads && ! $commitsItself && ! $request->is(self::TOO_LONG_TO_LOCK);
         $startingLevel = $connection->transactionLevel();
         $attempt = 0;
         while (true) {
