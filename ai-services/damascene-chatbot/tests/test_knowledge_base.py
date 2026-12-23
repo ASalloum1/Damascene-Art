@@ -228,8 +228,8 @@ ABOUT_GOOGLE = {
     # an account from before
     "SVC-205": [GOOGLE_VOUCHES, (("الحساب نفسه", "لا يُنشأ حساب ثانٍ", "كلمة مرور الحساب مرة واحدة", "لم يُفعَّل", "كلمة مروره السابقة تتوقف"), ("the same account", "no second account", "the account's password once", "never activated", "its earlier password stops working"))],
     # what comes from Google
-    "SVC-021": [(("إذا دخلتم عبر Google", "اسمكم وبريدكم وصورتكم"), ("sign in with Google", "your name, your email address and your picture"))],
-    "SVC-206": [(("اسمكم وبريدكم وصورتكم", "لا نرى كلمة مرور Google"), ("Your name, your email address and your picture", "never see your Google password"))],
+    "SVC-021": [(("إذا دخلتم عبر Google", "اسمكم وبريدكم وصورتكم", "والرقم الذي يميّز به حسابكم"), ("sign in with Google", "your name, your email address and your picture", "the number that Google gives your account"))],
+    "SVC-206": [(("اسمكم وبريدكم وصورتكم", "والرقم الذي تميّز به Google حسابكم", "لا نرى كلمة مرور Google"), ("Your name, your email address and your picture", "the number that Google gives your account", "never see your Google password"))],
     "SVC-207": [(("مرة واحدة", "صفحة «حسابي»", "لا تعود صورة Google"), ("once", "'My account' page", "the Google picture does not come back"))],
     "SVC-210": [(("رقم الهاتف", "عند أول طلب"), ("phone number", "when you place your first order"))],
     # what there is not

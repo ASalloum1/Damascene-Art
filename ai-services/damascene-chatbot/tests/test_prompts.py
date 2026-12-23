@@ -178,7 +178,7 @@ GOOGLE_FACTS = {
         "«إنشاء كلمة مرور» في صفحة «حسابي»", "تنتهي جلساته على كل الأجهزة",
         "ويبقى الدخول عبر Google يعمل", "وبعد أي كلمة مرور جديدة", "كلمة المرور الجديدة مرة واحدة عند الضغطة التالية على الزر",
         # what comes from Google, and what does not
-        "اسم الزبون وبريده وصورته", "لا يرى الموقع كلمة مرور Google",
+        "اسم الزبون وبريده وصورته، والرقم الذي تميّز به Google حسابه", "لا يرى الموقع كلمة مرور Google",
         "ولا تعود صورة Google بعدها", "مع أول طلب",
         "للزبائن فقط", "«دخول المدراء»",
     ),
@@ -190,7 +190,7 @@ GOOGLE_FACTS = {
         "not the Google password, to be sure that the account is theirs",
         '"Create password" on the "My account" page', "signs them out on every device",
         "Google still opens the account", "After any new password", "the new password once, at the next press of the button",
-        "the customer's name, email address and picture", "never sees their Google password",
+        "the customer's name, email address and picture, and the number that Google gives the account", "never sees their Google password",
         "the Google picture does not come back", "with the first order",
         "for customers only", '"Staff sign in"',
     ),

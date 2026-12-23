@@ -14339,9 +14339,9 @@
     "id": "SVC-021",
     "category": "customer_service",
     "question_ar": "ما هي البيانات التي تقومون بجمعها عني؟",
-    "answer_ar": "نجمع فقط المعلومات الأساسية اللازمة لإتمام رحلة اقتنائكم، مثل الاسم وعنوان التوصيل وبيانات التواصل. وإذا دخلتم عبر Google، نأخذ منه اسمكم وبريدكم وصورتكم. هذا يساعدنا على تقديم خدمة تليق بكم وإيصال طلباتكم بدقة، فيما تتابعون حالة كل طلب من صفحة طلباتي في حسابكم.",
+    "answer_ar": "نجمع فقط المعلومات الأساسية اللازمة لإتمام رحلة اقتنائكم، مثل الاسم وعنوان التوصيل وبيانات التواصل. وإذا دخلتم عبر Google، نأخذ منه اسمكم وبريدكم وصورتكم، والرقم الذي يميّز به حسابكم لنعرفه عند دخولكم مرة أخرى. هذا يساعدنا على تقديم خدمة تليق بكم وإيصال طلباتكم بدقة، فيما تتابعون حالة كل طلب من صفحة طلباتي في حسابكم.",
     "question_en": "What data do you collect about me?",
-    "answer_en": "We collect only the fundamental information required to fulfil your acquisition journey, such as your name, delivery address and contact details. If you sign in with Google, we take your name, your email address and your picture from it. This enables us to provide a service worthy of you and deliver your orders accurately, while you follow each order's status from My Orders in your account.",
+    "answer_en": "We collect only the fundamental information required to fulfil your acquisition journey, such as your name, delivery address and contact details. If you sign in with Google, we take your name, your email address and your picture from it, and the number that Google gives your account, so that we know it the next time. This enables us to provide a service worthy of you and deliver your orders accurately, while you follow each order's status from My Orders in your account.",
     "tags": [
       "privacy",
       "account",
@@ -16721,9 +16721,9 @@
     "id": "SVC-206",
     "category": "customer_service",
     "question_ar": "ما المعلومات التي يأخذها الموقع من حسابي في Google؟",
-    "answer_ar": "اسمكم وبريدكم وصورتكم، لنفتح بها حسابكم في موقعنا. لا نرى كلمة مرور Google، ولا نقرأ رسائلكم أو جهات اتصالكم. أما رقم الهاتف وعنوان التوصيل فتكتبونهما أنتم عند أول طلب.",
+    "answer_ar": "اسمكم وبريدكم وصورتكم، لنفتح بها حسابكم في موقعنا، والرقم الذي تميّز به Google حسابكم، لنعرفه عند دخولكم مرة أخرى. لا نرى كلمة مرور Google، ولا نقرأ رسائلكم أو جهات اتصالكم. أما رقم الهاتف وعنوان التوصيل فتكتبونهما أنتم عند أول طلب.",
     "question_en": "What information does the site take from my Google account?",
-    "answer_en": "Your name, your email address and your picture, to open your account on our site. We never see your Google password, and we do not read your messages or your contacts. You enter your phone number and delivery address yourself with your first order.",
+    "answer_en": "Your name, your email address and your picture, to open your account on our site, and the number that Google gives your account, so that we know it the next time. We never see your Google password, and we do not read your messages or your contacts. You enter your phone number and delivery address yourself with your first order.",
     "tags": [
       "account",
       "google",
