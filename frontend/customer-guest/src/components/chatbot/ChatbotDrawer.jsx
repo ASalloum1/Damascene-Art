@@ -12,7 +12,7 @@
  *   ChatbotComposer
  *
  * Layout:
- *   - Desktop (≥1024px): floating card 420×min(680, 100svh - 32px), 16px gap from FAB.
+ *   - Desktop (≥1024px): floating card 420×680, less on a low screen so it stays below the site's header, 16px gap from FAB.
  *   - Tablet (768–1023px): min(420px, calc(100vw - 32px)) × min(640px, calc(100svh - 80px)).
  *   - Mobile (<768px): full-screen sheet, 100svh, slides up from bottom.
  *

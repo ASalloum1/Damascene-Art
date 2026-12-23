@@ -353,6 +353,32 @@ test('in English on desktop the drawer opens beside its button', async ({ app, b
   expect(sides).toEqual({ fab: 'right', drawer: 'right' });
 });
 
+// #179: on a low screen the window used to reach above the header, and its close button left the page.
+for (const height of [720, 480]) {
+  test(`on a desktop screen ${height}px high the chat opens below the header with its close button in view`, async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 1280, height });
+    await usePreferences(browser, { language: 'ar', theme: 'light' });
+    await app.open('/');
+    const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+    await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+    const b = await boxes(browser);
+    expect(b.drawer.top).toBeGreaterThanOrEqual(b.header.bottom);
+    expect(b.drawer.bottom).toBeLessThanOrEqual(b.fab.top);
+    // The greeting starts inside its scrolling part, so nothing above it is cut off for good.
+    const greeting = await browser.evaluate(() => {
+      const icon = document.querySelector('#chatbot-drawer [class*="medallion"]')!;
+      const part = icon.parentElement!;
+      const { top, height: size } = icon.getBoundingClientRect();
+      return { fromTop: top - part.getBoundingClientRect().top + part.scrollTop, size };
+    });
+    expect(greeting.fromTop).toBeGreaterThanOrEqual(0);
+    expect(greeting.size).toBe(56);
+    await drawer.getByRole('button', 'إغلاق').tap();
+    await expect(screen.getByRole('dialog', 'نافذة المساعد الذكي')).toHaveCount(0);
+  });
+}
+
 test('the chat limit shows a usage-limit message, not offline', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
