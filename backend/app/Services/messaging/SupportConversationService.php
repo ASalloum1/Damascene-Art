@@ -45,6 +45,8 @@ class SupportConversationService
 
     private const SUPPORT_STAFF_TYPES = ['admin', 'online-manager'];
 
+    private const REPEATED_REQUEST_MINUTES = 5;
+
     // A product review or store rating is linked only by staff, from the moderation screens (#96).
     private const LINKED_TYPES = ['order', 'return_request', 'special_order', 'product_review', 'store_rating'];
 
@@ -294,7 +296,9 @@ class SupportConversationService
 
                 $this->upsertReadCursor($conversation->id, $customerUser->id, 'customers', $message->id);
 
-                $staffNotifications = $this->createStaffNotifications($conversation, $message, $customerUser, 'created');
+                $staffNotifications = $contactUs !== null && $this->repeatsRecentRequest($conversation, $message)
+                    ? []
+                    : $this->createStaffNotifications($conversation, $message, $customerUser, 'created');
 
                 return [
                     'conversation' => $conversation,
@@ -1279,6 +1283,29 @@ class SupportConversationService
                 ->where('user_id', $userId)
                 ->value('last_read_message_id');
         });
+    }
+
+    /**
+     * The same contact message sent again, by a second click or a retry, opens its own
+     * conversation in the inbox but does not ring the bell twice.
+     */
+    private function repeatsRecentRequest(Conversation $conversation, ConversationMessage $message): bool
+    {
+        $imageSize = $message->attachments()->value('size_bytes');
+
+        return Conversation::query()
+            ->where($conversation->only(['kind', 'customer_user_id', 'subject', 'linked_type', 'linked_id']))
+            ->where('created_by_user_id', $conversation->customer_user_id)
+            ->where('id', '<', $conversation->id)
+            ->where('created_at', '>=', now()->subMinutes(self::REPEATED_REQUEST_MINUTES))
+            ->get()
+            ->contains(function (Conversation $earlier) use ($message, $imageSize): bool {
+                $opening = $earlier->messages()->oldest('id')->first();
+
+                return $opening !== null
+                    && $opening->body === $message->body
+                    && $opening->attachments()->value('size_bytes') === $imageSize;
+            });
     }
 
     /**
