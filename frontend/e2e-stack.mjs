@@ -169,6 +169,9 @@ export async function createE2EStack({ databaseName }) {
       REVERB_SCHEME: 'http',
       REVERB_SERVER_HOST: '127.0.0.1',
       REVERB_SERVER_PORT: String(reverbPort),
+      // No stack signs in at the real Google: the customer app brings its stand-in, the staff apps none.
+      GOOGLE_CLIENT_ID: '',
+      GOOGLE_CLIENT_SECRET: '',
       ...appEnv,
       // A configuration cached on this machine would win over everything here. No file can exist at this path.
       APP_CONFIG_CACHE: '/dev/null/config.php',
