@@ -5,25 +5,28 @@ import {
 } from 'lucide-react';
 import { formatNumber, formatDayLabel, formatMessageStamp, formatShortStamp } from './format.js';
 import { CONTACT_COPY, CONTACT_FACTS, linkedPrefix, previewText, t } from './contactCopy.js';
+import { PageLink } from '../../components/PageLink.jsx';
 import { toLatinDigits } from '../../utils/locale.js';
 import styles from './SupportParts.module.css';
 
 const FACT_ICONS = { mail: Mail, phone: Phone, whatsapp: MessageCircle, place: MapPin, hours: Clock };
 
-export function ContactFacts({ english, className = '' }) {
+export function ContactFacts({ english, className = '', onNavigate }) {
   return (
     <ul className={`${styles.facts} ${className}`}>
       {CONTACT_FACTS.map((fact) => {
         const Icon = FACT_ICONS[fact.icon];
         // WhatsApp opens beside the page, which may hold a half-written message.
-        const away = fact.href.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : null;
+        const away = fact.href?.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : null;
         return (
           <li key={fact.icon} className={styles.fact}>
             <Icon size={16} aria-hidden="true" className={styles.factIcon} />
-            <a href={fact.href} {...away}>
-              {fact.value ? t(fact.value, english) : null}
-              {fact.text ? <bdi dir="ltr">{fact.text}</bdi> : null}
-            </a>
+            {fact.page ? <PageLink page={fact.page} onNavigate={onNavigate}>{t(fact.value, english)}</PageLink> : (
+              <a href={fact.href} {...away}>
+                {fact.value ? t(fact.value, english) : null}
+                {fact.text ? <bdi dir="ltr">{fact.text}</bdi> : null}
+              </a>
+            )}
           </li>
         );
       })}

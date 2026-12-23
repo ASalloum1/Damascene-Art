@@ -39,7 +39,7 @@ function VisitorB({ english, onNavigate, onOpenChatbot, productId }) {
         </section>
         <section aria-labelledby="contact-other-ways">
           <h3 id="contact-other-ways" className={styles.sideTitle}>{t(CONTACT_COPY.otherWays, english)}</h3>
-          <ContactFacts english={english} />
+          <ContactFacts english={english} onNavigate={onNavigate} />
         </section>
       </aside>
     </div>
@@ -254,7 +254,7 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot, productId }) {
               </div>
               <section className={styles.otherWays} aria-labelledby="contact-other-ways">
                 <h3 id="contact-other-ways" className={styles.smallTitle}>{t(CONTACT_COPY.otherWays, english)}</h3>
-                <ContactFacts english={english} />
+                <ContactFacts english={english} onNavigate={onNavigate} />
               </section>
             </aside>
 

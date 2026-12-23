@@ -115,8 +115,8 @@ export const CONTACT_FACTS = [
   { icon: 'mail', ...STORE_CONTACT.email },
   { icon: 'phone', ...STORE_CONTACT.phone },
   { icon: 'whatsapp', value: { ar: 'واتساب: ', en: 'WhatsApp: ' }, ...STORE_CONTACT.whatsapp },
-  { icon: 'place', value: { ar: 'عناوين فروعنا', en: 'Branch locations' }, href: '/branches' },
-  { icon: 'hours', value: { ar: 'ساعات دوام الفروع', en: 'Branch opening hours' }, href: '/branches' },
+  { icon: 'place', value: { ar: 'عناوين فروعنا', en: 'Branch locations' }, page: 'branches' },
+  { icon: 'hours', value: { ar: 'ساعات دوام الفروع', en: 'Branch opening hours' }, page: 'branches' },
 ];
 
 export function previewText(conversation, english) {
