@@ -162,3 +162,59 @@ def test_prompts_state_the_facts_about_emails_and_accounts(language):
     prompt = get_system_prompt(language)
 
     assert [fact for fact in EMAIL_FACTS[language] if fact not in prompt] == []
+
+
+# #393 (spec #389, ADR 0057): what the model must know about signing in with Google, for the same reason.
+GOOGLE_FACTS = {
+    "ar": (
+        # where the button is, and what it does
+        "«الدخول عبر Google» موجود في صفحة تسجيل الدخول وفي صفحة إنشاء الحساب",
+        "دون نموذج ودون كلمة مرور", "ولا ينشئ حسابًا ثانيًا",
+        # why an activation email or a password was asked for, once
+        "Gmail أو Google Workspace", "Yahoo أو Hotmail", "مرة واحدة لأن Google لا تديره",
+        "رسالة التفعيل", "ثم يضغط «الدخول عبر Google» من جديد",
+        "لا كلمة مرور Google، ليتأكد من أن الحساب للزبون",
+        # a password for an account without one, and Google after it
+        "«إنشاء كلمة مرور» في صفحة «حسابي»", "تنتهي جلساته على كل الأجهزة",
+        "ويبقى الدخول عبر Google يعمل", "كلمة المرور الجديدة مرة واحدة عند الضغطة التالية على الزر",
+        # what comes from Google, and what does not
+        "اسم الزبون وبريده وصورته", "لا يرى الموقع كلمة مرور Google",
+        "ولا تعود صورة Google بعدها", "مع أول طلب",
+        "للزبائن فقط", "«دخول المدراء»",
+    ),
+    "en": (
+        '"Continue with Google" button is on the sign-in page and on the create-account page',
+        "no form to fill in and no password to choose", "does not create a second one",
+        "Gmail or Google Workspace", "Yahoo or Hotmail", "once, because Google does not manage it",
+        "the activation email", 'then press "Continue with Google" again',
+        "not the Google password, to be sure that the account is theirs",
+        '"Create password" on the "My account" page', "signs them out on every device",
+        "Google still opens the account", "the new password once, at the next press of the button",
+        "the customer's name, email address and picture", "never sees their Google password",
+        "the Google picture does not come back", "with the first order",
+        "for customers only", '"Staff sign in"',
+    ),
+}
+# ADR 0057: the site has none of these, so a sentence may name one only to deny it.
+NOT_OFFERED = {"en": ("facebook", "apple", "unlink"), "ar": ("facebook", "apple", "فيسبوك", "فك ربط")}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_prompts_state_the_facts_about_signing_in_with_google(language):
+    prompt = get_system_prompt(language)
+
+    assert [fact for fact in GOOGLE_FACTS[language] if fact not in prompt] == []
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_prompts_name_what_google_sign_in_does_not_offer_only_to_deny_it(language):
+    named = [line for term in NOT_OFFERED[language] for line in lines_naming(get_system_prompt(language), term)]
+
+    assert named, language
+    assert [line for line in named if not any(marker in line.lower() for marker in DENIAL[language])] == []
+
+
+@pytest.mark.parametrize(("language", "stale"), (("ar", "يُفعَّل الحساب الجديد بفتح رابط"), ("en", "a new account opens with a link")))
+def test_prompts_do_not_say_that_every_new_account_waits_for_a_link(language, stale):
+    # A Gmail customer who signs up with Google gets no activation email.
+    assert stale not in get_system_prompt(language)
