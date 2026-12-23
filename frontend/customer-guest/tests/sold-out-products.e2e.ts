@@ -230,6 +230,12 @@ test('checkout offers to make the sold-out products it refuses, in the cart\'s q
   ]);
   await expect(refusal.getByRole('link', 'Order it separately')).toHaveAttribute('href', `/custom-order?product=${id}&quantity=2`);
   await header.getByRole('radio', 'العربية').tap();
+  // The owner's choice (23 Dec 2026): the button stands at the end of its row, left in Arabic.
+  await browser.setViewport({ width: 1440, height: 900 });
+  expect(await browser.evaluate(() => {
+    const back = [...document.querySelectorAll('main [role=alert] button')].find((button) => button.textContent === 'العودة للسلة')!;
+    return Math.round(back.getBoundingClientRect().left - back.parentElement!.getBoundingClientRect().left);
+  })).toBe(0);
 
   const other = (await catalogProducts(app.baseUrl)).find((product) => product.id !== id)!;
   lines.push(line(9202, other, 3));
