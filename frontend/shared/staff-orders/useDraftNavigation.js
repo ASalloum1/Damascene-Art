@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { pushRoute, replaceRoute } from '../staffRouter.mjs';
 
-/** Whether any form on the page, or in a dialog over it, holds something typed and not saved. */
-export function hasDraft() {
-  return Boolean(document.querySelector('[data-edited=true]'));
+/** Whether any form on the page, or in a dialog over it, holds something typed and not saved. `part` looks in one element only. */
+export function hasDraft(part = document) {
+  return Boolean(part?.querySelector('[data-edited=true]'));
 }
 
 function currentUrl() {

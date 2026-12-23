@@ -299,6 +299,36 @@ test('the review filters stay in the address, and a typed reply asks before anot
   await expect(panel).toContainText(SEED.hiddenReplyReview);
 });
 
+test('#179 hiding a review asks before it drops the public reply being written', { session: 'admin' }, async ({ screen, app }) => {
+  const { main, queue, panel } = await openReviews(app, screen, 'store');
+  await main.getByRole('button', /^الكل/).tap();
+  await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
+  await expect(panel).toContainText(SEED.replyReview);
+  const reply = panel.getByRole('region', 'رد علني');
+  const text = reply.getByRole('textbox');
+  await reply.getByRole('button', 'أضف رداً علنياً').tap();
+  await text.fill('شكراً لك، سنعود إليك قريباً.');
+
+  const decision = panel.getByRole('region', 'القرار');
+  await decision.getByRole('button', 'إخفاء').tap();
+  await decision.getByRole('radio', 'خارج الموضوع').tap();
+  await decision.getByRole('button', 'إخفاء التقييم').tap();
+  // Staying keeps the review as it is, the text and the chosen reason.
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
+  await expect(text).toHaveValue('شكراً لك، سنعود إليك قريباً.');
+  await expect(decision.getByRole('radio', 'خارج الموضوع')).toBeChecked();
+
+  await decision.getByRole('button', 'إخفاء التقييم').tap();
+  await discardTyped(screen);
+  await expect(panel.getByText('مخفي: خارج الموضوع', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(reply.getByText('التقييم مخفي عن الزوار، فلا يُضاف له رد علني.')).toBeVisible();
+
+  // Published again, the reply starts closed. This leaves the seeded review as it was.
+  await decision.getByRole('button', 'نشر').tap();
+  await expect(reply.getByRole('button', 'أضف رداً علنياً')).toBeVisible({ timeout: 10_000 });
+  await expect(text).toHaveCount(0);
+});
+
 test('the reply limits and the auto-publish period come from the review list', { session: 'admin' }, async ({ screen, app, browser }) => {
   // Stand-in: the list carries other rules than the server's, so a board that kept
   // its own copy of the numbers would show 1000 and 7.
