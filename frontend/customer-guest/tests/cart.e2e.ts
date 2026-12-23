@@ -920,6 +920,49 @@ const counted = (count: number) => {
   return { ...summary, data: { ...summary.data, cart: { ...summary.data.cart, product_carts: summary.data.product_carts } } };
 };
 
+test('a quantity press waits for its answer before the next one', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const plus = main.getByRole('button', 'زيادة الكمية');
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: counted(2) }));
+  const sent: string[] = [];
+  let answer = Promise.withResolvers<{ status: number; json: unknown }>();
+  await browser.route(/\/api\/customers\/product-carts\/(plus|minus)-one$/, async (route) => {
+    sent.push(route.request.url.split('/').at(-1)!);
+    return route.fulfill(await answer.promise);
+  });
+  const field = () => browser.evaluate(() => {
+    const [minus, add] = ['تقليل الكمية', 'زيادة الكمية'].map((label) => document.querySelector<HTMLButtonElement>(`main button[aria-label="${label}"]`)!);
+    return {
+      busy: add.parentElement!.getAttribute('aria-busy'), waits: [minus, add].map((button) => button.getAttribute('aria-disabled')),
+      count: minus.nextElementSibling!.textContent, focused: document.activeElement === add,
+    };
+  });
+  await app.open('/cart');
+  await expect(plus).toBeVisible({ timeout: 10_000 });
+  await plus.focus();
+  // Two presses in the same moment, then one more on each button while the first is being saved.
+  await browser.evaluate(() => {
+    const add = document.querySelector<HTMLButtonElement>('main button[aria-label="زيادة الكمية"]')!;
+    add.click();
+    add.click();
+  });
+  await expect.poll(field).toEqual({ busy: 'true', waits: ['true', 'true'], count: '2', focused: true });
+  await browser.keyboard.press('Enter');
+  await browser.evaluate(() => document.querySelector<HTMLButtonElement>('main button[aria-label="تقليل الكمية"]')!.click());
+  answer.resolve({ status: 200, json: { data: counted(3).data } });
+  await expect.poll(field).toEqual({ busy: null, waits: [null, null], count: '3', focused: true });
+  expect(sent).toEqual(['plus-one']);
+
+  // A failure ends the wait too, and says so once.
+  answer = Promise.withResolvers();
+  await browser.keyboard.press('Enter');
+  await browser.keyboard.press('Enter');
+  answer.resolve({ status: 500, json: {} });
+  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(1);
+  await expect.poll(field).toEqual({ busy: null, waits: [null, null], count: '3', focused: true });
+  expect(sent).toEqual(['plus-one', 'plus-one']);
+});
+
 test('Enter in the coupon field applies the coupon once', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: counted(1) }));

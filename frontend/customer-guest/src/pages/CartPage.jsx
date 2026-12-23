@@ -40,20 +40,35 @@ function currentUnitPrice(item) {
   return Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
 }
 
-function ReduceSavedLine({ onReduce, english }) {
-  const [pending, setPending] = useState(false);
+/** Runs one save at a time: a second press before the answer does nothing, even in the same moment. */
+function useOneSave(save) {
+  const running = useRef(false);
+  const [saving, setSaving] = useState(false);
 
-  async function reduce() {
-    setPending(true);
+  async function run(...args) {
+    if (running.current) return;
+    running.current = true;
+    setSaving(true);
     try {
-      await onReduce();
+      await save(...args);
     } finally {
-      setPending(false);
+      running.current = false;
+      setSaving(false);
     }
   }
 
+  return [saving, run];
+}
+
+function LineQuantity({ onChange, ...props }) {
+  const [saving, change] = useOneSave(onChange);
+  return <QuantitySelector {...props} busy={saving} onChange={change} />;
+}
+
+function ReduceSavedLine({ onReduce, english }) {
+  const [saving, reduce] = useOneSave(onReduce);
   return (
-    <Button className={styles.reduce} variant="outline" size="sm" loading={pending} onClick={reduce}>
+    <Button className={styles.reduce} variant="outline" size="sm" loading={saving} onClick={reduce}>
       {english ? 'Reduce quantity by one' : 'خفّض الكمية بقطعة'}
     </Button>
   );
@@ -416,7 +431,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                         )}
                       </>
                     ) : (
-                      <QuantitySelector
+                      <LineQuantity
                         english={english}
                         value={quantity}
                         max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
