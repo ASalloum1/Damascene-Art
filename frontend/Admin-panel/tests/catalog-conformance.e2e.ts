@@ -134,7 +134,7 @@ test('the English label windows mirror the reference layout and the dark catalog
   await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
   await main.getByRole('button', 'Select QR label for Wooden Box').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
-  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4)');
+  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4 labels)');
   await expect(batch.getByRole('listitem')).toHaveCount(2);
   // LTR: each row reads QR code, name and price, then the label count; the footer reads format, then actions.
   expect(await browser.evaluate(() => {
@@ -166,9 +166,9 @@ test('the English label windows mirror the reference layout and the dark catalog
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details).toContainText('Stock by Store');
   await expect(details).toContainText('Online Store');
-  // The seeded category is Arabic-first («ديكور يدوي», #328) and staff screens show a category's Arabic
-  // name in both languages, so only the rest of the window must be English.
-  expect(await browser.evaluate(() => /[\u0600-\u06FF]/.test((document.querySelector('[role="dialog"]')?.textContent ?? '').replaceAll('ديكور يدوي', '')))).toBe(false);
+  // The category has an English name too (#179), so no Arabic is left in the window.
+  await expect(details).toContainText('Handmade Decor');
+  expect(await browser.evaluate(() => /[\u0600-\u06FF]/.test(document.querySelector('[role="dialog"]')?.textContent ?? ''))).toBe(false);
   await browser.keyboard.press('Escape');
 });
 
@@ -184,16 +184,17 @@ test('a multi-photo product shows its photo count in the table and the grid', { 
 
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Copper Tray');
   const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
-  await expect(row.getByLabel(`${count} صور`)).toBeVisible();
+  const photoCount = /^(صورتان|\d+ صورة?)$/;
+  expect(countIn(await row.getByRole('img', photoCount).getAttribute('aria-label'))).toBe(count);
   // A single-photo product carries no count.
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Wooden Box');
   await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' })).toBeVisible();
-  await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' }).getByLabel(/صور$/)).toHaveCount(0);
+  await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' }).getByRole('img', photoCount)).toHaveCount(0);
 
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Copper Tray');
   await main.getByRole('button', 'عرض الشبكة').tap();
   const card = main.getByRole('article').filter({ hasText: 'Copper Tray' });
-  await expect(card.getByText(`${count} صور`, { exact: true })).toBeVisible();
+  expect(countIn(await card.getByText(photoCount).textContent())).toBe(count);
 });
 
 test('batch labels keep the R-RS chip and glyph with room for four quiet modules', { session: 'admin' }, async ({ app, screen, browser }) => {

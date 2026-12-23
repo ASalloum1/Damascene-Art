@@ -690,7 +690,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
   await catalog.getByLabel('Search catalog').fill('Copper Tray');
   const option = catalog.getByRole('option', /Copper Tray DA-\d+/);
-  await expect(option).toContainText('· هدايا تقليدية');
+  await expect(option).toContainText('· Traditional Gifts');
   await option.tap();
   await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);

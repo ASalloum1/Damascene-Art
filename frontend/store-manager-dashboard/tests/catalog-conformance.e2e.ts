@@ -1,6 +1,7 @@
 import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { countIn } from '../../tests/support/countIn.mjs';
 import { labelCutLine } from '../../tests/support/qrLabelCutLine.mjs';
 
 // #160 (spec #157): the branch «المنتجات» tab against design A for product images
@@ -99,7 +100,7 @@ test('the branch\'s English label windows mirror the reference layout and the da
   await findProduct(main, 'Wooden Box', true);
   await main.getByRole('button', 'Select QR label for Wooden Box').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
-  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4)');
+  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4 labels)');
   await expect(batch.getByRole('listitem')).toHaveCount(2);
   // LTR: each row reads QR code, name and price, then the label count; the footer reads format, then actions.
   expect(await browser.evaluate(() => {
@@ -138,15 +139,16 @@ test('a multi-photo product shows its photo count in the branch table and grid',
 
   await findProduct(main, 'Copper Tray');
   const row = main.getByRole('row').filter({ hasText: 'Copper Tray' });
-  await expect(row.getByLabel(`${count} صور`)).toBeVisible();
+  const photoCount = /^(صورتان|\d+ صورة?)$/;
+  expect(countIn(await row.getByRole('img', photoCount).getAttribute('aria-label'))).toBe(count);
   await findProduct(main, 'Wooden Box');
   await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' })).toBeVisible();
-  await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' }).getByLabel(/صور$/)).toHaveCount(0);
+  await expect(main.getByRole('row').filter({ hasText: 'Wooden Box' }).getByRole('img', photoCount)).toHaveCount(0);
 
   await findProduct(main, 'Copper Tray');
   await main.getByRole('button', 'عرض الشبكة').tap();
   const card = main.getByRole('article').filter({ hasText: 'Copper Tray' });
-  await expect(card.getByText(`${count} صور`, { exact: true })).toBeVisible();
+  expect(countIn(await card.getByText(photoCount).textContent())).toBe(count);
 });
 
 test('a multi-photo product shows its photo count in the online manager\'s table', { session: 'online-manager' }, async ({ app, browser, screen }) => {

@@ -468,7 +468,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
   await catalog.getByLabel('Search catalog').fill('Wooden Box');
   const option = catalog.getByRole('option', /Wooden Box/);
-  await expect(option).toContainText('ديكور يدوي');
+  await expect(option).toContainText('Handmade Decor');
   await option.tap();
   if (before.listed > 1) await catalog.getByRole('listbox', 'Wooden Box').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);

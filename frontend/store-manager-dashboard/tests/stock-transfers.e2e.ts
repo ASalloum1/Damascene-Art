@@ -193,7 +193,9 @@ test('online transfers omit the managed location row and pick from online stock'
   await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
   await expect(product).toContainText('Stock Transfer Test Tray');
   await expect(dialog.getByLabel('من موقع')).toBeDisabled();
+  // A chosen product is not dropped without a question (#179).
   await product.press('Escape');
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'تجاهل التغييرات').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await main.getByRole('button', 'نقل بضاعة').tap();
   await expect(product).toContainText('اختر المنتج');

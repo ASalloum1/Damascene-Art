@@ -324,7 +324,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await browser.setViewport({ width: 1280, height: 800 });
   await reviewAndPrint.tap();
 
-  const dialog = screen.getByRole('dialog', 'Print Batch QR Labels (2)');
+  const dialog = screen.getByRole('dialog', 'Print Batch QR Labels (2 labels)');
   await expect(dialog).toBeVisible();
   const batchDialog = screen.getByRole('dialog');
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
