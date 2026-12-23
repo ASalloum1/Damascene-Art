@@ -176,7 +176,7 @@ export default function SceneEditorPage(props) {
                 <p className={a.resultLoadingSub}>{t.resultLoadingSub}</p>
               </div>
             ) : resultUrl ? (
-              <div className={`${a.resultPanel} ${styles.previewPanel}`}>
+              <div className={`${a.resultPanel} ${styles.previewPanel} ${sceneRatio < 1 ? styles.portrait : ''}`}>
                 <div className={`${a.resultImageWrap} ${styles.resultFrame}`}>
                   {/* The picture's own box inside the fixed frame (#255 review): a scene that is not
                       4:3 stays whole, and the buttons sit on the picture, not across a band. */}
