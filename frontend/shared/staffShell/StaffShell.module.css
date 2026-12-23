@@ -255,7 +255,8 @@
 
 .timeline { max-inline-size: 62rem; margin-inline: auto; color: var(--ink); }
 .headline { justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-block-end: 1rem; }
-.headline h1 { font-size: 1.625rem; line-height: 1.45; }
+/* The title of the approved home page (DailyWorkbench.module.css, .pageTitle). */
+.headline h1 { font-size: 22px; font-weight: 800; line-height: 1.45; }
 .headline h2 { font-size: 1.125rem; }
 .headline .readAll, .filters select, .empty button {
   padding: .25rem .875rem;
@@ -361,6 +362,9 @@
   .day h2 { padding: 0; }
   .entry { padding-inline: .5rem; gap: .25rem; }
   .filters select { margin: 0; }
+}
+@media (max-width: 768px) {
+  .headline h1 { font-size: 20px; }
 }
 @media (max-width: 720px) {
   .header { padding-inline: .75rem; }
