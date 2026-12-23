@@ -75,30 +75,15 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(chatClose).toBeVisible();
     await expectPlainX(browser, chatClose, '[role="dialog"] button[aria-label="إغلاق"]');
 
-    // A visible focus ring: a :focus-visible rule for the button draws an outline or a glow.
-    const ring = await browser.evaluate(() => {
-      const button = document.querySelector('[role="dialog"] button[aria-label="إغلاق"]');
-      const rules = [...document.styleSheets].flatMap((sheet) => {
-        try {
-          return [...sheet.cssRules];
-        } catch {
-          return [];
-        }
-      });
-      return rules.some((rule) => {
-        const selector = (rule as CSSStyleRule).selectorText ?? '';
-        if (!selector.includes(':focus-visible')) return false;
-        const base = selector.replace(/:focus-visible/g, '').replace(/:not\([^)]*\)/g, '');
-        let matches = false;
-        try {
-          matches = Boolean(button?.matches(base));
-        } catch {
-          return false;
-        }
-        const style = (rule as CSSStyleRule).style;
-        return matches && (/solid|auto/.test(style.outline || style.outlineStyle) || (style.boxShadow && style.boxShadow !== 'none'));
-      });
-    });
-    expect(ring).toBe(true);
+    // The keyboard leaves the button and comes back to it: the site's focus ring is drawn around it.
+    await chatClose.focus();
+    await browser.keyboard.press('Shift+Tab');
+    await expect(chatClose).not.toBeFocused();
+    await browser.keyboard.press('Tab');
+    await expect(chatClose).toBeFocused();
+    expect(await browser.evaluate(() => {
+      const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement!);
+      return `${outlineStyle} ${outlineWidth}`;
+    })).toBe('solid 2px');
   });
 }
