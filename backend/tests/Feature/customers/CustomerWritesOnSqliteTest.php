@@ -13,9 +13,12 @@ use App\Models\WishList;
 use App\Services\Auth\PasswordResetLink;
 use Closure;
 use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Events\BroadcastNotificationCreated;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
@@ -47,9 +50,17 @@ class CustomerWritesOnSqliteTest extends TestCase
 
     private const NEW_SUPPORT_MESSAGE = ['support.message.sent', 'support.conversation.updated', BroadcastNotificationCreated::class];
 
+    /** What each request tells the open pages through Reverb. The others tell nothing. */
+    private const ANNOUNCES = [
+        'POST checkout' => ['fulfillment.status.changed'],
+        'POST contact-us' => self::NEW_SUPPORT_MESSAGE,
+        'POST support-conversations' => self::NEW_SUPPORT_MESSAGE,
+        'POST support-conversations/{conversation}/messages' => self::NEW_SUPPORT_MESSAGE,
+    ];
+
     /** The other customer routes whose method can write. */
     private const WITHOUT_THE_LOCK = [
-        'POST scene/customer-edit', // takes minutes: test_a_scene_being_drawn_leaves_the_write_lock_to_others
+        'POST scene/customer-edit', // takes minutes: test_a_scene_being_drawn_does_not_take_the_write_lock
         // These wait for Google and commit their own changes: PortalSqliteConcurrencyTest.
         'POST google/verify',
         'POST profile/photo/google',
@@ -164,21 +175,19 @@ class CustomerWritesOnSqliteTest extends TestCase
     }
 
     /**
-     * Reverb can be slow or down. Whatever a request tells it goes out after the commit, when others can write.
+     * Another service can be slow or down. Whatever a request asks or tells it comes after the commit, when
+     * others can write.
      *
-     * @param  list<string>  $events
+     * @param  Closure(self): array{0?: array<string, mixed>, 1?: int}  $prepare
      */
-    #[TestWith(['POST checkout', ['fulfillment.status.changed']])]
-    #[TestWith(['POST contact-us', self::NEW_SUPPORT_MESSAGE])]
-    #[TestWith(['POST support-conversations', self::NEW_SUPPORT_MESSAGE])]
-    #[TestWith(['POST support-conversations/{conversation}/messages', self::NEW_SUPPORT_MESSAGE])]
-    public function test_a_live_announcement_leaves_the_write_lock_to_others(string $route, array $events): void
+    #[DataProvider('writes')]
+    public function test_nobody_waits_for_another_service_before_the_commit(string $route, int $status, Closure $prepare): void
     {
-        // Somebody has to be listening.
+        // Somebody has to be listening, and a review is analysed only with a key.
         $this->signInPortal($this->createAdmin());
-        [, $status, $prepare] = self::writes()[$route];
+        config(['services.typesafe.api_key' => 'test-key']);
         [$body, $id] = $prepare($this) + [[], null];
-        $reverb = new class($this->otherRequest()) extends NullBroadcaster
+        $network = new class($this->otherRequest()) extends NullBroadcaster
         {
             /** @var list<string> */
             public array $heard = [];
@@ -187,25 +196,54 @@ class CustomerWritesOnSqliteTest extends TestCase
 
             public function broadcast(array $channels, $event, array $payload = []): void
             {
+                $this->hear($event);
+            }
+
+            public function hear(string $what): void
+            {
                 try {
                     $this->other->exec('BEGIN IMMEDIATE');
                     $this->other->exec('ROLLBACK');
-                    $this->heard[] = $event;
+                    $this->heard[] = $what;
                 } catch (PDOException) {
-                    $this->heard[] = $event.' while nobody else could write';
+                    $this->heard[] = $what.' while nobody else could write';
                 }
             }
         };
-        Broadcast::extend('listening', fn () => $reverb);
+        Broadcast::extend('listening', fn () => $network);
         config(['broadcasting.default' => 'listening', 'broadcasting.connections.listening' => ['driver' => 'listening']]);
+        Http::fake(function (HttpRequest $request) use ($network) {
+            $network->hear($request->url());
+
+            return Http::response();
+        });
 
         $this->write($route, $body, $id)->assertStatus($status);
 
-        $this->assertSame($events, $reverb->heard);
+        $this->assertSame(self::ANNOUNCES[$route] ?? [], $network->heard);
     }
 
-    /** The scene service can take minutes. Its request does not take the lock before it has the picture. */
-    public function test_a_scene_being_drawn_leaves_the_write_lock_to_others(): void
+    /** Signing out is one route for both scopes. Staff actions other than signing in stay as they are (ADR 0054). */
+    #[TestWith(['customers', 'update'])]
+    #[TestWith(['staff', 'select'])]
+    public function test_only_the_customers_sign_out_takes_the_lock_before_it_reads(string $scope, string $first): void
+    {
+        $this->signInPortal($scope === 'staff' ? $this->createAdmin() : $this->createCustomer()[0]);
+        $statements = [];
+        DB::listen(function (QueryExecuted $query) use (&$statements): void {
+            $statements[] = $query->sql;
+        });
+
+        $this->postJson("/api/{$scope}/logout")->assertNoContent();
+
+        $this->assertStringStartsWith($first, $statements[0]);
+    }
+
+    /**
+     * The scene service can take minutes, so its request asks for the lock only when it has the picture. Others
+     * can begin to write meanwhile, but not commit: it still keeps its read lock (ADR 0054, "Not covered").
+     */
+    public function test_a_scene_being_drawn_does_not_take_the_write_lock(): void
     {
         config(['services.scene.url' => 'http://scene.internal', 'services.scene.api_key' => 'test-key']);
         $other = $this->otherRequest();
