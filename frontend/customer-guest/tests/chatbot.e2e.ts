@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
-import { showVisitorWishlistToast, VISITOR_WISHLIST_TOAST } from './support/toast.ts';
+import { showVisitorWishlistToast, toasts } from './support/toast.ts';
 
 // The chat drawer against the real /api/chat proxy and the chatbot stand-in
 // (scripts/chatbot-stand-in.js). Keep the usage-limit test last: it uses up
@@ -228,7 +228,7 @@ async function boxes(browser) {
       const r = el.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
     };
-    const toast = document.querySelector('[role="alert"]');
+    const toast = document.querySelector('[role="region"] > :is([role="alert"], [role="status"])');
     return {
       width: window.innerWidth,
       height: window.innerHeight,
@@ -283,9 +283,8 @@ test('on a phone the failure toast sits below the header, clear of the chat inpu
   // Closing the chat takes its failure toast away; a visitor's wishlist heart shows another toast
   // to check the closed layout.
   await drawer.getByRole('button', 'إغلاق').tap();
-  await expect(screen.getByRole('alert')).toHaveCount(0);
-  await showVisitorWishlistToast(app, screen);
-  await expect(screen.getByRole('alert').getByText(VISITOR_WISHLIST_TOAST)).toBeVisible();
+  await expect(toasts(screen)).toHaveCount(0);
+  await expect(await showVisitorWishlistToast(app, screen)).toBeVisible();
   await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
   const closed = await boxes(browser);
   expect(closed.toast.top).toBeGreaterThanOrEqual(closed.header.bottom);

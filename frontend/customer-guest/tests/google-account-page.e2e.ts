@@ -6,7 +6,7 @@ import { apiAnswer, emailedLink, signIn } from './support/account.ts';
 import { customerRequest } from './support/customer-api.ts';
 import { signInWithGoogle } from './support/google.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast } from './support/toast.ts';
+import { toast, toasts } from './support/toast.ts';
 
 // #392 (ADR 0057): what a customer who came with Google finds on «حسابي». The picture and the emails go
 // through the real backend, with scripts/google-stand-in.js for Google. The stack seeds once per run, so
@@ -46,7 +46,7 @@ test('a customer who came with Google sees their picture and creates a password 
   await browser.evaluate(() => { document.documentElement.dataset.opened = 'once'; });
   await expect.poll(() => pictureWidths(browser), { timeout: 15_000 }).toEqual([256, 256]);
   expect(await browser.evaluate(() => document.documentElement.dataset.opened)).toBe('once');
-  await expect(screen.getByRole('alert')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
 
   // No password yet, so nothing asks for the current one.
   await expect(section.getByRole('button', TEXT.ar.change)).toHaveCount(0);
@@ -113,7 +113,7 @@ test('a picture that does not come leaves the initials and disturbs nobody', { s
   await answered;
   await expect(screen.getByRole('main').getByRole('button', 'تغيير الصورة')).toBeVisible();
   expect(await pictureWidths(browser)).toEqual([null, null]);
-  await expect(screen.getByRole('alert')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
 });
 
 test('the section without a password reads well in both languages and themes', { session: 'customer', timeout: 120_000 }, async ({ app, browser, screen }) => {

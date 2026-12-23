@@ -13,7 +13,7 @@ export function NotFoundPage({ onNavigate }) {
       data-auth-theme={theme}
       data-staff-theme={theme}
     >
-      <StaffRouteStatus language={language} onGoHome={() => onNavigate('home')} />
+      <StaffRouteStatus headingAs="h1" language={language} onGoHome={() => onNavigate('home')} />
     </div>
   );
 }

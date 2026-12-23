@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { ChevronDown, Heart, LogIn, LogOut, MapPin, Menu, Package, Search, User, UserPlus } from 'lucide-react';
+import { PageLink } from '../PageLink.jsx';
 import { HeaderDrawer } from './HeaderDrawer.jsx';
-import { CartButton, Logo, NavLinks, PreferenceChoices, SearchField } from './HeaderParts.jsx';
+import { CartLink, Logo, NavLinks, PreferenceChoices, SearchField } from './HeaderParts.jsx';
 import { firstName, useDismiss, useHeaderPreferences } from './headerHooks.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import styles from './Header.module.css';
@@ -64,10 +65,10 @@ function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
               const ItemIcon = item.Icon;
               return (
                 <li key={item.page}>
-                  <button type="button" className={styles.menuItem} onClick={() => go(item.page)}>
+                  <PageLink page={item.page} onNavigate={go} className={styles.menuItem}>
                     <ItemIcon size={17} aria-hidden="true" />
                     <span>{item.label}</span>
-                  </button>
+                  </PageLink>
                 </li>
               );
             })}
@@ -106,10 +107,10 @@ export function HeaderB(props) {
           <NavLinks activePage={activePage} onNavigate={onNavigate} lang={lang} t={t} className={styles.desktopOnly} />
           <div className={styles.tray}>
             <SearchField onNavigate={onNavigate} t={t} className={styles.desktopOnly} />
-            <button type="button" className={`${styles.iconButton} ${styles.mobileOnly}`} onClick={() => onNavigate?.('search')} aria-label={t.search}>
+            <PageLink page="search" onNavigate={onNavigate} className={`${styles.iconButton} ${styles.mobileOnly}`} aria-label={t.search}>
               <Search size={19} aria-hidden="true" />
-            </button>
-            <CartButton count={cartCount} onNavigate={onNavigate} t={t} />
+            </PageLink>
+            <CartLink count={cartCount} onNavigate={onNavigate} t={t} />
             <div className={styles.desktopOnly}>
               <AccountMenu isLoggedIn={isLoggedIn} user={user} onNavigate={onNavigate} onLogout={onLogout} isLoggingOut={isLoggingOut} />
             </div>

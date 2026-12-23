@@ -39,7 +39,7 @@ async function fillSignInForm(screen: Screen, credential: Customer) {
 async function signIn(screen: Screen, credential: Customer) {
   const header = screen.getByRole('banner');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await fillSignInForm(screen, credential);
   await expect(header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/)).toBeVisible({ timeout: 10_000 });
 }
@@ -48,7 +48,7 @@ async function openProduct(screen: Screen, product: { name: string; page?: strin
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   if (product.page) {
-    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
     await main.getByRole('button', product.page).tap();
     await main.getByRole('list', 'المنتجات').getByRole('button', product.name).tap();
   } else {
@@ -384,7 +384,7 @@ test('the store rating prompt asks on any page but the cart, confirmation and pr
   await expect(prompt.getByText('تقييم لخدمتنا (التواصل والتغليف والتوصيل).')).toBeVisible();
   await expect(prompt.getByText('المنتجات تُقيَّم من صفحاتها.')).toBeVisible();
 
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
   await expect(prompt).toBeVisible();
 
@@ -395,7 +395,7 @@ test('the store rating prompt asks on any page but the cart, confirmation and pr
   await pending;
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
   await expect(prompt).toHaveCount(0);
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await expect(prompt).toBeVisible({ timeout: 10_000 });
 
   // Nor the confirmation page.
@@ -409,7 +409,7 @@ test('the store rating prompt asks on any page but the cart, confirmation and pr
   await openProduct(screen, MIRROR);
   await expect(reviewsSection(screen)).toBeVisible({ timeout: 10_000 });
   await expect(prompt).toHaveCount(0);
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await expect(prompt).toBeVisible({ timeout: 10_000 });
 
   // «ليس الآن» closes it for this order, also after a full reload.

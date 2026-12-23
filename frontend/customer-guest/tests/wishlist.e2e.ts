@@ -145,7 +145,7 @@ for (const language of ['ar', 'en']) {
 async function accountAction(screen: Screen, label: string) {
   const header = screen.getByRole('banner');
   await header.getByRole('button', /قائمة الحساب/).tap();
-  await header.getByRole('button', label).tap();
+  await header.getByRole(label === 'تسجيل الخروج' ? 'button' : 'link', label).tap();
 }
 
 test('a customer removes a product from the wishlist, and it stays removed after a reload', async ({ app, browser, screen }) => {
@@ -160,12 +160,12 @@ test('a customer removes a product from the wishlist, and it stays removed after
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await main.getByRole('button', MIRROR.page).tap();
   await main.getByRole('list', 'المنتجات').getByRole('button', MIRROR.name).tap();
   await expect(main.getByRole('heading', MIRROR.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للمفضلة').tap();
-  await expect(screen.getByRole('alert').filter({ hasText: 'أُضيف المنتج إلى المفضلة.' })).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'في المفضلة')).toHaveAttribute('aria-pressed', 'true');
 
   await accountAction(screen, 'المفضلة');
@@ -216,7 +216,7 @@ test('the heart on a product card saves the product to the wishlist, and asks a 
 
   await app.open('/');
   await tapVaseHeart();
-  const signInFirst = screen.getByRole('alert').filter({ hasText: 'سجّل الدخول لتحفظ المنتجات في المفضلة.' });
+  const signInFirst = toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.');
   await expect(signInFirst).toBeVisible();
   // The product page button asks the same, instead of showing the server's «Unauthenticated.».
   await main.getByRole('button', 'Ceramic Vase').tap();
@@ -233,7 +233,7 @@ test('the heart on a product card saves the product to the wishlist, and asks a 
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   await tapVaseHeart();
-  await expect(screen.getByRole('alert').filter({ hasText: 'أُضيف المنتج إلى المفضلة.' })).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible({ timeout: 10_000 });
 
   // The saved product is on the wishlist page; removing it leaves Rama's list as it was.
   await accountAction(screen, 'المفضلة');
@@ -264,7 +264,7 @@ test('the card hearts show what the wishlist holds, after a reload, in search an
   // The heart shows on hover or focus; focus reaches it the same way a keyboard does.
   await lantern.focus();
   await lantern.tap();
-  await expect(screen.getByRole('alert').filter({ hasText: 'أُضيف المنتج إلى المفضلة.' })).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, 'أُضيف المنتج إلى المفضلة.')).toBeVisible({ timeout: 10_000 });
   await expect(lantern).toHaveAttribute('aria-pressed', 'true');
 
   listLoads = 0;
@@ -280,14 +280,14 @@ test('the card hearts show what the wishlist holds, after a reload, in search an
   await expect(main.getByRole('button', 'إزالة Damascus Lantern من المفضلة')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'عرض Damascus Lantern')).toBeVisible();
 
-  await nav.getByRole('button', 'الرئيسية').tap();
+  await nav.getByRole('link', 'الرئيسية').tap();
   await lantern.focus();
   const [removed] = await Promise.all([
     browser.waitForResponse('**/api/customers/wish-lists/*'),
     lantern.tap(),
   ]);
   expect(removed.status).toBe(200);
-  await expect(screen.getByRole('alert').filter({ hasText: 'أُزيل المنتج من المفضلة.' })).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, 'أُزيل المنتج من المفضلة.')).toBeVisible({ timeout: 10_000 });
   await expect(lantern).toHaveAttribute('aria-pressed', 'false');
 
   await browser.reload();
@@ -310,7 +310,7 @@ test('on a phone the card heart shows and takes a tap without hover or focus', a
     return actions && { opacity: actions.opacity, pointerEvents: actions.pointerEvents };
   })).toEqual({ opacity: '1', pointerEvents: 'auto' });
   await heart.tap();
-  await expect(screen.getByRole('alert').filter({ hasText: 'سجّل الدخول لتحفظ المنتجات في المفضلة.' })).toBeVisible();
+  await expect(toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.')).toBeVisible();
 });
 
 test('the wishlist page names the featured product\'s category, strikes an old price only when it is higher, and prices a product without a new price at its old one', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -437,7 +437,7 @@ test('a product removed while the wishlist page loads stays removed', { session:
     await accountAction(screen, 'المفضلة');
     await expect.poll(() => pageRequests > 0 && pageReads === pageRequests, { timeout: 10_000 }).toBe(true);
     releaseRemoval();
-    await expect(screen.getByRole('alert').filter({ hasText: 'أُزيل المنتج من المفضلة.' })).toBeVisible({ timeout: 10_000 });
+    await expect(toast(screen, 'أُزيل المنتج من المفضلة.')).toBeVisible({ timeout: 10_000 });
     releasePageList();
 
     await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible({ timeout: 10_000 });
@@ -468,7 +468,7 @@ test('the next customer to sign in sees only their own saved products', async ({
     await main.getByLabel('كلمة المرور').fill(customer.password);
     await main.getByRole('button', 'تسجيل الدخول').tap();
     await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'الرئيسية').tap();
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'الرئيسية').tap();
   };
   const signOut = async () => {
     await accountAction(screen, 'تسجيل الخروج');
@@ -485,7 +485,7 @@ test('the next customer to sign in sees only their own saved products', async ({
     const action = main.getByRole('button', saved ? 'في المفضلة' : 'أضف للمفضلة');
     await expect(action).toBeEnabled();
     await expect(action).toHaveAttribute('aria-pressed', String(saved));
-    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'الرئيسية').tap();
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'الرئيسية').tap();
   };
 
   await app.open('/');

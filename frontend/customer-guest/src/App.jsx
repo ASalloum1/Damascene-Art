@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useTransition, useCallback, useRef } from 'react';
 import { ApiProvider } from './context/ApiProvider.jsx';
-import { CustomerPrivateVisibilityContext } from './context/customerPrivateVisibilityContext.js';
+import { CustomerPrivatePage } from './context/CustomerPrivatePage.jsx';
 import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
@@ -23,6 +23,7 @@ import {
   parseStorefrontLocation,
   resolveHistoryAction,
 } from './router/storefrontRoutes.js';
+import { returnToPlace } from './router/scrollPlaces.js';
 const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const ShopPage = lazy(() => import('./pages/ShopPage.jsx'));
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
@@ -38,8 +39,11 @@ const StaffLoginForm = lazy(() => import('../../shared/StaffLoginForm.jsx'));
 const StoreFeedbackPrompt = lazy(() => import('./components/reviews/StoreRating.jsx')
   .then((module) => ({ default: module.StoreFeedbackPrompt })));
 // The store rating prompt never interrupts an order in progress, and stays off
-// product pages, where it would cover the review form (owner, #96).
-const STORE_PROMPT_HIDDEN_PAGES = new Set(['cart', 'checkout', 'confirmation', 'product']);
+// product pages, where it would cover the review form (owner, #96), and off every page
+// with a form to fill, where it covers a third of a phone (#179).
+const STORE_PROMPT_HIDDEN_PAGES = new Set([
+  'cart', 'checkout', 'confirmation', 'product', 'custom', 'scene-editor', 'contact', 'addresses',
+]);
 const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
 const CheckEmailPage = lazy(() => import('./pages/CheckEmailPage.jsx'));
 const ActivatePage = lazy(() => import('./pages/ActivatePage.jsx'));
@@ -145,6 +149,11 @@ function StaffLoginContent(props) {
       <StaffLoginForm {...props} notify={showToast} />
     </Suspense>
   );
+}
+
+/** Without scrolling: a plain focus scrolls the page until the sticky header covers its first lines. */
+function focusContent() {
+  document.getElementById('main-content')?.focus({ preventScroll: true });
 }
 
 function PageFallback({ english }) {
@@ -267,14 +276,22 @@ function AppContent() {
 
   const detailKey = `${activePage}:${pageParams?.productId ?? ''}:${pageParams?.categoryId ?? ''}:${pageParams?.orderId ?? ''}`;
 
+  // How `route` was reached, 'link' or 'history'; null when the page only changed its own address.
+  const arrival = useRef(null);
+  const openedDetail = useRef(null);
+  const stopReturning = useRef(null);
   useEffect(() => {
-    window.scrollTo(0, 0);
-    const mainContent = document.getElementById('main-content');
-    if (mainContent) {
-      // A plain focus scrolls the page until the sticky header covers its first lines.
-      mainContent.focus({ preventScroll: true });
-    }
-  }, [detailKey]);
+    const reached = arrival.current;
+    const newPage = openedDetail.current !== detailKey;
+    arrival.current = null;
+    openedDetail.current = detailKey;
+    if (!reached && !newPage) return;
+    stopReturning.current?.();
+    stopReturning.current = null;
+    if (reached === 'history') stopReturning.current = returnToPlace();
+    else window.scrollTo({ top: 0, behavior: 'instant' });
+    if (newPage) focusContent();
+  }, [route, detailKey]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -282,6 +299,7 @@ function AppContent() {
       setEntityTitle('');
       setMobileNavOpen(false);
       setChatbotOpen(false);
+      arrival.current = 'history';
       setRoute(next);
     };
     window.addEventListener('popstate', onPopState);
@@ -330,6 +348,7 @@ function AppContent() {
 
     setMobileNavOpen(false);
     setChatbotOpen(false);
+    arrival.current = 'link';
 
     if (AUTH_REQUIRED_PAGES.has(pageId) && session.status === 'ready' && !isLoggedIn) {
       setLoginRedirectInfo({ intendedPage: pageId, intendedParams: normalizedParams });
@@ -476,7 +495,20 @@ function AppContent() {
   return (
     <>
       {/* The staff sign-in page follows the staff language and theme, which may differ from the customer's. */}
-      {!hideCustomerChrome ? <a href="#main-content" className="skip-link">{english ? 'Skip to content' : 'انتقل إلى المحتوى'}</a> : null}
+      {!hideCustomerChrome ? (
+        <a
+          href="#main-content"
+          className="skip-link"
+          onClick={(event) => {
+            // The address stays the page's own: another one would open the page again, without its title or its order.
+            event.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            focusContent();
+          }}
+        >
+          {english ? 'Skip to content' : 'انتقل إلى المحتوى'}
+        </a>
+      ) : null}
       <div
         className={hideCustomerChrome ? styles.bareLayout : ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
         data-auth-theme={hideCustomerChrome ? undefined : preferences.theme}
@@ -505,27 +537,19 @@ function AppContent() {
           aria-label={hideCustomerChrome ? undefined : english ? 'Page content' : 'محتوى الصفحة'}
         >
           {privatePage ? (
-            <CustomerPrivateVisibilityContext.Provider value={privateContentHidden}>
-              <div
-                key={customerIdentity}
-                data-customer-private-content
-                hidden={privateContentHidden}
-                inert={privateContentHidden}
-                aria-hidden={privateContentHidden ? 'true' : undefined}
-              >
-                <Suspense fallback={<PageFallback english={english} />}>
-                  <ActivePage
-                    onNavigate={handleNavigate}
-                    onReplaceUrl={handleReplaceUrl}
-                    onTitleChange={setEntityTitle}
-                    onLogout={handleLogout}
-                    onCartChange={refreshCartCount}
-                    params={pageParams}
-                    routeQuery={routeQuery}
-                  />
-                </Suspense>
-              </div>
-            </CustomerPrivateVisibilityContext.Provider>
+            <CustomerPrivatePage key={customerIdentity} hidden={privateContentHidden} pageKey={detailKey}>
+              <Suspense fallback={<PageFallback english={english} />}>
+                <ActivePage
+                  onNavigate={handleNavigate}
+                  onReplaceUrl={handleReplaceUrl}
+                  onTitleChange={setEntityTitle}
+                  onLogout={handleLogout}
+                  onCartChange={refreshCartCount}
+                  params={pageParams}
+                  routeQuery={routeQuery}
+                />
+              </Suspense>
+            </CustomerPrivatePage>
           ) : !waiting && !unavailable ? shownPage === 'login' ? (
             <Suspense fallback={<PageFallback english={english} />}>
               <LoginPage

@@ -12,7 +12,7 @@ const PRODUCT = 'E2E Paused Brocade Scarf';
 const NOT_FOUND = 'الصفحة غير موجودة';
 // CartPage's notice for a kept line with nothing left to order (#320 story 25).
 const UNAVAILABLE = 'هذا المنتج غير متوفر حالياً. احذفه من السلة لتأكيد الطلب.';
-const NOT_FOUND_TITLE = 'الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي';
+const NOT_FOUND_TITLE = 'الصفحة غير موجودة (404) | Damascene Art';
 
 type Staff = ReturnType<typeof createStaffJar>;
 

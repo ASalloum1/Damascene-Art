@@ -40,7 +40,7 @@ test('product detail mount aborts its StrictMode replay request', async ({ app, 
 
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await expect(main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray').tap();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
@@ -73,7 +73,7 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
   const products = main.getByRole('list', 'المنتجات').getByRole('listitem');
 
   await app.open('/');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   // Eight catalog products plus the checkout and gallery fixtures span two pages.
   await expect(products).toHaveCount(9, { timeout: 10_000 });
 
@@ -99,7 +99,7 @@ test('a product page suggests similar catalog products and opens one', async ({ 
   const similar = main.getByRole('region', 'منتجات مشابهة');
 
   await app.open('/');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray').tap();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
 

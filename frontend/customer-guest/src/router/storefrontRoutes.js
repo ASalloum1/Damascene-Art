@@ -1,3 +1,5 @@
+import { STORE_NAME } from '../../../shared/storeBrand.mjs';
+
 export const AUTH_REQUIRED_PAGES = new Set([
   'cart',
   'wishlist',
@@ -380,13 +382,9 @@ export function formatStorefrontTitle(pageId, { language = 'ar', entityTitle = '
   const pageTitle = cleanEntity || (isEnglish ? fallback.en : fallback.ar);
 
   if (pageId === 'staff-login') {
-    return isEnglish
-      ? `${pageTitle} | Staff Portal: Damascene Art`
-      : `${pageTitle} | بوابة المدراء: فن دمشقي`;
+    return `${pageTitle} | ${isEnglish ? 'Staff Portal' : 'بوابة المدراء'}: ${STORE_NAME}`;
   }
-  return isEnglish
-    ? `${pageTitle} | Customer Storefront: Damascene Art`
-    : `${pageTitle} | متجر الزبائن: فن دمشقي`;
+  return `${pageTitle} | ${STORE_NAME}`;
 }
 
 export function getActiveNavId(pageId) {

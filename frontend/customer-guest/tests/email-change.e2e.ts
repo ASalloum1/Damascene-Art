@@ -4,7 +4,7 @@ import { credentials, expect } from 'e2e';
 import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
 import { apiAnswer, emailedLink, scanLink, signIn, signUp } from './support/account.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast } from './support/toast.ts';
+import { toast, toasts } from './support/toast.ts';
 
 // #385: a new email waits until the link sent to it is opened; the current one signs in until then.
 // The tests that really change an email use an account of their own: the seeded customer signs the
@@ -97,7 +97,7 @@ test('a waiting email looks the same for every address, and can be sent again, r
   await saveEmail(screen, taken);
   await expect(profile.getByText(taken)).toBeVisible();
   await expect(waiting).toBeVisible();
-  await expect(screen.getByRole('alert')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
 
   await saveEmail(screen, newEmail);
   await expect(profile.getByText(taken)).toHaveCount(0);

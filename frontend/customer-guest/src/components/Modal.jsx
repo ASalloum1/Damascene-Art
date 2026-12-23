@@ -44,6 +44,7 @@ export default function Modal({
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const coveredRef = useRef(false);
   const privateContentHidden = useContext(CustomerPrivateVisibilityContext);
   const modalActive = isOpen && !privateContentHidden;
 
@@ -69,19 +70,30 @@ export default function Modal({
 
   // Focus trap and scroll lock
   useEffect(() => {
-    if (modalActive) {
-      previousFocusRef.current = document.activeElement;
-      document.body.style.overflow = 'hidden';
-      // Focus the dialog after render
-      const timer = setTimeout(() => {
-        (initialFocusRef?.current ?? dialogRef.current)?.focus();
-      }, 10);
-      return () => clearTimeout(timer);
-    } else {
+    if (!modalActive) {
       document.body.style.overflow = '';
-      if (!privateContentHidden) previousFocusRef.current?.focus();
+      if (isOpen) {
+        coveredRef.current = true;
+      } else if (!privateContentHidden) {
+        coveredRef.current = false;
+        previousFocusRef.current?.focus();
+        previousFocusRef.current = null;
+      }
+      return undefined;
     }
-  }, [modalActive, privateContentHidden, initialFocusRef]);
+    document.body.style.overflow = 'hidden';
+    // A session check covered the open dialog: CustomerPrivatePage puts the focus back where it was.
+    if (coveredRef.current) {
+      coveredRef.current = false;
+      return undefined;
+    }
+    previousFocusRef.current = document.activeElement;
+    // Focus the dialog after render
+    const timer = setTimeout(() => {
+      (initialFocusRef?.current ?? dialogRef.current)?.focus();
+    }, 10);
+    return () => clearTimeout(timer);
+  }, [isOpen, modalActive, privateContentHidden, initialFocusRef]);
 
   // Escape key
   useEffect(() => {

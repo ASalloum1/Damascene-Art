@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Heart, LogIn, LogOut, MapPin, Package, User, UserPlus, X } from 'lucide-react';
+import { PageLink } from '../PageLink.jsx';
 import { NAV_IDS, navLabel } from './headerCopy.js';
 import { PreferenceChoices } from './HeaderParts.jsx';
 import { firstName, useHeaderPreferences } from './headerHooks.js';
@@ -76,15 +77,15 @@ export function HeaderDrawer({ open, onClose, activePage, onNavigate, isLoggedIn
 
         <nav className={styles.drawerNav} aria-label={t.mainNav}>
           {NAV_IDS.map((id) => (
-            <button
+            <PageLink
               key={id}
-              type="button"
+              page={id}
+              onNavigate={go}
               className={activePage === id ? `${styles.drawerLink} ${styles.drawerLinkActive}` : styles.drawerLink}
-              onClick={() => go(id)}
               aria-current={activePage === id ? 'page' : undefined}
             >
               {navLabel(id, lang)}
-            </button>
+            </PageLink>
           ))}
         </nav>
 
@@ -94,23 +95,23 @@ export function HeaderDrawer({ open, onClose, activePage, onNavigate, isLoggedIn
               {accountLinks.map((item) => {
                 const ItemIcon = item.Icon;
                 return (
-                  <button key={item.page} type="button" className={styles.drawerItem} onClick={() => go(item.page)}>
+                  <PageLink key={item.page} page={item.page} onNavigate={go} className={styles.drawerItem}>
                     <ItemIcon size={17} aria-hidden="true" />
                     {item.label}
-                  </button>
+                  </PageLink>
                 );
               })}
             </>
           ) : (
             <>
-              <button type="button" className={styles.drawerItem} onClick={() => go('login')}>
+              <PageLink page="login" onNavigate={go} className={styles.drawerItem}>
                 <LogIn size={17} aria-hidden="true" />
                 {t.signInLong}
-              </button>
-              <button type="button" className={styles.drawerItem} onClick={() => go('register')}>
+              </PageLink>
+              <PageLink page="register" onNavigate={go} className={styles.drawerItem}>
                 <UserPlus size={17} aria-hidden="true" />
                 {t.register}
-              </button>
+              </PageLink>
             </>
           )}
         </div>

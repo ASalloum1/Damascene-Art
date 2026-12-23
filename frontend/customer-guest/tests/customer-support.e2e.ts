@@ -501,7 +501,7 @@ test('customer mobile navigation drawer manages initial focus, Tab trap, Escape 
       // 4. Pointer navigation from drawer closes drawer and navigates to /shop.
       await openBtn.click();
       await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await drawer.getByRole('button', { name: english ? 'Shop' : 'المتجر', exact: true }).click();
+      await drawer.getByRole('link', { name: english ? 'Shop' : 'المتجر', exact: true }).click();
       await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
       expect(new URL(page.url()).pathname).toBe('/shop');
 

@@ -7,7 +7,13 @@ import type { App, Screen } from 'e2e';
  * field or load error (inside <main>) by where the text appears (#243 round 2).
  */
 export function toast(screen: Screen, text: string) {
-  return screen.getByRole('alert').filter({ hasText: text });
+  return toasts(screen).filter({ hasText: text });
+}
+
+/** Every Toast now on the screen: a failure is an alert, a success or a hint is a status. */
+export function toasts(screen: Screen) {
+  const region = screen.getByRole('region', /^(الإشعارات|Notifications)$/);
+  return region.getByRole('alert').or(region.getByRole('status'));
 }
 
 export const VISITOR_WISHLIST_TOAST = 'سجّل الدخول لتحفظ المنتجات في المفضلة.';

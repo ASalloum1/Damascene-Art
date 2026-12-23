@@ -143,7 +143,7 @@ test('a customer sees the gallery primary first in both languages and themes', {
   await app.open('/?gallery-preferences=english-dark');
 
   // Header B follows the interface language (#253), so its English navigation names are English.
-  await header.getByRole('navigation', 'Main navigation').getByRole('button', 'Shop').tap();
+  await header.getByRole('navigation', 'Main navigation').getByRole('link', 'Shop').tap();
   const productCard = main.getByRole('list', 'Products').getByRole('button', 'Copper Tray');
   await expect(productCard).toBeVisible({ timeout: 10_000 });
   const legacyCardImage = await productCard.getByRole('img', 'Copper Tray').getAttribute('src');
@@ -198,7 +198,7 @@ test('a customer sees the gallery primary first in both languages and themes', {
     localStorage.setItem('damascene.auth.customer.theme.v1', 'light');
   });
   await app.open('/?gallery-preferences=arabic-light');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   const arabicProductCard = main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray');
   const [arabicDetailsResponse] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),

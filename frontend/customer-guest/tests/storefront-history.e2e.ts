@@ -16,8 +16,8 @@ test('Contact keeps guest preferences in the store header and its controls insid
     await browser.setViewport({ width: 1440, height: 900 });
     const menu = header.getByRole('button', arabic ? /قائمة الحساب/ : /Account menu/);
     await menu.tap();
-    await expect(header.getByRole('button', arabic ? 'تسجيل الدخول' : 'Sign in')).toBeVisible();
-    await expect(header.getByRole('button', arabic ? 'إنشاء حساب' : 'Create account')).toBeVisible();
+    await expect(header.getByRole('link', arabic ? 'تسجيل الدخول' : 'Sign in')).toBeVisible();
+    await expect(header.getByRole('link', arabic ? 'إنشاء حساب' : 'Create account')).toBeVisible();
     await expect(header.getByRole('radiogroup', arabic ? 'المظهر' : 'Appearance')).toBeVisible();
     await browser.keyboard.press('Escape');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
@@ -26,14 +26,14 @@ test('Contact keeps guest preferences in the store header and its controls insid
       if (width >= 1100) {
         await expect(header.getByRole('searchbox', arabic ? 'البحث' : 'Search')).toBeVisible();
         const search = browser.locator('header[role="banner"] form[role="search"]');
-        await expect(search.getByRole('button', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
+        await expect(search.getByRole('link', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
         await expect(menu).toBeVisible();
       } else {
         await expect(header.getByRole('button', arabic ? 'فتح القائمة' : 'Open menu')).toBeVisible();
       }
       expect(await browser.evaluate(async () => {
         await document.fonts.ready;
-        const bounds = Array.from(document.querySelectorAll('header[role="banner"] button, header[role="banner"] input'),
+        const bounds = Array.from(document.querySelectorAll('header[role="banner"] :is(a, button, input)'),
           (control) => control.getBoundingClientRect());
         return document.documentElement.scrollWidth === window.innerWidth
           && bounds.every(({ left, right }) => left >= 0 && right <= window.innerWidth);
@@ -46,7 +46,7 @@ test('Contact keeps guest preferences in the store header and its controls insid
     }
   }
   await browser.setViewport({ width: 1100, height: 900 });
-  await header.getByRole('button', 'Search by photo').tap();
+  await header.getByRole('link', 'Search by photo').tap();
   await expect(browser).toHaveURL('/visual-search');
 });
 
@@ -57,50 +57,102 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
 
   await app.open('/');
   await expect(browser).toHaveURL('/');
-  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن: فن دمشقي');
-  await expect(nav.getByRole('button', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
+  await expect(browser).toHaveTitle('الرئيسية | Damascene Art');
+  await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
 
   // Page 2: Shop
-  await nav.getByRole('button', 'المتجر').tap();
+  await nav.getByRole('link', 'المتجر').tap();
   await expect(browser).toHaveURL('/shop');
   await expect(main.getByRole('heading', 'كل المنتجات', { level: 2 })).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
-  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+  await expect(browser).toHaveTitle('المتجر | Damascene Art');
+  await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Page 3: Product details with numeric ID
   await main.getByRole('list', 'المنتجات').getByRole('button', PRODUCT_NAME).tap();
   await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
   const productPath = await browser.evaluate(() => window.location.pathname);
   expect(productPath).toMatch(/^\/products\/[1-9]\d*$/);
-  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن: فن دمشقي`);
-  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | Damascene Art`);
+  await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Back 1 -> Shop
   await browser.back();
   await expect(browser).toHaveURL('/shop');
   await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
-  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+  await expect(browser).toHaveTitle('المتجر | Damascene Art');
+  await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Back 2 -> Home
   await browser.back();
   await expect(browser).toHaveURL('/');
-  await expect(browser).toHaveTitle('الرئيسية | متجر الزبائن: فن دمشقي');
-  await expect(nav.getByRole('button', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
+  await expect(browser).toHaveTitle('الرئيسية | Damascene Art');
+  await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
 
   // Forward 1 -> Shop
   await browser.forward();
   await expect(browser).toHaveURL('/shop');
   await expect(main.getByRole('list', 'المنتجات')).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('المتجر | متجر الزبائن: فن دمشقي');
-  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+  await expect(browser).toHaveTitle('المتجر | Damascene Art');
+  await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Forward 2 -> Product
   await browser.forward();
   await expect(browser).toHaveURL(productPath);
   await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | متجر الزبائن: فن دمشقي`);
-  await expect(nav.getByRole('button', 'المتجر')).toHaveAttribute('aria-current', 'page');
+  await expect(browser).toHaveTitle(`${PRODUCT_NAME} | Damascene Art`);
+  await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
+});
+
+test('the skip link moves to the content and leaves the page as it is', async ({ app, browser, screen }) => {
+  await app.open('/products/1');
+  const title = () => browser.evaluate(() => document.title);
+  await expect.poll(title).toMatch(/^Mosaic Mirror/);
+  await browser.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+
+  await screen.getByRole('link', 'انتقل إلى المحتوى').focus();
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('main')).toBeFocused();
+  await expect.poll(() => browser.evaluate(() => Math.round(window.scrollY))).toBe(0);
+  expect(await title()).toMatch(/^Mosaic Mirror/);
+  expect(await browser.evaluate(() => location.pathname + location.hash)).toBe('/products/1');
+});
+
+test('a page opens at its top, and Back returns to the place left on the page before', async ({ app, browser, screen }) => {
+  // The page's content comes later than the page, as on a phone's connection.
+  await browser.route('**/api/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  const main = screen.getByRole('main');
+  const footer = screen.getByRole('contentinfo');
+  const place = () => browser.evaluate(() => Math.round(window.scrollY));
+  const toFooter = () => browser.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    return Math.round(window.scrollY);
+  });
+
+  for (const width of [1440, 390]) {
+    await browser.setViewport({ width, height: 700 });
+    await app.open('/shop');
+    await expect(main.getByRole('list', 'المنتجات').getByRole('listitem')).toHaveCount(9, { timeout: 10_000 });
+    const left = await toFooter();
+    expect(left).toBeGreaterThan(400);
+    await footer.getByRole('link', 'الأسئلة الشائعة').tap();
+    await expect(main.getByRole('heading', 'الأسئلة الشائعة', { level: 1 })).toBeVisible();
+    await expect.poll(place).toBe(0);
+
+    await browser.back();
+    await expect(main.getByRole('list', 'المنتجات').getByRole('listitem')).toHaveCount(9, { timeout: 10_000 });
+    await expect.poll(place).toBe(left);
+
+    await browser.forward();
+    await expect(main.getByRole('heading', 'الأسئلة الشائعة', { level: 1 })).toBeVisible();
+    await expect.poll(place).toBe(0);
+    // The link of the page already open goes to its top.
+    await toFooter();
+    await footer.getByRole('link', 'الأسئلة الشائعة').tap();
+    await expect.poll(place).toBe(0);
+  }
 });
 
 test('filters, search query, scene tabs use replaceState and drawers stay outside history', async ({ app, browser, screen }) => {
@@ -109,7 +161,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const nav = header.getByRole('navigation', 'التنقل الرئيسي');
 
   await app.open('/');
-  await nav.getByRole('button', 'المتجر').tap();
+  await nav.getByRole('link', 'المتجر').tap();
   const products = main.getByRole('list', 'المنتجات').getByRole('listitem');
   await expect(products).toHaveCount(9, { timeout: 10_000 });
 
@@ -170,7 +222,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   expect(await browser.evaluate(() => window.location.href)).toBe(urlBeforeDrawer);
 
   // The open drawer covers Shop on short desktop screens. Contact stays beside it.
-  await nav.getByRole('button', 'تواصل').tap();
+  await nav.getByRole('link', 'تواصل').tap();
   await expect(browser).toHaveURL('/contact');
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
   await expect(drawer).toHaveCount(0);
@@ -190,7 +242,7 @@ test('choosing a scene photo keeps the URL and history unchanged, and a reload o
 
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(browser).toHaveURL('/scene-editor');
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
 
@@ -220,7 +272,7 @@ test('login replaces /login and logout blocks Back to protected pages without pr
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'السلة فارغة').tap();
+  await header.getByRole('link', 'السلة فارغة').tap();
   await expect(browser).toHaveURL('/login');
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
 
@@ -236,7 +288,7 @@ test('login replaces /login and logout blocks Back to protected pages without pr
 
   // Visit protected pages, then sign out.
   await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('button', 'حسابي').tap();
+  await header.getByRole('link', 'حسابي').tap();
   await expect(browser).toHaveURL('/account');
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
@@ -270,13 +322,13 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await main.getByRole('list', 'المنتجات').getByRole('button', CHECKOUT_PRODUCT).tap();
   await expect(main.getByRole('heading', CHECKOUT_PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
 
-  await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
+  await header.getByRole('link', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(browser).toHaveURL('/cart');
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
 
@@ -290,7 +342,7 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
 
   await expect(browser).toHaveURL('/confirmation');
   await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(browser).toHaveTitle('تأكيد الطلب | متجر الزبائن: فن دمشقي');
+  await expect(browser).toHaveTitle('تأكيد الطلب | Damascene Art');
 
   // Back from confirmation must NOT return to /checkout; it goes to /cart.
   await browser.back();
@@ -318,7 +370,7 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
   await app.open('/unknown-storefront-route');
   await expect(browser).toHaveURL('/unknown-storefront-route');
   await checkCard('الصفحة غير موجودة', 'الرابط الذي طلبته غير معرّف أو لم يعد متاحاً.', 'العودة إلى الرئيسية');
-  await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي');
+  await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | Damascene Art');
   await app.screenshot('storefront-404-arabic-light');
   await browser.setViewport({ width: 390, height: 844 });
   await checkCard('الصفحة غير موجودة', 'الرابط الذي طلبته غير معرّف أو لم يعد متاحاً.', 'العودة إلى الرئيسية');
@@ -337,9 +389,9 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
 
   await app.open('/unknown-storefront-route');
   await checkCard('Page not found', 'The page you requested does not exist or has been moved.', 'Return to Home');
-  await expect(browser).toHaveTitle('Page Not Found (404) | Customer Storefront: Damascene Art');
+  await expect(browser).toHaveTitle('Page Not Found (404) | Damascene Art');
   const headingContrast = await browser.evaluate(() => {
-    const heading = document.querySelector('main [data-route-status="404"] h2');
+    const heading = document.querySelector('main [data-route-status="404"] h1');
     const surface = heading?.parentElement;
     if (!heading || !surface) return 0;
     const luminance = (color: string) => {
@@ -353,7 +405,7 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
   });
   expect.soft(headingContrast).toBeGreaterThanOrEqual(4.5);
   await expect.poll(() => browser.evaluate(() => {
-    const heading = document.querySelector('main [data-route-status="404"] h2');
+    const heading = document.querySelector('main [data-route-status="404"] h1');
     return heading ? getComputedStyle(heading).opacity : '0';
   })).toBe('1');
   await app.screenshot('storefront-404-english-dark-mobile');
@@ -388,5 +440,5 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByRole('button', 'Return to Home').tap();
   await expect(browser).toHaveURL('/');
-  await expect(browser).toHaveTitle('Home | Customer Storefront: Damascene Art');
+  await expect(browser).toHaveTitle('Home | Damascene Art');
 });

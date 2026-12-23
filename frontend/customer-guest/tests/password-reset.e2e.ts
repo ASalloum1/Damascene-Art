@@ -4,7 +4,7 @@ import { expect } from 'e2e';
 import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
 import { emailedLink, expectEmailSent, scanLink, signIn, signUp } from './support/account.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
-import { toast } from './support/toast.ts';
+import { toast, toasts } from './support/toast.ts';
 
 // #384: a customer who forgot the password chooses a new one through an emailed link. The stack
 // keeps its limiter between runs, so each run signs up with its own address. This file sends 2 real
@@ -109,7 +109,7 @@ test('an address without an account sees the same page, and can be corrected', a
   await askForLink(screen, email);
   // The pressed button is gone, so the keyboard goes on from the heading.
   await expect(main.getByRole('heading', 'افتح بريدك الإلكتروني')).toBeFocused();
-  await expect(screen.getByRole('alert')).toHaveCount(0);
+  await expect(toasts(screen)).toHaveCount(0);
   expect(capturedEmails().filter((sent) => sent.to.includes(email))).toEqual([]);
 
   await main.getByRole('button', 'اكتب بريداً آخر').tap();

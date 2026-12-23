@@ -14,7 +14,7 @@ async function signInCustomer(app, screen, account) {
   await app.open('/');
   // The storefront header opens the account menu (#253); its «تسجيل الدخول» item opens the form.
   await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
-  await screen.getByRole('banner').getByRole('button', 'تسجيل الدخول').tap();
+  await screen.getByRole('banner').getByRole('link', 'تسجيل الدخول').tap();
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
@@ -26,7 +26,7 @@ async function signOut(app, screen, main, customer = false) {
   if (customer) {
     await app.open('/');
     await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-    await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
+    await screen.getByRole('banner').getByRole('link', 'حسابي').tap();
     await main.getByRole('button', 'تسجيل الخروج').tap();
   } else {
     await screen.getByRole('button', 'قائمة الحساب').tap();

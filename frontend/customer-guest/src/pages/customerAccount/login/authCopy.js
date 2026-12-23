@@ -35,7 +35,6 @@ export function requiredForHint(requiredFor, lang) {
 
 export const AUTH_COPY = {
   ar: {
-    brand: 'الفن الدمشقي',
     loginLine: 'حسابك يحفظ طلباتك وتتبّعها، والمنتجات التي أحببتها، وعناوين التوصيل.',
     registerLine: 'أنشئ حسابك لتتابع طلباتك، وتحفظ المنتجات التي تحبها، وتختار عنوان التوصيل بسهولة.',
     keeps: ['طلباتك وتتبّعها', 'المفضلة', 'عناوين التوصيل'],
@@ -99,7 +98,6 @@ export const AUTH_COPY = {
     },
   },
   en: {
-    brand: 'Damascene Art',
     loginLine: 'Your account keeps your orders and their tracking, the products you love, and your delivery addresses.',
     registerLine: 'Create an account to follow your orders, keep the products you love, and choose a delivery address with ease.',
     keeps: ['Orders and tracking', 'Wishlist', 'Delivery addresses'],
