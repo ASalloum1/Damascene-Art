@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class PortalSqliteConcurrencyTest extends TestCase
@@ -155,6 +157,106 @@ PHP;
         $this->assertSame(2, $results[0]['cookies']);
         $this->assertSame(0, $results[1]['cookies']);
         $this->assertSame(1, DB::table('sessions')->whereNotNull('user_id')->count());
+    }
+
+    /** The page is answered before SQLite refuses its only write, the session's renewal, so only that is repeated. */
+    public function test_a_page_waits_for_another_writer_and_does_its_work_once(): void
+    {
+        config(['services.scene.url' => 'http://scene.internal', 'services.scene.api_key' => 'test-key']);
+        Http::fake(['scene.internal/*' => Http::response(['themes' => [['id' => 'majlis', 'name_en' => 'Majlis', 'name_ar' => 'مجلس']]])]);
+        $this->signedInCustomer();
+        DB::table('sessions')->update(['remembered' => true]);
+        $this->travel(2)->hours();
+        [$process, $pipes] = $this->holdWriter(null);
+        $rollbacks = $this->commitAtTheFirstRollback($pipes);
+        try {
+            $response = $this->getJson('/api/customers/scene/themes');
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the renewal.');
+        $response->assertOk()->assertJsonPath('themes.0.id', 'majlis')->assertHeader('X-RateLimit-Remaining', '29')
+            ->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
+        $this->assertCount(2, $response->headers->getCookies());
+        Http::assertSentCount(1);
+        $this->assertDatabaseHas('sessions', ['last_activity' => now()->timestamp, 'expires_at' => now()->addDays(30)]);
+    }
+
+    public function test_a_page_is_refused_when_the_other_writer_does_not_finish(): void
+    {
+        $this->signedInCustomer();
+        $before = DB::table('sessions')->first();
+        $this->travel(2)->hours();
+        [$process, $pipes] = $this->holdWriter(null);
+        try {
+            $response = $this->getJson('/api/customers/orders');
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $response->assertStatus(503)->assertHeader('Retry-After');
+        $this->assertSame([], $response->headers->getCookies());
+        $this->assertEquals($before, DB::table('sessions')->first());
+    }
+
+    public function test_a_page_is_refused_when_its_session_ends_while_it_waits(): void
+    {
+        $user = $this->signedInCustomer();
+        $before = DB::table('sessions')->first();
+        $this->travel(2)->hours();
+        [$process, $pipes] = $this->holdWriter(null, $user->id, Hash::make('newpassword123'));
+        $rollbacks = $this->commitAtTheFirstRollback($pipes);
+        try {
+            $response = $this->getJson('/api/customers/orders');
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the renewal.');
+        $response->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
+        $this->assertSame([], $response->headers->getCookies());
+        $this->assertEquals($before, DB::table('sessions')->first());
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_a_first_visit_waits_for_another_writer(bool $signedIn): void
+    {
+        $signedIn ? $this->signedInCustomer() : $this->withHeader('Origin', 'http://localhost')->withCredentials();
+        [$process, $pipes] = $this->holdWriter(null);
+        $rollbacks = $this->commitAtTheFirstRollback($pipes);
+        try {
+            $response = $this->get('/sanctum/customers/csrf-cookie');
+        } finally {
+            $this->finishWriter($process, $pipes);
+        }
+        $this->assertSame(1, $rollbacks(), 'SQLite did not refuse the visit.');
+        $response->assertNoContent()->assertCookie('damascene_customer_session')->assertCookie('XSRF-CUSTOMER');
+        $this->assertDatabaseCount('sessions', 1);
+    }
+
+    private function signedInCustomer(): User
+    {
+        $user = User::factory()->create(['type' => 'customers', 'password' => 'password123']);
+        Customer::create(['user_id' => $user->id]);
+        $this->signInPortal($user);
+
+        return $user;
+    }
+
+    /** Lets the other writer finish once SQLite has turned the request away. Returns how often that happened. */
+    private function commitAtTheFirstRollback(array $pipes): \Closure
+    {
+        $rollbacks = 0;
+        Event::listen(TransactionRolledBack::class, function () use (&$rollbacks, $pipes): void {
+            if (++$rollbacks === 1) {
+                fwrite($pipes[0], "commit\n");
+                fflush($pipes[0]);
+                fgets($pipes[1]);
+            }
+        });
+
+        return function () use (&$rollbacks): int {
+            return $rollbacks;
+        };
     }
 
     /** A null delay holds the lock until the test writes a line (or closes stdin). */
