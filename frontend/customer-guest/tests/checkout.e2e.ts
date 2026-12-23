@@ -57,7 +57,6 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama', { timeout: 10_000 });
   await expect(browser.locator('select[name="address_choice"] option:checked')).toHaveText(SEEDED_ADDRESS, { timeout: 10_000 });
   await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
-  await expect.soft(main).toContainText('الدفع عند الاستلام: تدفع ثمن طلبك نقداً');
   await expect.soft(main.getByLabel('ملاحظات على الطلب (اختياري)')).toHaveAttribute('placeholder', /^مثلاً: اتصل/);
   await header.getByRole('button', /قائمة الحساب/).tap();
   await header.getByRole('radio', 'English').tap();
@@ -327,6 +326,41 @@ test('a saved cart above the new order limit survives checkout refusal and can b
     await emptyCart(browser);
   }
 });
+
+// Owner, 23 Dec 2026: the payment method alone on its line, then the sentence whole on the next.
+for (const [language, title, sentence] of [
+  ['ar', 'الدفع عند الاستلام', 'تدفع ثمن طلبك نقداً عند وصوله إليك.'],
+  ['en', 'Cash on delivery', 'Pay in cash when your order arrives.'],
+] as const) {
+  test(`the payment box takes two lines at every width (${language})`, { session: 'customer' }, async ({ app, browser, screen }) => {
+    await app.open('/');
+    await emptyCart(browser);
+    await addProductToCart(browser, PRODUCT.name);
+    await saveLook(browser, language, 'light');
+    try {
+      for (const width of [1280, 390, 360]) {
+        await browser.setViewport({ width, height: 844 });
+        await app.open('/checkout');
+        await expect(screen.getByRole('main').getByText(title, { exact: true })).toBeVisible({ timeout: 10_000 });
+        const box = await browser.evaluate(async (label: string) => {
+          await document.fonts.ready;
+          const name = [...document.querySelectorAll('main section strong')].find((item) => item.textContent === label)!;
+          const lines = new Map<number, string>();
+          const texts = document.createTreeWalker(name.parentElement!, NodeFilter.SHOW_TEXT);
+          for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            for (const line of range.getClientRects()) lines.set(Math.round(line.top), text.textContent!);
+          }
+          return { lines: [...lines.values()], wider: document.documentElement.scrollWidth > window.innerWidth };
+        }, title);
+        expect(box, `at ${width}px`).toEqual({ lines: [title, sentence], wider: false });
+      }
+    } finally {
+      await emptyCart(browser);
+    }
+  });
+}
 
 // Owner, 23 Dec 2026: the box takes one line until the customer writes, as «ملاحظتك» does on a wholesale request.
 const NOTE_BOX = [

@@ -628,7 +628,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     {cartSummary && (
                       <>
                         <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
-                        {english ? '. Pay in cash when your order arrives.' : ': تدفع ثمن طلبك نقداً عند وصوله إليك.'}
+                        {english ? 'Pay in cash when your order arrives.' : 'تدفع ثمن طلبك نقداً عند وصوله إليك.'}
                       </>
                     )}
                   </p>

@@ -190,6 +190,7 @@
 }
 
 .stateMsg strong {
+  display: block;
   color: var(--color-navy);
 }
 
