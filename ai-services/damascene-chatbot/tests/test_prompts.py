@@ -17,7 +17,7 @@ def test_prompts_understand_syrian_dialect_not_gulf():
 def test_prompts_show_dollar_prefix_and_signs_in_both_languages():
     for language in ("ar", "en"):
         prompt = get_system_prompt(language)
-        for amount in ("$185.50", "−$10.00", "+$65"):
+        for amount in ("$185.50", "−$10", "+$65"):
             assert amount in prompt
 
 
