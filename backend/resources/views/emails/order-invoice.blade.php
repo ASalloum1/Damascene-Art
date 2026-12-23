@@ -79,10 +79,10 @@
             <td bgcolor="{{ Color::NAVY }}" align="{{ $end }}" valign="middle" style="background:{{ Color::NAVY }};border-radius:{{ $start === 'right' ? '10px 0 0 10px' : '0 10px 10px 0' }};padding:13px 16px;font-size:25px;font-weight:bold;color:{{ Color::GOLD }};white-space:nowrap;">{{ Text::value($total) }}</td>
         </tr>
     </table>
-    <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
     @if ($payment)
-        {{-- The sentence of an order abroad is one line on a phone only when smaller and not bold. --}}
-        <div style="padding-bottom:6px;{{ $abroad ? 'font-size:14px;' : 'font-size:15px;font-weight:bold;' }}color:{{ Color::RED }};">{{ $payment }}</div>
+        {{-- As far from the total as from the button. The sentence of an order abroad is one line on a phone only when smaller and not bold. --}}
+        <div style="padding-top:14px;{{ $abroad ? 'font-size:14px;' : 'font-size:15px;font-weight:bold;' }}color:{{ Color::RED }};">{{ $payment }}</div>
     @endif
+    <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
     <div style="{{ $soft }}">{{ __('emails.invoice.check_address') }}</div>
 </x-email.layout>

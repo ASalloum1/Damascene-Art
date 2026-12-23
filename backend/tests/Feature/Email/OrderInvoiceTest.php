@@ -105,11 +105,11 @@ class OrderInvoiceTest extends TestCase
     }
 
     /**
-     * The owner's place for it, 2026-12-23: under the button, small, red, and in line with the text
-     * below it. Abroad the sentence is smaller and not bold, which leaves it one line on a phone.
+     * The owner's place for it, 2026-12-23: between the total and the button, small, red, and on the
+     * side where the text starts. Abroad the sentence is smaller and not bold, which leaves it one line on a phone.
      */
     #[DataProvider('paymentLines')]
-    public function test_the_payment_line_stands_between_the_button_and_the_address_check(string $country, string $language, string $line, string $size, bool $bold): void
+    public function test_the_payment_line_stands_between_the_total_and_the_button(string $country, string $language, string $line, string $size, bool $bold): void
     {
         $this->placeOrder($country, $language);
 
@@ -117,11 +117,11 @@ class OrderInvoiceTest extends TestCase
         $html = $message->getOriginalMessage()->getHtmlBody();
 
         $words = array_map(fn (string $words): string => preg_quote($words, '/'), [
-            __('emails.invoice.without_shipping', locale: $language), __('emails.invoice.view_order', locale: $language),
-            $line, __('emails.invoice.check_address', locale: $language),
+            __('emails.invoice.without_shipping', locale: $language), $line,
+            __('emails.invoice.view_order', locale: $language), __('emails.invoice.check_address', locale: $language),
         ]);
-        $this->assertMatchesRegularExpression("/{$words[0]}.*{$words[1]}\s*{$words[2]}\s*{$words[3]}/su", $text);
-        $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[2]}</u", $html, $payment));
+        $this->assertMatchesRegularExpression("/{$words[0]}\s*\\$[\d,.]+\s*{$words[1]}\s*{$words[2]}\s*{$words[3]}/u", $text);
+        $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[1]}</u", $html, $payment));
         $this->assertStringContainsString('color:'.EmailColors::RED.';', $payment[1]);
         $this->assertStringContainsString("font-size:{$size};", $payment[1]);
         $this->assertSame($bold, str_contains($payment[1], 'font-weight:bold'));
