@@ -1,4 +1,5 @@
 // Arabic and English words of sign-in with Google (#390, ADR 0057), beside the button's own.
+import { apiErrorMessage } from '../../../../../shared/apiErrorMessages.mjs';
 import { AUTH_COPY } from './authCopy.js';
 
 const NOTICES = {
@@ -27,7 +28,7 @@ const NOTICES = {
 
 const withShared = (lang) => {
   const { disabled, network } = AUTH_COPY[lang].login.errors;
-  return { ...NOTICES[lang], account_disabled: disabled, network };
+  return { ...NOTICES[lang], account_disabled: disabled, network, rate_limited: apiErrorMessage({ status: 429 }, { lang }) };
 };
 
 export const GOOGLE_COPY = {

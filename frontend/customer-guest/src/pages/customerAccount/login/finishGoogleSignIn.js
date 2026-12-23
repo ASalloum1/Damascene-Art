@@ -19,7 +19,7 @@ export async function finishGoogleSignIn(answer, buildRequestInit) {
     const body = await response.json().catch(() => ({}));
     if (response.ok) return { data: body.data };
     console.error(`finishGoogleSignIn: ${endpoint} failed with HTTP ${response.status}`);
-    return { problem: body.code ?? 'failed', loginUrl: body.login_url };
+    return { problem: response.status === 429 ? 'rate_limited' : body.code ?? 'failed', loginUrl: body.login_url };
   };
 
   try {

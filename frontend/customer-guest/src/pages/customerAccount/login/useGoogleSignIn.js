@@ -3,8 +3,11 @@ import { useEffect, useState } from 'react';
 import { useApi } from '../../../context/apiContext.js';
 import { customerFetch } from '../../../api/customerAuth.js';
 import { API_CONFIG } from '../../../config/api.config.js';
+import { useAccountLanguage } from '../format.js';
 import { rememberPageBeforeGoogle } from './googleReturn.js';
 import { useSignInOptions } from './signInOptions.js';
+
+const REFUSALS = new Set(['wrong_address', 'google_sign_in_off']);
 
 /**
  * `error` is `{ code }`, a notice of googleCopy.js, or `{ code: 'wrong_address', url }` when the site is
@@ -12,6 +15,7 @@ import { useSignInOptions } from './signInOptions.js';
  */
 export function useGoogleSignIn({ remember = false } = {}) {
   const { baseUrl, buildRequestInit } = useApi();
+  const { lang } = useAccountLanguage();
   const available = useSignInOptions().google;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -29,7 +33,8 @@ export function useGoogleSignIn({ remember = false } = {}) {
     try {
       const response = await customerFetch(
         `${baseUrl}${API_CONFIG.ENDPOINTS.googleStart}`,
-        buildRequestInit({ method: 'POST', body: JSON.stringify({ remember }) }),
+        // Google's page opens in the language of this one.
+        buildRequestInit({ method: 'POST', headers: { 'Accept-Language': lang }, body: JSON.stringify({ remember }) }),
         { purpose: 'guest' },
       );
       const body = await response.json().catch(() => ({}));
@@ -40,8 +45,7 @@ export function useGoogleSignIn({ remember = false } = {}) {
         return;
       }
       console.error(`useGoogleSignIn.start: failed with HTTP ${response.status}`);
-      setError(body.code === 'wrong_address' ? { code: body.code, url: body.url }
-        : { code: body.code === 'google_sign_in_off' ? body.code : 'failed' });
+      setError({ code: response.status === 429 ? 'rate_limited' : REFUSALS.has(body.code) ? body.code : 'failed', url: body.url });
     } catch {
       console.error('useGoogleSignIn.start: failed without an answer');
       setError({ code: 'network' });
