@@ -29,28 +29,32 @@ class GoogleAccounts
             ?? User::whoseEmailIs($google->email)->lockForUpdate()->first();
     }
 
+    public function isLinked(User $account, GoogleIdentity $google): bool
+    {
+        return $account->google_id === $google->id && $account->activated_at !== null;
+    }
+
     /**
-     * Whether the account is this person's without its password. Google's word is enough for the first link,
-     * and not to move one from another Google account.
+     * Whether the account is this person's without its password. Google's word for the address of today is enough,
+     * but not to move the link from another Google account. A link is enough until somebody took the account back.
      */
     public function isProven(User $account, GoogleIdentity $google): bool
     {
-        return $account->google_id === $google->id && $account->activated_at !== null
-            || $account->google_id === null && $google->ownsEmail;
+        $isLinked = $this->isLinked($account, $google);
+
+        return $isLinked && ! $account->google_asks_password
+            || ($isLinked || $account->google_id === null) && $google->vouchesForEmail && $account->hasEmail($google->email);
     }
 
-    /** From now on this Google account opens it. */
-    public function link(User $account, GoogleIdentity $google): void
+    /**
+     * From now on this Google account opens it. Only the password ends the question for it: Google's word is about
+     * the address of today, which can still be the one that somebody else gave the account.
+     */
+    public function link(User $account, GoogleIdentity $google, bool $byPassword = false): void
     {
         // An account that nobody activated can still hold the number, from before the address changed at Google.
         User::query()->where('google_id', $google->id)->whereNull('activated_at')->whereKeyNot($account->id)->update(['google_id' => null]);
-        if ($google->ownsEmail && $account->hasEmail($google->email)) {
-            $account->google_unvouched_email = null;
-        } elseif ($account->google_id !== $google->id) {
-            // Only when the link is made: at a later sign-in Google can name another address, which proves nothing about this one.
-            $account->google_unvouched_email = $google->email;
-        }
-        $account->forceFill(['google_id' => $google->id])->save();
+        $account->forceFill(['google_id' => $google->id, ...($byPassword ? ['google_asks_password' => false] : [])])->save();
     }
 
     /**
@@ -62,9 +66,9 @@ class GoogleAccounts
      */
     public function claim(User $account, GoogleIdentity $google, string $language): void
     {
-        if ($google->ownsEmail || $account->google_id !== $google->id) {
+        if ($google->vouchesForEmail || $account->google_id !== $google->id) {
             $this->link($account, $google);
-            $account->forceFill(['password' => null, 'activated_at' => $google->ownsEmail ? now() : null])->save();
+            $account->forceFill(['password' => null, 'google_asks_password' => false, 'activated_at' => $google->vouchesForEmail ? now() : null])->save();
             OneTimeLink::revokeUnused($account);
             Password::deleteToken($account);
         }

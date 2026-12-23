@@ -16,6 +16,9 @@ trait GoogleSignInSteps
 {
     private const GOOGLE_TOKENS = 'https://oauth2.googleapis.com/token';
 
+    /** Google vouches for a Gmail address, such as the one of chooseGoogleAccount(), but not for this one. */
+    private const YAHOO = ['sub' => '200', 'email' => 'rana@example.com'];
+
     /** @var array<string, array{request: array<string, string>, claims: array<string, mixed>}> by unused code */
     private array $googleCodes = [];
 
@@ -112,6 +115,48 @@ trait GoogleSignInSteps
         $this->postJson('/api/customers/google/verify', $answer)->assertOk();
 
         return $this->openWithGoogle($answer['state']);
+    }
+
+    /**
+     * Google's answer is in, and the account wants its password.
+     *
+     * @param  bool  $named  whether the account has the address that Google named, so that the answer may name it
+     * @return string the state to send the password with
+     */
+    private function askedForPassword(array $claims = self::YAHOO, array $data = [], bool $named = true): string
+    {
+        $answer = $this->chooseGoogleAccount($this->startGoogle($data), $claims);
+        $this->postJson('/api/customers/google/verify', $answer)->assertOk();
+        $this->openWithGoogle($answer['state'])->assertConflict()->assertExactJson([
+            'message' => 'Enter the password of this account once.', 'code' => 'password_needed', 'email' => $named ? $claims['email'] : null,
+        ]);
+
+        return $answer['state'];
+    }
+
+    private function assertWrongPassword(TestResponse $response): void
+    {
+        $response->assertUnauthorized()->assertExactJson(['message' => 'The password is incorrect.', 'code' => 'wrong_password']);
+    }
+
+    /**
+     * Google as a server on this machine, for one request: a faked answer has no size, no speed and keeps nobody waiting.
+     *
+     * @param  string  $answer  PHP that answers on $connection
+     * @return array{resource, array<int, resource>, string} the process, its pipes and its address for GOOGLE_TEST_SERVER
+     */
+    private function googleInAnotherProcess(string $answer): array
+    {
+        $process = proc_open([PHP_BINARY, '-r', <<<'PHP'
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        echo explode(':', stream_socket_get_name($server, false))[1], "\n";
+        $connection = stream_socket_accept($server, 20);
+        fread($connection, 8192);
+
+        PHP.$answer], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        $this->assertIsResource($process);
+
+        return [$process, $pipes, 'http://127.0.0.1:'.trim(fgets($pipes[1]))];
     }
 
     /** Runs the steps in a browser with its own cookies, then goes back to the first one. */

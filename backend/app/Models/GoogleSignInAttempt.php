@@ -27,13 +27,13 @@ use Throwable;
 class GoogleSignInAttempt extends Model
 {
     /** For picking the account at Google. */
-    private const MINUTES_AT_GOOGLE = 10;
+    public const MINUTES_AT_GOOGLE = 10;
 
     /** For opening the account, once Google has proven who it is. */
-    private const MINUTES_TO_OPEN = 5;
+    public const MINUTES_TO_OPEN = 5;
 
     /** The same when the account wants its password too. Counted from Google's answer, so trying again adds nothing. */
-    private const MINUTES_FOR_PASSWORD = 10;
+    public const MINUTES_FOR_PASSWORD = 10;
 
     public static function begin(string $browser, bool $remember, string $state): self
     {

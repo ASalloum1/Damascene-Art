@@ -20,9 +20,8 @@ class RevokeUserCredentials
             }
 
             $locked->forceFill(['password' => $password]);
-            // Set without the earlier password, it comes from the inbox or from an admin, for somebody who takes
-            // the account back. A Google account that only named the address must not stay in it.
-            if ($currentPassword === null && $locked->hasUnprovenGoogleLink()) {
+            if ($locked->activated_at === null) {
+                // Nobody has proven that Google account's link either (ADR 0057), and this password comes from the inbox or an admin.
                 $locked->google_id = null;
             }
             $locked->save();
@@ -35,6 +34,9 @@ class RevokeUserCredentials
         $user->forceFill([
             'session_version' => $user->session_version + 1,
             'remember_token' => null,
+            // Somebody with one of those sessions can have linked their own Google account, or can do it until the
+            // account has its owner's address again. So this does not ask whether there is a link now (ADR 0057).
+            'google_asks_password' => true,
         ])->save();
         DB::table('sessions')->where('user_id', $user->id)->delete();
         $user->tokens()->delete();

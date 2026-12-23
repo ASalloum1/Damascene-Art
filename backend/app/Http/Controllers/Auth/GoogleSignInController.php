@@ -110,8 +110,10 @@ class GoogleSignInController extends Controller
             }
 
             $refusal = $this->signInRefusal($account, 'customer');
-            // Google's word is enough to hear why the account stays closed. A link can take the password as well.
-            if (! $this->accounts->isProven($account, $google) && ! ($refusal && $google->ownsEmail)) {
+            $isProven = $this->accounts->isProven($account, $google);
+            // To hear why the account stays closed, a link or Google's word is always enough.
+            $mayHearRefusal = $isProven || $google->vouchesForEmail || $this->accounts->isLinked($account, $google);
+            if ($refusal ? ! $mayHearRefusal : ! $isProven) {
                 if ($unproven = $this->passwordProblem($request, $attempt, $account)) {
                     return $unproven;
                 }
@@ -119,7 +121,7 @@ class GoogleSignInController extends Controller
             if ($refusal) {
                 return $refusal;
             }
-            $this->accounts->link($account, $google);
+            $this->accounts->link($account, $google, byPassword: ! $isProven);
 
             return $this->openWithGoogle($request, $account, $google, $attempt->remember);
         }, 'GoogleSignInController.login');
@@ -133,10 +135,15 @@ class GoogleSignInController extends Controller
             return null;
         }
         $attempt->putBack();
+        if ($isSent) {
+            return response()->json(['message' => 'The password is incorrect.', 'code' => 'wrong_password'], 401);
+        }
+        $named = $attempt->provenIdentity()->email;
 
-        return $isSent
-            ? response()->json(['message' => 'The password is incorrect.', 'code' => 'wrong_password'], 401)
-            : response()->json(['message' => 'Enter the password of this account once.', 'code' => 'password_needed', 'email' => $attempt->provenIdentity()->email], 409);
+        // A linked account can have another address than the one at Google. That one is not told: the link can be an intruder's.
+        return response()->json([
+            'message' => 'Enter the password of this account once.', 'code' => 'password_needed', 'email' => $account->hasEmail($named) ? $named : null,
+        ], 409);
     }
 
     /** Every way in with Google ends here, once nothing keeps the account closed. */

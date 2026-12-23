@@ -45,7 +45,7 @@ trait CustomerAccountSteps
 
             public function check($value, $hashedValue, array $options = [])
             {
-                // Against an account without a password it answers at once, before it hashes anything.
+                // BcryptHasher::check() answers at once for an account without a password, before it hashes anything.
                 if ((string) $hashedValue !== '') {
                     ($this->onHash)();
                 }
@@ -79,5 +79,22 @@ trait CustomerAccountSteps
     private function signIn(string $email, string $password = 'password123'): TestResponse
     {
         return $this->postJson('/api/customers/login', ['email' => $email, 'password' => $password]);
+    }
+
+    // Opening the link of an email. Each takes the token from linkSentTo().
+
+    private function activate(string $token): TestResponse
+    {
+        return $this->postJson('/api/customers/activation', ['token' => $token]);
+    }
+
+    private function confirmEmail(string $token): TestResponse
+    {
+        return $this->postJson('/api/customers/email-confirmation', ['token' => $token]);
+    }
+
+    private function resetPassword(string $token, string $password = 'new-password'): TestResponse
+    {
+        return $this->postJson('/api/customers/password-reset', ['token' => $token, 'password' => $password, 'password_confirmation' => $password]);
     }
 }

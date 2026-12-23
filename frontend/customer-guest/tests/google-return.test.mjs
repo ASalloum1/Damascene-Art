@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { captureGoogleReturn, rememberPageBeforeGoogle, takeGoogleReturn } from '../src/pages/customerAccount/login/googleReturn.js';
+import { captureGoogleReturn, rememberPageBeforeGoogle, takeGoogleReturn } from '../src/pages/customerAccount/login/googleReturnAddress.js';
 
 // #390: what Google adds to the address of /login/google leaves it before the page asks the server anything.
 let stored;

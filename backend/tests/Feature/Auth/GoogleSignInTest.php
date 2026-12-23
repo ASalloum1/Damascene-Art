@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\GoogleSignInAttempt;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
@@ -82,6 +83,37 @@ class GoogleSignInTest extends TestCase
         $this->assertStringNotContainsString('test-google-secret', $url);
     }
 
+    /** The rule of the same browser rests on it: no script reads it, and no other site's form brings it along. */
+    public function test_the_cookie_that_marks_the_browser_stays_with_the_google_requests(): void
+    {
+        $cookie = $this->startGoogle()->assertOk()->getCookie('damascene_google_browser', false);
+
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('/api/customers/google', $cookie->getPath());
+        $this->assertSame('lax', $cookie->getSameSite());
+    }
+
+    /** Each start writes a row, and each verify can keep a PHP process waiting for Google. */
+    #[TestWith(['start', 200])]
+    #[TestWith(['verify', 410])]
+    public function test_the_steps_before_the_account_opens_have_the_limit_of_sign_in(string $step, int $status): void
+    {
+        config(['auth.portal_login_per_minute' => 2]);
+
+        foreach ([$status, $status, 429] as $expected) {
+            $this->postJson('/api/customers/google/'.$step, ['state' => 'state', 'code' => 'code'])->assertStatus($expected);
+        }
+    }
+
+    public function test_the_database_holds_neither_the_identity_nor_the_verifier_in_clear(): void
+    {
+        $this->postJson('/api/customers/google/verify', $this->chooseGoogleAccount($this->startGoogle()))->assertOk();
+
+        $row = json_encode(DB::table('google_sign_in_attempts')->sole());
+        $this->assertStringNotContainsString('huda_haddad', $row);
+        $this->assertStringNotContainsString(GoogleSignInAttempt::query()->sole()->code_verifier, $row);
+    }
+
     /** Google sends the customer to the site's own address, where this browser's cookie would be missing. */
     public function test_a_site_opened_from_another_address_is_told_the_right_one_before_google(): void
     {
@@ -125,15 +157,18 @@ class GoogleSignInTest extends TestCase
 
     public function test_the_return_works_only_for_a_short_time(): void
     {
-        $late = $this->chooseGoogleAccount($this->startGoogle());
-        $this->travel(11)->minutes();
+        $this->freezeTime();
+        [$first, $second, $late] = array_map(fn (): array => $this->chooseGoogleAccount($this->startGoogle()), range(1, 3));
+        $this->travel(GoogleSignInAttempt::MINUTES_AT_GOOGLE * 60 - 1)->seconds();
+        $this->postJson('/api/customers/google/verify', $first)->assertOk();
+        $this->postJson('/api/customers/google/verify', $second)->assertOk();
+        $this->travel(1)->seconds();
         $this->assertExpired($this->postJson('/api/customers/google/verify', $late));
 
-        $answer = $this->chooseGoogleAccount($this->startGoogle());
-        $this->postJson('/api/customers/google/verify', $answer)->assertOk();
-        $this->travel(6)->minutes();
-        $this->assertExpired($this->openWithGoogle($answer['state']));
-        $this->assertDatabaseCount('users', 0);
+        $this->travel(GoogleSignInAttempt::MINUTES_TO_OPEN * 60 - 2)->seconds();
+        $this->openWithGoogle($first['state'])->assertOk();
+        $this->travel(1)->seconds();
+        $this->assertExpired($this->openWithGoogle($second['state']));
 
         $this->startGoogle()->assertOk();
         $this->assertDatabaseCount('google_sign_in_attempts', 1);
@@ -178,7 +213,7 @@ class GoogleSignInTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
-    /** Google's documentation shows it as text, its real answers as true. */
+    /** As in the example of Google's documentation (GoogleClient::checked()). */
     public function test_a_verified_email_written_as_text_counts(): void
     {
         $this->signInWithGoogle(['email_verified' => 'true'])->assertOk();
@@ -192,7 +227,10 @@ class GoogleSignInTest extends TestCase
             'expired' => [['exp' => 1_700_000_000]],
             'for another sign-in' => [['nonce' => 'another-nonce']],
             'no account number' => [['sub' => null]],
+            'an empty account number' => [['sub' => '']],
+            'an account number that no column holds' => [['sub' => str_repeat('1', 256)]],
             'no email' => [['email' => null]],
+            'an email that is none' => [['email' => 'huda haddad@example.com']],
         ];
     }
 
@@ -227,6 +265,20 @@ class GoogleSignInTest extends TestCase
 
         $this->postJson('/api/customers/google/verify', $answer)->assertServiceUnavailable()->assertJsonPath('code', 'google_unavailable');
         $this->assertExpired($this->openWithGoogle($answer['state']));
+    }
+
+    /** Our secret would go along. */
+    public function test_the_question_to_google_follows_no_redirect(): void
+    {
+        $answer = $this->chooseGoogleAccount($this->startGoogle());
+        Http::swap(new Factory);
+        Http::fake([
+            self::GOOGLE_TOKENS => Http::response(status: 307, headers: ['Location' => 'https://example.com/token']),
+            'example.com/*' => $this->exchangeCode(...),
+        ]);
+
+        $this->postJson('/api/customers/google/verify', $answer)->assertServiceUnavailable();
+        Http::assertSentCount(1);
     }
 
     public function test_a_code_that_google_no_longer_takes_is_an_old_sign_in(): void
@@ -264,15 +316,12 @@ class GoogleSignInTest extends TestCase
         $this->getJson('/api/customers/me')->assertUnauthorized();
     }
 
-    public function test_a_disabled_account_stays_closed(): void
+    public function test_an_account_that_is_disabled_after_its_link_stays_closed(): void
     {
-        $this->account('huda_haddad@gmail.com', ['status' => 'disabled']);
-        $this->signInWithGoogle()->assertForbidden()->assertJsonPath('code', 'account_disabled');
-
-        $id = $this->signInWithGoogle(['sub' => '200', 'email' => 'rana_ali@gmail.com'])->assertOk()->json('data.user.id');
+        $id = $this->signInWithGoogle()->assertOk()->json('data.user.id');
         User::query()->whereKey($id)->update(['status' => 'disabled']);
-        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle(['sub' => '200', 'email' => 'rana_ali@gmail.com'])
-            ->assertForbidden()->assertJsonPath('code', 'account_disabled'));
+
+        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle()->assertForbidden()->assertJsonPath('code', 'account_disabled'));
     }
 
     public function test_a_browser_that_is_signed_in_already_keeps_its_account(): void
@@ -289,6 +338,8 @@ class GoogleSignInTest extends TestCase
     #[TestWith([['given_name' => 'Huda', 'family_name' => null], 'Huda', ''])]
     #[TestWith([['given_name' => null, 'family_name' => null], 'Huda Haddad', ''])]
     #[TestWith([['given_name' => null, 'family_name' => null, 'name' => null], 'huda_haddad', ''])]
+    // The forms of the site refuse a NUL byte, and a line break or a mark that turns the text around has no place in a name.
+    #[TestWith([['given_name' => "Hu\0da\r\nNour", 'family_name' => "\u{202E}Haddad\n"], 'Hu da Nour', 'Haddad'])]
     public function test_a_name_that_google_does_not_give_stays_empty_or_comes_from_what_it_gives(array $claims, string $first, string $last): void
     {
         $this->signInWithGoogle($claims)->assertOk()
@@ -327,21 +378,6 @@ class GoogleSignInTest extends TestCase
                 $this->assertSame(1, $hashes, $email);
             });
         }
-    }
-
-    public function test_forgot_password_gives_an_account_without_one_its_first_password(): void
-    {
-        $id = $this->signInWithGoogle()->json('data.user.id');
-        $this->fromAnotherBrowser(function () use ($id): void {
-            $this->postJson('/api/customers/password-reset-link', ['email' => 'huda_haddad@gmail.com'])->assertAccepted();
-            $token = $this->linkSentTo('huda_haddad@gmail.com', 'reset-password');
-            $this->postJson('/api/customers/password-reset', [
-                'token' => $token, 'password' => 'first-password-1', 'password_confirmation' => 'first-password-1',
-            ])->assertOk();
-
-            $this->signIn('huda_haddad@gmail.com', 'first-password-1')->assertOk()->assertJsonPath('data.user.id', $id);
-        });
-        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle()->assertOk()->assertJsonPath('data.user.id', $id));
     }
 
     public function test_an_account_without_a_password_cannot_be_given_one_by_guessing_the_old_one(): void
@@ -398,6 +434,28 @@ class GoogleSignInTest extends TestCase
         foreach ([$refused['code'], $refused['state'], $unsent['code'], $unsent['state'], 'test-google-secret', 'huda_haddad'] as $private) {
             $this->assertStringNotContainsString($private, $log);
         }
+    }
+
+    public function test_a_long_error_from_google_does_not_fill_the_log(): void
+    {
+        $logged = null;
+        Log::listen(function (MessageLogged $line) use (&$logged): void {
+            $logged = $line->context['error'];
+        });
+        $answer = $this->chooseGoogleAccount($this->startGoogle());
+        Http::swap(new Factory);
+        Http::fake([self::GOOGLE_TOKENS => Http::response(['error' => str_repeat('x', 5000)], 400)]);
+
+        $this->postJson('/api/customers/google/verify', $answer)->assertServiceUnavailable();
+        $this->assertSame(60, strlen($logged));
+    }
+
+    /** Wherever a user is part of an answer: that somebody uses Google is their own business. */
+    public function test_a_user_in_an_answer_says_nothing_about_google(): void
+    {
+        $this->signInWithGoogle(['picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'])->assertOk();
+
+        $this->assertStringNotContainsString('google', User::query()->sole()->toJson());
     }
 
     /** No setting of a real site can send a customer's code, and our secret with it, anywhere but to Google. */

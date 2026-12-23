@@ -3,6 +3,8 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\Auth\Google\GoogleClient;
+use App\Services\Auth\Google\GooglePicture;
 use App\Services\customers\ProfilePhotoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as OutgoingRequest;
@@ -121,6 +123,18 @@ class GooglePictureTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    /** Two tabs, which both read the account before either asked Google. */
+    public function test_the_picture_is_fetched_once_for_two_requests_at_once(): void
+    {
+        $this->googleHasThePicture();
+        $this->signInWithGoogle(['picture' => self::PICTURE])->assertOk();
+
+        foreach ([User::query()->sole(), User::query()->sole()] as $account) {
+            app(GooglePicture::class)->take($account);
+        }
+        Http::assertSentCount(2); // the sign-in and one picture
+    }
+
     /** The public disk returns false on a failed write instead of throwing. */
     public function test_a_picture_that_the_disk_cannot_store_leaves_the_account_without_a_photo(): void
     {
@@ -158,7 +172,7 @@ class GooglePictureTest extends TestCase
             'https://lh3.googleusercontent.com.example.com/a/ACg8ocTest=s96-c',
             'https://lh3.googleusercontent.com@example.com/a/ACg8ocTest=s96-c',
             'https://lh3.googleusercontent.com:8443/a/ACg8ocTest=s96-c',
-            // Anybody can rent a machine with a name like this one.
+            // Anybody can rent a machine with a name like this one (GoogleClient::PICTURES).
             'https://1.2.0.192.bc.googleusercontent.com/a/ACg8ocTest=s96-c',
             '//lh3.googleusercontent.com/a/ACg8ocTest=s96-c',
             'file:///etc/passwd',
@@ -259,7 +273,7 @@ class GooglePictureTest extends TestCase
         $this->assertGreaterThan($limit, $sent);
         // What the two sockets hold between them comes on top.
         $this->assertLessThan(3 * $limit, $sent);
-        $this->assertLessThan(3, $seconds);
+        $this->assertLessThan(GoogleClient::PICTURE_SECONDS, $seconds);
     }
 
     /** Each byte comes in time, all of them together do not. */
@@ -275,7 +289,7 @@ class GooglePictureTest extends TestCase
 
         $this->assertNull($url);
         $this->assertGreaterThan(10, $sent);
-        $this->assertLessThan(4, $seconds);
+        $this->assertEqualsWithDelta(GoogleClient::PICTURE_SECONDS, $seconds, 1);
     }
 
     public function test_only_a_signed_in_customer_can_ask_for_the_picture(): void
@@ -316,23 +330,19 @@ class GooglePictureTest extends TestCase
      */
     private function takePictureFromAServerThat(string $answer): array
     {
-        $server = proc_open([PHP_BINARY, '-r', <<<'PHP'
-        $server = stream_socket_server('tcp://127.0.0.1:0');
-        echo explode(':', stream_socket_get_name($server, false))[1], "\n";
-        $connection = stream_socket_accept($server, 20);
-        fread($connection, 8192);
+        [$google, $pipes, $address] = $this->googleInAnotherProcess(<<<'PHP'
         fwrite($connection, "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nConnection: close\r\n\r\n");
 
-        PHP.$answer."\necho \$sent, \"\\n\";"], [1 => ['pipe', 'w']], $pipes);
+        PHP.$answer."\necho \$sent, \"\\n\";");
         $this->signInWithGoogle(['picture' => self::PICTURE])->assertOk();
-        config(['services.google.test_server' => 'http://127.0.0.1:'.trim(fgets($pipes[1]))]);
+        config(['services.google.test_server' => $address]);
         Http::allowStrayRequests(['http://127.0.0.1:*']);
 
         $started = microtime(true);
         $url = $this->takeGooglePicture()->assertOk()->json('data.profile.profile_photo_url');
         $seconds = microtime(true) - $started;
         $sent = (int) fgets($pipes[1]);
-        proc_close($server);
+        proc_close($google);
 
         return [$sent, $seconds, $url];
     }

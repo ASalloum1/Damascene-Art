@@ -2,7 +2,7 @@
 // approved sign-in page (#250 B). It finishes the sign-in and leaves. Two people read something here: staff,
 // whose notice holds a link, which a toast does not (ADR 0034), and a customer whose account wants its
 // password once (#391).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useToast } from '../../../components/toastContext.js';
 import { isSignedIn } from '../../../api/customerAuth.js';
 import { useApi } from '../../../context/apiContext.js';
@@ -12,7 +12,7 @@ import { AuthSplitFrame } from './AuthSplitFrame.jsx';
 import { finishGoogleSignIn, openWithGoogle } from './finishGoogleSignIn.js';
 import { GOOGLE_COPY } from './googleCopy.js';
 import { GooglePassword } from './GooglePassword.jsx';
-import { takeGoogleReturn } from './googleReturn.js';
+import { takeGoogleReturn } from './googleReturnAddress.js';
 import button from '../../../components/Button.module.css';
 import styles from './authForm.module.css';
 
@@ -24,40 +24,36 @@ export default function GoogleReturn({ onNavigate, onLoginSuccess }) {
   // The state stays in memory, so that neither the address, the history nor the storage of the browser holds it.
   const [passwordStep, setPasswordStep] = useState(null);
   const finished = useRef(false);
-  const latest = useRef(null);
   const copy = GOOGLE_COPY[lang];
 
-  useEffect(() => {
-    latest.current = { lang, onNavigate, onLoginSuccess, showToast };
-  });
-
-  const settle = useCallback(async ({ user, problem, loginUrl, email }) => {
+  const settle = async ({ user, problem, loginUrl, email }) => {
     const leave = (notice) => {
-      const { lang: language, onNavigate: navigate, showToast: show } = latest.current;
-      const message = notice && (GOOGLE_COPY[language].notices[notice] ?? GOOGLE_COPY[language].notices.failed);
-      if (message) show({ type: notice === 'cancelled' ? 'info' : 'error', message, lang: language, duration: 8000 });
-      navigate('login', null, { replace: true });
+      const message = notice && (copy.notices[notice] ?? copy.notices.failed);
+      if (message) showToast({ type: notice === 'cancelled' ? 'info' : 'error', message, lang, duration: 8000 });
+      onNavigate('login', null, { replace: true });
     };
 
-    if (user) latest.current.onLoginSuccess(user);
+    if (user) onLoginSuccess(user);
     else if (problem === 'wrong_portal') setStaffLogin(loginUrl);
-    else if (problem === 'not_activated') latest.current.onNavigate('check-email', { email }, { replace: true });
+    else if (problem === 'not_activated') onNavigate('check-email', { email }, { replace: true });
     // Back to this page after the sign-in, or the same answer in a second tab.
     else if (problem === 'google_sign_in_expired' && await isSignedIn({ checkAgain: true })) leave(null);
     else leave(problem);
-  }, []);
+  };
 
+  // The page can change its language, and the session its state, while Google answers.
+  const ask = useEffectEvent((answer) => finishGoogleSignIn(answer, { buildRequestInit, lang }));
+  const show = useEffectEvent((outcome, answer) => {
+    if (outcome.problem === 'password_needed') setPasswordStep({ state: answer.state, email: outcome.email });
+    else void settle(outcome);
+  });
   useEffect(() => {
     // One answer, one sign-in: a second request would say that the first has used it.
     if (finished.current) return;
     finished.current = true;
-
     const answer = takeGoogleReturn();
-    void finishGoogleSignIn(answer, { buildRequestInit, lang: latest.current.lang }).then((outcome) => {
-      if (outcome.problem === 'password_needed') setPasswordStep({ state: answer.state, email: outcome.email });
-      else return settle(outcome);
-    });
-  }, [buildRequestInit, settle]);
+    void ask(answer).then((outcome) => show(outcome, answer));
+  }, []);
 
   const asksForPassword = passwordStep && !staffLogin;
 
@@ -68,7 +64,9 @@ export default function GoogleReturn({ onNavigate, onLoginSuccess }) {
         {staffLogin ? <p className={styles.lede}>{copy.staff.line}</p> : null}
         {asksForPassword ? (
           <p className={styles.lede}>
-            {copy.password.line[0]}<bdi dir="ltr" className={styles.address}>{passwordStep.email}</bdi>{copy.password.line[1]}
+            {passwordStep.email ? (
+              <>{copy.password.line[0]}<bdi dir="ltr" className={styles.address}>{passwordStep.email}</bdi>{copy.password.line[1]}</>
+            ) : copy.password.linkedLine}
           </p>
         ) : null}
       </header>

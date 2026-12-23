@@ -5,22 +5,22 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * #391 (ADR 0057): the address that the linked Google account named without Google vouching for it, or null.
- * It can be somebody else's today, so a password that comes from the address's inbox ends such a link.
+ * #391 (ADR 0057): true from the moment somebody takes the account back, for example with a new password, until that
+ * password is typed after Google. Meanwhile Google opens the account only when it vouches for the address of today.
  */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('google_unvouched_email')->nullable()->after('google_id');
+            $table->boolean('google_asks_password')->default(false)->after('google_id');
         });
     }
 
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('google_unvouched_email');
+            $table->dropColumn('google_asks_password');
         });
     }
 };

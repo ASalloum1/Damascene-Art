@@ -47,6 +47,8 @@
 
 .logo img {
   display: block;
+  inline-size: 20px;
+  block-size: auto;
 }
 
 .spinner {

@@ -212,8 +212,8 @@ NOT_THE_GOOGLE_PASSWORD = ("كلمة مرور حسابكم في موقعنا", "
 )
 FIRST_PASSWORD = ("«إنشاء كلمة مرور»", "صفحة «حسابي»"), ("'Create password'", "'My account' page")
 GOOGLE_AFTER_THE_PASSWORD = (
-    ("تنتهي جلساتكم على كل الأجهزة", "يبقى الدخول عبر Google", "كلمة المرور الجديدة مرة واحدة"),
-    ("signed out on every device", "Google still opens the same account", "the new password once"),
+    ("تنتهي جلساتكم على كل الأجهزة", "يبقى الدخول عبر Google", "وقد نطلب كلمة المرور الجديدة مرة واحدة"),
+    ("signed out on every device", "Google still opens the same account", "We may ask for the new password once"),
 )
 
 # Every entry about signing in with Google, with what its answer has to say (#393, ADR 0057).
@@ -222,14 +222,14 @@ ABOUT_GOOGLE = {
     "SVC-201": [GOOGLE_BUTTON, GOOGLE_VOUCHES, (("صفحة تسجيل الدخول", "صفحة إنشاء الحساب", "دون نموذج"), ("sign-in page", "create-account page", "no form"))],
     # why an activation email came, and why the password was asked for
     "SVC-202": [GOOGLE_VOUCHES, GOOGLE_BUTTON, SPAM_FIRST, (("مرة واحدة", "Yahoo"), ("once", "Yahoo"))],
-    "SVC-203": [NOT_THE_GOOGLE_PASSWORD, GOOGLE_VOUCHES, (("مرة واحدة", "«نسيت كلمة المرور؟»"), ("once", "'Forgot your password?'"))],
+    "SVC-203": [NOT_THE_GOOGLE_PASSWORD, GOOGLE_VOUCHES, (("مرة واحدة", "كلمة مرور جديدة، فقد نطلبها مرة واحدة", "«نسيت كلمة المرور؟»"), ("once", "a new password, we may ask for it once", "'Forgot your password?'"))],
     # a password for an account without one, and Google after it
     "SVC-204": [FIRST_PASSWORD, FORGOTTEN_PASSWORD_LINK, GOOGLE_AFTER_THE_PASSWORD, GOOGLE_VOUCHES],
     # an account from before
     "SVC-205": [GOOGLE_VOUCHES, (("الحساب نفسه", "لا يُنشأ حساب ثانٍ", "كلمة مرور الحساب مرة واحدة", "لم يُفعَّل", "كلمة مروره السابقة تتوقف"), ("the same account", "no second account", "the account's password once", "never activated", "its earlier password stops working"))],
     # what comes from Google
-    "SVC-021": [(("إذا دخلتم عبر Google", "اسمكم وبريدكم وصورتكم"), ("sign in with Google", "your name, your email address and your picture"))],
-    "SVC-206": [(("اسمكم وبريدكم وصورتكم", "لا نرى كلمة مرور Google"), ("Your name, your email address and your picture", "never see your Google password"))],
+    "SVC-021": [(("إذا دخلتم عبر Google", "اسمكم وبريدكم وصورتكم", "والرقم الذي يميّز به حسابكم"), ("sign in with Google", "your name, your email address and your picture", "the number that Google gives your account"))],
+    "SVC-206": [(("اسمكم وبريدكم وصورتكم", "والرقم الذي تميّز به Google حسابكم", "لا نرى كلمة مرور Google"), ("Your name, your email address and your picture", "the number that Google gives your account", "never see your Google password"))],
     "SVC-207": [(("مرة واحدة", "صفحة «حسابي»", "لا تعود صورة Google"), ("once", "'My account' page", "the Google picture does not come back"))],
     "SVC-210": [(("رقم الهاتف", "عند أول طلب"), ("phone number", "when you place your first order"))],
     # what there is not

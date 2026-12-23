@@ -222,12 +222,12 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->setUpGoogle();
         $product = $this->createLegacyProduct($this->createStoreManagerWithStore()[2], amount: 5);
         $answer = $this->chooseGoogleAccount($this->startGoogle());
-        [$google, $googlePipes] = $this->holdGoogle(json_encode(['id_token' => self::idToken($this->googleCodes[$answer['code']]['claims'])]));
+        [$google, $googlePipes, $address] = $this->holdGoogle(json_encode(['id_token' => self::idToken($this->googleCodes[$answer['code']]['claims'])]));
         [$browser, $token] = [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
 
         [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/google/verify', $answer, $browser, $token, [
             'GOOGLE_CLIENT_ID' => 'test-client', 'GOOGLE_CLIENT_SECRET' => 'test-google-secret',
-            'GOOGLE_TEST_SERVER' => 'http://127.0.0.1:'.trim(fgets($googlePipes[1])), 'STOREFRONT_URL' => 'http://localhost',
+            'GOOGLE_TEST_SERVER' => $address, 'STOREFRONT_URL' => 'http://localhost',
         ]);
         fwrite($waitingPipes[0], "go\n");
         $this->assertSame("asked\n", fgets($googlePipes[1]), 'Google was not asked.');
@@ -252,10 +252,10 @@ class PortalSqliteConcurrencyTest extends TestCase
         $this->setUpGoogle();
         $product = $this->createLegacyProduct($this->createStoreManagerWithStore()[2], amount: 5);
         $this->signInWithGoogle(['picture' => 'https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c'])->assertOk();
-        [$google, $googlePipes] = $this->holdGoogle('not a picture');
+        [$google, $googlePipes, $address] = $this->holdGoogle('not a picture');
 
         [$waiting, $waitingPipes] = $this->requestFromAnotherProcess('/api/customers/profile/photo/google', [], $this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN'], [
-            'GOOGLE_TEST_SERVER' => 'http://127.0.0.1:'.trim(fgets($googlePipes[1])),
+            'GOOGLE_TEST_SERVER' => $address,
         ]);
         fwrite($waitingPipes[0], "go\n");
         $this->assertSame("asked\n", fgets($googlePipes[1]), 'Google was not asked.');
@@ -303,25 +303,12 @@ class PortalSqliteConcurrencyTest extends TestCase
         return $user;
     }
 
-    /** Google on this machine, for one request. It prints its port, then "asked", and answers when the test says so. */
+    /** Google, which says "asked" when the request is there and answers when the test says so. */
     private function holdGoogle(string $answer): array
     {
-        $script = <<<'PHP'
-$server = stream_socket_server('tcp://127.0.0.1:0');
-fwrite(STDOUT, explode(':', stream_socket_get_name($server, false))[1]."\n");
-$connection = stream_socket_accept($server, 20);
-fread($connection, 8192);
-fwrite(STDOUT, "asked\n");
-fgets(STDIN);
-fwrite($connection, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: ".strlen($argv[1])."\r\n\r\n".$argv[1]);
-fclose($connection);
-PHP;
-        $process = proc_open([PHP_BINARY, '-r', $script, $answer], [
-            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-        ], $pipes);
-        $this->assertIsResource($process);
+        $response = var_export("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n".$answer, true);
 
-        return [$process, $pipes];
+        return $this->googleInAnotherProcess("echo \"asked\\n\"; fgets(STDIN); fwrite(\$connection, {$response});");
     }
 
     /** A second server process with its own connection. It is ready now, and sends the request after a line on its stdin. */

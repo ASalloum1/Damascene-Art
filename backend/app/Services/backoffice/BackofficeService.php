@@ -248,7 +248,7 @@ class BackofficeService
                 'type' => $type,
                 'status' => $status,
             ])->save();
-            CustomerEmailChangeService::addressSaved($user, $previousEmail);
+            CustomerEmailChangeService::addressSaved($user, $previousEmail, byAdmin: true);
 
             if ($previousType !== $type || ($previousStatus !== 'disabled' && $status === 'disabled')) {
                 app(RevokeUserCredentials::class)->revoke($user);

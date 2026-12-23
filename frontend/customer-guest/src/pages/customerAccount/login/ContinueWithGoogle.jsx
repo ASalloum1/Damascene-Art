@@ -2,7 +2,7 @@
 // says that Google sign-in is set up.
 import { useAccountLanguage } from '../format.js';
 import { AuthNotice } from './AuthNotice.jsx';
-import { GoogleSignIn } from './GoogleSignIn.jsx';
+import { GoogleSignInButton } from './GoogleSignInButton.jsx';
 import { GOOGLE_COPY } from './googleCopy.js';
 import { useGoogleSignIn } from './useGoogleSignIn.js';
 import styles from './authForm.module.css';
@@ -18,7 +18,7 @@ export function ContinueWithGoogle({ remember, disabled }) {
   return (
     <>
       <AuthNotice lang={lang} error={wrongAddress ? null : error} errors={copy.notices} />
-      <GoogleSignIn onClick={start} busy={busy} disabled={disabled} />
+      <GoogleSignInButton onClick={start} busy={busy} disabled={disabled} />
       {/* Here and not in a toast, which holds no link (ADR 0034). */}
       {wrongAddress ? (
         <p role="alert" className={styles.lede}>

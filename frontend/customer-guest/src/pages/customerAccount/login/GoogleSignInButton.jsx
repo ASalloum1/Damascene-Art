@@ -4,7 +4,7 @@
 import { Loader2 } from 'lucide-react';
 import { useAccountLanguage } from '../format.js';
 import googleG from './google-g.png';
-import styles from './GoogleSignIn.module.css';
+import styles from './GoogleSignInButton.module.css';
 
 const COPY = {
   ar: { or: 'أو', button: 'الدخول عبر Google' },
@@ -12,7 +12,7 @@ const COPY = {
 };
 
 /** After the form's own submit button (the owner's choice, 2026-12-23): «أو», then the button. */
-export function GoogleSignIn({ onClick, busy = false, disabled = false }) {
+export function GoogleSignInButton({ onClick, busy = false, disabled = false }) {
   const { lang } = useAccountLanguage();
   const copy = COPY[lang];
   return (
@@ -22,7 +22,7 @@ export function GoogleSignIn({ onClick, busy = false, disabled = false }) {
         <span className={styles.logo}>
           {busy
             ? <Loader2 size={18} strokeWidth={2} className={styles.spinner} aria-hidden="true" />
-            : <img src={googleG} alt="" width="20" height="20.4" />}
+            : <img src={googleG} alt="" width="100" height="102" />}
         </span>
         {copy.button}
       </button>
