@@ -669,6 +669,31 @@ body:has(.bottomSheet[open]) {
   max-inline-size: 65ch;
 }
 
+/* A finger needs more room than the compact panel gives a mouse. */
+@media (pointer: coarse) {
+  .bottomSheet {
+    --choice-row: 40px;
+  }
+
+  .bottomSheet .choiceRow {
+    min-block-size: var(--choice-row);
+  }
+
+  .bottomSheet .categories,
+  .bottomSheet .picker .ratingChoices {
+    /* Five rows, four gaps and the two half-gap insets, as above. */
+    max-block-size: calc(5 * var(--choice-row) + 5 * var(--space-2));
+  }
+
+  .bottomSheet :is(.priceInput, .find input, .clearFilters, .viewResults) {
+    block-size: 44px;
+  }
+
+  .bottomSheet :is(.filterTrigger, .sectionButton) {
+    min-block-size: 44px;
+  }
+}
+
 /* The narrow phone margin of the whole site. */
 @media (max-width: 480px) {
   .page {
