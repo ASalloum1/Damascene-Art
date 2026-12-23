@@ -1,3 +1,5 @@
+import { STORE_NAME } from './storeBrand.mjs';
+
 export function normalizeBasePath(basePath = '/') {
   const trimmed = String(basePath || '/').trim();
   if (!trimmed || trimmed === '/') return '/';
@@ -19,9 +21,8 @@ export function buildRouteUrl(basePath, slug = '', query = {}) {
   return qs ? `${pathname}?${qs}` : pathname;
 }
 
-export function formatDocumentTitle(pageTitle, portalTitle, language = 'ar') {
-  const brand = language === 'en' ? 'Damascene Art' : 'فن دمشقي';
-  return `${pageTitle} | ${portalTitle} — ${brand}`;
+export function formatDocumentTitle(pageTitle, portalTitle) {
+  return `${pageTitle} | ${portalTitle} — ${STORE_NAME}`;
 }
 
 export function parsePositiveIntParam(value) {

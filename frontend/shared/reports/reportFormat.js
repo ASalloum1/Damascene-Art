@@ -29,34 +29,13 @@ export function formatMoney(value, english, options) {
   return formatMoneyCents(toCents(value), english, options);
 }
 
-function dateFormatter(english, options, timeZone) {
-  return new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', { timeZone, numberingSystem: 'latn', ...options });
-}
-
-export function formatDay(value, english, timeZone) {
-  if (!value) return '—';
-  const calendarDate = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return dateFormatter(english, { weekday: 'short', day: 'numeric', month: 'short' }, calendarDate ? 'UTC' : timeZone).format(date);
-}
-
-export function formatShortDay(value, english, timeZone) {
-  if (!value) return '—';
-  const calendarDate = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const date = new Date(value);
-  return dateFormatter(english, { day: 'numeric', month: 'short' }, calendarDate ? 'UTC' : timeZone).format(date);
-}
-
-export function formatTime(value, english, timeZone) {
-  if (!value) return '—';
-  return dateFormatter(english, { hour: '2-digit', minute: '2-digit', hour12: false }, timeZone).format(new Date(value));
-}
-
-export function formatDateTime(value, english, timeZone) {
-  if (!value) return '—';
-  return `${formatShortDay(value, english, timeZone)} · ${formatTime(value, english, timeZone)}`;
-}
+// Day and time texts of the reports; staffDateTime.mjs describes each shape.
+export {
+  dayHeadingText as formatDay,
+  shortDayText as formatShortDay,
+  shortDayTimeText as formatDateTime,
+  timeText as formatTime,
+} from '../staffDateTime.mjs';
 
 export function shiftDay(key, days) {
   const date = new Date(`${key}T12:00:00Z`);

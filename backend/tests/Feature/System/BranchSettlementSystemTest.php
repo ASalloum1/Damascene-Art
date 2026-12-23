@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\BranchSettlement;
 use App\Models\Cart;
 use App\Models\CustomerReturnVisit;
 use App\Models\ProductCart;
@@ -118,7 +119,8 @@ class BranchSettlementSystemTest extends TestCase
 
     public function test_partial_and_late_receipts_add_only_counted_cash_and_keep_shortfall_blocked_until_received(): void
     {
-        [$branchManager, , $branch] = $this->createStoreManagerWithStore('settlement-receipt-branch@example.com', 'Settlement Receipt Branch');
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('settlement-receipt-branch@example.com', 'فرع باب توما');
+        $branch->update(['name_en' => 'Bab Touma Branch']);
         $onlineManager = $this->createOnlineManager();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         $this->createReturnAccrual($branchManager, $branch, '300.00', 'ORD-SETTLEMENT-002');
@@ -183,8 +185,27 @@ class BranchSettlementSystemTest extends TestCase
         $this->assertSame(1, SystemNotification::query()->where('audience', 'store-manager')->where('store_id', $branch->id)->where('type', 'financial')->count());
         $this->assertSame(2, SystemNotification::query()->where('audience', 'online-manager')->where('type', 'financial')->count());
         $this->assertSame(1, SystemNotification::query()->where('audience', 'admin')->where('type', 'financial')->count());
-        $this->assertStringContainsString('Store Manager', (string) SystemNotification::query()->where('audience', 'online-manager')->where('type', 'financial')->first()->description);
-        $this->assertStringContainsString('$20.00', (string) SystemNotification::query()->where('audience', 'admin')->where('type', 'financial')->first()->description);
+        $reference = BranchSettlement::query()->findOrFail($settlementId)->reference();
+        $branchName = "\u{2068}فرع باب توما\u{2069}";
+        $this->assertSame([
+            [
+                "أرسل مدير المتجر الإلكتروني $200 لفرع {$branchName}. عدّ المبلغ وأكد ما وصل فعلياً.",
+                ['key' => 'settlement_sent', 'reference' => $reference, 'amount' => '200.00', 'branch' => 'Bab Touma Branch'],
+            ],
+            [
+                "أكد \u{2068}Store Manager\u{2069} استلام $180 في {$branchName}.",
+                ['key' => 'settlement_received', 'reference' => $reference, 'amount' => '180.00', 'branch' => 'Bab Touma Branch', 'recipient' => 'Store Manager'],
+            ],
+            [
+                "أرسل الأونلاين $200 إلى {$branchName}، ووصل $180 فقط. الفرق البالغ $20 قيد التحقق.",
+                ['key' => 'settlement_short', 'reference' => $reference, 'branch' => 'Bab Touma Branch', 'sent' => '200.00', 'received' => '180.00', 'missing' => '20.00'],
+            ],
+            [
+                "أكد \u{2068}Store Manager\u{2069} استلام $20 في {$branchName}.",
+                ['key' => 'settlement_received', 'reference' => $reference, 'amount' => '20.00', 'branch' => 'Bab Touma Branch', 'recipient' => 'Store Manager'],
+            ],
+        ], SystemNotification::query()->where('type', 'financial')->orderBy('id')->get()
+            ->map(fn (SystemNotification $notification): array => [$notification->description, $notification->translation])->all());
 
         $onlineNotifications = $this->signInPortal($onlineManager)->getJson('/api/online-manager/notifications')
             ->assertOk();

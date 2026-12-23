@@ -145,7 +145,7 @@ class TreasuryWithdrawalSystemTest extends TestCase
         $this->assertSame('store-manager', $notification->audience);
         $this->assertSame($branch->id, $notification->store_id);
         $this->assertStringContainsString('/store/?page=financial-reports', $notification->link);
-        $this->assertStringContainsString('$970.00', $notification->description);
+        $this->assertStringContainsString('سحب $970 من', $notification->description);
         $movementCount = TreasuryMovement::query()->count();
         $countCount = TreasuryCashCount::query()->count();
 

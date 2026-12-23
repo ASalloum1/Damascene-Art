@@ -1,4 +1,4 @@
-import { withDollarSign } from './staffCurrency.mjs';
+import { formatCurrency } from './staffCurrency.mjs';
 // Coupon form rules and copy shared by the admin and online-manager coupon
 // screens (#59: both roles hold the same coupon rights).
 
@@ -231,9 +231,9 @@ export function couponSaveErrors(error, copy) {
   return Object.keys(fields).length > 0 ? { form: '', fields } : { form: copy.errors.form, fields: {} };
 }
 
-/** Discount as shown in the table: 10% or $5 (Latin digits, as both panels show prices). */
+/** Discount as shown in the table: 10%, or a staff amount such as $5 or $1,250.50. */
 export function formatCouponValue(coupon) {
+  if (coupon.type !== 'percentage') return formatCurrency(coupon.value);
   const value = Number(coupon.value);
-  const amount = Number.isInteger(value) ? String(value) : value.toFixed(2);
-  return coupon.type === 'percentage' ? `${amount}%` : withDollarSign(amount);
+  return `${Number.isInteger(value) ? value : value.toFixed(2)}%`;
 }

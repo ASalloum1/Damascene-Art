@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet } from 'lucide-react';
+import { ArrowUpLeft, ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet } from 'lucide-react';
+import { isolateMoney } from '../inlineValue.jsx';
 import hub from '../ProductsHubChrome.module.css';
+import { SITE_TIME_ZONE, timeText } from '../staffDateTime.mjs';
+import { englishNotificationText } from '../staffNotificationText.mjs';
 import s from './StaffShell.module.css';
 import PageLink from './PageLink.jsx';
 
@@ -35,11 +38,8 @@ function useNotificationList(ui, query = {}) {
   const typeOf = item => Object.hasOwn(types, item.type) ? item.type : 'other';
   const rows = feed.notifications.filter(item =>
     (!unread || !item.read) && (category === 'all' || typeOf(item) === category));
-  const locale = t('ar-SY-u-nu-latn', 'en-GB');
-  const { date, time } = useMemo(() => ({
-    date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }),
-    time: new Intl.DateTimeFormat(locale, { timeStyle: 'short' }),
-  }), [locale]);
+  const dateLocale = t('ar-SY-u-nu-latn', 'en-GB');
+  const date = useMemo(() => new Intl.DateTimeFormat(dateLocale, { dateStyle: 'long', timeZone: SITE_TIME_ZONE }), [dateLocale]);
   function open(item, close) {
     if (!item.read) void feed.markRead(item.id);
     if (item.link) {
@@ -47,7 +47,7 @@ function useNotificationList(ui, query = {}) {
       else close?.();
     }
   }
-  return { ...ui, types, typeOf, rows, unread, setUnread, category, setCategory, date, time, open };
+  return { ...ui, types, typeOf, rows, unread, setUnread, category, setCategory, date, open };
 }
 
 function ReadAll({ list }) {
@@ -109,45 +109,18 @@ function Results({ list, children }) {
   return children;
 }
 
-// The Arabic text names as many (NotificationService::NAMED_PRODUCTS).
-const NAMED_PRODUCTS = 3;
-const PRODUCT_REQUESTS = { addition: 'addition', modification: 'edit', restock: 'restock' };
-
-/** A notification's English text; the server sends its Arabic text and the values inside it. */
-function englishText({ translation, title, description }) {
-  // Each value sits in a Unicode isolate, as in the Arabic text (ADR 0039).
-  if (translation?.key === 'refused_parcel' && translation.order_number) {
-    const code = `\u2066${translation.order_number}\u2069`;
-    return {
-      title: `Parcel refused at delivery ${code}`,
-      description: `The customer refused order ${code} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`,
-    };
-  }
-  const request = translation?.key === 'product_request' && PRODUCT_REQUESTS[translation.type];
-  if (request) {
-    const names = translation.products.slice(0, NAMED_PRODUCTS).map(name => `\u2068${name}\u2069`).join(', ');
-    const more = translation.products.length - NAMED_PRODUCTS;
-    return {
-      title: `New ${request} request`,
-      description: `${request[0].toUpperCase()}${request.slice(1)} request from \u2068${translation.branch}\u2069${names && `: ${names}`}${more > 0 ? ` (+${more})` : ''}.`,
-    };
-  }
-  return { title, description };
-}
-
 function Entry({ list, item, close }) {
-  const { t, feed, types, typeOf, time, date, open } = list;
+  const { t, feed, types, typeOf, date, open } = list;
   const [Glyph, category] = types[typeOf(item)];
-  const { title, description } = t(item, englishText(item));
-  const stamp = new Date(item.timestamp);
+  const { title, description } = t(item, englishNotificationText(item));
   const canOpen = Boolean(item.link || !item.read);
   return (
     <li className={s.entry} data-unread={!item.read}>
-      <Glyph size={20} aria-label={category} />
+      <Glyph size={20} role="img" aria-label={category} />
       <button className={s.message} type="button" disabled={!canOpen} onClick={() => open(item, close)}>
-        <strong><bdi>{title || category}</bdi></strong>
-        <span><bdi>{description}</bdi></span>
-        <time dateTime={item.timestamp}>{close ? date.format(stamp) + ' · ' : ''}{time.format(stamp)}</time>
+        <strong><bdi>{isolateMoney(title || category)}</bdi></strong>
+        <span><bdi>{isolateMoney(description)}</bdi></span>
+        <time dateTime={item.timestamp}>{close ? date.format(new Date(item.timestamp)) + ' · ' : ''}{timeText(item.timestamp, t(false, true))}</time>
         {!item.read ? <span className="visually-hidden">{t('غير مقروء', 'Unread')}</span> : null}
       </button>
       {!item.read && !close ? (
@@ -172,7 +145,7 @@ export function NotificationPreview({ ui, close }) {
         </Results>
       </div>
       <PageLink className={s.seeAll} page="notifications" navigate={id => { close(); ui.navigate(id); }}>
-        {t('جميع الإشعارات', 'All notifications')}<ArrowUpRight size={17} />
+        {t('جميع الإشعارات', 'All notifications')}{t(<ArrowUpLeft size={17} />, <ArrowUpRight size={17} />)}
       </PageLink>
     </>
   );

@@ -1,6 +1,8 @@
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { checkPageBasics } from '../../tests/support/pageBasics.mjs';
+import { checkPageFocus } from '../../tests/support/pageFocus.mjs';
 import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
 
 test('Admin phone header keeps a long title and three touch targets in one row', { session: 'admin' }, async (fixtures) => {
@@ -62,6 +64,14 @@ test('Admin can skip the navigation with the keyboard', { session: 'admin' }, as
   await expect(screen.getByRole('main')).toBeFocused();
 });
 
+test('Admin gets the font, the tab icon and Arabic hints on the right side', { session: 'admin' }, async (fixtures) => {
+  await checkPageBasics({ ...fixtures, expect }, '/products?tab=warehouse');
+});
+
+test('Admin opens a page from the sidebar with the focus on it', { session: 'admin' }, async (fixtures) => {
+  await checkPageFocus({ ...fixtures, expect }, '/', ['إدارة المتاجر', 'الكوبونات', 'الرسائل']);
+});
+
 test('admin sidebar (15 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
@@ -76,13 +86,14 @@ test('admin sidebar (15 items), header controls, history sync, 403/404, and matr
     await expect(links.nth(index)).toHaveAttribute('aria-label', name);
   }
   await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
-  const brand = screen.getByRole('complementary').getByText('الفن الدمشقي');
+  // The phone drawer has the name too; its dialog comes after the rail.
+  const brand = screen.getByRole('banner').getByText('Damascene Art').first();
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
   // The page moves over with the open rail, so the rail covers none of it.
   await expect.poll(() => browser.evaluate(() => {
-    const rail = document.querySelector('aside')!.getBoundingClientRect();
+    const rail = document.querySelector('header nav')!.parentElement!.getBoundingClientRect();
     const page = document.querySelector('main')!.getBoundingClientRect();
     return rail.width > 300 && Math.abs(page.right - rail.left) < 1;
   })).toBe(true);
@@ -104,22 +115,22 @@ test('admin sidebar (15 items), header controls, history sync, 403/404, and matr
   await nav.getByRole('link', 'إدارة المستخدمين').tap();
   await expect(browser).toHaveURL(/\/users$/);
   await expect(screen.getByRole('dialog', 'لوحة الإشعارات')).toHaveCount(0);
-  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — Damascene Art');
 
   await nav.getByRole('link', 'السجل اليومي').tap();
   await expect(browser).toHaveURL(/\/daily-log$/);
   await expect(screen.getByRole('heading', 'السجل اليومي', { level: 1 })).toBeVisible();
   await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
   await expect(screen.getByRole('group', 'قسم السجل اليومي').getByRole('button')).toHaveCount(5);
-  expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة مدير المتاجر — Damascene Art');
 
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/users$/);
-  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — Damascene Art');
 
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/$/);
-  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة مدير المتاجر — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة مدير المتاجر — Damascene Art');
 
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(/\/users$/);

@@ -3,7 +3,6 @@
 
 export const STAFF_LOGIN_COPY = {
   ar: {
-    brand: 'الفن الدمشقي',
     title: 'دخول المدراء',
     subtitle: 'سجّل الدخول بحسابك الوظيفي للانتقال تلقائياً إلى لوحة دورك.',
     brandLine: 'مدخل موحّد لإدارة الفروع، والمتجر الإلكتروني، والمستودع المركزي، والخزينة.',
@@ -55,7 +54,6 @@ export const STAFF_LOGIN_COPY = {
     },
   },
   en: {
-    brand: 'Damascene Art',
     title: 'Staff sign in',
     subtitle: 'Sign in with your staff account to open your role dashboard automatically.',
     brandLine: 'One entry point for physical branches, the online store, the central warehouse, and treasury.',

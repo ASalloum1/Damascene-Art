@@ -271,7 +271,7 @@ class EndShippedOrderSystemTest extends TestCase
         $number = "\u{2066}".$toBranch->fresh()->order_number."\u{2069}";
         $notification = SystemNotification::query()->where('store_id', $this->branch->id)->sole();
         $this->assertSame('طرد مرفوض عند الاستلام '.$number, $notification->title);
-        $this->assertStringContainsString('رفض الزبون الطلب '.$number.' عند الاستلام', $notification->description);
+        $this->assertStringContainsString('رفض العميل الطلب '.$number.' عند الاستلام', $notification->description);
         $this->signInPortal($this->branchManager)->getJson('/api/store-manager/notifications')->assertOk()
             ->assertJsonPath('data.notifications.0.translation', [
                 'key' => 'refused_parcel',

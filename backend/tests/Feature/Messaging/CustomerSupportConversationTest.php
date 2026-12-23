@@ -381,6 +381,24 @@ class CustomerSupportConversationTest extends TestCase
             ->assertJsonPath('data.reopened', true)
             ->assertJsonPath('data.conversation.status', 'open');
 
+        $this->post('/api/customers/support-conversations/'.$conversationId.'/messages', [
+            'image' => UploadedFile::fake()->createWithContent('address.png', $pngBytes),
+        ], ['Accept' => 'application/json'])->assertCreated();
+
+        // Each notification keeps what the customer did, their name and their words: the English screen writes its own sentence.
+        $customerName = $customerUser->first_name.' '.$customerUser->last_name;
+        $notifications = SystemNotification::query()->where('user_id', $admin->id)->orderBy('id')->get();
+        $this->assertSame([
+            ["محادثة دعم جديدة من \u{2068}{$customerName}\u{2069}", 'Can you confirm courier timing?'],
+            ["إعادة فتح محادثة دعم من \u{2068}{$customerName}\u{2069}", 'Actually I need to change the delivery address.'],
+            ["رد جديد في دعم العملاء من \u{2068}{$customerName}\u{2069}", 'أرسل صورة مرفقة في محادثة دعم.'],
+        ], $notifications->map(fn (SystemNotification $row): array => [$row->title, $row->description])->all());
+        $this->assertSame([
+            ['key' => 'support_message', 'event' => 'created', 'customer' => $customerName, 'preview' => 'Can you confirm courier timing?'],
+            ['key' => 'support_message', 'event' => 'reopened', 'customer' => $customerName, 'preview' => 'Actually I need to change the delivery address.'],
+            ['key' => 'support_message', 'event' => 'customer_replied', 'customer' => $customerName, 'preview' => null],
+        ], $notifications->pluck('translation')->all());
+
         // Proactive support initiation by Online Manager. A conversation about a custom
         // order is the admin's alone (#262): AdminOnlyOrderConversationTest covers it.
         $this->signInPortal($online1);

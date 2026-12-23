@@ -49,7 +49,7 @@ class DashboardEnglishStoreNamesTest extends TestCase
         $this->assertStringContainsString('المتجر الإلكتروني', $outgoing['ar']['subtitle']);
 
         $incoming = $tasks->firstWhere('key', 'incoming_transfers_awaiting_receipt');
-        $this->assertStringContainsString('units from Central Warehouse', $incoming['en']['subtitle']);
+        $this->assertStringContainsString('Sent: 1 piece from Central Warehouse', $incoming['en']['subtitle']);
         $this->assertSame('From Central Warehouse', $incoming['en']['counterparty']);
         $this->assertStringContainsString('من المستودع المركزي', $incoming['ar']['subtitle']);
     }
@@ -67,12 +67,12 @@ class DashboardEnglishStoreNamesTest extends TestCase
             ->keyBy('item_id');
 
         $fromWarehouse = $tasks[$warehouseAllocation->id];
-        $this->assertStringContainsString('unit(s) sent from Central Warehouse', $fromWarehouse['en']['subtitle']);
+        $this->assertStringContainsString('Sent: 1 piece from Central Warehouse', $fromWarehouse['en']['subtitle']);
         $this->assertSame('From Central Warehouse', $fromWarehouse['en']['counterparty']);
-        $this->assertStringContainsString('مرسلة من المستودع المركزي', $fromWarehouse['ar']['subtitle']);
+        $this->assertStringContainsString('الكمية المرسلة: قطعة واحدة من المستودع المركزي', $fromWarehouse['ar']['subtitle']);
 
         $fromBranch = $tasks[$branchAllocation->id];
-        $this->assertStringContainsString('unit(s) sent from Al-Midan Branch', $fromBranch['en']['subtitle']);
+        $this->assertStringContainsString('Sent: 1 piece from Al-Midan Branch', $fromBranch['en']['subtitle']);
         $this->assertSame('From Al-Midan Branch', $fromBranch['en']['counterparty']);
     }
 

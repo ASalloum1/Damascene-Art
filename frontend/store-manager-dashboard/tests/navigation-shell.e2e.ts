@@ -1,6 +1,8 @@
 import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { checkPageBasics } from '../../tests/support/pageBasics.mjs';
+import { checkPageFocus } from '../../tests/support/pageFocus.mjs';
 import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
 
 for (const session of ['store-manager', 'online-manager']) {
@@ -48,7 +50,8 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   expect((await banner.boundingBox())?.height).toBe(64);
   const title = banner.getByText('الرئيسية', { visible: true });
   await expect(title).toBeVisible();
-  const brand = banner.getByRole('complementary').getByText('الفن الدمشقي');
+  // The phone drawer has the name too; its dialog comes after the rail.
+  const brand = banner.getByText('Damascene Art').first();
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
@@ -91,6 +94,14 @@ for (const session of ['store-manager', 'online-manager']) {
   });
 }
 
+test('a manager gets the font, the tab icon and Arabic hints on the right side', { session: 'store-manager' }, async (fixtures) => {
+  await checkPageBasics({ ...fixtures, expect }, '/store/products?tab=inventory');
+});
+
+test('a manager opens a page from the sidebar with the focus on it', { session: 'store-manager' }, async (fixtures) => {
+  await checkPageFocus({ ...fixtures, expect }, '/store/', ['بيع حضوري', 'السجل اليومي', 'الرسائل']);
+});
+
 test('branch manager sidebar (9 items), header controls, history sync, 403/404, and matrix', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
@@ -106,7 +117,7 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await openFromRail(screen, 'إدارة المنتجات');
   await expect(browser).toHaveURL(/\/store\/products$/);
   await expect(screen.getByRole('dialog', 'لوحة الإشعارات')).toHaveCount(0);
-  expect(await browser.evaluate(() => document.title)).toBe('إدارة المنتجات | لوحة الفرع — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('إدارة المنتجات | لوحة الفرع — Damascene Art');
 
   await screen.getByRole('tab', 'التحويلات').tap();
   await expect(browser).toHaveURL(/\/store\/products\?tab=transfers$/);
@@ -116,18 +127,18 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await expect(screen.getByRole('heading', 'السجل اليومي', { level: 1 })).toBeVisible();
   await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
   await expect(screen.getByRole('group', 'قسم السجل اليومي').getByRole('button')).toHaveCount(4);
-  expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة الفرع — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة الفرع — Damascene Art');
 
   // Back 1 -> Products with ?tab=transfers preserved!
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/store\/products\?tab=transfers$/);
   await expect(screen.getByRole('tab', 'التحويلات')).toHaveAttribute('aria-selected', 'true');
-  expect(await browser.evaluate(() => document.title)).toBe('إدارة المنتجات | لوحة الفرع — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('إدارة المنتجات | لوحة الفرع — Damascene Art');
 
   // Back 2 -> Home
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/store\/$/);
-  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة الفرع — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة الفرع — Damascene Art');
 
   // Forward 1 -> Products (?tab=transfers)
   await browser.evaluate(() => window.history.forward());
@@ -221,11 +232,11 @@ test('online manager sidebar (10 items), history sync, and 403 on POS', { sessio
   // 3-page history scenario: Home -> Customer Orders -> Coupons, then 2x Back & 2x Forward.
   await openFromRail(screen, 'طلبات الزبائن');
   await expect(browser).toHaveURL(/\/store\/orders$/);
-  expect(await browser.evaluate(() => document.title)).toBe('طلبات الزبائن | لوحة الأونلاين — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('طلبات الزبائن | لوحة الأونلاين — Damascene Art');
 
   await openFromRail(screen, 'الكوبونات');
   await expect(browser).toHaveURL(/\/store\/coupons$/);
-  expect(await browser.evaluate(() => document.title)).toBe('الكوبونات | لوحة الأونلاين — فن دمشقي');
+  expect(await browser.evaluate(() => document.title)).toBe('الكوبونات | لوحة الأونلاين — Damascene Art');
 
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(/\/store\/orders$/);

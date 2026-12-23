@@ -11,6 +11,8 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Notifications\InternalMessageReceivedNotification;
 use App\Support\ApiPresenter;
+use App\Support\StaffNotificationKind;
+use App\Support\StaffText;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -250,19 +252,19 @@ class InternalConversationService
                 if ($recipientParticipant?->user) {
                     $recipient = $recipientParticipant->user;
                     $senderName = ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: $actor->email;
-                    $preview = $body !== null
-                        ? Str::limit($body, 140)
-                        : 'أرسل صورة مرفقة في محادثة داخلية.';
+                    $preview = $body !== null ? Str::limit($body, 140) : null;
 
-                    $notification = SystemNotification::query()->create([
+                    $notification = SystemNotification::record(StaffNotificationKind::InternalMessage, [
+                        'sender' => $senderName,
+                        'preview' => $preview,
+                    ], [
                         'audience' => $recipient->type,
                         'store_id' => null,
                         'user_id' => $recipient->id,
                         'type' => 'message',
-                        'title' => 'رسالة داخلية من '.$senderName,
-                        'description' => $preview,
+                        'title' => 'رسالة داخلية من '.StaffText::name($senderName),
+                        'description' => $preview ?? 'أرسل صورة مرفقة في محادثة داخلية.',
                         'link' => $this->conversationNotificationLink($recipient, $lockedConversation->id),
-                        'is_read' => false,
                     ]);
                 }
 

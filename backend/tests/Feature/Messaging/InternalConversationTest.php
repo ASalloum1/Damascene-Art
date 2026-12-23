@@ -184,6 +184,10 @@ class InternalConversationTest extends TestCase
             ->first();
         $this->assertNotNull($recipientNotification);
         $this->assertStringContainsString('conversation='.$conversationId, (string) $recipientNotification->link);
+        $senderName = $managerA->first_name.' '.$managerA->last_name;
+        $this->assertSame("رسالة داخلية من \u{2068}{$senderName}\u{2069}", $recipientNotification->title);
+        $this->assertSame('Transfer batch #42 is ready for online pickup.', $recipientNotification->description);
+        $this->assertSame(['key' => 'internal_message', 'sender' => $senderName, 'preview' => 'Transfer batch #42 is ready for online pickup.'], $recipientNotification->translation);
 
         $adminNotifications = $this->getJson('/api/admin/notifications')->assertOk()->json('data.notifications');
         $this->assertNotContains($recipientNotification->id, collect($adminNotifications)->pluck('id')->all());

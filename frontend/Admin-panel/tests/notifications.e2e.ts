@@ -3,6 +3,11 @@ import { expect } from 'e2e';
 
 const endpoint = '**/api/admin/notifications';
 
+async function switchToEnglish(browser) {
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  await browser.reload();
+}
+
 test('Admin can retry a failed notification load', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.route(endpoint, route => route.abort());
   await app.open('/notifications');
@@ -24,20 +29,66 @@ test('Admin sees an empty inbox before any notifications arrive', { session: 'ad
   await expect(main.getByRole('button', 'تحديد الكل كمقروء')).toBeDisabled();
 });
 
-test('Admin sees separate days for settlement notifications across midnight', { session: 'admin' }, async ({ app, browser, screen }) => {
+/** Lists the two seeded settlement shortages alone, on either side of midnight. */
+async function listSettlements(browser) {
   await browser.route(endpoint, async route => {
     const { data } = await (await route.fetch()).json();
     const settlement = (code: string) => data.notifications.find(item => item.title.includes(code));
     const notifications = [
-      { ...settlement('BS-0002'), timestamp: '2026-03-20T00:01:00' },
-      { ...settlement('BS-0001'), timestamp: '2026-03-19T23:59:00' },
+      { ...settlement('BS-0002'), timestamp: '2026-03-20T00:01:00+03:00' },
+      { ...settlement('BS-0001'), timestamp: '2026-03-19T23:59:00+03:00' },
     ];
     await route.fulfill({ json: { data: { notifications } } });
   });
+}
+
+test('Admin sees separate days for settlement notifications across midnight', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await listSettlements(browser);
   await app.open('/notifications');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 آذار 2026', '19 آذار 2026']);
   await expect(main.getByRole('list')).toContainText(['BS-0002', 'BS-0001']);
+  await expect(main.getByRole('list')).toContainText(['12:01 ص', '11:59 م']);
+  await switchToEnglish(browser);
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 March 2026', '19 March 2026']);
+  await expect(main.getByRole('list')).toContainText([/12:01\sAM/, /11:59\sPM/]);
+});
+
+test('Admin reads a settlement shortage in either language, each amount with its dollar sign first', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await listSettlements(browser);
+  await app.open('/notifications');
+  const entry = screen.getByRole('main').getByRole('listitem').filter({ hasText: 'BS-0001' });
+  await expect(entry).toContainText(/أرسل الأونلاين \$200 إلى \u2068[^\u2069]+\u2069، ووصل \$180 فقط\. الفرق البالغ \$20 قيد التحقق\./);
+  // Inside a right-to-left sentence the sign must still stand before the digits.
+  const amounts = await browser.evaluate(() => {
+    const row = Array.from(document.querySelectorAll('main li')).find((item) => item.textContent?.includes('BS-0001'))!;
+    return Array.from(row.querySelectorAll('bdi[dir="ltr"]'), ({ firstChild, textContent }) => {
+      const left = (index: number) => {
+        const range = document.createRange();
+        range.setStart(firstChild!, index);
+        range.setEnd(firstChild!, index + 1);
+        return range.getBoundingClientRect().left;
+      };
+      return { textContent, signFirst: left(0) < left(1) };
+    });
+  });
+  expect(amounts).toEqual(['$200', '$180', '$20'].map((textContent) => ({ textContent, signFirst: true })));
+
+  await switchToEnglish(browser);
+  await expect(entry).toContainText('Settlement payment shortage \u2066BS-0001\u2069');
+  await expect(entry).toContainText(/The Online Store sent \$200 to \u2068[^\u2069]+\u2069 and only \$180 arrived\. The difference of \$20 is under review\./);
+});
+
+test('the arrow to all notifications points the way the page reads', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const arrow = () => browser.evaluate(() => document.querySelector('[popover]:popover-open a[href$="/notifications"] svg')?.getAttribute('class') ?? '');
+  await app.open('/');
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(screen.getByRole('link', 'جميع الإشعارات')).toBeVisible();
+  expect(await arrow()).toContain('lucide-arrow-up-left');
+  await switchToEnglish(browser);
+  await screen.getByRole('button', /^Notifications/).tap();
+  await expect(screen.getByRole('link', 'All notifications')).toBeVisible();
+  expect(await arrow()).toContain('lucide-arrow-up-right');
 });
 
 test('the Admin bell opens a daily timeline with persistent filters and read actions', { session: 'admin' }, async ({ app, browser, screen }) => {
