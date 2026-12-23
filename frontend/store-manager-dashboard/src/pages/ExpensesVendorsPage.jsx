@@ -534,7 +534,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
                 <small><bdi>{dateTimeText(entry.date, english)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
                 {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
                 {entry.corrections?.map((correction) => (
-                  <small className={styles.auditNote} key={correction.id}>{t('تصحيح بواسطة مدير المتاجر:', 'Corrected by the Stores Manager:')} <bdi>{correction.reason}</bdi> · <bdi dir="ltr">{formatCurrency(correction.amount_before)}</bdi> {t('←', '→')} <bdi dir="ltr">{formatCurrency(correction.amount_after)}</bdi></small>
+                  <small className={styles.auditNote} key={correction.id}>{t('تصحيح بواسطة مدير المتاجر:', 'Corrected by the Stores Manager:')} <bdi>{correction.reason}</bdi>{entry.kind === 'note' ? null : <> · <bdi dir="ltr">{formatCurrency(correction.amount_before)}</bdi> {t('←', '→')} <bdi dir="ltr">{formatCurrency(correction.amount_after)}</bdi></>}</small>
                 ))}
               </div>
             </li>

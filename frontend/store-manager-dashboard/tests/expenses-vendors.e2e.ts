@@ -161,7 +161,7 @@ async function recordInvoice(main, screen, vendor: string, total: string) {
 }
 
 /** Someone else records an entry on the newest invoice while this page still shows the old balance. */
-async function recordElsewhere(browser, role: 'store-manager' | 'online-manager', vendor: string, entry: 'payments' | 'discounts', body: Record<string, unknown>) {
+async function recordElsewhere(browser, role: 'store-manager' | 'online-manager', vendor: string, entry: 'payments' | 'discounts' | 'notes', body: Record<string, unknown>) {
   const status = await browser.evaluate(async ({ csrf, role, vendor, entry, body }) => {
     const headers = { accept: 'application/json', 'content-type': 'application/json', 'X-XSRF-TOKEN': csrf };
     const ledger = await (await fetch(`/api/${role}/expenses-vendors`, { headers })).json();
@@ -289,4 +289,30 @@ test('the search of the expenses page stays in the address', { session: 'store-m
   await expect(main.getByRole('article').filter({ hasText: vendor })).toBeVisible();
   await expect(search).toHaveValue('');
   expect(await browser.evaluate(() => location.search)).toBe('');
+});
+
+// Only the Stores Manager corrects (#74), so the two corrections are added to the server's answer here.
+test('a branch sees what the Stores Manager corrected', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const vendor = `تاجر التصحيح ${Date.now()}`;
+  const main = screen.getByRole('main');
+  await openPage(app, main);
+  await recordInvoice(main, screen, vendor, '500');
+  await recordElsewhere(browser, 'store-manager', vendor, 'discounts', { amount: 40, reason: 'قطعة معيبة' });
+  await recordElsewhere(browser, 'store-manager', vendor, 'notes', { body: 'وصل نصف الطلب' });
+  await browser.route(/\/api\/store-manager\/expenses-vendors$/, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const invoice = json.data.invoices.find((row) => row.vendor.name === vendor);
+    invoice.discounts[0].corrections = [{ id: 1, reason: 'قطعة لا قطعتان', amount_before: 80, amount_after: 40 }];
+    invoice.notes[0].corrections = [{ id: 1, reason: 'بعد العدّ', body_before: 'وصل الطلب', body_after: 'وصل نصف الطلب' }];
+    await route.fulfill({ status: response.status, json });
+  });
+  await browser.reload();
+  await main.getByRole('button', new RegExp(vendor)).tap({ timeout: 15_000 });
+
+  const entries = main.getByRole('article').getByRole('listitem');
+  await expect(entries.filter({ hasText: 'قطعة معيبة' })).toContainText('تصحيح بواسطة مدير المتاجر: قطعة لا قطعتان · $80 ← $40');
+  const note = entries.filter({ hasText: 'وصل نصف الطلب' });
+  await expect(note).toContainText('تصحيح بواسطة مدير المتاجر: بعد العدّ');
+  await expect(note).not.toContainText('—');
 });
