@@ -12,6 +12,7 @@ import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import look from '../../../../shared/tabLook.module.css';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { useTabKeys } from '../../../../shared/useTabKeys.js';
+import { dueWithoutPayment, dueWithoutPaymentHint } from '../../../../shared/vendorInvoiceDue.mjs';
 import '../../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
@@ -361,7 +362,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
             setRefreshVersion(version => version + 1);
           }} />
       ) : (
-        <CorrectionDialog dialog={dialog} form={form} formRef={formRef} edited={edited} wrongFields={wrongFields} formError={formError} isSaving={isSaving} onClose={isSaving ? undefined : requestClose} onSubmit={submitCorrection} onChange={setField} english={english} />
+        <CorrectionDialog dialog={dialog} invoice={invoiceByPaymentId.get(dialog?.record.id)} form={form} formRef={formRef} edited={edited} wrongFields={wrongFields} formError={formError} isSaving={isSaving} onClose={isSaving ? undefined : requestClose} onSubmit={submitCorrection} onChange={setField} english={english} />
       )}
     </div>
   );
@@ -440,7 +441,7 @@ function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
   </div>;
 }
 
-function CorrectionDialog({ dialog, form, formRef, edited, wrongFields, formError, isSaving, onClose, onSubmit, onChange, english }) {
+function CorrectionDialog({ dialog, invoice, form, formRef, edited, wrongFields, formError, isSaving, onClose, onSubmit, onChange, english }) {
   const t = tr(english);
   const kind = dialog?.kind;
   const title = kind === 'payment' ? t('تصحيح دفعة تاجر', 'Correct vendor payment') : kind === 'note' ? t('تصحيح ملاحظة الفاتورة', 'Correct invoice note') : '';
@@ -466,7 +467,7 @@ function CorrectionDialog({ dialog, form, formRef, edited, wrongFields, formErro
     >
       {dialog ? <form id="expense-vendor-correction" ref={formRef} data-edited={edited} className={styles.form} onSubmit={onSubmit} noValidate>
         {kind === 'payment' ? <>
-          <InputField label={t('المبلغ المصحح', 'Corrected amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
+          <InputField label={t('المبلغ المصحح', 'Corrected amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(dueWithoutPaymentHint(english, dueWithoutPayment(invoice, dialog.record)))} />
           <TextArea label={t('ملاحظة الدفعة المصححة', 'Corrected payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
         </> : null}
         {kind === 'note' ? <TextArea label={t('نص الملاحظة المصحح', 'Corrected note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required /> : null}

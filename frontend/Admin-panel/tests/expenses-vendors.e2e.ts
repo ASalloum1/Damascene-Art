@@ -39,6 +39,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
 
   await paymentEntry.getByRole('button', 'تصحيح دفعة').tap();
   const paymentDialog = screen.getByRole('dialog');
+  await expect(paymentDialog.getByText('المتبقي للتاجر من دون هذه الدفعة: $1,000,000')).toBeVisible();
   await paymentDialog.getByLabel('المبلغ المصحح').fill('250000');
   await paymentDialog.getByLabel('ملاحظة الدفعة المصححة').fill('E2E payment corrected');
   await paymentDialog.getByLabel('سبب التصحيح').fill('E2E payment amount verified');
