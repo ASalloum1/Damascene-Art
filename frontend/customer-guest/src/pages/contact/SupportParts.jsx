@@ -108,7 +108,7 @@ export function ConversationRow({ conversation, english, active, onOpen, compact
         <StatusPill status={conversation.status} english={english} />
         <LinkedTag record={conversation.linked_record} english={english} />
         {unread > 0 ? (
-          <span className={styles.unread} aria-label={`${count} ${t(CONTACT_COPY.unread, english)}`}>{count}</span>
+          <span className={`centred-digits ${styles.unread}`} aria-label={`${count} ${t(CONTACT_COPY.unread, english)}`}>{count}</span>
         ) : null}
       </span>
     </button>

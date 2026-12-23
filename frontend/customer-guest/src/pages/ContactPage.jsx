@@ -215,7 +215,7 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot, productId }) {
               <div className={styles.sideHead}>
                 <h2 id="contact-list-title" className={styles.sideTitle}>
                   {t(CONTACT_COPY.conversations, english)}
-                  {totalUnread > 0 ? <span className={styles.count}>{formatNumber(totalUnread, english)}</span> : null}
+                  {totalUnread > 0 ? <span className={`centred-digits ${styles.count}`}>{formatNumber(totalUnread, english)}</span> : null}
                 </h2>
                 <Button variant="primary" size="sm" icon={Plus} onClick={support.startNew}>
                   {t(CONTACT_COPY.newMessage, english)}

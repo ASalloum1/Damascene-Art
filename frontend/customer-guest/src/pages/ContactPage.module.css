@@ -99,8 +99,6 @@
   min-inline-size: 22px;
   block-size: 22px;
   padding-inline: 6px;
-  display: inline-grid;
-  place-items: center;
   border-radius: var(--radius-full);
   background: var(--color-gold);
   color: var(--color-text-on-gold, var(--color-navy));

@@ -50,7 +50,7 @@ function Details({ branch, en }) {
 
 function Name({ branch, index, en }) {
   return <>
-    <span className={s.number}>{index + 1}</span>
+    <span className={`centred-digits ${s.number}`}>{index + 1}</span>
     <span><bdi>{branch.name}</bdi>
       <small className={branch.open ? s.open : s.closed}>
         {branch.open ? (en ? 'Open now' : 'مفتوح الآن') : (en ? 'Closed now' : 'مغلق الآن')}

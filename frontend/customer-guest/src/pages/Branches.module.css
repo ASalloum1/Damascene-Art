@@ -12,7 +12,7 @@
 .heading:hover { background:var(--color-gold-alpha-08); }
 .heading svg { margin-inline-start:auto; flex:none; }
 .heading[aria-expanded=true] svg { transform:rotate(180deg); }
-.number { display:grid; place-items:center; flex:none; width:34px; height:34px; font-size:16px; border-radius:50%; background:var(--color-navy-deep); color:var(--color-ivory); }
+.number { flex:none; width:34px; height:34px; font-size:16px; border-radius:50%; background:var(--color-navy-deep); color:var(--color-ivory); }
 [data-active=true] .number { background:var(--color-gold); color:var(--color-navy-deep); }
 .heading small, .details small { display:block; font-size:var(--font-size-sm); margin-top:4px; }
 .open { color:var(--support-live); }
