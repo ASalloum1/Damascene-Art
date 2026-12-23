@@ -523,6 +523,13 @@ test('on a phone the customer meets the total, then the payment, then the confir
   expect(wide.columns).toEqual({ payment: true, summaryBeside: true, summaryTop: 0 });
 });
 
+test('a coupon shows the price before it and the discount at checkout', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42({ discount: 4.2, total: 37.8 }) }));
+  await app.open('/checkout');
+  const summary = screen.getByRole('main').getByRole('complementary');
+  await expect(summary).toContainText(/المجموع الفرعي\s*\$42(?![\d.])\s*الخصم\s*−\$4\.20\s*الإجمالي\s*\$37\.80/, { timeout: 10_000 });
+});
+
 test('the cart and the checkout are headed by their own title, with their parts one level under it', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
   const headings = () => browser.evaluate(() => [...document.querySelectorAll('main :is(h1, h2, h3, h4)')].map((item) => `${item.tagName} ${item.textContent?.trim()}`));

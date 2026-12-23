@@ -473,6 +473,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     </aside>
   ) : (
     <OrderSummary
+      subtotal={discount > 0 ? formatPrice(cartSummary.subtotal) : undefined}
       discount={discount > 0 ? formatPrice(-discount) : undefined}
       lang={lang}
       total={formatPrice(total)}
