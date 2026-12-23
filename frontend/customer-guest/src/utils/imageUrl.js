@@ -1,10 +1,10 @@
 // Resolve possibly-relative image URLs returned by the backend against the
 // configured API base URL.
 //
-// The backend returns image paths as either absolute URLs (mock data uses
-// Picsum, real backend may occasionally return a CDN URL) or as relative
-// "/storage/..." paths. The frontend should never have to care which it
-// got — call this helper at the render site and you get a usable src.
+// The backend returns image paths as either absolute URLs (it may occasionally
+// return a CDN URL) or as relative "/storage/..." paths. The frontend should
+// never have to care which it got — call this helper at the render site and
+// you get a usable src.
 //
 // Trailing slashes on BASE_URL are stripped so concatenation is safe; if
 // the path is missing a leading slash we add one.

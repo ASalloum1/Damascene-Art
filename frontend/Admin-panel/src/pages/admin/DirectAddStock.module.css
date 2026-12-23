@@ -1,5 +1,0 @@
-/* Dark (#86 §5, as #160 set for the label windows in e0bcce85): the shared chip's navy text turns
-   near-black in the approved dark theme; the reference keeps the code gold. */
-:global(body[data-auth-theme='dark']) .qrCodeChip {
-  color: var(--color-gold);
-}

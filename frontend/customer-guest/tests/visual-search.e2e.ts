@@ -83,6 +83,22 @@ test('an Arabic customer finds one card per product and opens the matching produ
   await expect(browser).toHaveURL(new RegExp(`/products/${body.results[0].product.id}$`));
 });
 
+// What a locator cannot judge about the same results: which product looks like the main one.
+// The seeded photos are plain gold, so the judgment speaks of boxes. The test above checks which
+// box is the closest product: the model mixes up the two small labels.
+test('the closest product stands out from the other close ones', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  // High enough for the two frames and the rows under them to show in one picture.
+  await browser.setViewport({ width: 1440, height: 1400 });
+  await openVisualSearch({ app, browser }, 'ar', 'light');
+  const main = screen.getByRole('main');
+  await main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(MATCHING_PHOTO);
+  await expect(main.getByRole('button', /^عرض المنتج: /)).toHaveCount(3);
+  await agent.assert(
+    'Two equally large boxes stand side by side at the top of the page, and one of them holds a strip with a product name and a price. Under them is a list of rows, and the box in each row is much smaller than the two above.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});
+
 // The seeded gallery has three matches, one page. This answer has the server's shape
 // (CustomerVisualSearchService::search) for 23 matches, so the total differs from a page's size.
 function pageOfMatches(page: number) {
