@@ -614,6 +614,18 @@ test('a phone moves to the first field that needs a correction', { session: 'cus
   await expectFocus('zip_code');
 });
 
+test('one long word in the address or a product name stays inside the checkout', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const word = 'شارعطويلجدابدونفراغات'.repeat(3);
+  const cart = cartOf42();
+  cart.data.product_carts[0].product.name = word;
+  await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cart }));
+  await browser.route(ADDRESSES, (route) => route.fulfill({ status: 200, json: { data: { addresses: [savedAddress(word)] } } }));
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/checkout');
+  await expect(screen.getByRole('main').getByRole('button', 'تأكيد الطلب')).toBeEnabled({ timeout: 10_000 });
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
 test('the cart and the checkout are headed by their own title, with their parts one level under it', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cartOf42() }));
   const headings = () => browser.evaluate(() => [...document.querySelectorAll('main :is(h1, h2, h3, h4)')].map((item) => `${item.tagName} ${item.textContent?.trim()}`));

@@ -108,6 +108,11 @@
   opacity: 1;
 }
 
+/* A long word in the chosen address breaks inside the list. */
+.card select {
+  overflow-wrap: anywhere;
+}
+
 /* ── 2-col form grid ─────────────────────────────────── */
 .twoCol {
   display: grid;
