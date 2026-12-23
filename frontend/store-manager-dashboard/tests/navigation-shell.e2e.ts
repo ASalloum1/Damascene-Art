@@ -2,6 +2,7 @@ import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { checkPageBasics } from '../../tests/support/pageBasics.mjs';
+import { checkPageFocus } from '../../tests/support/pageFocus.mjs';
 import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
 
 for (const session of ['store-manager', 'online-manager']) {
@@ -95,6 +96,10 @@ for (const session of ['store-manager', 'online-manager']) {
 
 test('a manager gets the font, the tab icon and Arabic hints on the right side', { session: 'store-manager' }, async (fixtures) => {
   await checkPageBasics({ ...fixtures, expect }, '/store/products?tab=inventory');
+});
+
+test('a manager opens a page from the sidebar with the focus on it', { session: 'store-manager' }, async (fixtures) => {
+  await checkPageFocus({ ...fixtures, expect }, '/store/', ['بيع حضوري', 'السجل اليومي', 'الرسائل']);
 });
 
 test('branch manager sidebar (9 items), header controls, history sync, 403/404, and matrix', { session: 'store-manager' }, async ({ app, browser, screen }) => {

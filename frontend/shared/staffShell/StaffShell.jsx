@@ -225,11 +225,21 @@ export default function StaffShell({ children, contentClass = '', identity = {},
     'online-manager': t('مدير الأونلاين', 'Online Manager'),
   }[identity.role];
   const ui = { ...props, identity, t, role, fail: message => showToast({ message, type: 'error' }) };
+  const main = useRef(null);
+  const shownKey = useRef(navigationKey);
+  useEffect(() => {
+    if (shownKey.current === navigationKey) return;
+    shownKey.current = navigationKey;
+    // The header is rebuilt with each address, so the link just followed is gone and nothing has the
+    // focus. Give it to the page, whose name a screen reader then says. A field, a filter or a dialog
+    // that still has the focus keeps it.
+    if (document.activeElement === document.body) main.current.focus({ preventScroll: true });
+  }, [navigationKey]);
   return (
     <div className={s.shell} data-role={ui.identity.role}>
       <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
       <TimelineHeader key={navigationKey} ui={ui} />
-      <main id="main-content" tabIndex={-1} className={contentClass + ' ' + s.content}>
+      <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={contentClass + ' ' + s.content}>
         {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
       </main>
     </div>
