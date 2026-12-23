@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { Button } from './Button.jsx';
 import { InputField } from './InputField.jsx';
 import styles from './OrderSummary.module.css';
@@ -62,12 +63,12 @@ export function OrderSummary({
               <Button
                 variant="ghost"
                 size="sm"
+                className={styles.removeCoupon}
+                icon={<Trash2 size={18} aria-hidden="true" />}
                 onClick={onRemoveCoupon}
                 loading={isRemovingCoupon}
                 ariaLabel={english ? `Remove coupon ${appliedCoupon}` : `إزالة كود الخصم ${appliedCoupon}`}
-              >
-                {english ? 'Remove' : 'إزالة'}
-              </Button>
+              />
             </div>
           ) : (
             <div className={styles.couponRow}>
