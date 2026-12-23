@@ -1,5 +1,6 @@
 // Shared copy and formatting for the review surfaces (product reviews, store rating,
 // my reviews). Customer-facing copy: no em dashes.
+import { countWords } from '../../../../shared/countWords.mjs';
 import { AR_LOCALE } from '../../utils/locale.js';
 
 export const DISCLOSURE = {
@@ -58,12 +59,8 @@ export function formatDate(english, iso) {
 }
 
 export function reviewCountLabel(english, count) {
-  if (english) return `${formatNumber(true, count)} ${count === 1 ? 'review' : 'reviews'}`;
-  if (count === 0) return 'لا تقييمات';
-  if (count === 1) return 'تقييم واحد';
-  if (count === 2) return 'تقييمان';
-  if (count <= 10) return `${formatNumber(false, count)} تقييمات`;
-  return `${formatNumber(false, count)} تقييماً`;
+  if (count === 0 && !english) return 'لا تقييمات';
+  return countWords('review', count, english ? 'en' : 'ar');
 }
 
 export function starsLabel(english, rating) {

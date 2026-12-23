@@ -1,5 +1,5 @@
 // Copy and small helpers for the «طلباتي» list and order pages (#250 C).
-import { formatNumber, orderStatus } from '../format.js';
+import { orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { countryName } from '../../../../../shared/countries.mjs';
 
@@ -105,26 +105,6 @@ export const ORDERS_COPY = {
     invoiceOnItsWay: 'Your order invoice is on its way to',
   },
 };
-
-/** "1 product" / "3 products" (Arabic: منتج، منتجان، 3 منتجات، 11 منتجًا). */
-export function productCount(count, lang) {
-  const n = Number(count) || 0;
-  if (lang === 'en') return `${formatNumber(n, lang)} ${n === 1 ? 'product' : 'products'}`;
-  if (n === 1) return 'منتج واحد';
-  if (n === 2) return 'منتجان';
-  if (n >= 3 && n <= 10) return `${formatNumber(n, lang)} منتجات`;
-  return `${formatNumber(n, lang)} منتجًا`;
-}
-
-/** "1 order" / "5 orders" (Arabic: طلب، طلبان، 5 طلبات، 11 طلبًا). */
-export function orderCount(count, lang) {
-  const n = Number(count) || 0;
-  if (lang === 'en') return `${formatNumber(n, lang)} ${n === 1 ? 'order' : 'orders'}`;
-  if (n === 1) return 'طلب واحد';
-  if (n === 2) return 'طلبان';
-  if (n >= 3 && n <= 10) return `${formatNumber(n, lang)} طلبات`;
-  return `${formatNumber(n, lang)} طلبًا`;
-}
 
 export function statusOf(order, lang) {
   const status = orderStatus(order?.status);

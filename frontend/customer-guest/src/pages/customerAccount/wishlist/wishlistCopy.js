@@ -1,6 +1,5 @@
 // Copy shared by the «المفضلة» variants B and C (#250). The removal toast keeps the
 // owner-approved text «أُزيل المنتج من المفضلة.» (#96).
-import { formatNumber } from '../format.js';
 
 export const WISHLIST_COPY = {
   ar: {
@@ -42,13 +41,3 @@ export const WISHLIST_COPY = {
     keepBrowsing: 'Continue shopping',
   },
 };
-
-/** "1 saved product" / "4 saved products" (Arabic: منتج محفوظ، منتجان محفوظان، 4 منتجات محفوظة، 11 منتجًا محفوظًا). */
-export function savedCount(count, lang) {
-  const n = Number(count) || 0;
-  if (lang === 'en') return `${formatNumber(n, lang)} saved ${n === 1 ? 'product' : 'products'}`;
-  if (n === 1) return 'منتج واحد محفوظ';
-  if (n === 2) return 'منتجان محفوظان';
-  if (n >= 3 && n <= 10) return `${formatNumber(n, lang)} منتجات محفوظة`;
-  return `${formatNumber(n, lang)} منتجًا محفوظًا`;
-}

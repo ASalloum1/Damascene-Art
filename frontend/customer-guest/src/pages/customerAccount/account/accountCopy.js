@@ -1,4 +1,5 @@
 // «حسابي» wording for the #250 variants B and C, in Arabic and English.
+import { countWords } from '../../../../../shared/countWords.mjs';
 import { MIN_PASSWORD_LENGTH } from './useAccountData.js';
 
 export const ACCOUNT_COPY = {
@@ -7,12 +8,6 @@ export const ACCOUNT_COPY = {
     greeting: (name) => (name ? `مرحباً، ${name}` : 'مرحباً بك'),
     shortcutsLabel: 'أقسام الحساب',
     shortcuts: { orders: 'طلباتي', wishlist: 'المفضلة', reviews: 'تقييماتي', addresses: 'عناويني' },
-    countsLine: {
-      orders: (n) => (n === 1 ? 'طلب واحد' : n === 2 ? 'طلبان' : `${n} طلبات`),
-      wishlist: (n) => `${n} في المفضلة`,
-      reviews: (n) => (n === 1 ? 'تقييم واحد' : n === 2 ? 'تقييمان' : `${n} تقييمات`),
-      addresses: (n) => (n === 1 ? 'عنوان واحد' : n === 2 ? 'عنوانان' : `${n} عناوين`),
-    },
     countUnavailable: 'غير متاح',
     photo: {
       change: 'تغيير الصورة',
@@ -40,7 +35,7 @@ export const ACCOUNT_COPY = {
     orderDate: 'التاريخ',
     orderTotal: 'الإجمالي',
     orderStatus: 'الحالة',
-    items: (n) => (n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : `${n} منتجات`),
+    items: (n) => countWords('product', n),
     latestOrder: 'آخر طلب',
     activeOrder: 'طلب قيد التنفيذ',
     otherOrders: 'طلبات أخرى',
@@ -108,12 +103,6 @@ export const ACCOUNT_COPY = {
     greeting: (name) => (name ? `Welcome, ${name}` : 'Welcome'),
     shortcutsLabel: 'Account sections',
     shortcuts: { orders: 'My orders', wishlist: 'Wishlist', reviews: 'My reviews', addresses: 'My addresses' },
-    countsLine: {
-      orders: (n) => (n === 1 ? '1 order' : `${n} orders`),
-      wishlist: (n) => `${n} in wishlist`,
-      reviews: (n) => (n === 1 ? '1 review' : `${n} reviews`),
-      addresses: (n) => (n === 1 ? '1 address' : `${n} addresses`),
-    },
     countUnavailable: 'unavailable',
     photo: {
       change: 'Change photo',
@@ -141,7 +130,7 @@ export const ACCOUNT_COPY = {
     orderDate: 'Date',
     orderTotal: 'Total',
     orderStatus: 'Status',
-    items: (n) => (n === 1 ? '1 product' : `${n} products`),
+    items: (n) => countWords('product', n, 'en'),
     latestOrder: 'Latest order',
     activeOrder: 'Order in progress',
     otherOrders: 'Other orders',

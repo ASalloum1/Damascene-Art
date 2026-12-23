@@ -141,7 +141,7 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /طرود المندوب/)).toContainText(`${awaiting} بانتظار الاستلام`);
 
   // E2ERefusedOrderSeeder's note is highlighted only while inspecting that parcel.
-  const note = 'الزبون غيّر رأيه عند الباب';
+  const note = 'العميل غيّر رأيه عند الباب';
   const noteUsesErrorColour = () => browser.evaluate(text => {
     const paragraph = [...document.querySelectorAll('main p')].find(p => p.textContent === text);
     if (!paragraph) throw new Error('Missing refusal note');

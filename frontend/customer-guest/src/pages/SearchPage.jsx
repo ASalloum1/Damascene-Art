@@ -7,7 +7,8 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { StoreSurface } from '../components/StoreSurface.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { formatCount, searchProducts } from '../api/catalogApi.js';
+import { countWords } from '../../../shared/countWords.mjs';
+import { searchProducts } from '../api/catalogApi.js';
 import { buildStorefrontUrl } from '../router/storefrontRoutes.js';
 import styles from './SearchPage.module.css';
 
@@ -17,7 +18,7 @@ const COPY = {
     placeholder: 'ابحث باسم المنتج أو التصنيف',
     label: 'ابحث عن منتج',
     submit: 'بحث',
-    results: (n) => `${n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${formatCount(n)} ${n <= 10 ? 'نتائج' : 'نتيجة'}`} للبحث عن`,
+    results: (n) => `${countWords('result', n)} للبحث عن`,
     resultsTitle: 'نتائج البحث',
     hint: 'اكتب اسم منتج أو تصنيف ثم اضغط بحث',
     searching: 'جارٍ البحث',
@@ -33,7 +34,7 @@ const COPY = {
     placeholder: 'Search by product or category name',
     label: 'Search for a product',
     submit: 'Search',
-    results: (n) => `${formatCount(n)} ${n === 1 ? 'result' : 'results'} for`,
+    results: (n) => `${countWords('result', n, 'en')} for`,
     resultsTitle: 'Search results',
     hint: 'Type a product or category name, then select Search',
     searching: 'Searching',
