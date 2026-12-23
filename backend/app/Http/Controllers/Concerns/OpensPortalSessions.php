@@ -9,6 +9,8 @@ use App\Services\messaging\BroadcastChannelGrantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use SensitiveParameter;
 
 /**
  * Who may sign in, and the one place that signs them in. The email with its password and Google
@@ -31,6 +33,17 @@ trait OpensPortalSessions
         $user->forceFill(['last_active_at' => now()])->save();
 
         return $this->identity($request, $user, $scope);
+    }
+
+    /** Takes as long for no account, and for one that only Google opens, so the time tells nothing (ADR 0057). */
+    private function isPasswordOf(?User $user, #[SensitiveParameter] string $password): bool
+    {
+        if (! $user?->password) {
+            // A fixed text: PHP refuses to hash a typed password with a NUL byte (ext/standard/password.c).
+            Hash::make('unknown address');
+        }
+
+        return $user !== null && Hash::check($password, $user->password);
     }
 
     /** Why this account may not come in here, or null. Only for whoever has proven that it is theirs. */
