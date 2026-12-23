@@ -169,7 +169,12 @@ export function HomePage({ onNavigate }) {
             </div>
           )}
           <div className={styles.featuredCta}>
-            <Button variant="outline" onClick={() => onNavigate?.('shop')}>
+            <Button
+              variant="outline"
+              icon={english ? ArrowRight : ArrowLeft}
+              iconPosition="end"
+              onClick={() => onNavigate?.('shop')}
+            >
               {t.viewAll}
             </Button>
           </div>
