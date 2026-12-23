@@ -31,7 +31,7 @@ Added by [#381](https://github.com/ASalloum1/Damascene-Art/issues/381). On 2026-
 - **Direction** is written out by `App\Support\EmailText`, as `dir="ltr"` or `dir="rtl"` from the first letter. The `<bdi>` of [ADR 0039](0039-user-text-direction.md) does not work here: [Gmail removes it](https://www.caniemail.com/features/html-bdi/), and an Arabic invoice then showed `+963 944 123 456` as `456 123 944 963+`. Subjects and the line an inbox shows use Unicode isolates.
 - **The inlay pattern** is a PNG inside the email, because Gmail removes inline SVG. `resources/email/draw.mjs` draws it from the storefront's own component.
 - **Fonts** are those of the device: Gmail drops web fonts. Android has one Arabic face for every name, Noto Naskh Arabic.
-- **Few words.** The invoice says how the order is paid in one line between the total and the button: «الدفع عند الاستلام» in Syria. Abroad it says that we will contact the customer about shipping and payment, and nothing in that email promises a payment method.
+- **Few words.** The invoice says how the order is paid in one small red line under the button: «الدفع عند الاستلام» in Syria. Abroad it says that we will contact the customer about shipping and payment, and nothing in that email promises a payment method.
 
 Rejected: designs A, B and C of the first round, which did not look like the store, and E and F of the second, which led with the total or with large photos.
 

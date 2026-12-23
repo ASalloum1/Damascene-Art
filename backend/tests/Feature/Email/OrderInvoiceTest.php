@@ -133,8 +133,39 @@ class OrderInvoiceTest extends TestCase
 
         $this->assertStringContainsString('الدفع عند الاستلام', $text);
         $this->assertSame(1, substr_count($text, 'الدفع'));
-        // Between the total and the button (the owner, 2026-12-23).
-        $this->assertMatchesRegularExpression('/إجمالي الطلب.*لا يشمل تكلفة الشحن.*الدفع عند الاستلام\s*عرض الطلب/su', $text);
+    }
+
+    /** The owner's place for it, 2026-12-23: under the button, small, red, and in line with the text below it. */
+    #[DataProvider('paymentLines')]
+    public function test_the_payment_line_stands_between_the_button_and_the_address_check(string $country, string $language, string $line): void
+    {
+        $this->placeOrder($country, $language);
+
+        [$message, $text] = $this->lastInvoice();
+        $html = $message->getOriginalMessage()->getHtmlBody();
+
+        $words = array_map(fn (string $words): string => preg_quote($words, '/'), [
+            __('emails.invoice.without_shipping', locale: $language), __('emails.invoice.view_order', locale: $language),
+            $line, __('emails.invoice.check_address', locale: $language),
+        ]);
+        $this->assertMatchesRegularExpression("/{$words[0]}.*{$words[1]}\s*{$words[2]}\s*{$words[3]}/su", $text);
+        $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[2]}</u", $html, $payment));
+        $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[3]}</u", $html, $check));
+        $this->assertStringContainsString('color:'.EmailColors::RED.';', $payment[1]);
+        $size = fn (string $style): string => preg_replace('/.*(font-size:\d+px).*/', '$1', $style);
+        $this->assertSame($size($check[1]), $size($payment[1]));
+        $this->assertStringNotContainsString('text-align', $payment[1]);
+    }
+
+    /** @return array<string, array{string, string, string}> */
+    public static function paymentLines(): array
+    {
+        return [
+            'inside Syria, Arabic' => ['SY', 'ar', 'الدفع عند الاستلام'],
+            'inside Syria, English' => ['SY', 'en', 'Cash on delivery'],
+            'abroad, Arabic' => ['DE', 'ar', "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع."],
+            'abroad, English' => ['DE', 'en', 'We will contact you to set the shipping cost and payment method.'],
+        ];
     }
 
     /** The owner's layout of 2026-12-23: name and phone in one row, the whole address in the next. */
@@ -168,7 +199,6 @@ class OrderInvoiceTest extends TestCase
         [$message, $text] = $this->lastInvoice();
 
         $this->assertStringContainsString('We will contact you to set the shipping cost and payment method.', $text);
-        $this->assertMatchesRegularExpression('/color:'.EmailColors::RED.';[^>]*>We will contact you/', $message->getOriginalMessage()->getHtmlBody());
         // Counted in the whole email, the line that only the inbox shows included.
         $this->assertSame(1, substr_count($message->getOriginalMessage()->getHtmlBody(), 'payment'));
     }
