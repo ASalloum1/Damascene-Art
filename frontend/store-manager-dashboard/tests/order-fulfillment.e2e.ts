@@ -33,8 +33,8 @@ test('branch and online managers move split stock through one customer order', a
   await balances.press('Escape');
   await expect(onlineNavigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
   await openFromRail(screen, 'طلبات الزبائن');
-  const tabs = main.getByRole('navigation', 'طلبات الزبائن');
-  await expect(tabs.getByRole('button', /الطلبات\s*\d+/)).toHaveAttribute('aria-pressed', 'true');
+  const tabs = main.getByRole('tablist', 'طلبات الزبائن');
+  await expect(tabs.getByRole('tab', /الطلبات\s*\d+/)).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByRole('heading', 'طلبات الزبائن', { level: 1 })).toHaveCount(0);
   const ledger = main.getByRole('table');
   const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
