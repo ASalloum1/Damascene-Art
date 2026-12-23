@@ -197,7 +197,6 @@
 }
 
 .pageSizeSelect:focus {
-  outline: none;
   border-color: var(--color-focus);
 }
 
