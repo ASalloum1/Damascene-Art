@@ -784,7 +784,7 @@ Success `200`:
 ```json
 {
   "status": "ok",
-  "kb_size": 2035,
+  "kb_size": 2046,
   "model": "gemini-2.5-flash"
 }
 ```

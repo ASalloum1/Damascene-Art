@@ -172,7 +172,7 @@ GOOGLE_FACTS = {
         "دون نموذج ودون كلمة مرور", "ولا ينشئ حسابًا ثانيًا",
         # why an activation email or a password was asked for, once
         "Gmail أو Google Workspace", "Yahoo أو Hotmail", "مرة واحدة لأن Google لا تديره",
-        "رسالة التفعيل", "ثم يضغط «الدخول عبر Google» من جديد",
+        "رسالة التفعيل", "ثم يضغط «الدخول عبر Google» من جديد", "كلمة مروره السابقة فتتوقف",
         "لا كلمة مرور Google، ليتأكد من أن الحساب للزبون",
         # a password for an account without one, and Google after it
         "«إنشاء كلمة مرور» في صفحة «حسابي»", "تنتهي جلساته على كل الأجهزة",
@@ -186,7 +186,7 @@ GOOGLE_FACTS = {
         '"Continue with Google" button is on the sign-in page and on the create-account page',
         "no form to fill in and no password to choose", "does not create a second one",
         "Gmail or Google Workspace", "Yahoo or Hotmail", "once, because Google does not manage it",
-        "the activation email", 'then press "Continue with Google" again',
+        "the activation email", 'then press "Continue with Google" again', "its earlier password stops working",
         "not the Google password, to be sure that the account is theirs",
         '"Create password" on the "My account" page', "signs them out on every device",
         "Google still opens the account", "the new password once, at the next press of the button",

@@ -14274,9 +14274,9 @@
     "id": "SVC-016",
     "category": "customer_service",
     "question_ar": "كيف يمكنني إنشاء حساب لاقتناء القطع؟",
-    "answer_ar": "يمكنكم الانضمام إلى عائلتنا من مقتني الفن الدمشقي عبر النقر على خيار 'إنشاء حساب' في أعلى الصفحة. بعد التسجيل يصل إلى بريدكم رابط لتفعيل الحساب، فافتحوه ثم سجّلوا الدخول، وهو صالح لمدة 24 ساعة ويعمل مرة واحدة. وإن لم تجدوا الرسالة، فابحثوا في مجلد البريد غير المرغوب، أو اطلبوا رابطاً جديداً عند محاولة تسجيل الدخول. ستتمكنون من خلال الحساب من متابعة رحلة قطعكم المفضلة وإدارة تفاصيل تواصلكم بسهولة.",
+    "answer_ar": "يمكنكم الانضمام إلى عائلتنا من مقتني الفن الدمشقي عبر النقر على خيار «إنشاء حساب» في أعلى الصفحة. الأسهل هو زر «الدخول عبر Google»: إذا كان بريدكم على Gmail أو Google Workspace يُفتح حسابكم دون نموذج ودون رابط تفعيل. وإن سجّلتم ببريد وكلمة مرور، يصل إلى بريدكم رابط لتفعيل الحساب، فافتحوه ثم سجّلوا الدخول، وهو صالح لمدة 24 ساعة ويعمل مرة واحدة. وإن لم تجدوا الرسالة، فابحثوا في مجلد البريد غير المرغوب، أو اطلبوا رابطاً جديداً عند محاولة تسجيل الدخول. ستتمكنون من خلال الحساب من متابعة رحلة قطعكم المفضلة وإدارة تفاصيل تواصلكم بسهولة.",
     "question_en": "How can I create an account to acquire pieces?",
-    "answer_en": "You can join our family of Damascene art collectors by clicking the 'Create Account' option at the top of the page. After you sign up, a link to activate your account reaches your email; open it, then sign in. The link is valid for 24 hours and works once. If you do not find the message, look in your spam folder, or ask for a new link when you try to sign in. Your account will allow you to track the journey of your selected pieces and easily manage your contact details.",
+    "answer_en": "You can join our family of Damascene art collectors by clicking the 'Create account' option at the top of the page. The easiest way is the 'Continue with Google' button: if your address is a Gmail or Google Workspace one, your account opens with no form and no activation link. If you sign up with an email and a password, a link to activate your account reaches your email; open it, then sign in. The link is valid for 24 hours and works once. If you do not find the message, look in your spam folder, or ask for a new link when you try to sign in. Your account will allow you to track the journey of your selected pieces and easily manage your contact details.",
     "tags": [
       "account",
       "support",
@@ -14300,9 +14300,9 @@
     "id": "SVC-018",
     "category": "customer_service",
     "question_ar": "لقد نسيت كلمة المرور الخاصة بحسابي، ماذا أفعل؟",
-    "answer_ar": "لا داعي للقلق. اضغطوا «نسيت كلمة المرور؟» في صفحة تسجيل الدخول واكتبوا بريد حسابكم، ليصلكم رابط تختارون منه كلمة مرور جديدة. الرابط صالح لمدة ساعة ويعمل مرة واحدة. وإن لم تجدوا الرسالة، فابحثوا في مجلد البريد غير المرغوب، أو اطلبوا رابطاً جديداً من الصفحة نفسها. وإن لم تصلكم بعد ذلك، تجدون طرق التواصل مع فريقنا في صفحة تواصل معنا.",
+    "answer_ar": "لا داعي للقلق. اضغطوا «نسيت كلمة المرور؟» في صفحة تسجيل الدخول واكتبوا بريد حسابكم، ليصلكم رابط تختارون منه كلمة مرور جديدة. الرابط صالح لمدة ساعة ويعمل مرة واحدة. وإن فُتح حسابكم عبر Google، فليست له كلمة مرور حتى تنشئوها، وهذا الرابط نفسه ينشئها. وإن لم تجدوا الرسالة، فابحثوا في مجلد البريد غير المرغوب، أو اطلبوا رابطاً جديداً من الصفحة نفسها. وإن لم تصلكم بعد ذلك، تجدون طرق التواصل مع فريقنا في صفحة تواصل معنا.",
     "question_en": "I forgot my account password, what should I do?",
-    "answer_en": "There is no need for concern. Press 'Forgot your password?' on the sign-in page and enter the email of your account, and a link to choose a new password will reach it. The link is valid for one hour and works once. If you do not find the message, look in your spam folder, or ask for a new link on the same page. If it still does not reach you, you will find how to reach our team on the Contact us page.",
+    "answer_en": "There is no need for concern. Press 'Forgot your password?' on the sign-in page and enter the email of your account, and a link to choose a new password will reach it. The link is valid for one hour and works once. If you opened your account with Google, it has no password until you create one, and this same link creates it. If you do not find the message, look in your spam folder, or ask for a new link on the same page. If it still does not reach you, you will find how to reach our team on the Contact us page.",
     "tags": [
       "account",
       "support",
@@ -14339,9 +14339,9 @@
     "id": "SVC-021",
     "category": "customer_service",
     "question_ar": "ما هي البيانات التي تقومون بجمعها عني؟",
-    "answer_ar": "نجمع فقط المعلومات الأساسية اللازمة لإتمام رحلة اقتنائكم، مثل الاسم وعنوان التوصيل وبيانات التواصل. هذا يساعدنا على تقديم خدمة تليق بكم وإيصال طلباتكم بدقة، فيما تتابعون حالة كل طلب من صفحة طلباتي في حسابكم.",
+    "answer_ar": "نجمع فقط المعلومات الأساسية اللازمة لإتمام رحلة اقتنائكم، مثل الاسم وعنوان التوصيل وبيانات التواصل. وإذا دخلتم عبر Google، نأخذ منه اسمكم وبريدكم وصورتكم. هذا يساعدنا على تقديم خدمة تليق بكم وإيصال طلباتكم بدقة، فيما تتابعون حالة كل طلب من صفحة طلباتي في حسابكم.",
     "question_en": "What data do you collect about me?",
-    "answer_en": "We collect only the fundamental information required to fulfil your acquisition journey, such as your name, delivery address and contact details. This enables us to provide a service worthy of you and deliver your orders accurately, while you follow each order's status from My Orders in your account.",
+    "answer_en": "We collect only the fundamental information required to fulfil your acquisition journey, such as your name, delivery address and contact details. If you sign in with Google, we take your name, your email address and your picture from it. This enables us to provide a service worthy of you and deliver your orders accurately, while you follow each order's status from My Orders in your account.",
     "tags": [
       "privacy",
       "account",
@@ -15660,9 +15660,9 @@
     "id": "SVC-123",
     "category": "customer_service",
     "question_ar": "كيف يمكنني إيقاف جمع بياناتي لأغراض تحليلية على الموقع؟",
-    "answer_ar": "نحن نجمع فقط البيانات التحليلية المجهولة التي تساعدنا على تحسين منصتنا، ولا نتتبع الأفراد أبداً. يمكنك ضبط إعدادات ملفات تعريف الارتباط أسفل الصفحة لرفض التحليلات والاكتفاء بما هو ضروري لعمل الموقع.",
+    "answer_ar": "لا يستخدم موقعنا أداة لتحليل سلوك الزوار، فلا يوجد ما يلزم إيقافه. نستخدم بيانات حسابكم لإدارته ولمعالجة طلباتكم وتوصيلها. ولأي استفسار آخر عن بياناتكم يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How can I opt out of my data being collected for analytical purposes on the website?",
-    "answer_en": "We only collect anonymous analytical data that helps us refine our platform, and we never track individuals. You can elegantly adjust your cookie settings at the bottom of the page to decline analytics and accept only what is strictly necessary.",
+    "answer_en": "Our site has no visitor analytics tool, so there is nothing to turn off. We use the details in your account to manage it and to process and deliver your orders. For any other question about your data, our team will gladly help through the Contact us page.",
     "tags": [
       "privacy",
       "account",
@@ -16650,6 +16650,149 @@
       "support",
       "communication",
       "contact"
+    ]
+  },
+  {
+    "id": "SVC-201",
+    "category": "customer_service",
+    "question_ar": "كيف أسجّل الدخول أو أنشئ حساباً عبر Google؟",
+    "answer_ar": "اضغطوا «الدخول عبر Google» في صفحة تسجيل الدخول أو في صفحة إنشاء الحساب، واختاروا حسابكم في Google، ثم تعودون إلى موقعنا. وإن لم يكن لديكم حساب، فالزر نفسه ينشئه لكم دون نموذج ودون كلمة مرور. إذا لم يكن بريدكم على Gmail أو Google Workspace، ففي المرة الأولى خطوة إضافية واحدة: رابط يصل إلى بريدكم، أو كلمة مرور حسابكم إن كان لديكم حساب مفعّل. وبعدها يكفي الزر. ويبقى الدخول بالبريد وكلمة المرور متاحاً كما هو.",
+    "question_en": "How do I sign in or create an account with Google?",
+    "answer_en": "Press 'Continue with Google' on the sign-in page or on the create-account page and choose your Google account, and you come back to our site. If you have no account yet, the same button creates one, with no form to fill in and no password to choose. If your address is not a Gmail or Google Workspace one, the first time takes one more step: a link that reaches your email, or the password of your account if you already have an active one. After that the button is enough. Signing in with your email and password stays available as it is.",
+    "tags": [
+      "account",
+      "google",
+      "sign-in"
+    ]
+  },
+  {
+    "id": "SVC-202",
+    "category": "customer_service",
+    "question_ar": "ضغطت زر Google، فلماذا وصلتني رسالة لتفعيل الحساب؟",
+    "answer_ar": "تصل هذه الرسالة إذا لم يكن بريدكم على Gmail أو Google Workspace، مثل Yahoo أو Hotmail. لا تدير Google هذه العناوين، فنتأكد مرة واحدة من أن البريد لكم. افتحوا الرابط الذي في الرسالة، ثم اضغطوا «الدخول عبر Google» من جديد، وبعد ذلك يفتح الزر حسابكم دون رابط. وإن لم تجدوا الرسالة، فابحثوا في مجلد البريد غير المرغوب، أو اطلبوا رابطاً جديداً من الصفحة التي طلبت منكم فتح البريد.",
+    "question_en": "I pressed the Google button, so why did I get an email to activate my account?",
+    "answer_en": "That message comes when your address is not a Gmail or Google Workspace one, such as Yahoo or Hotmail. Google does not manage those addresses, so we make sure once that yours belongs to you. Open the link in the message, then press 'Continue with Google' again, and after that the button opens your account without a link. If you do not find the message, look in your spam folder, or ask for a new link on the page that asked you to open your email.",
+    "tags": [
+      "account",
+      "google",
+      "activation"
+    ]
+  },
+  {
+    "id": "SVC-203",
+    "category": "customer_service",
+    "question_ar": "لماذا طلب الموقع كلمة المرور بعد أن اخترت حسابي في Google؟",
+    "answer_ar": "لأن لدينا حساباً مفعّلاً بهذا البريد، فنطلب كلمة مروره مرة واحدة لنتأكد من أن الحساب لكم. اكتبوا كلمة مرور حسابكم في موقعنا، لا كلمة مرور Google. يحدث ذلك إذا لم يكن بريدكم على Gmail أو Google Workspace، أو إذا كان حسابكم مرتبطاً بحساب Google آخر. وإذا اخترتم لاحقاً كلمة مرور جديدة من رابط، فقد نطلبها مرة واحدة أيضاً. بعد ذلك يفتح الزر حسابكم دون كلمة مرور. وإن نسيتموها، فاضغطوا «نسيت كلمة المرور؟» في الصفحة نفسها.",
+    "question_en": "Why did the site ask for a password after I chose my Google account?",
+    "answer_en": "Because we already have an active account with that address, so we ask for its password once, to be sure that the account is yours. Enter the password of your account on our site, not your Google password. This happens when your address is not a Gmail or Google Workspace one, or when your account was linked to another Google account and not to this one. If you later choose a new password through a link, we may ask for it once as well. After that, the button opens your account without a password. If you forgot it, press 'Forgot your password?' on the same page.",
+    "tags": [
+      "account",
+      "google",
+      "password"
+    ]
+  },
+  {
+    "id": "SVC-204",
+    "category": "customer_service",
+    "question_ar": "فتحت حسابي عبر Google، فكيف أنشئ كلمة مرور، وهل يبقى الدخول عبر Google بعدها؟",
+    "answer_ar": "اضغطوا «إنشاء كلمة مرور» في صفحة «حسابي»، فيصل إلى بريد حسابكم رابط تختارون منه كلمة مرور جديدة. ويؤدي «نسيت كلمة المرور؟» في صفحة تسجيل الدخول الغرض نفسه. الرابط صالح لمدة ساعة ويعمل مرة واحدة. عند حفظها تنتهي جلساتكم على كل الأجهزة، فسجّلوا الدخول من جديد ببريدكم وكلمة المرور. نعم، يبقى الدخول عبر Google متاحاً للحساب نفسه، وإذا لم يكن بريدكم على Gmail أو Google Workspace نطلب كلمة المرور الجديدة مرة واحدة عند الضغطة التالية على الزر.",
+    "question_en": "I opened my account with Google. How do I create a password, and does Google still sign me in after that?",
+    "answer_en": "Press 'Create password' on the 'My account' page, and a link to choose a new password reaches the email of your account. 'Forgot your password?' on the sign-in page does the same. The link is valid for one hour and works once. When you save the password you are signed out on every device, so sign in again with your email and the password. Yes, Google still opens the same account; if your address is not a Gmail or Google Workspace one, we ask for the new password once, the next time you press the button.",
+    "tags": [
+      "account",
+      "google",
+      "password"
+    ]
+  },
+  {
+    "id": "SVC-205",
+    "category": "customer_service",
+    "question_ar": "لديّ حساب من قبل بالبريد نفسه، فهل يفتحه زر Google أم يُنشأ حساب جديد؟",
+    "answer_ar": "يفتح الزر الحساب نفسه بطلباته وعناوينه، ولا يُنشأ حساب ثانٍ ما دام البريد هو نفسه. إذا كان حسابكم مفعّلاً وبريدكم على Gmail أو Google Workspace فهو يُفتح مباشرة عادةً، وأي بريد آخر نطلب معه كلمة مرور الحساب مرة واحدة. وتبقى كلمة مرور الحساب المفعّل صالحة للدخول. أما الحساب الذي لم يُفعَّل من قبل فتبقى بياناته، لكن كلمة مروره السابقة تتوقف، ويمكنكم إنشاء كلمة مرور من صفحة «حسابي».",
+    "question_en": "I already have an account with the same email. Does the Google button open it or create a new one?",
+    "answer_en": "The button opens the same account, with your orders and addresses, and no second account is created as long as the email is the same. If your account is active and your address is a Gmail or Google Workspace one, it usually opens at once; with any other address we ask for the account's password once. The password of an active account still works for signing in. An account that was never activated keeps its details, but its earlier password stops working, and you can create one on the 'My account' page.",
+    "tags": [
+      "account",
+      "google",
+      "sign-in"
+    ]
+  },
+  {
+    "id": "SVC-206",
+    "category": "customer_service",
+    "question_ar": "ما المعلومات التي يأخذها الموقع من حسابي في Google؟",
+    "answer_ar": "اسمكم وبريدكم وصورتكم، لنفتح بها حسابكم في موقعنا. لا نرى كلمة مرور Google، ولا نقرأ رسائلكم أو جهات اتصالكم. أما رقم الهاتف وعنوان التوصيل فتكتبونهما أنتم عند أول طلب.",
+    "question_en": "What information does the site take from my Google account?",
+    "answer_en": "Your name, your email address and your picture, to open your account on our site. We never see your Google password, and we do not read your messages or your contacts. You enter your phone number and delivery address yourself with your first order.",
+    "tags": [
+      "account",
+      "google",
+      "privacy"
+    ]
+  },
+  {
+    "id": "SVC-207",
+    "category": "customer_service",
+    "question_ar": "هل تظهر صورتي من Google في حسابي، وهل يمكنني تغييرها؟",
+    "answer_ar": "نعم، ننسخ صورتكم من Google مرة واحدة، في أول دخول عبر Google، إذا لم تكن لحسابكم صورة. وإن كنتم قد رفعتم صورة من قبل فهي تبقى. يمكنكم استبدال الصورة أو إزالتها في أي وقت من صفحة «حسابي»، وبعدها لا تعود صورة Google.",
+    "question_en": "Does my Google picture appear in my account, and can I change it?",
+    "answer_en": "Yes, we copy your Google picture once, the first time you sign in with Google, if your account has no photo. A photo you uploaded before stays. You can replace or remove the photo at any time on the 'My account' page, and after that the Google picture does not come back.",
+    "tags": [
+      "account",
+      "google",
+      "photo"
+    ]
+  },
+  {
+    "id": "SVC-208",
+    "category": "customer_service",
+    "question_ar": "هل يمكنني ربط حسابي مع Google أو إلغاء الربط من صفحة حسابي؟",
+    "answer_ar": "لا يوجد زر لربط الحساب مع Google أو إلغاء الربط في صفحة «حسابي». لاستخدام Google مع حساب موجود، اضغطوا «الدخول عبر Google» في صفحة تسجيل الدخول. وإن كنتم تفضّلون الدخول دون Google، فادخلوا بالبريد وكلمة المرور، ومن لا كلمة مرور لحسابه يضغط «إنشاء كلمة مرور» في صفحة «حسابي».",
+    "question_en": "Can I link my account to Google or unlink it from my account page?",
+    "answer_en": "There is no button to link or unlink Google on the 'My account' page. To use Google with an account you already have, press 'Continue with Google' on the sign-in page. If you prefer to sign in without Google, use your email and password; if your account has no password, press 'Create password' on the 'My account' page.",
+    "tags": [
+      "account",
+      "google",
+      "sign-in"
+    ]
+  },
+  {
+    "id": "SVC-209",
+    "category": "customer_service",
+    "question_ar": "هل يمكنني تسجيل الدخول عبر Facebook أو Apple؟",
+    "answer_ar": "لا يتوفر في موقعنا الدخول عبر Facebook أو Apple. يمكنكم الدخول عبر Google، أو بالبريد وكلمة المرور.",
+    "question_en": "Can I sign in with Facebook or Apple?",
+    "answer_en": "Signing in with Facebook or Apple is not available on our site. You can sign in with Google, or with your email and password.",
+    "tags": [
+      "account",
+      "google",
+      "sign-in"
+    ]
+  },
+  {
+    "id": "SVC-210",
+    "category": "customer_service",
+    "question_ar": "هل عليّ كتابة رقم هاتفي وعنواني عند إنشاء حساب عبر Google؟",
+    "answer_ar": "لا، يبدأ الحساب الذي يُفتح عبر Google دون رقم هاتف ودون عنوان. تكتبون رقم الهاتف وعنوان التوصيل عند أول طلب، ويمكنكم أيضاً إضافتهما قبل ذلك من صفحة «حسابي».",
+    "question_en": "Do I have to enter my phone number and address when I create an account with Google?",
+    "answer_en": "No, an account opened with Google starts without a phone number or an address. You enter your phone number and delivery address when you place your first order, and you can also add them earlier on the 'My account' page.",
+    "tags": [
+      "account",
+      "google",
+      "sign-up"
+    ]
+  },
+  {
+    "id": "SVC-211",
+    "category": "customer_service",
+    "question_ar": "هل يمكن لموظفي المتجر الدخول عبر Google؟",
+    "answer_ar": "لا، الدخول عبر Google للزبائن فقط. يدخل الموظفون ببريدهم وكلمة مرورهم من رابط «دخول المدراء» في صفحة تسجيل الدخول.",
+    "question_en": "Can store staff sign in with Google?",
+    "answer_en": "No, signing in with Google is for customers only. Staff use their email and password through 'Staff sign in' on the sign-in page.",
+    "tags": [
+      "account",
+      "google",
+      "staff"
     ]
   },
   {
