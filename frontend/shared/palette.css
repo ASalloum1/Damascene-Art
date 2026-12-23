@@ -73,6 +73,7 @@
   --color-row-alt: #F5EDE0; /* every second table row */
   --color-row-hover: var(--color-gold-bg); /* badges on it stay readable */
   --color-white: #FFFFFF;
+  --color-behind-google-logo: #FFFFFF; /* Google allows its logo on white: the same in both modes */
   --color-white-alpha-03: rgb(255 255 255 / 3%);
   --color-white-alpha-07: rgb(255 255 255 / 7%);
   --color-white-alpha-15: rgb(255 255 255 / 15%);

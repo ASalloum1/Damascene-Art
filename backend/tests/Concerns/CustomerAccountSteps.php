@@ -45,7 +45,10 @@ trait CustomerAccountSteps
 
             public function check($value, $hashedValue, array $options = [])
             {
-                ($this->onHash)();
+                // Against an account without a password it answers at once, before it hashes anything.
+                if ((string) $hashedValue !== '') {
+                    ($this->onHash)();
+                }
 
                 return parent::check($value, $hashedValue, $options);
             }

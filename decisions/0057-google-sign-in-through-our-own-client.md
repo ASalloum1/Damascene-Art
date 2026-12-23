@@ -1,0 +1,73 @@
+# 0057. Customers sign in with Google through a small client of our own
+
+- **Status:** Accepted
+- **Date:** 2026-12-23
+- **Decided by:** the owner, in spec [#389](https://github.com/ASalloum1/Damascene-Art/issues/389). [#390](https://github.com/ASalloum1/Damascene-Art/issues/390) builds the button and the new customer; the choices below that the spec leaves open come from there.
+
+## Context
+
+A customer types a name, a phone, an address and a password, then waits for an email, before the first order ([ADR 0055](0055-account-activation-by-email.md)). Google can prove the email and give the name in one press. Staff keep the password form.
+
+Two facts shape the solution. SQLite has one writer, and `BootstrapPortalSession` runs a customer request as one transaction ([ADR 0054](0054-store-emails-through-gmail.md)), so a request that waits for Google must not be such a request. And the customer app is a page that talks to an API with its own cookies ([ADR 0014](0014-scoped-browser-sessions.md)), not pages rendered by Laravel.
+
+## Decision
+
+### The way there and back
+
+1. The button calls `POST /customers/google/start`, which answers with the address of Google's account chooser. The whole page goes there.
+2. Google sends the browser back to `/login/google`, a page of the customer app, with a one-time code and our `state`.
+3. That page calls `POST /customers/google/verify`. It trades the code at Google and keeps what Google proved, for five minutes. It opens no session.
+4. The page calls `POST /customers/google/login`, which opens the session with what was kept.
+
+**Steps 3 and 4 are two requests** because they need opposite things. `verify` waits for Google, up to five seconds, so it runs outside the request's transaction and commits its two short writes itself, before and after the wait. `login` reads the session and writes to several tables, so it is one transaction that takes the write lock first, like sign-in with a password. `start` takes the lock first as well. `PortalSqliteConcurrencyTest` proves with parallel processes that another customer's change goes through while Google keeps `verify` waiting.
+
+**`google_sign_in_attempts`** holds one row for each press: hashes of the state and of the browser's cookie, the nonce, the PKCE verifier and the proven identity (both encrypted), «تذكرني», and the time it ends. `login` deletes the row that it uses, and every press deletes the rows whose time is over. Google's tokens are never stored: we ask Google nothing after the sign-in.
+
+### What proves that the answer is ours
+
+- **The same browser, once, for a short time.** `start` gives the browser a random cookie (`HttpOnly`, `SameSite=Lax`, only for `/api/customers/google`), and the attempt keeps its hash. An answer counts only with the state of an attempt that this browser began in the last ten minutes, and only the first time. A link with somebody else's answer therefore cannot sign a visitor in to that person's account.
+- **PKCE and the client's secret.** A code that leaks is worth nothing without our secret, the verifier in the database and the cookie in the customer's browser.
+- **The ID token's content:** the issuer is Google, the audience is our client ID, it has not expired, the nonce is the one of this attempt, and the email is verified (Google can send that as text). Any other content counts as no answer from Google.
+- **Not the token's signature.** We get the token from Google itself, over TLS, in answer to our secret. [Google says](https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo) that such a token needs no signature check. Checking it would mean fetching and caching Google's keys, a second reason to fail. A token that ever reaches us through the browser would need it.
+
+### Which account opens
+
+- **Google's `sub` is the link** (`users.google_id`), never the email. The customer can change the email here or at Google and still open the same account.
+- **A new address gets an account at once** when Google vouches for it: activated, with the name and email, and without a password, a phone or an address. No email goes out. The order form asks for the phone and the address. A name longer than our fields is cut, and an account at Google without a family name leaves that field empty.
+- **Google vouches for an address** that ends in `@gmail.com`, or that has `hd` (an organisation that Google hosts). This is [Google's own rule](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). For any other address "verified" says only that the person could read it once, when the Google account was made; it can belong to somebody else today.
+- **An address that already has an account here, or that Google does not vouch for,** opens and changes nothing for now. The customer reads one message for both: use the email and password. [#391](https://github.com/ASalloum1/Damascene-Art/issues/391) replaces this step with linking.
+- **The rules of who may come in are the ones of the password form.** Both ways in end in `OpensPortalSessions`, which refuses staff, disabled and waiting accounts, sets how long the session lasts, and opens it. Without «تذكرني», which the register page does not have, it is the usual session.
+- **The reason for a refusal is told only to the owner:** when the account is linked to this Google account, or Google vouches for the address. The staff message leads to the staff sign-in page. Anybody else reads the message above, so Google does not become a way to ask who has a staff or a disabled account.
+- **Somebody already signed in** keeps the session when the answer is for the same account, and is told to sign out first when it is for another.
+
+### The return address
+
+It comes from `Storefront::url('login/google')`, never from the request, and Google accepts only the addresses registered for our client. A site opened at another address, such as `127.0.0.1` instead of `localhost`, would come back without its cookie. `start` therefore compares the page's origin with the setting and answers `409 wrong_address`, and the page shows a link to the right address before anybody goes to Google. `npm run dev` and the README name the same address as the setting, and `npm run doctor` warns when they differ.
+
+### The code in the address
+
+Google puts the code in the query of `/login/google`. Its discovery document also lists `response_mode=fragment`, which browsers do not send to servers. On 2026-12-23 its sign-in page still answered in the query when asked for the fragment, so the app relies on the query:
+
+- `main.jsx` takes the answer out of the address before anything else runs, so it stays neither in the address bar nor in the history.
+- Our code and Laravel's logs never write the code, the state or a token; tests read the log to prove it.
+- **For the production server:** leave the query of `/login/google` out of the web server's access log, and out of the `Referer` it logs. The first request for the page carries the code, and so does the `Referer` of the page's first files. The development gateway and Vite log no addresses.
+
+The page that the customer wanted waits in `sessionStorage` while they are at Google. It is a page name with its ID, not a credential (ADR 0014).
+
+### Settings
+
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` turn Google sign-in on. With one of them missing, `GET /customers/sign-in-options` says so, the pages show no button, and the three requests above answer `404`. The rest of the site works as before.
+- `GOOGLE_TEST_SERVER` sends the requests to a stand-in instead of Google. It counts only when `APP_ENV` is `testing` or `e2e`, and only for an address on `127.0.0.1`. In any other environment it is ignored, so no production setting can lead our secret or a customer to another server.
+
+### An account without a password
+
+`users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password, and [#392](https://github.com/ASalloum1/Damascene-Art/issues/392) adds a button for it to the account page.
+
+## Rejected
+
+- **Laravel Socialite** (read at 5.33). Google's addresses are fixed inside its provider, so a test would need its own version of the class, and would then not test the one that customers use. It keeps one state and one verifier in the session, so a second tab breaks the first. It sends no nonce, uses PKCE only when asked, and calls Google twice, for the token and then for the profile. What is left for us to use is less than `GoogleClient`, about 150 lines.
+- **Google's own button or One Tap:** both load Google's script on our pages, and One Tap was left out by the spec.
+- **A popup:** a browser can block it, and its window would need another way to report back. The spec chose the whole page.
+- **One request on the way back:** it would hold SQLite's only writer while Google answers.
+- **Linking by email:** an address changes hands, and [Google says](https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo) not to use it as the identifier.
+- **Keeping the attempt in the visitor's session:** `verify` would have to write the session outside the transaction that owns it.

@@ -457,7 +457,7 @@ _Avoid_: working hours, business hours (the **Business day** is a different idea
 
 **Account activation**
 
-The step that opens a new customer account: the customer opens the link sent to their email, which proves the address is theirs. Choosing a new password through an emailed link proves it too. Until then the account cannot sign in. Staff accounts and customers an Admin creates need none. The Arabic interface calls it تفعيل الحساب.
+The step that opens a new customer account: the customer opens the link sent to their email, which proves the address is theirs. Choosing a new password through an emailed link proves it too. Until then the account cannot sign in. Staff accounts, customers an Admin creates, and customers who sign up with Google need none. The Arabic interface calls it تفعيل الحساب.
 _Avoid_: Email verification, confirmation, توثيق الحساب
 
 **Waiting email**

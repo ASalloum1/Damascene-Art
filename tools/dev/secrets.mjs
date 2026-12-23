@@ -1,13 +1,13 @@
 // `npm run secrets:sync`: copies the keys shared between Laravel and the AI services from
 // the secrets file outside the repository into both .env files of each pair, copies the Jev
-// key (ADR 0052) and the Gmail credentials (ADR 0054) from their own files into backend/.env, then gives each frontend the Reverb key
-// of backend/.env. Only those keys are written; every other line
-// stays as it is. Values are never printed.
+// key (ADR 0052), the Gmail credentials (ADR 0054) and the Google keys (ADR 0057) from their own
+// files into backend/.env, then gives each frontend the Reverb key of backend/.env. Only those
+// keys are written; every other line stays as it is. Values are never printed.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { viteReverbKey } from './checks/keys.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
-import { displayPath, GMAIL_KEYS, KEY_PAIRS } from './layout.mjs';
+import { displayPath, GMAIL_KEYS, GOOGLE_KEYS, KEY_PAIRS } from './layout.mjs';
 
 const JEV_KEY = 'TYPESAFE_API_KEY';
 
@@ -58,8 +58,10 @@ export function syncSecrets(layout, out = console.log) {
     pairs.add(service.envFile, pair.serviceKey, value, service.exampleFile);
   }
   // Optional, so a missing one never fails the sync: without the Jev key reviews stay pending
-  // analysis, and the Gmail credentials only matter once MAIL_MAILER=gmail, which is set by hand.
-  for (const [file, keys] of [[layout.jevSecretsFile, [JEV_KEY]], [layout.gmailSecretsFile, GMAIL_KEYS]]) {
+  // analysis, the Gmail credentials only matter once MAIL_MAILER=gmail, which is set by hand, and
+  // without the Google keys the site hides its Google button.
+  const optional = [[layout.jevSecretsFile, [JEV_KEY]], [layout.gmailSecretsFile, GMAIL_KEYS], [layout.googleSecretsFile, GOOGLE_KEYS]];
+  for (const [file, keys] of optional) {
     const { values } = readEnvFile(file);
     for (const key of keys) {
       if (values.get(key)) pairs.add(layout.backend.envFile, key, values.get(key), layout.backend.exampleFile);

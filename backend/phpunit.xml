@@ -40,6 +40,11 @@
         <env name="MAIL_QUEUE_CONNECTION" value="" force="true"/>
         <server name="MAIL_QUEUE_CONNECTION" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
+        <!-- Nor Google: a test that signs in with it sets both keys and stands in for its answer. -->
+        <env name="GOOGLE_CLIENT_ID" value="" force="true"/>
+        <server name="GOOGLE_CLIENT_ID" value=""/>
+        <env name="GOOGLE_CLIENT_SECRET" value="" force="true"/>
+        <server name="GOOGLE_CLIENT_SECRET" value=""/>
         <env name="TYPESAFE_API_KEY" value="" force="true"/>
         <server name="TYPESAFE_API_KEY" value=""/>
         <!-- Saving an Arabic product name queues its translation (ADR 0038), which the sync
