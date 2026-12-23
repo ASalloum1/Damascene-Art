@@ -2,9 +2,6 @@
 // ai-services/damascene-chatbot/app/main.py (proxied through the Laravel
 // gateway at API_CONFIG.ENDPOINTS.chat / .chatHealth).
 //
-// Paired with `chatbotApi.mock.js` and selected via `chatbotApi.index.js`
-// based on VITE_CHATBOT_USE_MOCK.
-//
 // Auth: chat is available to guests, so we DO NOT send an Authorization
 // header and DO NOT set credentials: 'include'. The ngrok tunnel
 // browser-warning interstitial is bypassed with the dedicated header.

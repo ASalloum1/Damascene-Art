@@ -19,7 +19,7 @@
 //                   see decisions/0025-chatbot-failure-and-limit-contract.md)
 //   any          ── isOffline true on send ──▶ momentarily 'offline'
 //
-// Memory-leak defenses (all six are mandatory, mirrored from
+// Memory-leak defenses (all five are mandatory, mirrored from
 // useVisualSearch.js):
 //   1. Refs mirror state that long-lived callbacks need to read after
 //      awaits (messagesRef, sessionIdRef, statusRef) so callbacks stay
@@ -30,11 +30,9 @@
 //      the start of a new send.
 //   5. localStorage debounce timer and online/offline + storage listeners
 //      are removed on unmount.
-//   6. abortableSleep / fetch signal listeners are cleaned up by the API
-//      modules themselves (see chatbotApi.mock.js abortableSleep).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import * as chatbotApi from '../api/chatbotApi.index.js';
+import * as chatbotApi from '../api/chatbotApi.js';
 
 // ── Constants ─────────────────────────────────────────────────────────
 
