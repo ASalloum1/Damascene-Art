@@ -40,7 +40,7 @@ export function CartLink({ count, onNavigate, t }) {
     <PageLink page="cart" onNavigate={onNavigate} className={styles.iconButton} aria-label={t.cartLabel(count)}>
       <span className={styles.iconWrap}>
         <ShoppingCart size={19} aria-hidden="true" />
-        {count > 0 ? <span className={styles.badge} aria-hidden="true">{count > 99 ? '99+' : count}</span> : null}
+        {count > 0 ? <span className={`${styles.badge} centred-digits`} aria-hidden="true">{count > 99 ? '99+' : count}</span> : null}
       </span>
     </PageLink>
   );
