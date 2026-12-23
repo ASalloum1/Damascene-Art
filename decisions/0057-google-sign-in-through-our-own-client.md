@@ -92,6 +92,15 @@ The page that the customer wanted waits in `sessionStorage` while they are at Go
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` turn Google sign-in on. With one of them missing, `GET /customers/sign-in-options` says so, the pages show no button, and the three requests above answer `404`. The rest of the site works as before.
 - `GOOGLE_TEST_SERVER` sends the requests to a stand-in instead of Google. It counts only when `APP_ENV` is `testing` or `e2e`, and only for an address on `127.0.0.1`. In any other environment it is ignored, so no production setting can lead our secret or a customer to another server.
 
+### The project at Google
+
+The [backend README](../backend/README.md#sign-in-with-google) has the steps. The choices come from Google's help pages as they were on 2026-12-23.
+
+- **External, and always in the status Testing.** Testing normally admits only listed test users, at most 100, and warns them. [Google exempts](https://support.google.com/cloud/answer/15549945#publishing-status-testing) an app that asks only for the name, the email and the profile: every Google account can sign in, with no list and no warning. Publishing would add nothing for the customer, and Google would then show the store's name only [after a verification](https://support.google.com/cloud/answer/15549049) that needs a domain of our own.
+- **No other scope.** One more would end that exemption, and Google would refuse everybody who is not on the list.
+- **Never Personal.** Google offers it as the quick way to a client, but [only the account that created the project](https://support.google.com/cloud/answer/15549945#user-type-personal) can sign in, and it cannot become External later. **Internal** admits only the members of an organisation.
+- **Not settled by the help pages:** which name customers read on Google's page. The page on branding says that a project in Testing needs no verification for it, and also that only a verified app shows its name. The first real sign-in will tell.
+
 ### An account without a password
 
 `users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password.
