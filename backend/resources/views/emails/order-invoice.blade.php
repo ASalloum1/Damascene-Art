@@ -85,6 +85,9 @@
         </tr>
     </table>
     <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
-    <div style="padding-bottom:6px;font-size:15px;font-weight:bold;color:{{ Color::RED }};">{{ $payment }}</div>
+    @if ($payment)
+        {{-- The sentence of an order abroad is one line on a phone only when smaller and not bold. --}}
+        <div style="padding-bottom:6px;{{ $abroad ? 'font-size:14px;' : 'font-size:15px;font-weight:bold;' }}color:{{ Color::RED }};">{{ $payment }}</div>
+    @endif
     <div style="{{ $soft }}">{{ __('emails.invoice.check_address') }}</div>
 </x-email.layout>

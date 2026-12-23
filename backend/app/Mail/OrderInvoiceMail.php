@@ -16,7 +16,8 @@ use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * The invoice of an online order (#381). Checkout sends it. Everything in it was saved with the
- * order, so sending it again gives the same invoice.
+ * order, so sending it again gives the same invoice. One line follows the order: abroad, the
+ * promise to contact the customer ends when the order leaves.
  */
 class OrderInvoiceMail extends OrderMail
 {
@@ -55,7 +56,12 @@ class OrderInvoiceMail extends OrderMail
             'totalRows' => $this->totalRows($totals, $order->coupon_name),
             'total' => $total,
             'shippingInTotal' => $totals['shipping_cost'] > 0,
-            'payment' => $abroad ? __('emails.invoice.contact_abroad') : $method[app()->getLocale() === 'en' ? 'payment_method_label_en' : 'payment_method_label'],
+            'abroad' => $abroad,
+            'payment' => match (true) {
+                ! $abroad => $method[app()->getLocale() === 'en' ? 'payment_method_label_en' : 'payment_method_label'],
+                in_array(ApiPresenter::normalizeOrderStatus($order->status), ['new', 'processing'], true) => __('emails.invoice.contact_abroad'),
+                default => null,
+            },
             'orderUrl' => Storefront::url("orders/{$order->id}"),
         ]);
     }

@@ -135,9 +135,12 @@ class OrderInvoiceTest extends TestCase
         $this->assertSame(1, substr_count($text, 'الدفع'));
     }
 
-    /** The owner's place for it, 2026-12-23: under the button, small, red, and in line with the text below it. */
+    /**
+     * The owner's place for it, 2026-12-23: under the button, small, red, and in line with the text
+     * below it. Abroad the sentence is smaller and not bold, which leaves it one line on a phone.
+     */
     #[DataProvider('paymentLines')]
-    public function test_the_payment_line_stands_between_the_button_and_the_address_check(string $country, string $language, string $line): void
+    public function test_the_payment_line_stands_between_the_button_and_the_address_check(string $country, string $language, string $line, string $size, bool $bold): void
     {
         $this->placeOrder($country, $language);
 
@@ -150,21 +153,20 @@ class OrderInvoiceTest extends TestCase
         ]);
         $this->assertMatchesRegularExpression("/{$words[0]}.*{$words[1]}\s*{$words[2]}\s*{$words[3]}/su", $text);
         $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[2]}</u", $html, $payment));
-        $this->assertSame(1, preg_match("/<div style=\"([^\"]*)\">{$words[3]}</u", $html, $check));
         $this->assertStringContainsString('color:'.EmailColors::RED.';', $payment[1]);
-        $size = fn (string $style): string => preg_replace('/.*(font-size:\d+px).*/', '$1', $style);
-        $this->assertSame($size($check[1]), $size($payment[1]));
-        $this->assertStringNotContainsString('text-align', $payment[1]);
+        $this->assertStringContainsString("font-size:{$size};", $payment[1]);
+        $this->assertSame($bold, str_contains($payment[1], 'font-weight:bold'));
+        $this->assertDoesNotMatchRegularExpression('/text-align|nowrap/', $payment[1]);
     }
 
-    /** @return array<string, array{string, string, string}> */
+    /** @return array<string, array{string, string, string, string, bool}> */
     public static function paymentLines(): array
     {
         return [
-            'inside Syria, Arabic' => ['SY', 'ar', 'الدفع عند الاستلام'],
-            'inside Syria, English' => ['SY', 'en', 'Cash on delivery'],
-            'abroad, Arabic' => ['DE', 'ar', "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع."],
-            'abroad, English' => ['DE', 'en', 'We will contact you to set the shipping cost and payment method.'],
+            'inside Syria, Arabic' => ['SY', 'ar', 'الدفع عند الاستلام', '15px', true],
+            'inside Syria, English' => ['SY', 'en', 'Cash on delivery', '15px', true],
+            'abroad, Arabic' => ['DE', 'ar', "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع.", '14px', false],
+            'abroad, English' => ['DE', 'en', 'We will contact you to set the shipping cost and payment method.', '14px', false],
         ];
     }
 
@@ -201,6 +203,33 @@ class OrderInvoiceTest extends TestCase
         $this->assertStringContainsString('We will contact you to set the shipping cost and payment method.', $text);
         // Counted in the whole email, the line that only the inbox shows included.
         $this->assertSame(1, substr_count($message->getOriginalMessage()->getHtmlBody(), 'payment'));
+    }
+
+    /** An order abroad leaves only after its customer agreed: a promise to contact them would be late. */
+    #[DataProvider('statuses')]
+    public function test_an_order_abroad_promises_contact_only_until_it_leaves(string $status, bool $promises): void
+    {
+        $order = $this->placeOrder('DE', 'ar');
+        $order->update(['status' => $status]);
+
+        [$message, $text] = $this->resend($order);
+
+        $this->assertSame($promises, str_contains($text, 'سنتواصل معك'));
+        $this->assertStringNotContainsString('الدفع عند الاستلام', $text);
+        $this->assertStringContainsString('لا يشمل تكلفة الشحن', $text);
+        $this->assertSame($promises ? 1 : 0, substr_count($message->getOriginalMessage()->getHtmlBody(), 'color:'.EmailColors::RED));
+    }
+
+    /** @return array<string, array{string, bool}> */
+    public static function statuses(): array
+    {
+        return [
+            'new' => ['new', true],
+            'in preparation' => ['processing', true],
+            'shipped' => ['shipped', false],
+            'delivered' => ['completed', false],
+            'returned' => ['returned', false],
+        ];
     }
 
     /** A picture that no <img> names would reach the customer as a file to download. */
