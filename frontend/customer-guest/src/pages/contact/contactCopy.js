@@ -71,7 +71,6 @@ export const CONTACT_COPY = {
   fillBoth: { ar: 'اكتب الموضوع والرسالة لإرسالها.', en: 'Write a subject and a message to send it.' },
   pickRecord: { ar: 'اختر السجل الذي تسأل عنه، أو غيّر النوع إلى استفسار عام.', en: 'Choose the record you are asking about, or switch to a general question.' },
   sent: { ar: 'أُرسلت رسالتك وفُتحت محادثة مع فريق الدعم.', en: 'Your message was sent and a conversation with the Support Team is open.' },
-  sendFailed: { ar: 'تعذّر إرسال رسالتك. أعد المحاولة.', en: 'Your message was not sent. Try again.' },
   started: { ar: 'آخر نشاط', en: 'Last activity' },
   teamNote: {
     ar: 'يردّ عليك موظفو المتجر باسم «فريق الدعم».',

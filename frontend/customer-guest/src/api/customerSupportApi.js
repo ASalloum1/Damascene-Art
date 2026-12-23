@@ -1,6 +1,5 @@
 import { customerFetch } from './customerAuth.js';
-import { customerErrorMessage, localizeCopy, readCustomerResponse } from '../utils/customerApi.js';
-import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { readCustomerResponse, shownErrorMessage } from '../utils/customerApi.js';
 
 // The page's copy for each failed request, in Arabic and English (#243). The
 // server's own message never reaches the page.
@@ -8,7 +7,7 @@ const IMAGE_REJECTED = {
   ar: 'لم تُقبل الصورة: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 5 ميغابايت.',
   en: 'The image was not accepted: use a JPG, PNG or WEBP file of up to 5 MB.',
 };
-const COPY = {
+export const SUPPORT_ERRORS = {
   linkables: { fallback: { ar: 'تعذّر تحميل طلباتك وطلبات الإرجاع.', en: 'Could not load your orders and requests.' } },
   conversations: { fallback: { ar: 'تعذّر تحميل محادثات الدعم.', en: 'Could not load your support conversations.' } },
   conversation: { fallback: { ar: 'تعذّر تحميل المحادثة.', en: 'Could not load the conversation.' } },
@@ -31,40 +30,31 @@ const COPY = {
 };
 
 async function readEnvelope(response, copy) {
-  try {
-    const payload = await readCustomerResponse(response, copy);
-    return payload?.data ?? {};
-  } catch (error) {
-    // For supportErrorCopy, which words the failure again in the other language.
-    if (error && typeof error === 'object') error.copy = copy;
-    throw error;
-  }
+  const payload = await readCustomerResponse(response, copy);
+  return payload?.data ?? {};
 }
 
 /**
  * What to show for a failed support request, as `{ ar, en }`: a message that stays on the page
- * follows a language switch (#179). `fallback` is the page's own `{ ar, en }` copy.
+ * follows a language switch (#179). `copy` is the request's entry in SUPPORT_ERRORS.
  */
-export function supportErrorCopy(error, fallback) {
-  const inLanguage = (lang) => (error?.copy
-    ? apiErrorMessage({ status: error.status, body: error.body }, localizeCopy({ ...error.copy, lang }))
-    : customerErrorMessage(error, { lang, fallback }));
-  return { ar: inLanguage('ar'), en: inLanguage('en') };
+export function supportErrorCopy(error, copy) {
+  return { ar: shownErrorMessage(error, { ...copy, lang: 'ar' }), en: shownErrorMessage(error, { ...copy, lang: 'en' }) };
 }
 
 export async function fetchCustomerSupportLinkables({ signal } = {}) {
   const response = await customerFetch('/api/customers/support-conversations/linkables', { signal });
-  return readEnvelope(response, COPY.linkables);
+  return readEnvelope(response, SUPPORT_ERRORS.linkables);
 }
 
 export async function fetchCustomerSupportConversations({ signal } = {}) {
   const response = await customerFetch('/api/customers/support-conversations', { signal });
-  return readEnvelope(response, COPY.conversations);
+  return readEnvelope(response, SUPPORT_ERRORS.conversations);
 }
 
 export async function fetchCustomerSupportConversation(conversationId, { signal } = {}) {
   const response = await customerFetch(`/api/customers/support-conversations/${conversationId}`, { signal });
-  return readEnvelope(response, COPY.conversation);
+  return readEnvelope(response, SUPPORT_ERRORS.conversation);
 }
 
 export async function submitContactUsSupport({
@@ -89,7 +79,7 @@ export async function submitContactUsSupport({
       method: 'POST',
       body: formData,
     });
-    return readEnvelope(response, COPY.contactUs);
+    return readEnvelope(response, SUPPORT_ERRORS.contactUs);
   }
 
   const payload = {
@@ -106,7 +96,7 @@ export async function submitContactUsSupport({
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  return readEnvelope(response, COPY.contactUs);
+  return readEnvelope(response, SUPPORT_ERRORS.contactUs);
 }
 
 export async function sendCustomerSupportMessage(conversationId, { body = '', image = null } = {}) {
@@ -118,7 +108,7 @@ export async function sendCustomerSupportMessage(conversationId, { body = '', im
       method: 'POST',
       body: formData,
     });
-    return readEnvelope(response, COPY.reply);
+    return readEnvelope(response, SUPPORT_ERRORS.reply);
   }
 
   const response = await customerFetch(`/api/customers/support-conversations/${conversationId}/messages`, {
@@ -126,7 +116,7 @@ export async function sendCustomerSupportMessage(conversationId, { body = '', im
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body: body.trim() }),
   });
-  return readEnvelope(response, COPY.reply);
+  return readEnvelope(response, SUPPORT_ERRORS.reply);
 }
 
 export async function markCustomerSupportRead(conversationId, lastReadMessageId = null) {
@@ -136,5 +126,5 @@ export async function markCustomerSupportRead(conversationId, lastReadMessageId 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  return readEnvelope(response, COPY.read);
+  return readEnvelope(response, SUPPORT_ERRORS.read);
 }

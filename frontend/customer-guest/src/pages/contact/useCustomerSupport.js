@@ -8,6 +8,7 @@ import {
   sendCustomerSupportMessage,
   submitContactUsSupport,
   supportErrorCopy,
+  SUPPORT_ERRORS,
 } from '../../api/customerSupportApi.js';
 import { ensureCustomerEcho } from '../../utils/customerEcho.js';
 import { refusedField } from '../../utils/customerApi.js';
@@ -15,8 +16,6 @@ import { checkImage, loadProductPhoto } from './photo.js';
 import { CONTACT_COPY, t } from './contactCopy.js';
 
 const NO_FIELD_ERRORS = { subject: null, message: null, image: null };
-// What to show when a failure is neither the server's answer nor the connection.
-const REPLY_FAILED = { ar: 'تعذّر إرسال الرد.', en: 'Could not send the reply.' };
 
 function dedupeMessages(list) {
   const seen = new Set();
@@ -116,7 +115,7 @@ export function useCustomerSupport(customerUser, english, productId) {
       setListError(null);
     } catch (err) {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
-        setListError(supportErrorCopy(err, CONTACT_COPY.listError));
+        setListError(supportErrorCopy(err, SUPPORT_ERRORS.conversations));
       }
     } finally {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingList(false);
@@ -155,7 +154,7 @@ export function useCustomerSupport(customerUser, english, productId) {
       }
     } catch (err) {
       if (!stale()) {
-        setThreadError(supportErrorCopy(err, CONTACT_COPY.threadError));
+        setThreadError(supportErrorCopy(err, SUPPORT_ERRORS.conversation));
       }
     } finally {
       if (!stale()) setLoadingThread(false);
@@ -188,7 +187,7 @@ export function useCustomerSupport(customerUser, english, productId) {
       });
       setLinkError(null);
     } catch (err) {
-      if (!signal?.aborted) setLinkError(supportErrorCopy(err));
+      if (!signal?.aborted) setLinkError(supportErrorCopy(err, SUPPORT_ERRORS.linkables));
     }
   }, []);
 
@@ -329,7 +328,7 @@ export function useCustomerSupport(customerUser, english, productId) {
       return true;
     } catch (err) {
       console.error('ContactPage.handleSubmitNew: submit failed', { status: err?.status });
-      const copy = supportErrorCopy(err, CONTACT_COPY.sendFailed);
+      const copy = supportErrorCopy(err, SUPPORT_ERRORS.contactUs);
       const field = refusedField(err, ['subject', 'message', 'image']);
       if (field) {
         setFieldErrors((prev) => ({ ...prev, [field]: copy }));
@@ -371,7 +370,7 @@ export function useCustomerSupport(customerUser, english, productId) {
       setReplyImage(null);
     } catch (err) {
       if (selectedIdRef.current !== selectedId) return;
-      const copy = supportErrorCopy(err, REPLY_FAILED);
+      const copy = supportErrorCopy(err, SUPPORT_ERRORS.reply);
       const field = refusedField(err, ['body', 'image']);
       if (field === 'image') {
         setReplyImageError(copy);
