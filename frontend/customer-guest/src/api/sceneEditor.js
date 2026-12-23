@@ -17,6 +17,7 @@
 // at the call site (see SceneEditorPage). Privacy hard rule (D8) lives in
 // §4 of the integration doc.
 
+import { MAX_AI_PHOTO_BYTES } from '../../../shared/aiPhoto.mjs';
 import { API_CONFIG } from '../config/api.config.js';
 import { customerFetch } from './customerAuth.js';
 
@@ -42,7 +43,6 @@ function buildAuthHeaders() {
 // should display its message as a field-level error and refuse to call the API.
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB — must match backend limit
 
 /**
  * Validate a candidate image File / Blob. Returns `null` when valid, or the
@@ -57,7 +57,7 @@ export function validateImage(file) {
   if (!ALLOWED_MIME_TYPES.includes(type)) {
     return 'imageType';
   }
-  if (typeof file.size === 'number' && file.size > MAX_IMAGE_BYTES) {
+  if (typeof file.size === 'number' && file.size > MAX_AI_PHOTO_BYTES) {
     return 'imageSize';
   }
   return null;

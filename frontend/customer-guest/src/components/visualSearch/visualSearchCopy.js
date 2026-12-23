@@ -2,7 +2,6 @@
 // Each language is one module-level object, so memoized children receive a
 // stable reference. Numbers stay in Western digits (0-9) in both languages.
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const SUPPORTED_UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const ar = {

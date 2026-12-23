@@ -11,6 +11,7 @@ use App\Models\ProductRequest;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
+use App\Support\AiPhoto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -130,7 +131,7 @@ class SceneController extends Controller
         $validator = Validator::make($request->all(), [
             'product_id' => ['nullable', 'integer', 'exists:products,id'],
             'theme_id' => ['required', 'string', 'max:100'],
-            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
         ], collect(self::IMAGE_ERRORS)->mapWithKeys(fn (array $error, string $rule): array => ['image.'.$rule => $error[1]])->all());
         if ($validator->fails()) {
             $imageRule = strtolower((string) array_key_first($validator->failed()['image'] ?? []));

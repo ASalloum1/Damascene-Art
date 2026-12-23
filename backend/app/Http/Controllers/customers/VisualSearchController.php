@@ -5,6 +5,7 @@ namespace App\Http\Controllers\customers;
 use App\Exceptions\VisualSearchUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Services\customers\CustomerVisualSearchService;
+use App\Support\AiPhoto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -13,8 +14,6 @@ use Illuminate\Support\Facades\Validator;
 
 class VisualSearchController extends Controller
 {
-    public const MAX_FILE_KILOBYTES = 10240;
-
     public const FILE_TOO_LARGE_MESSAGE = 'حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.';
 
     private const UNSUPPORTED_FILE_MESSAGE = 'نوع الملف غير مدعوم. اختر صورة بصيغة JPEG أو PNG أو WebP.';
@@ -83,7 +82,7 @@ class VisualSearchController extends Controller
             return true;
         }
 
-        return $file->isValid() && $file->getSize() > self::MAX_FILE_KILOBYTES * 1024;
+        return $file->isValid() && $file->getSize() > AiPhoto::MAX_KILOBYTES * 1024;
     }
 
     public function logClick(Request $request): JsonResponse
