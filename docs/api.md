@@ -517,7 +517,7 @@ Why it takes three requests, and what is checked: [ADR 0057](../decisions/0057-g
 
 **POST `/customers/google/login`** with the same `state` answers like `/customers/login`. A customer who is new here gets an account first. [ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md#which-account-opens) lists which account opens, and when the customer has to prove the address first:
 
-- `409 password_needed`: send the same `state` again with the `password` of that account. `email` is its address, or `null` when it is another one than Google named; the page then names none. It works for ten minutes from Google's answer, however often it is tried.
+- `409 password_needed`: send the same `state` again with the `password` of that account. `email` is its address, or `null` when it is another one than Google named; the page then names none. It works for `GoogleSignInAttempt::MINUTES_FOR_PASSWORD` from Google's answer, however often it is tried.
 - `403 not_activated` with the `email`: the account waits for the link that was just emailed, or that is in the inbox already. `Accept-Language` (`ar` or `en`) sets the language of the email. After the link is opened, the customer starts again.
 
 The three `POST` requests need the customer CSRF cookie. Their errors carry a `code`:
@@ -2652,7 +2652,7 @@ Possible errors:
 ### POST `/customers/profile/photo/google`
 
 Fetch the picture that Google gave when it opened the account for the first time, and keep it as the profile photo
-([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)). It waits for Google, 3 seconds at most, and
+([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)). It waits for Google, `GoogleClient::PICTURE_SECONDS` at most, and
 tries once.
 
 Auth: customer cookie session

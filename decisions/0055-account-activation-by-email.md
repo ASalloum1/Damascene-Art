@@ -51,13 +51,14 @@ A customer who saves another email on the account page keeps the current one, fo
 
 ## An account without a password
 
-A customer who signs up with Google has no password ([ADR 0057](0057-google-sign-in-through-our-own-client.md)). When Google vouches for the address, that proves it: a new account is active at once without an email, and an account that waited becomes active. Its earlier password and links end, because a stranger can have made them, and its name, phone and address stay. For any other address Google proves nothing about today, so the account waits for the link above, under the same limits. Everything above holds for these accounts:
+A customer who signs up with Google has no password ([ADR 0057](0057-google-sign-in-through-our-own-client.md), which also says when the link above is needed all the same). `users.password` is then empty, and everything above holds:
 
-- **Sign-in with a password** gives the general `401` after one hash, whatever the visitor types.
+- **Sign-in with a password** gives the general `401` after one hash, so neither the answer nor its time tells how the account was made.
 - **Signing up again with the address** changes nothing, and the email says "you have an account".
-- **«نسيت كلمة المرور؟»** gives the account its first password, and «إنشاء كلمة مرور» on the account page sends the same link. Google still opens the account afterwards, and asks for that password once when it does not vouch for the address.
+- **«نسيت كلمة المرور؟» gives the account its first password.** The account page offers the same: while the customer's own data says `has_password: false`, «إنشاء كلمة مرور» stands where the change form stands and sends the same link.
+- **That button has a request of its own** (`POST /customers/profile/password-link`). It names no address, so nobody can send the link anywhere else. And past the limit it can answer `429` instead of a `202` that sends nothing, because the reader owns the inbox. Both requests count together.
 - **A proven address wins** over an account that Google left waiting too, and not over one that Google activated.
-- **Changing the email** works as for everybody. Google opens the account by its own number for the person, not by the address. After an Admin changes it, the account's password is asked for once, unless Google vouches for the new address.
+- **Changing the email** works as for everybody: Google opens the account by its own number for the person, not by the address.
 
 ## What this does not hide
 
