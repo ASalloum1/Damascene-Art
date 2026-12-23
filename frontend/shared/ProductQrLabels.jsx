@@ -79,7 +79,7 @@ export function QrSelectionBar(props) {
   const { count, english, onReview, onClear, Button } = props;
   return (
     <div className={styles.qrSelectionBar} role="region" aria-label={english ? 'QR label selection' : 'تحديد ملصقات QR'}>
-      <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><span>{english ? `${countWords('product', count, 'en')} selected for QR labels` : `محدّد ${countWords('product', count)} لطباعة ملصقات QR`}</span></span>
+      <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><strong>{english ? `${countWords('product', count, 'en')} selected for QR labels` : `محدّد ${countWords('product', count)} لطباعة ملصقات QR`}</strong></span>
       <div className={styles.qrSelectionActions}>
         <Button size="sm" icon={Printer} onClick={onReview}>{english ? `Review & Print (${count})` : `مراجعة وطباعة (${count})`}</Button>
         <button type="button" className={styles.clearQrSelection} aria-label={english ? 'Clear selection' : 'إلغاء تحديد الكل'} title={english ? 'Clear all selected products' : 'إلغاء تحديد جميع الأصناف'} onClick={onClear}><X size={16} aria-hidden="true" /></button>
