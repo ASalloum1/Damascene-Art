@@ -8,6 +8,7 @@ import { Check, ImageOff, Undo2 } from 'lucide-react';
 import { ProductPhoto } from '../../../shared/staff-orders/ProductLine.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { countWords } from '../../../shared/countWords.mjs';
+import { isMoneyAmount } from '../../../shared/moneyAmount.mjs';
 import { displayCategoryName } from '../../../shared/displayCategoryName.mjs';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -18,9 +19,7 @@ import { toLatinNum } from '../utils/formatters.js';
 import { refundPreview } from './returnVisit.js';
 
 function invalidRefund({ value, amount, unit }) {
-  return value.choice === 'accept' && (
-    !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount) || Number(amount) > Number(unit.share ?? unit.refundable_amount)
-  );
+  return value.choice === 'accept' && !isMoneyAmount(amount, { zero: true, max: unit.share ?? unit.refundable_amount });
 }
 
 function PieceAmount({ entry, update }) {

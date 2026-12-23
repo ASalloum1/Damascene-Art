@@ -1,11 +1,8 @@
 import { useId, useState } from 'react';
+import { isMoneyAmount } from './moneyAmount.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 import { toLatinDecimal } from './toLatinDigits.mjs';
 import styles from './DailyWorkbench.module.css';
-
-function validPrice(text, maximum) {
-  return /^(?:\d+|\d*\.\d{1,2})$/.test(text) && Number(text) > 0 && Number(text) <= maximum;
-}
 
 /**
  * @param {string} [initialText] — what the field shows when it opens
@@ -15,7 +12,7 @@ export default function ShippingPriceField({ english, disabled, maximum, initial
   const id = useId();
   const [value, setValue] = useState(initialText);
   const [touched, setTouched] = useState(false);
-  const invalid = (touched || Boolean(value)) && !validPrice(value, maximum);
+  const invalid = (touched || Boolean(value)) && !isMoneyAmount(value, { max: maximum });
 
   return (
     <div className={styles.field}>
@@ -36,7 +33,7 @@ export default function ShippingPriceField({ english, disabled, maximum, initial
         onChange={(event) => {
           const text = toLatinDecimal(event.target.value);
           setValue(text);
-          onPrice(validPrice(text, maximum) ? text : null, text);
+          onPrice(isMoneyAmount(text, { max: maximum }) ? text : null, text);
         }}
       />
       {invalid && (

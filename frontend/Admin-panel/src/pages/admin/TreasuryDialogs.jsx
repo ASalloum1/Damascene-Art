@@ -86,8 +86,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   const expectedCents = cents(selectedSite?.balance);
   const countIsProvided = showCountSection && actualAmount !== '';
   const countCents = countIsProvided ? cents(actualAmount) : null;
-  const isCountValid = !countIsProvided || (Number(actualAmount) >= 0 && Number(actualAmount) <= LARGEST_AMOUNT
-    && Number(actualAmount) === countCents / 100);
+  const isCountValid = !countIsProvided || isMoneyAmount(actualAmount, { zero: true, max: LARGEST_AMOUNT });
   const diff = countIsProvided && isCountValid ? countCents - expectedCents : 0;
   const hasVariance = diff !== 0;
   const applyVariance = hasVariance && closeVariance;
@@ -102,7 +101,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   const countAboveLedger = mode === 'full' && diff > 0 && !applyVariance;
   const countOnly = countCents === 0 && isCountValid;
   const isAmountValid = withdrawalCents > 0 && withdrawalCents <= maxWithdrawable && !countAboveLedger && isCountValid
-    && (mode === 'full' || Number(partialAmount) === partialCents / 100);
+    && (mode === 'full' || isMoneyAmount(partialAmount));
   const withdrawalBlocked = (!countOnly && !isAmountValid) || varianceReasonMissing;
   const transferCents = isAmountValid ? withdrawalCents : 0;
   const remainingFloat = Math.max(0, physicalCents - transferCents);

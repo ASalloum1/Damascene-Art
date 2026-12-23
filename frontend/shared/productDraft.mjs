@@ -1,12 +1,9 @@
-/** Whether a form holds something other than what it opened with. */
-export function draftChanged(draft, opened) {
-  return Object.keys(opened).some((field) => draft[field] !== opened[field]);
-}
+import { isMoneyAmount } from './moneyAmount.mjs';
 
 const PROBLEMS = {
   name: (value) => !value.trim() && ['أدخل اسم المنتج.', 'Enter the product name.'],
   details: (value) => !value.trim() && ['أدخل مواصفات المنتج.', 'Enter the product specifications.'],
-  price: (value) => !/^(\d+|\d*\.\d{1,2})$/.test(value.trim())
+  price: (value) => !isMoneyAmount(value, { zero: true })
     && ['أدخل السعر رقماً من 0 فما فوق، بمنزلتين عشريتين على الأكثر.', 'Enter a price of 0 or more, with up to two decimal places.'],
   quantity: (value) => (!/^\d+$/.test(value.trim()) || Number(value) < 1)
     && ['أدخل كمية صحيحة لا تقل عن 1.', 'Enter a whole quantity of at least 1.'],

@@ -4,7 +4,7 @@ import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
 import { isolateMoney } from '../../../../shared/inlineValue.jsx';
-import { formatCurrency } from '../../utils/formatters.js';
+import { isMoneyAmount, moneyAmountMessage } from '../../../../shared/moneyAmount.mjs';
 import { toLatinDecimal } from '../../../../shared/toLatinDigits.mjs';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { correctCourierPayment, correctStoreExpense } from '../../api/adminApi.js';
@@ -48,17 +48,15 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
     if (saving) return;
     const reason = form.reason.trim();
     const amount = form.amount.trim();
+    const limits = courier ? { zero: true, max: maximum } : {};
     const copy = {
-      amount: courier
-        ? (en ? `Enter 0 to ${formatCurrency(maximum)} with up to two decimal places.` : `أدخل مبلغاً من 0 إلى ${formatCurrency(maximum)} بمنزلتين عشريتين كحد أقصى.`)
-        : (en ? 'Enter a positive amount with up to two decimal places.' : 'أدخل مبلغاً موجباً بمنزلتين عشريتين كحد أقصى.'),
+      amount: moneyAmountMessage(en, limits),
       reason: en ? 'Enter the reason for the correction.' : 'أدخل سبب التصحيح.',
       description: en ? 'Enter the expense description.' : 'أدخل وصف المصروف.',
       category: en ? 'Select an expense category.' : 'اختر تصنيف المصروف.',
     };
     const invalid = {};
-    if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(amount) || (!courier && Number(amount) === 0)
-      || (courier && Number(amount) > Number(maximum))) invalid.amount = copy.amount;
+    if (!isMoneyAmount(amount, limits)) invalid.amount = copy.amount;
     if (!reason) invalid.reason = copy.reason;
     if (expense && !form.description.trim()) invalid.description = copy.description;
     setErrors(invalid);

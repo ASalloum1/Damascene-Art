@@ -6,6 +6,7 @@ import { Dialog, State } from './Desk.jsx';
 import ProductLine from './ProductLine.jsx';
 import { countWords } from '../countWords.mjs';
 import CourierPayment from '../CourierPayment.jsx';
+import { isMoneyAmount } from '../moneyAmount.mjs';
 import { toLatinDecimal } from '../toLatinDigits.mjs';
 import { formatMoney } from '../dailyWorkbenchHelpers.mjs';
 import { useUnsavedChanges } from '../unsavedChanges.js';
@@ -293,7 +294,7 @@ function Inspection({ parcel, close, receive, pending }) {
   const paymentErrorId = useId();
   const unitErrorId = useId();
   const maximum = parcel.courier_paid_max;
-  const paymentValid = /^[0-9]+(?:\.[0-9]{1,2})?$/.test(courierPaid) && Number(courierPaid) <= Number(maximum);
+  const paymentValid = isMoneyAmount(courierPaid, { zero: true, max: maximum });
   const [units, setUnits] = useState(() =>
     parcel.units.map((unit) => ({ condition: toChoice(unit.condition), note: unit.note ?? '' })),
   );
