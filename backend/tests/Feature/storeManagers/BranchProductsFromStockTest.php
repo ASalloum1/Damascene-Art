@@ -60,6 +60,28 @@ class BranchProductsFromStockTest extends TestCase
         $this->assertSame(1, (int) StoreStockBalance::query()->where('store_id', $store->id)->where('product_id', $product->id)->value('quantity'));
     }
 
+    public function test_pos_products_carry_the_english_category_name(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $typed = Category::query()->create(['name' => 'نحاسيات', 'name_en' => 'Copperware']);
+        $translated = Category::query()->create(['name' => 'خشبيات', 'name_en' => null]);
+        $translated->forceFill(['name_en_auto' => 'Woodwork', 'name_en_auto_source' => 'خشبيات'])->saveQuietly();
+        $arabicOnly = Category::query()->create(['name' => 'فخار', 'name_en' => null]);
+        $this->stockedProduct($store, 'A copper tray', $typed, 1);
+        $this->stockedProduct($store, 'B wooden box', $translated, 1);
+        $this->stockedProduct($store, 'C clay jar', $arabicOnly, 1);
+        $this->stockedProduct($store, 'D loose bell', null, 1);
+
+        $this->signInPortal($manager);
+
+        $products = $this->getJson('/api/store-manager/pos/products')->assertOk()->json('data.products');
+
+        $this->assertSame(
+            [['نحاسيات', 'Copperware'], ['خشبيات', 'Woodwork'], ['فخار', null], [null, null]],
+            array_map(fn (array $product): array => [$product['category'], $product['category_english_name']], $products),
+        );
+    }
+
     public function test_pos_sale_can_exceed_both_online_order_limits(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();

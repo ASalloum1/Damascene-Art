@@ -4012,6 +4012,7 @@ Success `200`:
         "id": 5,
         "name": "Mosaic Mirror",
         "category": "Handmade Decor",
+        "category_english_name": "Handmade Decor",
         "qr_enabled": true,
         "qr_code": "QR-DA-005",
         "image": "mosaic-mirror.jpg",
@@ -4023,7 +4024,7 @@ Success `200`:
 }
 ```
 
-The `image` field contains the product image reference or `null`.
+The `image` field contains the product image reference or `null`. `category` and `category_english_name` are `null` for a product without a category; `category_english_name` is also `null` when the category has no English name.
 
 ### Paired phone scanner and POS draft
 
