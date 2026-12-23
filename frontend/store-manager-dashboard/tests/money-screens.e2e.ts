@@ -143,7 +143,7 @@ test('saving an empty coupon names the first wrong field, and closing asks befor
   const dialog = screen.getByRole('dialog');
   await app.open('/store/coupons');
   await screen.getByRole('main').getByRole('button', 'إضافة كوبون جديد').tap();
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
   const name = dialog.getByLabel('اسم الكوبون');
   await expect(name).toBeFocused();
   await expect(name).toHaveAttribute('aria-invalid', 'true');
@@ -225,7 +225,7 @@ test('a coupon code that is taken gets the focus back', { session: 'online-manag
   await dialog.getByLabel('اسم الكوبون').fill('Welcome again');
   const code = dialog.getByLabel('رمز الكوبون');
   await code.fill('WELCOME10');
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
 
   await expect(code).toHaveAttribute('aria-invalid', 'true');
   await expect(code).toBeFocused();

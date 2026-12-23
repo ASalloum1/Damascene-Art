@@ -93,7 +93,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   await userDialog.getByLabel('كلمة المرور').fill('password123');
   await userDialog.getByLabel('تأكيد كلمة المرور').fill('password123');
   await userDialog.getByLabel('الدور').selectOption('عميل');
-  await userDialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await userDialog.getByRole('button', 'إضافة المستخدم').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   const newUserRow = main.getByRole('row').filter({ hasText: email });
   await expect(newUserRow).toBeVisible({ timeout: 10_000 });
@@ -124,7 +124,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   await expect(onlineManagerDialog.getByText('سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.')).toBeVisible();
   await expectRtlViewport(browser, 390);
   const duplicateManagerResponse = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await onlineManagerDialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await onlineManagerDialog.getByRole('button', 'إضافة المستخدم').tap();
   expect((await duplicateManagerResponse).status).toBe(422);
   // ADR 0034 (#335 Q2): the refusal names the role in the staff language, under the field and in a Toast.
   // Two alerts carry the text: the field error inside the dialog and the Toast.
@@ -181,7 +181,7 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   await expect(storeDialog.getByLabel('رقم الهاتف')).toHaveValue('0113334444');
   await storeDialog.getByLabel('رقم الهاتف').fill('');
-  await storeDialog.getByRole('button', 'حفظ التغييرات').tap();
+  await storeDialog.getByRole('button', 'حفظ التعديلات').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
 
   await app.open('/stores');
@@ -238,7 +238,7 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await nextDialog.getByLabel('المتجر').selectOption(storeName);
   const [created] = await Promise.all([
     browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/),
-    nextDialog.getByRole('button', 'إنشاء المستخدم').tap(),
+    nextDialog.getByRole('button', 'إضافة المستخدم').tap(),
   ]);
   expect(created.status).toBe(201);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
@@ -398,7 +398,7 @@ test('the user filters stay in the address, and a half-typed account asks before
   await openFromRail(screen, 'إدارة المستخدمين');
   await main.getByRole('button', 'إضافة مستخدم جديد').tap();
   const dialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
   const firstName = dialog.getByLabel('الاسم الأول');
   await expect(firstName).toBeFocused();
   await firstName.fill('Hala');
@@ -703,7 +703,7 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   await editDialog.getByLabel('العنوان الجغرافي').fill(edited.address);
   const [update] = await Promise.all([
     browser.waitForResponse(/\/api\/admin\/stores\/\d+$/),
-    editDialog.getByRole('button', 'حفظ التغييرات').tap(),
+    editDialog.getByRole('button', 'حفظ التعديلات').tap(),
   ]);
   expect(update.status).toBe(200);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
@@ -1033,7 +1033,7 @@ test('the stores page retries a failed load, keeps a refused save, and points to
   const editDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
   await editDialog.getByLabel('رقم الهاتف').fill('0119990000');
   await editDialog.getByLabel('العنوان الجغرافي').fill('Refused address');
-  await editDialog.getByRole('button', 'حفظ التغييرات').doubleTap();
+  await editDialog.getByRole('button', 'حفظ التعديلات').doubleTap();
   await expect(editDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible({ timeout: 10_000 });
   await expect(editDialog).toBeVisible();
   await expect(editDialog.getByLabel('رقم الهاتف')).toHaveValue('0119990000');
@@ -1058,7 +1058,7 @@ test('the stores page retries a failed load, keeps a refused save, and points to
   const addDialog = screen.getByRole('dialog', 'إضافة متجر جديد');
   await expect(addDialog.getByLabel('مدير المتجر')).toContainText('لا يوجد مدراء متاجر، أضف مديرًا من إدارة المستخدمين');
   await addDialog.getByLabel('اسم المتجر').fill('Branch without a manager');
-  await addDialog.getByRole('button', 'إنشاء المتجر').tap();
+  await addDialog.getByRole('button', 'إضافة المتجر').tap();
   await expect(addDialog.getByText('اختر مدير المتجر')).toBeVisible();
   await expect(addDialog.getByLabel('اسم المتجر')).toHaveValue('Branch without a manager');
   await addDialog.getByRole('button', 'إلغاء').tap();
@@ -1405,8 +1405,8 @@ test('an admin adds an account, finds it, edits only that account and sees the e
   const writes = await recordUserWrites(browser);
   writes.hold();
   const created = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await addDialog.getByRole('button', 'إنشاء المستخدم').tap();
-  await expect(addDialog.getByRole('button', 'إنشاء المستخدم')).toBeDisabled();
+  await addDialog.getByRole('button', 'إضافة المستخدم').tap();
+  await expect(addDialog.getByRole('button', 'إضافة المستخدم')).toBeDisabled();
   await addDialog.getByLabel('البريد الإلكتروني').press('Enter');
   await expect(added).toHaveCount(0);
   expect(writes.writes).toHaveLength(1);
@@ -1496,7 +1496,7 @@ test('the user form keeps a refused entry, names each field error in the staff l
   await dialog.getByLabel('الدور').selectOption('عميل');
 
   // A short or mismatched password is named under its field and nothing is sent.
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
   await expect(dialog.getByText('كلمة المرور يجب أن تكون 8 أحرف على الأقل')).toBeVisible();
   await expect(dialog.getByText('كلمتا المرور غير متطابقتين')).toBeVisible();
   expect(writes.writes).toHaveLength(0);
@@ -1505,7 +1505,7 @@ test('the user form keeps a refused entry, names each field error in the staff l
   await dialog.getByLabel('كلمة المرور').fill('password123');
   await dialog.getByLabel('تأكيد كلمة المرور').fill('password123');
   const refused = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
   expect((await refused).status).toBe(422);
   await expect(dialog.getByText('هذا البريد مستخدم لحساب آخر')).toBeVisible();
   await expect(screen.getByRole('alert').filter({ hasText: 'بعض الحقول غير صالحة' })).toContainText('بعض الحقول غير صالحة، راجعها ثم أعد المحاولة.');
@@ -1514,13 +1514,13 @@ test('the user form keeps a refused entry, names each field error in the staff l
   await expect(dialog.getByLabel('اسم العائلة')).toHaveValue(`Entry ${stamp}`);
   await expect(dialog.getByLabel('البريد الإلكتروني')).toHaveValue(SEED.customerEmail);
   await expect(dialog.getByLabel('الدور')).toHaveValue('customers');
-  await expect(dialog.getByRole('button', 'إنشاء المستخدم')).toBeEnabled();
+  await expect(dialog.getByRole('button', 'إضافة المستخدم')).toBeEnabled();
 
   // Correcting the email clears its error, and the save goes through.
   await dialog.getByLabel('البريد الإلكتروني').fill(email);
   await expect(dialog.getByText('هذا البريد مستخدم لحساب آخر')).toHaveCount(0);
   const created = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
   expect((await created).status).toBe(201);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await expect(screen.getByRole('alert').filter({ hasText: 'تمت إضافة المستخدم' })).toBeVisible();
@@ -1542,11 +1542,11 @@ test('the user form keeps a refused entry, names each field error in the staff l
     await english.getByLabel('Password').fill('password123');
     await english.getByLabel('Confirm password').fill('password124');
     await english.getByLabel('Role').selectOption('Customer');
-    await english.getByRole('button', 'Create user').tap();
+    await english.getByRole('button', 'Add user').tap();
     await expect(english.getByText('Passwords do not match')).toBeVisible();
     await english.getByLabel('Confirm password').fill('password123');
     const englishRefused = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-    await english.getByRole('button', 'Create user').tap();
+    await english.getByRole('button', 'Add user').tap();
     expect((await englishRefused).status).toBe(422);
     await expect(english.getByText('This email is already in use')).toBeVisible();
     await expect(english.getByLabel('Last name')).toHaveValue(`English ${stamp}`);
@@ -1602,7 +1602,7 @@ test('only a store manager picks a branch, the online manager sees the automatic
   await dialog.getByLabel('تأكيد كلمة المرور').fill('password123');
   const writes = await recordUserWrites(browser);
   const created = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
   expect((await created).status).toBe(201);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   expect(writes.writes[0].body.role).toBe('customers');
@@ -1721,7 +1721,7 @@ test('an admin replaces a branch manager and moves a manager from the users page
   await addDialog.getByLabel('الدور').selectOption('مدير متجر');
   await addDialog.getByLabel('المتجر').selectOption(taken);
   const created = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await addDialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await addDialog.getByRole('button', 'إضافة المستخدم').tap();
   expect((await created).status).toBe(201);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
 
@@ -1772,7 +1772,7 @@ test('an admin replaces a branch manager and moves a manager from the users page
     await english.getByLabel('Confirm password').fill('password123');
     await english.getByLabel('Role').selectOption('Online manager');
     const refused = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-    await english.getByRole('button', 'Create user').tap();
+    await english.getByRole('button', 'Add user').tap();
     expect((await refused).status).toBe(422);
     await expect(english.getByRole('alert')).toHaveText('The online store already has a manager: Online Manager');
     await expect(screen.getByRole('alert').filter({ hasText: 'The online store already has a manager' })).toHaveCount(2);
@@ -1924,22 +1924,22 @@ test('user form errors stay until their value changes', { session: 'admin' }, as
   await dialog.getByLabel('تأكيد كلمة المرور').fill('password123');
   await dialog.getByLabel('الدور').selectOption('عميل');
   const refused = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
   expect((await refused).status).toBe(422);
   await expect(dialog.getByText(taken)).toBeVisible();
   await dialog.getByLabel('اسم العائلة').fill(`Taken again ${stamp}`);
   await expect(dialog.getByText(taken)).toBeVisible();
   writes.hold();
   const refusedAgain = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
-  await expect(dialog.getByRole('button', 'إنشاء المستخدم')).toBeDisabled();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
+  await expect(dialog.getByRole('button', 'إضافة المستخدم')).toBeDisabled();
   await expect(dialog.getByText(taken)).toBeVisible();
   writes.release();
   expect((await refusedAgain).status).toBe(422);
   await expect(dialog.getByText(taken)).toBeVisible();
   // A password change clears the mismatch line it caused.
   await dialog.getByLabel('تأكيد كلمة المرور').fill('password124');
-  await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+  await dialog.getByRole('button', 'إضافة المستخدم').tap();
   await expect(dialog.getByText('كلمتا المرور غير متطابقتين')).toBeVisible();
   await dialog.getByLabel('كلمة المرور').fill('password124');
   await expect(dialog.getByText('كلمتا المرور غير متطابقتين')).toHaveCount(0);
@@ -2007,15 +2007,15 @@ test('store form errors stay until their value changes', { session: 'admin' }, a
   await storeCard.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
   const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
   await storeDialog.getByLabel('رقم الهاتف').fill('0119990000');
-  await storeDialog.getByRole('button', 'حفظ التغييرات').tap();
+  await storeDialog.getByRole('button', 'حفظ التعديلات').tap();
   await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible({ timeout: 10_000 });
   gate = held();
-  await storeDialog.getByRole('button', 'حفظ التغييرات').tap();
+  await storeDialog.getByRole('button', 'حفظ التعديلات').tap();
   await expect.poll(() => puts.length).toBe(2);
   await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible();
   gate.release();
   await expect(screen.getByRole('alert').filter({ hasText: 'حدث خطأ في الخادم' })).toBeVisible({ timeout: 10_000 });
-  await expect(storeDialog.getByRole('button', 'حفظ التغييرات')).toBeEnabled({ timeout: 10_000 });
+  await expect(storeDialog.getByRole('button', 'حفظ التعديلات')).toBeEnabled({ timeout: 10_000 });
   await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toBeVisible();
   await storeDialog.getByLabel('رقم الهاتف').fill('0119990001');
   await expect(storeDialog.getByText('القيمة غير مقبولة، راجعها')).toHaveCount(0);
@@ -2143,7 +2143,7 @@ test('the user form, role refusals and a branch move speak English in dark mode 
     await add.getByLabel('Role').selectOption('Online manager');
     await expect(add.getByLabel('Store')).toHaveCount(0);
     await expect(add.getByText('This account will be linked to the online store automatically.')).toBeVisible();
-    await add.getByRole('button', 'Create user').tap();
+    await add.getByRole('button', 'Add user').tap();
     await expect(add.getByText('Enter first name')).toBeVisible();
     await expectEnglishDarkPhone(browser);
     await add.getByRole('button', 'Cancel').tap();
@@ -2256,7 +2256,7 @@ test('an admin creates a branch from the header form and finds it on the cards a
   await dialog.getByLabel('رقم الهاتف').fill('0115556666');
   await dialog.getByLabel('العنوان الجغرافي').fill('Old city, Damascus');
   const created = browser.waitForResponse(/\/api\/admin\/stores(?:\?|$)/);
-  await dialog.getByRole('button', 'إنشاء المتجر').tap();
+  await dialog.getByRole('button', 'إضافة المتجر').tap();
   expect((await created).status).toBe(201);
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await expect(screen.getByRole('alert').filter({ hasText: 'تمت إضافة المتجر' })).toContainText(storeName);
@@ -2409,7 +2409,7 @@ for (const lookup of ['replaced', 'unavailable']) {
       await route.fulfill({ status: 200, json: { data: { users } } });
     });
     const refused = browser.waitForResponse(/\/api\/admin\/users$/);
-    await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+    await dialog.getByRole('button', 'إضافة المستخدم').tap();
     expect((await refused).status).toBe(422);
     const message = 'يوجد مدير للمتجر الإلكتروني بالفعل';
     const expected = lookup === 'replaced' ? `${message}: Lina Saad` : message;
@@ -2496,7 +2496,7 @@ test('branch visit data survives section changes and reloads even when the map i
   await tab('بيانات المتجر').tap();
   await expect(dialog.getByLabel('اسم المتجر')).toHaveValue(name);
   await expect(dialog.getByLabel('اسم المتجر بالإنجليزية')).toHaveValue('Midan');
-  await section('إنشاء المتجر').tap();
+  await section('إضافة المتجر').tap();
   await expect(dialog).toHaveCount(0);
   await expect(card).toContainText(new RegExp(name + '\\s*بلا موقع\\s*المدير'));
   await open();
@@ -2515,7 +2515,7 @@ test('branch visit data survives section changes and reloads even when the map i
     await expect(dialog.getByLabel(label)).toHaveValue(value);
     await dialog.getByLabel(label).fill('');
   }
-  await section('حفظ التغييرات').tap();
+  await section('حفظ التعديلات').tap();
   await expect(dialog).toHaveCount(0);
   await expect(card).toBeVisible();
   await expect(card.getByText('بلا موقع')).toHaveCount(0);
@@ -2527,7 +2527,7 @@ test('branch visit data survives section changes and reloads even when the map i
   await expect(coords).toHaveValue('33.501, 36.292');
   await section('مسح الموقع').tap();
   await expect(dialog.getByText(noLocationWarning)).toBeVisible();
-  await section('حفظ التغييرات').tap();
+  await section('حفظ التعديلات').tap();
   await expect(dialog).toHaveCount(0);
   await expect(card.getByText('بلا موقع')).toBeVisible();
 });
@@ -2558,7 +2558,7 @@ test('store visit mistakes are caught before saving, in form order, and keep the
     await route.continue();
   });
   const { dialog, button, tab, coords, opens, closes, englishName } = await openSeedStoreDialog(browser, app, screen);
-  const save = () => button('حفظ التغييرات').tap();
+  const save = () => button('حفظ التعديلات').tap();
   // Owner round 2 (#368): one hint at the end of the store section describes all three English fields.
   const hint = 'إذا تركت أي حقل بالإنجليزية فارغاً، يظهر النص المترجم تلقائياً، أو النص العربي إذا لم تتوفّر ترجمة.';
   await expect(dialog.getByText(hint)).toHaveCount(1);
@@ -2626,7 +2626,7 @@ test('a refused store save shows each server error beside its field and opens th
   await tab('الموقع والدوام').tap();
   await coords.fill('33.5, 36.3');
   // Saved from «الموقع والدوام»: the 422's earliest field is the English name, so the store section opens.
-  await button('حفظ التغييرات').tap();
+  await button('حفظ التعديلات').tap();
   await expect(tab('بيانات المتجر')).toHaveAttribute('aria-selected', 'true');
   await expect(tab('الموقع والدوام')).toHaveAttribute('aria-selected', 'false');
   // The English name comes before the phones in the store section.
@@ -2681,7 +2681,7 @@ test('moving the branch pin updates coordinates, and clearing and replacing it c
     await dialog.getByRole('tab', 'الموقع والدوام').tap();
   }
   async function saveAndCheckLocation(located: boolean) {
-    await dialog.getByRole('button', 'حفظ التغييرات').tap();
+    await dialog.getByRole('button', 'حفظ التعديلات').tap();
     await expect(dialog).toHaveCount(0);
     await expect(card.getByRole('button', `تعديل بيانات متجر ${name}`)).toBeEnabled();
     await expect(card.getByText('بلا موقع')).toHaveCount(located ? 0 : 1);

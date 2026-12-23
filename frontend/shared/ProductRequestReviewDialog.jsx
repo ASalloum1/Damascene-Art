@@ -492,7 +492,7 @@ export default function ProductRequestReviewDialog({
           <div className={styles.choices} role="group" aria-label={english ? 'Handling mode' : 'طريقة معالجة الطلب'}>
             <button type="button" disabled={Boolean(item.product)} aria-pressed={mode === 'new'} onClick={() => chooseMode('new')}>
               <Plus size={20} aria-hidden="true" />
-              <span><strong>{english ? 'Create New Product' : 'إضافة منتج جديد'}</strong><small>{english ? 'New shared catalog card' : 'بطاقة جديدة في الكتالوج المشترك'}</small></span>
+              <span><strong>{english ? 'Add New Product' : 'إضافة منتج جديد'}</strong><small>{english ? 'New shared catalog card' : 'بطاقة جديدة في الكتالوج المشترك'}</small></span>
               {mode === 'new' ? <Check size={17} aria-hidden="true" /> : null}
             </button>
             <button type="button" aria-pressed={mode === 'link'} onClick={() => chooseMode('link')}>

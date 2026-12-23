@@ -36,8 +36,8 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
   let restored: number | null = null;
   try {
     await main.getByLabel('العنوان').fill('Damascus, Old City');
-    await main.getByLabel('الاسم الأخير').fill('Manager Renamed');
-    await main.getByRole('button', 'حفظ التغييرات').tap();
+    await main.getByLabel('اسم العائلة').fill('Manager Renamed');
+    await main.getByRole('button', 'حفظ التعديلات').tap();
     await expect(screen.getByRole('alert').filter({ hasText: 'تم حفظ المعلومات الشخصية' })).toBeVisible({ timeout: 10_000 });
     // The header names the manager by the saved name at once, not after a reload.
     const account = screen.getByRole('banner').getByRole('button', 'قائمة الحساب');

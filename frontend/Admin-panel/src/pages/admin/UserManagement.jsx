@@ -680,7 +680,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
           <>
             <Button variant="ghost" onClick={formChanges.requestClose} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="user-form" loading={isSaving}>
-              {isNew ? (en ? 'Create user' : 'إنشاء المستخدم') : (en ? 'Save changes' : 'حفظ التعديلات')}
+              {isNew ? (en ? 'Add user' : 'إضافة المستخدم') : (en ? 'Save changes' : 'حفظ التعديلات')}
             </Button>
           </>
         }

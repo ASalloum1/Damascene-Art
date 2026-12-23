@@ -71,7 +71,7 @@ const COPY = {
     publicReplyEmpty: 'لا يوجد رد علني بعد.',
     publicReplyAdd: 'أضف رداً علنياً',
     publicReplySave: 'نشر الرد',
-    publicReplyUpdate: 'حفظ التعديل',
+    publicReplyUpdate: 'حفظ التعديلات',
     publicReplyEdit: 'تعديل الرد',
     publicReplyRemove: 'حذف الرد',
     publicReplyRemoveTitle: 'حذف الرد العلني',

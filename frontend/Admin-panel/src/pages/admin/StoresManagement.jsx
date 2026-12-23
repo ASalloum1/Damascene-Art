@@ -468,7 +468,7 @@ export default function StoresManagementPage() {
           <div className={styles.modalFooter}>
             <Button variant="ghost" onClick={formChanges.requestClose} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="store-form" loading={isSaving}>
-              {isNew ? (en ? 'Create store' : 'إنشاء المتجر') : (en ? 'Save changes' : 'حفظ التغييرات')}
+              {isNew ? (en ? 'Add store' : 'إضافة المتجر') : (en ? 'Save changes' : 'حفظ التعديلات')}
             </Button>
           </div>
         }

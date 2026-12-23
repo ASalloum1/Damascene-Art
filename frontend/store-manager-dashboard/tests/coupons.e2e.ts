@@ -20,11 +20,11 @@ test('an online manager issues a VIP coupon to one customer and moves it to anot
   await expect(dialog.getByRole('radio', /^Omar Khaled/)).toBeChecked();
   await dialog.getByLabel('اسم الكوبون').fill('Loyal customer');
   await dialog.getByLabel('رمز الكوبون').fill('VIP25');
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
   await expect(dialog.getByText('هذا الرمز مستخدم لكوبون آخر')).toBeVisible();
 
   await dialog.getByLabel('رمز الكوبون').fill(code);
-  await dialog.getByRole('button', 'إنشاء الكوبون').tap();
+  await dialog.getByRole('button', 'إضافة الكوبون').tap();
   await expect(dialog).toHaveCount(0);
   const ticket = main.getByRole('listitem').filter({ hasText: code });
   await expect(ticket).toContainText('VIP: Omar Khaled');

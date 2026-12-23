@@ -101,7 +101,7 @@ test('a choice’s error text is read with its field', { session: 'admin' }, asy
   await app.open('/stores');
   await screen.getByRole('main').getByRole('button', /إضافة متجر/).tap();
   const form = screen.getByRole('dialog');
-  await form.getByRole('button', 'إنشاء المتجر').tap();
+  await form.getByRole('button', 'إضافة المتجر').tap();
   const manager = form.getByRole('combobox', /مدير المتجر/);
   await expect(manager).toHaveAttribute('aria-invalid', 'true');
   const read = await browser.evaluate(() => {
