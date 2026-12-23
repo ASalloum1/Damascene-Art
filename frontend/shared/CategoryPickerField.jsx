@@ -252,6 +252,7 @@ function CategoryPickerSearchable({
                 type="search"
                 name="category_picker_search"
                 dir="auto"
+                placeholder=" "
                 autoComplete="off"
                 className={styles.popoverSearchInput}
                 aria-label={english ? 'Search categories' : 'ابحث في التصنيفات'}

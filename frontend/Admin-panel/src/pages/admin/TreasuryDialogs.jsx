@@ -675,6 +675,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
           <span>{text.note}</span>
           <textarea
             dir="auto"
+            placeholder=" "
             aria-label={text.note}
             maxLength={500}
             rows={2}

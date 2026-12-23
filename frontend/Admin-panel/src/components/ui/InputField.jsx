@@ -52,7 +52,7 @@ export default function InputField({
           name={name}
           type={isPassword && shown ? 'text' : type}
           spellCheck={isPassword ? false : undefined}
-          placeholder={placeholder}
+          placeholder={placeholder || ' '}
           value={value}
           onChange={onChange}
           disabled={disabled}

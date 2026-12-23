@@ -74,7 +74,7 @@ export default function TextArea({
         dir="auto"
         id={textareaId}
         name={name}
-        placeholder={placeholder}
+        placeholder={placeholder || ' '}
         value={value}
         onChange={onChange}
         rows={autoGrow ? 1 : rows}

@@ -126,7 +126,7 @@ export function DescriptionField({ label, name = 'details', value, onChange, err
   return (
     <ProductField label={label} error={error} className={className}>
       {(field) => (
-        <textarea {...field} name={name} autoComplete="off" dir="auto" required={required} maxLength={maxLength} rows={1}
+        <textarea {...field} name={name} autoComplete="off" dir="auto" placeholder=" " required={required} maxLength={maxLength} rows={1}
           className={styles.growingDetails} value={value} onChange={(event) => onChange(event.target.value)} />
       )}
     </ProductField>
@@ -143,7 +143,7 @@ export function ProductNames({ draft, english, change, errors, withEnglishName, 
   const name = (
     <ProductField label={nameLabel ?? (english ? 'Product Name' : 'اسم المنتج')} error={errors.name} hintId={withEnglishName && nameHintId}>
       {(field) => (
-        <input {...field} name="name" autoComplete="off" dir="auto" required readOnly={busy} maxLength={255} value={draft.name}
+        <input {...field} name="name" autoComplete="off" dir="auto" placeholder=" " required readOnly={busy} maxLength={255} value={draft.name}
           onChange={(event) => change('name', event.target.value)} />
       )}
     </ProductField>
