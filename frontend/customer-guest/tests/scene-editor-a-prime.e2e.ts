@@ -272,6 +272,35 @@ for (const shape of SHAPES) {
   });
 }
 
+// #179: 24px sides left the cards narrower than the other pages' on a phone, and a message shown before
+// the language is switched used to stay in the old language.
+test('A′: the page keeps 16px sides on a phone, and its error follows a language switch', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route(/\/api\/customers\/scene\/customer-edit$/, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.unavailable' } }));
+  await app.open('/');
+  await openA(browser, app, 'light', 390, 844);
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'محرّر المشهد', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const card = () => browser.evaluate(() => {
+    const box = document.querySelector('section[aria-label="إعدادات التوليد"]')!.getBoundingClientRect();
+    return { start: Math.round(window.innerWidth - box.right), end: Math.round(box.left) };
+  });
+  expect(await card()).toEqual({ start: 16, end: 16 });
+  await browser.setViewport({ width: 481, height: 844 });
+  await expect.poll(card).toEqual({ start: 24, end: 24 });
+  await browser.setViewport({ width: 390, height: 844 });
+
+  await main.getByRole('button', /^اسحب صورة هنا أو انقر للاختيار/).setInputFiles(REFERENCE_IMAGE);
+  await main.getByLabel('وصف المشهد').fill('رف خشبي');
+  const generate = main.getByRole('button', 'توليد المشهد');
+  await expect(generate).toBeEnabled({ timeout: 10_000 });
+  await generate.tap();
+  await expect(main.getByText('خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('banner').getByRole('button', 'فتح القائمة').tap();
+  await screen.getByRole('dialog', 'القائمة').getByRole('radio', 'English').tap();
+  await screen.getByRole('dialog', 'Menu').getByRole('button', 'Close menu').tap();
+  await expect(main.getByText('Scene generation is unavailable right now. Try again shortly.')).toBeVisible();
+});
+
 test('A′: a photo dropped on the photo box is picked', { session: 'customer' }, async ({ app, browser, screen }) => {
   await app.open('/');
   await openA(browser, app, 'light');

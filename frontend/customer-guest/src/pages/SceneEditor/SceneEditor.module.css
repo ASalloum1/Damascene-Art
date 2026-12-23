@@ -20,6 +20,12 @@
   padding-inline: var(--space-6);
 }
 
+@media (max-width: 480px) {
+  .container {
+    padding-inline: var(--space-4);
+  }
+}
+
 .pageHeader {
   display: flex;
   justify-content: flex-end;
