@@ -1,19 +1,19 @@
 // Secret values never reach the terminal or a log: every known value is replaced with
 // [redacted] wherever the dev tools print it.
 import { readEnvFile } from './env-file.mjs';
-import { GMAIL_KEYS } from './layout.mjs';
+import { GMAIL_KEYS, GOOGLE_KEYS } from './layout.mjs';
 
 // Values to hide in the output: every key, secret, token and password in the .env files, the
-// store's Gmail address, and every value in the secrets files.
+// store's Gmail address, its client ID at Google, and every value in the secrets files.
 export function secretValues(layout) {
   const values = [];
   const files = [layout.backend.envFile, ...Object.values(layout.services).map((service) => service.envFile)];
   for (const file of files) {
     for (const [key, value] of readEnvFile(file).values) {
-      if ((/(KEY|SECRET|TOKEN|PASSWORD)$/i.test(key) || GMAIL_KEYS.includes(key)) && value) values.push(value);
+      if ((/(KEY|SECRET|TOKEN|PASSWORD)$/i.test(key) || [...GMAIL_KEYS, ...GOOGLE_KEYS].includes(key)) && value) values.push(value);
     }
   }
-  for (const file of [layout.secretsFile, layout.jevSecretsFile, layout.gmailSecretsFile]) {
+  for (const file of [layout.secretsFile, layout.jevSecretsFile, layout.gmailSecretsFile, layout.googleSecretsFile]) {
     for (const value of readEnvFile(file).values.values()) if (value) values.push(value);
   }
   return values;

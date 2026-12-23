@@ -15,7 +15,9 @@ export function makeFixture(files = {}) {
   const secretsFile = path.join(root, 'home/.config/damascene-art/ai-secrets.env');
   const jevSecretsFile = path.join(root, 'home/.config/damascene-art/jev.env');
   const gmailSecretsFile = path.join(root, 'home/.config/damascene-art/gmail.env');
-  return { root, layout: createLayout({ root, secretsFile, jevSecretsFile, gmailSecretsFile }), secretsFile, jevSecretsFile, gmailSecretsFile };
+  const googleSecretsFile = path.join(root, 'home/.config/damascene-art/google.env');
+  const secrets = { secretsFile, jevSecretsFile, gmailSecretsFile, googleSecretsFile };
+  return { root, layout: createLayout({ root, ...secrets }), ...secrets };
 }
 
 // A throwaway Laravel storage folder (LARAVEL_STORAGE_PATH), so tests that run the real
@@ -44,6 +46,8 @@ export const SENTINELS = {
   jev: 'sentinel-jev-a17b3e',
   gmailAddress: 'sentinel-gmail-6d2f@shop.internal',
   gmailPassword: 'sentinel-gmail-e80b71',
+  googleId: 'sentinel-google-41c7d0.apps.internal',
+  googleSecret: 'sentinel-google-9be3f8',
 };
 
 export function collector() {
