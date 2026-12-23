@@ -254,7 +254,8 @@ function AppContent() {
     window.scrollTo(0, 0);
     const mainContent = document.getElementById('main-content');
     if (mainContent) {
-      mainContent.focus();
+      // A plain focus scrolls the page until the sticky header covers its first lines.
+      mainContent.focus({ preventScroll: true });
     }
   }, [detailKey]);
 

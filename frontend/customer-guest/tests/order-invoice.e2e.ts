@@ -52,6 +52,8 @@ test('a confirmed order sends one invoice, and its button opens that order after
   await app.open('/login');
   const orderNumber = await confirmOrder({ app, browser, screen }, 'ar', 'light');
   await expect(main.getByText(COPY.ar.onItsWay(customer))).toBeVisible();
+  // The page opens at its very top, so the header covers nothing of it.
+  await expect.poll(() => browser.evaluate(() => Math.round(window.scrollY))).toBe(0);
 
   const invoice = await waitForEmail({ to: customer, subject: orderNumber });
   expect(invoice.subject).toBe(`فاتورة طلبك ${orderNumber}`);
@@ -113,7 +115,7 @@ test('the confirmation tells the customer where the invoice is going', { tags: [
   await confirmOrder({ app, browser, screen }, 'ar', 'light');
   await expect(screen.getByRole('main').getByText(COPY.ar.onItsWay(credentials.user(CUSTOMER).username))).toBeVisible();
   // The site scrolls smoothly to the top of a new page.
-  await expect.poll(() => browser.evaluate(() => Math.round(window.scrollY))).toBeLessThan(100);
+  await expect.poll(() => browser.evaluate(() => Math.round(window.scrollY))).toBe(0);
   await agent.assert(
     'Under the green check mark and the thank-you heading, the order number is followed by one calm sentence in Arabic saying the order invoice is on its way to customer2@example.com. The sentence is centred and reads easily, and neither it nor the email address is cut off or touches the order details card below it.',
     { vision: 'only', timeout: 120_000 },
