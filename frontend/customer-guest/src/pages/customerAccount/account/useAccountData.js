@@ -340,13 +340,8 @@ export function useProfile(emailCopy) {
     return Boolean(saved);
   };
 
-  /** A photo change touches only the photo, so an open edit form keeps its draft. */
-  const setPhotoUrl = useCallback((url) => {
-    setProfile((previous) => (previous ? { ...previous, profile_photo_url: url } : previous));
-  }, []);
-
   return {
-    profile, load, retry, form, errors, status, saving, setField, reset, submit, photoLimits, setPhotoUrl,
+    profile, load, retry, form, errors, status, saving, setField, reset, submit, photoLimits,
     emailBusy, resendEmailLink, cancelEmailChange,
   };
 }
@@ -356,7 +351,7 @@ export function useProfile(emailCopy) {
  * hands over (ProfilePhotoService, the API's own rule) before it is sent; until they arrive the
  * control stays off (`ready`). Every refusal and failure is a Toast (ADR 0034).
  */
-export function useProfilePhoto({ limits, copy, onChange }) {
+export function useProfilePhoto({ limits, copy }) {
   const { baseUrl, buildRequestInit } = useApi();
   const notify = useNotify();
   const [busy, setBusy] = useState(false);
@@ -377,20 +372,18 @@ export function useProfilePhoto({ limits, copy, onChange }) {
         notify('error', apiErrorMessage({ status: response.status, body: data }, { byField: { photo: invalidText() } }));
         return;
       }
-      const url = data?.data?.profile?.profile_photo_url ?? null;
-      onChange(url);
       notify('success', copy[doneKey]);
-      // The header shows the photo from the session. A session check (also what notifyCustomerChange
+      // The page and the header show the photo from the session. A session check (also what notifyCustomerChange
       // starts in this tab) hides the page while it runs and drops focus, so this tab updates its
       // copy; other tabs check theirs when they are shown again.
-      updateCustomer({ profile_photo_url: url });
+      updateCustomer({ profile_photo_url: data?.data?.profile?.profile_photo_url ?? null });
     } catch (err) {
       console.error('useProfilePhoto: photo request failed', err);
       notify('error', apiErrorMessage({ status: 0 }));
     } finally {
       setBusy(false);
     }
-  }, [baseUrl, copy, invalidText, notify, onChange]);
+  }, [baseUrl, copy, invalidText, notify]);
 
   const upload = useCallback((file) => {
     if (!file || busy || !limits) return;

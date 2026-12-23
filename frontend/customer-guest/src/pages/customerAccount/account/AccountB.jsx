@@ -9,6 +9,7 @@ import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
+import { useApi } from '../../../context/apiContext.js';
 import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
 import { ProfilePhoto } from './ProfilePhoto.jsx';
@@ -72,6 +73,7 @@ function WaitingEmail({ email, copy, busy, onResend, onCancel }) {
 export default function AccountB({ onNavigate, onLogout }) {
   const { lang, english, theme, dir } = useAccountLanguage();
   const t = ACCOUNT_COPY[lang];
+  const { session } = useApi();
   const { counts, settled } = useAccountCounts();
   const orders = useLatestOrders();
   const profile = useProfile(t.emailChange);
@@ -79,7 +81,7 @@ export default function AccountB({ onNavigate, onLogout }) {
   const [editing, setEditing] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const editButton = useRef(null);
-  const photo = useProfilePhoto({ limits: profile.photoLimits, copy: t.photo, onChange: profile.setPhotoUrl });
+  const photo = useProfilePhoto({ limits: profile.photoLimits, copy: t.photo });
 
   const countsLoading = !settled;
   const profileLoad = profile.load;
@@ -122,7 +124,7 @@ export default function AccountB({ onNavigate, onLogout }) {
           <aside className={styles.identity} aria-label={t.profile}>
             <div className={styles.person}>
               <ProfilePhoto
-                url={person?.profile_photo_url ?? null}
+                url={session.user?.profile_photo_url ?? null}
                 initials={initials}
                 t={t}
                 busy={photo.busy}
