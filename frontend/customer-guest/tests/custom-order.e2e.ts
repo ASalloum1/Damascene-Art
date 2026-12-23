@@ -123,7 +123,13 @@ test('Back and Forward move between the steps of a custom order and keep what wa
   // «تعديل» and «السابق» go back in the same history, so they leave no extra steps behind.
   await main.getByRole('button', 'تعديل: المنتج').tap();
   await expect(stepHeading(main, 'المنتج')).toBeVisible();
-  await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+  // Once the page stands still, so a scroll that comes after the title's own is seen too.
+  await browser.evaluate(async () => {
+    for (let last = NaN, still = 0; still < 20; last = window.scrollY) {
+      await new Promise(requestAnimationFrame);
+      still = window.scrollY === last ? still + 1 : 0;
+    }
+  });
   expect(await titleBelowHeader()).toBeGreaterThan(0);
   await main.getByRole('button', 'السابق').tap();
   await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible();
