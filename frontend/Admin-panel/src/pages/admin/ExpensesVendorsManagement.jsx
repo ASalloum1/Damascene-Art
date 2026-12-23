@@ -12,7 +12,7 @@ import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import look from '../../../../shared/tabLook.module.css';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { useTabKeys } from '../../../../shared/useTabKeys.js';
-import { dueWithoutPayment, dueWithoutPaymentHint } from '../../../../shared/vendorInvoiceDue.mjs';
+import { correctedDiscountMessage, dueWithoutDiscountHint, dueWithoutEntry, dueWithoutPaymentHint, isAboveDue } from '../../../../shared/vendorInvoiceDue.mjs';
 import '../../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
@@ -21,7 +21,7 @@ import InputField from '../../components/ui/InputField.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ExpenseCorrectionDialog from './ExpenseCorrectionDialog.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
-import { describeApiError, fetchExpenseVendorLedger, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
+import { describeApiError, fetchExpenseVendorLedger, correctVendorDiscount, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import '../../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsManagement.module.css';
@@ -39,9 +39,10 @@ const CATEGORY_LABELS = {
   supplies: ['مستلزمات', 'Supplies'], staff: ['موظفون', 'Staff'], transport: ['نقل', 'Transport'], misc: ['متفرقات', 'Other'],
 };
 // The fields a correction needs. The amount has its own rule in moneyAmount.mjs.
-const REQUIRED_FIELDS = { payment: ['amount', 'reason'], note: ['body', 'reason'] };
+const REQUIRED_FIELDS = { payment: ['amount', 'reason'], discount: ['amount', 'discount_reason', 'reason'], note: ['body', 'reason'] };
 const REQUIRED_MESSAGES = {
   body: ['أدخل نص الملاحظة.', 'Enter the note.'],
+  discount_reason: ['أدخل سبب الحسم.', 'Enter the discount reason.'],
   reason: ['أدخل سبب التصحيح.', 'Enter the reason for the correction.'],
 };
 const EMPTY_LIST = Object.freeze([]);
@@ -72,6 +73,8 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
   const [formError, setFormError] = useState('');
   const [wrongFields, setWrongFields] = useState(EMPTY_LIST);
   const [isSaving, setIsSaving] = useState(false);
+  // The limits the server refused an amount against: someone else recorded an entry since this page loaded.
+  const [refusedLimits, setRefusedLimits] = useState(null);
   const [notice, setNotice] = useState(null);
   const formRef = useRef(null);
   const edited = draftChanged(form, openedForm);
@@ -124,11 +127,16 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
   const filteredVendors = useMemo(() => vendors.filter((vendor) =>
     !needle || vendor.name.toLocaleLowerCase().includes(needle)), [vendors, needle]);
   const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
+  // An entry is corrected without itself in the balance. A discount above that may stay as it is or go down.
+  const correctsMoney = dialog?.kind === 'payment' || dialog?.kind === 'discount';
+  const due = refusedLimits?.amount_due ?? (correctsMoney ? dueWithoutEntry(selectedInvoice, dialog.record) : 0);
+  const discountMax = refusedLimits?.amount_max ?? Math.max(due, dialog?.record.amount ?? 0);
 
   function openDialog(kind, record) {
     setNotice(null);
     setDialog({ kind, record });
     const values = kind === 'payment' ? { amount: record.amount, note: record.note || '', reason: '' }
+      : kind === 'discount' ? { amount: record.amount, discount_reason: record.reason, reason: '' }
       : kind === 'note' ? { body: record.body, reason: '' } : {};
     setOpenedForm(values);
     setForm(values);
@@ -139,6 +147,10 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
     setForm({});
     setFormError('');
     setWrongFields(EMPTY_LIST);
+    if (refusedLimits) {
+      setRefusedLimits(null);
+      setRefreshVersion((version) => version + 1);
+    }
   }
 
   function markWrong(names) {
@@ -156,7 +168,8 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
     event.preventDefault();
     if (!dialog || isSaving) return;
     const required = REQUIRED_FIELDS[dialog.kind];
-    const wrong = required.filter((name) => (name === 'amount' ? !isMoneyAmount(form.amount) : !form[name].trim()));
+    const limits = dialog.kind === 'discount' ? { max: discountMax } : undefined;
+    const wrong = required.filter((name) => (name === 'amount' ? !isMoneyAmount(form.amount, limits) : !form[name].trim()));
     if (wrong.length) {
       markWrong(wrong);
       return;
@@ -169,6 +182,12 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         await correctVendorPayment(dialog.record.id, {
           amount: Number(form.amount),
           note: form.note.trim() || null,
+          reason: form.reason.trim(),
+        });
+      } else if (dialog.kind === 'discount') {
+        await correctVendorDiscount(dialog.record.id, {
+          amount: Number(form.amount),
+          discount_reason: form.discount_reason.trim(),
           reason: form.reason.trim(),
         });
       } else if (dialog.kind === 'note') {
@@ -188,6 +207,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
         message: saveError?.message,
       });
       const rejected = saveError?.status === 422 ? required.filter((name) => saveError.body?.errors?.[name]) : EMPTY_LIST;
+      if (saveError?.status === 422 && saveError.body?.amount_max !== undefined) setRefusedLimits(saveError.body);
       if (rejected.length) markWrong(rejected);
       else setFormError(describeApiError(saveError, t('تعذّر حفظ التصحيح. راجع الحقول ثم أعد المحاولة.', 'The correction could not be saved. Review the fields and try again.')));
     } finally {
@@ -362,7 +382,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
             setRefreshVersion(version => version + 1);
           }} />
       ) : (
-        <CorrectionDialog dialog={dialog} invoice={invoiceByPaymentId.get(dialog?.record.id)} form={form} formRef={formRef} edited={edited} wrongFields={wrongFields} formError={formError} isSaving={isSaving} onClose={isSaving ? undefined : requestClose} onSubmit={submitCorrection} onChange={setField} english={english} />
+        <CorrectionDialog dialog={dialog} due={due} discountMax={discountMax} form={form} formRef={formRef} edited={edited} wrongFields={wrongFields} formError={formError} isSaving={isSaving} onClose={isSaving ? undefined : requestClose} onSubmit={submitCorrection} onChange={setField} english={english} />
       )}
     </div>
   );
@@ -400,10 +420,11 @@ function InvoiceDetails({ invoice, onCorrect, english }) {
           <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
           <div>
             <b>{entry.kind === 'payment' ? isolateMoney(`${t('دفعة للتاجر', 'Vendor payment')} · ${formatCurrency(entry.amount)}`) : entry.kind === 'discount' ? isolateMoney(`${t('حسم', 'Discount')} · ${formatCurrency(entry.amount)}`) : t('ملاحظة استلام', 'Receipt note')}</b>
-            <small><bdi>{dateTimeText(entry.date, english)}</bdi>{entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
+            <small><bdi>{dateTimeText(entry.date, english)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
             {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
             {entry.corrections?.length ? <AuditTrail entries={entry.corrections} type={entry.kind} /> : null}
             {entry.kind === 'payment' ? <Button size="sm" variant="outline" onClick={() => onCorrect('payment', entry)}>{t('تصحيح دفعة', 'Correct payment')}</Button> : null}
+            {entry.kind === 'discount' ? <Button size="sm" variant="outline" onClick={() => onCorrect('discount', entry)}>{t('تصحيح حسم', 'Correct discount')}</Button> : null}
             {entry.kind === 'note' ? <Button size="sm" variant="outline" onClick={() => onCorrect('note', entry)}>{t('تصحيح ملاحظة', 'Correct note')}</Button> : null}
           </div>
         </li>
@@ -427,6 +448,10 @@ function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
           {t('المبلغ قبل:', 'Amount before:')} <bdi dir="ltr">{formatCurrency(entry.amount_before)}</bdi> · {after} <bdi dir="ltr">{formatCurrency(entry.amount_after)}</bdi>
           {' · '}{t('الملاحظة قبل:', 'Note before:')} <bdi>{entry.note_before || '—'}</bdi> · {after} <bdi>{entry.note_after || '—'}</bdi>
         </span> : null}
+        {type === 'discount' ? <span className={styles.auditChanges}>
+          {t('المبلغ قبل:', 'Amount before:')} <bdi dir="ltr">{formatCurrency(entry.amount_before)}</bdi> · {after} <bdi dir="ltr">{formatCurrency(entry.amount_after)}</bdi>
+          {' · '}{t('سبب الحسم قبل:', 'Discount reason before:')} <bdi>{entry.discount_reason_before}</bdi> · {after} <bdi>{entry.discount_reason_after}</bdi>
+        </span> : null}
         {type === 'note' ? <span className={styles.auditChanges}>
           {t('النص قبل:', 'Text before:')} <bdi>{entry.body_before || '—'}</bdi> · {after} <bdi>{entry.body_after || '—'}</bdi>
         </span> : null}
@@ -441,13 +466,14 @@ function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
   </div>;
 }
 
-function CorrectionDialog({ dialog, invoice, form, formRef, edited, wrongFields, formError, isSaving, onClose, onSubmit, onChange, english }) {
+function CorrectionDialog({ dialog, due, discountMax, form, formRef, edited, wrongFields, formError, isSaving, onClose, onSubmit, onChange, english }) {
   const t = tr(english);
   const kind = dialog?.kind;
-  const title = kind === 'payment' ? t('تصحيح دفعة تاجر', 'Correct vendor payment') : kind === 'note' ? t('تصحيح ملاحظة الفاتورة', 'Correct invoice note') : '';
+  const title = kind === 'payment' ? t('تصحيح دفعة تاجر', 'Correct vendor payment') : kind === 'discount' ? t('تصحيح حسم الفاتورة', 'Correct invoice discount') : kind === 'note' ? t('تصحيح ملاحظة الفاتورة', 'Correct invoice note') : '';
   const set = (name) => (event) => onChange(name, event.target.value);
   const errorOf = (name) => {
     if (!wrongFields.includes(name)) return undefined;
+    if (kind === 'discount' && name === 'amount' && isAboveDue(form.amount, discountMax)) return isolateMoney(correctedDiscountMessage(english, due, discountMax));
     return name === 'amount' ? moneyAmountMessage(english) : t(...REQUIRED_MESSAGES[name]);
   };
   return (
@@ -467,8 +493,12 @@ function CorrectionDialog({ dialog, invoice, form, formRef, edited, wrongFields,
     >
       {dialog ? <form id="expense-vendor-correction" ref={formRef} data-edited={edited} className={styles.form} onSubmit={onSubmit} noValidate>
         {kind === 'payment' ? <>
-          <InputField label={t('المبلغ المصحح', 'Corrected amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(dueWithoutPaymentHint(english, dueWithoutPayment(invoice, dialog.record)))} />
+          <InputField label={t('المبلغ المصحح', 'Corrected amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(dueWithoutPaymentHint(english, due))} />
           <TextArea label={t('ملاحظة الدفعة المصححة', 'Corrected payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
+        </> : null}
+        {kind === 'discount' ? <>
+          <InputField label={t('المبلغ المصحح', 'Corrected amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(dueWithoutDiscountHint(english, due))} />
+          <TextArea label={t('سبب الحسم المصحح', 'Corrected discount reason')} rows={3} maxLength={10000} value={form.discount_reason || ''} onChange={set('discount_reason')} error={errorOf('discount_reason')} required />
         </> : null}
         {kind === 'note' ? <TextArea label={t('نص الملاحظة المصحح', 'Corrected note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required /> : null}
         <TextArea name="reason" label={t('سبب التصحيح', 'Reason for correction')} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} error={errorOf('reason')} required />
