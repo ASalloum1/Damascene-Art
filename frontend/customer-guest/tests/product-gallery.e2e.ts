@@ -380,7 +380,7 @@ test('a guest can retry failed details and a missing product opens the 404 page'
   }
   await expect(screen.getByRole('heading', 'Unable to load product')).toBeVisible();
   await browser.unroute(DETAILS);
-  await screen.getByRole('button', 'Retry').tap();
+  await screen.getByRole('button', 'Try again').tap();
   await expect(screen.getByRole('button', 'Enlarge Copper Tray, photo 1')).toBeVisible();
   // A staff session finds the inactive category fixture without signing in the visitor.
   const staff = createStaffJar(app.baseUrl);

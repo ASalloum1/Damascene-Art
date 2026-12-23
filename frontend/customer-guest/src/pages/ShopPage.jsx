@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SlidersHorizontal, X, ShoppingBag, AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { SlidersHorizontal, X, ShoppingBag, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
@@ -180,12 +180,10 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     );
   } else if (status === 'error') {
     results = (
-      <EmptyState
-        icon={AlertCircle}
+      <LoadErrorCard
         title={english ? 'Unable to load products' : 'تعذّر تحميل المنتجات'}
         description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
-        actionLabel={english ? 'Retry' : 'إعادة المحاولة'}
-        onAction={() => setReloadKey((key) => key + 1)}
+        onRetry={() => setReloadKey((key) => key + 1)}
       />
     );
   } else if (soldOut && !hasActiveFilters && shown.length === 0) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, SearchX, AlertCircle } from 'lucide-react';
+import { Search, SearchX } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
@@ -22,7 +22,6 @@ const COPY = {
     searching: 'جارٍ البحث',
     errorTitle: 'تعذّر البحث الآن',
     errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
-    retry: 'إعادة المحاولة',
     emptyTitle: 'لا توجد نتائج',
     emptyText: (query) => <>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>,
     browse: 'تصفّح المتجر',
@@ -38,7 +37,6 @@ const COPY = {
     searching: 'Searching',
     errorTitle: 'Search is unavailable right now',
     errorText: 'We could not reach the store. Please try again in a moment.',
-    retry: 'Try again',
     emptyTitle: 'No results',
     emptyText: (query) => <>No products match “<bdi>{query}</bdi>”. Try another word or browse the shop.</>,
     browse: 'Browse the shop',
@@ -136,12 +134,10 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
             {Array.from({ length: 8 }, (_, index) => <ProductCardSkeleton key={index} />)}
           </div>
         ) : status === 'error' ? (
-          <EmptyState
-            icon={AlertCircle}
+          <LoadErrorCard
             title={t.errorTitle}
             description={t.errorText}
-            actionLabel={t.retry}
-            onAction={() => setSubmitted((prev) => ({ ...prev, attempt: prev.attempt + 1 }))}
+            onRetry={() => setSubmitted((prev) => ({ ...prev, attempt: prev.attempt + 1 }))}
           />
         ) : results.length === 0 ? (
           <EmptyState

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Layers, Diamond, AlertCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Layers, Diamond } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -79,15 +79,7 @@ export function HomePage({ onNavigate }) {
     onNavigate?.('product', { productId });
   };
 
-  const loadError = (
-    <div className={styles.loadError} role="alert">
-      <AlertCircle size={18} aria-hidden="true" />
-      <span>{t.loadError}</span>
-      <Button variant="outline" size="sm" onClick={retry}>
-        {t.retry}
-      </Button>
-    </div>
-  );
+  const loadError = <LoadErrorCard title={t.loadError} onRetry={retry} />;
 
   return (
     <StoreSurface>

@@ -3,7 +3,7 @@
 // status only its author sees, the reason when hidden, and the store's reply.
 // Data: GET /api/customers/reviews/mine.
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ImageIcon, PenLine, Receipt, ShoppingBag, Star } from 'lucide-react';
+import { ImageIcon, PenLine, Receipt, ShoppingBag, Star } from 'lucide-react';
 import { useApi } from '../../context/apiContext.js';
 import { fetchMyReviews } from '../../api/reviewsApi.js';
 import { Button } from '../Button.jsx';
@@ -35,7 +35,6 @@ const COPY = {
   orders: { ar: 'طلباتي', en: 'My orders' },
   error: { ar: 'تعذّر تحميل تقييماتك', en: 'Your reviews could not be loaded' },
   errorBody: { ar: 'تحقق من اتصالك ثم أعد المحاولة.', en: 'Check your connection, then try again.' },
-  retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   noText: { ar: 'تقييم بالنجوم دون تعليق.', en: 'Star rating with no comment.' },
   // A review can outlive its product or order (older rows): the API sends null.
   productGone: { ar: 'منتج لم يعد متاحاً', en: 'A product no longer available' },
@@ -81,12 +80,7 @@ export function MyReviewsSlot({ onNavigate }) {
     );
   } else if (result.status === 'error') {
     body = (
-      <div className={`${styles.panel} ${styles.errorPanel}`} role="alert">
-        <AlertCircle size={28} strokeWidth={1.6} aria-hidden="true" />
-        <p className={styles.emptyTitle}>{pick(english, COPY.error)}</p>
-        <p>{pick(english, COPY.errorBody)}</p>
-        <Button variant="outline" size="sm" onClick={retry}>{pick(english, COPY.retry)}</Button>
-      </div>
+      <LoadErrorCard title={pick(english, COPY.error)} description={pick(english, COPY.errorBody)} onRetry={retry} />
     );
   } else if (!result.data.product_reviews.length && !result.data.store_reviews.length) {
     body = (

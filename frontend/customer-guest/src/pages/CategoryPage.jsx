@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { Layers, PackageOpen, AlertCircle } from 'lucide-react';
+import { Layers, PackageOpen } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { PageHero } from '../components/PageHero.jsx';
@@ -19,7 +19,6 @@ const COPY = {
     loading: 'جارٍ تحميل المنتجات',
     errorTitle: 'تعذّر تحميل التصنيف',
     errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
-    retry: 'إعادة المحاولة',
     noCategories: 'لا توجد تصنيفات بعد',
     emptyTitle: 'لا توجد منتجات في هذا التصنيف',
     emptyText: 'لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر',
@@ -32,7 +31,6 @@ const COPY = {
     loading: 'Loading products',
     errorTitle: 'Could not load the category',
     errorText: 'We could not reach the store. Please try again in a moment.',
-    retry: 'Try again',
     noCategories: 'No categories yet',
     emptyTitle: 'No products in this category',
     emptyText: 'Nothing has been added here yet. Browse the rest of the shop.',
@@ -136,15 +134,7 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
       </div>
     );
   } else if (status === 'error') {
-    body = (
-      <EmptyState
-        icon={AlertCircle}
-        title={t.errorTitle}
-        description={t.errorText}
-        actionLabel={t.retry}
-        onAction={retry}
-      />
-    );
+    body = <LoadErrorCard title={t.errorTitle} description={t.errorText} onRetry={retry} />;
   } else if (!categoryId) {
     body = categories.length === 0 ? (
       <EmptyState icon={Layers} title={t.noCategories} />

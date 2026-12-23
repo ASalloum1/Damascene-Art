@@ -1,7 +1,7 @@
 // «المفضلة» variant C (#250 prototype): an editorial gallery. The first saved product
 // is shown large, the rest in two columns beside it; a filled heart on each photo
 // removes the product. Real API and shared wishlist state (useWishlistPage).
-import { Heart, HeartCrack } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { EmptyState } from '../../../components/EmptyState.jsx';
 import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { PolicyLink } from '../../../components/PolicyLink.jsx';
@@ -113,7 +113,7 @@ export default function WishlistC({ onNavigate }) {
             </div>
           </div>
         ) : status === 'error' ? (
-          <div className={styles.empty} role="alert"><EmptyState icon={HeartCrack} title={copy.errorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>
+          <LoadErrorCard title={copy.errorTitle} description={live.error || copy.errorText} onRetry={live.reload} />
         ) : items.length === 0 ? (
           <div className={styles.empty}><EmptyState icon={Heart} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} /></div>
         ) : (

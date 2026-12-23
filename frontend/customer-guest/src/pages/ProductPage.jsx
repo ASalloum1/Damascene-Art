@@ -1,6 +1,6 @@
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
-import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
+import { ImageIcon, Heart, ShoppingCart } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
@@ -11,7 +11,6 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/ProductReviews.jsx';
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { categoryLabel, fetchProductDetails, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
@@ -233,7 +232,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   // A route change renders before its effect starts the next request.
   if (isLoading || (!loadFailed && productData && productData.id !== activeProductId)) {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
         <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جاري تحميل المنتج'}>
           <div>
             <Skeleton variant="image" height="400px" />
@@ -251,13 +250,12 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
 
   if (loadFailed || !productData) {
     return (
-      <div className={styles.page}>
-        <EmptyState
-          icon={AlertCircle}
+      <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
+        <h1 className="visually-hidden">{english ? 'Product details' : 'تفاصيل المنتج'}</h1>
+        <LoadErrorCard
           title={english ? 'Unable to load product' : 'تعذّر تحميل المنتج'}
           description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
-          actionLabel={english ? 'Retry' : 'إعادة المحاولة'}
-          onAction={reloadDetails}
+          onRetry={reloadDetails}
         />
       </div>
     );
@@ -357,7 +355,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
             )}
             {wishlist.loadFailed && (
               <LoadErrorCard compact title={english ? 'Unable to load wishlist' : 'تعذّر تحميل المفضلة'}
-                retryLabel={english ? 'Retry' : 'إعادة المحاولة'} onRetry={wishlist.retry} />
+                onRetry={wishlist.retry} />
             )}
           </>}
         />}

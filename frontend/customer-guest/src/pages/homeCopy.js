@@ -19,7 +19,6 @@ export const homeCopy = {
     testimonials: 'آراء زبائننا',
     customer: 'زبون',
     loadError: 'تعذّر تحميل المجموعة الآن',
-    retry: 'إعادة المحاولة',
   },
   en: {
     tagline: '✦ The elegance of history, in your home ✦',
@@ -40,6 +39,5 @@ export const homeCopy = {
     testimonials: 'What our customers say',
     customer: 'Customer',
     loadError: 'Could not load the collection right now',
-    retry: 'Try again',
   },
 };

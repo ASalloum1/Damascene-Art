@@ -537,6 +537,19 @@ test('a wishlist that fails to load shows Arabic copy, never the server text', {
   await expect(main).not.toContainText('Unable to retrieve');
 });
 
+test('the wishlist shows its error card when the list fails, and a retry brings the list back', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route(WISHLIST, (route) => route.fulfill({ status: 500, json: { message: 'internal failure' } }));
+  await app.open('/wishlist');
+  const failure = main.getByRole('alert');
+  await expect(failure).toHaveCount(1);
+  await expect(failure.getByRole('heading', 'تعذّر تحميل المفضلة')).toBeVisible();
+  await browser.unroute(WISHLIST);
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(fullHeart(main, 'Copper Tray')).toBeVisible();
+  await expect(failure).toHaveCount(0);
+});
+
 test('the loading wishlist keeps the height of the products that replace it', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const tileHeights = () => browser.evaluate(() => [...document.querySelectorAll('main ul:first-child > li')].map((tile) => tile.getBoundingClientRect().height));

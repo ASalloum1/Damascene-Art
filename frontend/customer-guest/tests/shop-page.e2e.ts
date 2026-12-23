@@ -154,7 +154,7 @@ test('the shop keeps browsing available while categories load and retries the fa
     await expect(main.getByRole('heading', 'No products found')).toHaveCount(0);
     await browser.unroute('**/api/customers/search*');
     await browser.route('**/storage/ramadan-candle-set.jpg', (route) => route.abort());
-    await main.getByRole('button', 'Retry').tap();
+    await main.getByRole('button', 'Try again').tap();
     await expect(browser).toHaveURL(path);
     await expect(main.getByRole('list', 'Products').getByRole('listitem')).toHaveCount(1);
     await expect(main.getByRole('link', CANDLE)).toBeVisible();
@@ -167,7 +167,7 @@ test('the shop keeps browsing available while categories load and retries the fa
   }
   await main.getByLabel('Maximum price').fill('1');
   await expect(main.getByRole('heading', 'No products found')).toBeVisible();
-  await expect(main.getByRole('button', 'Retry')).toHaveCount(0);
+  await expect(main.getByRole('button', 'Try again')).toHaveCount(0);
   await main.getByRole('button', 'Clear filters', { visible: true }).tap();
   await expect(main.getByRole('list', 'Products').getByRole('listitem')).toHaveCount(9);
   await expect(browser).toHaveURL('/shop?sort=price-asc');
@@ -224,6 +224,26 @@ test('a product card is one link to its product, and only the heart sits above i
   });
   expect(reached).toEqual({ corners: ['A', 'A', 'A', 'A'], heart: 'BUTTON' });
 });
+
+for (const [name, path, request] of [
+  ['the home page', '/', '**/api/customers/search*'],
+  ['the shop', '/shop', '**/api/customers/search*'],
+  ['the search page', '/search?q=tray', '**/api/customers/search*'],
+  ['the categories page', '/categories', '**/api/customers/categories'],
+  ['the product page', '/products/1', '**/api/customers/products/details'],
+]) {
+  test(`a failed load on ${name} shows an error card whose retry loads the page`, async ({ app, browser, screen }) => {
+    const main = screen.getByRole('main');
+    await browser.route(request, (route) => route.abort());
+    await app.open(path);
+    const failure = main.getByRole('alert').first();
+    await expect(failure.getByRole('heading', /^تعذّر/)).toBeVisible();
+    await browser.unroute(request);
+    await failure.getByRole('button', 'إعادة المحاولة').tap();
+    await expect.poll(() => browser.evaluate(() => document.querySelectorAll('main article a[href]').length)).toBeGreaterThan(0);
+    await expect(main.getByRole('alert')).toHaveCount(0);
+  });
+}
 
 test('a loading card is as tall as the card that replaces it', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');

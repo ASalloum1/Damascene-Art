@@ -211,7 +211,7 @@ test('a product page offers a retry when its reviews fail to load', async ({ app
   await app.open('/');
   await openProduct(screen, MIRROR);
   const failed = reviews.getByRole('alert');
-  await expect(failed.getByText('تعذّر تحميل التقييمات', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(failed.getByRole('heading', 'تعذّر تحميل التقييمات')).toBeVisible({ timeout: 10_000 });
   await expect(failed.getByText('تحقق من اتصالك ثم أعد المحاولة.')).toBeVisible();
 
   await browser.unroute('**/api/customers/products/*/reviews');
@@ -477,7 +477,7 @@ test('«تقييماتي» offers a retry when the reviews fail to load', { sess
   await browser.route('**/api/customers/reviews/mine', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
   await app.open('/reviews');
   const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل تقييماتك' });
-  await expect(failure).toBeVisible({ timeout: 10_000 });
+  await expect(failure.getByRole('heading', 'تعذّر تحميل تقييماتك')).toBeVisible({ timeout: 10_000 });
 
   await browser.unroute('**/api/customers/reviews/mine');
   await failure.getByRole('button', 'إعادة المحاولة').tap();
