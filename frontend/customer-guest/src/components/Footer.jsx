@@ -1,4 +1,5 @@
-import { Gem, Mail, Phone, MapPin } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
+import { StoreMark, StoreName } from '../../../shared/StoreBrand.jsx';
 import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import { Ornament } from './Ornament.jsx';
 import styles from './Footer.module.css';
@@ -30,8 +31,8 @@ export function Footer({ onNavigate }) {
         {/* Col 1 — Brand */}
         <div className={styles.brand}>
           <div className={styles.brandLogo}>
-            <Gem size={28} className={styles.brandGem} />
-            <span className={styles.brandName}>{english ? 'Damascene Art' : 'الفن الدمشقي'}</span>
+            <StoreMark place="storeFooter" size={28} className={styles.brandGem} />
+            <span className={styles.brandName}><StoreName /></span>
           </div>
           <p className={styles.brandDesc} dir="auto">
             {english
@@ -91,7 +92,7 @@ export function Footer({ onNavigate }) {
 
       {/* Bottom bar */}
       <div className={styles.bottom}>
-        <p>© {year} {english ? 'Damascene Art, all rights reserved' : 'الفن الدمشقي، جميع الحقوق محفوظة'}</p>
+        <p>© {year} <StoreName />{english ? ', all rights reserved' : '، جميع الحقوق محفوظة'}</p>
       </div>
     </footer>
   );

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import { Camera, Gem, Search, ShoppingCart } from 'lucide-react';
+import { Camera, Search, ShoppingCart } from 'lucide-react';
+import { StoreMark, StoreName } from '../../../../shared/StoreBrand.jsx';
 import { NAV_IDS, navLabel } from './headerCopy.js';
 import { useHeaderPreferences } from './headerHooks.js';
 import styles from './Header.module.css';
@@ -9,11 +10,8 @@ const THEMES = ['light', 'dark', 'system'];
 export function Logo({ onNavigate, t }) {
   return (
     <button type="button" className={styles.logo} onClick={() => onNavigate?.('home')} aria-label={t.home}>
-      <Gem size={24} className={styles.logoGem} aria-hidden="true" />
-      <span className={styles.logoText} dir="rtl">
-        <span className={styles.logoAr} lang="ar">الفن الدمشقي</span>
-        <span className={styles.logoEn} lang="en" dir="ltr">Damascene Art</span>
-      </span>
+      <StoreMark place="storeHeader" size={24} className={styles.logoGem} />
+      <span className={styles.logoName}><StoreName /></span>
     </button>
   );
 }

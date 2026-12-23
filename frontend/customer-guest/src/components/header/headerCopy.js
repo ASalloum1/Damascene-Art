@@ -1,3 +1,5 @@
+import { STORE_NAME } from '../../../../shared/storeBrand.mjs';
+
 const NAV = {
   home: { ar: 'الرئيسية', en: 'Home' },
   shop: { ar: 'المتجر', en: 'Shop' },
@@ -13,7 +15,7 @@ export const navLabel = (id, lang) => NAV[id]?.[lang] ?? id;
 
 export const HEADER_COPY = {
   ar: {
-    home: 'الرئيسية: الفن الدمشقي',
+    home: `الرئيسية: ${STORE_NAME}`,
     mainNav: 'التنقل الرئيسي',
     searchPlaceholder: 'ابحث في المنتجات',
     search: 'البحث',
@@ -40,7 +42,7 @@ export const HEADER_COPY = {
     menu: 'القائمة',
   },
   en: {
-    home: 'Home: Damascene Art',
+    home: `Home: ${STORE_NAME}`,
     mainNav: 'Main navigation',
     searchPlaceholder: 'Search products',
     search: 'Search',

@@ -43,23 +43,12 @@
   color: var(--color-gold);
 }
 
-.logoText {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.2;
-}
-
-.logoAr {
+.logoName {
   color: var(--color-gold);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
-}
-
-.logoEn {
-  color: var(--color-ivory-deep);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* ── Links ── */
@@ -592,7 +581,7 @@
   }
 
   .row {
-    gap: var(--space-3);
+    gap: var(--space-1);
     padding-inline: var(--space-4);
   }
 

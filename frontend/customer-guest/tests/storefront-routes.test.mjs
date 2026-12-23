@@ -71,8 +71,8 @@ test('the public branches directory has its own URL, navigation entry and biling
   assert.equal(buildStorefrontUrl('branches'), '/branches');
   assert.equal(AUTH_REQUIRED_PAGES.has('branches'), false);
   assert.equal(getActiveNavId('branches'), 'branches');
-  assert.equal(formatStorefrontTitle('branches'), 'فروعنا | متجر الزبائن: فن دمشقي');
-  assert.equal(formatStorefrontTitle('branches', { language: 'en' }), 'Our branches | Customer Storefront: Damascene Art');
+  assert.equal(formatStorefrontTitle('branches'), 'فروعنا | Damascene Art');
+  assert.equal(formatStorefrontTitle('branches', { language: 'en' }), 'Our branches | Damascene Art');
 });
 
 test('the page after sign-up knows the address from the tab history, never from the URL', () => {
@@ -81,15 +81,15 @@ test('the page after sign-up knows the address from the tab history, never from 
   assert.equal(parseStorefrontLocation('/check-email', '', { email: 42 }).params, null);
   assert.equal(buildStorefrontUrl('check-email', { email: 'huda@example.com' }), '/check-email');
   assert.equal(buildStorefrontUrl('activate'), '/activate');
-  assert.equal(formatStorefrontTitle('activate'), 'تفعيل الحساب | متجر الزبائن: فن دمشقي');
+  assert.equal(formatStorefrontTitle('activate'), 'تفعيل الحساب | Damascene Art');
 });
 
 test('Google sends the customer back to a page of its own, which keeps the page they wanted', () => {
   assert.equal(parseStorefrontLocation('/login/google').pageId, 'google-sign-in');
   assert.equal(buildStorefrontUrl('google-sign-in'), '/login/google');
   assert.equal(SIGN_IN_PAGES.has('google-sign-in'), true);
-  assert.equal(formatStorefrontTitle('google-sign-in'), 'الدخول عبر Google | متجر الزبائن: فن دمشقي');
-  assert.equal(formatStorefrontTitle('google-sign-in', { language: 'en' }), 'Sign in with Google | Customer Storefront: Damascene Art');
+  assert.equal(formatStorefrontTitle('google-sign-in'), 'الدخول عبر Google | Damascene Art');
+  assert.equal(formatStorefrontTitle('google-sign-in', { language: 'en' }), 'Sign in with Google | Damascene Art');
 });
 
 test('a forgotten password has its two addresses, open to visitors and to a signed-in customer', () => {
@@ -100,14 +100,14 @@ test('a forgotten password has its two addresses, open to visitors and to a sign
     assert.deepEqual(parseStorefrontLocation(path), { pageId: page, params: null, query: {} });
     assert.equal(buildStorefrontUrl(page), path);
     assert.equal(AUTH_REQUIRED_PAGES.has(page) || GUEST_ONLY_PAGES.has(page), false);
-    assert.equal(formatStorefrontTitle(page), `${title} | متجر الزبائن: فن دمشقي`);
+    assert.equal(formatStorefrontTitle(page), `${title} | Damascene Art`);
   }
 });
 
 test('the link of a new email opens its page signed in or signed out', () => {
   assert.equal(parseStorefrontLocation('/confirm-email').pageId, 'confirm-email');
   assert.equal(buildStorefrontUrl('confirm-email'), '/confirm-email');
-  assert.equal(formatStorefrontTitle('confirm-email', { language: 'en' }), 'Confirm your new email | Customer Storefront: Damascene Art');
+  assert.equal(formatStorefrontTitle('confirm-email', { language: 'en' }), 'Confirm your new email | Damascene Art');
   assert.equal(AUTH_REQUIRED_PAGES.has('confirm-email') || GUEST_ONLY_PAGES.has('confirm-email'), false);
 });
 
@@ -292,28 +292,30 @@ test('enforces browser history policy for push vs replace vs noop', () => {
 test('formats unified document.title in Arabic and English with Western digits', () => {
   assert.equal(
     formatStorefrontTitle('home', { language: 'ar' }),
-    'الرئيسية | متجر الزبائن: فن دمشقي',
+    'الرئيسية | Damascene Art',
   );
   assert.equal(
     formatStorefrontTitle('shop', { language: 'ar' }),
-    'المتجر | متجر الزبائن: فن دمشقي',
+    'المتجر | Damascene Art',
   );
   assert.equal(
     formatStorefrontTitle('product', { language: 'ar', entityTitle: 'Copper Tray' }),
-    'Copper Tray | متجر الزبائن: فن دمشقي',
+    'Copper Tray | Damascene Art',
   );
   assert.equal(
     formatStorefrontTitle('not-found', { language: 'ar' }),
-    'الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي',
+    'الصفحة غير موجودة (404) | Damascene Art',
   );
   assert.equal(
     formatStorefrontTitle('home', { language: 'en' }),
-    'Home | Customer Storefront: Damascene Art',
+    'Home | Damascene Art',
   );
   assert.equal(
     formatStorefrontTitle('not-found', { language: 'en' }),
-    'Page Not Found (404) | Customer Storefront: Damascene Art',
+    'Page Not Found (404) | Damascene Art',
   );
+  assert.match(formatStorefrontTitle('staff-login'), / \| بوابة المدراء: Damascene Art$/);
+  assert.match(formatStorefrontTitle('staff-login', { language: 'en' }), / \| Staff Portal: Damascene Art$/);
 });
 
 test('maps pages to active navbar link ids', () => {
