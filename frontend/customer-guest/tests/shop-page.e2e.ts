@@ -53,7 +53,8 @@ test('the shop has a three-column grid beside filters and a two-column grid abov
       return {
         besideGrid: bounds.left >= grid.right && bounds.top < grid.bottom && bounds.bottom > grid.top,
         atBottom: Math.round(bounds.bottom) === window.innerHeight,
-        fields: [document.querySelector('main select')!, ...panel.querySelectorAll('button[aria-expanded], input[type=number]')].map(measure),
+        sort: measure(document.querySelector('main select')!),
+        fields: [...panel.querySelectorAll('button[aria-expanded], input[type=number]')].map(measure),
         actions: Array.from(panel.querySelectorAll('button'))
           .filter((button) => ['عرض النتائج', 'مسح الفلاتر'].includes(button.textContent.trim()))
           .map((button) => [...measure(button), getComputedStyle(button).borderRadius]),
@@ -61,7 +62,8 @@ test('the shop has a three-column grid beside filters and a two-column grid abov
     });
     if (width === 390) expect(panelLayout.atBottom).toBe(true);
     else expect(panelLayout.besideGrid).toBe(true);
-    expect(panelLayout.fields).toEqual(Array(5).fill(['13px', '34px']));
+    expect(panelLayout.sort).toEqual(['13px', width === 390 ? '44px' : '34px']);
+    expect(panelLayout.fields).toEqual(Array(4).fill(['13px', '34px']));
     expect(panelLayout.actions).toEqual(Array(width === 390 ? 2 : 1).fill(['13px', '32px', '10px']));
   }
 });
@@ -275,6 +277,31 @@ test('a loading card is as tall as the card that replaces it', async ({ app, bro
       expect(Math.abs(Math.min(...real) - loading[0])).toBeLessThan(1);
     }
   }
+});
+
+test('on a phone the search shows two products in a row like the shop, and the shop controls fit a finger', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/search?q=tray');
+  await expect(main.getByRole('link', 'Copper Tray')).toBeVisible();
+  const columns = () => browser.evaluate(() => getComputedStyle(document.querySelector('main article')!.parentElement!)
+    .gridTemplateColumns.split(' ').length);
+  expect.soft(await columns()).toBe(2);
+  await browser.setViewport({ width: 360, height: 844 });
+  expect(await columns()).toBe(1);
+
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/shop');
+  const open = main.getByRole('button', 'الفلاتر');
+  await expect(open).toBeVisible();
+  const heightOf = (selector: string) => browser.evaluate((css: string) => document.querySelector(css)!.getBoundingClientRect().height, selector);
+  expect.soft(await heightOf('main button:has(+ h2)')).toBe(44);
+  await open.tap();
+  await expect(main.getByRole('dialog', 'الفلاتر')).toBeVisible();
+  expect.soft(await browser.evaluate(() => {
+    const { width, height } = document.querySelector('main dialog[open] button[aria-label="إغلاق الفلاتر"]')!.getBoundingClientRect();
+    return [width, height];
+  })).toEqual([44, 44]);
 });
 
 test('a long unbroken word stays inside its card on every catalog page', async ({ app, browser, screen }) => {
