@@ -124,7 +124,7 @@ class SpecialOrder extends Model
         return $this->belongsTo(User::class, 'collected_by');
     }
 
-    /** The admin who last sent the customer a price («أرسل السعر للزبون», #245 round 4). */
+    /** The admin who last sent the customer a price («أرسل السعر للعميل», #245 round 4). */
     public function quotedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'quoted_by');

@@ -57,7 +57,7 @@ class DashboardTaskTextTest extends TestCase
             'الكمية المرسلة: قطعة واحدة من Al-Midan Branch · بانتظار العدّ وتأكيد الاستلام', 'Sent: 1 piece from Al-Midan Branch · Awaiting count & receipt');
         $this->assertSubtitle($tasks, 'orders_ready_to_ship',
             'المستلم بالكامل: منتجان · قيمة الطلب $1,234.50 · جاهز لتأكيد الشحن', '2 products fully received · Order total $1,234.50 · Ready to dispatch');
-        $this->assertSame('طلب زبون مكتمل التجميع · ORD-2', $tasks->firstWhere('key', 'orders_ready_to_ship')['ar']['title']);
+        $this->assertSame('طلب عميل مكتمل التجميع · ORD-2', $tasks->firstWhere('key', 'orders_ready_to_ship')['ar']['title']);
     }
 
     public function test_admin_tasks_count_the_missing_pieces_and_tell_the_time_on_the_twelve_hour_clock(): void

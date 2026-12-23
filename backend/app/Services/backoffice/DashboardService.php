@@ -256,7 +256,7 @@ class DashboardService
                     'type_label' => 'تجهيز للأونلاين',
                     'title' => $productName,
                     'subtitle' => "الكمية المحجوزة من مخزون الفرع: {$pieces} · بانتظار التسليم للأونلاين",
-                    'counterparty' => 'طلب زبون أونلاين',
+                    'counterparty' => 'طلب عميل أونلاين',
                     'cta' => 'تأكيد التسليم',
                     'destination' => 'طلبات التجهيز',
                 ],
@@ -449,7 +449,7 @@ class DashboardService
                     'subtitle' => "الكمية المرسلة: {$pieces} من {$fromName} · بانتظار العدّ وتأكيد الاستلام",
                     'counterparty' => "من {$fromName}",
                     'cta' => 'عدّ وتأكيد الاستلام',
-                    'destination' => 'طلبات الزبائن · الطلبات',
+                    'destination' => 'طلبات العملاء · الطلبات',
                 ],
                 'en' => [
                     'type_label' => 'Incoming Items to Count',
@@ -489,11 +489,11 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'جاهز للشحن',
-                    'title' => "طلب زبون مكتمل التجميع · {$orderRef}",
+                    'title' => "طلب عميل مكتمل التجميع · {$orderRef}",
                     'subtitle' => "المستلم بالكامل: {$products} · قيمة الطلب {$orderTotalText} · جاهز لتأكيد الشحن",
                     'counterparty' => $customerName,
                     'cta' => 'تأكيد الشحن',
-                    'destination' => 'طلبات الزبائن · الطلبات',
+                    'destination' => 'طلبات العملاء · الطلبات',
                 ],
                 'en' => [
                     'type_label' => 'Ready to Ship',
@@ -986,7 +986,7 @@ class DashboardService
                     'subtitle' => "{$pieces} من حصة المستودع المعتمدة · بانتظار التسليم للأونلاين",
                     'counterparty' => 'حصة المستودع للأونلاين',
                     'cta' => 'تأكيد التسليم',
-                    'destination' => 'طلبات الزبائن · تجهيز المستودع',
+                    'destination' => 'طلبات العملاء · تجهيز المستودع',
                 ],
                 'en' => [
                     'type_label' => 'Warehouse Fulfillment',

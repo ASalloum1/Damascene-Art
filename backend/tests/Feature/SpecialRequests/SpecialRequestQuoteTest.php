@@ -13,9 +13,9 @@ use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
 /**
- * #245, prototype round 4: «أرسل السعر للزبون» sends the price to the customer in the
+ * #245, prototype round 4: «أرسل السعر للعميل» sends the price to the customer in the
  * request's site conversation (started when there is none) and moves the request to
- * «بانتظار موافقة الزبون». The quoted price is kept apart from the agreed price.
+ * «بانتظار موافقة العميل». The quoted price is kept apart from the agreed price.
  */
 class SpecialRequestQuoteTest extends TestCase
 {

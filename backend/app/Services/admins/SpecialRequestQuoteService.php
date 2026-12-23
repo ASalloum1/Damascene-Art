@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * «أرسل السعر للزبون» (#245, prototype round 4): the admin sends the customer a price for
+ * «أرسل السعر للعميل» (#245, prototype round 4): the admin sends the customer a price for
  * a request before the decision. In one transaction, the price is posted in the request's
  * site conversation (#262), which starts when there is none or the last one was closed;
- * the quote is stored with when and by whom; and the request moves to «بانتظار موافقة الزبون».
+ * the quote is stored with when and by whom; and the request moves to «بانتظار موافقة العميل».
  * A new price on a request already awaiting the customer replaces the quote.
  */
 class SpecialRequestQuoteService

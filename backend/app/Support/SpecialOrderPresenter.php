@@ -115,7 +115,7 @@ final class SpecialOrderPresenter
             // A plain date: the board counts the days to it.
             'delivery' => ['date' => $order->delivery_date?->format('Y-m-d'), 'city' => $order->delivery_city],
             'customizations' => $order->customizations ?? [],
-            // The note of «أخرى» under «ملاحظات على الطلب»; the board shows it as «ملاحظات الزبون».
+            // The note of «أخرى» under «ملاحظات على الطلب»; the board shows it as «ملاحظات العميل».
             'notes' => $order->notes,
         ];
     }
@@ -216,7 +216,7 @@ final class SpecialOrderPresenter
     }
 
     /**
-     * The last price sent to the customer («أرسل السعر للزبون», #245 round 4); the accept
+     * The last price sent to the customer («أرسل السعر للعميل», #245 round 4); the accept
      * dialog starts from it. Admin only. Null until a price is sent.
      *
      * @return array<string, mixed>|null
