@@ -1,4 +1,4 @@
-import { formatNumber } from '../../../utils/formatters.js';
+import { countWords } from '../../../../../shared/countWords.mjs';
 
 export const UNCATEGORIZED_FILTER_KEY = '__uncategorized__';
 
@@ -9,31 +9,12 @@ export const UNCATEGORIZED_FILTER_KEY = '__uncategorized__';
 export const REORDER_RESULT = { saved: 'saved', stale: 'stale', failed: 'failed' };
 
 /**
- * Shows the category name in the active interface language with Arabic fallback (ADR 0038).
- */
-export function displayCategoryName(category, english) {
-  if (!category) return english ? 'Uncategorized' : 'غير مصنف';
-  if (english && category.name_en && category.name_en.trim()) {
-    return category.name_en.trim();
-  }
-  return category.name;
-}
-
-/**
  * After a preposition («يحتوي على …») Arabic takes the genitive dual «منتجين»;
  * a standalone count keeps «منتجان».
  */
-export function productCountLabel(count, english, { afterPreposition = false } = {}) {
-  const numeric = Number(count || 0);
-  const formatted = formatNumber(numeric);
-  if (english) {
-    return numeric === 1 ? `${formatted} product` : `${formatted} products`;
-  }
-  if (numeric === 0) return 'لا توجد منتجات';
-  if (numeric === 1) return 'منتج واحد';
-  if (numeric === 2) return afterPreposition ? 'منتجين' : 'منتجان';
-  if (numeric >= 3 && numeric <= 10) return `${formatted} منتجات`;
-  return `${formatted} منتج`;
+export function productCountLabel(count, english, options) {
+  if (!english && !Number(count)) return 'لا توجد منتجات';
+  return countWords('product', count, english ? 'en' : 'ar', options);
 }
 
 export function moveItemByOffset(items, index, delta) {

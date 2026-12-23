@@ -1,13 +1,13 @@
 import { useId, useRef, useState } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
+import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 import { inactiveCategoryLabel } from '../../../../../shared/inactiveCategoryLabel.mjs';
 import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
 import { useUnsavedChanges } from '../../../../../shared/unsavedChanges.js';
 import Modal from '../../../components/ui/Modal.jsx';
 import { formatNumber } from '../../../utils/formatters.js';
 import {
-  displayCategoryName,
   extractCategoryFieldErrors,
   productCountLabel,
 } from './categoryHelpers.js';
@@ -276,7 +276,7 @@ export function DeleteCategoryDialog({
             <div className={styles.field}>
               <label htmlFor={targetId} className={styles.fieldLabel}>
                 {english
-                  ? `Move ${formatNumber(count)} product(s) to`
+                  ? `Move ${productCountLabel(count, true)} to`
                   : `نقل المنتجات (${formatNumber(count)}) إلى`}
               </label>
               <select

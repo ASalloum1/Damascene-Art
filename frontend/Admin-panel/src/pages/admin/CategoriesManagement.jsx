@@ -14,7 +14,8 @@ import {
 } from '../../api/adminApi.js';
 import { AddCategoryDialog, DeleteCategoryDialog } from './categories/CategoryDialogs.jsx';
 import CategoryBoard from './categories/CategoryBoard.jsx';
-import { REORDER_RESULT, displayCategoryName, extractCategoryFieldErrors } from './categories/categoryHelpers.js';
+import { displayCategoryName } from '../../../../shared/displayCategoryName.mjs';
+import { REORDER_RESULT, extractCategoryFieldErrors, productCountLabel } from './categories/categoryHelpers.js';
 import styles from './CategoriesManagement.module.css';
 
 function usePrefersDark() {
@@ -191,7 +192,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
       type: 'success',
       message: moved > 0
         ? (english
-            ? `Category deleted and ${moved} product(s) moved to ${destLabel}.`
+            ? `Category deleted and ${productCountLabel(moved, true)} moved to ${destLabel}.`
             : `حُذف التصنيف ونُقل ${moved} من المنتجات إلى «${destLabel}».`)
         : (english
             ? `Category "${displayCategoryName(category, true)}" was deleted.`

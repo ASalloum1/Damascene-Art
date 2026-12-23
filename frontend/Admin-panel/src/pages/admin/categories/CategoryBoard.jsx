@@ -25,6 +25,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
 import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
 import { useUnsavedChanges } from '../../../../../shared/unsavedChanges.js';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
@@ -33,7 +34,6 @@ import { CategoryStatusField } from './CategoryDialogs.jsx';
 import {
   REORDER_RESULT,
   UNCATEGORIZED_FILTER_KEY,
-  displayCategoryName,
   extractCategoryFieldErrors,
   moveItemByOffset,
   productCountLabel,
