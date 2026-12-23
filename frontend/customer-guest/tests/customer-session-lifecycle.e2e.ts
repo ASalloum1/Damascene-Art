@@ -345,7 +345,7 @@ test('cart mount aborts its StrictMode replay request', async ({ app, browser, s
 
   await header.getByRole('link', 'السلة فارغة').tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
-  await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('سلتك فارغة')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
     (window as typeof window & { cartSummaryLifecycle?: { requests: number; aborted: number } }).cartSummaryLifecycle
   ));

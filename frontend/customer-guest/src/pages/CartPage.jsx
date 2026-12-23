@@ -355,7 +355,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             strokeWidth={1.5}
             aria-hidden="true"
           />
-          <p className={styles.emptyTitle}>{english ? 'Your cart is empty' : 'سلة المشتريات فارغة'}</p>
+          <p className={styles.emptyTitle}>{english ? 'Your cart is empty' : 'سلتك فارغة'}</p>
           <p className={styles.emptyDesc}>{english ? 'Explore our collection to find something for your cart.' : 'لم تُضف أي منتج بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.'}</p>
           <p className={styles.emptyTotal}>{english ? 'Cart total' : 'إجمالي السلة'}: <bdi dir="ltr">{formatPrice(totals.total)}</bdi></p>
           <Button variant="primary" onClick={() => onNavigate?.('shop')}>
@@ -371,7 +371,7 @@ export function CartPage({ onNavigate, onCartChange }) {
               role="status"
               aria-live="polite"
             >
-              {english ? 'Product removed from your cart.' : 'تم حذف المنتج من السلة بنجاح'}
+              {english ? 'Product removed from your cart.' : 'أُزيل المنتج من السلة'}
             </div>
           )}
 
@@ -446,7 +446,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                     <button
                       type="button"
                       className={styles.deleteBtn}
-                      aria-label={english ? 'Remove product' : 'حذف المنتج'}
+                      aria-label={english ? 'Remove product' : 'إزالة المنتج'}
                       onClick={() => requestDeleteItem(item.id)}
                     >
                       <Trash2 size={18} />
@@ -466,7 +466,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             subtotal={formatPrice(totals.subtotal)}
             discount={totals.discount > 0 ? formatPrice(-totals.discount) : undefined}
             total={formatPrice(totals.total)}
-            actionLabel={english ? 'Proceed to checkout' : 'متابعة الشراء'}
+            actionLabel={english ? 'Proceed to checkout' : 'إتمام الطلب'}
             actionIcon={english ? ArrowRight : ArrowLeft}
             onAction={() => onNavigate?.('checkout')}
             couponCode={couponCode}

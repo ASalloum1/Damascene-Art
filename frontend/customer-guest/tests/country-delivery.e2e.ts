@@ -46,7 +46,7 @@ test('the chosen shipping country controls whether the courier can record a refu
     await app.open('/shop');
     await main.getByRole('link', 'Wooden Box').tap();
     await main.getByRole('button', 'أضف للسلة').tap();
-    await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible();
+    await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible();
     await app.open('/checkout');
     const address = main.getByLabel('عنوان التوصيل');
     if (code === 'SY') {

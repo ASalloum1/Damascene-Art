@@ -326,13 +326,13 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
   await main.getByRole('list', 'المنتجات').getByRole('link', CHECKOUT_PRODUCT).tap();
   await expect(main.getByRole('heading', CHECKOUT_PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
-  await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible({ timeout: 10_000 });
 
   await header.getByRole('link', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(browser).toHaveURL('/cart');
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
 
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await main.getByRole('button', 'إتمام الطلب').tap();
   await expect(browser).toHaveURL('/checkout');
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible({ timeout: 10_000 });
 

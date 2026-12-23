@@ -31,7 +31,7 @@ const errors = {
   remove: {
     byField: { id: lineGone },
     byStatus: { 404: lineGone },
-    fallback: { ar: 'تعذّر إزالة المنتج من السلة.', en: 'Could not remove the product from your cart.' },
+    fallback: { ar: 'تعذّرت إزالة المنتج من السلة.', en: 'Could not remove the product from your cart.' },
   },
   applyCoupon: {
     byField: { code: { ar: 'أدخل رمز كوبون صالحاً.', en: 'Enter a valid coupon code.' } },

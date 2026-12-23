@@ -33,7 +33,7 @@ export function OrderSummary({
 
       {totalItems !== undefined && (
         <div className={styles.productCount}>
-          {english ? 'Total products' : 'إجمالي العناصر'}: <strong><bdi dir="ltr">{totalItems}</bdi></strong>
+          {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{totalItems}</bdi></strong>
         </div>
       )}
 

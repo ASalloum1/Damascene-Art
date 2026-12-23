@@ -349,7 +349,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           feedback={<>
             {cart.status === 'success' && (
               <p className={styles.statusSuccess} role="status" aria-live="polite">
-                {english ? '✓ Added to cart.' : '✓ تم إضافة المنتج للسلة بنجاح'}
+                {english ? '✓ Added to cart.' : '✓ أُضيف المنتج إلى السلة'}
               </p>
             )}
             {wishlist.loadFailed && (

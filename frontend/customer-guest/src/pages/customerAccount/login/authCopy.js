@@ -2,9 +2,9 @@
 
 const REQUIRED_FOR = {
   ar: {
-    cart: 'لعرض سلة التسوق',
+    cart: 'لعرض سلتك',
     wishlist: 'لعرض قائمة المفضلة',
-    checkout: 'لإتمام عملية الشراء',
+    checkout: 'لإتمام طلبك',
     account: 'للوصول إلى حسابك',
     addresses: 'لإدارة عناوينك',
     'my-orders': 'لعرض طلباتك',

@@ -23,7 +23,7 @@ const COPY = {
     noCategories: 'لا توجد تصنيفات بعد',
     emptyTitle: 'لا توجد منتجات في هذا التصنيف',
     emptyText: 'لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر',
-    shop: 'الذهاب إلى المتجر',
+    shop: 'تصفّح المتجر',
   },
   en: {
     category: 'Category',
@@ -36,7 +36,7 @@ const COPY = {
     noCategories: 'No categories yet',
     emptyTitle: 'No products in this category',
     emptyText: 'Nothing has been added here yet. Browse the rest of the shop.',
-    shop: 'Go to the shop',
+    shop: 'Browse the shop',
   },
 };
 

@@ -17,7 +17,7 @@ export const WISHLIST_COPY = {
     oldPrice: 'السعر السابق',
     emptyTitle: 'لا منتجات في المفضلة بعد',
     emptyText: 'احفظ المنتجات التي تعجبك بالضغط على القلب، لتجدها هنا متى عدت.',
-    emptyAction: 'استكشاف المتجر',
+    emptyAction: 'تصفّح المتجر',
     errorTitle: 'تعذّر تحميل المفضلة',
     loading: 'جارٍ تحميل المفضلة…',
     keepBrowsing: 'متابعة التسوق',
