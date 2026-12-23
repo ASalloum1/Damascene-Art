@@ -104,7 +104,7 @@ class ExpensesVendorsController extends Controller
                 'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999999.99', 'decimal:0,2'],
                 'reason' => ['required', 'string', 'max:10000'],
             ]);
-            $result = $this->service->createVendorDiscount($store, $invoice, $request->user(), $data);
+            $result = $this->service->createVendorDiscount($store, $invoice, $request->user(), $data, $request->getPreferredLanguage(['en', 'ar']));
 
             return response()->json([
                 'message' => 'Vendor invoice discount recorded successfully.',

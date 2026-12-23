@@ -4765,7 +4765,7 @@ Body: `{ "request_key": "<uuid>", "body": "Remaining items expected tomorrow" }`
 
 ### POST `/store-manager/vendor-invoices/{invoice}/discounts`
 
-Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first.
+Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first. A discount above the amount still due, or any discount when nothing is due, returns `422` with `errors.amount` in the language of `Accept-Language` and `amount_due`, the amount still due when the discount was refused.
 
 ### PATCH `/store-manager/vendor-invoices/{invoice}/status`
 

@@ -1,3 +1,4 @@
+import { staffXsrfToken } from './support/staffSignIn.ts';
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
@@ -141,3 +142,70 @@ for (const persona of [
     expect(posted).toHaveLength(1);
   });
 }
+
+async function openPage(app, main) {
+  await app.open('/store/expenses-vendors');
+  await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 15_000 });
+}
+
+async function recordInvoice(main, screen, vendor: string, total: string) {
+  await main.getByRole('button', 'فاتورة تاجر جديدة').tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByLabel('اسم التاجر').fill(vendor);
+  await dialog.getByLabel('إجمالي الفاتورة').fill(total);
+  await dialog.getByRole('button', 'حفظ الفاتورة').tap();
+  await main.getByRole('button', new RegExp(vendor)).tap();
+  const details = main.getByRole('article').filter({ hasText: vendor });
+  await expect(details).toBeVisible({ timeout: 10_000 });
+  return details;
+}
+
+/** Someone else records an entry on the newest invoice while this page still shows the old balance. */
+async function recordElsewhere(browser, vendor: string, entry: 'payments' | 'discounts', body: Record<string, unknown>) {
+  const status = await browser.evaluate(async ({ csrf, vendor, entry, body }) => {
+    const headers = { accept: 'application/json', 'content-type': 'application/json', 'X-XSRF-TOKEN': csrf };
+    const ledger = await (await fetch('/api/store-manager/expenses-vendors', { headers })).json();
+    const invoice = ledger.data.invoices.find((row) => row.vendor.name === vendor);
+    const response = await fetch(`/api/store-manager/vendor-invoices/${invoice.id}/${entry}`, {
+      method: 'POST', headers, body: JSON.stringify({ request_key: crypto.randomUUID(), ...body }),
+    });
+    return response.status;
+  }, { csrf: await staffXsrfToken(browser), vendor, entry, body });
+  expect(status).toBe(201);
+}
+
+// #179, ADR 0058
+test('a discount stops at what the invoice still owes', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const vendor = `تاجر الحسم ${Date.now()}`;
+  const main = screen.getByRole('main');
+  await openPage(app, main);
+  const details = await recordInvoice(main, screen, vendor, '500');
+
+  await main.getByRole('button', 'تسجيل حسم').tap();
+  const dialog = screen.getByRole('dialog');
+  const amount = dialog.getByLabel('مبلغ الحسم');
+  await expect(dialog.getByText('المتبقي للتاجر: $500')).toBeVisible();
+  await amount.fill('500.01');
+  await dialog.getByLabel('سبب الحسم').fill('قطع ناقصة');
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(dialog.getByRole('alert')).toHaveText('المتبقي للتاجر $500 فقط. أدخل حسماً لا يتجاوزه.');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+
+  // The page still says 500, and the server knows that 100 is left.
+  await recordElsewhere(browser, vendor, 'payments', { amount: 400 });
+  await amount.fill('300');
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(dialog.getByRole('alert')).toHaveText('المتبقي للتاجر $100 فقط. أدخل حسماً لا يتجاوزه.');
+  await expect(amount).toHaveValue('300');
+  await expect(dialog.getByLabel('سبب الحسم')).toHaveValue('قطع ناقصة');
+
+  await amount.fill('100');
+  await expect(dialog.getByText('المتبقي للتاجر: $100')).toBeVisible();
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(details.getByRole('group', 'المتبقي للتاجر').getByText('$0', { exact: true })).toBeVisible();
+
+  await main.getByRole('button', 'تسجيل حسم').tap();
+  await amount.fill('1');
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(dialog.getByRole('alert').first()).toHaveText('لم يبقَ على الفاتورة مبلغ لحسمه. يمكنك تسجيل السبب في ملاحظة.');
+});
