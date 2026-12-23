@@ -115,7 +115,7 @@ export default function WishlistC({ onNavigate }) {
         ) : status === 'error' ? (
           <LoadErrorCard title={copy.errorTitle} description={live.error || copy.errorText} onRetry={live.reload} />
         ) : items.length === 0 ? (
-          <div className={styles.empty}><EmptyState icon={Heart} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} /></div>
+          <EmptyState icon={Heart} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} />
         ) : (
           <div className={styles.gallery} data-single={rest.length === 0 ? 'true' : undefined}>
             <ul className={styles.featureList}>

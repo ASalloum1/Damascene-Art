@@ -255,8 +255,3 @@
     aspect-ratio: 1;
   }
 }
-
-/* The shared EmptyState draws its icon in cream, which disappears on white and on dark. */
-.empty svg {
-  color: var(--color-gold);
-}
