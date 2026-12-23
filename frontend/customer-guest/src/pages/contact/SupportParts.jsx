@@ -15,11 +15,15 @@ export function ContactFacts({ english, className = '' }) {
     <ul className={`${styles.facts} ${className}`}>
       {CONTACT_FACTS.map((fact) => {
         const Icon = FACT_ICONS[fact.icon];
+        // WhatsApp opens beside the page, which may hold a half-written message.
+        const away = fact.href.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : null;
         return (
           <li key={fact.icon} className={styles.fact}>
             <Icon size={16} aria-hidden="true" className={styles.factIcon} />
-            {fact.href ? <a href={fact.href}>{t(fact.value, english)}</a>
-              : <bdi dir={fact.ltr ? 'ltr' : undefined}>{t(fact.value, english)}</bdi>}
+            <a href={fact.href} {...away}>
+              {fact.value ? t(fact.value, english) : null}
+              {fact.text ? <bdi dir="ltr">{fact.text}</bdi> : null}
+            </a>
           </li>
         );
       })}
