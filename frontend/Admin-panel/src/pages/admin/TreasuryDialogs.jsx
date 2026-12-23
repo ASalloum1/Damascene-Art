@@ -21,6 +21,8 @@ import Modal from '../../components/ui/Modal.jsx';
 import { describeCashCountStatus, formatMoney, formatSignedMoney, resolveEffectiveTheme } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { isolateText } from '../../../../shared/textDirection.js';
 import { isolateMoney } from '../../../../shared/inlineValue.jsx';
+import { isMoneyAmount, moneyAmountMessage } from '../../../../shared/moneyAmount.mjs';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import withdraw from './WithdrawalDialog.module.css';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
@@ -28,6 +30,9 @@ import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { SPENDING_CATEGORIES, TREASURY_COPY, operationCopy } from './treasuryCopy.js';
 import { cents, decimal, money, newIdempotencyKey } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
+
+// The largest amount the treasury requests accept.
+const LARGEST_AMOUNT = 999999999999.99;
 
 function newWithdrawalKeys() {
   return { count: newIdempotencyKey(), adjustment: newIdempotencyKey(), withdrawal: newIdempotencyKey() };
@@ -81,7 +86,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   const expectedCents = cents(selectedSite?.balance);
   const countIsProvided = showCountSection && actualAmount !== '';
   const countCents = countIsProvided ? cents(actualAmount) : null;
-  const isCountValid = !countIsProvided || (Number(actualAmount) >= 0 && Number(actualAmount) <= 999999999999.99
+  const isCountValid = !countIsProvided || (Number(actualAmount) >= 0 && Number(actualAmount) <= LARGEST_AMOUNT
     && Number(actualAmount) === countCents / 100);
   const diff = countIsProvided && isCountValid ? countCents - expectedCents : 0;
   const hasVariance = diff !== 0;
@@ -107,8 +112,11 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   const tone = { success: wb.pillSuccess, warning: wb.pillWarning, danger: wb.pillDanger }[cashStatus.tone] ?? wb.pillNeutral;
   const warning = `${wb.varianceNotice} ${wb.varianceDiff}`;
   const confirmation = isAmountValid
-    ? (isEn ? `Withdraw ${cash(transferCents)}` : `تأكيد سحب ${cash(transferCents)}`)
+    ? isolateMoney(isEn ? `Withdraw ${cash(transferCents)}` : `تأكيد سحب ${cash(transferCents)}`)
     : (isEn ? 'Confirm Withdrawal' : 'تأكيد السحب');
+  const partialInvalid = mode === 'partial' && partialAmount !== '' && maxWithdrawable > 0 && !isAmountValid;
+  const edited = [partialAmount, actualAmount, note, varianceReason].some((text) => text.trim() !== '');
+  const { requestClose } = useUnsavedChanges(edited, onClose);
 
   function chooseMode(nextMode) {
     setMode(nextMode);
@@ -142,7 +150,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   };
 
   const close = () => {
-    if (!saveState.loading) onClose();
+    if (!saveState.loading) requestClose();
   };
 
   const finish = (message) => {
@@ -251,7 +259,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
       </div>
       <div className={wb.modalBody} data-testid="popup-modal-body">
         {selectedSite ? (
-          <form id="treasury-withdrawal-form" onSubmit={submit} aria-busy={saveState.loading}>
+          <form id="treasury-withdrawal-form" data-edited={edited} onSubmit={submit} aria-busy={saveState.loading} noValidate>
             <fieldset className={withdraw.form} disabled={saveState.loading}>
               <div className={wb.field}>
                 <label htmlFor="withdraw-site-select">{isEn ? 'Store / Branch' : 'المتجر / الفرع'}</label>
@@ -297,7 +305,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                 >
                   <span className={withdraw.presetModeTitle}>{isEn ? 'Full Reset' : 'تصفير كامل'}</span>
                   <span className={withdraw.presetModeSub}>
-                    {isEn ? `Withdraw all (${cash(maxWithdrawable)})` : `سحب الكامل (${cash(maxWithdrawable)})`}
+                    {isolateMoney(isEn ? `Withdraw all (${cash(maxWithdrawable)})` : `سحب الكامل (${cash(maxWithdrawable)})`)}
                   </span>
                 </button>
 
@@ -318,7 +326,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
               {mode === 'partial' ? (
                 <div className={wb.field}>
                   <label htmlFor="withdraw-amount-input">
-                    {isEn ? `Amount to Withdraw (Max ${cash(maxWithdrawable)})` : `المبلغ المسحوب (الحد الأقصى ${cash(maxWithdrawable)})`}
+                    {isolateMoney(isEn ? `Amount to Withdraw (Max ${cash(maxWithdrawable)})` : `المبلغ المسحوب (الحد الأقصى ${cash(maxWithdrawable)})`)}
                   </label>
                   <input
                     id="withdraw-amount-input"
@@ -332,6 +340,8 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                     disabled={countOnly}
                     step="0.01"
                     className={wb.input}
+                    aria-invalid={partialInvalid || undefined}
+                    aria-describedby={partialInvalid ? 'withdraw-amount-error' : undefined}
                     value={partialAmount}
                     onChange={(e) => { setPartialAmount(e.target.value); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }}
                   />
@@ -342,11 +352,11 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                 <div className={warning} role="alert">
                   {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح $0 ولا يوجد مبلغ للسحب.'}
                 </div>
-              ) : mode === 'partial' && partialAmount && !isAmountValid ? (
-                <div className={warning} role="alert">
-                  {isEn
+              ) : partialInvalid ? (
+                <div id="withdraw-amount-error" className={warning} role="alert">
+                  {isolateMoney(isEn
                     ? `Enter an amount between ${cash(1)} and ${cash(maxWithdrawable)}.`
-                    : `أدخل مبلغاً بين ${cash(1)} و ${cash(maxWithdrawable)}.`}
+                    : `أدخل مبلغاً بين ${cash(1)} و ${cash(maxWithdrawable)}.`)}
                 </div>
               ) : null}
 
@@ -392,10 +402,12 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                       dir="ltr"
                       inputMode="decimal"
                       autoComplete="off"
-                      max="999999999999.99"
+                      max={LARGEST_AMOUNT}
                       disabled={Boolean(savedCount)}
                       step="0.01"
                       className={wb.input}
+                      aria-invalid={!isCountValid || undefined}
+                      aria-describedby={isCountValid ? undefined : 'withdraw-count-error'}
                       placeholder={isEn ? `Expected: ${cash(expectedCents)}` : `المتوقع في الدفتر: ${isolateText(cash(expectedCents))}`}
                       value={actualAmount}
                       onChange={(e) => changeCount(e.target.value)}
@@ -403,7 +415,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                   </div>
 
                   {countIsProvided && !isCountValid ? (
-                    <div className={`${wb.varianceNotice} ${wb.varianceDiff}`} role="alert">
+                    <div id="withdraw-count-error" className={`${wb.varianceNotice} ${wb.varianceDiff}`} role="alert">
                       {isEn ? 'Enter a valid non-negative cash count.' : 'أدخل مبلغاً صحيحاً (0 أو أكبر).'}
                     </div>
                   ) : countIsProvided && diff === 0 ? (
@@ -416,7 +428,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                         {diff < 0
                           ? (isEn
                               ? `Shortage of ${cash(Math.abs(diff))} vs calculated (${cash(expectedCents)}). Only the cash actually received enters Management Treasury.`
-                              : `فرق نقص ${cash(Math.abs(diff))} عن المحسوب (${cash(expectedCents)}). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.`)
+                              : isolateMoney(`فرق نقص ${cash(Math.abs(diff))} عن المحسوب (${cash(expectedCents)}). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.`))
                           : (isEn
                               ? `Surplus of ${cash(diff)} vs calculated (${cash(expectedCents)}).`
                               : isolateMoney(`فرق زيادة ${cash(diff)} عن المحسوب (${cash(expectedCents)}).`))}
@@ -521,7 +533,6 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
  */
 export function ManagementOperationDialog({ request, sites, managementBalance, english, theme, onClose, onPosted, onDataRefreshed }) {
   const copy = TREASURY_COPY[english ? 'en' : 'ar'];
-  const currency = copy.currency;
   const [operation, setOperation] = useState(() => (request ? {
     type: request.type,
     site: request.site ?? null,
@@ -546,22 +557,22 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
   const amountCents = cents(draft.amount);
   const noteRequired = operation?.type === 'deposit' || (operation?.type === 'spending' && draft.category === 'other');
   const managementCents = cents(operation?.managementBalance);
-  const exceedsBalance = ['spending', 'funding'].includes(operation?.type) && amountCents > managementCents;
+  const amountInvalid = draft.amount !== '' && !isMoneyAmount(draft.amount, { max: LARGEST_AMOUNT });
+  const exceedsBalance = !amountInvalid && ['spending', 'funding'].includes(operation?.type) && amountCents > managementCents;
   const invalid = !operation
+    || amountInvalid
     || amountCents <= 0
     || (operation.type === 'funding' && !operation.site)
     || (noteRequired && !draft.note.trim())
     || exceedsBalance;
+  const edited = draft.amount !== '' || draft.note.trim() !== '';
+  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
 
   const selectFundingSite = (siteId) => {
     const site = sites.find((candidate) => String(candidate.store.id) === siteId) || null;
     setOperation((current) => ({ ...current, site, siteBalance: site?.balance ?? null }));
     setDraft((current) => ({ ...current, amount: '', note: '' }));
     key.current = newIdempotencyKey();
-  };
-
-  const close = () => {
-    if (!state.loading) onClose();
   };
 
   const submit = async (event) => {
@@ -623,7 +634,8 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
   return (
     <Modal
       isOpen={Boolean(operation)}
-      onClose={close}
+      suspended={asking}
+      onClose={state.loading ? undefined : requestClose}
       title={text ? (operation.type === 'funding' && operation.site ? <>{text.title}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></> : text.title) : ''}
       theme={theme}
       {...modalLocale(english)}
@@ -631,22 +643,22 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
       closeOnBackdrop={!state.loading}
       footer={(
         <>
-          <Button variant="ghost" onClick={close} disabled={state.loading}>{copy.cancelOperation}</Button>
+          <Button variant="ghost" onClick={requestClose} disabled={state.loading}>{copy.cancelOperation}</Button>
           <Button type="submit" form="management-treasury-operation-form" loading={state.loading} disabled={invalid}>{text?.confirm}</Button>
         </>
       )}
     >
-      {operation ? <form id="management-treasury-operation-form" className={styles.operationForm} onSubmit={submit}>
-        <p className={styles.currentBalance}><span>{copy.managementBalance}</span><strong><bdi dir="ltr">{money(operation.managementBalance, currency)}</bdi></strong></p>
+      {operation ? <form id="management-treasury-operation-form" data-edited={edited} className={styles.operationForm} onSubmit={submit} noValidate>
+        <p className={styles.currentBalance}><span>{copy.managementBalance}</span><strong><bdi dir="ltr">{money(operation.managementBalance)}</bdi></strong></p>
         {operation.type === 'funding' ? <>
           <label className={styles.field}>
             <span>{copy.store}</span>
             <select aria-label={copy.store} value={operation.site?.store.id ?? ''} onChange={(event) => selectFundingSite(event.target.value)}>
               <option value="">{copy.chooseStore}</option>
-              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({isolateText(money(site.balance, currency))})</option>)}
+              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({isolateText(money(site.balance))})</option>)}
             </select>
           </label>
-          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong><bdi dir="ltr">{money(operation.siteBalance, currency)}</bdi></strong></p> : null}
+          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong><bdi dir="ltr">{money(operation.siteBalance)}</bdi></strong></p> : null}
         </> : null}
 
         {operation.type === 'spending' ? <label className={styles.field}>
@@ -658,7 +670,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
 
         <label className={styles.field}>
           <span>{copy.operationAmount}</span>
-          <input aria-label={copy.operationAmount} lang="en" dir="ltr" type="number" min="0.01" max="999999999999.99" step="0.01" inputMode="decimal" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} />
+          <input aria-label={copy.operationAmount} lang="en" dir="ltr" type="number" min="0.01" max={LARGEST_AMOUNT} step="0.01" inputMode="decimal" aria-invalid={amountInvalid || exceedsBalance || undefined} aria-describedby={amountInvalid || exceedsBalance ? 'treasury-operation-amount-error' : undefined} value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} />
         </label>
 
         <label className={styles.field}>
@@ -669,18 +681,19 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
             maxLength={500}
             rows={2}
             required={noteRequired}
+            aria-describedby={noteRequired && !draft.note.trim() ? 'treasury-operation-note-hint' : undefined}
             value={draft.note}
             onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))}
           />
         </label>
 
         <dl className={styles.preview}>
-          <div><dt>{copy.operationAmount}</dt><dd>{money(amountCents / 100, currency)}</dd></div>
-          {operation.type !== 'deposit' ? <div><dt>{copy.managementAfterOperation}</dt><dd><bdi dir="ltr">{money((managementCents - amountCents) / 100, currency)}</bdi></dd></div> : null}
+          <div><dt>{copy.operationAmount}</dt><dd>{money(amountCents / 100)}</dd></div>
+          {operation.type !== 'deposit' ? <div><dt>{copy.managementAfterOperation}</dt><dd><bdi dir="ltr">{money((managementCents - amountCents) / 100)}</bdi></dd></div> : null}
         </dl>
-        {draft.amount && amountCents <= 0 ? <p className={styles.validation} role="alert">{copy.amountMustBePositive}</p> : null}
-        {exceedsBalance ? <p className={styles.validation} role="alert">{copy.operationOverBalance}</p> : null}
-        {noteRequired && !draft.note.trim() ? <p className={styles.noteHint} role="note">{text.noteRequired}</p> : null}
+        {amountInvalid ? <p id="treasury-operation-amount-error" className={styles.validation} role="alert">{isolateMoney(moneyAmountMessage(english, amountCents > LARGEST_AMOUNT * 100 ? { max: LARGEST_AMOUNT } : undefined))}</p> : null}
+        {exceedsBalance ? <p id="treasury-operation-amount-error" className={styles.validation} role="alert">{copy.operationOverBalance}</p> : null}
+        {noteRequired && !draft.note.trim() ? <p id="treasury-operation-note-hint" className={styles.noteHint} role="note">{text.noteRequired}</p> : null}
         {state.error ? <p className={styles.validation} role="alert">{state.error}</p> : null}
       </form> : null}
     </Modal>

@@ -37,12 +37,6 @@ dialog.withdrawal:not([open]) {
   font-variant-numeric: tabular-nums;
 }
 
-/* Empty free-text fields have no first strong character yet. */
-.form input[dir="auto"]:placeholder-shown {
-  direction: inherit;
-  text-align: start;
-}
-
 /* The confirm button and its summary sit in a band out to the popup's edges, at the end of its body
    (owner review, 2026-12-20); its colours are the staff popups' (staffDialogHeader.css). */
 .footer {
