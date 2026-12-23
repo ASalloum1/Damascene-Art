@@ -30,7 +30,7 @@ function Destinations({ ui }) {
         aria-current={active === id ? 'page' : undefined} aria-label={name} aria-describedby={hintId}>
         {MenuIcon ? <MenuIcon name={Glyph} size={25} className={s.railIcon} /> : <Glyph size={22} aria-hidden="true" />}
         <span>{name}</span>
-        {count > 0 ? <b title={hint}><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
+        {count > 0 ? <b className="centred-digits" title={hint}><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
         {hint ? <span id={hintId} className="visually-hidden">{hint}</span> : null}
       </PageLink>
     );
@@ -190,7 +190,7 @@ function Alerts({ ui }) {
           if (!panel.current.matches(':popover-open')) void feed.refresh();
         }}>
         <Bell size={21} />
-        {count > 0 ? <b><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
+        {count > 0 ? <b className="centred-digits"><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
       </button>
       <div id="staff-alerts" ref={panel} popover="auto" className={s.alertPanel}
         onBeforeToggle={event => setOpen(event.newState === 'open')}

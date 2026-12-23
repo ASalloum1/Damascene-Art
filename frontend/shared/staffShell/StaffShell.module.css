@@ -112,12 +112,10 @@
 }
 .bell { position: relative; }
 .bell b, .destination b {
-  padding: .1rem .35rem;
+  padding-inline: .35rem;
   min-inline-size: 1.25rem;
   min-block-size: 1.25rem;
-  text-align: center;
   font-size: .75rem;
-  line-height: 1.4;
   border-radius: 1rem;
   color: var(--color-navy);
   background: var(--color-gold-light);
