@@ -25,7 +25,7 @@ use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
 /**
- * D3 of #179: a staff notification keeps its Arabic text and the values in it, and the English screen
+ * #179: a staff notification keeps its Arabic text and the values in it, and the English screen
  * writes its own sentence from them. Settlements, support messages and internal messages are checked
  * where their flows are: BranchSettlementSystemTest and tests/Feature/Messaging.
  */
@@ -197,27 +197,27 @@ class StaffNotificationTranslationsTest extends TestCase
         $followUp = ['title' => 'متابعة نقص تحويل بضاعة '.$reference, 'audience' => 'admin'];
 
         $this->step($senderManager, 'store-manager', $id, 'ship');
-        $this->assertNotification("وصل إليك التحويل {$code}: {$name}، الكمية 3. افتح التحويل لتأكيد ما عُدّ فعلياً.",
+        $this->assertNotification("وصل إليك التحويل {$code}: 3 قطع من {$name}. افتح التحويل لتأكيد ما عُدّ فعلياً.",
             ['key' => 'transfer_shipped', 'title' => 'incoming', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'quantity' => 3], $incoming);
         SystemNotification::query()->update(['is_read' => true]);
 
         $this->step($receiverManager, 'store-manager', $id, 'receipt', 1);
-        $this->assertNotification("سُجل استلام 1 من {$name} في التحويل {$code}. بقي 2 قيد التحقق ومحجوزاً.",
+        $this->assertNotification("سُجل استلام قطعة واحدة من {$name} في التحويل {$code}. المتبقي قطعتان، وهو محجوز وقيد التحقق.",
             ['key' => 'transfer_received_short', 'title' => 'incoming', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'received' => 1, 'remaining' => 2], $incoming);
         $short = ['reference' => $reference, 'product' => 'Mosaic Mirror', 'quantity' => 3, 'received' => 1, 'remaining' => 2];
-        $text = "التحويل {$code}: أُرسل 3 من {$name} ووصل 1، والمتبقي 2 قيد التحقق.";
+        $text = "التحويل {$code}: المرسل 3 قطع من {$name}، والواصل قطعة واحدة، والمتبقي قطعتان قيد التحقق.";
         $this->assertNotification($text, ['key' => 'transfer_short', 'title' => 'shortage', ...$short], $shortage);
         $this->assertNotification($text, ['key' => 'transfer_short', 'title' => 'follow_up', ...$short], $followUp);
 
         $this->step($senderManager, 'store-manager', $id, 'report-found', 2);
-        $this->assertNotification("أبلغت عن العثور على 2 من {$name} في التحويل {$code}. بانتظار اعتماد المشرف.",
+        $this->assertNotification("أبلغت عن العثور على قطعتين من {$name} في التحويل {$code}. بانتظار اعتماد المشرف.",
             ['key' => 'transfer_found_reported', 'title' => 'shortage', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2], $shortage);
-        $this->assertNotification('أبلغ المرسل في '.$this->isolated('فرع باب توما')." عن العثور على 2 من {$name} في التحويل {$code}. يلزم اعتماد فك الحجز.",
+        $this->assertNotification('أبلغ المرسل في '.$this->isolated('فرع باب توما')." عن العثور على قطعتين من {$name} في التحويل {$code}. يلزم اعتماد فك الحجز.",
             ['key' => 'transfer_found_to_approve', 'title' => 'follow_up', 'reference' => $reference, 'product' => 'Mosaic Mirror', 'found' => 2, 'sender' => 'Bab Touma Branch'], $followUp);
 
         $this->step($admin, 'admin', $id, 'resolve-found', 2);
         foreach (['incoming' => $incoming, 'shortage' => $shortage, 'follow_up' => $followUp] as $title => $row) {
-            $this->assertNotification("أُغلقت متابعة التحويل {$code}. أُرسل 3 ووصل 1، وسُوّي المتبقي بحسب نتيجة التحقق.",
+            $this->assertNotification("أُغلقت متابعة التحويل {$code}. المرسل 3 قطع والواصل قطعة واحدة، وسُوّي المتبقي بحسب نتيجة التحقق.",
                 ['key' => 'transfer_resolved', 'title' => $title, 'reference' => $reference, 'quantity' => 3, 'received' => 1], $row);
         }
         $this->assertSame(3, SystemNotification::query()->where('type', 'transfer')->count());
@@ -225,13 +225,13 @@ class StaffNotificationTranslationsTest extends TestCase
         $whole = $this->plan($senderManager, $receiver, $product, 2);
         $this->step($senderManager, 'store-manager', $whole, 'ship');
         $this->step($receiverManager, 'store-manager', $whole, 'receipt', 2);
-        $this->assertNotification("اكتمل استلام {$name} في التحويل ".$this->code($this->reference($whole)).': وصل 2 من أصل 2.',
+        $this->assertNotification("اكتمل استلام {$name} في التحويل ".$this->code($this->reference($whole)).': الواصل قطعتان من أصل قطعتين.',
             ['key' => 'transfer_received', 'title' => 'incoming', 'reference' => $this->reference($whole), 'product' => 'Mosaic Mirror', 'received' => 2, 'quantity' => 2],
             ['title' => 'تحويل وارد '.$this->reference($whole)]);
 
         $cancelled = $this->plan($senderManager, $receiver, $product, 1);
         $this->step($senderManager, 'store-manager', $cancelled, 'cancel');
-        $this->assertNotification('أُلغي التحويل '.$this->code($this->reference($cancelled))." قبل إرساله: {$name}، الكمية 1. لم تتحرك أي كمية.",
+        $this->assertNotification('أُلغي التحويل '.$this->code($this->reference($cancelled))." قبل إرساله: قطعة واحدة من {$name}. لم تتحرك أي كمية.",
             ['key' => 'transfer_cancelled', 'title' => 'cancelled', 'reference' => $this->reference($cancelled), 'product' => 'Mosaic Mirror', 'quantity' => 1],
             ['title' => 'إلغاء التحويل '.$this->reference($cancelled)]);
     }

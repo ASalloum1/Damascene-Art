@@ -27,8 +27,11 @@ final class StaffText
         return $sign.'$'.number_format(abs($cents) / 100, $cents % 100 === 0 ? 0 : 2);
     }
 
-    /** A count with its noun: «قطعة واحدة», «قطعتان», «3 قطع», «11 قطعة». The screens' twin is countWords.mjs. */
-    public static function count(string $kind, int $count, string $lang = 'ar'): string
+    /**
+     * A count with its noun: «قطعة واحدة», «قطعتان», «3 قطع», «11 قطعة». After a preposition or the noun of an
+     * action the dual changes: «العثور على قطعتين». The screens' twin is countWords.mjs.
+     */
+    public static function count(string $kind, int $count, string $lang = 'ar', bool $afterPreposition = false): string
     {
         [$one, $two, $few, $many, $rest, $english] = self::COUNTED[$kind];
         if ($lang === 'en') {
@@ -39,7 +42,7 @@ final class StaffText
 
         return match (true) {
             $count === 1 => $one,
-            $count === 2 => $two,
+            $count === 2 => $afterPreposition ? preg_replace('/ان$/u', 'ين', $two) : $two,
             $lastTwo >= 3 && $lastTwo <= 10 => number_format($count).' '.$few,
             $lastTwo >= 11 => number_format($count).' '.$many,
             default => number_format($count).' '.$rest,

@@ -58,6 +58,15 @@ class StaffTextTest extends TestCase
         $this->assertSame($english, StaffText::count($kind, $count, 'en'));
     }
 
+    public function test_only_the_dual_changes_after_a_preposition(): void
+    {
+        $this->assertSame('قطعتين', StaffText::count('piece', 2, afterPreposition: true));
+        $this->assertSame('منتجين', StaffText::count('product', 2, afterPreposition: true));
+        $this->assertSame('قطعة واحدة', StaffText::count('piece', 1, afterPreposition: true));
+        $this->assertSame('3 قطع', StaffText::count('piece', 3, afterPreposition: true));
+        $this->assertSame('2 pieces', StaffText::count('piece', 2, 'en', afterPreposition: true));
+    }
+
     /** @return array<string, array{string, string, string}> */
     public static function times(): array
     {
