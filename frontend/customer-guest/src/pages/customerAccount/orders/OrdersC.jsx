@@ -7,11 +7,13 @@ import { ArrowLeft, ArrowRight, Ban, Package, PackageSearch } from 'lucide-react
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
 import { useStoreRatingLink } from '../../../components/reviews/useStoreRatingLink.js';
 import { useToast } from '../../../components/toastContext.js';
 import { buildStorefrontUrl } from '../../../router/storefrontRoutes.js';
+import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
 import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
@@ -80,12 +82,10 @@ function RequestsGroup({ lang, onNavigate, live }) {
   return (
     <section aria-labelledby="orders-c-requests" className={styles.requestsGroup}>
       <h2 id="orders-c-requests" className={styles.groupTitle}>
-        {t.blockTitle} <span className={styles.groupCount}>{formatNumber(requests.length, lang)}</span>
+        {t.blockTitle} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(requests.length, lang)}</span>
       </h2>
       {loading ? <Skeleton variant="row" count={2} /> : failed ? (
-        <div className={styles.empty} role="alert">
-          <EmptyState icon={PackageSearch} title={t.loadError} description={live.error} actionLabel={ORDERS_COPY[lang].retry} onAction={live.reload} />
-        </div>
+        <LoadErrorCard compact title={t.loadError} description={shownErrorMessage(live.error, { lang })} retryLabel={ORDERS_COPY[lang].retry} onRetry={live.reload} />
       ) : requests.length ? (
         <ul className={styles.currentList}>
           {requests.map((request) => (
@@ -185,7 +185,7 @@ function OrdersGroups({ onNavigate, lang }) {
   return (
     <>
       <header className={styles.head}>
-        <h1 className={styles.title}>{copy.title}</h1>
+        <h1 className={`${styles.title} ${styles.pageTitle}`}>{copy.title}</h1>
         <p className={styles.subtitle}>
           {status === 'ready' && orders.length > 0 ? `${orderCount(orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
         </p>
@@ -197,7 +197,7 @@ function OrdersGroups({ onNavigate, lang }) {
           <Skeleton variant="row" count={3} />
         </div>
       ) : status === 'error' ? (
-        <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.errorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>
+        <LoadErrorCard title={copy.errorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />
       ) : orders.length === 0 && !requests.requests.length ? (
         <div className={styles.groups}>
           <div className={styles.empty}><EmptyState icon={Package} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} /></div>
@@ -207,7 +207,7 @@ function OrdersGroups({ onNavigate, lang }) {
         <div className={styles.groups}>
           <section aria-labelledby="orders-c-current">
             <h2 id="orders-c-current" className={styles.groupTitle}>
-              {copy.current} <span className={styles.groupCount}>{formatNumber(current.length, lang)}</span>
+              {copy.current} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(current.length, lang)}</span>
             </h2>
             {current.length ? (
               <ul className={styles.currentList}>
@@ -219,7 +219,7 @@ function OrdersGroups({ onNavigate, lang }) {
           {past.length ? (
             <section aria-labelledby="orders-c-past">
               <h2 id="orders-c-past" className={styles.groupTitle}>
-                {copy.past} <span className={styles.groupCount}>{formatNumber(past.length, lang)}</span>
+                {copy.past} <span className={`${styles.groupCount} centred-digits`}>{formatNumber(past.length, lang)}</span>
               </h2>
               <ul className={styles.pastList}>
                 {past.map((order) => <PastOrder key={order.id} order={order} lang={lang} onNavigate={onNavigate} />)}
@@ -353,7 +353,7 @@ function OrderPage({ orderId, rateStore, onNavigate, onReplaceUrl, lang }) {
         {backLink}
         {status === 'missing'
           ? <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.missingTitle} description={copy.missingText} actionLabel={copy.back} onAction={() => onNavigate?.('my-orders')} /></div>
-          : <div className={styles.empty}><EmptyState icon={PackageSearch} title={copy.detailErrorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>}
+          : <LoadErrorCard title={copy.detailErrorTitle} description={shownErrorMessage(live.error, { lang })} retryLabel={copy.retry} onRetry={live.reload} />}
       </div>
     );
   }

@@ -326,8 +326,8 @@ test('the wishlist page names the featured product\'s category, strikes an old p
     const body = await upstream.json();
     for (const row of body.data.wish_lists) {
       if (row.product.name === 'Copper Tray') {
-        newPrice = `$${Number.parseFloat(row.product.new_price).toFixed(2)}`;
-        oldPrice = `$${Number.parseFloat(row.product.old_price).toFixed(2)}`;
+        newPrice = `$${Number(row.product.new_price)}`;
+        oldPrice = `$${Number(row.product.old_price)}`;
         change(row.product);
       }
     }
@@ -348,7 +348,7 @@ test('the wishlist page names the featured product\'s category, strikes an old p
   expect(await browser.evaluate((shown: string) => [...document.querySelectorAll('main bdi')]
     .filter((span) => span.textContent === shown)
     .map((price) => price.closest('s') ? 'line-through' : getComputedStyle(price).textDecorationLine), oldPrice)).toEqual(['none']);
-  await expect(tray.getByText('$0.00', { exact: true })).toHaveCount(0);
+  await expect(tray.getByText('$0', { exact: true })).toHaveCount(0);
 });
 
 test('on the wishlist page a full card heart removes the product at once, and the product page button saves and removes it', { session: 'customer' }, async ({ app, browser, screen }) => {

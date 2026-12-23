@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { customerFetch } from '../../api/customerAuth.js';
 import { useApi } from '../../context/apiContext.js';
-import { customerErrorMessage, readCustomerResponse } from '../../utils/customerApi.js';
+import { readCustomerResponse } from '../../utils/customerApi.js';
 
 export async function loadSentRequests({ baseUrl, buildRequestInit }, signal) {
   const response = await customerFetch(
@@ -33,7 +33,7 @@ export function useSentRequests() {
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error('useSentRequests: special orders request failed', { status: error?.status });
-        setState({ requests: [], loading: false, failed: true, error: customerErrorMessage(error) });
+        setState({ requests: [], loading: false, failed: true, error });
       }
     })();
     return () => controller.abort();

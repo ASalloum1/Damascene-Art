@@ -317,9 +317,17 @@ test('an address the server refuses shows Arabic copy, never «Validation failed
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByLabel('الرمز البريدي')).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByLabel('الرمز البريدي')).toBeFocused();
   await expect(main.getByLabel('الشارع والبناء')).toHaveAttribute('aria-invalid', 'false');
   await expect(main).not.toContainText('Validation failed');
   await expect(main.getByText('Straight Street')).toHaveCount(0);
+  // The message follows the language chosen after it.
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Shorten the postal code and try again.')).toBeVisible();
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
 
   await browser.route('**/api/customers/addresses', (route) => (route.request.method === 'POST'
     ? route.fulfill({ status: 500, json: { message: 'Unable to store address right now.' } })

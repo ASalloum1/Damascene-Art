@@ -1,7 +1,7 @@
 import { formatPrice } from '../utils/currency.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
+import { Trash2, ImageIcon, ShoppingCart, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { cartQuantities } from '../utils/cartQuantities.js';
@@ -27,7 +27,7 @@ function CartLayout({ children }) {
   return (
     <div className="account-surface cart-surface" lang={lang} dir={dir} data-auth-theme={theme}>
       <div className={styles.page}>
-        <SectionHeader title={english ? 'Shopping cart' : 'سلة المشتريات'} />
+        <SectionHeader as="h1" title={english ? 'Shopping cart' : 'سلة المشتريات'} />
         {children}
       </div>
     </div>
@@ -40,20 +40,35 @@ function currentUnitPrice(item) {
   return Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
 }
 
-function ReduceSavedLine({ onReduce, english }) {
-  const [pending, setPending] = useState(false);
+/** Runs one save at a time: a second press before the answer does nothing, even in the same moment. */
+function useOneSave(save) {
+  const running = useRef(false);
+  const [saving, setSaving] = useState(false);
 
-  async function reduce() {
-    setPending(true);
+  async function run(...args) {
+    if (running.current) return;
+    running.current = true;
+    setSaving(true);
     try {
-      await onReduce();
+      await save(...args);
     } finally {
-      setPending(false);
+      running.current = false;
+      setSaving(false);
     }
   }
 
+  return [saving, run];
+}
+
+function LineQuantity({ onChange, ...props }) {
+  const [saving, change] = useOneSave(onChange);
+  return <QuantitySelector {...props} busy={saving} onChange={change} />;
+}
+
+function ReduceSavedLine({ onReduce, english }) {
+  const [saving, reduce] = useOneSave(onReduce);
   return (
-    <Button className={styles.reduce} variant="outline" size="sm" loading={pending} onClick={reduce}>
+    <Button className={styles.reduce} variant="outline" size="sm" loading={saving} onClick={reduce}>
       {english ? 'Reduce quantity by one' : 'خفّض الكمية بقطعة'}
     </Button>
   );
@@ -63,7 +78,6 @@ export function CartPage({ onNavigate, onCartChange }) {
   const { lang, english } = useAccountLanguage();
   const { baseUrl } = useApi();
   const [cartData, setCartData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [removed, setRemoved] = useState(false);
   const [quantityRefusal, setQuantityRefusal] = useState(null);
@@ -80,7 +94,6 @@ export function CartPage({ onNavigate, onCartChange }) {
     cartRequestRef.current?.abort();
     const controller = new AbortController();
     cartRequestRef.current = controller;
-    setIsLoading(true);
     setError(null);
 
     try {
@@ -95,17 +108,20 @@ export function CartPage({ onNavigate, onCartChange }) {
 
       const data = await readCustomerResponse(response);
       if (controller.signal.aborted) return;
-      setCartData(data.data);
+      setCartData(data.data ?? {});
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err);
     } finally {
-      if (!controller.signal.aborted) {
-        setIsLoading(false);
-        if (cartRequestRef.current === controller) cartRequestRef.current = null;
-      }
+      if (cartRequestRef.current === controller) cartRequestRef.current = null;
     }
   }, [baseUrl]);
+
+  /** The cart a change answered with is newer than one still being read. */
+  const showChangedCart = (cart) => {
+    cartRequestRef.current?.abort();
+    setCartData((prev) => ({ ...prev, cart, product_carts: cart.product_carts }));
+  };
 
   useEffect(() => {
     void fetchCart();
@@ -140,7 +156,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       onCartChange?.();
 
       // The server rechecks combined quantities across every row for a product.
-      setCartData((prev) => ({ ...prev, cart: data.cart, product_carts: data.cart.product_carts }));
+      showChangedCart(data.cart);
     } catch (err) {
       const code = err.body?.code;
       const stockCode = code === 'sold_out' || code === 'insufficient_stock' ? code : null;
@@ -245,7 +261,7 @@ export function CartPage({ onNavigate, onCartChange }) {
       setQuantityRefusal(null);
       onCartChange?.();
 
-      setCartData((prev) => ({ ...prev, cart: data.data.cart, product_carts: data.data.cart.product_carts }));
+      showChangedCart(data.data.cart);
 
       setRemoved(true);
       setTimeout(() => setRemoved(false), 2000);
@@ -275,7 +291,8 @@ export function CartPage({ onNavigate, onCartChange }) {
   const productCounts = cartQuantities(lines);
   const totalItemsCount = lines.reduce((total, item) => total + item.count, 0);
 
-  if (isLoading) {
+  // Read again after a coupon or a refusal, the cart stays on the screen until the new one arrives.
+  if (!cartData && !error) {
     return (
       <CartLayout>
         <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جاري تحميل السلة'}>
@@ -416,7 +433,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                         )}
                       </>
                     ) : (
-                      <QuantitySelector
+                      <LineQuantity
                         english={english}
                         value={quantity}
                         max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
@@ -450,7 +467,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             discount={totals.discount > 0 ? formatPrice(-totals.discount) : undefined}
             total={formatPrice(totals.total)}
             actionLabel={english ? 'Proceed to checkout' : 'متابعة الشراء'}
-            actionIcon={ArrowRight}
+            actionIcon={english ? ArrowRight : ArrowLeft}
             onAction={() => onNavigate?.('checkout')}
             couponCode={couponCode}
             onCouponChange={setCouponCode}
