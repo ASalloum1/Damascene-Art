@@ -8,9 +8,8 @@ const COPY = {
   ar: {
     title: 'الكوبونات',
     subtitle: 'أنشئ وأدر كوبونات الخصم الثابتة أو النسبية، عامة لجميع العملاء أو خاصة بعميل VIP واحد.',
-    refresh: 'تحديث',
     add: 'إضافة كوبون جديد',
-    loadFailed: 'تعذّر تحميل الكوبونات. حاول مجدداً.',
+    loadFailed: 'تعذّر تحميل الكوبونات',
     retry: 'إعادة المحاولة',
     emptyTitle: 'لا توجد كوبونات حالياً.',
     emptyHint: 'أضف كوبوناً للبدء.',
@@ -77,9 +76,8 @@ const COPY = {
   en: {
     title: 'Coupons',
     subtitle: 'Create and manage fixed or percentage discount coupons, public for every customer or private to one VIP customer.',
-    refresh: 'Refresh',
     add: 'Add coupon',
-    loadFailed: 'Could not load coupons. Try again.',
+    loadFailed: 'Could not load the coupons',
     retry: 'Try again',
     emptyTitle: 'No coupons available.',
     emptyHint: 'Add a coupon to get started.',

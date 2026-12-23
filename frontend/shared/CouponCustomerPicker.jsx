@@ -30,7 +30,7 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
   }
 
   return (
-    <fieldset className={styles.picker} aria-describedby={error ? errorId : undefined}>
+    <fieldset className={styles.picker}>
       <legend className={styles.legend}>
         {copy.customerLabel}
         <span className={styles.required} aria-hidden="true">*</span>
@@ -46,6 +46,8 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
           placeholder={copy.customerSearch}
           onChange={(event) => setQuery(event.target.value)}
           disabled={customers.status === 'loading'}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
         />
       </label>
 
