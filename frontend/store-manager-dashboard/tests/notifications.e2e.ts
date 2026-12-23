@@ -94,8 +94,8 @@ for (const recipient of ['manager', 'online']) {
       const { data } = await (await route.fetch()).json();
       const message = (body: string) => data.notifications.find(item => item.description === body);
       const notifications = [
-        { ...message(second), timestamp: '2026-03-20T00:01:00' },
-        { ...message(first), timestamp: '2026-03-19T23:59:00' },
+        { ...message(second), timestamp: '2026-03-20T00:01:00+03:00' },
+        { ...message(first), timestamp: '2026-03-19T23:59:00+03:00' },
       ];
       await route.fulfill({ json: { data: { notifications } } });
     });

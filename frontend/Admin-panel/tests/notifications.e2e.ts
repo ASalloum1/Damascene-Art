@@ -35,8 +35,8 @@ async function listSettlements(browser) {
     const { data } = await (await route.fetch()).json();
     const settlement = (code: string) => data.notifications.find(item => item.title.includes(code));
     const notifications = [
-      { ...settlement('BS-0002'), timestamp: '2026-03-20T00:01:00' },
-      { ...settlement('BS-0001'), timestamp: '2026-03-19T23:59:00' },
+      { ...settlement('BS-0002'), timestamp: '2026-03-20T00:01:00+03:00' },
+      { ...settlement('BS-0001'), timestamp: '2026-03-19T23:59:00+03:00' },
     ];
     await route.fulfill({ json: { data: { notifications } } });
   });

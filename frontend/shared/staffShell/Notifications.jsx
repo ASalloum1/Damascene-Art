@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowUpLeft, ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet } from 'lucide-react';
 import { isolateMoney } from '../inlineValue.jsx';
 import hub from '../ProductsHubChrome.module.css';
+import { SITE_TIME_ZONE, timeText } from '../staffDateTime.mjs';
 import { englishNotificationText } from '../staffNotificationText.mjs';
 import s from './StaffShell.module.css';
 import PageLink from './PageLink.jsx';
@@ -38,12 +39,7 @@ function useNotificationList(ui, query = {}) {
   const rows = feed.notifications.filter(item =>
     (!unread || !item.read) && (category === 'all' || typeOf(item) === category));
   const dateLocale = t('ar-SY-u-nu-latn', 'en-GB');
-  // A 12-hour clock: «11:20 م», "11:20 PM". British English would write "pm".
-  const timeLocale = t('ar-SY-u-nu-latn', 'en-US');
-  const { date, time } = useMemo(() => ({
-    date: new Intl.DateTimeFormat(dateLocale, { dateStyle: 'long' }),
-    time: new Intl.DateTimeFormat(timeLocale, { hour: '2-digit', minute: '2-digit', hour12: true }),
-  }), [dateLocale, timeLocale]);
+  const date = useMemo(() => new Intl.DateTimeFormat(dateLocale, { dateStyle: 'long', timeZone: SITE_TIME_ZONE }), [dateLocale]);
   function open(item, close) {
     if (!item.read) void feed.markRead(item.id);
     if (item.link) {
@@ -51,7 +47,7 @@ function useNotificationList(ui, query = {}) {
       else close?.();
     }
   }
-  return { ...ui, types, typeOf, rows, unread, setUnread, category, setCategory, date, time, open };
+  return { ...ui, types, typeOf, rows, unread, setUnread, category, setCategory, date, open };
 }
 
 function ReadAll({ list }) {
@@ -114,10 +110,9 @@ function Results({ list, children }) {
 }
 
 function Entry({ list, item, close }) {
-  const { t, feed, types, typeOf, time, date, open } = list;
+  const { t, feed, types, typeOf, date, open } = list;
   const [Glyph, category] = types[typeOf(item)];
   const { title, description } = t(item, englishNotificationText(item));
-  const stamp = new Date(item.timestamp);
   const canOpen = Boolean(item.link || !item.read);
   return (
     <li className={s.entry} data-unread={!item.read}>
@@ -125,7 +120,7 @@ function Entry({ list, item, close }) {
       <button className={s.message} type="button" disabled={!canOpen} onClick={() => open(item, close)}>
         <strong><bdi>{isolateMoney(title || category)}</bdi></strong>
         <span><bdi>{isolateMoney(description)}</bdi></span>
-        <time dateTime={item.timestamp}>{close ? date.format(stamp) + ' · ' : ''}{time.format(stamp)}</time>
+        <time dateTime={item.timestamp}>{close ? date.format(new Date(item.timestamp)) + ' · ' : ''}{timeText(item.timestamp, t(false, true))}</time>
         {!item.read ? <span className="visually-hidden">{t('غير مقروء', 'Unread')}</span> : null}
       </button>
       {!item.read && !close ? (
