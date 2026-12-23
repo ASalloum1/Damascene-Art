@@ -9,7 +9,7 @@ import {
   Maximize2, TriangleAlert, X,
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
-import { PolicyLink } from '../components/PolicyLink.jsx';
+import { PageLink } from '../components/PageLink.jsx';
 import { ResultsPagination } from '../components/visualSearch/ResultsPagination.jsx';
 import { categoryLabel } from '../api/catalogApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
@@ -48,7 +48,7 @@ function ResultLink({ result, onOpen, onLog, className, children }) {
   const { product } = result;
   const log = () => onLog(product, result.rank, result.similarity_score);
   return (
-    <PolicyLink
+    <PageLink
       page="product"
       params={{ productId: product?.id }}
       onNavigate={() => onOpen(product)}
@@ -57,7 +57,7 @@ function ResultLink({ result, onOpen, onLog, className, children }) {
       className={className}
     >
       {children}
-    </PolicyLink>
+    </PageLink>
   );
 }
 

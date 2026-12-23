@@ -6,7 +6,7 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { categoryLabel } from '../api/catalogApi.js';
 import { soldOutCopy } from '../utils/soldOutCopy.js';
 import { Badge } from './Badge.jsx';
-import { PolicyLink } from './PolicyLink.jsx';
+import { PageLink } from './PageLink.jsx';
 import { StarRating } from './StarRating.jsx';
 import { Skeleton } from './Skeleton.jsx';
 import styles from './ProductCard.module.css';
@@ -44,10 +44,10 @@ export function ProductCard({ product, onNavigate }) {
       <div className={styles.body}>
         <p className={styles.category}><bdi>{categoryName}</bdi></p>
         <h3 className={styles.name}>
-          <PolicyLink page="product" params={{ productId: id }} onNavigate={() => onNavigate?.(id)} className={styles.link}>
+          <PageLink page="product" params={{ productId: id }} onNavigate={() => onNavigate?.(id)} className={styles.link}>
             <bdi>{name}</bdi>
             {soldOut ? <span className="visually-hidden"> ({badge})</span> : null}
-          </PolicyLink>
+          </PageLink>
         </h3>
 
         <div className={styles.stars}>

@@ -4,7 +4,7 @@
 import { Heart } from 'lucide-react';
 import { EmptyState } from '../../../components/EmptyState.jsx';
 import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
-import { PolicyLink } from '../../../components/PolicyLink.jsx';
+import { PageLink } from '../../../components/PageLink.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { useToast } from '../../../components/toastContext.js';
@@ -21,10 +21,10 @@ function Tile({ product, lang, feature, removing, disabled, onNavigate, onRemove
   return (
     <li className={`${styles.tile} ${feature ? styles.feature : ''}`} data-removing={removing ? 'true' : undefined}>
       <div className={styles.frame}>
-        <PolicyLink {...link} className={styles.photoLink}>
+        <PageLink {...link} className={styles.photoLink}>
           <span className={styles.visuallyHidden}>{copy.viewLabel(product.name)}</span>
           {product.image ? <img className={styles.photo} src={product.image} alt="" loading="lazy" /> : <span className={styles.photo} />}
-        </PolicyLink>
+        </PageLink>
         <button
           type="button"
           className={styles.heart}
@@ -38,7 +38,7 @@ function Tile({ product, lang, feature, removing, disabled, onNavigate, onRemove
         {!product.inStock ? <span className={styles.unavailable}>{copy.outOfStock}</span> : null}
       </div>
       <div className={styles.caption}>
-        <PolicyLink {...link} className={styles.name}><bdi>{product.name}</bdi></PolicyLink>
+        <PageLink {...link} className={styles.name}><bdi>{product.name}</bdi></PageLink>
         {/* A sold-out product stays saved, without its price (#375). */}
         {product.inStock ? (
           <p className={styles.price}>
