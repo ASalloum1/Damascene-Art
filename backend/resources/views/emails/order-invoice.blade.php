@@ -73,8 +73,8 @@
         @endforeach
         <tr>
             <td bgcolor="{{ Color::NAVY }}" align="{{ $start }}" style="background:{{ Color::NAVY }};border-radius:{{ $start === 'right' ? '0 10px 10px 0' : '10px 0 0 10px' }};padding:13px 16px;line-height:1.45;color:{{ Color::CREAM }};">
-                <strong style="font-size:18px;">{{ __('emails.invoice.order_total') }}</strong>
-                <div style="font-size:15px;color:{{ Color::GOLD_LIGHT }};">{{ __($shippingInTotal ? 'emails.invoice.with_shipping' : 'emails.invoice.without_shipping') }}</div>
+                {{-- Beside the title, and under it as a whole where a phone has no room for both. --}}
+                <strong style="font-size:18px;">{{ __('emails.invoice.order_total') }}</strong>&ensp;<span style="font-size:13px;white-space:nowrap;color:{{ Color::GOLD_LIGHT }};">{{ __($shippingInTotal ? 'emails.invoice.with_shipping' : 'emails.invoice.without_shipping') }}</span>
             </td>
             <td bgcolor="{{ Color::NAVY }}" align="{{ $end }}" valign="middle" style="background:{{ Color::NAVY }};border-radius:{{ $start === 'right' ? '10px 0 0 10px' : '0 10px 10px 0' }};padding:13px 16px;font-size:25px;font-weight:bold;color:{{ Color::GOLD }};white-space:nowrap;">{{ Text::value($total) }}</td>
         </tr>

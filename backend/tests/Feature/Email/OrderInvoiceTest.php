@@ -213,6 +213,36 @@ class OrderInvoiceTest extends TestCase
         $this->assertStringNotContainsString('Content-Disposition: attachment', $message->toString());
     }
 
+    /** The owner's total bar of 2026-12-23: the words about shipping are small and follow the title on its line. */
+    #[DataProvider('shippingTerms')]
+    public function test_the_shipping_words_stand_beside_the_total_title(string $language, bool $feeInTotal, string $line): void
+    {
+        $order = $this->placeOrder(language: $language);
+        if ($feeInTotal) {
+            $order->shipping->update(['shipping_fee' => 35]);
+        }
+
+        [$message] = $this->resend($order);
+        $html = $message->getOriginalMessage()->getHtmlBody();
+
+        // One line of text with no block between them; the small words move under the title only as a whole.
+        $this->assertSame(1, preg_match('#<td[^>]*><strong style="font-size:18px;">([^<]*)</strong>([^<]*)<span style="([^"]*)">([^<]*)</span></td>#u', preg_replace('/>\s+</', '><', $html), $bar), $html);
+        $this->assertSame($line, trim($bar[1]).' '.trim($bar[4]));
+        $this->assertStringContainsString('font-size:13px;', $bar[3]);
+        $this->assertStringContainsString('white-space:nowrap;', $bar[3]);
+    }
+
+    /** @return array<string, array{string, bool, string}> */
+    public static function shippingTerms(): array
+    {
+        return [
+            'Arabic' => ['ar', false, 'إجمالي الطلب لا يشمل تكلفة الشحن'],
+            'English' => ['en', false, 'Order total Shipping is not included'],
+            'Arabic, an older order with its fee' => ['ar', true, 'إجمالي الطلب يشمل تكلفة الشحن'],
+            'English, an older order with its fee' => ['en', true, 'Order total Shipping is included'],
+        ];
+    }
+
     /** Gmail removes <bdi>, and a phone or a discount without its own direction is then read from the wrong end. */
     public function test_every_value_has_a_direction_that_gmail_keeps(): void
     {

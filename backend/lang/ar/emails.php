@@ -25,7 +25,7 @@ return [
         'wrapping' => 'التغليف',
         'order_total' => 'إجمالي الطلب',
         'without_shipping' => 'لا يشمل تكلفة الشحن',
-        'with_shipping' => 'إجمالي الطلب يشمل تكلفة الشحن.',
+        'with_shipping' => 'يشمل تكلفة الشحن',
         'check_address' => 'راجع العنوان ورقم الهاتف، وتواصل معنا قبل الشحن إن وجدت خطأً.',
         // Spaces that do not break: where one line is too narrow, the last word would stand alone on the second.
         'contact_abroad' => "سنتواصل معك لتحديد تكلفة\u{A0}الشحن\u{A0}وطريقة\u{A0}الدفع.",
