@@ -9,10 +9,12 @@
 // (the toast), and one that leaves the board for the log leaves a notice with a link to it.
 // Phones show one column at a time. Opening a card replaces the board with the request page.
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, Search, Send, ThumbsUp, Truck, X } from 'lucide-react';
 import { countWords } from '../countWords.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
+import look from '../tabLook.module.css';
+import { useTabKeys } from '../useTabKeys.js';
 import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, useSettledPress, whatLine } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
@@ -20,6 +22,7 @@ import {
   LANES, LANE_META, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
   laneRequests, mainAction, onBoard, totalQuantity,
 } from './requestsModel.js';
+import p from './RequestParts.module.css';
 import s from './RequestsBoard.module.css';
 
 const pick = (english, ar, en) => (english ? en : ar);
@@ -46,6 +49,9 @@ export function nextStep(request) {
 /**
  * @param requests every request, in the board's shape (`fromApi`)
  * @param status 'loading' | 'error' | 'ready'
+ * @param loadError the failed load's error, for its reason
+ * @param filters `{ search, type, turn }`: `turn` is the column a phone shows
+ * @param onFilters `(changed)` puts changed filters in the URL
  * @param selectedId the request open on its own page (`?request=`), or null
  * @param onOpen `(id | null)` opens a request, or returns to where it was opened from
  * @param onMarkUnread `(request)` marks it unread and returns to the board
@@ -53,12 +59,14 @@ export function nextStep(request) {
  * @param handlers the saves the server supports (see useRequestActions)
  */
 export default function RequestsBoard({
-  requests, status, onRetry, selectedId, onOpen, onMarkUnread, onShowLog, backLabel, english, notify, handlers,
+  requests, status, loadError, onRetry, filters, onFilters, selectedId, onOpen, onMarkUnread, onShowLog, backLabel, english, notify, handlers,
 }) {
   const actions = useRequestActions({ handlers, notify, english });
-  const [type, setType] = useState('all');
-  const [search, setSearch] = useState('');
-  const [phoneLane, setPhoneLane] = useState('ours');
+  const { search, type, turn: phoneLane } = filters;
+  const laneId = useId();
+  const { listProps, tabProps } = useTabKeys({
+    active: phoneLane, onSelect: (turn) => onFilters({ turn }), panelId: (lane) => `${laneId}-${lane}`,
+  });
   const [dialog, setDialog] = useState(null);
   // The requests that left the board from here, each with a notice saying where they went.
   const [departed, setDeparted] = useState([]);
@@ -128,7 +136,7 @@ export default function RequestsBoard({
             dir="auto"
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => onFilters({ search: event.target.value })}
             placeholder={t('ابحث باسم الزبون أو الجهة أو المنتج أو الرقم', 'Search by customer, organization, product or number')}
             aria-label={t('بحث في الطلبات', 'Search requests')}
           />
@@ -139,9 +147,9 @@ export default function RequestsBoard({
             ['custom', t('المخصصة', 'Custom'), counts.custom],
             ['wholesale', t('الجملة', 'Wholesale'), counts.wholesale],
           ].map(([key, label, count]) => (
-            <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(key)}>
+            <button key={key} type="button" className={look.sectionTab} aria-pressed={type === key} onClick={() => onFilters({ type: key })}>
               {label}
-              <span className={s.count}>{formatNumber(count, english)}</span>
+              <span className={`${look.count} ${s.count}`}>{status === 'ready' ? formatNumber(count, english) : '—'}</span>
             </button>
           ))}
         </div>
@@ -158,17 +166,17 @@ export default function RequestsBoard({
       ))}
 
       {state !== 'ready' ? (
-        <div className={s.statePanel}><ListState status={state} english={english} onRetry={onRetry} rows={4} /></div>
+        <div className={s.statePanel}><ListState status={state} error={loadError} english={english} onRetry={onRetry} rows={4} /></div>
       ) : visible.length === 0 && board.length > 0 ? (
-        <div className={s.statePanel}><NoMatches english={english} onClear={() => { setType('all'); setSearch(''); }} /></div>
+        <div className={s.statePanel}><NoMatches english={english} onClear={() => onFilters({ type: 'all', search: '' })} /></div>
       ) : (
         <>
-          <div className={s.phoneLanes} role="tablist" aria-label={t('لمن الدور الآن؟', 'Whose turn')}>
+          <div {...listProps} className={s.phoneLanes} aria-label={t('لمن الدور الآن؟', 'Whose turn')}>
             {lanes.map(({ lane, items }) => (
-              <button key={lane} type="button" role="tab" aria-selected={phoneLane === lane} data-lane={lane} onClick={() => setPhoneLane(lane)}>
+              <button key={lane} {...tabProps(lane)} className={look.sectionTab} data-lane={lane}>
                 <span className={s.laneDot} aria-hidden="true" />
                 {laneLabel(lane, english)}
-                <span className={s.count}>{formatNumber(items.length, english)}</span>
+                <span className={`${look.count} ${s.count}`}>{formatNumber(items.length, english)}</span>
               </button>
             ))}
           </div>
@@ -176,17 +184,18 @@ export default function RequestsBoard({
             {lanes.map(({ lane, items }) => (
               <section
                 key={lane}
+                id={`${laneId}-${lane}`}
                 className={s.lane}
                 data-lane={lane}
                 data-phone-visible={phoneLane === lane ? '' : undefined}
                 aria-label={laneLabel(lane, english)}
               >
                 <header className={s.laneHead}>
-                  <h3 className={s.laneTitle}>
+                  <h2 className={s.laneTitle}>
                     <span className={s.laneDot} aria-hidden="true" />
                     {laneLabel(lane, english)}
-                    <span className={s.count}>{formatNumber(items.length, english)}</span>
-                  </h3>
+                    <span className={`${look.count} ${s.count}`}>{formatNumber(items.length, english)}</span>
+                  </h2>
                   <p className={s.laneHint}>{LANE_META[lane].hint[english ? 'en' : 'ar']}</p>
                 </header>
                 <div className={s.cards}>

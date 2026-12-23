@@ -33,7 +33,7 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, english 
       .catch((error) => {
         if (controller.signal.aborted || error?.name === 'AbortError') return;
         console.error('RequestsLog.load: failed to load the requests log', { period: periodKey, status: error?.status });
-        setResult({ key: loadKey, status: 'error', data: null });
+        setResult({ key: loadKey, status: 'error', data: null, error });
       });
     return () => controller.abort();
   }, [api, periodKey, loadKey]);
@@ -41,7 +41,7 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, english 
   if (!state.data) {
     return (
       <div className={s.statePanel}>
-        <ListState status={state.status === 'error' ? 'error' : 'loading'} english={english} onRetry={() => setReloadKey((k) => k + 1)} rows={5} />
+        <ListState status={state.status === 'error' ? 'error' : 'loading'} error={state.error} english={english} onRetry={() => setReloadKey((k) => k + 1)} rows={5} />
       </div>
     );
   }

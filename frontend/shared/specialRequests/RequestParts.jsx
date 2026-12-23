@@ -6,9 +6,11 @@
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
-  MessagesSquare, Phone, RefreshCw, Sparkles, ZoomIn,
+  MessagesSquare, Phone, Sparkles, ZoomIn,
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox.jsx';
+import LoadFailure from '../LoadFailure.jsx';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { isolateMoney } from '../inlineValue.jsx';
 import {
   TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
@@ -323,7 +325,7 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
         <button type="button" className={s.btn} data-tone="secondary" disabled={!actions.openConversation} onClick={() => actions.openConversation?.(request)}>
           <MessagesSquare size={15} aria-hidden="true" />
           {pick(english, 'فتح الرسائل مع الزبون', 'Open messages with the customer')}
-          {conversation.unread ? <span className={s.countBadge}>{conversation.unread}</span> : null}
+          {conversation.unread ? <span className={`${s.countBadge} centred-digits`}>{conversation.unread}</span> : null}
         </button>
       ) : (
         <button type="button" className={s.btn} data-tone="secondary" disabled={busy || !actions.startConversation} onClick={() => actions.startConversation?.(request)}>
@@ -347,7 +349,7 @@ export function ReplyNote({ request, english }) {
 }
 
 /** Loading skeleton, a first-time empty state that explains the list, or a load error. */
-export function ListState({ status, english, onRetry, rows = 5 }) {
+export function ListState({ status, error, english, onRetry, rows = 5 }) {
   if (status === 'loading') {
     return (
       <div className={s.skeleton} role="status" aria-label={pick(english, 'جارٍ تحميل الطلبات', 'Loading requests')}>
@@ -357,21 +359,18 @@ export function ListState({ status, english, onRetry, rows = 5 }) {
   }
   if (status === 'error') {
     return (
-      <div className={s.stateBox} role="alert">
-        <AlertTriangle size={28} aria-hidden="true" className={s.stateIconDanger} />
-        <h3>{pick(english, 'تعذّر تحميل الطلبات', 'The requests did not load')}</h3>
-        <p>{pick(english, 'تحقق من الاتصال ثم أعد المحاولة. لم يتغير أي طلب.', 'Check the connection and try again. No request was changed.')}</p>
-        <button type="button" className={s.btn} data-tone="primary" onClick={onRetry}>
-          <RefreshCw size={15} aria-hidden="true" />
-          {pick(english, 'إعادة المحاولة', 'Try again')}
-        </button>
-      </div>
+      <LoadFailure
+        inPanel
+        title={pick(english, 'تعذّر تحميل الطلبات', 'The requests did not load')}
+        cause={error ? apiErrorMessage(error, { lang: english ? 'en' : 'ar' }) : undefined}
+        onRetry={onRetry}
+      />
     );
   }
   return (
     <div className={s.stateBox}>
       <Boxes size={28} aria-hidden="true" className={s.stateIcon} />
-      <h3>{pick(english, 'لا توجد طلبات مخصصة أو طلبات جملة بعد', 'No custom or wholesale requests yet')}</h3>
+      <h2>{pick(english, 'لا توجد طلبات مخصصة أو طلبات جملة بعد', 'No custom or wholesale requests yet')}</h2>
       <p>
         {pick(
           english,
