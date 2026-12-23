@@ -21,7 +21,8 @@ const AR = {
   resendLabel: (text) => `إعادة إرسال الرسالة التي لم تُرسل: ${text}`,
   slow: 'يستغرق الرد وقتاً أطول من المعتاد. ما زال المساعد يعمل عليه، ويمكنك إيقافه متى شئت.',
   dismiss: 'إخفاء التنبيه',
-  emptyHeading: 'أهلاً بك في الفن الدمشقي',
+  // The store's name follows it (shared/StoreBrand.jsx).
+  emptyGreeting: 'أهلاً بك في',
   emptyBody: 'أنا هنا لمساعدتك على اختيار المنتج المناسب، والإجابة عن أسئلتك حول الطلب والدفع والعناية بالمنتجات، وشرح الحرف اليدوية الدمشقية. كيف يمكنني خدمتك؟',
   suggestions: [
     'اقترح لي منتجاً هادئاً لغرفة الجلوس',
@@ -59,7 +60,7 @@ const EN = {
   resendLabel: (text) => `Resend the unsent message: ${text}`,
   slow: 'This reply is taking longer than usual. The assistant is still working on it, and you can stop it at any time.',
   dismiss: 'Dismiss notice',
-  emptyHeading: 'Welcome to Damascene Art',
+  emptyGreeting: 'Welcome to',
   emptyBody: 'I can help you choose the right product, answer your questions about ordering, payment and caring for your products, and explain Damascene handcrafts. How can I help?',
   suggestions: [
     'Suggest a calm product for a living room',

@@ -8,6 +8,7 @@
  */
 
 import { Sparkles } from 'lucide-react';
+import { StoreName } from '../../../../shared/StoreBrand.jsx';
 import { CHATBOT_COPY_AR } from './chatbotCopy.js';
 import styles from './ChatbotEmptyState.module.css';
 
@@ -18,7 +19,7 @@ export function ChatbotEmptyState({ onSuggestionClick, copy = CHATBOT_COPY_AR })
         <Sparkles size={26} strokeWidth={1.6} />
       </div>
 
-      <h3 className={styles.heading}>{copy.emptyHeading}</h3>
+      <h3 className={styles.heading}>{copy.emptyGreeting} <StoreName /></h3>
       <p className={styles.body}>{copy.emptyBody}</p>
 
       <ul className={styles.chips} role="list">

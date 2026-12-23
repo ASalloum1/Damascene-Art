@@ -33,6 +33,8 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+  // #179: the store has one name, also inside an Arabic sentence.
+  await expect(drawer.getByRole('heading', 'أهلاً بك في Damascene Art')).toBeVisible();
 
   await expect(drawer.getByRole('button', 'كيف يتم الدفع والتوصيل؟')).toBeVisible();
   await expect(drawer.getByText('هل تشحنون للسعودية؟')).toBeHidden();
