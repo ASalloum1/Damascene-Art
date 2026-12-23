@@ -146,7 +146,9 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   const STATUS = 'مفعّل (يظهر هو ومنتجاته في المتجر)';
   // Contrast of the wide switch's title and of a card switch's icon against their own background,
   // read while the pointer rests elsewhere (no hover).
-  const contrasts = () => browser.evaluate(() => {
+  const contrasts = () => browser.evaluate(async () => {
+    // Half-way through a transition Chromium reports oklab(), which `parse` below does not read.
+    await Promise.allSettled(document.getAnimations().filter((item) => item instanceof CSSTransition).map((item) => item.finished));
     // Chromium reports color-mix() results as color(srgb r g b / a) with 0-1 channels.
     const parse = (value: string) => {
       const numbers = value.match(/\d*\.?\d+/g)!.map(Number);
@@ -290,4 +292,91 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   await glass.getByRole('button', 'حذف').tap();
   await remove.getByRole('button', 'حذف التصنيف').tap();
   await expect(card('زجاجيات معشّقة')).toHaveCount(0);
+});
+
+// #179: the keyboard enters the dialog, and typed text never goes without a question.
+const UNSAVED = 'تغييرات غير محفوظة';
+test('#179 the add dialog takes the keyboard, and asks before it drops typed text', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/categories');
+  const open = screen.getByRole('main').getByRole('button', 'إضافة تصنيف');
+  const add = screen.getByRole('dialog', 'إضافة تصنيف جديد');
+  const question = screen.getByRole('dialog', UNSAVED);
+  const name = add.getByLabel('الاسم بالعربية (مطلوب)');
+  const openByKeyboard = async () => {
+    await open.focus();
+    await browser.keyboard.press('Enter');
+    await expect(add).toBeFocused();
+  };
+
+  // Tab goes round the dialog's six controls and never reaches the page behind it.
+  await openByKeyboard();
+  for (const next of ['إغلاق النافذة', null, null, /^مفعّل/, 'إلغاء', 'إضافة التصنيف', 'إغلاق النافذة']) {
+    await browser.keyboard.press('Tab');
+    if (next) await expect(add.getByRole(next instanceof RegExp ? 'switch' : 'button', next)).toBeFocused();
+  }
+  // Untouched, it closes at once and hands the focus back.
+  await browser.keyboard.press('Escape');
+  await expect(add).toHaveCount(0);
+  await expect(question).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  const ways: Record<string, () => Promise<unknown>> = {
+    Escape: () => browser.keyboard.press('Escape'),
+    backdrop: async () => {
+      await browser.mouse.move(12, 300);
+      await browser.mouse.down();
+      await browser.mouse.up();
+    },
+    X: () => add.getByRole('button', 'إغلاق النافذة').tap(),
+    cancel: () => add.getByRole('button', 'إلغاء').tap(),
+  };
+  for (const close of Object.values(ways)) {
+    await openByKeyboard();
+    await name.fill('فخار');
+    await close();
+    await expect(question.getByRole('button', 'متابعة التعديل')).toBeFocused();
+    await expect(add).toBeHidden();
+    await browser.keyboard.press('Escape');
+    await expect(name).toHaveValue('فخار');
+    await expect(question).toHaveCount(0);
+
+    await close();
+    await question.getByRole('button', 'تجاهل التغييرات').tap();
+    await expect(add).toHaveCount(0);
+    await expect(question).toHaveCount(0);
+    await expect(open).toBeFocused();
+  }
+});
+
+test('#179 leaving the page asks before it drops a card’s typed name', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/categories');
+  const main = screen.getByRole('main');
+  const question = screen.getByRole('dialog', UNSAVED);
+  const coupons = screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الكوبونات');
+  await main.getByRole('article').first().getByRole('button', 'تعديل').tap();
+  const name = main.getByLabel('الاسم بالعربية');
+  await name.fill('اسم لم يُحفظ');
+
+  await coupons.tap();
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(browser).toHaveURL(/\/categories$/);
+  await expect(name).toHaveValue('اسم لم يُحفظ');
+
+  await coupons.tap();
+  await question.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(browser).toHaveURL(/\/coupons$/);
+  await expect(question).toHaveCount(0);
+});
+
+test('#179 a refused name is read with its field, which takes the focus', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/categories');
+  await screen.getByRole('main').getByRole('button', 'إضافة تصنيف').tap();
+  const add = screen.getByRole('dialog', 'إضافة تصنيف جديد');
+  const name = add.getByLabel('الاسم بالعربية (مطلوب)');
+  // The server refuses this one, while the field is still disabled for the request.
+  await name.fill('غير مصنف');
+  await add.getByRole('button', 'إضافة التصنيف').tap();
+  await expect(name).toBeFocused();
+  expect(await browser.evaluate(() => document.activeElement!.getAttribute('aria-describedby')!
+    .split(' ').map((id) => document.getElementById(id)!.textContent).join(' '))).toContain('محجوز للمنتجات بلا تصنيف');
 });
