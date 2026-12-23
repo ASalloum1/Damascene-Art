@@ -2,6 +2,7 @@
  * Damascene Art — Global Styles & Animations
  */
 
+@import '../../../shared/base.css';
 @import '../../../shared/styles/selectLists.css';
 
 :root {

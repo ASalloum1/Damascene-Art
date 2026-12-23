@@ -2,6 +2,7 @@
    Global Styles — Damascene Art Admin Panel
    =================================================== */
 
+@import '../../../shared/base.css';
 @import '../../../shared/styles/selectLists.css';
 
 :root {

@@ -1,0 +1,8 @@
+/* Rules every app needs in the same form (#179). An app's global.css imports this file. */
+
+/* An empty dir="auto" field has no text to take its direction from, so the browser calls it
+   left to right and an Arabic hint starts at the wrong end. While the hint shows, the field
+   follows the page; the first typed letter decides again, as in ADR 0039. */
+:is(input, textarea)[dir='auto']:placeholder-shown {
+  direction: inherit;
+}

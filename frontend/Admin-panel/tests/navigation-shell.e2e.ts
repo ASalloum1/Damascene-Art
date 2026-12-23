@@ -1,6 +1,7 @@
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { checkPageBasics } from '../../tests/support/pageBasics.mjs';
 import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
 
 test('Admin phone header keeps a long title and three touch targets in one row', { session: 'admin' }, async (fixtures) => {
@@ -60,6 +61,10 @@ test('Admin can skip the navigation with the keyboard', { session: 'admin' }, as
   await expect(skip).toBeFocused();
   await browser.keyboard.press('Enter');
   await expect(screen.getByRole('main')).toBeFocused();
+});
+
+test('Admin gets the font, the tab icon and Arabic hints on the right side', { session: 'admin' }, async (fixtures) => {
+  await checkPageBasics({ ...fixtures, expect }, '/products?tab=warehouse');
 });
 
 test('admin sidebar (15 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
