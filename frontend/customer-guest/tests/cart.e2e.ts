@@ -1012,3 +1012,33 @@ test('the checkout arrow points forward in both languages, and an applied coupon
   expect(english.arrow).toBe('right');
   expect(english.bin).toEqual(english.line);
 });
+
+test('the cart stays on the screen, and the focus on its button, while it is read again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const plus = main.getByRole('button', 'زيادة الكمية');
+  let next = Promise.resolve();
+  let reads = 0;
+  await browser.route(CART_SUMMARY, async (route) => {
+    reads += 1;
+    await next;
+    return route.fulfill({ status: 200, json: counted(2) });
+  });
+  await browser.route('**/api/customers/product-carts/plus-one', (route) => route.fulfill({ status: 409, json: { code: 'insufficient_stock' } }));
+  await app.open('/cart');
+  await expect(plus).toBeVisible({ timeout: 10_000 });
+  await plus.focus();
+  const held = Promise.withResolvers<void>();
+  next = held.promise;
+  const before = reads;
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => reads).toBeGreaterThan(before);
+  try {
+    await expect(main.getByText(PRODUCT.name, { exact: true }).first()).toBeVisible();
+    await expect(plus).toBeFocused();
+  } finally {
+    held.resolve();
+  }
+  await expect(main.getByRole('alert')).toContainText('الكمية المطلوبة غير متوفرة حالياً');
+  await expect(plus).toBeFocused();
+  await expect(plus).toBeEnabled();
+});
