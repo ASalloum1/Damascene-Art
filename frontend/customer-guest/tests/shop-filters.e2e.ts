@@ -26,7 +26,7 @@ test('cards round fractional ratings only for display', async ({ app, browser, s
   const main = screen.getByRole('main');
   const grid = main.getByRole('list', 'المنتجات');
   await expect(grid.getByRole('article').filter({ hasText: CANDLE }).getByRole('img', '3.3 من 5 نجوم')).toBeVisible();
-  await expect(grid.getByRole('button', BOX).getByRole('img', '4 من 5 نجوم')).toBeVisible();
+  await expect(grid.getByRole('article').filter({ hasText: BOX }).getByRole('img', '4 من 5 نجوم')).toBeVisible();
   await main.getByRole('radio', '4 فأكثر').tap();
   await expect(main.getByRole('heading', 'لا توجد منتجات')).toBeVisible();
 });
