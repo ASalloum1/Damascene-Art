@@ -84,5 +84,5 @@
         <div style="padding-top:15px;font-size:14px;color:{{ Color::RED }};">{{ $payment }}</div>
     @endif
     <x-email.button :href="$orderUrl">{{ __('emails.invoice.view_order') }}</x-email.button>
-    <div style="{{ $soft }}">{{ __('emails.invoice.check_address') }}</div>
+    <div style="font-size:13px;color:{{ Color::TEXT_SOFT }};">{{ __('emails.invoice.check_address') }}</div>
 </x-email.layout>

@@ -138,6 +138,27 @@ class OrderInvoiceTest extends TestCase
         ];
     }
 
+    /** The owner's choice of 2026-12-23: short and small enough for one line on a phone, in Arabic. */
+    #[DataProvider('addressChecks')]
+    public function test_the_invoice_ends_with_a_small_request_to_check_the_address(string $country, string $language, string $sentence): void
+    {
+        $this->placeOrder($country, $language);
+
+        $html = $this->lastInvoice()[0]->getOriginalMessage()->getHtmlBody();
+
+        $this->assertStringContainsString('<div style="font-size:13px;color:'.EmailColors::TEXT_SOFT.';">'.$sentence.'</div>', $html);
+    }
+
+    /** @return array<string, array{string, string, string}> */
+    public static function addressChecks(): array
+    {
+        return [
+            'inside Syria, Arabic' => ['SY', 'ar', 'راجع العنوان ورقم الهاتف، وتواصل معنا إن وجدت خطأً.'],
+            'abroad, Arabic' => ['DE', 'ar', 'راجع العنوان ورقم الهاتف، وتواصل معنا إن وجدت خطأً.'],
+            'abroad, English' => ['DE', 'en', 'Please check your address and phone number, and contact us before we ship if anything is wrong.'],
+        ];
+    }
+
     /** The owner's layout of 2026-12-23: name and phone in one row, the whole address in the next. */
     public function test_the_delivery_stands_in_labelled_fields(): void
     {
