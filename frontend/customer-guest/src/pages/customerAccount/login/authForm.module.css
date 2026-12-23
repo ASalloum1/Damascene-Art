@@ -64,20 +64,6 @@
   color: var(--color-navy);
 }
 
-/* English email and password text reads left to right in either page direction. */
-.form input[type="email"],
-.form input[type="password"],
-.form input[type="tel"] {
-  direction: ltr;
-  text-align: start;
-}
-
-.form:lang(ar) input[type="email"],
-.form:lang(ar) input[type="password"],
-.form:lang(ar) input[type="tel"] {
-  text-align: end;
-}
-
 .remember {
   display: flex;
   align-items: flex-start;

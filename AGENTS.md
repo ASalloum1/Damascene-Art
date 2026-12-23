@@ -62,7 +62,8 @@ The E2E stacks share an isolated file cache between PHP and Reverb under `<E2E_D
 - A customer request that can write takes SQLite's write lock before its first read, a new route too, so everybody else waits until it commits. Let nothing in it wait for the network before the commit: queue it or use `DB::afterCommit`. A new route needs a case in `CustomerWritesOnSqliteTest`, or an exception with its reason ([ADR 0054](decisions/0054-store-emails-through-gmail.md)).
 - Show digits 0-9 only, in both languages and even where an approved prototype shows ٠-٩ ([ADR 0037](decisions/0037-western-digits.md)). Format through the app's formatter (`toLatinNum`, `formatNumber`, `formatCurrency`) or its Arabic locale constant ending in `-u-nu-latn`; `frontend/tests/western-digits.test.mjs` guards the source.
 - Take every colour from `frontend/shared/palette.css`, in light and dark ([ADR 0053](decisions/0053-one-palette-light-and-dark.md)); never write a raw colour or a second dark palette in a page. A solid red button uses `--color-danger-fill`, not `--color-red`. Staff screens have no text under 12px.
-- Align short values, lists and columns with the interface. Isolate values in `<bdi>` (`dir="ltr"` for fixed LTR values). Use `dir="auto"` for paragraphs and free-text fields, and `dir="ltr"` for fixed LTR fields ([ADR 0039](decisions/0039-user-text-direction.md)).
+- Align short values, lists and columns with the interface. Isolate values in `<bdi>` (`dir="ltr"` for fixed LTR values). Use `dir="auto"` for paragraphs and free-text fields, and `dir="ltr"` for fixed LTR fields: typed emails, passwords and phones start on the left in Arabic too ([ADR 0039](decisions/0039-user-text-direction.md)).
+- Every password field has the eye that shows what was typed, hidden by default, at the right end of the field. The storefront's `InputField` adds it to `type="password"` by itself.
 
 ## Approved UI designs
 
