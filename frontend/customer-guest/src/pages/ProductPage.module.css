@@ -464,4 +464,8 @@ main:has(> .page[data-auth-theme="dark"]) {
   .page {
     padding-inline: var(--space-4);
   }
+
+  .viewer .thumbnails {
+    inline-size: calc(100vw - 2 * var(--space-4));
+  }
 }
