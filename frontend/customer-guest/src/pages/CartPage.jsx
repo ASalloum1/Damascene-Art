@@ -1,7 +1,7 @@
 import { formatPrice } from '../utils/currency.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
+import { Trash2, ImageIcon, ShoppingCart, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { cartQuantities } from '../utils/cartQuantities.js';
@@ -450,7 +450,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             discount={totals.discount > 0 ? formatPrice(-totals.discount) : undefined}
             total={formatPrice(totals.total)}
             actionLabel={english ? 'Proceed to checkout' : 'متابعة الشراء'}
-            actionIcon={ArrowRight}
+            actionIcon={english ? ArrowRight : ArrowLeft}
             onAction={() => onNavigate?.('checkout')}
             couponCode={couponCode}
             onCouponChange={setCouponCode}

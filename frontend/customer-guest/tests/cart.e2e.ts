@@ -920,4 +920,28 @@ const counted = (count: number) => {
   return { ...summary, data: { ...summary.data, cart: { ...summary.data.cart, product_carts: summary.data.product_carts } } };
 };
 
-
+test('the checkout arrow points forward in both languages, and an applied coupon has the red bin of a cart line', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const cart = counted(1);
+  Object.assign(cart.data, { discount: 6, total: 54 });
+  Object.assign(cart.data.cart, { coupon_name: 'WELCOME10', total_price_after_coupon: 54 });
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cart }));
+  const read = (checkout: string, coupon: string, line: string) => browser.evaluate((names: string[]) => {
+    const [next, bin, remove] = names.map((name) => [...document.querySelectorAll<HTMLElement>('main button')].find((button) => (button.ariaLabel ?? button.textContent) === name)!);
+    const look = (button: HTMLElement) => { const { width, height } = button.getBoundingClientRect(); return [width, height, getComputedStyle(button).color, button.textContent, button.querySelector('svg')!.getBoundingClientRect().width]; };
+    return { arrow: next.querySelector('svg')!.classList.toString().match(/arrow-(left|right)/)?.[1], bin: look(bin), line: look(remove) };
+  }, [checkout, coupon, line]);
+  await app.open('/cart');
+  await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
+  const arabic = await read('متابعة الشراء', 'إزالة كود الخصم WELCOME10', 'حذف المنتج');
+  expect(arabic.arrow).toBe('left');
+  expect(arabic.bin).toEqual(arabic.line);
+  expect(arabic.line.slice(0, 2)).toEqual([34, 34]);
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Applied coupon: WELCOME10')).toBeVisible();
+  const english = await read('Proceed to checkout', 'Remove coupon WELCOME10', 'Remove product');
+  expect(english.arrow).toBe('right');
+  expect(english.bin).toEqual(english.line);
+});
