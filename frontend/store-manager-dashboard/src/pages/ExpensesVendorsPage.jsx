@@ -13,7 +13,7 @@ import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import look from '../../../shared/tabLook.module.css';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import { useTabKeys } from '../../../shared/useTabKeys.js';
-import { discountAboveDueMessage, isAboveDue, stillDueHint } from '../../../shared/vendorInvoiceDue.mjs';
+import { discountAboveDueMessage, isAboveDue, paymentReasonMessage, stillDueHint } from '../../../shared/vendorInvoiceDue.mjs';
 import '../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, FilePlus2, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
@@ -125,6 +125,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   }, [invoices, search, statusFilter]);
   const selectedInvoice = filteredInvoices.find((invoice) => invoice.id === selectedInvoiceId) || filteredInvoices[0] || null;
   const due = refusedDue ?? selectedInvoice?.remaining_amount ?? 0;
+  const needsReason = dialog === 'payment' && isAboveDue(form.amount, due);
   const filteredExpenses = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
     return expenses.filter((expense) => !needle || `${expense.displayDescription} ${expense.expense_number} ${expense.category}`.toLocaleLowerCase().includes(needle));
@@ -165,7 +166,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
   async function saveDialog(event) {
     event.preventDefault();
     if (!dialog || isSaving) return;
-    const required = REQUIRED_FIELDS[form.status ?? dialog] ?? EMPTY_LIST;
+    const required = needsReason ? [...REQUIRED_FIELDS.payment, 'note'] : REQUIRED_FIELDS[form.status ?? dialog] ?? EMPTY_LIST;
     const limits = dialog === 'discount' ? { max: due } : undefined;
     const wrong = required.filter((name) => (AMOUNTS.includes(name) ? !isMoneyAmount(form[name], limits) : !form[name]?.trim()));
     if (wrong.length) {
@@ -235,8 +236,13 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         status: saveError?.status,
         message: saveError?.message,
       });
-      const rejected = saveError?.status === 422 ? required.filter((name) => saveError.body?.errors?.[name]) : EMPTY_LIST;
-      if (saveError?.status === 422 && saveError.body?.amount_due !== undefined) setRefusedDue(saveError.body.amount_due);
+      const refusal = saveError?.status === 422 ? saveError.body : null;
+      const rejected = required.filter((name) => refusal?.errors?.[name]);
+      if (refusal?.amount_due !== undefined) {
+        setRefusedDue(refusal.amount_due);
+        // The note was optional until this refusal, so `required` may lack it.
+        if (refusal.errors.note && !rejected.includes('note')) rejected.push('note');
+      }
       if (rejected.length) markWrong(rejected);
       else setFormError(saveError?.status === 422
         ? t('راجع الحقول المطلوبة والمبالغ ثم أعد المحاولة.', 'Review the required fields and amounts, then try again.')
@@ -448,6 +454,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         dialog={dialog}
         form={form}
         due={due}
+        needsReason={needsReason}
         formRef={formRef}
         edited={edited}
         formError={formError}
@@ -540,7 +547,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
   );
 }
 
-function LedgerDialog({ dialog, form, due, formRef, edited, formError, wrongFields, isSaving, onClose, onSave, onChange, english }) {
+function LedgerDialog({ dialog, form, due, needsReason, formRef, edited, formError, wrongFields, isSaving, onClose, onSave, onChange, english }) {
   const t = tr(english);
   const title = {
     invoice: t('فاتورة تاجر جديدة', 'New vendor invoice'),
@@ -556,6 +563,7 @@ function LedgerDialog({ dialog, form, due, formRef, edited, formError, wrongFiel
   const errorOf = (name) => {
     if (!wrongFields.includes(name)) return undefined;
     if (dialog === 'discount' && name === 'amount' && isAboveDue(form.amount, due)) return isolateMoney(discountAboveDueMessage(english, due));
+    if (name === 'note') return isolateMoney(paymentReasonMessage(english, due));
     return AMOUNTS.includes(name) ? moneyAmountMessage(english) : t(...REQUIRED_MESSAGES[name]);
   };
 
@@ -597,9 +605,9 @@ function LedgerDialog({ dialog, form, due, formRef, edited, formError, wrongFiel
             <InputField label={t('المبلغ المدفوع', 'Amount paid')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>
-            <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
-            <TextArea label={t('ملاحظة الدفعة', 'Payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
-            <p className={styles.formHint}>{t('تُسجّل كل دفعة نقدية حتى إذا تجاوز مجموعها المستحق. يظهر الرصيد المتبقي بحد أدنى صفر.', 'Every cash payment is recorded, even if the total goes over the amount due. The remaining balance never shows below zero.')}</p>
+            <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(stillDueHint(english, due))} />
+            <TextArea label={t('ملاحظة الدفعة', 'Payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} error={needsReason ? errorOf('note') : undefined} required={needsReason} hint={needsReason ? isolateMoney(paymentReasonMessage(english, due)) : undefined} />
+            <p className={styles.formHint}>{t('تُسجّل الدفعة التي تتجاوز المستحق مع ذكر سببها، مثل إكرامية للتاجر. يظهر الرصيد المتبقي بحد أدنى صفر.', 'A payment above the amount due is recorded with its reason, such as a tip for the vendor. The remaining balance never shows below zero.')}</p>
           </> : null}
           {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}
           {dialog === 'discount' ? <>

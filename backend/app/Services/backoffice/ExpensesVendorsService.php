@@ -213,9 +213,10 @@ class ExpensesVendorsService
 
     /**
      * @param  array{request_key: string, amount: int|float|string, note?: ?string}  $data
+     * @param  string  $language  of the sentence that asks for the reason of a payment above the amount due
      * @return array{payment: array<string, mixed>, created: bool}
      */
-    public function createVendorPayment(Store $store, int $invoiceId, User $actor, array $data): array
+    public function createVendorPayment(Store $store, int $invoiceId, User $actor, array $data, string $language = 'ar'): array
     {
         $note = trim($data['note'] ?? '');
         $requestFingerprint = $this->fingerprint([
@@ -224,7 +225,7 @@ class ExpensesVendorsService
         ]);
 
         try {
-            $result = DB::transaction(function () use ($store, $invoiceId, $actor, $data, $note, $requestFingerprint): array {
+            $result = DB::transaction(function () use ($store, $invoiceId, $actor, $data, $note, $requestFingerprint, $language): array {
                 $this->lockStoreForTreasury($store->id);
                 $invoice = VendorInvoice::query()
                     ->where('store_id', $store->id)
@@ -241,6 +242,19 @@ class ExpensesVendorsService
 
                 if ($invoice->status === 'closed') {
                     throw new HttpException(409, 'Reopen the invoice before adding a payment.');
+                }
+
+                $dueCents = $this->remainingCents($invoice);
+                if ($note === '' && $this->toCents($data['amount']) > $dueCents) {
+                    $due = StaffText::money($this->fromCents($dueCents));
+                    $this->refuseAboveDue('note', $dueCents, match (true) {
+                        $dueCents === 0 => $language === 'en'
+                            ? 'Nothing is still due on this invoice. Write the reason for the payment.'
+                            : 'لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.',
+                        default => $language === 'en'
+                            ? "The amount is above the {$due} still due. Write the reason for the extra."
+                            : "المبلغ أكبر من المتبقي للتاجر ({$due}). اكتب سبب الزيادة.",
+                    });
                 }
 
                 $paidAt = now();

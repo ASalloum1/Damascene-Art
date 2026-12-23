@@ -25,6 +25,18 @@ export function dueWithoutPaymentHint(english, due) {
   return english ? `Due without this payment: ${formatCurrency(due)}` : `المتبقي للتاجر من دون هذه الدفعة: ${formatCurrency(due)}`;
 }
 
+/** Why a payment above the due needs its note: a tip and a typing mistake look the same in the ledger (ADR 0058). */
+export function paymentReasonMessage(english, due) {
+  if (Number(due) === 0) {
+    return english
+      ? 'Nothing is still due on this invoice. Write the reason for the payment.'
+      : 'لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.';
+  }
+  return english
+    ? `The amount is above the ${formatCurrency(due)} still due. Write the reason for the extra.`
+    : `المبلغ أكبر من المتبقي للتاجر (${formatCurrency(due)}). اكتب سبب الزيادة.`;
+}
+
 export function discountAboveDueMessage(english, due) {
   if (Number(due) === 0) {
     return english

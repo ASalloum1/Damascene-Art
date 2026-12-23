@@ -4757,7 +4757,7 @@ Body:
 }
 ```
 
-`note` is optional (maximum 10,000 characters). Multiple payments and payments above the remaining invoice amount are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
+`note` has a maximum of 10,000 characters. It is optional up to the amount still due and required above it, so also for every payment when nothing is due ([ADR 0058](../decisions/0058-vendor-entries-above-the-amount-due.md)). Without it, a payment above the amount due returns `422` with `errors.note` in the language of `Accept-Language` and `amount_due`, the amount still due when the payment was refused. Multiple payments are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
 
 ### POST `/store-manager/vendor-invoices/{invoice}/notes`
 

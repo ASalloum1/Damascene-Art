@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { discountAboveDueMessage, dueWithoutPayment, dueWithoutPaymentHint, isAboveDue, stillDueHint } from './vendorInvoiceDue.mjs';
+import { discountAboveDueMessage, dueWithoutPayment, dueWithoutPaymentHint, isAboveDue, paymentReasonMessage, stillDueHint } from './vendorInvoiceDue.mjs';
 
 test('an amount is above the due from one cent more, and only when it is an amount', () => {
   assert.equal(isAboveDue('100.50', 100.5), false);
@@ -23,6 +23,13 @@ test('the refused discount says what is still due, or that nothing is', () => {
   assert.equal(discountAboveDueMessage(true, 100.5), 'Only $100.50 is still due. Enter a discount up to that amount.');
   assert.equal(discountAboveDueMessage(false, 0), 'لم يبقَ على الفاتورة مبلغ لحسمه. يمكنك تسجيل السبب في ملاحظة.');
   assert.equal(discountAboveDueMessage(true, 0), 'Nothing is left to discount on this invoice. You can record the reason in a note.');
+});
+
+test('a payment above the due says why it needs a reason', () => {
+  assert.equal(paymentReasonMessage(false, 100.5), 'المبلغ أكبر من المتبقي للتاجر ($100.50). اكتب سبب الزيادة.');
+  assert.equal(paymentReasonMessage(true, 100.5), 'The amount is above the $100.50 still due. Write the reason for the extra.');
+  assert.equal(paymentReasonMessage(false, 0), 'لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.');
+  assert.equal(paymentReasonMessage(true, 0), 'Nothing is still due on this invoice. Write the reason for the payment.');
 });
 
 test('the hint beside the field names the balance', () => {
