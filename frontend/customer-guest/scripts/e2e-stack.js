@@ -79,6 +79,9 @@ await stack.startBackend({
     // The stack keeps its cache (and so the limiter's daily count) between runs, so a
     // day of local runs would pass the production 30 a day.
     SCENE_CUSTOMER_EDIT_PER_DAY: '1000',
+    // The same for the hourly email changes: a new database gives its customers the same
+    // ids, so a second run within the hour would pass the production 5 for one customer.
+    EMAIL_CHANGES_PER_ACCOUNT: '1000',
     // The editor reads «توليداتي السابقة» on every open, twice in development because
     // src/main.jsx wraps the app in StrictMode.
     SCENE_CUSTOMER_EDIT_LIST_PER_MINUTE: '120',
