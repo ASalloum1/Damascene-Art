@@ -146,7 +146,7 @@ function ReviewSection({ title, onEdit, editLabel, t, children }) {
   return (
     <section className={own.reviewSection}>
       <div className={own.reviewHead}>
-        <h4 className={own.reviewTitle}>{title}</h4>
+        <h3 className={own.reviewTitle}>{title}</h3>
         <Button variant="ghost" size="sm" icon={Pencil} onClick={onEdit} ariaLabel={editLabel}>
           {t.edit}
         </Button>
@@ -177,9 +177,9 @@ function RequestSent({ t, request, onReset, onNavigate }) {
       <span className={styles.sentIcon}>
         <CheckCircle size={32} aria-hidden="true" />
       </span>
-      <h3 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>
+      <h2 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>
         {wholesale ? t.sentWholesaleTitle : t.sentCustomTitle}
-      </h3>
+      </h2>
       <dl className={own.sentFacts}>
         <div>
           <dt>{t.requestNumber}</dt>
@@ -382,6 +382,7 @@ export function CustomOrderPage({ onNavigate, params }) {
     <FormSurface english={english} theme={preferences.theme}>
       <div className={styles.narrow}>
         <SectionHeader
+          as="h1"
           title={isWholesale ? t.wholesaleTitle : t.customTitle}
           subtitle={isWholesale ? t.wholesaleSubtitle : t.customSubtitle}
         />
@@ -398,10 +399,10 @@ export function CustomOrderPage({ onNavigate, params }) {
             >
               <StepIndicator t={t} labels={labels} step={step} />
               <div className={own.stepHead}>
-                <h3 ref={headingRef} tabIndex={-1} className={own.stepTitle}>
+                <h2 ref={headingRef} tabIndex={-1} className={own.stepTitle}>
                   <span className={styles.srOnly}>{`${t.stepOf(step + 1, labels.length)}: `}</span>
                   {stepHeading}
-                </h3>
+                </h2>
                 {step === lastStep ? <p className={styles.sectionHint}>{t.reviewIntro}</p> : null}
               </div>
 
