@@ -1,7 +1,8 @@
-import { Mail, Phone, MapPin } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import { StoreMark, StoreName } from '../../../shared/StoreBrand.jsx';
 import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import { Ornament } from './Ornament.jsx';
+import { PageLink } from './PageLink.jsx';
 import styles from './Footer.module.css';
 
 export function Footer({ onNavigate }) {
@@ -45,14 +46,9 @@ export function Footer({ onNavigate }) {
         <div>
           <h4 className={styles.colHeading}>{english ? 'Quick links' : 'روابط سريعة'}</h4>
           {quickLinks.map((link) => (
-            <button
-              key={link.pageId}
-              type="button"
-              className={styles.colLink}
-              onClick={() => onNavigate?.(link.pageId)}
-            >
+            <PageLink key={link.pageId} page={link.pageId} onNavigate={onNavigate} className={styles.colLink}>
               {link.label}
-            </button>
+            </PageLink>
           ))}
         </div>
 
@@ -60,14 +56,9 @@ export function Footer({ onNavigate }) {
         <div>
           <h4 className={styles.colHeading}>{english ? 'Help' : 'المساعدة'}</h4>
           {helpLinks.map((link) => (
-            <button
-              key={link.pageId}
-              type="button"
-              className={styles.colLink}
-              onClick={() => onNavigate?.(link.pageId)}
-            >
+            <PageLink key={link.pageId} page={link.pageId} onNavigate={onNavigate} className={styles.colLink}>
               {link.label}
-            </button>
+            </PageLink>
           ))}
         </div>
 
@@ -83,10 +74,10 @@ export function Footer({ onNavigate }) {
               </div>
             );
           })}
-          <a className={styles.contactItem} href="/branches">
+          <PageLink page="branches" onNavigate={onNavigate} className={styles.contactItem}>
             <MapPin size={16} className={styles.contactIcon} aria-hidden="true" />
             {english ? 'Our branches' : 'فروعنا'}
-          </a>
+          </PageLink>
         </div>
       </div>
 

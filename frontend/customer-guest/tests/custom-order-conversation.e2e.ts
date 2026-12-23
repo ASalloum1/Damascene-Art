@@ -33,7 +33,7 @@ test('a customer sees the admin\'s message about their custom order and replies'
   const main = screen.getByRole('main');
   await app.open('/');
   await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
-  await screen.getByRole('banner').getByRole('button', 'تسجيل الدخول').tap();
+  await screen.getByRole('banner').getByRole('link', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();

@@ -16,8 +16,8 @@ test('Contact keeps guest preferences in the store header and its controls insid
     await browser.setViewport({ width: 1440, height: 900 });
     const menu = header.getByRole('button', arabic ? /قائمة الحساب/ : /Account menu/);
     await menu.tap();
-    await expect(header.getByRole('button', arabic ? 'تسجيل الدخول' : 'Sign in')).toBeVisible();
-    await expect(header.getByRole('button', arabic ? 'إنشاء حساب' : 'Create account')).toBeVisible();
+    await expect(header.getByRole('link', arabic ? 'تسجيل الدخول' : 'Sign in')).toBeVisible();
+    await expect(header.getByRole('link', arabic ? 'إنشاء حساب' : 'Create account')).toBeVisible();
     await expect(header.getByRole('radiogroup', arabic ? 'المظهر' : 'Appearance')).toBeVisible();
     await browser.keyboard.press('Escape');
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
@@ -26,14 +26,14 @@ test('Contact keeps guest preferences in the store header and its controls insid
       if (width >= 1100) {
         await expect(header.getByRole('searchbox', arabic ? 'البحث' : 'Search')).toBeVisible();
         const search = browser.locator('header[role="banner"] form[role="search"]');
-        await expect(search.getByRole('button', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
+        await expect(search.getByRole('link', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
         await expect(menu).toBeVisible();
       } else {
         await expect(header.getByRole('button', arabic ? 'فتح القائمة' : 'Open menu')).toBeVisible();
       }
       expect(await browser.evaluate(async () => {
         await document.fonts.ready;
-        const bounds = Array.from(document.querySelectorAll('header[role="banner"] button, header[role="banner"] input'),
+        const bounds = Array.from(document.querySelectorAll('header[role="banner"] :is(a, button, input)'),
           (control) => control.getBoundingClientRect());
         return document.documentElement.scrollWidth === window.innerWidth
           && bounds.every(({ left, right }) => left >= 0 && right <= window.innerWidth);
@@ -46,7 +46,7 @@ test('Contact keeps guest preferences in the store header and its controls insid
     }
   }
   await browser.setViewport({ width: 1100, height: 900 });
-  await header.getByRole('button', 'Search by photo').tap();
+  await header.getByRole('link', 'Search by photo').tap();
   await expect(browser).toHaveURL('/visual-search');
 });
 
@@ -61,7 +61,7 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
   await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
 
   // Page 2: Shop
-  await nav.getByRole('button', 'المتجر').tap();
+  await nav.getByRole('link', 'المتجر').tap();
   await expect(browser).toHaveURL('/shop');
   await expect(main.getByRole('heading', 'كل المنتجات', { level: 2 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveTitle('المتجر | Damascene Art');
@@ -109,7 +109,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const nav = header.getByRole('navigation', 'التنقل الرئيسي');
 
   await app.open('/');
-  await nav.getByRole('button', 'المتجر').tap();
+  await nav.getByRole('link', 'المتجر').tap();
   const products = main.getByRole('list', 'المنتجات').getByRole('listitem');
   await expect(products).toHaveCount(9, { timeout: 10_000 });
 
@@ -170,7 +170,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   expect(await browser.evaluate(() => window.location.href)).toBe(urlBeforeDrawer);
 
   // The open drawer covers Shop on short desktop screens. Contact stays beside it.
-  await nav.getByRole('button', 'تواصل').tap();
+  await nav.getByRole('link', 'تواصل').tap();
   await expect(browser).toHaveURL('/contact');
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
   await expect(drawer).toHaveCount(0);
@@ -190,7 +190,7 @@ test('choosing a scene photo keeps the URL and history unchanged, and a reload o
 
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(browser).toHaveURL('/scene-editor');
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
 
@@ -220,7 +220,7 @@ test('login replaces /login and logout blocks Back to protected pages without pr
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'السلة فارغة').tap();
+  await header.getByRole('link', 'السلة فارغة').tap();
   await expect(browser).toHaveURL('/login');
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
 
@@ -236,7 +236,7 @@ test('login replaces /login and logout blocks Back to protected pages without pr
 
   // Visit protected pages, then sign out.
   await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('button', 'حسابي').tap();
+  await header.getByRole('link', 'حسابي').tap();
   await expect(browser).toHaveURL('/account');
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
@@ -270,13 +270,13 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
   await main.getByRole('list', 'المنتجات').getByRole('button', CHECKOUT_PRODUCT).tap();
   await expect(main.getByRole('heading', CHECKOUT_PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
 
-  await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
+  await header.getByRole('link', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(browser).toHaveURL('/cart');
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
 

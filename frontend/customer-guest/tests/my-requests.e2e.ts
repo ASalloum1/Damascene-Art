@@ -29,7 +29,7 @@ async function signIn(screen, credential: 'specialRequests') {
   const main = screen.getByRole('main');
   const customer = credentials.user(credential);
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();

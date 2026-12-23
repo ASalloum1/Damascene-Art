@@ -235,7 +235,7 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
     };
   });
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
   await app.screenshot('customer-login-ar-light');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
@@ -268,7 +268,7 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   await expect(browser).toHaveURL('/wishlist');
   await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible();
   await header.getByRole('button', 'Rama قائمة الحساب').tap();
-  await header.getByRole('button', 'حسابي').tap();
+  await header.getByRole('link', 'حسابي').tap();
   await expect(browser).toHaveURL('/account');
   await editProfile.tap();
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
@@ -486,7 +486,7 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
 
   async function signIn() {
     await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-    await header.getByRole('button', 'تسجيل الدخول').tap();
+    await header.getByRole('link', 'تسجيل الدخول').tap();
     await main.getByLabel('البريد الإلكتروني').fill(customer.username);
     await main.getByLabel('كلمة المرور').fill(customer.password);
     await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -532,7 +532,7 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   expect((await mobileLogoutResponse).status).toBe(204);
   await header.getByRole('button', 'فتح القائمة').tap();
   const signedOutDrawer = screen.getByRole('dialog', 'القائمة');
-  await expect(signedOutDrawer.getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(signedOutDrawer.getByRole('link', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
   expect(logoutRequests).toBe(2);
   expect(await browser.evaluate(() => (window as typeof window & { customerLogoutCalls: number }).customerLogoutCalls)).toBe(2);
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);

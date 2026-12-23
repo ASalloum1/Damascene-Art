@@ -41,7 +41,7 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
 
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 15_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(photo.file);
   await main.getByLabel('وصف المشهد').fill('ضع العلبة على طاولة خشبية في فناء بيت دمشقي قديم بضوء الصباح');

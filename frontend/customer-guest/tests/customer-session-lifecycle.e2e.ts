@@ -33,7 +33,7 @@ async function signInCustomer(
   const main = screen.getByRole('main');
   if (openApp) await app.open('/');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -231,15 +231,15 @@ test('a late cart summary cannot replace the next customer’s header count', as
     await header.getByRole('button', 'تسجيل الخروج').tap();
     await expect(header.getByRole('button', 'الدخول قائمة الحساب')).toBeVisible({ timeout: 10_000 });
     await signInCustomer(app, screen, 'customer', false);
-    await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
     releaseOldSummary();
     await oldSummaryHandled;
     await browser.evaluate(() => new Promise<void>((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
-    await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
-    await expect(header.getByRole('button', 'السلة: 9 منتجات')).toHaveCount(0, { timeout: 10_000 });
+    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('link', 'السلة: 9 منتجات')).toHaveCount(0, { timeout: 10_000 });
   } finally {
     releaseOldSummary();
   }
@@ -268,7 +268,7 @@ test('cart mount aborts its StrictMode replay request', async ({ app, browser, s
     };
   });
 
-  await header.getByRole('button', 'السلة فارغة').tap();
+  await header.getByRole('link', 'السلة فارغة').tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
   await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
@@ -298,7 +298,7 @@ test('wishlist mount aborts its StrictMode replay request', async ({ app, browse
   });
 
   await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await header.getByRole('button', 'المفضلة').tap();
+  await header.getByRole('link', 'المفضلة').tap();
   await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
   await expect(main.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
@@ -320,7 +320,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
   });
   await app.open('/');
   await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
-  await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
+  await screen.getByRole('banner').getByRole('link', 'حسابي').tap();
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
   await main.getByRole('button', /^عناويني\s*1$/).tap();

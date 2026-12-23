@@ -83,20 +83,19 @@
   margin-top: 0;
 }
 
-/* ── Column links ── */
+/* ── Column links ──
+   The text keeps its size and place; the padding around it, taken back by the margins, fills the
+   gap to the next link, so a finger does not have to hit the letters. */
 .colLink {
   display: block;
-  background: transparent;
-  border: none;
+  width: fit-content;
   color: var(--color-gold-light);
   font-size: var(--font-size-sm);
-  font-family: var(--font-arabic);
-  margin-bottom: var(--space-2);
-  cursor: pointer;
+  line-height: normal;
+  padding: calc(var(--space-2) / 2) var(--space-2);
+  margin: calc(var(--space-2) / -2) calc(var(--space-2) * -1) calc(var(--space-2) / 2);
   opacity: 0.8;
   transition: opacity var(--transition-fast);
-  text-align: start;
-  padding: 0;
 }
 
 .colLink:hover {
@@ -114,13 +113,15 @@
   color: var(--color-gold);
   display: flex;
   align-items: center;
+  width: fit-content;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
-  margin-bottom: var(--space-3);
+  padding: calc(var(--space-3) / 2) var(--space-2);
+  margin: calc(var(--space-3) / -2) calc(var(--space-2) * -1) calc(var(--space-3) / 2);
   opacity: 0.8;
 }
 
-a.contactItem:hover {
+.contactItem:hover {
   color: var(--color-gold-light);
 }
 

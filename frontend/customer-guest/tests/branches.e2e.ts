@@ -164,7 +164,7 @@ test('guests enter from desktop and mobile navigation, the footer and both Conta
     await expect(main.getByRole('region', 'الفروع')).toContainText(first);
   }
   async function openSeventhItem(container) {
-    const seventh = container.getByRole('navigation', 'التنقل الرئيسي').getByRole('button').nth(6);
+    const seventh = container.getByRole('navigation', 'التنقل الرئيسي').getByRole('link').nth(6);
     await expect(seventh).toHaveText('فروعنا');
     await seventh.tap();
     await expectDirectory();
@@ -172,7 +172,7 @@ test('guests enter from desktop and mobile navigation, the footer and both Conta
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
   await openSeventhItem(header);
-  await expect(header.getByRole('button', 'فروعنا')).toHaveAttribute('aria-current', 'page');
+  await expect(header.getByRole('link', 'فروعنا')).toHaveAttribute('aria-current', 'page');
   await app.open('/contact');
   await screen.getByRole('contentinfo').getByRole('link', 'فروعنا').tap();
   await expectDirectory();
