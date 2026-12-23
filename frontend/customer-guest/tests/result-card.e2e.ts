@@ -4,7 +4,8 @@ import { expect } from 'e2e';
 // #255: visual search design C shows the other close products as rows (RankedRow in
 // VisualSearchPage.jsx); the old ResultCard is no longer rendered. This keeps that card test's
 // intent on the rows the customer sees: a sold-out product stays listed with its badge, a new
-// search shows the new details, and a row click opens the product with the right click log.
+// search shows the new details, and a row click opens the product with the right click log,
+// in a new tab too.
 // The first search uses the stack's visual-search stand-in; the second answer is the first one
 // edited. Design C clears the rows while a search runs, so they mount again rather than update
 // in place (a stale memo comparator on RankedRow does not fail this test).
@@ -54,6 +55,17 @@ test('design C result rows show the sold-out badge, show a new search\'s details
   await expect(renamedRow.getByText('$125')).toBeVisible();
   await expect(renamedRow.getByText(SOLD_OUT)).toHaveCount(0);
   await expect(others.getByRole('link', `عرض المنتج: ${renamedResult.product.name}`, { exact: false })).toHaveCount(0);
+
+  // Ctrl-click opens the product in a new tab: this page stays, and the click is logged all the same.
+  await renamedRow.tap({ modifiers: ['Control'] });
+  await expect.poll(() => clickLogs).toEqual([{
+    query_id: updated.query_id,
+    product_id: renamedResult.product.id,
+    result_position: renamedResult.rank,
+    similarity_score: renamedResult.similarity_score,
+  }]);
+  await expect(browser).toHaveURL(/\/visual-search/);
+  clickLogs.length = 0;
 
   // A sold-out row still opens its product, and the click log names that product and its row.
   await soldOutRow.tap();

@@ -43,11 +43,28 @@ function productImage(result) {
   return resolveImageUrl(result.matched_image_url) ?? resolveImageUrl(result.product?.thumbnail_url);
 }
 
-const RankedRow = memo(function RankedRow({ result, position, copy, extra, english, onOpen, onZoom }) {
+/** The link of a result. Each click on it is logged once, also one that opens the product in a new tab. */
+function ResultLink({ result, onOpen, onLog, className, children }) {
+  const { product } = result;
+  const log = () => onLog(product, result.rank, result.similarity_score);
+  return (
+    <PolicyLink
+      page="product"
+      params={{ productId: product?.id }}
+      onNavigate={() => onOpen(product)}
+      onClick={log}
+      onAuxClick={(event) => { if (event.button === 1) log(); }}
+      className={className}
+    >
+      {children}
+    </PolicyLink>
+  );
+}
+
+const RankedRow = memo(function RankedRow({ result, position, copy, extra, english, onOpen, onLog, onZoom }) {
   const { product } = result;
   const src = productImage(result);
   const name = product?.name ?? '';
-  const open = useCallback(() => onOpen(product, result.rank, result.similarity_score), [onOpen, product, result.rank, result.similarity_score]);
   const zoom = useCallback(() => onZoom({ src, name }), [onZoom, src, name]);
   return (
     <li className={styles.row}>
@@ -60,7 +77,7 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
       ) : (
         <span className={styles.rowImage} aria-hidden="true"><ImageIcon size={22} /></span>
       )}
-      <PolicyLink page="product" params={{ productId: product?.id }} onNavigate={open} className={styles.rowOpen}>
+      <ResultLink result={result} onOpen={onOpen} onLog={onLog} className={styles.rowOpen}>
         <span className={styles.rowText}>
           {/* A screen reader hears the name first; the category is drawn above it. */}
           <span className={parts.srOnly}>{copy.viewProduct('')}</span>
@@ -71,13 +88,13 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
         <MatchMeter score={result.similarity_score} copy={copy} extra={extra} />
         {product?.in_stock === false ? null : <span className={styles.rowPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>}
         {english ? <ChevronRight className={styles.chevron} size={18} aria-hidden="true" /> : <ChevronLeft className={styles.chevron} size={18} aria-hidden="true" />}
-      </PolicyLink>
+      </ResultLink>
     </li>
   );
 });
 
 function BestMatch({ screen, best }) {
-  const { copy, extra, english, view, handleProductClick, handleRetry, handleTextSearch, reset } = screen;
+  const { copy, extra, english, view, openProduct, logClick, handleRetry, handleTextSearch, reset } = screen;
   const { status, errorKind, slow } = view;
 
   if (status === 'searching') {
@@ -99,12 +116,7 @@ function BestMatch({ screen, best }) {
     // #252 (owner chose C1): one caption row along the photo's bottom edge: name, match with
     // its bar, price, arrow (round 4: the rows' order). On phones the name takes its own line.
     return (
-      <PolicyLink
-        page="product"
-        params={{ productId: product?.id }}
-        onNavigate={() => handleProductClick(product, best.rank, best.similarity_score)}
-        className={styles.bestLink}
-      >
+      <ResultLink result={best} onOpen={openProduct} onLog={logClick} className={styles.bestLink}>
         <span className={styles.bestMedia}>
           {src ? <img className={styles.frameImage} src={src} alt="" /> : <span className={styles.framePlaceholder} />}
         </span>
@@ -117,7 +129,7 @@ function BestMatch({ screen, best }) {
             : <span className={styles.bestPrice}><bdi dir="ltr">{extra.price(product?.price)}</bdi></span>}
           <span className={styles.bestArrow}>{arrow}</span>
         </span>
-      </PolicyLink>
+      </ResultLink>
     );
   }
 
@@ -160,7 +172,7 @@ function BestMatch({ screen, best }) {
 
 export default function VisualSearchPage({ onNavigate }) {
   const screen = useVisualSearchScreen({ onNavigate });
-  const { english, theme, copy, extra, view, toastMessage, search, goToPage, handleBack, handleRemove, handleProductClick } = screen;
+  const { english, theme, copy, extra, view, toastMessage, search, goToPage, handleBack, handleRemove, openProduct, logClick } = screen;
   const anotherRef = useRef(null);
   // The enlarged photo of an «منتجات قريبة أخرى» row, or null.
   const [zoomed, setZoomed] = useState(null);
@@ -278,7 +290,8 @@ export default function VisualSearchPage({ onNavigate }) {
                       copy={copy}
                       extra={extra}
                       english={english}
-                      onOpen={handleProductClick}
+                      onOpen={openProduct}
+                      onLog={logClick}
                       onZoom={setZoomed}
                     />
                   ))}
