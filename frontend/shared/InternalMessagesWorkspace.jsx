@@ -15,25 +15,12 @@ import FulfillmentMessagesPanel from './FulfillmentMessagesPanel.jsx';
 import ConversationBar from './ConversationBar.jsx';
 import dialogStyles from './supportInbox/SupportInboxLayout.module.css';
 import { toLatinDigits } from './toLatinDigits.mjs';
+import { shortDayTimeText } from './staffDateTime.mjs';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import './InternalMessagesWorkspace.css';
 
-function formatLatinTime(isoString, english) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  try {
-    return new Intl.DateTimeFormat(english ? 'en-US' : 'ar-EG-u-nu-latn', {
-      hour: '2-digit',
-      minute: '2-digit',
-      day: '2-digit',
-      month: '2-digit',
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 16).replace('T', ' ');
-  }
-}
+const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
 
 function roleLabel(role, storeName, english) {
   if (role === 'admin') return english ? 'Stores Director (Admin)' : 'مدير المتاجر (الأدمن)';
@@ -918,7 +905,7 @@ export default function InternalMessagesWorkspace({
                       >
                         <div className="im-conv-top">
                           <span className="im-conv-name">{conv.peer?.full_name ? <bdi>{conv.peer.full_name}</bdi> : <bdi dir="ltr">{conv.peer?.email || `#${conv.id}`}</bdi>}</span>
-                          <span className="im-conv-time">{formatLatinTime(conv.last_message_at, english)}</span>
+                          <span className="im-conv-time">{messageTime(conv.last_message_at, english)}</span>
                         </div>
                         <span className="im-conv-role">
                           {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
@@ -1020,7 +1007,7 @@ export default function InternalMessagesWorkspace({
                               ))}
                             </div>
                             <span className="im-msg-meta">
-                              <bdi>{msg.sender?.full_name || ''}</bdi> · {formatLatinTime(msg.created_at, english)}
+                              <bdi>{msg.sender?.full_name || ''}</bdi> · {messageTime(msg.created_at, english)}
                             </span>
                           </div>
                         );

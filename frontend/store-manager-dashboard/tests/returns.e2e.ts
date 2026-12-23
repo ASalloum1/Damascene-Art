@@ -113,8 +113,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
-  await expect(main.getByText(/^2 قطع محددة، 2 جاهزة$/)).toBeVisible();
-  await expect(screen.getByRole('navigation', 'مراجعة الاختيارات')).toContainText('2 قطع مختارة، 2 جاهزة');
+  await expect(main.getByText(/^القطع المختارة: 2، الجاهز: 2$/)).toBeVisible();
+  await expect(screen.getByRole('navigation', 'مراجعة الاختيارات')).toContainText('قطعتان مختارتان، الجاهز: 2');
   await app.screenshot('return-inspection-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
   await confirmDecision.tap();
@@ -124,7 +124,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(invoiceLines).toContainText('Mosaic Mirror');
   await expect(invoiceLines).toContainText('$12.35');
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$12.35');
-  await expect(refund).toContainText('1 قطعة موعودة خارج الفاتورة.');
+  await expect(refund).toContainText('قطعة واحدة موعودة خارج الفاتورة.');
   await app.screenshot('return-invoice-desktop');
 
   // Review the restored decisions before opening the same invoice again.
@@ -352,7 +352,7 @@ test('at phone width only the review bar is fixed and the decision panel covers 
     await main.getByRole('button', `قبول الإرجاع ${unit}`).tap();
   }
   const review = screen.getByRole('navigation', 'مراجعة الاختيارات');
-  await expect(review).toContainText('2 قطع مختارة، 2 جاهزة');
+  await expect(review).toContainText('قطعتان مختارتان، الجاهز: 2');
 
   const layout = await browser.evaluate(() => {
     document.querySelector('.piece')!.scrollIntoView({ block: 'start' });

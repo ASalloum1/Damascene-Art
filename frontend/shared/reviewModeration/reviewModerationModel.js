@@ -3,6 +3,9 @@
 // in both languages. The reply limit and the auto-publish period come from the
 // server with the review list (reviewRulesContext.js).
 
+import { countWords } from '../countWords.mjs';
+import { shortDayTimeText } from '../staffDateTime.mjs';
+
 const HOUR = 3600000;
 
 /** Hiding needs one of these reasons, the same for every rating. */
@@ -38,7 +41,7 @@ const COPY = {
   ar: {
     status: { published: 'منشور', pending: 'بانتظار القرار', rejected: 'مخفي' },
     autoPublished: 'نُشر تلقائياً',
-    autoPublishedHint: (days) => `لم يُتخذ قرار خلال ${days} أيام فنُشر تلقائياً`,
+    autoPublishedHint: (days) => `لم يُتخذ قرار خلال ${countWords('day', days, 'ar', { afterPreposition: true })} فنُشر تلقائياً`,
     overdue: (late) => `متأخر ${late}`,
     dueIn: (left) => `القرار خلال ${left}`,
     autoIn: (left) => `يُنشر تلقائياً بعد ${left}`,
@@ -136,7 +139,7 @@ const COPY = {
   en: {
     status: { published: 'Published', pending: 'Awaiting decision', rejected: 'Hidden' },
     autoPublished: 'Auto-published',
-    autoPublishedHint: (days) => `No decision within ${days} days, so it was published automatically`,
+    autoPublishedHint: (days) => `No decision within ${countWords('day', days, 'en')}, so it was published automatically`,
     overdue: (late) => `Overdue ${late}`,
     dueIn: (left) => `Decide within ${left}`,
     autoIn: (left) => `Auto-publishes in ${left}`,
@@ -251,7 +254,6 @@ function relativeFormatter(english) {
   return relativeFormatters[locale];
 }
 
-const dateFormatters = {};
 /** The reviewer's name; a review without a customer account has none. */
 export function customerName(review, english) {
   return review.customer || moderationCopy(english).unknownCustomer;
@@ -265,10 +267,7 @@ export function reviewSubject(review, english) {
 }
 
 export function formatDateTime(iso, english) {
-  if (!iso) return '';
-  const locale = english ? 'en-GB' : ARABIC_LOCALE;
-  if (!dateFormatters[locale]) dateFormatters[locale] = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return dateFormatters[locale].format(new Date(iso));
+  return iso ? shortDayTimeText(iso, english) : '';
 }
 
 /** «قبل 3 ساعات» / «3 hours ago». */

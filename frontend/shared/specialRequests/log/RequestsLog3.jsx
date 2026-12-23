@@ -10,6 +10,8 @@ import { Archive, Ban, CheckCircle2, HandCoins, Undo2 } from 'lucide-react';
 import TruncatedValue from '../../TruncatedValue.jsx';
 import { TypeTag } from './TypeTag.jsx';
 import { EmptyPeriod, UnitSwitch, nowLabel, who, whatLine } from './LogParts.jsx';
+import { isolateMoney } from '../../inlineValue.jsx';
+import { timeText } from '../../staffDateTime.mjs';
 import { formatMoney, formatNumber } from '../requestsModel.js';
 import { byDay, dayLabel, isCurrent, periodLabel } from './fromLogApi.js';
 import s from './RequestsLog3.module.css';
@@ -27,11 +29,6 @@ const EVENT_META = {
   closed: { icon: Archive, word: ['أُغلق', 'Closed'], long: ['أُغلق الطلب', 'Request closed'] },
   cancelled: { icon: Undo2, word: ['أُلغي', 'Cancelled'], long: ['أُلغي بعد القبول', 'Cancelled after acceptance'] },
 };
-
-/** The time of day only: «05:00 م», "17:00". */
-const timeOf = (iso, english, timeZone) => new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
-  hour: '2-digit', minute: '2-digit', timeZone,
-}).format(new Date(iso));
 
 /** `log`: the period's rows and figures, from fromLogApi(); `onPeriod(key)` shows another period. */
 export default function RequestsLog3({ log, onPeriod }) {
@@ -148,23 +145,23 @@ function eventDetail(event, english) {
   const { request } = event;
   switch (event.kind) {
     case 'accepted':
-      return pick(
+      return isolateMoney(pick(
         english,
         `بسعر ${formatMoney(event.amount, false)} · الآن: ${nowLabel(request, false)}`,
         `at ${formatMoney(event.amount, true)} · now: ${nowLabel(request, true)}`,
-      );
+      ));
     case 'collected':
-      return pick(
+      return isolateMoney(pick(
         english,
         `من السعر المتفق عليه ${formatMoney(request.decision.price, false)}`,
         `of the agreed ${formatMoney(request.decision.price, true)}`,
-      );
+      ));
     case 'cancelled':
-      return event.reason ?? pick(
+      return event.reason ?? isolateMoney(pick(
         english,
         `كان قد قُبل بسعر ${formatMoney(request.decision.price, false)}. لم يُكتب سبب.`,
         `Had been accepted at ${formatMoney(request.decision.price, true)}. No reason written.`,
-      );
+      ));
     default:
       return event.reason ?? pick(english, 'لم يُكتب سبب.', 'No reason written.');
   }
@@ -195,7 +192,7 @@ function CardRow({ event, english, onOpen }) {
           <strong className={s.cardWho}><bdi>{who(event.request)}</bdi></strong>
           <span className={s.ref}>#{event.request.id}</span>
           <TypeTag type={event.request.type_key} english={english} compact />
-          <span className={s.cardTime}>{timeOf(event.at, english, event.timeZone)}</span>
+          <span className={s.cardTime}>{timeText(event.at, english, event.timeZone)}</span>
         </span>
         <span className={s.cardWhat}>{whatLine(event.request, english, TruncatedValue)}</span>
         <span className={s.cardNote}>

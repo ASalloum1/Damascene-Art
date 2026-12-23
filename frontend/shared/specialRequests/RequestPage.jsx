@@ -9,6 +9,7 @@
 import {
   Archive, ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, History, Mail, PackageCheck, Send, ThumbsUp, Truck, Undo2,
 } from 'lucide-react';
+import { isolateMoney } from '../inlineValue.jsx';
 import {
   ContactBlock, CustomerSees, DeliveryFlag, ReplyNote, RequestFacts, RequestItems, RequestPhoto, StatusPill, TypeTag,
   scopeClass, useSettledPress, whatLine,
@@ -173,11 +174,11 @@ function AcceptedLine({ request, english }) {
   return (
     <p className={d.acceptedLine}>
       <CheckCircle2 size={16} aria-hidden="true" />
-      {pick(
+      {isolateMoney(pick(
         english,
         `قُبل في ${formatDate(request.decision.at, false)} بسعر ${formatMoney(request.decision.price, false)}`,
         `Accepted on ${formatDate(request.decision.at, true)} at ${formatMoney(request.decision.price, true)}`,
-      )}
+      ))}
     </p>
   );
 }
@@ -222,10 +223,10 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
           <h3 className={d.bandTitle}>{priced ? statusLabel(request.status, english) : t('الدور عندنا', 'Our turn')}</h3>
           <p className={d.bandLead}>
             {priced && request.quote
-              ? t(
+              ? isolateMoney(t(
                 `أرسلنا السعر ${formatMoney(request.quote.price, false)} في ${formatDate(request.quote.at, false, true)}. حين يوافق الزبون اضغط «الزبون وافق».`,
                 `We sent ${formatMoney(request.quote.price, true)} on ${formatDate(request.quote.at, true, true)}. When the customer approves, press “Customer approved”.`,
-              )
+              ))
               : priced
                 ? t('حين يوافق الزبون على السعر اضغط «الزبون وافق».', 'When the customer approves the price, press “Customer approved”.')
                 : t('تواصل مع الزبون في الرسائل، ثم أرسل له السعر.', 'Talk with the customer in Messages, then send them the price.')}

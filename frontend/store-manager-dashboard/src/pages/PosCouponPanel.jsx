@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { TicketPercent } from 'lucide-react';
-import { normalizeCouponCode } from '../../../shared/coupons.mjs';
+import { formatCouponValue, normalizeCouponCode } from '../../../shared/coupons.mjs';
+import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import Button from '../components/ui/Button.jsx';
-import { toLatinNum } from '../utils/formatters.js';
 import styles from './PosSalesPage.module.css';
 
 // R-PH's coupon panel, shared by the invoice and the paired scanner.
@@ -11,11 +11,8 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
   const [couponError, setCouponError] = useState('');
   const [busy, setBusy] = useState(false);
   const invalid = isEn ? 'Invalid or unavailable coupon.' : 'رمز الكوبون غير صالح أو غير متاح.';
-  const amount = appliedCoupon?.type === 'percentage'
-    ? toLatinNum(appliedCoupon.value) + '%'
-    : '$' + toLatinNum(appliedCoupon?.value);
   const description = appliedCoupon?.type
-    ? (isEn ? amount + ' off total' : 'حسم ' + amount + ' على الإجمالي')
+    ? (isEn ? `${formatCouponValue(appliedCoupon)} off total` : isolateMoney(`حسم ${formatCouponValue(appliedCoupon)} على الإجمالي`))
     : (isEn ? 'Coupon applied' : 'تم تطبيق الكوبون');
 
   async function submit(code) {

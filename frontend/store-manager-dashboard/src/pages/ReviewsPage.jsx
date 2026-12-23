@@ -10,6 +10,7 @@ import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { STORE_NAME } from '../../../shared/storeBrand.mjs';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
 import ReviewEmailReplyModal from '../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
@@ -77,10 +78,10 @@ export function ReviewsPage({ onNavigate }) {
   );
 
   const replySubjectFor = (review) => (english
-    ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
+    ? `${STORE_NAME}'s reply to your review: ${reviewSubject(review, true)}`
     : review.source === 'product'
-      ? `رد من الفن الدمشقي على تقييمك للمنتج: ${reviewSubject(review, false)}`
-      : 'رد من الفن الدمشقي على تقييمك لتجربة المتجر');
+      ? `رد من ${STORE_NAME} على تقييمك للمنتج: ${reviewSubject(review, false)}`
+      : `رد من ${STORE_NAME} على تقييمك لتجربة المتجر`);
 
   return (
     <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation="">

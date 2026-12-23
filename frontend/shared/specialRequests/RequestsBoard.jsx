@@ -11,6 +11,8 @@
 
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, Search, Send, ThumbsUp, Truck, X } from 'lucide-react';
+import { countWords } from '../countWords.mjs';
+import { isolateMoney } from '../inlineValue.jsx';
 import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, useSettledPress, whatLine } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
@@ -263,13 +265,13 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
         <span className={s.cardFacts}>
           <StatusPill status={request.status} english={english} />
           {request.status === 'awaiting_customer' && request.quote ? (
-            <span className={s.cardMoney}>{t(`السعر المرسل ${formatMoney(request.quote.price, false)}`, `Price sent ${formatMoney(request.quote.price, true)}`)}</span>
+            <span className={s.cardMoney}>{isolateMoney(t(`السعر المرسل ${formatMoney(request.quote.price, false)}`, `Price sent ${formatMoney(request.quote.price, true)}`))}</span>
           ) : request.decision?.kind === 'accepted' ? (
-            <span className={s.cardMoney}>{t(`المتفق عليه ${formatMoney(request.decision.price, false)}`, `Agreed ${formatMoney(request.decision.price, true)}`)}</span>
+            <span className={s.cardMoney}>{isolateMoney(t(`المتفق عليه ${formatMoney(request.decision.price, false)}`, `Agreed ${formatMoney(request.decision.price, true)}`))}</span>
           ) : (
             <span>
-              {english ? `${formatNumber(quantity, true)} item${quantity === 1 ? '' : 's'}` : `الكمية ${formatNumber(quantity, false)}`}
-              {budgetText(request, english) ? ` · ${t(`الميزانية ${budgetText(request, false)}`, `budget ${budgetText(request, true)}`)}` : ''}
+              {t(`الكمية ${formatNumber(quantity, false)}`, countWords('piece', quantity, 'en'))}
+              {budgetText(request, english) ? isolateMoney(` · ${t(`الميزانية ${budgetText(request, false)}`, `budget ${budgetText(request, true)}`)}`) : ''}
             </span>
           )}
         </span>
@@ -277,8 +279,8 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
           <span className={s.cardReply}>
             <MessageSquareText size={14} aria-hidden="true" />
             {t(
-              unreadMessages === 1 ? 'ردّ الزبون: رسالة لم تُقرأ' : `ردّ الزبون: ${formatNumber(unreadMessages, false)} رسائل لم تُقرأ`,
-              `The customer replied: ${unreadMessages} unread`,
+              `ردّ الزبون: ${countWords('unreadMessage', unreadMessages)}`,
+              `The customer replied: ${countWords('unreadMessage', unreadMessages, 'en')}`,
             )}
           </span>
         ) : null}

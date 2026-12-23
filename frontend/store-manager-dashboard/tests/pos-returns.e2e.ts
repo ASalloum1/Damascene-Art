@@ -163,7 +163,7 @@ test('a sellable POS return pays one refund and records one restock at the selli
   const payment = table.getByRole('row').filter({ hasText: 'مرتجع حضوري' });
   await expect(payment).toHaveCount(1);
   await expect(payment).toContainText('Mosaic Mirror');
-  await expect(payment).toContainText('1 قطعة');
+  await expect(payment).toContainText('قطعة واحدة');
   await expect(payment.getByRole('cell').nth(3)).toHaveText('$12.50');
   await expect(table).not.toContainText('إرجاع بيع الفرع');
   await expect(table).not.toContainText('ردّ بيع الفرع');

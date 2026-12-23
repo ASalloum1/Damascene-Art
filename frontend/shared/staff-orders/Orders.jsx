@@ -15,6 +15,7 @@ import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder, sel
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { countWords } from '../countWords.mjs';
 import './orders.css';
 import './variants.css';
 
@@ -23,7 +24,7 @@ import { Queue } from './Dispatch.jsx';
 import VariantG from './VariantG.jsx';
 
 function RecordButton({ row, select, task, expanded }) {
-  const { t, money, date } = useDesk();
+  const { t, english, money, date } = useDesk();
   return (
     <button className="od-record" aria-expanded={expanded} onClick={() => select(row)}>
       <span>
@@ -60,9 +61,7 @@ function RecordButton({ row, select, task, expanded }) {
       </span>
       <strong>
         {task ? (
-          <>
-            {row.quantity} {t('قطعة', 'pcs')}
-          </>
+          countWords('piece', row.quantity, english ? 'en' : 'ar')
         ) : (
           <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>
         )}

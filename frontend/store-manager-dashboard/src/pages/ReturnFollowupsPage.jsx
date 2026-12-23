@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Send, Store, UserRound, X } from 'lucide-react';
 import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
+import { countWords } from '../../../shared/countWords.mjs';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
+import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource } from '../../../shared/staff-orders/Desk.jsx';
@@ -258,7 +260,7 @@ export default function ReturnFollowupsPage() {
       settlementKey.current = null;
       showToast({
         type: 'success',
-        message: t(`أُرسلت دفعة تسديد بقيمة ${money(amount)}.`, `Settlement of ${money(amount)} sent.`),
+        message: isolateMoney(t(`أُرسلت دفعة تسديد بقيمة ${money(amount)}.`, `Settlement of ${money(amount)} sent.`)),
       });
       refresh();
     } catch (err) {
@@ -298,9 +300,9 @@ export default function ReturnFollowupsPage() {
   const sectionMeta = {
     parcels: pendingParcels
       ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`)
-      : t(`${refused.parcels.length} طرود`, `${refused.parcels.length} parcels`),
-    requests: t(`${requests.length} طلب`, `${requests.length} requests`),
-    promises: t(`${promises.length} مفتوحة`, `${promises.length} open`),
+      : refused.loading || refused.error ? '—' : countWords('parcel', refused.parcels.length, english ? 'en' : 'ar'),
+    requests: countWords('request', requests.length, english ? 'en' : 'ar'),
+    promises: countWords('piece', promises.length, english ? 'en' : 'ar'),
     totals: (
       <>
         {t('مستحق', 'Owed')} <bdi dir="ltr">{money(totalOwed)}</bdi>

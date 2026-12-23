@@ -1,4 +1,5 @@
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import { countWords } from '../../../../shared/countWords.mjs';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import { DirectoryHead, ManagementHeader, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
@@ -457,12 +458,15 @@ export default function UserManagementPage() {
     setStatusBusy(null);
     const failed = results.filter((r) => r.status === 'rejected');
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));
+    const failedMessage = targets.length === 1
+      ? (en ? 'Could not update the account' : 'تعذّر تحديث الحساب')
+      : (en ? `Could not update ${failed.length} of ${countWords('account', targets.length, 'en')}` : `تعذّر تحديث ${failed.length} من ${countWords('account', targets.length, 'ar', { afterPreposition: true })}`);
     const successMessage = targets.length === 0
       ? (en ? 'No accounts need updating' : 'لا توجد حسابات بحاجة إلى تحديث')
-      : (en ? `Accounts updated: ${targets.length}` : `تم تحديث ${toLatinNum(targets.length)} حسابات`);
+      : (en ? `Accounts updated: ${targets.length}` : `تم تحديث ${countWords('account', targets.length, 'ar', { afterPreposition: true })}`);
     showToast({
       message: failed.length > 0
-        ? en ? `Could not update ${failed.length} of ${targets.length} accounts` : `تعذّر تحديث ${toLatinNum(failed.length)} من ${toLatinNum(targets.length)} حسابات`
+        ? failedMessage
         : successMessage,
       type: failed.length > 0 ? 'error' : 'success',
     });

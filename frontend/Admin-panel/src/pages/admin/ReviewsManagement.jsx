@@ -19,6 +19,8 @@ import {
 } from '../../api/adminApi.js';
 import { toLatinNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { countWords } from '../../../../shared/countWords.mjs';
+import { STORE_NAME } from '../../../../shared/storeBrand.mjs';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
 import ReviewEmailReplyModal from '../../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
@@ -40,7 +42,6 @@ const MODERATION_API = createReviewModerationApi({
 const sendEmailReply = (review, body) => replyToReview(review.source, review.id, body);
 
 const RATING_VALUES = ['5', '4', '3', '2', '1'];
-const ARABIC_RATING_LABELS = { 5: '5 نجوم', 4: '4 نجوم', 3: '3 نجوم', 2: '2 نجوم', 1: '1 نجمة' };
 
 export default function ReviewsManagementPage({ onNavigate }) {
   const { showToast } = useToast();
@@ -96,7 +97,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
   }, [onNavigate]);
 
   const ratingOptions = useMemo(
-    () => RATING_VALUES.map((value) => ({ value, label: english ? `${value} ★` : ARABIC_RATING_LABELS[value] })),
+    () => RATING_VALUES.map((value) => ({ value, label: english ? `${value} ★` : countWords('star', Number(value)) })),
     [english],
   );
 
@@ -142,8 +143,8 @@ export default function ReviewsManagementPage({ onNavigate }) {
   );
 
   const replySubjectFor = (review) => (english
-    ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
-    : `رد من الفن الدمشقي على تقييمك: ${reviewSubject(review, false)}`);
+    ? `${STORE_NAME}'s reply to your review: ${reviewSubject(review, true)}`
+    : `رد من ${STORE_NAME} على تقييمك: ${reviewSubject(review, false)}`);
 
   return (
     <div className={`${styles.page} page-enter`} data-review-moderation="">

@@ -1186,7 +1186,7 @@ test('an admin enables and disables selected accounts, with a partial failure su
   for (const n of [1, 2, 3]) await rowOf(n).getByRole('checkbox').check();
   await expect.poll(() => selectedCount(browser)).toBe(3);
   await main.getByRole('button', 'تفعيل').tap();
-  await expect(screen.getByRole('alert').filter({ hasText: 'تم تحديث' })).toContainText('تم تحديث 2 حسابات', { timeout: 10_000 });
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم تحديث' })).toContainText('تم تحديث حسابين', { timeout: 10_000 });
   await expect(bulkCount).toHaveCount(0);
   for (const n of [1, 2, 3]) await expect(rowOf(n)).toContainText('نشط');
   await expect(rowOf(4)).toContainText('معطّل');

@@ -249,7 +249,7 @@ test('the email reply names a deleted product, checks its fields, and keeps a fa
   await expect(dialog.getByRole('heading', 'الرد على التقييم بالبريد الإلكتروني')).toBeVisible();
   await expect(dialog.getByText('منتج محذوف', { exact: true })).toBeVisible();
   const subject = dialog.getByLabel('الموضوع');
-  await expect(subject).toHaveValue('رد من الفن الدمشقي على تقييمك: منتج محذوف');
+  await expect(subject).toHaveValue('رد من Damascene Art على تقييمك: منتج محذوف');
 
   await subject.fill('');
   await dialog.getByRole('button', 'إرسال الرد').tap();

@@ -3,24 +3,11 @@ import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
+import { shortDayTimeText } from './staffDateTime.mjs';
 
 const sourceName = (thread, english) => storeDisplayName({ name: thread.source_store_name, kind: thread.source_store_kind }, english);
 
-function formatLatinTime(isoString, english) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  try {
-    return new Intl.DateTimeFormat(english ? 'en-US' : 'ar-EG-u-nu-latn', {
-      hour: '2-digit',
-      minute: '2-digit',
-      day: '2-digit',
-      month: '2-digit',
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 16).replace('T', ' ');
-  }
-}
+const messageTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
 
 // Reloads the threads when a fulfillment task message arrives (#243). The event carries ids only:
 // the reload goes through the API, which returns only the tasks this staff member may open. It also
@@ -205,7 +192,7 @@ export default function FulfillmentMessagesPanel({
                     >
                       <div className="im-conv-top">
                         <span className="im-conv-name"><bdi dir="ltr">{thread.order_number}</bdi> · <bdi>{thread.product_name}</bdi></span>
-                        <span className="im-conv-time">{formatLatinTime(thread.last_message_at, english)}</span>
+                        <span className="im-conv-time">{messageTime(thread.last_message_at, english)}</span>
                       </div>
                       <div className="im-pill-row">
                         <span className="im-pill" data-tone="link">
@@ -298,7 +285,7 @@ export default function FulfillmentMessagesPanel({
                           <p dir="auto" className="im-msg-text">{msg.body}</p>
                         </div>
                         <span className="im-msg-meta">
-                          <bdi>{msg.sender_name || ''}</bdi> · {formatLatinTime(msg.created_at, english)}
+                          <bdi>{msg.sender_name || ''}</bdi> · {messageTime(msg.created_at, english)}
                         </span>
                       </div>
                     );

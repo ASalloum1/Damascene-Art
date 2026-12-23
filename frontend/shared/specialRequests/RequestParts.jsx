@@ -9,6 +9,7 @@ import {
   MessagesSquare, Phone, RefreshCw, Sparkles, ZoomIn,
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox.jsx';
+import { isolateMoney } from '../inlineValue.jsx';
 import {
   TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
   requestReference, saveErrorText, statusLabel, totalQuantity,
@@ -154,7 +155,7 @@ export function RequestFacts({ request, english }) {
           <DeliveryFlag request={request} english={english} />
         </Fact>
         <Fact label={pick(english, 'الميزانية التقريبية', 'Approximate budget')}>
-          {budgetText(request, english) ?? none}
+          {isolateMoney(budgetText(request, english)) ?? none}
         </Fact>
         {/* Named as the form's step 3 names it (round 4 default 11). */}
         <Fact label={pick(english, 'ملاحظات على الطلب', 'Notes on the request')} wide>
@@ -175,7 +176,7 @@ export function RequestFacts({ request, english }) {
   // the contact block, not repeated here (owner, round 5).
   return (
     <dl className={s.facts}>
-      <Fact label={pick(english, 'الميزانية', 'Budget')}>{budgetText(request, english) ?? none}</Fact>
+      <Fact label={pick(english, 'الميزانية', 'Budget')}>{isolateMoney(budgetText(request, english)) ?? none}</Fact>
       {request.legacy?.category ? (
         <Fact label={pick(english, 'الفئة', 'Category')}><bdi>{request.legacy.category}</bdi></Fact>
       ) : null}
@@ -413,7 +414,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     setFailure(null);
     try {
       await save();
-      notify?.({ type: 'success', message: success, duration: 6000 });
+      notify?.({ type: 'success', message: isolateMoney(success), duration: 6000 });
       return true;
     } catch (error) {
       console.error('useRequestActions.run: save failed', { kind, requestId: request.id, status: error?.status, code: error?.body?.code });

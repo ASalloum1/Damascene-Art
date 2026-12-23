@@ -11,6 +11,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, Archive, Ban, PackageCheck, Send, ThumbsUp, Undo2 } from 'lucide-react';
 import StaffDialogClose from '../StaffDialogClose.jsx';
+import { isolateMoney } from '../inlineValue.jsx';
 import { formatMoney, quoteMessage, requestReference } from './requestsModel.js';
 import { budgetText } from './RequestParts.jsx';
 import p from './RequestParts.module.css';
@@ -230,7 +231,7 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
         ) : (
           <textarea dir="auto" id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} aria-describedby={`${id}-hint`} />
         )}
-        {hint ? <span id={`${id}-hint`} className={s.hint}>{hint}</span> : null}
+        {hint ? <span id={`${id}-hint`} className={s.hint}>{isolateMoney(hint)}</span> : null}
         {error ? <span id={`${id}-error`} className={s.error} role="alert"><AlertTriangle size={14} aria-hidden="true" />{error}</span> : null}
       </label>
 

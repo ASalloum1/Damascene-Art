@@ -1,3 +1,5 @@
+import { countWords } from '../../../shared/countWords.mjs';
+import { timeText } from '../../../shared/staffDateTime.mjs';
 import { toLatinNum } from '../utils/formatters.js';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, CheckCircle2, Clock, Pencil, Plus, QrCode, RefreshCw, ShieldCheck, Smartphone, Unlink, X } from 'lucide-react';
@@ -21,9 +23,9 @@ function lastScan(value, now, english) {
   if (Number.isNaN(at)) return english ? 'No scans yet' : 'لم يمسح بعد';
   const seconds = Math.max(0, Math.floor((now - at) / 1000));
   if (seconds < 10) return english ? 'Just now' : 'الآن';
-  if (seconds < 60) return english ? `${seconds}s ago` : `منذ ${seconds} ثانية`;
-  if (seconds < 3600) return english ? `${Math.floor(seconds / 60)}m ago` : `منذ ${Math.floor(seconds / 60)} دقيقة`;
-  return new Date(at).toLocaleTimeString(english ? 'en-US' : 'ar-SY-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
+  if (seconds < 60) return english ? `${seconds}s ago` : `منذ ${countWords('second', seconds, 'ar', { afterPreposition: true })}`;
+  if (seconds < 3600) return english ? `${Math.floor(seconds / 60)}m ago` : `منذ ${countWords('minute', Math.floor(seconds / 60), 'ar', { afterPreposition: true })}`;
+  return timeText(at, english);
 }
 
 export default function PhonePairingControls({ request, english, storeName, theme }) {
@@ -115,7 +117,7 @@ export default function PhonePairingControls({ request, english, storeName, them
     <>
       <button type="button" className={connected ? styles.connectedBadgeBtn : styles.pairTriggerBtn} onClick={() => devices.length ? setModal('manage') : pair()}>
         {connected ? <span className={styles.connectedPulseDot} aria-hidden="true" /> : <Smartphone size={16} aria-hidden="true" />}
-        {devices.length ? (english ? `${connected} ${connected === 1 ? 'phone' : 'phones'} connected` : `${connected} ${connected >= 3 && connected <= 10 ? 'هواتف متصلة' : 'هاتف متصل'}`) : (english ? 'Pair phone scanner' : 'ربط الهاتف كقارئ')}
+        {devices.length ? countWords('connectedPhone', connected, english ? 'en' : 'ar') : (english ? 'Pair phone scanner' : 'ربط الهاتف كقارئ')}
       </button>
       <Modal isOpen={modal === 'pair'} onClose={() => setModal(null)} title={english ? 'Pair Employee Phone as QR Scanner' : 'ربط هاتف موظف كقارئ QR'} size="md" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
         footer={<div className={styles.modalFooterSpread}>{devices.length ? <Button variant="outline" size="sm" icon={Smartphone} onClick={() => setModal('manage')}>{english ? `Manage Paired (${devices.length}/${MAX_PHONES})` : <>إدارة الهواتف (<bdi dir="ltr">{devices.length}/{MAX_PHONES}</bdi>)</>}</Button> : <span className={styles.footerCapacityHint}>{english ? `Capacity: 0 / ${MAX_PHONES} phones` : <>السعة المتاحة: <bdi dir="ltr">0 / {MAX_PHONES}</bdi> هواتف</>}</span>}<Button variant="outline" size="sm" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
@@ -159,7 +161,7 @@ export default function PhonePairingControls({ request, english, storeName, them
                 {device.device_name ? <><span><bdi>{toLatinNum(device.device_name)}</bdi></span><span aria-hidden="true">·</span></> : null}
                 <span>{status}</span>
               </div>
-              <div className={styles.phoneStatsRow}><span>{english ? 'Last scan: ' : 'آخر مسح: '}<b>{lastScan(device.last_scanned_at, now, english)}</b></span><span aria-hidden="true">·</span><span>{english ? `Scans: ${device.scan_count}` : `المسوحات: ${device.scan_count}`}</span><span aria-hidden="true">·</span><span>{english ? `${days} ${days === 1 ? 'day' : 'days'} left` : `${days} أيام متبقية`}</span></div></div></div>
+              <div className={styles.phoneStatsRow}><span>{english ? 'Last scan: ' : 'آخر مسح: '}<b>{lastScan(device.last_scanned_at, now, english)}</b></span><span aria-hidden="true">·</span><span>{english ? `Scans: ${device.scan_count}` : `المسوحات: ${device.scan_count}`}</span><span aria-hidden="true">·</span><span>{english ? `${countWords('day', days, 'en')} left` : `المتبقي: ${countWords('day', days)}`}</span></div></div></div>
               <div className={styles.phoneRowActions}><Button size="sm" variant="outline" className={styles.disconnectBtn} icon={Unlink} onClick={() => mutate(() => request('posRevokePhone', device.id))}>{english ? 'Disconnect' : 'فصل'}</Button></div></li>;
           })}</ul> : <div className={styles.emptyPhonesState}><Smartphone size={26} aria-hidden="true" /><strong>{english ? 'No employee phones paired yet' : 'لا توجد هواتف مقترنة حالياً'}</strong><p>{english ? 'Generate a 120-second single-use QR code to pair up to 5 employee phones for 7 days.' : 'ولّد رمز QR مؤقتاً لمدة 120 ثانية لربط حتى 5 هواتف للموظفين لمدة 7 أيام بدون تسجيل دخول المدير.'}</p><Button size="sm" icon={QrCode} onClick={pair}>{english ? 'Pair Phone Scanner' : 'ربط الهاتف كقارئ'}</Button></div>}
         </div>
