@@ -390,7 +390,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         status: error?.status,
       });
       const invalid = productFieldErrors(error, english);
-      if (['category_id', 'name', 'name_en', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
+      if (['store_id', 'category_id', 'name', 'name_en', 'details', 'price', 'quantity', 'max_quantity_per_order'].some((field) => invalid[field])) {
         setErrors(invalid);
         return invalid;
       }
