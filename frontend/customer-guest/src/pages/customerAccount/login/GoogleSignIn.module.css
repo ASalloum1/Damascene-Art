@@ -72,24 +72,3 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
-
-/* C: on the navy panel. */
-.onPanel {
-  margin-block-start: var(--space-2);
-}
-
-/* D: beside the title. */
-.compact {
-  inline-size: auto;
-  min-height: 44px;
-  padding: 6px 16px;
-  font-size: var(--font-size-sm);
-}
-
-.titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}

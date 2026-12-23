@@ -7,26 +7,25 @@ import googleG from './google-g.png';
 import styles from './GoogleSignIn.module.css';
 
 const COPY = {
-  ar: { button: 'الدخول عبر Google', orEmail: 'أو بالبريد الإلكتروني', or: 'أو' },
-  en: { button: 'Continue with Google', orEmail: 'or with your email', or: 'or' },
+  ar: { or: 'أو', button: 'الدخول عبر Google' },
+  en: { or: 'or', button: 'Continue with Google' },
 };
 
-export function GoogleButton({ onClick, busy = false, className = '' }) {
+/** After the form's own submit button (the owner's choice, 2026-12-23): «أو», then the button. */
+export function GoogleSignIn({ onClick, busy = false }) {
   const { lang } = useAccountLanguage();
+  const copy = COPY[lang];
   return (
-    <button type="button" className={`${styles.button} ${className}`} onClick={onClick} disabled={busy} aria-busy={busy}>
-      <span className={styles.logo}>
-        {busy
-          ? <Loader2 size={18} strokeWidth={2} className={styles.spinner} aria-hidden="true" />
-          : <img src={googleG} alt="" width="20" height="20.4" />}
-      </span>
-      {COPY[lang].button}
-    </button>
+    <>
+      <p className={styles.divider}>{copy.or}</p>
+      <button type="button" className={styles.button} onClick={onClick} disabled={busy} aria-busy={busy}>
+        <span className={styles.logo}>
+          {busy
+            ? <Loader2 size={18} strokeWidth={2} className={styles.spinner} aria-hidden="true" />
+            : <img src={googleG} alt="" width="20" height="20.4" />}
+        </span>
+        {copy.button}
+      </button>
+    </>
   );
-}
-
-/** A line with a word in its middle, between the two ways in. */
-export function OrDivider({ email = false }) {
-  const { lang } = useAccountLanguage();
-  return <p className={styles.divider}>{email ? COPY[lang].orEmail : COPY[lang].or}</p>;
 }

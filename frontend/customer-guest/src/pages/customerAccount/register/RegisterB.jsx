@@ -5,8 +5,7 @@ import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY } from '../login/authCopy.js';
 import { AuthNotice } from '../login/AuthNotice.jsx';
 import { AuthSplitFrame } from '../login/AuthSplitFrame.jsx';
-import { VariantSwitcher } from '../login/VariantSwitcher.jsx';
-import { GoogleAbove, GoogleBelow, GoogleOnPanel, TitleRow } from '../login/GooglePlaces.jsx';
+import { GoogleSignIn } from '../login/GoogleSignIn.jsx';
 import { focusFirstInvalid, registerFieldProps } from './registerFields.js';
 import { useCustomerRegister } from './useCustomerRegister.js';
 import styles from '../login/authForm.module.css';
@@ -27,15 +26,12 @@ export default function RegisterB({ onNavigate }) {
   };
 
   return (
-    <AuthSplitFrame line={AUTH_COPY[lang].registerLine} panelAction={<GoogleOnPanel />}>
+    <AuthSplitFrame line={AUTH_COPY[lang].registerLine}>
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <header>
-          <TitleRow>
-            <h1 className={styles.heading}>{copy.title}</h1>
-          </TitleRow>
+          <h1 className={styles.heading}>{copy.title}</h1>
           <p className={styles.lede}>{copy.line}</p>
         </header>
-        <GoogleAbove />
         <AuthNotice lang={lang} error={form.formError} errors={copy.errors} />
 
         <fieldset className={styles.fieldset}>
@@ -64,7 +60,7 @@ export default function RegisterB({ onNavigate }) {
         <Button type="submit" variant="primary" full loading={form.submitting} className={styles.submit}>
           {form.submitting ? copy.submitting : copy.submit}
         </Button>
-        <GoogleBelow />
+        <GoogleSignIn />
         <p className={styles.links}>
           <span>
             {copy.haveAccount}{' '}
@@ -74,7 +70,6 @@ export default function RegisterB({ onNavigate }) {
           </span>
         </p>
       </form>
-      <VariantSwitcher />
     </AuthSplitFrame>
   );
 }
