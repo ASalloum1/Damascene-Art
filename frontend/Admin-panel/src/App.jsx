@@ -7,6 +7,7 @@ import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import StaffSessionHold from '../../shared/StaffSessionHold.jsx';
 import StaffRouteStatus, { StaffForbiddenPage } from '../../shared/StaffRouteStatus.jsx';
 import {
   buildNavigationOptions,
@@ -258,16 +259,9 @@ function AdminShell() {
 function AdminGate() {
   const { status, retry } = useAdmin();
 
-  if (status === 'ready' || status === 'refreshing') {
-    const visible = status === 'ready';
-    return (
-      <>
-        <div hidden={!visible} inert={!visible} aria-hidden={!visible}>
-          <AdminShell />
-        </div>
-        {!visible ? <SessionScreen state="checking" onRetry={retry} /> : null}
-      </>
-    );
+  if (status === 'ready' || status === 'refreshing' || status === 'interrupted') {
+    const screen = <SessionScreen state={status === 'interrupted' ? 'unreachable' : 'checking'} onRetry={retry} />;
+    return <StaffSessionHold held={status !== 'ready'} screen={screen}><AdminShell /></StaffSessionHold>;
   }
   if (status === 'checking' || status === 'unreachable') {
     return <SessionScreen state={status} onRetry={retry} />;

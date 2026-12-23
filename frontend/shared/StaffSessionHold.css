@@ -1,0 +1,21 @@
+.staff-session-cover {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  overflow: auto;
+  background: var(--wb-bg);
+  color: inherit;
+}
+
+/* Dialogs and toasts live beside #root, so hiding the page inside it does not hide them. */
+body:has(.staff-session-cover) > :not(#root),
+body:has(.staff-session-cover) > :not(#root) * {
+  visibility: hidden !important;
+}
