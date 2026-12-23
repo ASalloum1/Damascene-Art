@@ -339,7 +339,7 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
   await checkCard('Page not found', 'The page you requested does not exist or has been moved.', 'Return to Home');
   await expect(browser).toHaveTitle('Page Not Found (404) | Damascene Art');
   const headingContrast = await browser.evaluate(() => {
-    const heading = document.querySelector('main [data-route-status="404"] h2');
+    const heading = document.querySelector('main [data-route-status="404"] h1');
     const surface = heading?.parentElement;
     if (!heading || !surface) return 0;
     const luminance = (color: string) => {
@@ -353,7 +353,7 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
   });
   expect.soft(headingContrast).toBeGreaterThanOrEqual(4.5);
   await expect.poll(() => browser.evaluate(() => {
-    const heading = document.querySelector('main [data-route-status="404"] h2');
+    const heading = document.querySelector('main [data-route-status="404"] h1');
     return heading ? getComputedStyle(heading).opacity : '0';
   })).toBe('1');
   await app.screenshot('storefront-404-english-dark-mobile');

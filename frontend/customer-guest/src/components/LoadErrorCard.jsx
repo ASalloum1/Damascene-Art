@@ -13,8 +13,8 @@ export function LoadErrorCard({ title, description, retryLabel, onRetry, compact
   const retryText = retryLabel ?? (preferences.language === 'en' ? 'Try again' : 'إعادة المحاولة');
   return (
     <div className={`${styles.card} ${compact ? styles.compact : ''}`} role="alert">
-      <AlertCircle size={compact ? 28 : 40} strokeWidth={1.5} className={styles.icon} aria-hidden="true" />
-      <h3 className={styles.title}>{title}</h3>
+      <AlertTriangle size={compact ? 40 : 64} strokeWidth={1.2} className={styles.icon} aria-hidden="true" />
+      <h2 className={styles.title}>{title}</h2>
       {description ? <p className={styles.description}>{description}</p> : null}
       {onRetry ? (
         <Button variant="outline" size="sm" onClick={onRetry}>{retryText}</Button>

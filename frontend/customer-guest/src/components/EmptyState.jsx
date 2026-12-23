@@ -9,7 +9,7 @@ export function EmptyState({ icon: Icon, title, description, actionLabel, onActi
           <Icon size={64} strokeWidth={1.2} aria-hidden="true" />
         </div>
       ) : null}
-      <h3 className={styles.title}>{title}</h3>
+      <h2 className={styles.title}>{title}</h2>
       {description ? <p className={styles.description}>{description}</p> : null}
       {actionLabel && onAction ? (
         <Button variant="outline" onClick={onAction}>{actionLabel}</Button>
