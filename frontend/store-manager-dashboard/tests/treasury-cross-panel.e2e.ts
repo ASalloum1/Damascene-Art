@@ -32,7 +32,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByRole('button', 'تأكيد الإيداع').tap();
     expect((await depositResponse).status).toBe(201);
     await expect(main.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
-    await expect(treasuryCard).toContainText('$100.00');
+    await expect(treasuryCard).toContainText('$100');
     await expect(main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' })).toBeVisible();
 
     await main.getByRole('button', 'تغذية متجر').tap();
@@ -88,7 +88,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByTestId('cash-movements-toggle').tap();
     await dialog.getByTestId(`reverse-movement-${adjustmentReference}`).tap();
     dialog = screen.getByRole('dialog');
-    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('−$5.00 ($220.00 → $215.00)');
+    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('−$5 ($220 → $215)');
     await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cross-panel E2E sale was already recorded');
     const reversalResponse = browser.waitForResponse('**/api/admin/treasury/reversals');
     await dialog.getByRole('button', `تثبيت القيد العكسي لـ ${adjustmentReference}`).tap();
@@ -112,7 +112,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await branchRow.getByRole('button', 'عكس التسوية').tap();
     dialog = screen.getByRole('dialog');
     await expect(dialog).toContainText(`عكس حركة (${rowAdjustmentReference})`);
-    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('−$5.00 ($220.00 → $215.00)');
+    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('−$5 ($220 → $215)');
     await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
     await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cross-panel E2E row reversal');
     const rowReversalResponse = browser.waitForResponse('**/api/admin/treasury/reversals');

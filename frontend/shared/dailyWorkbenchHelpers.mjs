@@ -1,4 +1,5 @@
-import { withDollarSign } from './staffCurrency.mjs';
+import { formatCurrency } from './staffCurrency.mjs';
+import { fullDateText, timeText } from './staffDateTime.mjs';
 /**
  * Pure formatting and accounting helpers for the Design B Daily Workbench.
  * Enforces Western digits (0-9) and integer-cent comparisons across AR/EN.
@@ -18,14 +19,9 @@ export function toCents(value) {
   return Math.round(num * 100);
 }
 
-// Whole amounts show no decimals (1,180); any other amount always shows two (1,420.50).
-const wholeMoney = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const centsMoney = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
+/** The staff money format, with $0 for a missing amount. */
 export function formatMoney(value) {
-  const num = Number(value) || 0;
-  const formatted = Math.round(Math.abs(num) * 100) % 100 === 0 ? wholeMoney.format(num) : centsMoney.format(num);
-  return withDollarSign(formatted);
+  return formatCurrency(Number(value) || 0);
 }
 
 export function formatSignedMoney(value) {
@@ -39,23 +35,7 @@ export function formatNum(value) {
 }
 
 export function formatBusinessDate(isoDate) {
-  if (!isoDate) return '';
-  const parts = String(isoDate).split('-');
-  if (parts.length !== 3) return String(isoDate);
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-}
-
-export function formatTimeShort(isoOrTime) {
-  if (!isoOrTime) return '';
-  const text = String(isoOrTime);
-  if (/^\d{2}:\d{2}$/.test(text)) return text;
-  const date = new Date(text);
-  if (Number.isNaN(date.getTime())) return text;
-  return new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date);
+  return isoDate ? fullDateText(isoDate) : '';
 }
 
 export function sortMovementsChronologically(movements = []) {
@@ -84,7 +64,7 @@ export function describeCashCountStatus(site, lang = 'ar') {
   // Matched and mismatch states compare the cash left after any withdrawal that used the count;
   // the stale sentence keeps the amount physically counted.
   const counted = status.counted_balance ?? latest.actual_amount;
-  const time = formatTimeShort(latest.counted_at);
+  const time = timeText(latest.counted_at, lang === 'en');
   const diff = Number(status.current_diff ?? 0);
 
   if (status.state === 'stale') {

@@ -1,6 +1,7 @@
 // Stores manager's online-visibility rows and actions (#59 comment 7133954258), shared by the catalog and inventory.
 import { useState } from 'react';
 import { useToast } from '../../components/ui/Toast.jsx';
+import { productCategoryNames } from '../../../../shared/displayCategoryName.mjs';
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
@@ -20,7 +21,7 @@ export function adminCatalogRows(products, stock, online) {
     const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: storeDisplayName(site, true), quantity: site.quantity, stocked: site.stocked }));
     return {
       ...product,
-      categoryName: product.category?.name ?? '',
+      ...productCategoryNames(product),
       stock: allSites.reduce((sum, site) => sum + site.quantity, 0),
       allSites,
       locations: allSites,

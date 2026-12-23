@@ -83,7 +83,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
 
   const branchRequest = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
   await expect(branchRequest().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
-  await expect(branchRequest()).toContainText('4 قطعة');
+  await expect(branchRequest()).toContainText('4 قطع');
 
   // The account page owns logout; signing in as the next role replaces the
   // current browser session without resetting the shared E2E database.
@@ -204,14 +204,14 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await app.screenshot('existing-intake-modal-ar-light-desktop');
   await dialog.getByRole('button', 'إرسال طلب الإضافة').tap();
   const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' })
-    .filter({ hasText: '2 قطعة' }).filter({ hasText: 'طلب إضافة' });
-  await expect(request).toContainText('2 قطعة');
+    .filter({ hasText: 'قطعتان' }).filter({ hasText: 'طلب إضافة' });
+  await expect(request).toContainText('قطعتان');
   await expect(request).toContainText('بانتظار المراجعة');
   await expect(request.getByRole('button', /عرض التفاصيل/)).toBeVisible();
   await request.getByRole('button', /عرض التفاصيل/).tap();
   const requestDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
   await expect(requestDetails).toContainText('Mosaic Mirror');
-  await expect(requestDetails).toContainText('الكمية المطلوب إضافتها: 2 قطعة');
+  await expect(requestDetails).toContainText('الكمية المطلوب إضافتها: قطعتان');
   await expect(requestDetails).toContainText('بانتظار المراجعة');
   await expect(requestDetails.getByRole('button', 'قبول', { exact: true })).toHaveCount(0);
   await requestDetails.getByRole('button', 'العودة إلى الطلبات').tap();

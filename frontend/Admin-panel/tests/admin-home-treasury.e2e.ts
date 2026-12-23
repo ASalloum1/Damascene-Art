@@ -286,7 +286,7 @@ test('the funding dialog opened during the reload after a deposit takes the new 
     await expect(dialog.getByRole('heading', 'تغذية خزينة متجر')).toBeVisible();
     releaseReload();
     await expect(card.getByTestId('mgmt-treasury-balance')).not.toHaveText('$0', { timeout: 10_000 });
-    await expect(dialog, 'the open dialog takes the reloaded balance').toContainText('$2000.00', { timeout: 10_000 });
+    await expect(dialog, 'the open dialog takes the reloaded balance').toContainText('$2,000', { timeout: 10_000 });
 
     const site = await browser.evaluate(async () => {
       const response = await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } });
