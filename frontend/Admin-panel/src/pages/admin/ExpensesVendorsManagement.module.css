@@ -41,9 +41,9 @@
 
 .titleBlock h1 {
   margin: 0;
-  font-size: var(--font-size-xl);
+  font-size: 22px;
   line-height: 1.35;
-  font-weight: var(--font-weight-bold);
+  font-weight: 800;
 }
 
 .titleBlock p,
@@ -93,8 +93,7 @@
   color: var(--color-blue);
 }
 
-.notice,
-.errorBox {
+.notice {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
@@ -104,15 +103,6 @@
   border: 1px solid var(--color-green-bg);
   background: var(--color-green-bg);
   color: var(--color-green);
-}
-
-.errorBox {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  background: var(--color-red-bg);
-  color: var(--color-red);
 }
 
 .metrics {
@@ -165,7 +155,7 @@
   scrollbar-width: thin;
 }
 
-.sectionTabs button {
+.sectionTab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -173,44 +163,21 @@
   min-height: 40px;
   flex: 0 0 auto;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-cream-mid);
-  border-radius: var(--radius-full);
-  background: var(--color-white);
-  color: var(--color-text-primary);
-  font: inherit;
-  cursor: pointer;
+  border-width: 1px;
+  border-style: solid;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
-.sectionTabs button:focus-visible {
+.sectionTab:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -4px;
 }
 
-.sectionTabs button:hover {
-  border-color: var(--color-gold);
-}
-
-.sectionTabs .activeTab {
-  border-color: var(--color-navy);
-  background: var(--color-navy);
-  color: var(--color-white);
-}
-
-/* The chosen section on a dark page, like the tabs of the products page. */
-:global(:root[data-color-mode='dark']) .sectionTabs .activeTab {
-  border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent);
-  background: var(--dark-raised);
-  color: var(--dark-text);
-}
-
-.sectionTabs button small {
-  display: grid;
-  place-items: center;
+.tabCount {
   min-width: 22px;
   height: 22px;
-  border-radius: var(--radius-full);
-  background: var(--color-gold-alpha-15);
-  color: inherit;
   font-size: var(--font-size-xs);
 }
 
@@ -303,9 +270,13 @@
 .invoiceList > button:hover,
 .invoiceList > button:focus-visible,
 .invoiceList .selectedInvoice {
-  outline: none;
   border-color: var(--color-focus);
   background: var(--color-gold-alpha-05);
+}
+
+.invoiceList > button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .invoiceList > button b,
@@ -494,6 +465,10 @@
   .balanceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@media (max-width: 768px) {
+  .titleBlock h1 { font-size: 20px; }
+}
+
 @media (max-width: 760px) {
   .workspace { padding: var(--space-3); }
   .workspaceHeader { align-items: stretch; }
@@ -505,10 +480,9 @@
 
 @media (max-width: 520px) {
   .page { gap: var(--space-3); }
-  .titleBlock h1 { font-size: var(--font-size-lg); }
   .storeFilter { width: 100%; }
   .sectionTabs { margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3); }
-  .sectionTabs button { padding-inline: var(--space-3); }
+  .sectionTab { padding-inline: var(--space-3); }
   .invoiceList { grid-template-columns: minmax(0, 1fr); }
   .invoiceDetails { padding: var(--space-3); }
   .scopeNotice { align-items: flex-start; }

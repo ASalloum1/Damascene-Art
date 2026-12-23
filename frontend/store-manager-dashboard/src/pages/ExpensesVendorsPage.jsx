@@ -1,9 +1,18 @@
-import { createElement, useMemo, useState } from 'react';
+import { createElement, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { isolateMoney } from '../../../shared/inlineValue.jsx';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { countWords } from '../../../shared/countWords.mjs';
 import { expenseDescription } from '../../../shared/expenseDescription.mjs';
+import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
+import LoadFailure from '../../../shared/LoadFailure.jsx';
+import { isMoneyAmount, moneyAmountMessage } from '../../../shared/moneyAmount.mjs';
 import { tr } from '../../../shared/reports/reportFormat.js';
+import { dateTimeText } from '../../../shared/staffDateTime.mjs';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
+import look from '../../../shared/tabLook.module.css';
+import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
+import { useTabKeys } from '../../../shared/useTabKeys.js';
 import '../../../shared/approvedRestockTheme.css';
 import { Banknote, Boxes, CircleAlert, FilePlus2, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
@@ -14,7 +23,7 @@ import SelectField from '../components/ui/SelectField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import '../../../shared/staffSurface.css';
 import styles from './ExpensesVendorsPage.module.css';
 
@@ -33,15 +42,29 @@ const CATEGORY_LABELS = {
   transport: ['نقل', 'Transport'],
   misc: ['متفرقات', 'Other'],
 };
-// The expense category starts empty for the branch and the online manager alike (owner decision
-// 16.13): the manager chooses one, so nothing is filed under «مستلزمات» by mistake.
-const CATEGORY_REQUIRED = ['اختر تصنيف المصروف.', 'Select an expense category.'];
+// The fields each dialog needs. The expense category starts empty for the branch and the online
+// manager alike (owner decision 16.13): the manager chooses one, so nothing is filed under
+// «مستلزمات» by mistake.
+const REQUIRED_FIELDS = {
+  invoice: ['vendor_name', 'total_amount'],
+  expense: ['description', 'category', 'amount'],
+  payment: ['amount'],
+  note: ['body'],
+  discount: ['amount', 'reason'],
+  on_hold: ['hold_reason'],
+};
+const AMOUNTS = ['amount', 'total_amount'];
+const REQUIRED_MESSAGES = {
+  vendor_name: ['أدخل اسم التاجر.', 'Enter the vendor name.'],
+  description: ['أدخل وصف المصروف.', 'Enter the expense description.'],
+  category: ['اختر تصنيف المصروف.', 'Select an expense category.'],
+  body: ['أدخل نص الملاحظة.', 'Enter the note.'],
+  reason: ['أدخل سبب الحسم.', 'Enter the discount reason.'],
+  hold_reason: ['أدخل سبب التعليق.', 'Enter the hold reason.'],
+};
+const STATUS_FILTERS = { all: ['الكل', 'All'], ...STATUS_LABELS };
 const EMPTY_LIST = Object.freeze([]);
-
-function dateLabel(value, english) {
-  if (!value) return '—';
-  return `${formatDate(value)} · ${formatTime(value, english)}`;
-}
+const panelId = (id) => `expenses-panel-${id}`;
 
 const labelOf = (labels, key, english) => labels[key]?.[english ? 1 : 0] ?? key;
 
@@ -49,21 +72,33 @@ function newRequestKey() {
   return globalThis.crypto.randomUUID();
 }
 
-export default function ExpensesVendorsPage() {
+export default function ExpensesVendorsPage({ navigationOptions, onFilterChange }) {
   const { request } = useStoreManager();
-  const { data, error, isLoading, refresh } = useStoreResource('expensesVendors');
+  const { data: loaded, error, refresh } = useStoreResource('expensesVendors');
+  // Null until the records are known: the page then shows dashes, not zeros.
+  const data = error ? null : loaded;
   const { showToast } = useToast();
   const english = useAuthPreferences().preferences.language === 'en';
   const t = tr(english);
-  const [section, setSection] = useState('invoices');
+  // An unknown section or status in the address opens the first one.
+  const section = SECTIONS.some(({ id }) => id === navigationOptions.section) ? navigationOptions.section : SECTIONS[0].id;
+  const statusFilter = Object.hasOwn(STATUS_LABELS, navigationOptions.status ?? '') ? navigationOptions.status : 'all';
+  const { listProps, tabProps } = useTabKeys({
+    active: section,
+    onSelect: (id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id }),
+    panelId,
+  });
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
   const [dialog, setDialog] = useState(null);
+  const [openedForm, setOpenedForm] = useState({});
   const [form, setForm] = useState({});
   const [formError, setFormError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [wrongFields, setWrongFields] = useState(EMPTY_LIST);
   const [isSaving, setIsSaving] = useState(false);
+  const formRef = useRef(null);
+  const edited = Object.keys(form).some((name) => form[name] !== (openedForm[name] ?? ''));
+  const { asking, requestClose, closeSaved } = useUnsavedChanges(edited, closeDialog);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
   const expenses = useMemo(() => (data?.expenses ?? EMPTY_LIST).map(expense => ({
@@ -96,43 +131,42 @@ export default function ExpensesVendorsPage() {
 
   function openDialog(kind, defaults = {}) {
     setDialog(kind);
+    setOpenedForm(defaults);
     setForm(defaults);
-    setFormError('');
-    setFieldErrors({});
   }
 
   function closeDialog() {
-    if (isSaving) return;
     setDialog(null);
     setForm({});
     setFormError('');
-    setFieldErrors({});
+    setWrongFields(EMPTY_LIST);
+  }
+
+  function markWrong(names) {
+    setWrongFields(names);
+    focusFirstInvalid(formRef);
   }
 
   function setField(name, value) {
     setForm((previous) => ({ ...previous, [name]: value }));
     setFormError('');
-    setFieldErrors((previous) => (previous[name] ? { ...previous, [name]: '' } : previous));
-  }
-
-  // The browser's own check would block the save with its bubble; the field says why under itself instead.
-  function markInvalidField(event) {
-    if (event.target.name !== 'category') return;
-    event.preventDefault();
-    setFieldErrors((previous) => ({ ...previous, category: true }));
+    setWrongFields((previous) => previous.filter((wrong) => wrong !== name));
   }
 
   async function saveDialog(event) {
     event.preventDefault();
     if (!dialog || isSaving) return;
-    if (dialog === 'expense' && !form.category) {
-      setFieldErrors((previous) => ({ ...previous, category: true }));
+    const required = REQUIRED_FIELDS[form.status ?? dialog] ?? EMPTY_LIST;
+    const wrong = required.filter((name) => (AMOUNTS.includes(name) ? !isMoneyAmount(form[name]) : !form[name]?.trim()));
+    if (wrong.length) {
+      markWrong(wrong);
       return;
     }
     setIsSaving(true);
     setFormError('');
 
     try {
+      let savedSection = section;
       if (dialog === 'invoice') {
         const result = await request('createVendorInvoice', {
           request_key: newRequestKey(),
@@ -141,7 +175,7 @@ export default function ExpensesVendorsPage() {
           received_note: form.received_note?.trim() || null,
         });
         setSelectedInvoiceId(result.invoice.id);
-        setSection('invoices');
+        savedSection = 'invoices';
         showToast({ message: t('سُجلت الفاتورة عند استلام البضاعة.', 'Invoice recorded on receipt of the goods.'), type: 'success' });
       } else if (dialog === 'expense') {
         await request('createExpense', {
@@ -150,7 +184,7 @@ export default function ExpensesVendorsPage() {
           category: form.category,
           amount: Number(form.amount),
         });
-        setSection('expenses');
+        savedSection = 'expenses';
         showToast({ message: t('سُجل المصروف وخروجه النقدي في الخزينة.', 'Expense and its cash out recorded in the treasury.'), type: 'success' });
       } else if (dialog === 'payment' && selectedInvoice) {
         await request('createVendorPayment', selectedInvoice.id, {
@@ -180,8 +214,8 @@ export default function ExpensesVendorsPage() {
         showToast({ message: t('حُدّثت حالة الفاتورة.', 'Invoice status updated.'), type: 'success' });
       }
 
-      setDialog(null);
-      setForm({});
+      closeSaved();
+      if (savedSection !== section) onFilterChange({ section: savedSection === SECTIONS[0].id ? undefined : savedSection });
       refresh();
     } catch (saveError) {
       console.error('ExpensesVendorsPage.saveDialog: ledger write failed', {
@@ -190,7 +224,9 @@ export default function ExpensesVendorsPage() {
         status: saveError?.status,
         message: saveError?.message,
       });
-      setFormError(saveError?.status === 422
+      const rejected = saveError?.status === 422 ? required.filter((name) => saveError.body?.errors?.[name]) : EMPTY_LIST;
+      if (rejected.length) markWrong(rejected);
+      else setFormError(saveError?.status === 422
         ? t('راجع الحقول المطلوبة والمبالغ ثم أعد المحاولة.', 'Review the required fields and amounts, then try again.')
         : saveError?.status === 409
           ? t('لا يمكن تعديل الفاتورة المغلقة. أعد فتحها أولاً.', 'A closed invoice cannot be changed. Reopen it first.')
@@ -228,13 +264,6 @@ export default function ExpensesVendorsPage() {
         <span>{t('تعرض هذه الصفحة مصروفات وفواتير الفرع المرتبط بحسابك فقط. تصحيح القيود السابقة متاح لمدير المتاجر.', 'This page shows only the expenses and invoices of your own store. The Stores Manager can correct earlier entries.')}</span>
       </div>
 
-      {error ? (
-        <div className={styles.errorBox} role="alert">
-          <span>{t('تعذر تحميل سجل المصروفات وفواتير التجار.', 'Expenses and vendor invoices could not be loaded.')}</span>
-          <Button variant="outline" size="sm" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</Button>
-        </div>
-      ) : null}
-
       <section className={styles.metrics} data-approved-theme="" aria-label={t('ملخص المصروفات والتجار', 'Expense and vendor summary')}>
         <Metric label={t('مستحق للتجار', 'Due to vendors')} value={data?.totals?.vendor_outstanding} note={t('الرصيد المتبقي على الفواتير', 'Remaining invoice balance')} tone="gold" />
         <Metric label={t('مدفوع للتجار', 'Paid to vendors')} value={data?.totals?.vendor_paid} note={t('إجمالي الدفعات الفعلية', 'Total of actual payments')} />
@@ -246,27 +275,20 @@ export default function ExpensesVendorsPage() {
         </div>
       </section>
 
-      <nav className={styles.sectionTabs} role="tablist" aria-label={t('أقسام المصروفات والتجار', 'Expense and vendor sections')}>
+      <div {...listProps} className={styles.sectionTabs} aria-label={t('أقسام المصروفات والتجار', 'Expense and vendor sections')}>
         {SECTIONS.map(({ id, label, icon }) => {
           const count = id === 'invoices' ? invoices.length : id === 'expenses' ? expenses.length : id === 'vendors' ? vendors.length : null;
           return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={section === id}
-              onClick={() => setSection(id)}
-              className={section === id ? styles.activeTab : ''}
-            >
+            <button key={id} {...tabProps(id)} className={`${look.sectionTab} ${styles.sectionTab}`}>
               {createElement(icon, { size: 17, 'aria-hidden': true })}
               <span>{t(...label)}</span>
-              {count !== null ? <small>{toLatinNum(count)}</small> : null}
+              {count !== null ? <span className={`${look.count} ${styles.tabCount}`}>{data ? toLatinNum(count) : '—'}</span> : null}
             </button>
           );
         })}
-      </nav>
+      </div>
 
-      <section className={styles.workspace} role="tabpanel" aria-label={headline}
+      <section id={panelId(section)} className={styles.workspace} role="tabpanel" aria-label={headline}
         data-approved-theme={section === 'expenses' || section === 'treasury' ? '' : undefined}>
         <div className={styles.workspaceHeader}>
           <div>
@@ -280,20 +302,31 @@ export default function ExpensesVendorsPage() {
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>{t('بحث في السجلات', 'Search records')}</span>
-            <input name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
+            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
           </label>
         </div>
 
         {section === 'invoices' ? (
-          <>
-            <div className={styles.statusFilters} aria-label={t('تصفية حسب الحالة', 'Filter by status')}>
-              {Object.entries({ all: ['الكل', 'All'], ...STATUS_LABELS }).map(([value, label]) => (
-                <button key={value} type="button" className={statusFilter === value ? styles.chosenFilter : ''} onClick={() => setStatusFilter(value)}>
-                  {t(...label)} <span>{toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
-                </button>
-              ))}
-            </div>
-            {isLoading && !data ? <LoadingState english={english} /> : filteredInvoices.length ? (
+          <div className={styles.statusFilters} role="group" aria-label={t('تصفية حسب الحالة', 'Filter by status')}>
+            {Object.entries(STATUS_FILTERS).map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={statusFilter === value} className={`${look.chip} ${styles.statusFilter}`} onClick={() => onFilterChange({ status: value === 'all' ? undefined : value })}>
+                {t(...label)} <span className={look.chipCount}>{data ? toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length) : '—'}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {error ? (
+          <LoadFailure
+            inPanel
+            title={t('تعذر تحميل سجل المصروفات وفواتير التجار', 'Expenses and vendor invoices could not be loaded')}
+            cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
+            onRetry={refresh}
+          />
+        ) : !data ? <LoadingState english={english} /> : null}
+
+        {section === 'invoices' && data ? (
+          filteredInvoices.length ? (
               <div className={styles.splitView}>
                 <div className={styles.invoiceList} aria-label={t('قائمة الفواتير', 'Invoice list')}>
                   <div className={styles.listHeading}>{t('الفواتير', 'Invoices')} <span>{toLatinNum(filteredInvoices.length)}</span></div>
@@ -315,12 +348,11 @@ export default function ExpensesVendorsPage() {
                 </div>
                 <InvoiceDetails invoice={selectedInvoice} onAction={openDialog} english={english} />
               </div>
-            ) : <EmptyState title={t('لا توجد فواتير مطابقة', 'No matching invoices')} description={t('سجّل الفاتورة عند استلام البضاعة أو غيّر البحث.', 'Record an invoice when the goods arrive, or change the search.')} />}
-          </>
+            ) : <EmptyState title={t('لا توجد فواتير مطابقة', 'No matching invoices')} description={t('سجّل الفاتورة عند استلام البضاعة أو غيّر البحث.', 'Record an invoice when the goods arrive, or change the search.')} />
         ) : null}
 
-        {section === 'expenses' ? (
-          isLoading && !data ? <LoadingState english={english} /> : filteredExpenses.length ? (
+        {section === 'expenses' && data ? (
+          filteredExpenses.length ? (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead><tr><th>{t('تفاصيل المشتريات', 'Purchase')}</th><th>{t('التصنيف', 'Category')}</th><th>{t('تاريخ الدفع', 'Paid on')}</th><th>{t('المبلغ المدفوع', 'Amount paid')}</th></tr></thead>
@@ -328,7 +360,7 @@ export default function ExpensesVendorsPage() {
                   <tr key={expense.id}>
                     <td><b><bdi>{expense.displayDescription}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi></small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>{t('تصحيح:', 'Correction:')} <bdi>{correction.reason}</bdi></small>)}</td>
                     <td>{labelOf(CATEGORY_LABELS, expense.category, english)}</td>
-                    <td><bdi>{dateLabel(expense.paid_at, english)}</bdi></td>
+                    <td><bdi>{dateTimeText(expense.paid_at, english)}</bdi></td>
                     <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
                   </tr>
                 ))}</tbody>
@@ -337,16 +369,16 @@ export default function ExpensesVendorsPage() {
           ) : <EmptyState title={t('لا توجد مصروفات مسجلة', 'No expenses recorded')} description={t('سجّل المبلغ المدفوع وتفاصيل المشتريات في الفرع.', 'Record what the store paid and what it bought.')} />
         ) : null}
 
-        {section === 'treasury' ? (
+        {section === 'treasury' && data ? (
           <>
             <div className={styles.treasurySummary}>
               <div className={`${styles.metricCard} ${styles.metricAccent}`}>
                 <span>{t('إجمالي الخروج النقدي الظاهر', 'Total cash out shown')}</span>
                 <strong>{formatCurrency(treasuryTotal)}</strong>
-                <small>{t(`${toLatinNum(movements.length)} حركة مسجلة`, `Recorded movements: ${movements.length}`)}</small>
+                <small>{countWords('recordedMovement', movements.length, english ? 'en' : 'ar')}</small>
               </div>
             </div>
-            {isLoading && !data ? <LoadingState english={english} /> : movements.length ? (
+            {movements.length ? (
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
                   <thead><tr><th>{t('الحركة', 'Movement')}</th><th>{t('المرجع', 'Reference')}</th><th>{t('تاريخ الدفع', 'Paid on')}</th><th>{t('المبلغ الخارج', 'Cash out')}</th></tr></thead>
@@ -358,7 +390,7 @@ export default function ExpensesVendorsPage() {
                       <tr key={movement.id}>
                         <td><span className={`${styles.movementType} ${isExpense ? styles.expenseType : ''}`}>{isExpense ? t('مصروف', 'Expense') : t('دفعة تاجر', 'Vendor payment')}</span></td>
                         <td>{expense?.description ? <bdi>{expense.displayDescription}</bdi> : <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || t('تاجر', 'Vendor')}</bdi></>}</td>
-                        <td><bdi>{dateLabel(movement.posted_at, english)}</bdi></td>
+                        <td><bdi>{dateTimeText(movement.posted_at, english)}</bdi></td>
                         <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                       </tr>
                     );
@@ -369,22 +401,21 @@ export default function ExpensesVendorsPage() {
           </>
         ) : null}
 
-        {section === 'vendors' ? (
-          isLoading && !data ? <LoadingState english={english} /> : visibleVendors.length ? (
+        {section === 'vendors' && data ? (
+          visibleVendors.length ? (
             <div className={styles.vendorGroups}>
               {visibleVendors.map((vendor) => (
                 <section className={styles.vendorGroup} key={vendor.id} aria-label={t(`فواتير ${vendor.name}`, `Invoices from ${vendor.name}`)}>
                   <div className={styles.vendorHeader}>
                     <h3><bdi>{vendor.name}</bdi></h3>
-                    <span>{t(`${toLatinNum(vendor.invoice_count)} فاتورة`, `Invoices: ${vendor.invoice_count}`)} · {t('مدفوع', 'Paid')} <bdi dir="ltr">{formatCurrency(vendor.paid_amount)}</bdi> · {t('مستحق', 'Due')} <bdi dir="ltr">{formatCurrency(vendor.outstanding_amount)}</bdi></span>
+                    <span>{countWords('invoice', vendor.invoice_count, english ? 'en' : 'ar')} · {t('مدفوع', 'Paid')} <bdi dir="ltr">{formatCurrency(vendor.paid_amount)}</bdi> · {t('مستحق', 'Due')} <bdi dir="ltr">{formatCurrency(vendor.outstanding_amount)}</bdi></span>
                   </div>
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
                       <button type="button" key={invoice.id} aria-label={t(`فتح فاتورة ${vendor.name} ${invoice.invoice_number}`, `Open invoice ${invoice.invoice_number} from ${vendor.name}`)} onClick={() => {
                         setSearch('');
-                        setStatusFilter('all');
                         setSelectedInvoiceId(invoice.id);
-                        setSection('invoices');
+                        onFilterChange({ section: undefined, status: undefined });
                       }}>
                         <b><bdi dir="ltr">{invoice.invoice_number}</bdi></b>
                         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>
@@ -403,11 +434,13 @@ export default function ExpensesVendorsPage() {
       <LedgerDialog
         dialog={dialog}
         form={form}
+        formRef={formRef}
+        edited={edited}
+        asking={asking}
         formError={formError}
-        fieldErrors={fieldErrors}
-        onInvalidField={markInvalidField}
+        wrongFields={wrongFields}
         isSaving={isSaving}
-        onClose={closeDialog}
+        onClose={isSaving ? undefined : requestClose}
         onSave={saveDialog}
         onChange={setField}
         english={english}
@@ -420,7 +453,7 @@ function Metric({ label, value, note, tone }) {
   return (
     <div className={`${styles.metricCard} ${tone === 'gold' ? styles.metricAccent : ''}`}>
       <span>{label}</span>
-      <strong>{formatCurrency(value ?? 0)}</strong>
+      <strong>{value == null ? '—' : formatCurrency(value)}</strong>
       <small>{note}</small>
     </div>
   );
@@ -442,7 +475,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
         <div>
           <span><bdi dir="ltr">{invoice.invoice_number}</bdi> · {t('استلام', 'Received')} {formatDate(invoice.received_at)}</span>
           <h3><bdi>{invoice.vendor.name}</bdi></h3>
-          <small>{t('تاريخ إدخال الفاتورة:', 'Entered on:')} <bdi>{dateLabel(invoice.created_at, english)}</bdi></small>
+          <small>{t('تاريخ إدخال الفاتورة:', 'Entered on:')} <bdi>{dateTimeText(invoice.created_at, english)}</bdi></small>
         </div>
         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>
       </header>
@@ -470,7 +503,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
       </div>
       <div className={styles.ledgerHeading}>
         <div><h4>{t('الدفعات والملاحظات', 'Payments and notes')}</h4><span>{t('يظهر تاريخ إضافة كل قيد، مع حفظ يوم الدفع الفعلي.', 'Each entry shows when it was added. The actual payment day is kept.')}</span></div>
-        <span>{toLatinNum(entries.length)}</span>
+        <span className="centred-digits">{toLatinNum(entries.length)}</span>
       </div>
       {entries.length ? (
         <ol className={styles.ledgerList}>
@@ -479,7 +512,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
               <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
               <div>
                 <b>{entry.kind === 'payment' ? isolateMoney(`${t('دفعة للتاجر', 'Vendor payment')} · ${formatCurrency(entry.amount)}`) : entry.kind === 'discount' ? isolateMoney(`${t('حسم', 'Discount')} · ${formatCurrency(entry.amount)}`) : t('ملاحظة استلام', 'Receipt note')}</b>
-                <small><bdi>{dateLabel(entry.date, english)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
+                <small><bdi>{dateTimeText(entry.date, english)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
                 {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
                 {entry.corrections?.map((correction) => (
                   <small className={styles.auditNote} key={correction.id}>{t('تصحيح بواسطة مدير المتاجر:', 'Corrected by the Stores Manager:')} <bdi>{correction.reason}</bdi> · <bdi dir="ltr">{formatCurrency(correction.amount_before)}</bdi> {t('←', '→')} <bdi dir="ltr">{formatCurrency(correction.amount_after)}</bdi></small>
@@ -494,7 +527,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
   );
 }
 
-function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose, onSave, onChange, onInvalidField, english }) {
+function LedgerDialog({ dialog, form, formRef, edited, asking, formError, wrongFields, isSaving, onClose, onSave, onChange, english }) {
   const t = tr(english);
   const title = {
     invoice: t('فاتورة تاجر جديدة', 'New vendor invoice'),
@@ -507,10 +540,15 @@ function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose,
   }[dialog];
   const isOpen = Boolean(dialog);
   const set = (name) => (event) => onChange(name, event.target.value);
+  const errorOf = (name) => {
+    if (!wrongFields.includes(name)) return undefined;
+    return AMOUNTS.includes(name) ? moneyAmountMessage(english) : t(...REQUIRED_MESSAGES[name]);
+  };
 
   return (
     <Modal
       isOpen={isOpen}
+      suspended={asking}
       onClose={onClose}
       title={title || ''}
       closeLabel={t('إغلاق', 'Close')}
@@ -533,31 +571,31 @@ function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose,
       ) : null}
     >
       {dialog ? (
-        <form id="expenses-vendors-form" className={styles.form} onSubmit={onSave} onInvalid={onInvalidField}>
+        <form id="expenses-vendors-form" ref={formRef} data-edited={edited} className={styles.form} onSubmit={onSave} noValidate>
           {dialog === 'invoice' ? <>
-            <InputField label={t('اسم التاجر', 'Vendor name')} value={form.vendor_name || ''} onChange={set('vendor_name')} required maxLength={255} />
-            <InputField label={t('إجمالي الفاتورة', 'Invoice total')} type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} required />
+            <InputField label={t('اسم التاجر', 'Vendor name')} value={form.vendor_name || ''} onChange={set('vendor_name')} error={errorOf('vendor_name')} required maxLength={255} />
+            <InputField label={t('إجمالي الفاتورة', 'Invoice total')} type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} error={errorOf('total_amount')} required />
             <TextArea label={t('ملاحظة الاستلام', 'Receipt note')} rows={3} maxLength={10000} value={form.received_note || ''} onChange={set('received_note')} />
             <p className={styles.formHint}>{t('سجّل الفاتورة عند استلام البضاعة، حتى لو لم تُدفع أي دفعة بعد.', 'Record the invoice when the goods arrive, even before any payment.')}</p>
           </> : null}
           {dialog === 'expense' ? <>
-            <InputField label={t('وصف المصروف', 'Expense description')} value={form.description || ''} onChange={set('description')} required maxLength={255} />
-            <SelectField label={t('التصنيف', 'Category')} name="category" placeholder={t('اختر التصنيف', 'Choose a category')} value={form.category || ''} onChange={set('category')} options={Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label: t(...label) }))} error={fieldErrors.category ? t(...CATEGORY_REQUIRED) : undefined} required />
-            <InputField label={t('المبلغ المدفوع', 'Amount paid')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
+            <InputField label={t('وصف المصروف', 'Expense description')} value={form.description || ''} onChange={set('description')} error={errorOf('description')} required maxLength={255} />
+            <SelectField label={t('التصنيف', 'Category')} name="category" placeholder={t('اختر التصنيف', 'Choose a category')} value={form.category || ''} onChange={set('category')} options={Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label: t(...label) }))} error={errorOf('category')} required />
+            <InputField label={t('المبلغ المدفوع', 'Amount paid')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>
-            <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
+            <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
             <TextArea label={t('ملاحظة الدفعة', 'Payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
             <p className={styles.formHint}>{t('تُسجّل كل دفعة نقدية حتى إذا تجاوز مجموعها المستحق. يظهر الرصيد المتبقي بحد أدنى صفر.', 'Every cash payment is recorded, even if the total goes over the amount due. The remaining balance never shows below zero.')}</p>
           </> : null}
-          {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}
+          {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}
           {dialog === 'discount' ? <>
-            <InputField label={t('مبلغ الحسم', 'Discount amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
-            <TextArea label={t('سبب الحسم', 'Discount reason')} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} required />
+            <InputField label={t('مبلغ الحسم', 'Discount amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required />
+            <TextArea label={t('سبب الحسم', 'Discount reason')} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} error={errorOf('reason')} required />
             <p className={styles.formHint}>{t('الحسم يخفض الرصيد المستحق ولا يضيف خروجاً نقدياً.', 'A discount lowers the balance due and adds no cash out.')}</p>
           </> : null}
           {dialog === 'status' ? (
-            form.status === 'on_hold' ? <TextArea label={t('سبب التعليق', 'Hold reason')} rows={3} maxLength={10000} value={form.hold_reason || ''} onChange={set('hold_reason')} required />
+            form.status === 'on_hold' ? <TextArea label={t('سبب التعليق', 'Hold reason')} rows={3} maxLength={10000} value={form.hold_reason || ''} onChange={set('hold_reason')} error={errorOf('hold_reason')} required />
               : <p className={styles.formHint}>{form.status === 'closed' ? t('إغلاق الفاتورة قرار يدوي، ويمكن إعادة فتحها لاحقاً.', 'Closing an invoice is a manual decision. You can reopen it later.') : t('أعد فتح الفاتورة لمتابعة الدفعات أو الملاحظات أو الحسومات.', 'Reopen the invoice to add payments, notes or discounts.')}</p>
           ) : null}
           {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
