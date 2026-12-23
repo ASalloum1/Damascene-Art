@@ -32,7 +32,7 @@ const COPY = {
     photoLabel: 'صورة مرجعية',
     removePhoto: 'إزالة الصورة',
     photoError: 'لم تُقبل الصورة المرجعية: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت',
-    fromScene: 'تم استخدام الصورة من محرر المشاهد',
+    fromScene: 'تم استخدام الصورة من محرّر المشهد',
 
     orgName: 'اسم الجهة',
     orgNamePlaceholder: 'مثلاً: فندق الياسمين',

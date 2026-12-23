@@ -14,7 +14,7 @@ async function expectSceneOnPhotoStep(screen, main, prompt: string, chosen: stri
   await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue(prompt);
   await pickProduct(screen, main, 1, 'أخرى');
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(chosen)).toBeVisible();
 }
 

@@ -49,7 +49,7 @@ test('an Arabic customer finds a real product from another photo of it', { tags:
   const hit = body.results.find((result) => result.product.name === query.product);
 
   // Design C (#255): the closest product stands beside the photo, the rest follow as rows.
-  const best = main.getByRole('region', 'نتائج البحث البصري').getByRole('link', /^عرض المنتج: /);
+  const best = main.getByRole('region', 'نتائج البحث بالصورة').getByRole('link', /^عرض المنتج: /);
   await expect(best).toHaveCount(1);
   await expect(main.getByRole('region', /^منتجات قريبة أخرى/).getByRole('link', /^عرض المنتج: /)).toHaveCount(names.length - 1);
   expect(await resultNames(browser, 'عرض المنتج: ')).toEqual(names);
@@ -136,7 +136,7 @@ test('an unresponsive visual-search service shows the unavailable state, and ret
   }
 
   const alert = main.getByRole('alert');
-  await expect(alert.getByRole('heading', 'خدمة البحث البصري غير متاحة حالياً')).toBeVisible();
+  await expect(alert.getByRole('heading', 'خدمة البحث بالصورة غير متاحة حالياً')).toBeVisible();
   await expect(alert.getByRole('button', 'ابحث عن منتجاتنا بالاسم')).toBeVisible();
   await app.screenshot('visual-search-unavailable-ar-dark-1280');
 

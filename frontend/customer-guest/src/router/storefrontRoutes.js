@@ -108,7 +108,7 @@ const PAGE_TITLES = {
   product: { ar: 'تفاصيل المنتج', en: 'Product Details' },
   category: { ar: 'التصنيفات', en: 'Categories' },
   search: { ar: 'البحث', en: 'Search' },
-  visual: { ar: 'البحث البصري', en: 'Visual Search' },
+  visual: { ar: 'البحث بالصورة', en: 'Search by Photo' },
   'scene-editor': { ar: 'محرّر المشهد', en: 'Scene Editor' },
   cart: { ar: 'السلة', en: 'Cart' },
   checkout: { ar: 'إتمام الطلب', en: 'Checkout' },

@@ -13,7 +13,7 @@ const AR = {
   chosenImageAlt: 'الصورة المختارة',
   removeImage: 'إزالة الصورة',
   dropTitle: 'اسحب صورة هنا أو انقر للاختيار',
-  dropHint: 'JPEG، PNG، WebP، حتى 10 ميجابايت',
+  dropHint: 'JPEG، PNG، WebP، حتى 10 ميغابايت',
   clearSelection: 'إزالة الاختيار',
   catalogLoading: 'جارٍ تحميل المنتجات…',
   catalogFailed: 'تعذّر تحميل المنتجات.',
@@ -51,7 +51,7 @@ const AR = {
   catalogImageFailed: 'تعذّر تحميل صورة المنتج المختار. أعد المحاولة.',
   imageRequired: 'يرجى اختيار صورة',
   imageType: 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP',
-  imageSize: 'حجم الصورة يتجاوز 10 ميجابايت',
+  imageSize: 'حجم الصورة يتجاوز 10 ميغابايت',
 };
 
 const EN = {
@@ -113,7 +113,7 @@ export function sceneEditorCopy(english) {
 const ERRORS = {
   unauthenticated: ['انتهت الجلسة، سجّل الدخول من جديد.', 'Your session has ended. Sign in again.'],
   forbidden_actor: ['هذه الميزة متاحة لحسابات العملاء فقط.', 'This feature is for customer accounts only.'],
-  payload_too_large: ['حجم الصورة يتجاوز الحدّ الأقصى (10 ميجابايت).', 'The photo is larger than the 10 MB limit.'],
+  payload_too_large: ['حجم الصورة يتجاوز الحدّ الأقصى (10 ميغابايت).', 'The photo is larger than the 10 MB limit.'],
   rate_limited: ['محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', 'Too many attempts. Wait a moment and try again.'],
   'scene.busy': ['الخدمة مشغولة الآن. أعد المحاولة بعد لحظات.', 'The service is busy. Try again in a moment.'],
   'scene.budget_exceeded': ['انتهت حصّة اليوم. أعد المحاولة غداً.', 'Today\'s limit is used up. Try again tomorrow.'],

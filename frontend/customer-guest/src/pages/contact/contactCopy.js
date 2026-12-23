@@ -17,8 +17,8 @@ export const CONTACT_COPY = {
   register: { ar: 'إنشاء حساب', en: 'Create an account' },
   assistantTitle: { ar: 'تتصفح زائراً؟', en: 'Browsing as a visitor?' },
   assistantBody: {
-    ar: 'المساعد الآلي متاح للزوار في أي وقت، دون تسجيل.',
-    en: 'The storefront assistant is open to visitors anytime, without an account.',
+    ar: 'المساعد الذكي متاح للزوار في أي وقت، دون تسجيل.',
+    en: 'The smart assistant is open to visitors anytime, without an account.',
   },
   askAssistant: { ar: 'اسأل المساعد', en: 'Ask the assistant' },
   // Inbox

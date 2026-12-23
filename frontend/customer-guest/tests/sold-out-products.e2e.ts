@@ -300,7 +300,7 @@ test('a retry does not repeat a product picked by hand, and an old scene stays o
   await expect(requestLine(main, 2)).toHaveCount(0);
   await expect(requestLine(main, 1).getByRole('button', /^المنتج /)).toContainText(TEAPOT);
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toHaveCount(0);
+  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toHaveCount(0);
   expect(sceneReads).toBe(0);
 });
 

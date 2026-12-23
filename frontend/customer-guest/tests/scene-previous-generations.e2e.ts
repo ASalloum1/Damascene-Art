@@ -182,6 +182,6 @@ test('a previous generation chosen after a reload continues to a custom order an
   await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue(older.prompt);
   await pickProduct(screen, main, 1, 'أخرى');
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(`تم اختيار: ${older.path.split('/').pop()}`)).toBeVisible();
 });
