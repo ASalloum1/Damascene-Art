@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import ProductSendIcon from '../../../shared/ProductSendIcon.jsx';
 import { AlertTriangle, Check, Package, Pencil, Plus, QrCode, Trash2, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
+import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
 import '../../../shared/approvedRestockTheme.css';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -29,6 +30,15 @@ const isInvalidQuantity = (value) => {
   const raw = String(value ?? '').trim();
   return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
 };
+
+function QuantityAlert({ id, children }) {
+  return (
+    <p id={id} className={styles.qtyError} role="alert">
+      <AlertTriangle size={15} aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
 
 export default function InventoryPage({ onProductAction, initialProductId = null, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
@@ -121,9 +131,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     }
   }
 
-  // Derived, so the alert is there whenever an invalid quantity is, including after reopening.
-  const hasInvalidQuantity = selectedProducts.some((product) => isInvalidQuantity(quantities[product.id]));
-  const formError = hasInvalidQuantity ? label.invalid : actionError;
+  const restockForm = useRef(null);
 
   function updateQuantity(id, value) {
     setQuantities({ ...quantities, [id]: value });
@@ -154,7 +162,10 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   async function submitRequest(event) {
     event.preventDefault();
     setActionError('');
-    if (hasInvalidQuantity) return;
+    if (selectedProducts.some((product) => isInvalidQuantity(quantities[product.id]))) {
+      focusFirstInvalid(restockForm);
+      return;
+    }
     const items = selectedProducts.map((product) => {
       const rawQuantity = String(quantities[product.id] ?? '').trim();
       return { product_id: product.id, quantity: rawQuantity === '' ? null : Number(rawQuantity) };
@@ -254,16 +265,17 @@ export default function InventoryPage({ onProductAction, initialProductId = null
             onPick={(product) => { refill(product.id); closePicker(); }}
           />
         ) : (
-          <form id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}>
-            {formError ? (
-              <p id="restock-quantity-error" className={styles.qtyError} role="alert">
-                <AlertTriangle size={15} aria-hidden="true" />
-                <span>{formError}</span>
-              </p>
-            ) : null}
+          // Closing keeps the typed quantities for the next opening, so only leaving the page asks.
+          <form
+            ref={restockForm} id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}
+            data-edited={selectedProducts.some((product) => quantities[product.id])}
+          >
+            {actionError ? <QuantityAlert>{actionError}</QuantityAlert> : null}
             {selectedProducts.map((product) => {
               const balance = balanceFor(product);
+              // Read from the quantity, so the message is there after reopening too.
               const invalid = isInvalidQuantity(quantities[product.id]);
+              const errorId = `restock-quantity-error-${product.id}`;
               return (
                 <article className={styles.modalItemRow} key={product.id}>
                   <div className={styles.productCell}>
@@ -288,13 +300,14 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                         placeholder={label.placeholderQty}
                         value={quantities[product.id] ?? ''}
                         aria-invalid={invalid}
-                        aria-describedby={invalid ? 'restock-quantity-error' : undefined}
+                        aria-describedby={invalid ? errorId : undefined}
                         className={styles.modalQtyInput}
                         onChange={(event) => updateQuantity(product.id, event.target.value)}
                       />
                     </label>
                     <Button type="button" size="sm" variant="ghost" icon={Trash2} aria-label={`${label.remove} ${product.name}`} disabled={submitting} onClick={() => toggleProduct(product.id)} />
                   </div>
+                  {invalid ? <QuantityAlert id={errorId}>{label.invalid}</QuantityAlert> : null}
                 </article>
               );
             })}
