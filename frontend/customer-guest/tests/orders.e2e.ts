@@ -265,3 +265,20 @@ test('the return form words its messages in the language chosen after them', { s
   await main.getByRole('button', 'Optional return request').tap();
   await expect(screen.getByRole('dialog', 'Optional return request').getByRole('alert')).toHaveText('Choose at least one product to return.');
 });
+
+test('one long word in an order stays inside the page on a phone', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const word = 'شارعطويلجدابدونفراغات'.repeat(3);
+  await browser.route('**/api/customers/orders/*', async (route) => {
+    const upstream = await route.fetch();
+    const body = await upstream.json();
+    body.data.order.shipping.street = word;
+    body.data.order.product_carts[0].product = { ...body.data.order.product_carts[0].product, name: word, english_name: word };
+    return route.fulfill({ status: 200, json: body });
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/orders');
+  await screen.getByRole('main').getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+  await expect(screen.getByRole('main').getByRole('region', 'المنتجات').getByText(word)).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('main').getByRole('region', 'التوصيل والدفع')).toContainText(word);
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

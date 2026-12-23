@@ -261,6 +261,11 @@
   min-inline-size: 0;
 }
 
+.lineName,
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
 .lineName {
   margin: 0;
   color: var(--color-navy);
