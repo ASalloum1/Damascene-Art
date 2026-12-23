@@ -34,7 +34,7 @@ test('the buttons under a tall scene leave the picture free on a phone', { tags:
   await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
   await browser.evaluate(() => document.querySelector('img[alt="المشهد المُولَّد"]')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await agent.assert(
-    'A tall green rectangle is the generated picture. Below it, not on it, two buttons stand side by side in one row: one says استخدم في طلب مخصص and the other is a download button. No button covers any part of the green picture, and no button text is cut.',
+    'The solid green rectangle is the generated picture. Below it, not on it, two buttons stand side by side in one row: one says استخدم في طلب مخصص and the other is a download button. No button covers any part of the green picture, and no button text is cut.',
     { vision: 'only', timeout: 120_000 },
   );
 });
