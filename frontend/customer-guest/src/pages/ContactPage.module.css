@@ -269,6 +269,13 @@
   gap: var(--space-4);
 }
 
+/* The reply box draws no frame on its field, so the box shows the site's focus frame. */
+.thread :has(> textarea:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
 .threadHead {
   --color-focus: var(--color-gold);
   display: grid;
