@@ -245,6 +245,32 @@ test('coming back to the tab keeps the customer at the same place, in the same f
   await expect(menu).toBeFocused();
 });
 
+test('a failed session check can be tried again while the product list is open', { session: 'customer' }, async ({ app, browser, screen }) => {
+  let failing = false;
+  await browser.route('**/api/customers/me', (route) => (failing ? route.abort() : route.continue()));
+  const main = screen.getByRole('main');
+  await app.open('/custom-order');
+  await main.getByRole('button', /^كميات لجهة أو شركة/).tap();
+  const opener = main.getByRole('button', 'المنتج اختر منتجاً');
+  await opener.tap();
+  const list = screen.getByRole('dialog', 'اختر منتجاً');
+  const search = list.getByRole('searchbox', 'ابحث في المنتجات');
+  await search.fill('box');
+
+  failing = true;
+  await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(main.getByText('تعذّر التحقق من الجلسة، حاول مرة أخرى.')).toBeVisible();
+  await expect(list).toHaveCount(0);
+  failing = false;
+  await main.getByRole('button', 'إعادة المحاولة').tap();
+
+  await expect(search).toHaveValue('box');
+  await expect(search).toBeFocused();
+  await list.getByRole('button', 'إغلاق').tap();
+  await expect(list).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
 test('a late cart summary cannot replace the next customer’s header count', async ({ app, browser, screen }) => {
   let markOldSummarySeen = () => {};
   const oldSummarySeen = new Promise<void>((resolve) => { markOldSummarySeen = resolve; });
