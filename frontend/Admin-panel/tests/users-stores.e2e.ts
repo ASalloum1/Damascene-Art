@@ -1,5 +1,6 @@
 import { choosePreference } from './support/account.ts';
 import { signInCustomer } from './support/customerApi.ts';
+import { openFromRail } from './support/navigation.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { mockMapHost } from '../../tests/support/mapHost.mjs';
@@ -392,6 +393,9 @@ test('the user filters stay in the address, and a half-typed account asks before
   await app.open(`/users?role=unknown&q=${SEED.customerEmail}`);
   await expect(customer).toBeVisible({ timeout: 15_000 });
 
+  // Through the sidebar, so the page before this one is in the app too.
+  await openFromRail(screen, 'الرئيسية');
+  await openFromRail(screen, 'إدارة المستخدمين');
   await main.getByRole('button', 'إضافة مستخدم جديد').tap();
   const dialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
   await dialog.getByRole('button', 'إنشاء المستخدم').tap();
@@ -406,6 +410,7 @@ test('the user filters stay in the address, and a half-typed account asks before
   await browser.evaluate(() => window.history.back());
   await discardTyped(screen);
   await expect(dialog).toHaveCount(0);
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
 });
 
 // #330: the details show every fact of the chosen account, and on a phone the panel sits under the list.
