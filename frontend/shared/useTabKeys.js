@@ -1,21 +1,6 @@
-const STEPS = { ArrowLeft: -1, ArrowRight: 1 };
+import { handleArrowKeys } from './arrowKeys.js';
 
-function handleKeyDown(event) {
-  const tab = event.target.closest('[role="tab"]');
-  if (!tab || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-  const list = event.currentTarget;
-  const tabs = [...list.querySelectorAll('[role="tab"]:not(:disabled)')];
-  // An arrow goes the way it points: in Arabic the next tab is on the left.
-  const step = STEPS[event.key] * (getComputedStyle(list).direction === 'rtl' ? -1 : 1);
-  let next;
-  if (step) next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
-  else if (event.key === 'Home') next = tabs[0];
-  else if (event.key === 'End') next = tabs.at(-1);
-  else return;
-  event.preventDefault();
-  next.focus();
-  next.click();
-}
+const handleKeyDown = (event) => handleArrowKeys(event, 'tab');
 
 /**
  * Keyboard and ARIA of one tab strip: arrows by reading direction, Home, End, and a single Tab stop.
