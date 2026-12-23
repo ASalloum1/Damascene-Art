@@ -4,11 +4,6 @@
   color: var(--color-navy);
 }
 
-/* Keep B's inherited direction for prompts. Entered text follows dir="auto". */
-.form :placeholder-shown {
-  direction: inherit;
-}
-
 .inner {
   max-inline-size: 1200px;
   margin-inline: auto;

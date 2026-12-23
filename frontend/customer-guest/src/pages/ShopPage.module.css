@@ -395,10 +395,6 @@ main:has(.page[data-auth-theme='dark']) {
   border-radius: var(--radius-sm);
 }
 
-.find input:placeholder-shown {
-  direction: inherit;
-}
-
 .find input::placeholder,
 .priceInput::placeholder {
   color: var(--color-stone);
