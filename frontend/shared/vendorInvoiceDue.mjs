@@ -9,11 +9,11 @@ export function isAboveDue(amount, due) {
   return isMoneyAmount(amount) && !isMoneyAmount(amount, { max: due });
 }
 
-/** What the invoice would owe without one of its payments: the balance a corrected amount is compared with. */
-export function dueWithoutPayment(invoice, payment) {
+/** What the invoice would owe without one of its payments or discounts: a corrected amount is compared with it. */
+export function dueWithoutEntry(invoice, entry) {
   const cents = (amount) => Math.round(Number(amount) * 100);
-  const others = cents(invoice.paid_amount) - cents(payment.amount);
-  return Math.max(0, cents(invoice.total_amount) - cents(invoice.discount_amount) - others) / 100;
+  const counted = cents(invoice.paid_amount) + cents(invoice.discount_amount) - cents(entry.amount);
+  return Math.max(0, cents(invoice.total_amount) - counted) / 100;
 }
 
 export function stillDueHint(english, due) {
@@ -23,6 +23,10 @@ export function stillDueHint(english, due) {
 /** The hint of a payment correction: the balance on the page already counts the payment being corrected. */
 export function dueWithoutPaymentHint(english, due) {
   return english ? `Due without this payment: ${formatCurrency(due)}` : `المتبقي للتاجر من دون هذه الدفعة: ${formatCurrency(due)}`;
+}
+
+export function dueWithoutDiscountHint(english, due) {
+  return english ? `Due without this discount: ${formatCurrency(due)}` : `المتبقي للتاجر من دون هذا الحسم: ${formatCurrency(due)}`;
 }
 
 /** Why a payment above the due needs its note: a tip and a typing mistake look the same in the ledger (ADR 0058). */
@@ -46,4 +50,19 @@ export function discountAboveDueMessage(english, due) {
   return english
     ? `Only ${formatCurrency(due)} is still due. Enter a discount up to that amount.`
     : `المتبقي للتاجر ${formatCurrency(due)} فقط. أدخل حسماً لا يتجاوزه.`;
+}
+
+/**
+ * Why a corrected discount is refused. `max` is the larger of `due`, what the invoice owes without the
+ * discount, and the discount's present amount: a tip can leave less due, and it may still go down.
+ */
+export function correctedDiscountMessage(english, due, max) {
+  if (Number(max) > Number(due)) {
+    return english
+      ? `This discount cannot go above its present ${formatCurrency(max)}.`
+      : `لا يمكن رفع هذا الحسم فوق قيمته الحالية (${formatCurrency(max)}).`;
+  }
+  return english
+    ? `Only ${formatCurrency(due)} is due without this discount. Enter a discount up to that amount.`
+    : `المتبقي للتاجر من دون هذا الحسم ${formatCurrency(due)} فقط. أدخل حسماً لا يتجاوزه.`;
 }

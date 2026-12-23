@@ -135,6 +135,7 @@ test('the treasury forms wait until the balances are known', { session: 'admin' 
 for (const correction of [
   { name: 'expense', section: 'expenses', open: 'تصحيح المصروف' },
   { name: 'vendor payment', section: 'invoices', invoice: /E2E Cedar Supplier.*Damascene Art Downtown/, open: 'تصحيح دفعة' },
+  { name: 'vendor discount', section: 'invoices', invoice: /E2E Cedar Supplier.*Damascene Art Coast/, open: 'تصحيح حسم' },
 ]) {
   test(`a corrected ${correction.name} amount the server refuses gets the focus back`, { session: 'admin' }, async ({ app, browser, screen }) => {
     const main = screen.getByRole('main');

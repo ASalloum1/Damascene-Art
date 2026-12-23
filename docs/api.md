@@ -162,6 +162,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PATCH` | `/admin/expenses-vendors/expenses/{expense}/correction` | Correct a store expense with a reason. Only a linked courier expense accepts zero to void it. |
 | `PATCH` | `/admin/refused-parcels/{refusal}/courier-payment` | Correct a received parcel’s recorded courier payment, including changes to or from zero. |
 | `PATCH` | `/admin/expenses-vendors/vendor-payments/{payment}/correction` | Admin correction form for a vendor payment; records before/after values and reason while updating its original treasury movement. |
+| `PATCH` | `/admin/expenses-vendors/vendor-discounts/{discount}/correction` | Admin correction form for a vendor invoice discount; records before/after values and reason without a treasury movement. |
 | `PATCH` | `/admin/expenses-vendors/vendor-notes/{note}/correction` | Admin correction form for a vendor invoice note; records before/after text and reason. |
 | `GET` | `/admin/users` | Admin user management list with search and filters. |
 | `POST` | `/admin/users` | Admin create-user modal or full user creation form. |
@@ -4800,6 +4801,8 @@ The Admin may correct only a received parcel with a recorded answer. The receipt
 `PATCH /admin/expenses-vendors/expenses/{expense}/correction` accepts `description`, `category`, `amount`, and required `reason`. A linked courier expense follows the same rules above and stays in `transport`. Other expenses still require at least `0.01`.
 
 `PATCH /admin/expenses-vendors/vendor-payments/{payment}/correction` accepts `amount`, optional `note`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-notes/{note}/correction` accepts `body` and required `reason`. These corrections retain the original date and update an existing debit in place where applicable.
+
+`PATCH /admin/expenses-vendors/vendor-discounts/{discount}/correction` accepts `amount` (at least `0.01`), `discount_reason` (the discount's own reason) and `reason` (why it is corrected), all required. The discount may rise to what the invoice owes without it, and may always keep its present amount or go down ([ADR 0058](../decisions/0058-vendor-entries-above-the-amount-due.md)). A higher amount returns `422` with `errors.amount` in the language of `Accept-Language`, `amount_due` (what the invoice owes without this discount) and `amount_max` (the largest amount accepted). The response contains `data.discount` with its `corrections`. Like the other corrections, it works on a closed or held invoice, and it creates no treasury movement.
 
 All corrections record the actor, reason and before/after values. Text fields and reasons have a 10,000-character maximum, except descriptions (255 characters). Invalid bodies return `422` with field errors. Missing records return `404` and manager accounts receive `403`.
 

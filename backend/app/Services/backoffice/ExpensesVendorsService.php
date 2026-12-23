@@ -703,6 +703,55 @@ class ExpensesVendorsService
     }
 
     /**
+     * Up to what the invoice owes without this discount. A tip recorded since may put that below the
+     * discount itself, so the present amount is allowed too: it may always go down (ADR 0058).
+     *
+     * @param  array{amount: int|float|string, discount_reason: string, reason: string}  $data
+     * @param  string  $language  of the sentence that refuses an amount above that
+     * @return array<string, mixed>
+     */
+    public function correctVendorDiscount(int $discountId, User $actor, array $data, string $language = 'ar'): array
+    {
+        $invoiceId = VendorInvoiceDiscount::query()->findOrFail($discountId)->vendor_invoice_id;
+
+        $discount = DB::transaction(function () use ($invoiceId, $discountId, $actor, $data, $language): VendorInvoiceDiscount {
+            $invoice = VendorInvoice::query()->lockForUpdate()->findOrFail($invoiceId);
+            $discount = $invoice->discounts->findOrFail($discountId);
+            $dueCents = $this->remainingCents($invoice, except: $discount);
+            $presentCents = $this->toCents($discount->amount);
+            $maxCents = max($dueCents, $presentCents);
+            if ($this->toCents($data['amount']) > $maxCents) {
+                $max = StaffText::money($this->fromCents($maxCents));
+                $this->refuseAboveDue('amount', $dueCents, match (true) {
+                    $maxCents > $dueCents => $language === 'en'
+                        ? "This discount cannot go above its present {$max}."
+                        : "لا يمكن رفع هذا الحسم فوق قيمته الحالية ({$max}).",
+                    default => $language === 'en'
+                        ? "Only {$max} is due without this discount. Enter a discount up to that amount."
+                        : "المتبقي للتاجر من دون هذا الحسم {$max} فقط. أدخل حسماً لا يتجاوزه.",
+                }, $maxCents);
+            }
+
+            $before = ['amount_before' => $this->money($discount->amount), 'discount_reason_before' => $discount->reason];
+            $discount->update(['amount' => $this->money($data['amount']), 'reason' => trim($data['discount_reason'])]);
+            $correctedAt = now();
+            $discount->corrections()->create([
+                ...$before,
+                'corrected_by_user_id' => $actor->id,
+                'reason' => trim($data['reason']),
+                'amount_after' => $this->money($discount->amount),
+                'discount_reason_after' => $discount->reason,
+                'corrected_at' => $correctedAt,
+                'created_at' => $correctedAt,
+            ]);
+
+            return $discount;
+        }, attempts: 3);
+
+        return $this->mapDiscount($discount->load(['corrections' => fn ($query) => $query->with('correctedBy:id,first_name,last_name,email')->orderBy('id')]));
+    }
+
+    /**
      * @param  array{body: string, reason: string}  $data
      * @return array<string, mixed>
      */
@@ -753,7 +802,7 @@ class ExpensesVendorsService
             'vendor:id,name',
             'payments' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])->orderByDesc('paid_at')->orderByDesc('id'),
             'notes' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])->orderBy('id'),
-            'discounts' => fn ($query) => $query->orderBy('id'),
+            'discounts' => fn ($query) => $query->with(['corrections' => fn ($corrections) => $corrections->with('correctedBy:id,first_name,last_name,email')->orderBy('id')])->orderBy('id'),
             'statusChanges' => fn ($query) => $query->orderBy('id'),
         ];
     }
@@ -837,12 +886,7 @@ class ExpensesVendorsService
             'created_at' => $invoice->created_at?->toIso8601String(),
             'payments' => $invoice->payments->map(fn (VendorInvoicePayment $payment): array => $this->mapPayment($payment))->all(),
             'notes' => $invoice->notes->map(fn (VendorInvoiceNote $note): array => $this->mapNote($note))->all(),
-            'discounts' => $invoice->discounts->map(fn ($discount): array => [
-                'id' => $discount->id,
-                'amount' => (float) $discount->amount,
-                'reason' => $discount->reason,
-                'created_at' => $discount->created_at?->toIso8601String(),
-            ])->all(),
+            'discounts' => $invoice->discounts->map(fn (VendorInvoiceDiscount $discount): array => $this->mapDiscount($discount))->all(),
         ];
     }
 
@@ -944,6 +988,17 @@ class ExpensesVendorsService
             'amount' => (float) $discount->amount,
             'reason' => $discount->reason,
             'created_at' => $discount->created_at?->toIso8601String(),
+            'corrections' => $discount->corrections->map(fn ($correction): array => [
+                'id' => $correction->id,
+                'corrected_by_user_id' => $correction->corrected_by_user_id,
+                'corrected_by_name' => $this->correctedByName($correction->correctedBy),
+                'reason' => $correction->reason,
+                'amount_before' => (float) $correction->amount_before,
+                'amount_after' => (float) $correction->amount_after,
+                'discount_reason_before' => $correction->discount_reason_before,
+                'discount_reason_after' => $correction->discount_reason_after,
+                'corrected_at' => $correction->corrected_at?->toIso8601String(),
+            ])->all(),
         ];
     }
 
@@ -967,22 +1022,25 @@ class ExpensesVendorsService
     /**
      * What the store still owes on the invoice, never below zero. To check a new entry against it, read
      * the invoice under its lock first, in the transaction that saves the entry (ADR 0058).
+     *
+     * @param  ?VendorInvoiceDiscount  $except  a discount to leave out, because it is being corrected
      */
-    private function remainingCents(VendorInvoice $invoice): int
+    private function remainingCents(VendorInvoice $invoice, ?VendorInvoiceDiscount $except = null): int
     {
         $paidCents = $invoice->payments->sum(fn (VendorInvoicePayment $payment): int => $this->toCents($payment->amount));
-        $discountCents = $invoice->discounts->sum(fn ($discount): int => $this->toCents($discount->amount));
+        $discountCents = $invoice->discounts->except($except?->id)->sum(fn ($discount): int => $this->toCents($discount->amount));
 
         return max(0, $this->toCents($invoice->total_amount) - $paidCents - $discountCents);
     }
 
     /** The forms write these sentences themselves (vendorInvoiceDue.mjs), from the `amount_due` sent beside them. */
-    private function refuseAboveDue(string $field, int $dueCents, string $message): never
+    private function refuseAboveDue(string $field, int $dueCents, string $message, ?int $maxCents = null): never
     {
         throw new HttpResponseException(response()->json([
             'message' => 'Validation failed.',
             'errors' => [$field => [$message]],
             'amount_due' => $this->fromCents($dueCents),
+            ...($maxCents === null ? [] : ['amount_max' => $this->fromCents($maxCents)]),
         ], 422));
     }
 

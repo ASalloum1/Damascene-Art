@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VendorInvoiceDiscount extends Model
 {
@@ -31,5 +32,10 @@ class VendorInvoiceDiscount extends Model
     public function recordedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by_user_id');
+    }
+
+    public function corrections(): HasMany
+    {
+        return $this->hasMany(VendorInvoiceDiscountCorrection::class);
     }
 }
