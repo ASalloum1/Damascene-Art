@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-import { asksBeforeUnload } from '../../tests/support/unsavedText.mjs';
+import { asksBeforeUnload, discardTyped } from '../../tests/support/unsavedText.mjs';
 
 // Seeded by backend/database/seeders/UserRoleSeeder.php and
 // E2EOnlineManagerSeeder.php. The isolated runner gives this file its own
@@ -94,6 +94,13 @@ test('#179 the browser asks before a reload drops typed text, and staying keeps 
   await expect.poll(() => asksBeforeUnload(browser)).toBe(false);
   await browser.reload();
   await expect(address).toHaveValue(saved, { timeout: 10_000 });
+
+  // Signing out reloads the page too: after the app's own question the browser must not ask again.
+  await address.fill('Typed and not saved');
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await discardTyped(screen);
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
 test('an online manager sees their store and role, then changes their password', async ({ app, screen }) => {
