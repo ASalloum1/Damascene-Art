@@ -143,9 +143,9 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Laravel's database queue reads the next job and then updates it, in one transaction. SQLite refuses
      * that update at once while a request is writing, and Laravel then fails the job before its first
-     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it. Most
-     * requests do not: a portal request is one transaction from start to finish, and all of them would wait
-     * in a line. BootstrapPortalSession names the ones that do.
+     * attempt (ADR 0054). So a worker with a job takes the write lock first and waits for it. Not
+     * every request does: a portal request is one transaction from start to finish, and all of them would
+     * wait in a line. BootstrapPortalSession decides which ones do.
      * Not in config/database.php, where `php artisan config:cache` would keep the value for requests.
      */
     private function letTheQueueWorkerWaitForSqlite(): void
