@@ -5,7 +5,7 @@
 **Category**
 
 A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is active or inactive; an inactive one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
-_Avoid_: الصنف (the interface uses it for a **Product**), branch category
+_Avoid_: الصنف (the old name of a **Product**), branch category
 
 **Category status**
 
@@ -19,7 +19,8 @@ _Avoid_: Default category, Other
 
 **Product**
 
-One sellable design with its own name and specifications, such as a 28 cm round copper tray in the copperware **Category**. Three matching trays are three units of the same product. The Arabic interface calls it الصنف.
+One sellable design with its own name and specifications, such as a 28 cm round copper tray in the copperware **Category**. Three matching trays are three units of the same product. The Arabic interface calls it المنتج.
+_Avoid_: الصنف
 
 **English name**
 
@@ -144,17 +145,17 @@ _Avoid_: Bulk order
 
 **Follow-up stage**
 
-Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة الزبون (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as بانتظار الموافقة.
-_Avoid_: بانتظار موافقة الزبون على السعر (the old, longer name)
+Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة العميل (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as بانتظار الموافقة.
+_Avoid_: بانتظار موافقة العميل على السعر (the old, longer name)
 
 **Whose turn**
 
-The question the requests board answers, in three columns: بانتظارنا (new, or the store is talking and pricing), بانتظار الزبون (a **Quote** waits for the customer's answer) and قيد التنفيذ (an **Accepted request** being made, shipped and delivered). The interface calls it «لمن الدور الآن؟».
+The question the requests board answers, in three columns: بانتظارنا (new, or the store is talking and pricing), بانتظار العميل (a **Quote** waits for the customer's answer) and قيد التنفيذ (an **Accepted request** being made, shipped and delivered). The interface calls it «لمن الدور الآن؟».
 _Avoid_: Stage column, pipeline
 
 **Quote**
 
-The price the admin sends the customer in the request's messages before acceptance. The customer agrees to it in the conversation; it becomes the **Agreed price** only when the admin accepts the request. The interface calls the action «أرسل السعر للزبون».
+The price the admin sends the customer in the request's messages before acceptance. The customer agrees to it in the conversation; it becomes the **Agreed price** only when the admin accepts the request. The interface calls the action «أرسل السعر للعميل».
 _Avoid_: **Agreed price** (set only at acceptance), offer
 
 **Agreed price**
@@ -273,7 +274,7 @@ The named store that holds its own stock, offers eligible stock from other locat
 
 **Online manager**
 
-The staff role assigned to the Online store. It manages which locations and product/location pairs can supply online sales, but cannot manage a physical store or grant warehouse stock.
+The staff role assigned to the Online store (مدير متجر إلكتروني). It manages which locations and product/location pairs can supply online sales, but cannot manage a physical store or grant warehouse stock.
 
 **Online sales source**
 
@@ -351,7 +352,7 @@ _Avoid_: Store treasury funding, float transfer, تحويل عهدة, تمويل
 
 **Treasury cash count**
 
-An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference.
+An actor's timestamped observation of the cash physically counted at a site, saved beside the calculated treasury balance for comparison. A count is an audit record and does not change the treasury balance; only a **Treasury variance adjustment** closes its difference. The count starts empty: the calculated balance is shown beside it, never filled in as the count.
 
 **Latest cash count**
 
