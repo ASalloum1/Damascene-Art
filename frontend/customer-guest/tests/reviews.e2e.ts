@@ -65,11 +65,11 @@ function reviewsSection(screen: Screen) {
 }
 
 test('the home page shows store ratings from customers instead of invented testimonials', async ({ app, screen }) => {
-  const testimonials = screen.getByRole('main').getByRole('region', 'آراء زبائننا');
+  const testimonials = screen.getByRole('main').getByRole('region', 'آراء عملائنا');
 
   await app.open('/');
   await expect(testimonials.getByText(RAMA_STORE_RATING, { exact: false })).toBeVisible({ timeout: 10_000 });
-  await expect(testimonials.getByRole('heading', 'آراء زبائننا')).toBeVisible();
+  await expect(testimonials.getByRole('heading', 'آراء عملائنا')).toBeVisible();
   await expect(testimonials.getByText('Rama A.')).toBeVisible();
   await expect(screen.getByText('Sarah Mueller')).toHaveCount(0);
 });
@@ -77,7 +77,7 @@ test('the home page shows store ratings from customers instead of invented testi
 // #254: E2EHomeHighlightsSeeder adds three older published store ratings with text beside
 // Rama's, so four are eligible and the home page shows the latest three.
 test('the home page shows only the three latest store ratings', async ({ app, screen }) => {
-  const testimonials = screen.getByRole('main').getByRole('region', 'آراء زبائننا');
+  const testimonials = screen.getByRole('main').getByRole('region', 'آراء عملائنا');
 
   await app.open('/');
   await expect(testimonials.getByText(RAMA_STORE_RATING, { exact: false })).toBeVisible({ timeout: 10_000 });
@@ -94,7 +94,7 @@ test('the home page hides the store ratings section when its request fails', asy
   const refused = browser.waitForResponse('**/api/customers/store-feedback/highlights');
   await app.open('/');
   expect((await refused).status).toBe(500);
-  await expect(main.getByRole('region', 'آراء زبائننا')).toHaveCount(0);
+  await expect(main.getByRole('region', 'آراء عملائنا')).toHaveCount(0);
   await expect(main.getByText('Server Error')).toHaveCount(0);
 });
 
@@ -128,7 +128,7 @@ test('a product page lists its published reviews, and its header and summary sho
   await expect(reviews.getByText('تقييم واحد', { exact: true })).toBeVisible();
   await expect(main.getByText('5.0', { exact: true })).toHaveCount(2);
   await expect(main.getByText('(48)', { exact: true })).toHaveCount(0);
-  await expect(reviews.getByText('التقييمات من زبائن استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء')).toBeVisible();
+  await expect(reviews.getByText('التقييمات من عملاء استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء')).toBeVisible();
 
   // The store's reply stays folded until asked for.
   await expect(ramaReview.getByText(RAMA_REPLY)).toHaveCount(0);

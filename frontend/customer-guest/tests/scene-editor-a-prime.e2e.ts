@@ -294,7 +294,7 @@ test('A′: the page keeps 16px sides on a phone, and its error follows a langua
   const generate = main.getByRole('button', 'توليد المشهد');
   await expect(generate).toBeEnabled({ timeout: 10_000 });
   await generate.tap();
-  await expect(main.getByText('خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('خدمة توليد المشاهد غير متاحة حالياً. أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('banner').getByRole('button', 'فتح القائمة').tap();
   await screen.getByRole('dialog', 'القائمة').getByRole('radio', 'English').tap();
   await screen.getByRole('dialog', 'Menu').getByRole('button', 'Close menu').tap();

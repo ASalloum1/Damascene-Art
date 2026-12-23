@@ -19,11 +19,11 @@ const COPY = {
     products: 'المنتجات',
     loading: 'جارٍ تحميل المنتجات',
     errorTitle: 'تعذّر تحميل التصنيف',
-    errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
+    errorText: 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل',
     noCategories: 'لا توجد تصنيفات بعد',
     emptyTitle: 'لا توجد منتجات في هذا التصنيف',
     emptyText: 'لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر',
-    shop: 'الذهاب إلى المتجر',
+    shop: 'تصفّح المتجر',
   },
   en: {
     category: 'Category',
@@ -32,11 +32,11 @@ const COPY = {
     products: 'Products',
     loading: 'Loading products',
     errorTitle: 'Could not load the category',
-    errorText: 'We could not reach the store. Please try again in a moment.',
+    errorText: 'We could not reach the store. Try again in a moment.',
     noCategories: 'No categories yet',
     emptyTitle: 'No products in this category',
     emptyText: 'Nothing has been added here yet. Browse the rest of the shop.',
-    shop: 'Go to the shop',
+    shop: 'Browse the shop',
   },
 };
 

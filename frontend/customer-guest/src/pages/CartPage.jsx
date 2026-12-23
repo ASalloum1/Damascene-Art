@@ -295,7 +295,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   if (!cartData && !error) {
     return (
       <CartLayout>
-        <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جاري تحميل السلة'}>
+        <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جارٍ تحميل السلة'}>
           {[0, 1, 2].map((i) => (
             <div key={i} className={styles.skeletonRow}>
               <Skeleton variant="card" width="80px" height="80px" />
@@ -341,8 +341,8 @@ export function CartPage({ onNavigate, onCartChange }) {
   }) || [];
 
   let couponMessage = '';
-  if (couponNotice === 'required') couponMessage = english ? 'Enter a coupon code.' : 'برجاء إدخال كود الخصم';
-  else if (couponNotice === 'applied') couponMessage = english ? '✓ Coupon applied.' : '✓ تم تطبيق الكود بنجاح';
+  if (couponNotice === 'required') couponMessage = english ? 'Enter a coupon code.' : 'أدخل رمز الكوبون';
+  else if (couponNotice === 'applied') couponMessage = english ? '✓ Coupon applied.' : '✓ تم تطبيق الكوبون';
   else if (couponNotice) couponMessage = cartErrorMessage(couponNotice, 'applyCoupon', lang);
 
   return (
@@ -355,7 +355,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             strokeWidth={1.5}
             aria-hidden="true"
           />
-          <p className={styles.emptyTitle}>{english ? 'Your cart is empty' : 'سلة المشتريات فارغة'}</p>
+          <p className={styles.emptyTitle}>{english ? 'Your cart is empty' : 'سلتك فارغة'}</p>
           <p className={styles.emptyDesc}>{english ? 'Explore our collection to find something for your cart.' : 'لم تُضف أي منتج بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.'}</p>
           <p className={styles.emptyTotal}>{english ? 'Cart total' : 'إجمالي السلة'}: <bdi dir="ltr">{formatPrice(totals.total)}</bdi></p>
           <Button variant="primary" onClick={() => onNavigate?.('shop')}>
@@ -371,7 +371,7 @@ export function CartPage({ onNavigate, onCartChange }) {
               role="status"
               aria-live="polite"
             >
-              {english ? 'Product removed from your cart.' : 'تم حذف المنتج من السلة بنجاح'}
+              {english ? 'Product removed from your cart.' : 'أُزيل المنتج من السلة'}
             </div>
           )}
 
@@ -446,7 +446,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                     <button
                       type="button"
                       className={styles.deleteBtn}
-                      aria-label={english ? 'Remove product' : 'حذف المنتج'}
+                      aria-label={english ? 'Remove product' : 'إزالة المنتج'}
                       onClick={() => requestDeleteItem(item.id)}
                     >
                       <Trash2 size={18} />
@@ -466,7 +466,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             subtotal={formatPrice(totals.subtotal)}
             discount={totals.discount > 0 ? formatPrice(-totals.discount) : undefined}
             total={formatPrice(totals.total)}
-            actionLabel={english ? 'Proceed to checkout' : 'متابعة الشراء'}
+            actionLabel={english ? 'Proceed to checkout' : 'إتمام الطلب'}
             actionIcon={english ? ArrowRight : ArrowLeft}
             onAction={() => onNavigate?.('checkout')}
             couponCode={couponCode}

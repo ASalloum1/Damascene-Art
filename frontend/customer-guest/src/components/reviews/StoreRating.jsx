@@ -37,7 +37,7 @@ const COPY = {
   notNow: { ar: 'ليس الآن', en: 'Not now' },
   thanks: { ar: 'شكراً لك! وصلنا تقييمك وننشره بعد المراجعة.', en: 'Thank you! We received your rating and will publish it after review.' },
   close: { ar: 'إغلاق', en: 'Close' },
-  error: { ar: 'تعذّر إرسال تقييمك. حاول مرة أخرى.', en: 'Your rating was not sent. Please try again.' },
+  error: { ar: 'تعذّر إرسال تقييمك. أعد المحاولة.', en: 'Your rating was not sent. Try again.' },
   notRateable: { ar: 'لا يمكن تقييم هذا الطلب، وربما قيّمته من قبل.', en: 'This order cannot be rated. You may have rated it already.' },
   retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   rateAction: { ar: 'قيّم تعاملك مع المتجر', en: 'Rate the store' },

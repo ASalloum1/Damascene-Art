@@ -84,7 +84,7 @@
     "id": "CAT-007",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتوفر الشحن الدولي، وكم يستغرق وقت التوصيل؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
     "question_en": "Do you ship internationally, and how long does delivery typically take?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. Delivery time is not stated; it depends on the city and the shipping company. If your address is outside Syria, you can still order on the site; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
     "tags": [
@@ -9802,7 +9802,7 @@
     "id": "ORD-112",
     "category": "orders_and_payment",
     "question_ar": "كيف يمكنني استخدام رصيد المتجر (Store Credit) عند الدفع؟",
-    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفعون ثمن القطع نقداً عند وصول الطلب. ويمكنكم تطبيق كود خصم على السلة إن توفر لديكم، ويظهر الخصم في مجموع الطلب.",
+    "answer_ar": "داخل سوريا، الدفع عند الاستلام فقط حالياً: تدفعون ثمن القطع نقداً عند وصول الطلب. ويمكنكم تطبيق كوبون خصم على السلة إن توفر لديكم، ويظهر الخصم في مجموع الطلب.",
     "question_en": "How can I use Store Credit during payment?",
     "answer_en": "Inside Syria, payment is currently cash on delivery only: you pay for the items in cash when the order arrives. If you have a coupon code, you can apply it to your cart, and the discount appears in the order total.",
     "tags": [
@@ -9909,8 +9909,8 @@
   {
     "id": "ORD-121",
     "category": "orders_and_payment",
-    "question_ar": "هل يمكنني استخدام أكثر من رمز تكريم (كود خصم) في طلب واحد؟",
-    "answer_ar": "يمكنكم تطبيق كود الخصم على السلة قبل إتمام الطلب، ويظهر الخصم في إجمالي الطلب. ولمعرفة ما إذا كان الجمع بين أكثر من كود ممكناً، يسعد فريقنا إفادتكم عبر صفحة تواصل معنا.",
+    "question_ar": "هل يمكنني استخدام أكثر من رمز تكريم (كوبون خصم أو كود خصم) في طلب واحد؟",
+    "answer_ar": "يمكنكم تطبيق كوبون الخصم على السلة قبل إتمام الطلب، ويظهر الخصم في إجمالي الطلب. ولمعرفة ما إذا كان الجمع بين أكثر من كوبون ممكناً، يسعد فريقنا إفادتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I use more than one courtesy code per order?",
     "answer_en": "You can apply a coupon code to your cart before checkout, and the discount appears in the order total. To find out whether more than one code can be combined, our team is happy to help through the Contact page.",
     "tags": [
@@ -11083,7 +11083,7 @@
     "id": "ORD-216",
     "category": "orders_and_payment",
     "question_ar": "كيف أجمع بين رصيد المتجر والدفع بالبطاقة الائتمانية في نفس الطلب؟",
-    "answer_ar": "الدفع عند الاستلام فقط حالياً: تدفعون ثمن الطلب نقداً عند وصوله إليكم. ويمكنكم تطبيق كود خصم على السلة إن توفر لديكم، ولأي استفسار آخر يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "الدفع عند الاستلام فقط حالياً: تدفعون ثمن الطلب نقداً عند وصوله إليكم. ويمكنكم تطبيق كوبون خصم على السلة إن توفر لديكم، ولأي استفسار آخر يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How do I combine store credit with a credit card payment?",
     "answer_en": "Payment is currently cash on delivery only: you pay for the order in cash when it arrives. You can apply a coupon code to your cart if you have one, and for any other question our team will gladly help through the Contact us page.",
     "tags": [
@@ -11106,8 +11106,8 @@
   {
     "id": "ORD-218",
     "category": "orders_and_payment",
-    "question_ar": "في حال إرجاع قطعة تم شراؤها باستخدام رمز تكريم (كود خصم)، كم سأسترد؟",
-    "answer_ar": "بشفافية تامة، يُحتسب المبلغ المسترد من القيمة المدفوعة فعلاً لكل قطعة مقبولة بعد تطبيق كود الخصم، لا من السعر الحالي، ويُردّ نقداً في الفرع الذي تُحضرون إليه القطع.",
+    "question_ar": "في حال إرجاع قطعة تم شراؤها باستخدام رمز تكريم (كوبون خصم أو كود خصم)، كم سأسترد؟",
+    "answer_ar": "بشفافية تامة، يُحتسب المبلغ المسترد من القيمة المدفوعة فعلاً لكل قطعة مقبولة بعد تطبيق كوبون الخصم، لا من السعر الحالي، ويُردّ نقداً في الفرع الذي تُحضرون إليه القطع.",
     "question_en": "If I return an item purchased with a courtesy code, what amount is refunded?",
     "answer_en": "With complete transparency, the refund is the amount actually paid for each accepted piece after the coupon was applied, not the current price, and it is refunded in cash at the branch where you bring the pieces.",
     "tags": [
@@ -11699,7 +11699,7 @@
     "id": "SHP-005",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتوفر خدمة الشحن السريع للطلبات المستعجلة؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، ولأي طلب عاجل يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، ولأي طلب عاجل يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Is express shipping available for urgent orders?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. Delivery time is not stated; it depends on the city and the shipping company, and for an urgent order our team will gladly help through the Contact us page.",
     "tags": [
@@ -11711,7 +11711,7 @@
     "id": "SHP-006",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم حساب تكلفة الشحن؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How is the shipping cost calculated?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
     "tags": [
@@ -11723,7 +11723,7 @@
     "id": "SHP-007",
     "category": "shipping_and_delivery",
     "question_ar": "هل تقدمون خدمة الشحن المجاني؟",
-    "answer_ar": "الشحن ليس مجانياً: داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. أما التغليف فيحدده المتجر، دون خيارات أو رسوم للتغليف.",
+    "answer_ar": "الشحن ليس مجانياً: داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. أما التغليف فيحدده المتجر، دون خيارات أو رسوم للتغليف.",
     "question_en": "Do you offer free shipping?",
     "answer_en": "Shipping is not free: inside Syria there is one shipping option, standard shipping, whose cost is not fixed in advance; you pay it to the courier on delivery, separately from the price of the pieces. Packaging is decided by the store; there are no options to choose and no charge for it.",
     "tags": [
@@ -11735,7 +11735,7 @@
     "id": "SHP-008",
     "category": "shipping_and_delivery",
     "question_ar": "لماذا تختلف أسعار الشحن من قطعة لأخرى؟",
-    "answer_ar": "تكلفة الشحن غير محددة مسبقاً: داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، ويدفع الزبون تكلفته لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تكلفة الشحن غير محددة مسبقاً: داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، ويدفع العميل تكلفته لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Why do shipping prices vary from one piece to another?",
     "answer_en": "The shipping cost is not fixed in advance: inside Syria there is one shipping option, standard shipping, and you pay its cost to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
     "tags": [
@@ -11748,7 +11748,7 @@
     "id": "SHP-009",
     "category": "shipping_and_delivery",
     "question_ar": "هل تكلفة الشحن مشمولة في سعر المنتج المعروض؟",
-    "answer_ar": "لا، أسعار القطع المعروضة تمثل قيمة العمل الفني والحرفية فقط. فالشحن داخل سوريا غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
+    "answer_ar": "لا، أسعار القطع المعروضة تمثل قيمة العمل الفني والحرفية فقط. فالشحن داخل سوريا غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
     "question_en": "Is the shipping cost included in the displayed product price?",
     "answer_en": "No, the displayed prices represent the value of the artwork and craftsmanship alone. Shipping inside Syria is not free and its cost is not fixed in advance; you pay it to the courier on delivery, separately from the price of the pieces.",
     "tags": [
@@ -11919,7 +11919,7 @@
     "id": "SHP-024",
     "category": "shipping_and_delivery",
     "question_ar": "ما هي شركات الشحن التي تعتمدون عليها لتوصيل القطع؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، ولأي استفسار عن شركة الشحن يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، ولأي استفسار عن شركة الشحن يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Which shipping carriers do you rely on to deliver the pieces?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. Delivery time is not stated; it depends on the city and the shipping company, and for any question about the shipping company our team will gladly help through the Contact us page.",
     "tags": [
@@ -11944,7 +11944,7 @@
     "id": "SHP-026",
     "category": "shipping_and_delivery",
     "question_ar": "هل يوجد تخفيض على تكاليف الشحن عند طلب عدة قطع معاً؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ويمكنكم أيضاً تطبيق قسيمة خصم على السلة إن كانت لديكم.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ويمكنكم أيضاً تطبيق قسيمة خصم على السلة إن كانت لديكم.",
     "question_en": "Is there a discount on shipping costs when ordering multiple pieces together?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. You can also apply a coupon to your cart if you have one.",
     "tags": [
@@ -11956,7 +11956,7 @@
     "id": "SHP-027",
     "category": "shipping_and_delivery",
     "question_ar": "لماذا تبدو تكلفة الشحن مرتفعة لبعض القطع الخشبية؟",
-    "answer_ar": "نحن لا نساوم أبداً على جودة التغليف، لأن وصول القطعة إليكم سليمة هو أولويتنا المطلقة. داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
+    "answer_ar": "نحن لا نساوم أبداً على جودة التغليف، لأن وصول القطعة إليكم سليمة هو أولويتنا المطلقة. داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
     "question_en": "Why does the shipping cost seem high for certain wooden pieces?",
     "answer_en": "We never compromise on packaging quality, as delivering the piece to you intact is our absolute priority. Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces.",
     "tags": [
@@ -12030,7 +12030,7 @@
     "id": "SHP-033",
     "category": "shipping_and_delivery",
     "question_ar": "هل تشحنون القطع الفنية إلى المناطق النائية؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، ولأي استفسار عن منطقة بعينها يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. مدة التوصيل غير محددة، وتختلف حسب المدينة وشركة الشحن، ولأي استفسار عن منطقة بعينها يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
     "question_en": "Do you ship art pieces to remote areas?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. Delivery time is not stated; it depends on the city and the shipping company, and for any question about a specific area our team will gladly help through the Contact us page. If your address is outside Syria, you can still order on the site; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
     "tags": [
@@ -12151,7 +12151,7 @@
     "id": "SHP-044",
     "category": "shipping_and_delivery",
     "question_ar": "هل تكلفة الشحن تتضمن التأمين على القطعة؟",
-    "answer_ar": "تكلفة الشحن داخل سوريا غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع، ولأي استفسار عن التأمين يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا. وإن وصلت القطعة تالفة، تواصلوا مع فريقنا عبر صفحة تواصل معنا خلال 3 أيام من يوم الاستلام وأرسلوا صور الضرر؛ يراجع الفريق الحالة، فإن تأكد التلف تُحضرون القطعة إلى أي فرع ويُسترد ثمنها كاملاً نقداً من الفرع، وإلا يُوضَّح لكم السبب.",
+    "answer_ar": "تكلفة الشحن داخل سوريا غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع، ولأي استفسار عن التأمين يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا. وإن وصلت القطعة تالفة، تواصلوا مع فريقنا عبر صفحة تواصل معنا خلال 3 أيام من يوم الاستلام وأرسلوا صور الضرر؛ يراجع الفريق الحالة، فإن تأكد التلف تُحضرون القطعة إلى أي فرع ويُسترد ثمنها كاملاً نقداً من الفرع، وإلا يُوضَّح لكم السبب.",
     "question_en": "Does the shipping cost include insurance for the piece?",
     "answer_en": "Inside Syria, the shipping cost is not fixed in advance and you pay it to the courier on delivery, separately from the price of the pieces; for any question about insurance, our team will gladly help through the Contact us page. If a piece arrives damaged, contact our team through the Contact us page within 3 days of the day of delivery and send photos of the damage; the team reviews the case, and if the damage is confirmed you bring the piece to any branch for a full cash refund of its price, otherwise you are told why.",
     "tags": [
@@ -12177,7 +12177,7 @@
     "id": "SHP-046",
     "category": "shipping_and_delivery",
     "question_ar": "هل هناك أي رسوم خفية في تكلفة الشحن المعروضة عند الدفع؟",
-    "answer_ar": "نؤمن بالشفافية: داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولا توجد رسوم للتغليف، فالتغليف يحدده المتجر. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
+    "answer_ar": "نؤمن بالشفافية: داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولا توجد رسوم للتغليف، فالتغليف يحدده المتجر. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم.",
     "question_en": "Are there any hidden fees in the shipping cost displayed at checkout?",
     "answer_en": "We believe in transparency. Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. Packaging is decided by the store, and there is no charge for it. If your address is outside Syria, you can still order on the site; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree.",
     "tags": [
@@ -12214,7 +12214,7 @@
     "id": "SHP-049",
     "category": "shipping_and_delivery",
     "question_ar": "هل يمكنني استخدام حساب شركة الشحن الخاص بي لتوصيل الطلب؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن كانت لديكم حاجة خاصة، يسعد فريقنا بحثها معكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن كانت لديكم حاجة خاصة، يسعد فريقنا بحثها معكم عبر صفحة تواصل معنا.",
     "question_en": "Can I use my own shipping carrier account for the delivery?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. If you have a special need, our team will gladly discuss it through the Contact us page.",
     "tags": [
@@ -12404,7 +12404,7 @@
     "id": "SHP-064",
     "category": "shipping_and_delivery",
     "question_ar": "هل تُحسب تكلفة الشحن بناءً على الوزن الفعلي أم الحجم؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة شحن قطعة بعينها، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة شحن قطعة بعينها، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Is the shipping cost calculated based on actual weight or volume?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost of a particular piece, our team will gladly help through the Contact us page.",
     "tags": [
@@ -12441,7 +12441,7 @@
     "id": "SHP-067",
     "category": "shipping_and_delivery",
     "question_ar": "هل هناك خصم على الشحن للطلبات الكبيرة جداً؟",
-    "answer_ar": "للطلبات التي تضم مجموعات كبيرة، راسلوا فريقنا مسبقاً عبر محادثة دعم من صفحة تواصل معنا لبحث التفاصيل. داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
+    "answer_ar": "للطلبات التي تضم مجموعات كبيرة، راسلوا فريقنا مسبقاً عبر محادثة دعم من صفحة تواصل معنا لبحث التفاصيل. داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
     "question_en": "Is there a shipping discount for very large orders?",
     "answer_en": "For orders with large collections, message our team in advance through a support conversation on the Contact us page to discuss the details. Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces.",
     "tags": [
@@ -12530,7 +12530,7 @@
     "id": "SHP-074",
     "category": "shipping_and_delivery",
     "question_ar": "هل يشمل السعر المدفوع ضريبة القيمة المضافة (VAT) لبلدي؟",
-    "answer_ar": "تظهر الأسعار على الموقع بالدولار الأمريكي. وداخل سوريا الدفع عند الاستلام فقط حالياً، وتكلفة الشحن غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. ولأي استفسار عن الضرائب، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تظهر الأسعار على الموقع بالدولار الأمريكي. وداخل سوريا الدفع عند الاستلام فقط حالياً، وتكلفة الشحن غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن كان عنوانكم خارج سوريا، يمكنكم الطلب من الموقع، ثم يتواصل معكم فريقنا بطريقة الشحن وتكلفتها وطريقة الدفع، ولا يُشحن الطلب إلا بعد موافقتكم. ولأي استفسار عن الضرائب، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Does the paid price include my country's Value Added Tax (VAT)?",
     "answer_en": "Prices on the site are in US dollars. Inside Syria payment is cash on delivery only, for now, and the shipping cost is not fixed in advance; you pay it to the courier on delivery, separately from the price of the pieces. If your address is outside Syria, you can still order on the site; our team then contacts you with the shipping method, its cost and the payment method, and ships only once you agree. For any question about taxes, our team will gladly help through the Contact us page.",
     "tags": [
@@ -12683,7 +12683,7 @@
     "id": "SHP-086",
     "category": "shipping_and_delivery",
     "question_ar": "لماذا تكون تكلفة شحن طاولة موزاييك أعلى من صندوق خشبي بنفس الوزن؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن كان لديكم سؤال عن تكلفة شحن قطعة بعينها، فيسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن كان لديكم سؤال عن تكلفة شحن قطعة بعينها، فيسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Why is shipping a mosaic table more expensive than a wooden box of the same weight?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. If you have a question about the shipping cost of a particular piece, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
@@ -12721,7 +12721,7 @@
     "id": "SHP-090",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتغير أسعار الشحن في مواسم العطلات؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Do shipping rates change during holiday seasons?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
     "tags": [
@@ -12846,7 +12846,7 @@
     "id": "SHP-100",
     "category": "shipping_and_delivery",
     "question_ar": "ماذا لو طلب مني مندوب الشحن رسوماً إضافية عند باب المنزل؟",
-    "answer_ar": "داخل سوريا الدفع عند الاستلام فقط حالياً، وتكلفة الشحن غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن طُلب منكم مبلغ لم تتوقعوه أو كان لديكم أي استفسار عنه، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا قبل الدفع.",
+    "answer_ar": "داخل سوريا الدفع عند الاستلام فقط حالياً، وتكلفة الشحن غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. وإن طُلب منكم مبلغ لم تتوقعوه أو كان لديكم أي استفسار عنه، يرجى مراسلة فريقنا عبر محادثة دعم من صفحة تواصل معنا قبل الدفع.",
     "question_en": "What if the delivery courier asks for extra fees at my door?",
     "answer_en": "Inside Syria, payment is cash on delivery only, for now, and the shipping cost is not fixed in advance; you pay it to the courier on delivery, separately from the price of the pieces. If you are asked for an amount you did not expect, or have any question about it, please message our team through a support conversation on the Contact us page before paying.",
     "tags": [
@@ -13135,7 +13135,7 @@
     "id": "SHP-123",
     "category": "shipping_and_delivery",
     "question_ar": "هل هناك رسوم مناولة أو تغليف تضاف إلى تكلفة الشحن؟",
-    "answer_ar": "لا توجد رسوم للتغليف، فالتغليف يحدده المتجر. أما الشحن داخل سوريا فهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
+    "answer_ar": "لا توجد رسوم للتغليف، فالتغليف يحدده المتجر. أما الشحن داخل سوريا فهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
     "question_en": "Are there handling or packaging fees added to the shipping cost?",
     "answer_en": "Packaging is decided by the store, and there is no charge for it. Shipping inside Syria is not free and its cost is not fixed in advance; you pay it to the courier on delivery, separately from the price of the pieces.",
     "tags": [
@@ -13197,7 +13197,7 @@
     "id": "SHP-129",
     "category": "shipping_and_delivery",
     "question_ar": "كيف يتم حساب تكلفة الشحن لطلب يحتوي على صناديق متعددة؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "How is the shipping cost calculated for an order with multiple boxes?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
     "tags": [
@@ -13222,7 +13222,7 @@
     "id": "SHP-131",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم التوصيل المحلي في دمشق عبر شركة شحن خارجية؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، ويُوصل الطلب إلى العنوان الذي تُدخلونه عند إتمام الطلب، وتكلفة الشحن غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولمعرفة تفاصيل التوصيل في منطقتكم، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، ويُوصل الطلب إلى العنوان الذي تُدخلونه عند إتمام الطلب، وتكلفة الشحن غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولمعرفة تفاصيل التوصيل في منطقتكم، يسعد فريقنا مساعدتكم عبر محادثة دعم من صفحة تواصل معنا.",
     "question_en": "Is local delivery in Damascus handled by a third-party shipping company?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping, to the address you enter at checkout; its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For details of delivery in your area, our team will gladly help through a support conversation on the Contact us page.",
     "tags": [
@@ -13271,7 +13271,7 @@
     "id": "SHP-135",
     "category": "shipping_and_delivery",
     "question_ar": "هل تتغير تكلفة الشحن يومياً بناءً على أسعار شركات النقل؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Does the shipping cost fluctuate daily based on carrier rates?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
     "tags": [
@@ -13496,7 +13496,7 @@
     "id": "SHP-153",
     "category": "shipping_and_delivery",
     "question_ar": "هل تُخصم تكلفة الشحن بالدولار الأمريكي أم بعملتي المحلية؟",
-    "answer_ar": "تظهر الأسعار على الموقع بالدولار الأمريكي. أما تكلفة الشحن داخل سوريا فغير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع، والدفع عند الاستلام فقط حالياً. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تظهر الأسعار على الموقع بالدولار الأمريكي. أما تكلفة الشحن داخل سوريا فغير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع، والدفع عند الاستلام فقط حالياً. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Is the shipping cost charged in US Dollars or my local currency?",
     "answer_en": "Prices on the site are in US dollars. Inside Syria, the shipping cost is not fixed in advance and you pay it to the courier on delivery, separately from the price of the pieces; payment is cash on delivery only, for now. Our team will gladly help with this through the Contact us page.",
     "tags": [
@@ -13547,7 +13547,7 @@
     "id": "SHP-157",
     "category": "shipping_and_delivery",
     "question_ar": "هل تكلفة شحن القطع الفخارية الثقيلة أعلى من تكلفة الصناديق الخشبية الكبيرة؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن تكلفة الشحن، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Is shipping heavy pottery more expensive than shipping large wooden boxes?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about the shipping cost, our team will gladly help through the Contact us page.",
     "tags": [
@@ -13913,7 +13913,7 @@
     "id": "SHP-187",
     "category": "shipping_and_delivery",
     "question_ar": "هل يتم فرض رسوم إضافية إذا كانت المنطقة السكنية داخل مدينة مزدحمة؟",
-    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن منطقة بعينها، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "داخل سوريا نعتمد طريقة شحن واحدة هي الشحن العادي، وهو غير مجاني وتكلفته غير محددة مسبقاً، يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. ولأي استفسار عن منطقة بعينها، يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Are extra fees charged if the residential area is within a busy city?",
     "answer_en": "Inside Syria there is one shipping option, standard shipping: it is not free, its cost is not fixed in advance, and you pay it to the courier on delivery, separately from the price of the pieces. For any question about a specific area, our team will gladly help through the Contact us page.",
     "tags": [
@@ -16786,7 +16786,7 @@
     "id": "SVC-211",
     "category": "customer_service",
     "question_ar": "هل يمكن لموظفي المتجر الدخول عبر Google؟",
-    "answer_ar": "لا، الدخول عبر Google للزبائن فقط. يدخل الموظفون ببريدهم وكلمة مرورهم من رابط «دخول المدراء» في صفحة تسجيل الدخول.",
+    "answer_ar": "لا، الدخول عبر Google للعملاء فقط. يدخل الموظفون ببريدهم وكلمة مرورهم من رابط «دخول المدراء» في صفحة تسجيل الدخول.",
     "question_en": "Can store staff sign in with Google?",
     "answer_en": "No, signing in with Google is for customers only. Staff use their email and password through 'Staff sign in' on the sign-in page.",
     "tags": [
@@ -26638,7 +26638,7 @@
     "id": "CST-178",
     "category": "custom_orders",
     "question_ar": "هل يتم استخدام شركات شحن محددة للطلبات المؤسسية الكبيرة؟",
-    "answer_ar": "لا نسمّي شركة شحن بعينها. يُتفق على ترتيبات تسليم الطلبات المؤسسية الكبيرة مع فريقنا، بما فيها رغبتكم في التنسيق مع مزوّد شحن خاص بشركتكم، ويمكنكم بحثها معه عبر محادثة دعم من صفحة تواصل معنا. أما طلبات المتجر المعتادة داخل سوريا فلها خيار واحد هو الشحن العادي، وتكلفته يدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
+    "answer_ar": "لا نسمّي شركة شحن بعينها. يُتفق على ترتيبات تسليم الطلبات المؤسسية الكبيرة مع فريقنا، بما فيها رغبتكم في التنسيق مع مزوّد شحن خاص بشركتكم، ويمكنكم بحثها معه عبر محادثة دعم من صفحة تواصل معنا. أما طلبات المتجر المعتادة داخل سوريا فلها خيار واحد هو الشحن العادي، وتكلفته يدفعها العميل لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.",
     "question_en": "Are specific shipping carriers used for large corporate orders?",
     "answer_en": "We do not name a specific carrier. Delivery arrangements for large corporate orders are agreed with our team, including any wish to coordinate with your company's own shipping provider, and you can discuss them through a support conversation on the Contact us page. Regular store orders inside Syria have one option, standard shipping, whose cost the customer pays to the courier on delivery, separately from the price of the items.",
     "tags": [

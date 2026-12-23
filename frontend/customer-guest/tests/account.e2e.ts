@@ -25,7 +25,7 @@ test('a signed-in customer changes their first name and it survives a reload', {
   await edit.tap();
   await expect(firstName).toHaveValue(SEEDED_FIRST_NAME);
   await firstName.fill(NEW_FIRST_NAME);
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(profile.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible({ timeout: 10_000 });
   await expect(firstName).toHaveCount(0);
   await expect(screen.getByRole('banner').getByRole('button', /Layla.*قائمة الحساب/)).toBeVisible();
@@ -35,7 +35,7 @@ test('a signed-in customer changes their first name and it survives a reload', {
   await edit.tap();
   await expect(firstName).toHaveValue(NEW_FIRST_NAME);
   await firstName.fill(SEEDED_FIRST_NAME);
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(profile.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible({ timeout: 10_000 });
   await expect(profile.getByText(SEEDED_FIRST_NAME)).toBeVisible();
   await expect(screen.getByRole('banner').getByRole('button', /Rama.*قائمة الحساب/)).toBeVisible();
@@ -59,7 +59,7 @@ test('failed account sections retry independently and a failed save keeps the dr
   await profile.getByLabel('الاسم الأول').fill('Draft');
   await orders.getByRole('button', 'إعادة المحاولة').tap();
   await expect(orders.getByRole('list')).toBeVisible();
-  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await profile.getByRole('button', 'حفظ التعديل').tap();
   await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible();
   await expect(profile.getByLabel('الاسم الأول')).toHaveValue('Draft');
   await expect(screen.getByText('Unexpected server detail')).toHaveCount(0);

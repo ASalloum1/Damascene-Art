@@ -227,7 +227,7 @@ _Avoid_: Audit trail
 
 **Home testimonials**
 
-The home page section «آراء زبائننا» ("What our customers say") that shows the newest public **Store ratings** with text, whatever their stars. It is the only public place for store ratings.
+The home page section «آراء عملائنا» ("What our customers say") that shows the newest public **Store ratings** with text, whatever their stars. It is the only public place for store ratings.
 _Avoid_: أصداء الرضا (the section's former title), featured reviews
 
 ## Inventory

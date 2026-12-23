@@ -9,25 +9,25 @@ const IMAGE_REJECTED = {
   en: 'The image was not accepted: use a JPG, PNG or WEBP file of up to 5 MB.',
 };
 const COPY = {
-  linkables: { fallback: { ar: 'تعذّر تحميل طلباتك وطلبات الإرجاع.', en: 'Unable to load your orders and requests.' } },
-  conversations: { fallback: { ar: 'تعذّر تحميل محادثات الدعم.', en: 'Unable to load your support conversations.' } },
-  conversation: { fallback: { ar: 'تعذّر تحميل المحادثة.', en: 'Unable to load the support conversation.' } },
+  linkables: { fallback: { ar: 'تعذّر تحميل طلباتك وطلبات الإرجاع.', en: 'Could not load your orders and requests.' } },
+  conversations: { fallback: { ar: 'تعذّر تحميل محادثات الدعم.', en: 'Could not load your support conversations.' } },
+  conversation: { fallback: { ar: 'تعذّر تحميل المحادثة.', en: 'Could not load the conversation.' } },
   contactUs: {
     byField: {
       subject: { ar: 'الموضوع طويل جداً، اختصره ثم أعد المحاولة.', en: 'The subject is too long. Shorten it and try again.' },
       message: { ar: 'الرسالة طويلة جداً، اختصرها ثم أعد المحاولة.', en: 'The message is too long. Shorten it and try again.' },
       image: IMAGE_REJECTED,
     },
-    fallback: { ar: 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.', en: 'Failed to send your support request.' },
+    fallback: { ar: 'تعذّر إرسال رسالتك. أعد المحاولة.', en: 'Your message was not sent. Try again.' },
   },
   reply: {
     byField: {
       body: { ar: 'الرد طويل جداً، اختصره ثم أعد المحاولة.', en: 'The reply is too long. Shorten it and try again.' },
       image: IMAGE_REJECTED,
     },
-    fallback: { ar: 'تعذّر إرسال الرد.', en: 'Failed to send the reply.' },
+    fallback: { ar: 'تعذّر إرسال الرد.', en: 'Could not send the reply.' },
   },
-  read: { fallback: { ar: 'تعذّر تحديث حالة القراءة.', en: 'Unable to update the read status.' } },
+  read: { fallback: { ar: 'تعذّر تحديث حالة القراءة.', en: 'Could not update the read status.' } },
 };
 
 async function readEnvelope(response, copy) {

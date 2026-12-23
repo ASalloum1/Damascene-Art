@@ -32,7 +32,7 @@ const COPY = {
     photoLabel: 'صورة مرجعية',
     removePhoto: 'إزالة الصورة',
     photoError: 'لم تُقبل الصورة المرجعية: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت',
-    fromScene: 'تم استخدام الصورة من محرر المشاهد',
+    fromScene: 'تم استخدام الصورة من محرّر المشهد',
 
     orgName: 'اسم الجهة',
     orgNamePlaceholder: 'مثلاً: فندق الياسمين',
@@ -67,7 +67,7 @@ const COPY = {
 
     sendCustom: 'إرسال الطلب',
     sendWholesale: 'إرسال طلب الجملة',
-    sending: 'جارٍ الإرسال...',
+    sending: 'جارٍ الإرسال…',
     // A failed send is a Toast (ADR 0034); «إرسال الطلب» sends the kept form again (owner, 13 Dec 2026).
     sendError: 'تعذّر إرسال الطلب. ما كتبته محفوظ في النموذج. تحقق من اتصالك بالإنترنت، ثم أعد المحاولة.',
     closeNotice: 'إغلاق الإشعار',
@@ -106,7 +106,7 @@ const COPY = {
 
     lineProduct: 'المنتج',
     lineProductChoose: 'اختر منتجاً',
-    lineProductLoading: 'جارٍ تحميل المنتج...',
+    lineProductLoading: 'جارٍ تحميل المنتج…',
     askedErrorTitle: (count) => (count > 1 ? 'تعذّر تحميل المنتجات' : 'تعذّر تحميل المنتج'),
     askedErrorHint: 'تستطيع اختيار منتج آخر، أو اختيار «أخرى» ووصف ما تريده.',
     lineProductChange: 'تغيير',
@@ -130,7 +130,7 @@ const COPY = {
     pickerClose: 'إغلاق',
     pickerSearch: 'ابحث في المنتجات',
     pickerEmpty: 'لا منتجات تطابق بحثك. اختر «أخرى» وصِف ما تريده.',
-    pickerLoading: 'جارٍ تحميل المنتجات...',
+    pickerLoading: 'جارٍ تحميل المنتجات…',
     pickerErrorHint: 'تستطيع اختيار «أخرى» ووصف ما تريده، أو إعادة المحاولة.',
     pickerOtherHint: 'منتج غير موجود في القائمة، تصفه لنا بنفسك',
     pickerOnLine: (n) => `تم اختياره (المنتج ${n})`,
@@ -202,7 +202,7 @@ const COPY = {
 
     sendCustom: 'Send custom order',
     sendWholesale: 'Send wholesale request',
-    sending: 'Sending...',
+    sending: 'Sending…',
     sendError: 'The request could not be sent. What you entered is kept in the form. Check your internet connection, then try again.',
     closeNotice: 'Close',
     sentCustomTitle: 'Your custom order was sent',
@@ -240,8 +240,8 @@ const COPY = {
 
     lineProduct: 'Product',
     lineProductChoose: 'Choose a product',
-    lineProductLoading: 'Loading the product...',
-    askedErrorTitle: (count) => (count > 1 ? 'Unable to load products' : 'Unable to load product'),
+    lineProductLoading: 'Loading the product…',
+    askedErrorTitle: (count) => (count > 1 ? 'Could not load the products' : 'Could not load the product'),
     askedErrorHint: 'You can choose another product, or choose Other and describe what you want.',
     lineProductChange: 'Change',
     lineOtherBody: 'A product not in the list',
@@ -265,7 +265,7 @@ const COPY = {
     pickerClose: 'Close',
     pickerSearch: 'Search products',
     pickerEmpty: 'No products match your search. Choose Other and describe what you want.',
-    pickerLoading: 'Loading products...',
+    pickerLoading: 'Loading products…',
     pickerErrorHint: 'You can choose Other and describe what you want, or try again.',
     pickerOtherHint: 'A product not in the list, which you describe',
     pickerOnLine: (n) => `Already selected (Product ${n})`,

@@ -207,7 +207,7 @@ class OwnerPreviewStaffSeeder extends Seeder
             ['product_cart_id' => $promised->productCarts[0]->id, 'unit_ordinal' => 2, 'reason' => 'customer_preference', 'note' => null],
         ]]);
         $this->confirmVisit($visits, $this->downtown, $this->downtownManager, $promised, $request, [
-            [1, 'promised', 'customer_preference', 'يرجع الزبون القطعة الأسبوع القادم.'],
+            [1, 'promised', 'customer_preference', 'يرجع العميل القطعة الأسبوع القادم.'],
             [2, 'accepted_sellable', 'customer_preference', null],
         ]);
 
@@ -290,7 +290,7 @@ class OwnerPreviewStaffSeeder extends Seeder
         // Waiting at Downtown to be prepared, with a question from the online store.
         $waiting = $this->placeOrder($customers[0], [['Copper Tray', 1], ['Damascus Lantern', 1]]);
         $first = $this->allocations($waiting)->first();
-        $fulfillment->onlineMessage($waiting->id, $first->id, $this->onlineManager, 'الزبون طلب تغليفاً إضافياً للقطعة.');
+        $fulfillment->onlineMessage($waiting->id, $first->id, $this->onlineManager, 'العميل طلب تغليفاً إضافياً للقطعة.');
         $fulfillment->sourceMessage($this->downtown, $first->id, $this->downtownManager, 'تمام، نجهزها قبل الظهر.');
 
         // Handed to the courier and on its way to the online store.

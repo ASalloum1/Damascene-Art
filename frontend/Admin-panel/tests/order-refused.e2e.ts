@@ -39,7 +39,7 @@ test('the admin sees a refused order in all orders, filters by its status and op
   await expect(outcome).toContainText('بلا عيب');
   await expect(dialog.getByRole('region', 'بيانات العميل والتوصيل')).toContainText('Qassaa Street، Damascus، سوريا');
   await expect(outcome).toContainText('Damascene Art Downtown');
-  await expect(outcome.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
+  await expect(outcome.getByText('العميل غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
   await expect(dialog.getByRole('button', 'تم التسليم')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
   await app.screenshot('admin-order-refused');

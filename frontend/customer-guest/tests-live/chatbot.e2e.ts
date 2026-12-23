@@ -11,7 +11,7 @@ import { ARABIC_INDIC_DIGITS, fitsViewport, judgeScreen, usePreferences } from '
 const AR = { fab: 'المساعد الذكي، Damascene Art', dialog: 'نافذة المساعد الذكي', input: 'رسالة إلى المساعد الذكي', send: 'إرسال' };
 const EN = { fab: 'Smart assistant, Damascene Art', dialog: 'Smart assistant window', input: 'Message to the smart assistant', send: 'Send' };
 const QUESTION = 'كيف يتم الدفع والتوصيل؟ أجب بقائمة نقاط، وابدأ كل نقطة بعنوان قصير بخط عريض.';
-const RATE_LIMITED = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.';
+const RATE_LIMITED = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم أعد المحاولة.';
 const LIMITED_QUESTION = 'ما هي أنواع الصدف التي تستخدمونها؟';
 
 async function openDrawer(screen, copy) {
@@ -140,7 +140,7 @@ test('the real chat limit shows the usage-limit message, and resending gets an a
   // The failure is a toast outside the drawer (#255); the drawer marks the message as not sent.
   await expect(screen.getByRole('alert').getByText(RATE_LIMITED)).toBeVisible();
   await expect(drawer.getByText(RATE_LIMITED)).toHaveCount(0);
-  await expect(screen.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toHaveCount(0);
+  await expect(screen.getByText('يبدو أنك غير متصل بالإنترنت. أعد المحاولة.')).toHaveCount(0);
   const resend = drawer.getByRole('button', `إعادة إرسال الرسالة التي لم تُرسل: ${LIMITED_QUESTION}`);
   await expect(resend).toBeVisible();
   await app.screenshot('chat-rate-limited-ar-light-1280');

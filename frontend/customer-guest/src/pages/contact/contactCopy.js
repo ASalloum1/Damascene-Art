@@ -10,15 +10,15 @@ export const CONTACT_COPY = {
   // Visitor
   visitorTitle: { ar: 'سجّل الدخول لمراسلة فريق الدعم', en: 'Sign in to message our Support Team' },
   visitorBody: {
-    ar: 'محادثات الدعم متاحة للزبائن المسجّلين، لتبقى مرتبطة بطلباتك وتتابع ردودها في أي وقت.',
+    ar: 'محادثات الدعم متاحة للعملاء المسجّلين، لتبقى مرتبطة بطلباتك وتتابع ردودها في أي وقت.',
     en: 'Support conversations are for registered customers, so they stay linked to your orders and you can follow the replies anytime.',
   },
   signIn: { ar: 'تسجيل الدخول', en: 'Sign in' },
   register: { ar: 'إنشاء حساب', en: 'Create an account' },
   assistantTitle: { ar: 'تتصفح زائراً؟', en: 'Browsing as a visitor?' },
   assistantBody: {
-    ar: 'المساعد الآلي متاح للزوار في أي وقت، دون تسجيل.',
-    en: 'The storefront assistant is open to visitors anytime, without an account.',
+    ar: 'المساعد الذكي متاح للزوار في أي وقت، دون تسجيل.',
+    en: 'The smart assistant is open to visitors anytime, without an account.',
   },
   askAssistant: { ar: 'اسأل المساعد', en: 'Ask the assistant' },
   // Inbox
@@ -31,8 +31,8 @@ export const CONTACT_COPY = {
   },
   loadingList: { ar: 'جارٍ تحميل المحادثات', en: 'Loading conversations' },
   loadingThread: { ar: 'جارٍ تحميل الرسائل', en: 'Loading messages' },
-  listError: { ar: 'تعذّر تحميل محادثات الدعم.', en: 'Unable to load your support conversations.' },
-  threadError: { ar: 'تعذّر تحميل المحادثة.', en: 'Unable to load the conversation.' },
+  listError: { ar: 'تعذّر تحميل محادثات الدعم.', en: 'Could not load your support conversations.' },
+  threadError: { ar: 'تعذّر تحميل المحادثة.', en: 'Could not load the conversation.' },
   retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   open: { ar: 'مفتوحة', en: 'Open' },
   closed: { ar: 'مغلقة', en: 'Closed' },
@@ -71,7 +71,7 @@ export const CONTACT_COPY = {
   fillBoth: { ar: 'اكتب الموضوع والرسالة لإرسالها.', en: 'Write a subject and a message to send it.' },
   pickRecord: { ar: 'اختر السجل الذي تسأل عنه، أو غيّر النوع إلى استفسار عام.', en: 'Choose the record you are asking about, or switch to a general question.' },
   sent: { ar: 'أُرسلت رسالتك وفُتحت محادثة مع فريق الدعم.', en: 'Your message was sent and a conversation with the Support Team is open.' },
-  sendFailed: { ar: 'تعذّر إرسال رسالتك. حاول مرة أخرى.', en: 'Your message was not sent. Try again.' },
+  sendFailed: { ar: 'تعذّر إرسال رسالتك. أعد المحاولة.', en: 'Your message was not sent. Try again.' },
   started: { ar: 'آخر نشاط', en: 'Last activity' },
   teamNote: {
     ar: 'يردّ عليك موظفو المتجر باسم «فريق الدعم».',

@@ -174,15 +174,15 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   let results;
   if (status === 'loading') {
     results = (
-      <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading products' : 'جاري تحميل المنتجات'}>
+      <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading products' : 'جارٍ تحميل المنتجات'}>
         {Array.from({ length: PAGE_SIZE }, (_, index) => <ProductCardSkeleton key={index} />)}
       </div>
     );
   } else if (status === 'error') {
     results = (
       <LoadErrorCard
-        title={english ? 'Unable to load products' : 'تعذّر تحميل المنتجات'}
-        description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
+        title={english ? 'Could not load the products' : 'تعذّر تحميل المنتجات'}
+        description={english ? 'Try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل'}
         onRetry={() => setReloadKey((key) => key + 1)}
       />
     );

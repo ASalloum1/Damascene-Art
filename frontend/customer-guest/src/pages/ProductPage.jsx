@@ -232,7 +232,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   if (isLoading || (!loadFailed && productData && productData.id !== activeProductId)) {
     return (
       <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
-        <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جاري تحميل المنتج'}>
+        <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جارٍ تحميل المنتج'}>
           <div>
             <div className={styles.mainImage}><Skeleton variant="image" width="100%" height="100%" /></div>
           </div>
@@ -252,8 +252,8 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
         <h1 className="visually-hidden">{english ? 'Product details' : 'تفاصيل المنتج'}</h1>
         <LoadErrorCard
-          title={english ? 'Unable to load product' : 'تعذّر تحميل المنتج'}
-          description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
+          title={english ? 'Could not load the product' : 'تعذّر تحميل المنتج'}
+          description={english ? 'Try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل'}
           onRetry={reloadDetails}
         />
       </div>
@@ -328,7 +328,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               disabled={!canAdd}
               aria-busy={isAddingToCart}
             >
-              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
+              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جارٍ الإضافة…' : 'أضف للسلة')}
             </Button>
           }
           favorite={
@@ -349,11 +349,11 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           feedback={<>
             {cart.status === 'success' && (
               <p className={styles.statusSuccess} role="status" aria-live="polite">
-                {english ? '✓ Added to cart.' : '✓ تم إضافة المنتج للسلة بنجاح'}
+                {english ? '✓ Added to cart.' : '✓ أُضيف المنتج إلى السلة'}
               </p>
             )}
             {wishlist.loadFailed && (
-              <LoadErrorCard compact title={english ? 'Unable to load wishlist' : 'تعذّر تحميل المفضلة'}
+              <LoadErrorCard compact title={english ? 'Could not load your wishlist' : 'تعذّر تحميل المفضلة'}
                 onRetry={wishlist.retry} />
             )}
           </>}

@@ -31,16 +31,16 @@ const errors = {
   remove: {
     byField: { id: lineGone },
     byStatus: { 404: lineGone },
-    fallback: { ar: 'تعذّر إزالة المنتج من السلة.', en: 'Could not remove the product from your cart.' },
+    fallback: { ar: 'تعذّرت إزالة المنتج من السلة.', en: 'Could not remove the product from your cart.' },
   },
   applyCoupon: {
-    byField: { code: { ar: 'أدخل كود خصم صالحاً.', en: 'Enter a valid coupon code.' } },
-    byStatus: { 404: { ar: 'كود الخصم غير صالح أو غير متاح لحسابك.', en: 'This coupon is invalid or unavailable for your account.' } },
-    fallback: { ar: 'تعذّر تطبيق كود الخصم.', en: 'Could not apply the coupon.' },
+    byField: { code: { ar: 'أدخل رمز كوبون صالحاً.', en: 'Enter a valid coupon code.' } },
+    byStatus: { 404: { ar: 'الكوبون غير صالح أو غير متاح لحسابك.', en: 'This coupon is invalid or unavailable for your account.' } },
+    fallback: { ar: 'تعذّر تطبيق الكوبون.', en: 'Could not apply the coupon.' },
   },
   removeCoupon: {
-    byStatus: { 404: { ar: 'لم نجد سلة مفتوحة لإزالة كود الخصم منها، حدّث الصفحة.', en: 'There is no active cart to remove the coupon from. Refresh the page.' } },
-    fallback: { ar: 'تعذّر إزالة كود الخصم.', en: 'Could not remove the coupon.' },
+    byStatus: { 404: { ar: 'لم نجد سلة مفتوحة لإزالة الكوبون منها، حدّث الصفحة.', en: 'There is no active cart to remove the coupon from. Refresh the page.' } },
+    fallback: { ar: 'تعذّرت إزالة الكوبون.', en: 'Could not remove the coupon.' },
   },
 };
 

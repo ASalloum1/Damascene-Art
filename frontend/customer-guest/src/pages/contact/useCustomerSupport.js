@@ -16,7 +16,7 @@ import { CONTACT_COPY, t } from './contactCopy.js';
 
 const NO_FIELD_ERRORS = { subject: null, message: null, image: null };
 // What to show when a failure is neither the server's answer nor the connection.
-const REPLY_FAILED = { ar: 'تعذّر إرسال الرد.', en: 'Failed to send reply.' };
+const REPLY_FAILED = { ar: 'تعذّر إرسال الرد.', en: 'Could not send the reply.' };
 
 function dedupeMessages(list) {
   const seen = new Set();

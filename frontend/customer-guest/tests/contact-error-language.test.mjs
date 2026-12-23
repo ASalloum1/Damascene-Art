@@ -13,7 +13,7 @@ test('a failed contact request can be worded in both languages, whichever one it
   const error = await fetchCustomerSupportConversations().then(() => assert.fail('it must throw'), (thrown) => thrown);
   assert.deepEqual(supportErrorCopy(error, PAGE), {
     ar: 'تعذّر تحميل محادثات الدعم.',
-    en: 'Unable to load your support conversations.',
+    en: 'Could not load your support conversations.',
   });
 });
 

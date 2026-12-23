@@ -378,7 +378,7 @@ test('a guest can retry failed details and a missing product opens the 404 page'
   } finally {
     held.resolve();
   }
-  await expect(screen.getByRole('heading', 'Unable to load product')).toBeVisible();
+  await expect(screen.getByRole('heading', 'Could not load the product')).toBeVisible();
   await browser.unroute(DETAILS);
   await screen.getByRole('button', 'Try again').tap();
   await expect(screen.getByRole('button', 'Enlarge Copper Tray, photo 1')).toBeVisible();
@@ -422,7 +422,7 @@ test('returning before similar product details arrive resets the selection and i
   });
   await main.getByRole('region', 'منتجات مشابهة').getByRole('link', 'Damascus Lantern').tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.detailsReady)).toBe('true');
-  await expect(browser.locator('main [aria-busy="true"][aria-label="جاري تحميل المنتج"]')).toBeVisible();
+  await expect(browser.locator('main [aria-busy="true"][aria-label="جارٍ تحميل المنتج"]')).toBeVisible();
   await expect(gallery).toHaveCount(0);
   await browser.back();
   const first = gallery.getByRole('img', 'Copper Tray، صورة 1');

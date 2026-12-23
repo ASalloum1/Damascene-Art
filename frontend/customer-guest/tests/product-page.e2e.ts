@@ -95,7 +95,7 @@ test('a product that failed to load loads again from «إعادة المحاول
   await openProduct(screen, 'Copper Tray');
   await expect(main.getByRole('heading', 'تعذّر تحميل المنتج')).toBeVisible({ timeout: 10_000 });
   // The catalog pages' own message, never the server's English one.
-  await expect(main.getByText('حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل')).toBeVisible();
+  await expect(main.getByText('حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل')).toBeVisible();
   await expect(main.getByText('Server Error', { exact: false })).toHaveCount(0);
   failing = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();

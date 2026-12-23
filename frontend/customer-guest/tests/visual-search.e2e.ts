@@ -65,7 +65,7 @@ test('an Arabic customer finds one card per product and opens the matching produ
 
   // Design C (#255): the closest product stands beside the photo in «الأقرب إلى صورتك», and
   // the other close products follow as rows in «منتجات قريبة أخرى».
-  const results = main.getByRole('region', 'نتائج البحث البصري');
+  const results = main.getByRole('region', 'نتائج البحث بالصورة');
   const others = main.getByRole('region', /^منتجات قريبة أخرى/);
   await expect(results.getByRole('link', /^عرض المنتج: /)).toHaveCount(1);
   await expect(others.getByRole('link', /^عرض المنتج: /)).toHaveCount(2);
@@ -166,7 +166,7 @@ test('a stopped service shows the unavailable state with the text-search fallbac
   expect((await searchResponse.json()).code).toBe('visual_search_unavailable');
 
   const alert = main.getByRole('alert');
-  await expect(alert.getByRole('heading', 'خدمة البحث البصري غير متاحة حالياً')).toBeVisible();
+  await expect(alert.getByRole('heading', 'خدمة البحث بالصورة غير متاحة حالياً')).toBeVisible();
   await expect(alert.getByRole('button', 'إعادة المحاولة')).toBeVisible();
   await alert.getByRole('button', 'ابحث عن منتجاتنا بالاسم').tap();
   await expect(browser).toHaveURL(/\/search/);
@@ -193,7 +193,7 @@ test('unsupported and oversized photos get a clear message and a way to choose a
   // Over 10 MB is refused before uploading, with the same copy the server's 413 maps to.
   await dropZone.setInputFiles(TOO_LARGE_PHOTO);
   await expect(main.getByRole('alert').getByRole('heading', 'تعذّر إكمال البحث')).toBeVisible();
-  await expect(main.getByRole('alert').getByText('حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.')).toBeVisible();
+  await expect(main.getByRole('alert').getByText('حجم الصورة أكبر من 10 ميغابايت. اختر صورة أصغر.')).toBeVisible();
   await main.getByRole('alert').getByRole('button', 'اختيار صورة أخرى').tap();
   await expect(dropZone).toBeVisible();
 });
@@ -217,7 +217,7 @@ test('an English customer on a dark phone screen gets every visual-search state 
 
   const dropZone = main.getByRole('button', 'Photo upload area. Click to choose a photo or drag one from your device');
   await dropZone.setInputFiles(MATCHING_PHOTO);
-  const results = main.getByRole('region', 'Visual search results');
+  const results = main.getByRole('region', 'Photo search results');
   await expect(results.getByRole('link', /^View product: /)).toHaveCount(1);
   await expect(main.getByRole('region', /^Other close products/).getByRole('link', /^View product: /)).toHaveCount(2);
   await expect(results.getByText('97%', { exact: true })).toBeVisible();
@@ -235,7 +235,7 @@ test('an English customer on a dark phone screen gets every visual-search state 
   await expect(main.getByRole('button', 'Search our products by name')).toBeVisible();
 
   await searchAgain({ browser, main }, UNAVAILABLE_PHOTO);
-  await expect(main.getByRole('alert').getByRole('heading', 'Visual search is unavailable right now')).toBeVisible();
+  await expect(main.getByRole('alert').getByRole('heading', 'Search by photo is unavailable right now')).toBeVisible();
 
   await searchAgain({ browser, main }, TOO_LARGE_PHOTO);
   await expect(main.getByRole('alert').getByRole('heading', 'The search could not finish')).toBeVisible();

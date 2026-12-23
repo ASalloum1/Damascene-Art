@@ -47,7 +47,7 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB — must match backend limit
 const DEFAULT_IMAGE_MESSAGES = {
   imageRequired: 'يرجى اختيار صورة',
   imageType: 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP',
-  imageSize: 'حجم الصورة يتجاوز 10 ميجابايت',
+  imageSize: 'حجم الصورة يتجاوز 10 ميغابايت',
 };
 
 /**

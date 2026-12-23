@@ -1,7 +1,7 @@
 // Arabic and English copy of the page behind the link sent to a customer's new email (#385, ADR 0055).
 export const CONFIRM_EMAIL_COPY = {
   ar: {
-    working: { title: 'جارٍ تأكيد بريدك...' },
+    working: { title: 'جارٍ تأكيد بريدك…' },
     already_confirmed: { title: 'بريدك مؤكّد', line: 'استخدمه لتسجيل الدخول إلى حسابك.' },
     link_expired: { title: 'انتهت صلاحية الرابط', line: 'يعمل رابط التأكيد لمدة 24 ساعة، وبقي بريد حسابك كما هو. غيّره مرة أخرى من صفحة حسابك ليصلك رابط جديد.' },
     link_invalid: { title: 'هذا الرابط لا يعمل', line: 'افتح الرابط من آخر رسالة وصلتك منا. إن لم تجدها، فغيّر بريدك مرة أخرى من صفحة حسابك.' },
@@ -14,7 +14,7 @@ export const CONFIRM_EMAIL_COPY = {
     retry: 'إعادة المحاولة',
   },
   en: {
-    working: { title: 'Confirming your email...' },
+    working: { title: 'Confirming your email…' },
     already_confirmed: { title: 'Your email is confirmed', line: 'Use it to sign in to your account.' },
     link_expired: { title: 'This link has expired', line: 'A confirmation link works for 24 hours, and your account keeps its email. Change it again on your account page to get a new link.' },
     link_invalid: { title: 'This link does not work', line: 'Open the link in the latest message we sent you. If you cannot find it, change your email again on your account page.' },

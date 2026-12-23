@@ -22,7 +22,7 @@ export function buildRouteUrl(basePath, slug = '', query = {}) {
 }
 
 export function formatDocumentTitle(pageTitle, portalTitle) {
-  return `${pageTitle} | ${portalTitle} — ${STORE_NAME}`;
+  return `${pageTitle} | ${portalTitle}: ${STORE_NAME}`;
 }
 
 export function parsePositiveIntParam(value) {

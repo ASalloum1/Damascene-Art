@@ -13,7 +13,7 @@ test('cart failures follow language changes and distinguish missing lines from i
   assert.equal(cartErrorMessage(missing, 'quantity', 'en'), GONE.en);
   assert.equal(cartErrorMessage(missing, 'remove', 'ar'), GONE.ar);
   assert.equal(cartErrorMessage(missing, 'applyCoupon', 'en'), 'This coupon is invalid or unavailable for your account.');
-  assert.equal(cartErrorMessage(missing, 'applyCoupon', 'ar'), 'كود الخصم غير صالح أو غير متاح لحسابك.');
+  assert.equal(cartErrorMessage(missing, 'applyCoupon', 'ar'), 'الكوبون غير صالح أو غير متاح لحسابك.');
   assert.equal(cartErrorMessage(new TypeError(), 'load', 'en'), 'Could not reach the server. Check the connection and try again.');
 });
 
@@ -33,7 +33,7 @@ test('English pages get the English copy', async () => {
   const copy = {
     lang: 'en',
     byField: { email: { ar: 'هذا البريد الإلكتروني مسجّل مسبقاً.', en: 'This email is already registered.' } },
-    fallback: { ar: 'فشل إنشاء الحساب.', en: 'Unable to create the account.' },
+    fallback: { ar: 'فشل إنشاء الحساب.', en: 'Could not create the account.' },
   };
   const error = await readCustomerResponse(response, copy).catch((thrown) => thrown);
 

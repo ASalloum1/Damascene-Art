@@ -30,7 +30,7 @@ test('staff login has its own panel and both public exits', async ({ app, browse
   await expect(screen.getByRole('contentinfo')).toBeVisible();
   await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toBeVisible();
   await app.open('/staff/login');
-  await screen.getByRole('link', 'دخول الزبائن').tap();
+  await screen.getByRole('link', 'دخول العملاء').tap();
   await expect(browser).toHaveURL('/login');
   await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
 });
@@ -149,8 +149,8 @@ test('staff login directs a customer to customer sign-in from the alert', async 
   await screen.getByLabel('كلمة المرور').fill(customer.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   const alert = screen.getByRole('main').getByRole('alert');
-  await expect(alert).toContainText('هذا الحساب مخصّص للزبائن.');
-  await alert.getByRole('link', 'دخول الزبائن').tap();
+  await expect(alert).toContainText('هذا الحساب مخصّص للعملاء.');
+  await alert.getByRole('link', 'دخول العملاء').tap();
   await expect(browser).toHaveURL('/login');
   await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
 });
@@ -253,12 +253,12 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Layla');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await main.getByRole('button', 'حفظ التعديل').tap();
   await expect(main.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible();
   await expect(header.getByRole('button', 'Layla قائمة الحساب')).toBeVisible();
   await editProfile.tap();
   await firstName.fill('Rama');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await main.getByRole('button', 'حفظ التعديل').tap();
   await expect(main.getByRole('region', 'المعلومات الشخصية').getByText('Rama')).toBeVisible();
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
   expect(await browser.evaluate(() => (window as typeof window & { customerAuthHeaders: string[] }).customerAuthHeaders.every((value) => value === ''))).toBe(true);
@@ -348,7 +348,7 @@ test('customer session preferences persist through an outage and stay separate f
     await header.getByRole('radio', 'English').tap();
     await header.getByRole('radio', 'Light').tap();
     await browser.keyboard.press('Escape');
-    await expect(main.getByRole('status')).toContainText('Checking your session...');
+    await expect(main.getByRole('status')).toContainText('Checking your session…');
   } finally {
     releaseFirstCheck();
   }
@@ -435,7 +435,7 @@ test('a failed sign-out leaves the customer signed in and reports the error in a
   await browser.route('**/api/customers/logout', (route) => route.abort());
   await header.getByRole('button', 'Rama قائمة الحساب').tap();
   await header.getByRole('button', 'تسجيل الخروج').tap();
-  const notice = toast(screen, 'تعذّر تسجيل الخروج، حاول مرة أخرى.');
+  const notice = toast(screen, 'تعذّر تسجيل الخروج، أعد المحاولة.');
   await expect(notice).toBeVisible();
   await expect(notice.getByRole('button')).toHaveCount(1);
   await notice.getByRole('button', 'إغلاق الإشعار').tap();

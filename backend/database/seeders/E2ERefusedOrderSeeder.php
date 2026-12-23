@@ -41,7 +41,7 @@ class E2ERefusedOrderSeeder extends Seeder
 
         app(OrderRefusalService::class)->refuse($order->id, $onlineManager, [
             'reason' => 'no_defect',
-            'note' => 'الزبون غيّر رأيه عند الباب',
+            'note' => 'العميل غيّر رأيه عند الباب',
             'destination_store_id' => Store::query()->where('name', self::BRANCH)->where('kind', 'physical')->firstOrFail()->id,
         ]);
     }

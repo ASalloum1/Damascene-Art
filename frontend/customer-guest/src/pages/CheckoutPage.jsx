@@ -616,7 +616,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       loading={isSubmittingAddress}
                     >
                       {isSubmittingAddress
-                        ? (english ? 'Saving…' : 'جاري الحفظ…')
+                        ? (english ? 'Saving…' : 'جارٍ الحفظ…')
                         : (english ? 'Save address' : 'حفظ العنوان')}
                     </Button>
                   </div>
@@ -708,8 +708,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   <div className={styles.stockActions}>
                     <Button variant="outline" onClick={() => onNavigate?.('cart')}>
                       {soldOutRefusal
-                        ? (english ? 'Return to cart' : 'العودة للسلة')
-                        : (english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية')}
+                        ? (english ? 'Back to cart' : 'العودة للسلة')
+                        : (english ? 'Back to cart and choose a quantity' : 'العودة للسلة واختيار الكمية')}
                     </Button>
                   </div>
                 </div>
@@ -736,7 +736,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 aria-describedby={showAddForm ? waitId : undefined}
               >
                 {isPlacingOrder
-                  ? (english ? 'Confirming order…' : 'جاري تأكيد الطلب…')
+                  ? (english ? 'Confirming order…' : 'جارٍ تأكيد الطلب…')
                   : (english ? 'Confirm order' : 'تأكيد الطلب')}
               </Button>
               {showAddForm ? (

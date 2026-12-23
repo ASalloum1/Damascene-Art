@@ -37,7 +37,7 @@ test('a waiting email stands clearly apart from the current one on an Arabic pho
   const details = main.getByRole('region', 'المعلومات الشخصية');
   await details.getByRole('button', 'تعديل').tap();
   await details.getByLabel('البريد الإلكتروني').fill(`new.${run}@example.com`);
-  await details.getByRole('button', 'حفظ التغييرات').tap();
+  await details.getByRole('button', 'حفظ التعديل').tap();
   await expect(details.getByText('بانتظار التأكيد', { exact: true })).toBeVisible({ timeout: 10_000 });
   // Below the sticky header, with the whole row of the waiting email in one screenshot.
   await browser.evaluate(() => {

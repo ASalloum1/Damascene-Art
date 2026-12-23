@@ -78,7 +78,7 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
   // #258: the stepped form opens on its product step; the scene's photo waits on «الميزانية والصورة».
   await pickProduct(screen, main, 1, 'أخرى');
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => count('select count(*) c from customer_scene_edits where id = ? and used_in_order = 1', scene.id)).toBe(1);
   const ordersBefore = count('select count(*) c from special_orders where photo is not null');
   await main.getByLabel('الميزانية التقريبية ($)').fill('500');

@@ -32,7 +32,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('group', 'سعر المنتج').getByText('$60', { exact: true })).toBeVisible();
   await main.getByRole('button', 'أضف للسلة').tap();
-  await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 55);
 
   // The current cart quote must show the product's live price.
@@ -48,7 +48,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   expect(desktopCartLayout.viewportWidth).toBeGreaterThanOrEqual(1024);
   expect(desktopCartLayout.documentWidth).toBeLessThanOrEqual(desktopCartLayout.viewportWidth);
 
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await main.getByRole('button', 'إتمام الطلب').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible({ timeout: 10_000 });
 
   // The summary comes from GET /api/customers/cart-summary, not mock products.
@@ -185,7 +185,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   const contactUrl = (await contact.getAttribute('href'))!;
   await expectNoLimitHint(main);
 
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await main.getByRole('button', 'إتمام الطلب').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
   await expect(main.getByText(SHIPPING_NOTICE)).toBeVisible();
   await expect(main.getByRole('complementary').getByText('$475').first()).toBeVisible();
@@ -202,7 +202,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expectNoLimitHint(main);
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
-  await expect(conflict).toContainText('Return to cart and choose a quantity');
+  await expect(conflict).toContainText('Back to cart and choose a quantity');
   await expect(conflict).toContainText('The requested quantity is unavailable.');
   await expect.soft(conflict.getByRole('link', 'contact us')).toHaveAttribute('href', contactUrl, { timeout: 1000 });
   expect.soft(await conflict.textContent()).not.toMatch(digits);
@@ -221,7 +221,7 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(cartShortage).toHaveCount(0);
   await decreaseQuantity.tap();
 
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await main.getByRole('button', 'إتمام الطلب').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
   await header.getByRole('button', / قائمة الحساب$/).tap();
   await header.getByRole('radio', 'English').tap();
@@ -299,7 +299,7 @@ test('a saved cart above the new order limit survives checkout refusal and can b
     await expect.soft(warning).toBeVisible({ timeout: 1000 });
     await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1000 });
     await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
-    await main.getByRole('button', 'متابعة الشراء').tap();
+    await main.getByRole('button', 'إتمام الطلب').tap();
     const [response] = await Promise.all([browser.waitForResponse('**/api/customers/checkout'), main.getByRole('button', 'تأكيد الطلب').tap()]);
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: 'cart_quantity_limit', max_quantity: limit });
