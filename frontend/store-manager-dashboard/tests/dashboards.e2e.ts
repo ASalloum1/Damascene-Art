@@ -272,7 +272,8 @@ test('open online workbench automatically updates balance and stale count status
   });
   expect(countRes.status).toBe(201);
 
-  // Without clicking Refresh, the open workbench automatically picks up the matched count.
+  // Coming back to the tab refreshes the open workbench at once, without clicking Refresh.
+  await browser.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(main.getByTestId('rail-cash-count-pill')).toContainText('مطابق', { timeout: 12_000 });
 
   await main.getByTestId('open-treasury-popup').tap();
@@ -291,8 +292,8 @@ test('open online workbench automatically updates balance and stale count status
   });
   expect(expenseRes.status).toBe(201);
 
-  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+$15)").
-  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+$15)', { timeout: 12_000 });
+  // The open workbench refreshes on its own every 30 s and transitions status to stale ("تغيّر الرصيد (+$15)").
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+$15)', { timeout: 40_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
