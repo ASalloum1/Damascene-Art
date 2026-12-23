@@ -44,7 +44,7 @@ test('the chosen shipping country controls whether the courier can record a refu
   for (const [code, name, city] of [['DE', 'ألمانيا', 'Berlin'], ['SY', 'سوريا', 'Damascus']]) {
     await browser.setViewport(code === 'DE' ? { width: 1440, height: 900 } : { width: 390, height: 844 });
     await app.open('/shop');
-    await main.getByRole('button', 'Wooden Box').tap();
+    await main.getByRole('link', 'Wooden Box').tap();
     await main.getByRole('button', 'أضف للسلة').tap();
     await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible();
     await app.open('/checkout');

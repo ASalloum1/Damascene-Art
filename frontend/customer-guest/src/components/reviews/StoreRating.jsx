@@ -6,10 +6,11 @@
 import { useEffect, useId, useState } from 'react';
 import { CheckCircle2, Star, X } from 'lucide-react';
 import { useApi } from '../../context/apiContext.js';
+import { StoreName } from '../../../../shared/StoreBrand.jsx';
 import { Button } from '../Button.jsx';
-import { StarPicker, Stars, StatusPill } from './ReviewParts.jsx';
+import { Sentence, StarPicker, Stars, StatusPill } from './ReviewParts.jsx';
 import { useReviewSurface } from './useReviewSurface.js';
-import { COPY as REVIEW_COPY, fill, pick } from './reviewCopy.js';
+import { COPY as REVIEW_COPY, pick } from './reviewCopy.js';
 import {
   acknowledgeRating,
   closePrompt,
@@ -26,7 +27,7 @@ import styles from './StoreRating.module.css';
 const RECEIVED_STATUSES = new Set(['completed', 'returned']);
 
 const COPY = {
-  question: { ar: 'كيف كان تعاملك مع فن دمشقي في طلب {order}؟', en: 'How was dealing with Damascene Art on order {order}?' },
+  question: { ar: 'كيف كان تعاملك مع {store} في طلب {order}؟', en: 'How was dealing with {store} on order {order}?' },
   scope: { ar: 'تقييم لخدمتنا (التواصل والتغليف والتوصيل).', en: 'This rates our service (contact, packing, delivery).' },
   scopeProducts: { ar: 'المنتجات تُقيَّم من صفحاتها.', en: 'Products are reviewed on their own pages.' },
   noteLabel: { ar: 'كلمة سريعة (اختياري)', en: 'A quick note (optional)' },
@@ -47,8 +48,8 @@ const COPY = {
 };
 
 function OrderSentence({ copy, order, english, id }) {
-  const [before, after] = fill(pick(english, copy), { order: '\u0000' }).split('\u0000');
-  return <p id={id} className={styles.question}>{before}<bdi dir="ltr">{order.order_number}</bdi>{after}</p>;
+  const parts = { store: <StoreName />, order: <bdi dir="ltr">{order.order_number}</bdi> };
+  return <p id={id} className={styles.question}><Sentence text={pick(english, copy)} parts={parts} /></p>;
 }
 
 /* ── An order the email asked about that has nothing to ask any more ── */

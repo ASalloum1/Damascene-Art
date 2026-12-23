@@ -12,10 +12,10 @@ test('a guest opens a category from the home page and sees its products', async 
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await main.getByRole('button', CATEGORY).tap();
+  await main.getByRole('link', CATEGORY).tap();
 
   await expect(main.getByRole('heading', CATEGORY, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', CATEGORY_PRODUCTS[0])).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', CATEGORY_PRODUCTS[0])).toBeVisible({ timeout: 10_000 });
 });
 
 test('product detail mount aborts its StrictMode replay request', async ({ app, browser, screen }) => {
@@ -41,8 +41,8 @@ test('product detail mount aborts its StrictMode replay request', async ({ app, 
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
-  await expect(main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray').tap();
+  await expect(main.getByRole('list', 'المنتجات').getByRole('link', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('list', 'المنتجات').getByRole('link', 'Copper Tray').tap();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
     (window as typeof window & { productDetailsLifecycle?: { requests: number; aborted: number } }).productDetailsLifecycle
@@ -59,12 +59,12 @@ test('a guest searches for a product, then for nonsense', async ({ app, screen }
   await search.fill('Copper Tray');
   await search.press('Enter');
   await expect(main.getByLabel('ابحث عن منتج')).toHaveValue('Copper Tray');
-  await expect(main.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
 
   await main.getByLabel('ابحث عن منتج').fill('zzqx-no-such-piece');
   await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', 'لا توجد نتائج')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'Copper Tray')).toHaveCount(0);
+  await expect(main.getByRole('link', 'Copper Tray')).toHaveCount(0);
 });
 
 test('a guest sorts the shop by price and filters it by category', async ({ app, screen }) => {
@@ -78,9 +78,9 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
   await expect(products).toHaveCount(9, { timeout: 10_000 });
 
   await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
-  await expect(products.nth(0).getByRole('button', 'Ramadan Candle Set')).toBeVisible();
+  await expect(products.nth(0).getByRole('link', 'Ramadan Candle Set')).toBeVisible();
   await expect(products.nth(0)).toContainText('$29');
-  await expect(products.nth(1).getByRole('button', 'Ceramic Vase')).toBeVisible();
+  await expect(products.nth(1).getByRole('link', 'Ceramic Vase')).toBeVisible();
   await expect(products.nth(1)).toContainText('$39');
 
   const filters = main.getByRole('complementary', 'الفلاتر');
@@ -88,7 +88,7 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
   await filters.getByLabel(CATEGORY).check();
   await expect(products).toHaveCount(2, { timeout: 10_000 });
   await expect(products).toContainText(CATEGORY_PRODUCTS);
-  await expect(main.getByRole('button', 'Mosaic Mirror')).toHaveCount(0);
+  await expect(main.getByRole('link', 'Mosaic Mirror')).toHaveCount(0);
 });
 
 // FR-021: same category first, then the closest price within 20%. In the seeded
@@ -100,15 +100,15 @@ test('a product page suggests similar catalog products and opens one', async ({ 
 
   await app.open('/');
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
-  await main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray').tap();
+  await main.getByRole('list', 'المنتجات').getByRole('link', 'Copper Tray').tap();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
 
-  await expect(similar.getByRole('button', 'Damascus Lantern')).toBeVisible({ timeout: 10_000 });
-  await expect(similar.getByRole('button', 'Copper Tray')).toHaveCount(0);
+  await expect(similar.getByRole('link', 'Damascus Lantern')).toBeVisible({ timeout: 10_000 });
+  await expect(similar.getByRole('link', 'Copper Tray')).toHaveCount(0);
   await expect(similar.getByText('صندوق خشب مطعّم بالصدف')).toHaveCount(0);
 
-  await similar.getByRole('button', 'Damascus Lantern').tap();
+  await similar.getByRole('link', 'Damascus Lantern').tap();
   await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(similar.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
-  await expect(similar.getByRole('button', 'Damascus Lantern')).toHaveCount(0);
+  await expect(similar.getByRole('link', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(similar.getByRole('link', 'Damascus Lantern')).toHaveCount(0);
 });

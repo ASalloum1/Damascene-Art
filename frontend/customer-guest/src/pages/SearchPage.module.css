@@ -1,5 +1,5 @@
 .container {
-  max-width: 800px;
+  max-width: var(--content-max);
   margin-inline: auto;
   padding: var(--space-16) var(--space-6);
 }
@@ -55,6 +55,7 @@
 }
 
 .resultsMeta {
+  overflow-wrap: anywhere;
   font-size: var(--font-size-sm);
   color: var(--color-stone);
   margin-block-end: var(--space-4);
@@ -73,8 +74,14 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-5);
+}
+
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 @media (max-width: 768px) {
@@ -86,5 +93,12 @@
 @media (max-width: 480px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .container {
+    padding-inline: var(--space-4);
   }
 }

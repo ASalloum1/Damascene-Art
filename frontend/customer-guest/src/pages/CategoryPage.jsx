@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { Layers, PackageOpen, AlertCircle } from 'lucide-react';
+import { Layers, PackageOpen } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { PageHero } from '../components/PageHero.jsx';
-import { ProductCard } from '../components/ProductCard.jsx';
-import { CategoryCard } from '../components/CategoryCard.jsx';
+import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
+import { CategoryCard, CategoryCardSkeleton } from '../components/CategoryCard.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { StoreSurface } from '../components/StoreSurface.jsx';
 import { categoryLabel, fetchCategories, fetchCategoryProducts } from '../api/catalogApi.js';
 import styles from './CategoryPage.module.css';
@@ -16,10 +16,10 @@ const COPY = {
     category: 'التصنيف',
     categories: 'التصنيفات',
     choose: 'اختر تصنيفًا لتتصفّح منتجاته',
+    products: 'المنتجات',
     loading: 'جارٍ تحميل المنتجات',
     errorTitle: 'تعذّر تحميل التصنيف',
     errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
-    retry: 'إعادة المحاولة',
     noCategories: 'لا توجد تصنيفات بعد',
     emptyTitle: 'لا توجد منتجات في هذا التصنيف',
     emptyText: 'لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر',
@@ -29,10 +29,10 @@ const COPY = {
     category: 'Category',
     categories: 'Categories',
     choose: 'Choose a category to browse its products',
+    products: 'Products',
     loading: 'Loading products',
     errorTitle: 'Could not load the category',
     errorText: 'We could not reach the store. Please try again in a moment.',
-    retry: 'Try again',
     noCategories: 'No categories yet',
     emptyTitle: 'No products in this category',
     emptyText: 'Nothing has been added here yet. Browse the rest of the shop.',
@@ -130,19 +130,13 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   if (status === 'loading') {
     body = (
       <div className={styles.grid} aria-busy="true" aria-label={t.loading}>
-        <Skeleton variant="card" count={categoryId ? 8 : 4} />
+        {categoryId
+          ? Array.from({ length: 8 }, (_, index) => <ProductCardSkeleton key={index} />)
+          : Array.from({ length: 4 }, (_, index) => <CategoryCardSkeleton key={index} />)}
       </div>
     );
   } else if (status === 'error') {
-    body = (
-      <EmptyState
-        icon={AlertCircle}
-        title={t.errorTitle}
-        description={t.errorText}
-        actionLabel={t.retry}
-        onAction={retry}
-      />
-    );
+    body = <LoadErrorCard title={t.errorTitle} description={t.errorText} onRetry={retry} />;
   } else if (!categoryId) {
     body = categories.length === 0 ? (
       <EmptyState icon={Layers} title={t.noCategories} />
@@ -151,9 +145,10 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
         {categories.map((cat) => (
           <CategoryCard
             key={cat.id}
+            id={cat.id}
             name={categoryLabel(cat, english)}
             icon={Layers}
-            onClick={() => onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })}
+            onNavigate={onNavigate}
           />
         ))}
       </div>
@@ -181,7 +176,11 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   return (
     <StoreSurface className={styles.page}>
       <PageHero icon={Layers} title={category?.name || params?.categoryName ? <bdi>{title}</bdi> : title} subtitle={subtitle} />
-      <div className={styles.container}>{body}</div>
+      <div className={styles.container}>
+        {/* The heading level between the page's title and the product names. */}
+        {categoryId ? <h2 className="visually-hidden">{t.products}</h2> : null}
+        {body}
+      </div>
     </StoreSurface>
   );
 }

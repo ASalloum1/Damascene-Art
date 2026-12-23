@@ -62,8 +62,8 @@ export function ResultsPagination({ page, totalPages, onPageChange, copy = DEFAU
             key={p}
             className={
               p === page
-                ? `${styles.pageBtn} ${styles.pageBtnActive}`
-                : styles.pageBtn
+                ? `${styles.pageBtn} ${styles.pageBtnActive} centred-digits`
+                : `${styles.pageBtn} centred-digits`
             }
             onClick={() => onPageChange(p)}
             aria-current={p === page ? 'page' : undefined}

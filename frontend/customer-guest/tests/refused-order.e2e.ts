@@ -48,7 +48,7 @@ test('a refused order shows its status and the stopped banner and offers no revi
   await header.getByRole('searchbox', 'البحث').press('Enter');
   await main.getByLabel('ابحث عن منتج').fill(PRODUCT);
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('button', PRODUCT).tap();
+  await main.getByRole('link', PRODUCT).tap();
   await expect(main.getByRole('heading', PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
   const own = main.getByRole('region', 'أضف تقييمك');
   await expect(own.getByText('التقييم بعد الاستلام')).toBeVisible({ timeout: 10_000 });

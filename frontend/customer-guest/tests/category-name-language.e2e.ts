@@ -60,7 +60,8 @@ test('categories show their English name in English and the Arabic name otherwis
 
 async function checkNames({ app, browser, screen }) {
   const main = screen.getByRole('main');
-  const card = (name: string) => main.getByRole('button', name, { exact: true });
+  const card = (name: string) => main.getByRole('link', name, { exact: true });
+  const details = (name: string) => main.getByRole('article').filter({ hasText: name });
 
   // English home cards: the translation; the category without one keeps its Arabic name.
   await useLanguage({ app, browser }, 'en', '/');
@@ -76,15 +77,15 @@ async function checkNames({ app, browser, screen }) {
   await expect(filters.getByLabel(UNTRANSLATED, { exact: true })).toBeVisible();
   await expect(filters.getByLabel(TRANSLATED, { exact: true })).toHaveCount(0);
   // Product and category each fall back independently. Equal old and current prices appear once.
-  await expect(card(LANTERN)).toContainText(UNTRANSLATED);
-  await expect(card(LANTERN).getByText('$150.50')).toHaveCount(1);
-  await expect(card(PRODUCTS[TRANSLATED])).toContainText(ENGLISH);
+  await expect(details(LANTERN)).toContainText(UNTRANSLATED);
+  await expect(details(LANTERN).getByText('$150.50')).toHaveCount(1);
+  await expect(details(PRODUCTS[TRANSLATED])).toContainText(ENGLISH);
 
   // The category page title and its product card's category line.
   await app.open('/categories');
   await card(ENGLISH).tap({ timeout: 15_000 });
   await expect(main.getByRole('heading', ENGLISH, { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const product = main.getByRole('button', PRODUCTS[TRANSLATED], { exact: true });
+  const product = details(PRODUCTS[TRANSLATED]);
   await expect(product).toContainText(ENGLISH);
   await expect(product).not.toContainText(TRANSLATED);
   // The product page's breadcrumb names the category the same way.
@@ -102,11 +103,11 @@ async function checkNames({ app, browser, screen }) {
   await arabicFilters.getByRole('button', 'التصنيف كل التصنيفات').tap();
   await expect(arabicFilters.getByLabel(TRANSLATED, { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(arabicFilters.getByLabel(ENGLISH, { exact: true })).toHaveCount(0);
-  await expect(card(PRODUCTS[UNTRANSLATED])).toContainText(UNTRANSLATED);
+  await expect(details(PRODUCTS[UNTRANSLATED])).toContainText(UNTRANSLATED);
   await app.open('/categories');
   await card(TRANSLATED).tap({ timeout: 15_000 });
   await expect(main.getByRole('heading', TRANSLATED, { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const arabicProduct = main.getByRole('button', PRODUCTS[TRANSLATED], { exact: true });
+  const arabicProduct = details(PRODUCTS[TRANSLATED]);
   await expect(arabicProduct).toContainText(TRANSLATED);
   await expect(arabicProduct).not.toContainText(ENGLISH);
 }

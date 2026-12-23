@@ -1,9 +1,12 @@
 // «المفضلة» variant C (#250 prototype): an editorial gallery. The first saved product
 // is shown large, the rest in two columns beside it; a filled heart on each photo
 // removes the product. Real API and shared wishlist state (useWishlistPage).
-import { Heart, HeartCrack } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { EmptyState } from '../../../components/EmptyState.jsx';
+import { LoadErrorCard } from '../../../components/LoadErrorCard.jsx';
+import { PolicyLink } from '../../../components/PolicyLink.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
+import { shownErrorMessage } from '../../../utils/customerApi.js';
 import { useToast } from '../../../components/toastContext.js';
 import { formatMoney, useAccountLanguage } from '../format.js';
 import { useWishlistPage } from './useWishlistPage.js';
@@ -11,14 +14,16 @@ import { WISHLIST_COPY, savedCount } from './wishlistCopy.js';
 import '../accountSurface.css';
 import styles from './WishlistC.module.css';
 
-function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) {
+function Tile({ product, lang, feature, removing, disabled, onNavigate, onRemove }) {
   const copy = WISHLIST_COPY[lang];
+  const link = { page: 'product', params: { productId: product.id }, onNavigate };
   return (
     <li className={`${styles.tile} ${feature ? styles.feature : ''}`} data-removing={removing ? 'true' : undefined}>
       <div className={styles.frame}>
-        <button type="button" className={styles.photoButton} onClick={onView} aria-label={copy.viewLabel(product.name)}>
+        <PolicyLink {...link} className={styles.photoLink}>
+          <span className={styles.visuallyHidden}>{copy.viewLabel(product.name)}</span>
           {product.image ? <img className={styles.photo} src={product.image} alt="" loading="lazy" /> : <span className={styles.photo} />}
-        </button>
+        </PolicyLink>
         <button
           type="button"
           className={styles.heart}
@@ -32,7 +37,7 @@ function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) 
         {!product.inStock ? <span className={styles.unavailable}>{copy.outOfStock}</span> : null}
       </div>
       <div className={styles.caption}>
-        <button type="button" className={styles.name} onClick={onView}><bdi>{product.name}</bdi></button>
+        <PolicyLink {...link} className={styles.name}><bdi>{product.name}</bdi></PolicyLink>
         {/* A sold-out product stays saved, without its price (#375). */}
         {product.inStock ? (
           <p className={styles.price}>
@@ -46,6 +51,25 @@ function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) 
           </p>
         ) : null}
         {feature && product.cat ? <p className={styles.category}><bdi>{product.cat}</bdi></p> : null}
+      </div>
+    </li>
+  );
+}
+
+/** Holds a tile's place while the list loads: the tile's own boxes, so its own height. */
+function TileSkeleton({ feature }) {
+  return (
+    <li className={`${styles.tile} ${feature ? styles.feature : ''}`}>
+      <div className={styles.frame}>
+        <div className={`${styles.photoLink} ${styles.placeholder}`}>
+          <span className={styles.photo} />
+          <Skeleton variant="text" width="100%" height="100%" className={styles.photoBar} />
+        </div>
+      </div>
+      <div className={styles.caption}>
+        <div className={`${styles.name} ${styles.line}`}><Skeleton variant="text" width="60%" /></div>
+        <div className={`${styles.price} ${styles.line}`}><Skeleton variant="text" width="35%" /></div>
+        {feature ? <div className={`${styles.category} ${styles.line}`}><Skeleton variant="text" width="30%" /></div> : null}
       </div>
     </li>
   );
@@ -68,7 +92,7 @@ export default function WishlistC({ onNavigate }) {
     lang,
     removing: live.removingId === product.id,
     disabled: live.removingId != null,
-    onView: () => onNavigate?.('product', { productId: product.id }),
+    onNavigate,
     onRemove: () => remove(product),
   });
 
@@ -83,13 +107,16 @@ export default function WishlistC({ onNavigate }) {
         </header>
 
         {status === 'loading' ? (
-          <div className={styles.skeletons} role="status" aria-label={copy.loading}>
-            <Skeleton variant="card" count={3} />
+          <div role="status" aria-label={copy.loading}>
+            <div className={styles.gallery} aria-hidden="true">
+              <ul className={styles.featureList}><TileSkeleton feature /></ul>
+              <ul className={styles.rest}><TileSkeleton /><TileSkeleton /></ul>
+            </div>
           </div>
         ) : status === 'error' ? (
-          <div className={styles.empty} role="alert"><EmptyState icon={HeartCrack} title={copy.errorTitle} description={live.error || copy.errorText} actionLabel={copy.retry} onAction={live.reload} /></div>
+          <LoadErrorCard title={copy.errorTitle} description={shownErrorMessage(live.error, { lang })} onRetry={live.reload} />
         ) : items.length === 0 ? (
-          <div className={styles.empty}><EmptyState icon={Heart} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} /></div>
+          <EmptyState icon={Heart} title={copy.emptyTitle} description={copy.emptyText} actionLabel={copy.emptyAction} onAction={() => onNavigate?.('shop')} />
         ) : (
           <div className={styles.gallery} data-single={rest.length === 0 ? 'true' : undefined}>
             <ul className={styles.featureList}>

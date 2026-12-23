@@ -1,6 +1,6 @@
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
-import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
+import { ImageIcon, Heart, ShoppingCart } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
@@ -11,12 +11,11 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/ProductReviews.jsx';
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { EmptyState } from '../components/EmptyState.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { categoryLabel, fetchProductDetails, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useToast } from '../components/toastContext.js';
-import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { customerErrorMessage, readCustomerResponse, refusedField, shownErrorMessage } from '../utils/customerApi.js';
 import { cartCopy } from '../utils/cartCopy.js';
 import { galleryImages } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
@@ -201,7 +200,6 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
     } catch (err) {
       const code = err.body?.code;
       console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, status: err.status });
-      const message = customerErrorMessage(err, cartCopy);
       if (code === 'sold_out') {
         // The sold-out details replace the purchase card and take the focus of the pressed button.
         setProductData((current) => ({ ...current, inStock: false }));
@@ -220,11 +218,11 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         return;
       }
       if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
-        setCart({ status: 'invalid', message, code, cartCount: err.body?.cart_count });
+        setCart({ status: 'invalid', error: err, code, cartCount: err.body?.cart_count });
         return;
       }
       setCart({ status: 'idle' });
-      showToast({ type: 'error', message, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
+      showToast({ type: 'error', message: customerErrorMessage(err, cartCopy), dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
     } finally {
       adding.current = false;
     }
@@ -233,10 +231,10 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   // A route change renders before its effect starts the next request.
   if (isLoading || (!loadFailed && productData && productData.id !== activeProductId)) {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
         <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading product' : 'جاري تحميل المنتج'}>
           <div>
-            <Skeleton variant="image" height="400px" />
+            <div className={styles.mainImage}><Skeleton variant="image" width="100%" height="100%" /></div>
           </div>
           <div className={styles.skeletonStack}>
             <Skeleton variant="row" width="60%" height="32px" />
@@ -251,13 +249,12 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
 
   if (loadFailed || !productData) {
     return (
-      <div className={styles.page}>
-        <EmptyState
-          icon={AlertCircle}
+      <div className={`${styles.page} smart-surface`} dir={dir} data-auth-theme={theme}>
+        <h1 className="visually-hidden">{english ? 'Product details' : 'تفاصيل المنتج'}</h1>
+        <LoadErrorCard
           title={english ? 'Unable to load product' : 'تعذّر تحميل المنتج'}
           description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
-          actionLabel={english ? 'Retry' : 'إعادة المحاولة'}
-          onAction={reloadDetails}
+          onRetry={reloadDetails}
         />
       </div>
     );
@@ -309,7 +306,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
             ? <StockRefusal productId={productData.id} code={cart.code} english={english} onNavigate={onNavigate} />
             : cart.code === 'cart_quantity_limit'
               ? <CartLimitRefusal count={cart.cartCount} english={english} />
-              : cart.message}
+              : cart.error ? shownErrorMessage(cart.error, { ...cartCopy, lang: english ? 'en' : 'ar' }) : undefined}
           selector={
             <QuantitySelector
               value={quantity}
@@ -357,7 +354,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
             )}
             {wishlist.loadFailed && (
               <LoadErrorCard compact title={english ? 'Unable to load wishlist' : 'تعذّر تحميل المفضلة'}
-                retryLabel={english ? 'Retry' : 'إعادة المحاولة'} onRetry={wishlist.retry} />
+                onRetry={wishlist.retry} />
             )}
           </>}
         />}

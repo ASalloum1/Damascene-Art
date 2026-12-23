@@ -3,7 +3,8 @@
   border-radius: var(--radius-lg);
   padding: var(--space-8) var(--space-5);
   text-align: center;
-  cursor: pointer;
+  position: relative;
+  overflow-wrap: anywhere;
   box-shadow: var(--shadow-xs);
   border: 1px solid var(--color-cream-mid);
   transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
@@ -18,9 +19,44 @@
   border-color: var(--color-gold);
 }
 
-.card:focus-visible {
+/* The name's link covers the card, its border included. */
+.link {
+  color: inherit;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+}
+
+.card:has(.link:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.card .link:focus-visible {
+  outline: none;
+}
+
+.placeholder {
+  pointer-events: none;
+}
+
+.iconBar {
+  margin-block: 0 var(--space-3);
+}
+
+/* A bar in the text's place: the empty character gives the line the height of the real text. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+}
+
+.line::before {
+  content: '\200b';
 }
 
 .icon {

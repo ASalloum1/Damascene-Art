@@ -68,7 +68,7 @@ test('3 pages, back twice, forward twice stay consistent for URL, title, nav, an
   await expect(nav.getByRole('link', 'المتجر')).toHaveAttribute('aria-current', 'page');
 
   // Page 3: Product details with numeric ID
-  await main.getByRole('list', 'المنتجات').getByRole('button', PRODUCT_NAME).tap();
+  await main.getByRole('list', 'المنتجات').getByRole('link', PRODUCT_NAME).tap();
   await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
   const productPath = await browser.evaluate(() => window.location.pathname);
   expect(productPath).toMatch(/^\/products\/[1-9]\d*$/);
@@ -184,7 +184,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   expect(await browser.evaluate(() => window.location.search)).toBe(filteredSearch);
 
   // Opening a product and pressing Back restores the filtered shop URL and state.
-  await main.getByRole('list', 'المنتجات').getByRole('button', PRODUCT_NAME).tap();
+  await main.getByRole('list', 'المنتجات').getByRole('link', PRODUCT_NAME).tap();
   await expect(main.getByRole('heading', PRODUCT_NAME, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.back();
   await expect(products).toHaveCount(2, { timeout: 10_000 });
@@ -200,11 +200,11 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   const historyLenBeforeSearch = await browser.evaluate(() => window.history.length);
   await main.getByLabel('ابحث عن منتج').fill(PRODUCT_NAME);
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('button', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
   expect(await browser.evaluate(() => window.location.search)).toBe('?q=Copper+Tray');
   expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeSearch);
   await browser.reload();
-  await expect(main.getByRole('button', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
 
   // Chatbot drawer does not push history and closes automatically on navigation.
   const historyLenBeforeDrawer = await browser.evaluate(() => window.history.length);
@@ -323,7 +323,7 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
-  await main.getByRole('list', 'المنتجات').getByRole('button', CHECKOUT_PRODUCT).tap();
+  await main.getByRole('list', 'المنتجات').getByRole('link', CHECKOUT_PRODUCT).tap();
   await expect(main.getByRole('heading', CHECKOUT_PRODUCT, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });

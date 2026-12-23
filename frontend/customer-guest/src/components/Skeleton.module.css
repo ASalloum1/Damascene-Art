@@ -17,6 +17,12 @@
   margin-block: var(--space-1);
 }
 
+/* A bar as tall as the letters of the line it stands for. */
+.text {
+  height: 0.7em;
+  border-radius: var(--radius-sm);
+}
+
 .card {
   height: 120px;
   width: 100%;

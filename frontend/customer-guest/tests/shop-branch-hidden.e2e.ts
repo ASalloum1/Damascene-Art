@@ -24,8 +24,8 @@ test('a guest browses from an old branch link to a product and never sees a bran
   await expect(browser).toHaveURL('/shop?min_rating=4&sort=price-asc', { timeout: 10_000 });
   await expect(main.getByLabel('ترتيب حسب')).toHaveValue('price-asc');
   // Products from both branches stay listed: the branch in the link filters nothing.
-  await expect(products.nth(0).getByRole('button', 'Ramadan Candle Set')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('list', 'المنتجات').getByRole('button', 'Wooden Box')).toBeVisible();
+  await expect(products.nth(0).getByRole('link', 'Ramadan Candle Set')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('list', 'المنتجات').getByRole('link', 'Wooden Box')).toBeVisible();
   const filters = main.getByRole('complementary', 'الفلاتر');
   await expect(filters).toBeVisible();
   await expect(filters.getByRole('group', 'المتجر')).toHaveCount(0);
@@ -40,18 +40,18 @@ test('a guest browses from an old branch link to a product and never sees a bran
 
   await main.getByLabel('ابحث عن منتج').fill('Ceramic Vase');
   await main.getByRole('button', 'بحث').tap();
-  await expect(main.getByRole('button', 'Ceramic Vase')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', 'Ceramic Vase')).toBeVisible({ timeout: 10_000 });
   await expectNoBranch();
 
   // The category page has no «منتجات من <branch>» line, and the product page names no branch.
   await app.open('/categories');
-  await main.getByRole('button', 'إكسسوارات منزلية').tap();
+  await main.getByRole('link', 'إكسسوارات منزلية').tap();
   await expect(main.getByRole('heading', 'إكسسوارات منزلية', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'Ceramic Vase')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('link', 'Ceramic Vase')).toBeVisible({ timeout: 10_000 });
   await expect(main).not.toContainText('منتجات من');
   await expectNoBranch();
 
-  await main.getByRole('button', 'Ceramic Vase').tap();
+  await main.getByRole('link', 'Ceramic Vase').tap();
   await expect(main.getByRole('heading', 'Ceramic Vase', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expectNoBranch();
 });

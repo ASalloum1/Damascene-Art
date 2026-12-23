@@ -2,8 +2,9 @@
   background: var(--color-white);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  position: relative;
+  isolation: isolate;
   box-shadow: var(--shadow-xs);
-  cursor: pointer;
   border-block-start: 3px solid transparent;
   transition: transform var(--transition-base),
               box-shadow var(--transition-base),
@@ -18,9 +19,48 @@
   border-block-start-color: var(--color-gold);
 }
 
-.card:focus-visible {
+/* The name's link covers the card; the heart is the only control above it. */
+.link {
+  color: inherit;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* The card clips what it holds, so the frame of its link is drawn around the card itself. */
+.card:has(.link:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.card .link:focus-visible {
+  outline: none;
+}
+
+.placeholder {
+  pointer-events: none;
+}
+
+/* A bar in the text's place: the empty character gives the line the height of the real text. */
+.line {
+  display: flex;
+  align-items: center;
+}
+
+.line::before {
+  content: '\200b';
+}
+
+.price.line {
+  flex: 1;
+}
+
+.unseen {
+  visibility: hidden;
 }
 
 .imageArea {
@@ -32,6 +72,7 @@
   justify-content: center;
   position: relative;
   overflow: hidden;
+  order: -1;
 }
 
 .productImage {
@@ -61,7 +102,6 @@
   position: absolute;
   top: var(--space-3);
   inset-inline-end: var(--space-3);
-  z-index: 1;
   /* The badge tints are translucent: a solid base keeps the text readable on any photo. */
   display: flex;
   background: var(--color-white);
@@ -151,6 +191,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .category {
