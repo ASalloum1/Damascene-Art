@@ -6,7 +6,7 @@ export function EmptyState({ icon: Icon, title, description, actionLabel, onActi
     <div className={styles.container}>
       {Icon ? (
         <div className={styles.iconWrapper}>
-          <Icon size={64} strokeWidth={1.2} className={styles.icon} />
+          <Icon size={64} strokeWidth={1.2} aria-hidden="true" />
         </div>
       ) : null}
       <h3 className={styles.title}>{title}</h3>
