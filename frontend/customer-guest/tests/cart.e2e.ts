@@ -540,7 +540,7 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   const main = screen.getByRole('main');
   const navigateOnPhone = async (name: string) => {
     await header.getByRole('button', 'فتح القائمة').tap();
-    await screen.getByRole('dialog', 'القائمة').getByRole('button', name).tap();
+    await screen.getByRole('dialog', 'القائمة').getByRole('link', name).tap();
   };
 
   await app.open('/');

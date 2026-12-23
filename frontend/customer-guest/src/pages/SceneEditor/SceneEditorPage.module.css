@@ -175,6 +175,34 @@ div.previewPanel {
   justify-content: flex-end;
 }
 
+/* Trial (#179): on a phone a portrait picture is narrower than its two buttons, so they stand in a
+   row under it and cover none of it. The picture keeps its size and the panel grows by the row. */
+@media (max-width: 480px) {
+  div.previewPanel.portrait {
+    aspect-ratio: auto;
+  }
+
+  .portrait .resultFrame {
+    flex: none;
+    overflow: visible;
+    aspect-ratio: 4 / 3;
+    margin-block-end: calc(44px + var(--space-3));
+  }
+
+  .portrait .overlay {
+    inset-block: calc(100% + var(--space-3)) auto;
+    inset-inline: 50%;
+    flex-wrap: nowrap;
+    justify-content: center;
+    max-width: none;
+  }
+
+  .portrait .overlay > button {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
 .history {
   margin-block-start: var(--space-8);
 }

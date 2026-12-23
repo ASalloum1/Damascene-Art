@@ -93,14 +93,15 @@ test('Back and Forward move between the steps of a custom order and keep what wa
   const main = screen.getByRole('main');
   const described = 'صندوق مطعّم بالصدف بطول 30 سم';
   await app.open('/about');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'طلب مخصص').tap();
   await chooseCustomOrder(main);
   await fillOtherLineAndContinue(screen, main, described);
   await main.getByLabel('الميزانية التقريبية ($)').fill('500');
   await next(main, 'مراجعة وإرسال');
   // The step's title is focused below the fixed header, not behind it.
-  expect(await browser.evaluate(() => document.activeElement!.getBoundingClientRect().top
-    - document.querySelector('header')!.getBoundingClientRect().bottom)).toBeGreaterThan(0);
+  const titleBelowHeader = () => browser.evaluate(() => document.activeElement!.getBoundingClientRect().top
+    - document.querySelector('header')!.getBoundingClientRect().bottom);
+  expect(await titleBelowHeader()).toBeGreaterThan(0);
 
   await browser.back();
   await expect(stepHeading(main, 'الميزانية والصورة')).toBeVisible();
@@ -122,6 +123,8 @@ test('Back and Forward move between the steps of a custom order and keep what wa
   // «تعديل» and «السابق» go back in the same history, so they leave no extra steps behind.
   await main.getByRole('button', 'تعديل: المنتج').tap();
   await expect(stepHeading(main, 'المنتج')).toBeVisible();
+  await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+  expect(await titleBelowHeader()).toBeGreaterThan(0);
   await main.getByRole('button', 'السابق').tap();
   await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible();
   await browser.back();
@@ -132,7 +135,7 @@ test('Back after a custom order is sent leaves the form instead of opening the s
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   await app.open('/about');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'طلب مخصص').tap();
   await chooseCustomOrder(main);
   await fillOtherLineAndContinue(screen, main, 'إطار مرآة صغير من خشب الجوز');
   await main.getByLabel('الميزانية التقريبية ($)').fill('300');

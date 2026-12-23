@@ -43,7 +43,6 @@ function scrubResult(payload, allowed = GENERATION_FIELDS) {
     import.meta.env?.DEV &&
     Object.keys(payload).length !== Object.keys(scrubbed).length
   ) {
-    // eslint-disable-next-line no-console
     console.warn(
       '[SceneEditor] response contained extra keys; scrubbed for privacy:',
       Object.keys(payload).filter((k) => !allowed.includes(k)),
@@ -231,7 +230,6 @@ export function useSceneEditor({ onNavigate }) {
         setFailure('catalogImageFailed');
         return;
       }
-      // eslint-disable-next-line no-console
       console.error('[SceneEditor] generate failed:', err);
       setFailure(err);
       setErrorCode(err?.errorCode || (err?.status === 429 ? 'rate_limited' : 'unknown'));
