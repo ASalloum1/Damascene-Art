@@ -4,6 +4,7 @@ import { ArrowLeftRight, BarChart3, CircleAlert, CircleCheck, Clock, RotateCcw, 
 import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
 import RestockLineSummary, { lineStatusClass } from '../../../../shared/RestockLineSummary.jsx';
 import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js';
+import { comparisonLocations } from '../../../../shared/restockLineLocations.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import styles from '../../../../shared/restockLine.module.css';
 import {
@@ -262,7 +263,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                 <th scope="col">{english ? 'Action' : 'إجراء'}</th>
               </tr></thead>
               <tbody>
-                {comparison.locations.map((location) => (
+                {comparisonLocations(comparison.locations).map((location) => (
                   <tr key={location.id} className={location.is_recommended ? styles.compareBest : undefined}>
                     <th scope="row">
                       <strong><bdi>{storeDisplayName(location, english)}</bdi></strong>
