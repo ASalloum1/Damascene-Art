@@ -70,8 +70,8 @@ class CustomerActivationTest extends TestCase
     /** @return iterable<string, array{0: array<string, mixed>, 1: list<string>}> */
     public static function addressesWithAnAccount(): iterable
     {
-        yield 'activated customer' => [[], ['لديك حساب في الفن الدمشقي']];
-        yield 'customer not activated yet' => [['activated_at' => null], ['فعّل حسابك في الفن الدمشقي']];
+        yield 'activated customer' => [[], ['لديك حساب في Damascene Art']];
+        yield 'customer not activated yet' => [['activated_at' => null], ['فعّل حسابك في Damascene Art']];
         yield 'disabled customer' => [['status' => 'disabled'], []];
         yield 'disabled customer not activated yet' => [['status' => 'disabled', 'activated_at' => null], []];
         yield 'staff' => [['type' => 'admin'], []];
@@ -352,7 +352,7 @@ class CustomerActivationTest extends TestCase
         $this->signUp('rana@example.com', [], 'ar');
         $this->assertStringContainsString('dir="rtl"', $this->emailsTo('rana@example.com')->sole()->getHtmlBody());
         $this->requestLink('huda@example.com', 'ar');
-        $this->assertSame('فعّل حسابك في الفن الدمشقي', $this->emailsTo('huda@example.com')->last()->getSubject());
+        $this->assertSame('فعّل حسابك في Damascene Art', $this->emailsTo('huda@example.com')->last()->getSubject());
     }
 
     /** The same leak on the sign-in page: an unknown address must cost as much as a wrong password. */

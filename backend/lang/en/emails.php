@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'store_name' => 'Damascene Art',
     'contact' => 'Contact us',
     'invoice' => [
         'subject' => 'Invoice for your order :number',

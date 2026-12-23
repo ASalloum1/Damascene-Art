@@ -16,6 +16,15 @@ final class EmailText
         return new HtmlString('<span dir="'.self::direction($text).'">'.e($text).'</span>');
     }
 
+    /** The title of an email. The store's Latin name keeps its order and stays on one line inside an Arabic one. */
+    public static function title(string $text): HtmlString
+    {
+        $store = e(config('mail.from.name'));
+
+        return new HtmlString('<span dir="'.self::direction($text).'">'
+            .str_replace($store, "<span dir=\"ltr\" style=\"white-space:nowrap;\">{$store}</span>", e($text)).'</span>');
+    }
+
     /** Free text of any length, such as a reply that staff wrote. It also lines up by its direction. */
     public static function paragraph(string $text): HtmlString
     {

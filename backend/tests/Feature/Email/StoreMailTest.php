@@ -51,9 +51,10 @@ class StoreMailTest extends TestCase
         $this->assertStringContainsString("<html lang=\"{$lang}\" dir=\"{$direction}\">", $html);
         $this->assertStringContainsString('sample content', $html);
         $this->assertSame(['https://shop.test', 'https://shop.test/orders/12?from=email', 'https://shop.test/contact'], $this->links($html));
-        // "Damascene Art" at the left edge and the small Arabic name under it at the right edge, in both
-        // languages (ADR 0054). As text, so the store is named with pictures off too.
-        $this->assertMatchesRegularExpression('~<div dir="ltr" lang="en" style="text-align:left;[^"]*">\s*<a [^>]*>Damascene Art</a>\s*</div>\s*<div dir="rtl" lang="ar" style="text-align:right;[^"]*">\s*الفن الدمشقي\s*</div>~u', $html);
+        // "Damascene Art" alone at the left edge, in both languages (ADR 0054). As text, so the store is
+        // named with pictures off too.
+        $this->assertMatchesRegularExpression('~<div dir="ltr" lang="en" style="[^"]*text-align:left;[^"]*">\s*<a [^>]*>Damascene Art</a>\s*</div>\s*<img ~', $html);
+        $this->assertStringNotContainsString('الفن الدمشقي', $html);
         $this->assertMatchesRegularExpression('~<h1 [^>]*><span dir="ltr">Sample title</span></h1>~', $html);
         $this->assertStringContainsString('content="light only"', $html);
         $this->assertSame('Damascene Art', $email->getFrom()[0]->getName());
