@@ -405,11 +405,11 @@ _Avoid_: Purchase order, bill
 
 **Vendor payment**
 
-Cash a store pays to a vendor against a vendor invoice. One invoice may have multiple payments, and the paid amount may exceed the invoice amount.
+Cash a store pays to a vendor against a vendor invoice. One invoice may have multiple payments. A payment may exceed the amount still owed, as a tip for example, only with a written reason.
 
 **Invoice discount**
 
-A stated reduction to the amount owed on a vendor invoice. It changes the outstanding amount without recording a cash payment.
+A stated reduction to the amount owed on a vendor invoice, never larger than what is still owed. It changes the outstanding amount without recording a cash payment.
 
 **Store expense**
 

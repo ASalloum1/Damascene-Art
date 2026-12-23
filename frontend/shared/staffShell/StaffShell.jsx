@@ -221,8 +221,8 @@ export default function StaffShell({ children, contentClass = '', identity = {},
   const t = (ar, en) => preferences.language === 'en' ? en : ar;
   const role = {
     admin: t('مدير المتاجر', 'Stores Manager'),
-    'store-manager': t('مدير متجر', 'Store Manager'),
-    'online-manager': t('مدير متجر إلكتروني', 'Online Manager'),
+    'store-manager': t('مدير متجر', 'Store manager'),
+    'online-manager': t('مدير متجر إلكتروني', 'Online manager'),
   }[identity.role];
   const ui = { ...props, identity, t, role, fail: message => showToast({ message, type: 'error' }) };
   const main = useRef(null);

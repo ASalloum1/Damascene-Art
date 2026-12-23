@@ -239,7 +239,7 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
         <PeriodControl from={period?.from || from || ''} to={period?.to || to || ''} today={today} onChange={setPeriod} english={english} idPrefix="report-sales" />
         {role === 'admin' && stores.data ? <SiteFilter stores={stores.data} storeId={storeId} onChange={setStore} english={english} /> : null}
       </div>
-      {stores.status === 'error' ? <ErrorBlock error={stores.error} english={english} onRetry={refresh} /> : null}
+      {stores.status === 'error' ? <ErrorBlock compact error={stores.error} english={english} onRetry={refresh} /> : null}
       {load.status === 'error' ? <ErrorBlock error={load.error} english={english} onRetry={refresh} /> : null}
       {load.status === 'loading' && !model ? <LoadingBlock english={english} /> : null}
       {model ? (

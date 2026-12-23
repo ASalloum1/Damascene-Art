@@ -1,4 +1,5 @@
 import LoadFailure from './LoadFailure.jsx';
+import NoSearchMatch from './NoSearchMatch.jsx';
 import TruncatedValue from './TruncatedValue.jsx';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -155,6 +156,7 @@ export default function FulfillmentMessagesPanel({
             {error ? (
               <LoadFailure
                 inPanel
+                compact
                 title={english ? 'Could not load the fulfillment messages' : 'تعذّر تحميل رسائل التجهيز'}
                 cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
                 onRetry={() => { setLoading(true); reloadThreads(); }}
@@ -199,6 +201,8 @@ export default function FulfillmentMessagesPanel({
               <div className="im-empty-box" role="status">
                 <p>{english ? 'Loading fulfillment tasks…' : 'جارٍ تحميل مهام التجهيز…'}</p>
               </div>
+            ) : search.trim() ? (
+              <NoSearchMatch>{english ? 'No tasks match your search' : 'لا توجد مهام مطابقة للبحث'}</NoSearchMatch>
             ) : (
               <div className="im-empty-box">
                 <MessageSquare size={28} />

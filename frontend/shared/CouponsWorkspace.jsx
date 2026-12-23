@@ -178,6 +178,7 @@ export default function CouponsWorkspace({ api, ui, english, notify, audience, o
 
       {loadError ? (
         <LoadFailure
+          compact={Boolean(coupons)}
           title={copy.loadFailed}
           cause={apiErrorMessage(loadError, { lang: english ? 'en' : 'ar' })}
           onRetry={() => state.loadCoupons()}

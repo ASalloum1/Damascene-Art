@@ -209,6 +209,7 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
       {successMessage ? <p className={styles.success} role="status">{successMessage}</p> : null}
       {/* A load failure stays in place as a card like the page's others, with a retry (owner decisions 17.3, Q52). */}
       {statement.status === 'error' ? <LoadFailure
+        compact
         title={english
           ? <>The statement of <bdi>{storeDisplayName(siteById(statement.siteId)?.store, true) || 'the store'}</bdi> could not be loaded</>
           : <>تعذّر تحميل كشف <bdi>{siteById(statement.siteId)?.store.name ?? 'المتجر'}</bdi></>}

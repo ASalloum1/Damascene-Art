@@ -162,7 +162,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     transferShortage: 'Shortage reported',
     requestNumber: 'Request', requested: 'Requested', current: 'Current balance', typeAddition: 'Stock addition request', typeModification: 'Shared card edit request',
     currentBalance: 'Current stock', noStockImpact: 'This card change does not affect stock.', effect: 'Stock impact', before: 'Before', after: 'After', reviewer: 'Reviewed by',
-    waiting: 'Waiting for the Stores Manager or Online Manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
+    waiting: 'Waiting for the Stores Manager or the Online manager', reason: 'Rejection reason', today: 'Date', piece: 'pcs', update: 'Refresh',
   } : {
     products: 'إدارة المنتجات', catalog: 'المنتجات', intake: 'إضافة البضاعة',
     view: 'طريقة عرض المنتجات', table: 'عرض الجدول', grid: 'عرض الشبكة', newProduct: 'إضافة منتج جديد', addStock: 'إضافة بضاعة لمنتج موجود',
@@ -491,7 +491,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         </Suspense>
       ) : (
         <div>
-          {requestsResource.error ? <ProductLoadFailure title={english ? 'Could not load your requests' : 'تعذّر تحميل طلباتك'} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
+          {requestsResource.error ? <ProductLoadFailure title={english ? 'Could not load your requests' : 'تعذّر تحميل طلباتك'} compact={Boolean(requestsResource.data)} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} /> : null}
           {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
           {requestsResource.data ? <ProductRequestQueue
             readOnly
@@ -600,7 +600,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
                   baseRevision={0} initialEntries={gallerySnapshot.images} onChange={handleProposalChange} appendImages={sceneHandover}
                 />
               ) : (
-                <LoadFailure inPanel title={english ? 'Could not load the current product gallery' : 'تعذّر تحميل معرض المنتج الحالي'} onRetry={() => loadProposalGallery(selectedProduct.id)} />
+                <LoadFailure inPanel compact title={english ? 'Could not load the current product gallery' : 'تعذّر تحميل معرض المنتج الحالي'} onRetry={() => loadProposalGallery(selectedProduct.id)} />
               )}
               <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene}
                 api={sceneMarketingApi} english={english} busy={submitting} />

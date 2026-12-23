@@ -162,6 +162,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `PATCH` | `/admin/expenses-vendors/expenses/{expense}/correction` | Correct a store expense with a reason. Only a linked courier expense accepts zero to void it. |
 | `PATCH` | `/admin/refused-parcels/{refusal}/courier-payment` | Correct a received parcel’s recorded courier payment, including changes to or from zero. |
 | `PATCH` | `/admin/expenses-vendors/vendor-payments/{payment}/correction` | Admin correction form for a vendor payment; records before/after values and reason while updating its original treasury movement. |
+| `PATCH` | `/admin/expenses-vendors/vendor-discounts/{discount}/correction` | Admin correction form for a vendor invoice discount; records before/after values and reason without a treasury movement. |
 | `PATCH` | `/admin/expenses-vendors/vendor-notes/{note}/correction` | Admin correction form for a vendor invoice note; records before/after text and reason. |
 | `GET` | `/admin/users` | Admin user management list with search and filters. |
 | `POST` | `/admin/users` | Admin create-user modal or full user creation form. |
@@ -2114,6 +2115,7 @@ Notes:
 - `type` is optional and defaults to `inquiry`
 - `store_id` is optional and lets the frontend attach the message to a specific store
 - `linked_type` and `linked_id` together identify the customer's own `order`, `return_request` or `special_order`. Only the admin receives a `special_order` contact on the staff side, even when a store is specified. This applies to both the support conversation and its Contact inbox entry.
+- Every message puts one entry, live, in the bell of each person who answers it; the entry opens the conversation. The same request sent again within minutes opens its own conversation without a second entry.
 
 Success `201`:
 
@@ -4009,6 +4011,8 @@ Success shape:
 }
 ```
 
+The newest `timestamp` comes first. A stock transfer has one notification per location and title: each later step writes over it, marks it unread and gives it the time of that step.
+
 `title` and `description` are the Arabic text. In every staff notification list (Admin, store manager and online manager), `translation` is `{key, ...values}` for every kind in [`StaffNotificationKind`](../backend/app/Support/StaffNotificationKind.php), which lists the values of each; the English interface writes its own sentence from them ([`staffNotificationText.mjs`](../frontend/shared/staffNotificationText.mjs)). It is absent on older rows, which show the Arabic text.
 
 ### Admin profile and password
@@ -4757,7 +4761,7 @@ Body:
 }
 ```
 
-`note` is optional (maximum 10,000 characters). Multiple payments and payments above the remaining invoice amount are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
+`note` has a maximum of 10,000 characters. It is optional up to the amount still due and required above it, so also for every payment when nothing is due ([ADR 0058](../decisions/0058-vendor-entries-above-the-amount-due.md)). Without it, a payment above the amount due returns `422` with `errors.note` in the language of `Accept-Language` and `amount_due`, the amount still due when the payment was refused. Multiple payments are allowed. The outstanding amount never falls below zero, while `paid_amount` retains the full amount paid. A closed invoice returns `409` until reopened. A valid invoice outside the manager's store returns `404`. Only the amount actually paid creates one negative treasury movement, posted at the payment's original date.
 
 ### POST `/store-manager/vendor-invoices/{invoice}/notes`
 
@@ -4765,7 +4769,7 @@ Body: `{ "request_key": "<uuid>", "body": "Remaining items expected tomorrow" }`
 
 ### POST `/store-manager/vendor-invoices/{invoice}/discounts`
 
-Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first.
+Body: `{ "request_key": "<uuid>", "amount": 100000, "reason": "Missing items" }`. The reason is required (maximum 10,000 characters). A discount reduces the outstanding amount without creating a cash movement; a closed invoice must be reopened first. A discount above the amount still due, or any discount when nothing is due, returns `422` with `errors.amount` in the language of `Accept-Language` and `amount_due`, the amount still due when the discount was refused.
 
 ### PATCH `/store-manager/vendor-invoices/{invoice}/status`
 
@@ -4797,6 +4801,8 @@ The Admin may correct only a received parcel with a recorded answer. The receipt
 `PATCH /admin/expenses-vendors/expenses/{expense}/correction` accepts `description`, `category`, `amount`, and required `reason`. A linked courier expense follows the same rules above and stays in `transport`. Other expenses still require at least `0.01`.
 
 `PATCH /admin/expenses-vendors/vendor-payments/{payment}/correction` accepts `amount`, optional `note`, and required `reason`. `PATCH /admin/expenses-vendors/vendor-notes/{note}/correction` accepts `body` and required `reason`. These corrections retain the original date and update an existing debit in place where applicable.
+
+`PATCH /admin/expenses-vendors/vendor-discounts/{discount}/correction` accepts `amount` (at least `0.01`), `discount_reason` (the discount's own reason) and `reason` (why it is corrected), all required. The discount may rise to what the invoice owes without it, and may always keep its present amount or go down ([ADR 0058](../decisions/0058-vendor-entries-above-the-amount-due.md)). A higher amount returns `422` with `errors.amount` in the language of `Accept-Language`, `amount_due` (what the invoice owes without this discount) and `amount_max` (the largest amount accepted). The response contains `data.discount` with its `corrections`. Like the other corrections, it works on a closed or held invoice, and it creates no treasury movement.
 
 All corrections record the actor, reason and before/after values. Text fields and reasons have a 10,000-character maximum, except descriptions (255 characters). Invalid bodies return `422` with field errors. Missing records return `404` and manager accounts receive `403`.
 

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { pushRoute, replaceRoute } from '../staffRouter.mjs';
 
-/** Whether any form on the page, or in a dialog over it, holds something typed and not saved. */
-export function hasDraft() {
-  return Boolean(document.querySelector('[data-edited=true]'));
+/** Whether any form on the page, or in a dialog over it, holds something typed and not saved. `part` looks in one element only. */
+export function hasDraft(part = document) {
+  return Boolean(part?.querySelector('[data-edited=true]'));
 }
 
 function currentUrl() {
@@ -106,6 +106,17 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [routeState, leave, setLocationTick]);
+
+  // A reload, a closed tab or another site leaves the app: only the browser can ask there, in its own words.
+  useEffect(() => {
+    function warn(event) {
+      if (!hasDraft()) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
 
   const draftGuard = useMemo(
     () => ({ confirming, confirmDiscard, release, answer }),

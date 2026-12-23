@@ -1395,11 +1395,6 @@
   margin-block-start: 4px;
 }
 
-.railLoadFailure {
-  align-items: flex-start;
-  border-block-end: 0;
-}
-
 .railSubNote {
   margin: 0;
   font-size: 12px;

@@ -43,10 +43,15 @@ class E2EExpensesVendorsSeeder extends Seeder
             'amount' => '85000.00',
         ]);
 
-        $service->createVendorInvoice($secondStore, $secondManager, [
+        $secondInvoice = $service->createVendorInvoice($secondStore, $secondManager, [
             'request_key' => (string) Str::uuid(),
             'vendor_name' => ' E2E   CEDAR SUPPLIER ',
             'total_amount' => '500000.00',
+        ])['invoice'];
+        $service->createVendorDiscount($secondStore, $secondInvoice['id'], $secondManager, [
+            'request_key' => (string) Str::uuid(),
+            'amount' => '50000.00',
+            'reason' => 'E2E discount before correction',
         ]);
     }
 }

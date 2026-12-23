@@ -109,10 +109,10 @@ export function transferTime(value, english = false) {
 
 /** The person who acts for a location, as the prototype names them. */
 export function actualActor(location, english = false) {
-  if (location?.kind === 'online') return english ? 'Online Manager' : 'مدير المتجر الإلكتروني';
+  if (location?.kind === 'online') return english ? 'Online manager' : 'مدير المتجر الإلكتروني';
   if (location?.kind === 'warehouse') return english ? 'Stores Manager' : 'مدير المتاجر';
   const name = <bdi>{location?.name}</bdi>;
-  return english ? <>{name} Store Manager</> : <>مدير متجر {name}</>;
+  return english ? <>{name} Store manager</> : <>مدير متجر {name}</>;
 }
 
 export function TransferSummary({ transfer, english = false }) {

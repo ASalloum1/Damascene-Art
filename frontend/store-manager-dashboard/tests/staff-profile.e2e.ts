@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { asksBeforeUnload, discardTyped } from '../../tests/support/unsavedText.mjs';
 
 // Seeded by backend/database/seeders/UserRoleSeeder.php and
 // E2EOnlineManagerSeeder.php. The isolated runner gives this file its own
@@ -65,6 +66,41 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
     });
   }
   expect(restored).toBe(200);
+});
+
+test('#179 the browser asks before a reload drops typed text, and staying keeps it', async ({ app, browser, screen }) => {
+  const manager = credentials.user('manager');
+  const main = screen.getByRole('main');
+  await signIn(app, screen, manager.username, manager.password);
+  await openProfile(screen);
+  const address = main.getByLabel('العنوان');
+  await expect(main.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const saved = await address.inputValue();
+  await address.tap();
+  await address.fill('Typed and not saved');
+
+  const asked: string[] = [];
+  const off = await browser.onDialog(async (dialog) => {
+    asked.push(dialog.type);
+    await dialog.dismiss();
+  });
+  // From inside the page: the runner's own reload would wait for a page that never loads.
+  await browser.evaluate(() => { setTimeout(() => window.location.reload()); });
+  await expect.poll(() => asked).toEqual(['beforeunload']);
+  await off();
+  await expect(address).toHaveValue('Typed and not saved');
+
+  await address.fill(saved);
+  await expect.poll(() => asksBeforeUnload(browser)).toBe(false);
+  await browser.reload();
+  await expect(address).toHaveValue(saved, { timeout: 10_000 });
+
+  // Signing out reloads the page too: after the app's own question the browser must not ask again.
+  await address.fill('Typed and not saved');
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
+  await discardTyped(screen);
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
 test('an online manager sees their store and role, then changes their password', async ({ app, screen }) => {

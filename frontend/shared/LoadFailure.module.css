@@ -1,52 +1,30 @@
-/* The staff home's failure card (DailyWorkbench.module.css), with one 38px retry button. */
-.card,
-.inPanel {
+/* The look of the users page's failure before #179, which the owner preferred to a filled card
+   (2026-12-23): a large thin gold triangle in the middle, the title, the cause and an outlined button. */
+.failure {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  color: var(--wb-ink);
-}
-
-.card {
   align-items: center;
-  padding: 36px 20px;
-  border: 1px solid var(--wb-border);
-  border-radius: 14px;
-  background: var(--wb-surface);
+  justify-content: center;
+  gap: 20px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 64px 16px;
+  color: var(--wb-ink);
   text-align: center;
 }
 
-.inPanel {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: 8px;
-  padding: 16px 18px;
-  text-align: start;
+.card {
+  border: 1px solid var(--wb-border);
+  border-radius: 14px;
+  background: var(--wb-surface);
 }
 
 .glyph {
-  display: grid;
-  place-items: center;
-  color: var(--wb-danger);
-}
-
-.card .glyph {
-  inline-size: 48px;
-  block-size: 48px;
-  border: 1px solid var(--wb-danger-border);
-  border-radius: 9999px;
-  background: var(--wb-danger-bg);
-}
-
-.card .glyph svg {
-  inline-size: 24px;
-  block-size: 24px;
-}
-
-.inPanel .glyph svg {
-  inline-size: 16px;
-  block-size: 16px;
+  flex: none;
+  inline-size: 64px;
+  block-size: 64px;
+  color: var(--wb-gold-text);
+  opacity: 0.6;
 }
 
 .title,
@@ -56,61 +34,54 @@
 }
 
 .title {
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.inPanel .title {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 700;
 }
 
 .cause {
-  max-inline-size: 420px;
+  max-inline-size: 320px;
   color: var(--wb-ink-muted);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.7;
 }
 
-.inPanel :is(.cause, .retry) {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
-.retry {
+/* The class is doubled to win over a page's own rule for all its buttons (the notifications page). */
+.failure.failure .retry {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
   min-block-size: 38px;
-  padding: 0 14px;
-  border: 1px solid var(--wb-gold);
+  padding: 0 16px;
+  border: 1px solid var(--color-gold);
   border-radius: 10px;
-  background: var(--wb-gold);
-  color: var(--wb-on-gold);
+  background: transparent;
+  color: var(--wb-gold-text);
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 150ms ease, filter 150ms ease;
+  transition: background-color 150ms ease;
 }
 
-.card .retry:hover:not([aria-disabled='true']) {
-  filter: brightness(1.06);
+.failure.failure .retry:hover:not([aria-disabled='true']) {
+  background: var(--color-gold-bg);
 }
 
-.inPanel .retry {
-  border-color: var(--wb-border-strong);
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-  font-weight: 600;
-}
-
-.inPanel .retry:hover:not([aria-disabled='true']) {
-  background: var(--wb-surface-hover);
-}
-
-.retry[aria-disabled='true'] {
+.failure.failure .retry[aria-disabled='true'] {
   opacity: 0.7;
   cursor: default;
+}
+
+.compact {
+  gap: 10px;
+  padding-block: 20px;
+}
+
+.compact .glyph {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+.compact .title {
+  font-size: 16px;
 }

@@ -50,7 +50,6 @@
   }
 }
 
-.pageHeading,
 .sectionHeading,
 .confirmationBanner,
 .receiptHeader,
@@ -63,19 +62,34 @@
   gap: var(--space-4);
 }
 
-.pageHeading h2 {
-  margin: 0;
-  color: var(--color-navy);
-  font-size: var(--font-size-2xl);
+/* The band's two buttons stay side by side; on a phone they fill the row under the title and wrap when they must. */
+.bandActions.bandActions {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+/* As bold as the gold button in the band of the users page. */
+.bandActions.bandActions > button {
   font-weight: var(--font-weight-bold);
+}
+
+@media (max-width: 480px) {
+  /* One width for both, with the icon beside its words. */
+  .bandActions.bandActions > button {
+    flex: 1 1 0;
+  }
+
+  .bandActions.bandActions > button > span:last-child {
+    flex: none;
+  }
 }
 
 .sectionHeading p {
   margin-block-start: var(--space-1);
   color: var(--color-text-secondary);
 }
-
-.pageHeading { flex-wrap: wrap; }
 
 .workbench {
   display: grid;
@@ -580,7 +594,6 @@
 }
 
 @media (max-width: 720px) {
-  .pageHeading,
   .confirmationBanner {
     align-items: flex-start;
     flex-direction: column;

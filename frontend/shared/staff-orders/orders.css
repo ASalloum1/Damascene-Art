@@ -23,12 +23,6 @@
 }
 .od-filters > label > input {
   width: 100%;
-  padding-inline-start: 38px;
-}
-.od-filters > label > input:dir(ltr) {
-  text-align: start;
-}
-.od-filters > label > input:dir(ltr):where([dir='auto']) {
   padding-inline: 38px;
 }
 .od-filters select {

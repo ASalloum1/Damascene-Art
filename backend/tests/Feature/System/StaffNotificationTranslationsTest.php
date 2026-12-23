@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\shared\NotificationService;
 use App\Support\StaffNotificationKind;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -177,6 +178,38 @@ class StaffNotificationTranslationsTest extends TestCase
     }
 
     /** One row per transfer, title and place: a later step writes over its text and values, and marks it unread. */
+    public function test_a_transfer_notification_takes_the_time_and_the_place_of_its_latest_step(): void
+    {
+        [$senderManager, , $sender] = $this->createStoreManagerWithStore('sender@example.com', 'فرع باب توما');
+        [$receiverManager, , $receiver] = $this->createStoreManagerWithStore('receiver@example.com', 'فرع حلب');
+        $product = $this->createLegacyProduct($sender, 'مرآة موزاييك', amount: 0);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $sender->id, 'quantity' => 9]);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $receiver->id, 'quantity' => 0]);
+        $first = $this->plan($senderManager, $receiver, $product, 3);
+        $second = $this->plan($senderManager, $receiver, $product, 2);
+        $bell = fn (): array => array_map(
+            fn (array $row): array => [$row['title'], Carbon::parse($row['timestamp'])->toDateTimeString(), $row['read']],
+            array_values(array_filter(
+                $this->signInPortal($receiverManager)->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'),
+                fn (array $row): bool => $row['type'] === 'transfer',
+            )),
+        );
+        $titles = ['تحويل وارد '.$this->reference($first), 'تحويل وارد '.$this->reference($second)];
+
+        $this->travelTo('2026-12-20 09:00:00');
+        $this->step($senderManager, 'store-manager', $first, 'ship');
+        $this->travelTo('2026-12-20 11:00:00');
+        $this->step($senderManager, 'store-manager', $second, 'ship');
+        $this->assertSame([[$titles[1], '2026-12-20 11:00:00', false], [$titles[0], '2026-12-20 09:00:00', false]], $bell());
+
+        $this->travelTo('2026-12-22 15:30:00');
+        $this->signInPortal($receiverManager)->postJson('/api/store-manager/notifications/read-all')->assertOk();
+        $this->assertSame([[$titles[1], '2026-12-20 11:00:00', true], [$titles[0], '2026-12-20 09:00:00', true]], $bell());
+
+        $this->step($receiverManager, 'store-manager', $first, 'receipt', 3);
+        $this->assertSame([[$titles[0], '2026-12-22 15:30:00', false], [$titles[1], '2026-12-20 11:00:00', true]], $bell());
+    }
+
     public function test_each_step_of_a_transfer_replaces_the_text_and_the_values_of_the_one_before(): void
     {
         [$senderManager, , $sender] = $this->createStoreManagerWithStore('sender@example.com', 'فرع باب توما');

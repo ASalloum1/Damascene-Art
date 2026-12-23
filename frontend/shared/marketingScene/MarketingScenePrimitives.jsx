@@ -430,7 +430,7 @@ export function StylesDeck({
 
   if (error) {
     return (
-      <LoadFailure inPanel title={english ? 'Could not load the styles' : 'تعذّر تحميل الأنماط'} cause={error} onRetry={onRetry} />
+      <LoadFailure inPanel compact title={english ? 'Could not load the styles' : 'تعذّر تحميل الأنماط'} cause={error} onRetry={onRetry} />
     );
   }
 
@@ -676,7 +676,7 @@ export function CatalogPhotosDialog({
               <span>{t.catalogLoading}</span>
             </div>
           ) : productsError && productsWithPhotos.length === 0 ? (
-            <LoadFailure inPanel title={english ? 'Could not load the products' : 'تعذّر تحميل قائمة المنتجات'} onRetry={onRetryProducts} />
+            <LoadFailure inPanel compact title={english ? 'Could not load the products' : 'تعذّر تحميل قائمة المنتجات'} onRetry={onRetryProducts} />
           ) : drillEntry ? (
             <>
               <div className={styles.drillHeader}>

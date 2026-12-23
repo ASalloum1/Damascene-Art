@@ -741,17 +741,13 @@ export default function PosSalesPage({ onNavigate }) {
               <p className={hub.pageSubtitle}>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
             </div>
           </div>
+          <div className={`${hub.headerActions} ${styles.bandActions}`}>
+            <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
+            <Button icon={Undo2} onClick={() => onNavigate('returns')}>
+              {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
+            </Button>
+          </div>
         </header>
-      </div>
-      <div className={styles.pageHeading}>
-        <h2>{english ? 'In-Store Sale' : 'البيع الحضوري'}</h2>
-        <div className={pairStyles.headerMetaGroup}>
-          <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
-          <button type="button" className={pairStyles.pairTriggerBtn} onClick={() => onNavigate('returns')}>
-            <Undo2 size={16} aria-hidden="true" />
-            {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
-          </button>
-        </div>
       </div>
 
       {phoneToast ? (
@@ -797,6 +793,7 @@ export default function PosSalesPage({ onNavigate }) {
             {catalogError ? (
               <LoadFailure
                 inPanel
+                compact
                 title={english ? 'Could not load the branch products' : 'تعذّر تحميل منتجات الفرع'}
                 cause={apiErrorMessage(catalogError, { lang: english ? 'en' : 'ar' })}
                 onRetry={() => setCatalogAttempt((attempt) => attempt + 1)}
@@ -844,7 +841,7 @@ export default function PosSalesPage({ onNavigate }) {
 
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
             <section className={styles.mobileQuick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
-              <strong>{english ? 'Add a product from the catalog' : 'أضف قطعة من الكتالوج'}</strong>
+              <strong>{english ? 'Add a product from the catalog' : 'أضف منتجاً من الكتالوج'}</strong>
               <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم المنتج'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);

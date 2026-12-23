@@ -301,7 +301,7 @@ export default function ProductIntakeDialog({
         )}
         {selected && <div className={styles.fields}>{quantity}{stockLocation}</div>}
         {loadError && (
-          <LoadFailure inPanel title={english ? 'Could not load the locations' : 'تعذّر تحميل المواقع'} onRetry={retry} />
+          <LoadFailure inPanel compact title={english ? 'Could not load the locations' : 'تعذّر تحميل المواقع'} onRetry={retry} />
         )}
         {!selected && (
           <section className={styles.inlineQrBox} aria-labelledby="product-qr-heading">

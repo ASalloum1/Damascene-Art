@@ -380,6 +380,11 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
+  // Owner, 2026-12-23: the page says its name once, and both actions sit in the navy band beside it.
+  await expect(main.getByRole('heading', 'البيع الحضوري')).toHaveCount(1);
+  const band = browser.locator('main header');
+  await expect(band.getByRole('button', 'ربط الهاتف كقارئ')).toBeVisible();
+  await expect(band.getByRole('button', 'الإرجاعات والتالف')).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeVisible();
   const product = await browser.evaluate(async () => {

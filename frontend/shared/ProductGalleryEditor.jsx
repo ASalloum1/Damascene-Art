@@ -141,6 +141,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
     return (
       <LoadFailure
         inPanel
+        compact
         title={english ? 'Could not load the product gallery' : 'تعذّر تحميل معرض المنتج'}
         onRetry={() => setAttempt((value) => value + 1)}
       />

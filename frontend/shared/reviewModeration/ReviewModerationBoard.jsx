@@ -180,6 +180,8 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
   const [reason, setReason] = useState(null);
   const [missing, setMissing] = useState(false);
   const reasons = useRef(null);
+  const replyCard = useRef(null);
+  const guard = useContext(UnsavedChangesContext);
   const [composing, setComposing] = useState(false);
   const [messaging, setMessaging] = useState(false);
   const busy = Boolean(actions.busy);
@@ -202,7 +204,12 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
       reasons.current.querySelector('[role=radio]').focus();
       return;
     }
-    if (await actions.hide(review, reason)) cancelHide();
+    // A hidden review takes no public reply (ADR 0031), so the one being written goes with it.
+    if (hasDraft(replyCard.current) && !await guard.confirmDiscard()) return;
+    if (await actions.hide(review, reason)) {
+      cancelHide();
+      setComposing(false);
+    }
   }
 
   return (
@@ -289,7 +296,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
           {decisionError ? <p className={styles.error} role="alert">{decisionError}</p> : null}
         </section>
 
-        <section className={styles.card} data-wide={composing ? 'true' : undefined} aria-labelledby={ids.reply}>
+        <section ref={replyCard} className={styles.card} data-wide={composing ? 'true' : undefined} aria-labelledby={ids.reply}>
           <header className={styles.cardHead}>
             <span className={styles.cardIcon} aria-hidden="true"><MessageSquareReply size={15} /></span>
             <h3 id={ids.reply} className={styles.cardTitle}>{copy.publicReply}</h3>

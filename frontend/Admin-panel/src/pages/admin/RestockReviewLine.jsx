@@ -1,5 +1,5 @@
 // Ported from RestockLineRow in the approved #86 prototype (commit 24c50983), wired to the review API.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeftRight, BarChart3, CircleAlert, CircleCheck, Clock, RotateCcw, XCircle } from 'lucide-react';
 import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
 import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
@@ -7,6 +7,7 @@ import RestockLineSummary, { lineStatusClass } from '../../../../shared/RestockL
 import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js';
 import { comparisonLocations } from '../../../../shared/restockLineLocations.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
+import { UnsavedChangesContext } from '../../../../shared/unsavedChanges.js';
 import styles from '../../../../shared/restockLine.module.css';
 import look from '../../../../shared/tabLook.module.css';
 import {
@@ -52,6 +53,14 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
   const hasTransfers = (line.transferred_quantity ?? 0) > 0;
   const name = line.product?.name || (english ? 'Product card' : 'بطاقة منتج');
   const source = comparison?.locations?.find((location) => location.id === sourceId);
+  const quantityTyped = Boolean(source) && quantity !== suggestedQuantity;
+  const guard = useContext(UnsavedChangesContext);
+
+  // The panels of one line replace each other, with the reason or the quantity typed in them.
+  async function afterAsking(action) {
+    if ((closeReason || quantityTyped) && !await guard.confirmDiscard()) return;
+    action();
+  }
 
   useEffect(() => {
     if (panel !== 'compare') return undefined;
@@ -220,26 +229,26 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     <RestockLineSummary line={line} english={english} imageSrc={resolveImageUrl(line.product?.image)}>
       {open ? (
         <div className={styles.restockActions}>
-          <button type="button" className={styles.restockBtnPrimary} aria-expanded={panel === 'compare'} onClick={() => togglePanel('compare')}>
+          <button type="button" className={styles.restockBtnPrimary} aria-expanded={panel === 'compare'} onClick={() => afterAsking(() => togglePanel('compare'))}>
             <BarChart3 size={15} aria-hidden="true" />
             {panel === 'compare' ? (english ? 'Hide Branch Comparison' : 'إخفاء مقارنة الفروع') : (english ? 'Compare Branches' : 'مقارنة الفروع')}
           </button>
           {canCompleteEstimate ? (
-            <button type="button" disabled={busy} onClick={() => runLineAction('complete')}>
+            <button type="button" disabled={busy} onClick={() => afterAsking(() => runLineAction('complete'))}>
               <CircleCheck size={15} aria-hidden="true" />{english ? 'Mark Fulfilled' : 'تأكيد اكتمال التلبية'}
             </button>
           ) : null}
           {line.status === 'awaiting_purchase' ? (
-            <button type="button" disabled={busy} onClick={() => runLineAction('reopen')}>
+            <button type="button" disabled={busy} onClick={() => afterAsking(() => runLineAction('reopen'))}>
               <RotateCcw size={15} aria-hidden="true" />{english ? 'Revert to Pending' : 'إعادة لبانتظار المعالجة'}
             </button>
           ) : (
-            <button type="button" disabled={busy} onClick={() => runLineAction('awaiting-purchase')}>
+            <button type="button" disabled={busy} onClick={() => afterAsking(() => runLineAction('awaiting-purchase'))}>
               <Clock size={15} aria-hidden="true" />{english ? 'Awaiting Purchase' : 'بانتظار الشراء'}
             </button>
           )}
           {canClose ? (
-            <button type="button" className={styles.restockBtnDanger} aria-expanded={panel === 'close'} onClick={() => togglePanel('close')}>
+            <button type="button" className={styles.restockBtnDanger} aria-expanded={panel === 'close'} onClick={() => afterAsking(() => togglePanel('close'))}>
               <XCircle size={15} aria-hidden="true" />
               {hasTransfers ? (english ? 'Close Remainder' : 'إغلاق المتبقي') : (english ? 'Close Unfulfilled' : 'إغلاق دون تلبية')}
             </button>
@@ -253,13 +262,13 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             <strong>{english ? <>Compare Branches: <bdi>{name}</bdi></> : <>مقارنة الفروع: <bdi>{name}</bdi></>}</strong>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Sales period' : 'فترة المبيعات'}>
               {PERIODS.map((days) => (
-                <button key={days} type="button" className={look.chip} aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
+                <button key={days} type="button" className={look.chip} aria-pressed={period === days} onClick={() => afterAsking(() => { setPeriod(days); clearTransfer(); })}>{PERIOD_LABELS[lang][days]}</button>
               ))}
             </div>
           </div>
           {comparisonLoading ? <p className={styles.noSurplusText} role="status">{english ? 'Loading comparison…' : 'جارٍ تحميل المقارنة…'}</p> : null}
           {comparisonError ? (
-            <ProductLoadFailure inPanel title={english ? 'Could not load the branch comparison' : 'تعذّر تحميل مقارنة الفروع'} error={comparisonError}
+            <ProductLoadFailure inPanel compact title={english ? 'Could not load the branch comparison' : 'تعذّر تحميل مقارنة الفروع'} error={comparisonError}
               onRetry={() => setComparisonAttempt((attempt) => attempt + 1)} english={english} />
           ) : null}
           {comparison && !comparisonLoading ? (
@@ -294,7 +303,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
           ) : null}
 
           {source ? (
-            <form ref={transferForm} className={styles.inlinePanelForm} data-edited={quantity !== suggestedQuantity} onSubmit={submitTransfer} noValidate>
+            <form ref={transferForm} className={styles.inlinePanelForm} data-edited={quantityTyped} onSubmit={submitTransfer} noValidate>
               <strong>{english ? `Confirm Transfer for ${requestNumber}` : `تأكيد تحويل مرتبط بالطلب ${requestNumber}`}</strong>
               <div className={styles.inlineFormRow}>
                 <span>{english ? 'From' : 'من'}: <strong><bdi>{storeDisplayName(source, english)}</bdi></strong></span>
@@ -318,7 +327,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                 <button type="submit" className={`${styles.inlineFormBtn} ${styles.restockBtnPrimary}`} disabled={busy}>
                   {english ? 'Confirm & Notify Sender' : 'تأكيد وإشعار المرسل'}
                 </button>
-                <button type="button" className={styles.inlineFormBtn} disabled={busy || Boolean(allocationKey)} onClick={clearTransfer}>
+                <button type="button" className={styles.inlineFormBtn} disabled={busy || Boolean(allocationKey)} onClick={() => afterAsking(clearTransfer)}>
                   {english ? 'Cancel' : 'إلغاء'}
                 </button>
               </div>
@@ -361,7 +370,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
           </label>
           <div className={styles.restockActions}>
             <button type="submit" className={styles.restockBtnDanger} disabled={busy}>{english ? 'Confirm Close' : 'تأكيد الإغلاق'}</button>
-            <button type="button" disabled={busy} onClick={() => togglePanel('close')}>{english ? 'Cancel' : 'إلغاء'}</button>
+            <button type="button" disabled={busy} onClick={() => afterAsking(() => togglePanel('close'))}>{english ? 'Cancel' : 'إلغاء'}</button>
           </div>
         </form>
       ) : null}

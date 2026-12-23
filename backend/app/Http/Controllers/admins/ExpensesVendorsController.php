@@ -85,6 +85,22 @@ class ExpensesVendorsController extends Controller
         }, 'Unable to correct vendor payment right now.', 'ExpensesVendorsController.correctVendorPayment', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
+    public function correctVendorDiscount(Request $request, int $discount): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $discount): JsonResponse {
+            $data = $this->validateApiRequest($request, [
+                'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999999.99', 'decimal:0,2'],
+                'discount_reason' => ['required', 'string', 'max:10000'],
+                'reason' => ['required', 'string', 'max:10000'],
+            ]);
+
+            return response()->json([
+                'message' => 'Vendor invoice discount corrected successfully.',
+                'data' => ['discount' => $this->service->correctVendorDiscount($discount, $request->user(), $data, $request->getPreferredLanguage(['en', 'ar']))],
+            ]);
+        }, 'Unable to correct vendor invoice discount right now.', 'ExpensesVendorsController.correctVendorDiscount', translateHttpExceptions: true, translateModelNotFound: true);
+    }
+
     public function correctVendorNote(Request $request, int $note): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $note): JsonResponse {

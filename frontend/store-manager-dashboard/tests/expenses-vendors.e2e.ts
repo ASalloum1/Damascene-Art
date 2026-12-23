@@ -1,3 +1,4 @@
+import { staffXsrfToken } from './support/staffSignIn.ts';
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
@@ -141,3 +142,177 @@ for (const persona of [
     expect(posted).toHaveLength(1);
   });
 }
+
+async function openPage(app, main) {
+  await app.open('/store/expenses-vendors');
+  await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 15_000 });
+}
+
+async function recordInvoice(main, screen, vendor: string, total: string) {
+  await main.getByRole('button', 'فاتورة تاجر جديدة').tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByLabel('اسم التاجر').fill(vendor);
+  await dialog.getByLabel('إجمالي الفاتورة').fill(total);
+  await dialog.getByRole('button', 'حفظ الفاتورة').tap();
+  await main.getByRole('button', new RegExp(vendor)).tap();
+  const details = main.getByRole('article').filter({ hasText: vendor });
+  await expect(details).toBeVisible({ timeout: 10_000 });
+  return details;
+}
+
+/** Someone else records an entry on the newest invoice while this page still shows the old balance. */
+async function recordElsewhere(browser, role: 'store-manager' | 'online-manager', vendor: string, entry: 'payments' | 'discounts' | 'notes', body: Record<string, unknown>) {
+  const status = await browser.evaluate(async ({ csrf, role, vendor, entry, body }) => {
+    const headers = { accept: 'application/json', 'content-type': 'application/json', 'X-XSRF-TOKEN': csrf };
+    const ledger = await (await fetch(`/api/${role}/expenses-vendors`, { headers })).json();
+    const invoice = ledger.data.invoices.find((row) => row.vendor.name === vendor);
+    const response = await fetch(`/api/${role}/vendor-invoices/${invoice.id}/${entry}`, {
+      method: 'POST', headers, body: JSON.stringify({ request_key: crypto.randomUUID(), ...body }),
+    });
+    return response.status;
+  }, { csrf: await staffXsrfToken(browser), role, vendor, entry, body });
+  expect(status).toBe(201);
+}
+
+// #179, ADR 0058
+test('a discount stops at what the invoice still owes', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const vendor = `تاجر الحسم ${Date.now()}`;
+  const main = screen.getByRole('main');
+  await openPage(app, main);
+  const details = await recordInvoice(main, screen, vendor, '500');
+
+  await main.getByRole('button', 'تسجيل حسم').tap();
+  const dialog = screen.getByRole('dialog');
+  const amount = dialog.getByLabel('مبلغ الحسم');
+  await expect(dialog.getByText('المتبقي للتاجر: $500')).toBeVisible();
+  await amount.fill('500.01');
+  await dialog.getByLabel('سبب الحسم').fill('قطع ناقصة');
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(dialog.getByRole('alert')).toHaveText('المتبقي للتاجر $500 فقط. أدخل حسماً لا يتجاوزه.');
+  await expect(amount).toHaveAttribute('aria-invalid', 'true');
+
+  // The page still says 500, and the server knows that 100 is left.
+  await recordElsewhere(browser, 'store-manager', vendor, 'payments', { amount: 400 });
+  await amount.fill('300');
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(dialog.getByRole('alert')).toHaveText('المتبقي للتاجر $100 فقط. أدخل حسماً لا يتجاوزه.');
+  await expect(amount).toHaveValue('300');
+  await expect(dialog.getByLabel('سبب الحسم')).toHaveValue('قطع ناقصة');
+
+  await amount.fill('100');
+  await expect(dialog.getByText('المتبقي للتاجر: $100')).toBeVisible();
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(details.getByRole('group', 'المتبقي للتاجر').getByText('$0', { exact: true })).toBeVisible();
+
+  await main.getByRole('button', 'تسجيل حسم').tap();
+  await amount.fill('1');
+  await dialog.getByRole('button', 'حفظ الحسم').tap();
+  await expect(dialog.getByRole('alert').first()).toHaveText('لم يبقَ على الفاتورة مبلغ لحسمه. يمكنك تسجيل السبب في ملاحظة.');
+});
+
+for (const role of ['store-manager', 'online-manager'] as const) {
+  test(`a payment above the amount due needs its reason (${role})`, { session: role }, async ({ app, browser, screen }) => {
+    const vendor = `تاجر الدفعة ${role} ${Date.now()}`;
+    const main = screen.getByRole('main');
+    await openPage(app, main);
+    const details = await recordInvoice(main, screen, vendor, '500');
+    const posted: string[] = [];
+    await browser.route('**/payments', async (route) => {
+      posted.push(route.request.url);
+      await route.continue();
+    });
+
+    await main.getByRole('button', 'تسجيل دفعة').tap();
+    const dialog = screen.getByRole('dialog');
+    const amount = dialog.getByLabel('مبلغ الدفعة');
+    const note = dialog.getByLabel('ملاحظة الدفعة');
+    const save = dialog.getByRole('button', 'حفظ الدفعة');
+    const why = 'المبلغ أكبر من المتبقي للتاجر ($500). اكتب سبب الزيادة.';
+    await expect(dialog.getByText('المتبقي للتاجر: $500')).toBeVisible();
+    await amount.fill('500.01');
+    await expect(dialog.getByText(why)).toBeVisible();
+    await expect(note).toHaveAttribute('required', '');
+    await note.fill('   ');
+    await save.tap();
+    await expect(dialog.getByRole('alert')).toHaveText(why);
+    await expect(note).toHaveAttribute('aria-invalid', 'true');
+    expect(posted).toEqual([]);
+
+    // Up to the due it needs no reason, until someone else pays 400 of the same 500.
+    await amount.fill('500');
+    await note.fill('');
+    await expect(dialog.getByText(/اكتب سبب/)).toHaveCount(0);
+    await recordElsewhere(browser, role, vendor, 'payments', { amount: 400 });
+    posted.length = 0;
+    await save.tap();
+    await expect(dialog.getByRole('alert')).toHaveText('المبلغ أكبر من المتبقي للتاجر ($100). اكتب سبب الزيادة.');
+    await expect(amount).toHaveValue('500');
+    expect(posted).toHaveLength(1);
+
+    await note.fill('إكرامية للتاجر');
+    await save.tap();
+    await expect(details.getByRole('group', 'مدفوع للتاجر').getByText('$900', { exact: true })).toBeVisible();
+    await expect(details.getByRole('group', 'المتبقي للتاجر').getByText('$0', { exact: true })).toBeVisible();
+    await expect(details.getByRole('listitem').filter({ hasText: 'إكرامية للتاجر' })).toBeVisible();
+
+    await main.getByRole('button', 'تسجيل دفعة').tap();
+    await expect(dialog.getByText('المتبقي للتاجر: $0')).toBeVisible();
+    await amount.fill('5');
+    await expect(dialog.getByText('لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.')).toBeVisible();
+  });
+}
+
+// #62: a search survives a reload, and typing it adds no step for the Back button.
+test('the search of the expenses page stays in the address', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const vendor = `تاجر البحث ${Date.now()}`;
+  const main = screen.getByRole('main');
+  await openPage(app, main);
+  await recordInvoice(main, screen, vendor, '70');
+  const search = main.getByRole('searchbox', 'بحث في السجلات');
+  const steps = () => browser.evaluate(() => history.length);
+  const asked = () => browser.evaluate(() => new URLSearchParams(location.search).get('q'));
+  const before = await steps();
+
+  await search.pressSequentially('تاجر');
+  await expect(search).toHaveValue('تاجر');
+  await search.fill(vendor);
+  await expect.poll(asked).toBe(vendor);
+  expect(await steps()).toBe(before);
+  await browser.reload();
+  await expect(search).toHaveValue(vendor);
+  await expect(main.getByRole('button', /^فتح فاتورة/)).toHaveCount(1);
+
+  // Opening the invoice from the vendor ledger shows it among all of them again.
+  await main.getByRole('tab', /سجل التجار/).tap();
+  await expect(search).toHaveValue(vendor);
+  await main.getByRole('button', new RegExp(`فتح فاتورة ${vendor}`)).tap();
+  await expect(main.getByRole('article').filter({ hasText: vendor })).toBeVisible();
+  await expect(search).toHaveValue('');
+  expect(await browser.evaluate(() => location.search)).toBe('');
+});
+
+// Only the Stores Manager corrects (#74), so the two corrections are added to the server's answer here.
+test('a branch sees what the Stores Manager corrected', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const vendor = `تاجر التصحيح ${Date.now()}`;
+  const main = screen.getByRole('main');
+  await openPage(app, main);
+  await recordInvoice(main, screen, vendor, '500');
+  await recordElsewhere(browser, 'store-manager', vendor, 'discounts', { amount: 40, reason: 'قطعة معيبة' });
+  await recordElsewhere(browser, 'store-manager', vendor, 'notes', { body: 'وصل نصف الطلب' });
+  await browser.route(/\/api\/store-manager\/expenses-vendors$/, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const invoice = json.data.invoices.find((row) => row.vendor.name === vendor);
+    invoice.discounts[0].corrections = [{ id: 1, reason: 'قطعة لا قطعتان', amount_before: 80, amount_after: 40 }];
+    invoice.notes[0].corrections = [{ id: 1, reason: 'بعد العدّ', body_before: 'وصل الطلب', body_after: 'وصل نصف الطلب' }];
+    await route.fulfill({ status: response.status, json });
+  });
+  await browser.reload();
+  await main.getByRole('button', new RegExp(vendor)).tap({ timeout: 15_000 });
+
+  const entries = main.getByRole('article').getByRole('listitem');
+  await expect(entries.filter({ hasText: 'قطعة معيبة' })).toContainText('تصحيح بواسطة مدير المتاجر: قطعة لا قطعتان · $80 ← $40');
+  const note = entries.filter({ hasText: 'وصل نصف الطلب' });
+  await expect(note).toContainText('تصحيح بواسطة مدير المتاجر: بعد العدّ');
+  await expect(note).not.toContainText('—');
+});

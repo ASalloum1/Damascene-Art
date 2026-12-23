@@ -347,6 +347,7 @@ export function ModerationLog({ review, api, english }) {
     return (
       <LoadFailure
         inPanel
+        compact
         title={copy.logError}
         cause={apiErrorMessage(state.error, { lang: english ? 'en' : 'ar' })}
         onRetry={() => setAttempt((n) => n + 1)}

@@ -1,6 +1,7 @@
 // Parts of the «دعم العملاء» tab (#230 layout B), with the #251 B composer (#166).
 import { Lock, MessageSquare } from 'lucide-react';
 import LoadFailure from '../LoadFailure.jsx';
+import NoSearchMatch from '../NoSearchMatch.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { ReplyComposer } from '../replyComposer/ReplyComposer.jsx';
 import { toLatinDigits } from '../toLatinDigits.mjs';
@@ -52,6 +53,7 @@ export function MessageList({ inbox, endRef }) {
       {thread.error ? (
         <LoadFailure
           inPanel
+          compact
           title={english ? 'Could not load the messages' : 'تعذّر تحميل الرسائل'}
           cause={apiErrorMessage(thread.error, { lang: english ? 'en' : 'ar' })}
           onRetry={thread.retry}
@@ -134,13 +136,16 @@ export function ThreadEmpty({ english }) {
 }
 
 /** What the list shows while it loads or when it has no conversations. */
-export function ListStatus({ english, loading }) {
+export function ListStatus({ english, loading, searching }) {
   if (loading) {
     return (
       <div className="im-empty-box" role="status">
         <p>{english ? 'Loading support inbox…' : 'جارٍ تحميل صندوق الدعم…'}</p>
       </div>
     );
+  }
+  if (searching) {
+    return <NoSearchMatch>{english ? 'No conversations match your search' : 'لا توجد محادثات مطابقة للبحث'}</NoSearchMatch>;
   }
   return (
     <div className="im-empty-box">

@@ -9,6 +9,7 @@ import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPi
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import useProductPicker from '../../../shared/useProductPicker.js';
 import transferStyles from '../../../shared/stockTransfers.module.css';
+import ProductsFailure from '../components/ProductsFailure.jsx';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -162,6 +163,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       change={onFilterChange}
       kit={{ products: catalog.data?.products, showToast, Button, money: formatCurrency, date: formatDate }}
     >
+      <ProductsFailure catalog={catalog} />
       <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft])} catalog={catalog} />
     </Desk>
   );

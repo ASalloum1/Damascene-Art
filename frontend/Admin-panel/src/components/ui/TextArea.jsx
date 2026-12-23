@@ -17,6 +17,7 @@ function fitText(el) {
  * @param {string} value
  * @param {function} onChange
  * @param {string} [error]
+ * @param {string} [hint] — optional hint text below the field
  * @param {boolean} [required=false]
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
@@ -30,6 +31,7 @@ export default function TextArea({
   value,
   onChange,
   error,
+  hint,
   required = false,
   maxLength,
   disabled = false,
@@ -82,16 +84,20 @@ export default function TextArea({
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
-        aria-describedby={[error ? `${textareaId}-error` : null, describedBy].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[error ? `${textareaId}-error` : hint ? `${textareaId}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined}
         className={[styles.textarea, autoGrow ? styles.autoGrow : '', error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
       />
       {/* A one-line growing field keeps no empty footer row under it. */}
-      {autoGrow && !error && !maxLength ? null : <div className={styles.footer}>
+      {autoGrow && !error && !hint && !maxLength ? null : <div className={styles.footer}>
         {error ? (
           <span id={`${textareaId}-error`} className={styles.errorMsg} role="alert">
             {error}
+          </span>
+        ) : hint ? (
+          <span id={`${textareaId}-hint`} className={styles.hint}>
+            {hint}
           </span>
         ) : null}
         {maxLength ? (

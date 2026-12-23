@@ -79,6 +79,7 @@ export const ENDPOINTS = {
   expenseCorrection: (expenseId) => `/api/admin/expenses-vendors/expenses/${expenseId}/correction`,
   courierPayment: (refusalId) => `/api/admin/refused-parcels/${refusalId}/courier-payment`,
   vendorPaymentCorrection: (paymentId) => `/api/admin/expenses-vendors/vendor-payments/${paymentId}/correction`,
+  vendorDiscountCorrection: (discountId) => `/api/admin/expenses-vendors/vendor-discounts/${discountId}/correction`,
   vendorNoteCorrection: (noteId) => `/api/admin/expenses-vendors/vendor-notes/${noteId}/correction`,
   order: (orderId) => `/api/admin/orders/${orderId}`,
   orderStatus: (orderId) => `/api/admin/orders/${orderId}/status`,
@@ -684,6 +685,11 @@ export function correctStoreExpense(expenseId, fields) {
 /** PATCH /api/admin/expenses-vendors/vendor-payments/{id}/correction → { payment } */
 export function correctVendorPayment(paymentId, fields) {
   return request(ENDPOINTS.vendorPaymentCorrection(paymentId), { method: 'PATCH', body: fields });
+}
+
+/** PATCH /api/admin/expenses-vendors/vendor-discounts/{id}/correction → { discount } */
+export function correctVendorDiscount(discountId, fields) {
+  return request(ENDPOINTS.vendorDiscountCorrection(discountId), { method: 'PATCH', body: fields });
 }
 
 /** PATCH /api/admin/expenses-vendors/vendor-notes/{id}/correction → { note } */

@@ -282,7 +282,7 @@ const EN = {
   sourceFetchFailed: 'Could not read the source photo. Pick another photo or upload from your device.',
   waitError: (s) => `Wait ${countWords('second', s, 'en')} before trying again.`,
   forbiddenTitle: 'You do not have permission',
-  forbiddenSub: 'This page is available to the Stores Manager and Online Manager only.',
+  forbiddenSub: 'This page is available to the Stores Manager and the Online manager only.',
 };
 
 export function marketingSceneRedesignCopy(english) {
