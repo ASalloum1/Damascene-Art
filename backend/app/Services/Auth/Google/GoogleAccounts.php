@@ -44,10 +44,13 @@ class GoogleAccounts
     {
         // An account that nobody activated can still hold the number, from before the address changed at Google.
         User::query()->where('google_id', $google->id)->whereNull('activated_at')->whereKeyNot($account->id)->update(['google_id' => null]);
-        $account->forceFill([
-            'google_id' => $google->id,
-            'google_unvouched_email' => $google->ownsEmail ? null : $google->email,
-        ])->save();
+        if ($google->ownsEmail && $account->hasEmail($google->email)) {
+            $account->google_unvouched_email = null;
+        } elseif ($account->google_id !== $google->id) {
+            // Only when the link is made: at a later sign-in Google can name another address, which proves nothing about this one.
+            $account->google_unvouched_email = $google->email;
+        }
+        $account->forceFill(['google_id' => $google->id])->save();
     }
 
     /**

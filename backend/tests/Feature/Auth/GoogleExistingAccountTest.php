@@ -436,6 +436,33 @@ class GoogleExistingAccountTest extends TestCase
         }];
     }
 
+    /** Their Google account has another address by then, which says nothing about this one. */
+    #[TestWith([['email' => 'rana_old@example.com']])]
+    #[TestWith([['email' => 'rana@company.example', 'hd' => 'company.example']])]
+    public function test_a_later_sign_in_with_another_address_at_google_does_not_prove_such_a_link(array $later): void
+    {
+        $this->account('rana@example.com');
+        $this->fromAnotherBrowser(fn () => $this->openWithGoogle($this->askedForPassword(), 'password123')->assertOk());
+        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle([...self::YAHOO, ...$later])->assertOk());
+
+        $this->postJson('/api/customers/password-reset-link', ['email' => 'rana@example.com'])->assertAccepted();
+        $this->resetPassword($this->linkSentTo('rana@example.com', 'reset-password'))->assertOk();
+
+        $this->openWithGoogle($this->askedForPassword(), 'new-password')->assertOk();
+    }
+
+    public function test_a_later_sign_in_for_which_google_vouches_proves_such_a_link(): void
+    {
+        $this->account('rana@example.com');
+        $this->fromAnotherBrowser(fn () => $this->openWithGoogle($this->askedForPassword(), 'password123')->assertOk());
+        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle([...self::YAHOO, 'hd' => 'example.com'])->assertOk());
+
+        $this->postJson('/api/customers/password-reset-link', ['email' => 'rana@example.com'])->assertAccepted();
+        $this->resetPassword($this->linkSentTo('rana@example.com', 'reset-password'))->assertOk();
+
+        $this->signInWithGoogle(self::YAHOO)->assertOk();
+    }
+
     public function test_a_password_that_an_admin_sets_ends_such_a_link_too(): void
     {
         $id = $this->account('rana@example.com')->id;

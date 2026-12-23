@@ -63,13 +63,13 @@ Two facts shape the solution. SQLite has one writer, and `BootstrapPortalSession
 
 ### A link that Google did not vouch for
 
-Somebody whose old Google account still names an address can get into the account of the person who has the address today: they press the button, and the new owner of the inbox opens the activation email. `users.google_unvouched_email` therefore keeps the address for which a link was made without Google's word. Typing the right password does not clear it, because the same stranger can have chosen that password. Such a link ends when somebody proves the address, or takes the account over, without knowing the earlier password:
+Somebody whose old Google account still names an address can get into the account of the person who has the address today: they press the button, and the new owner of the inbox opens the activation email. `users.google_unvouched_email` therefore keeps the address for which a link was made without Google's word. Typing the right password does not clear it, because the same stranger can have chosen that password. Nor does a later sign-in, when Google can name another address for the same person: only Google vouching for the account's own address does. Such a link ends when somebody proves the address, or takes the account over, without knowing the earlier password:
 
 - a password is set through «نسيت كلمة المرور؟», or by an Admin (this ends every session too);
 - somebody signs up with a password for an account that still waits;
 - an Admin gives an account that still waits another address.
 
-It stays when the customer changes the password in their account with the current one, and once the account has another address: the link was not about that one, and without it the button would make a second account. A link that Google vouched for stays in every case.
+It stays when the customer changes the password in their account with the current one, and once the account has another address: the link was not about that one, and without it the button would make a second account. A link for which Google vouched for the account's own address stays in every case.
 
 **The price:** a customer with such an address who sets a password through an emailed link types that password once at the next press on the button.
 
