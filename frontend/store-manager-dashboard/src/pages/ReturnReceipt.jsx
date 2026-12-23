@@ -349,7 +349,7 @@ function excludedPieces(t, items, count) {
 }
 
 export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, setChanged }) {
-  const { t, money, english, theme, confirming } = useDesk();
+  const { t, money, english, theme } = useDesk();
   const { reason, accepted, merchandiseCents, shipping, payout } = refundPreview(visit, changed);
   const [note, setNote] = useState(() =>
     new Set(visit.items.map((i) => i.note)).size === 1 ? (visit.items[0]?.note ?? '') : '',
@@ -391,7 +391,6 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
   return (
     <Modal
       isOpen
-      suspended={confirming}
       onClose={close}
       title={t('ردّ المبلغ', 'Refund')}
       size="md"

@@ -48,7 +48,7 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
   const [restockFeedback, setRestockFeedback] = useState(null);
   const feedbackRef = useRef(null);
   const closeRequest = () => setSelectedRequestId(null);
-  const { asking, requestClose } = useUnsavedChanges(true, closeRequest);
+  const { requestClose } = useUnsavedChanges(true, closeRequest);
   // Each line of a restock request keeps its own draft; the page's marks say whether one is open.
   const closeRestock = () => (hasDraft() ? requestClose() : closeRequest());
 
@@ -180,7 +180,7 @@ export default function ProductRequestsManagementPage({ onNavigate, navigationOp
         const title = `${english ? 'Review Request' : 'مراجعة الطلب'} ${item.number}`;
         const closeLabel = english ? 'Close' : 'إغلاق';
         if (item.type === 'restock') {
-          return <Modal isOpen suspended={asking} onClose={closeRestock} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRestock} />}>
+          return <Modal isOpen onClose={closeRestock} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRestock} />}>
             <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
               <RestockRequestHead request={item} english={english} />
               {restockFeedback ? <div ref={feedbackRef} role="status" aria-live="polite" className={restockStyles.feedbackBanner}>

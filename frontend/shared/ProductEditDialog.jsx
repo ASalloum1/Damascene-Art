@@ -10,12 +10,11 @@ export default function ProductEditDialog({
   draft, change, errors: refusals, edited, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, categories, children, Tabs,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const { errors, check } = useProductDraftCheck(draft, refusals, { english, fields: ['name', 'price', ...(metadata ? [] : ['details'])] });
   return (
     <Modal
       isOpen
-      suspended={asking}
       variant="approved-restock"
       theme={theme}
       closeLabel={english ? 'Close' : 'إغلاق'}

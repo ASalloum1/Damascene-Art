@@ -175,7 +175,6 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     form,
     formRef,
     edited,
-    asking,
     errors,
     formError,
     saving,

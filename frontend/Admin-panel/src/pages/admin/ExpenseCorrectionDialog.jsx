@@ -95,7 +95,7 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
   }
 
   return (
-    <Modal isOpen suspended={asking} onClose={close} title={title} size="md" initialFocus={amountRef}
+    <Modal isOpen onClose={close} title={title} size="md" initialFocus={amountRef}
       closeLabel={en ? 'Close' : 'إغلاق'} backdropClassName={styles.correction}
       closeOnBackdrop={!saving} footer={
         <>

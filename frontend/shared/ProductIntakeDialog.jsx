@@ -232,7 +232,7 @@ export default function ProductIntakeDialog({
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
   const formId = admin ? 'admin-direct-add' : 'intake-form';
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const { errors, check } = useProductDraftCheck(draft, refusals, {
     english,
     fields: [...(selected ? [] : ['name', 'details', 'price']), 'quantity', ...(admin ? ['store_id'] : [])],
@@ -272,7 +272,6 @@ export default function ProductIntakeDialog({
   return (
     <Modal
       isOpen
-      suspended={asking}
       onClose={busy ? undefined : requestClose}
       closeOnBackdrop={!busy}
       title={!selected ? (english ? 'Add New Product' : 'إضافة صنف جديد') : (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لصنف موجود')}

@@ -33,7 +33,7 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
   }));
 
   const edited = Boolean(review && (draft.message.trim() || draft.subject !== subjectFor(review)));
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const fields = useRef(null);
 
   async function submit() {
@@ -82,7 +82,6 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
     <Modal
       isOpen={!!review}
       onClose={sending ? undefined : requestClose}
-      suspended={asking}
       title={t('الرد على التقييم بالبريد الإلكتروني', 'Reply to the review by email')}
       closeLabel={t('إغلاق', 'Close')}
       dir={english ? 'ltr' : 'rtl'}

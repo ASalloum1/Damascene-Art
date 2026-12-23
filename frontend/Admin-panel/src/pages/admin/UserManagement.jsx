@@ -673,7 +673,6 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
       {/* Add / Edit User Modal */}
       <Modal
         isOpen={formOpen}
-        suspended={formChanges.asking}
         onClose={isSaving ? undefined : formChanges.requestClose}
         title={isNew ? (en ? 'Add user' : 'إضافة مستخدم جديد') : (en ? 'Edit user' : 'تعديل بيانات المستخدم')}
         {...dialogProps}
@@ -863,7 +862,6 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
       {/* Reset Password Modal */}
       <Modal
         isOpen={resetUser !== null}
-        suspended={resetChanges.asking}
         onClose={isResetting ? undefined : resetChanges.requestClose}
         title={en ? 'Reset password' : 'إعادة تعيين كلمة المرور'}
         size="sm"

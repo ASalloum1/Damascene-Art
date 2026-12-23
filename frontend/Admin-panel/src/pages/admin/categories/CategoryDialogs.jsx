@@ -14,11 +14,10 @@ import {
 import styles from '../CategoriesManagement.module.css';
 
 // The approved category dialogs keep their own look on the shared Modal.
-function CategoryDialog({ english, effectiveTheme, busy, asking, onClose, ...dialog }) {
+function CategoryDialog({ english, effectiveTheme, busy, onClose, ...dialog }) {
   return (
     <Modal
       isOpen
-      suspended={asking}
       onClose={busy ? undefined : onClose}
       closeLabel={english ? 'Close dialog' : 'إغلاق النافذة'}
       lang={english ? 'en' : 'ar'}
@@ -63,7 +62,7 @@ export function AddCategoryDialog({
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const edited = Boolean(name || nameEn);
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -103,7 +102,6 @@ export function AddCategoryDialog({
       english={english}
       effectiveTheme={effectiveTheme}
       busy={busy}
-      asking={asking}
       onClose={requestClose}
       title={english ? 'Add New Category' : 'إضافة تصنيف جديد'}
       subtitle={english
@@ -204,8 +202,6 @@ export function DeleteCategoryDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const { asking } = useUnsavedChanges(false, onClose);
-
   const count = Number(category.products_count || 0);
   const hasProducts = count > 0;
   const shownName = displayCategoryName(category, english);
@@ -231,7 +227,6 @@ export function DeleteCategoryDialog({
       english={english}
       effectiveTheme={effectiveTheme}
       busy={busy}
-      asking={asking}
       onClose={onClose}
       title={english ? 'Delete Category' : 'حذف التصنيف'}
       subtitle={<bdi>{shownName}</bdi>}

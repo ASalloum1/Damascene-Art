@@ -168,7 +168,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
 }
 
 function BranchReturns({ catalog }) {
-  const { t, english, theme, query, change, confirming, showToast, products = [] } = useDesk();
+  const { t, english, theme, query, change, showToast, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, NOTICES, QUANTITY_ERRORS, windowEnded, lookupFailure } = returnLabels(t);
   const [invoice, setInvoice] = useState(query.posDraft ? { draftId: query.posDraft } : null);
@@ -1026,7 +1026,6 @@ function BranchReturns({ catalog }) {
 
         <Modal
           isOpen={damageModalOpen}
-          suspended={confirming}
           onClose={savingKey === 'damage' ? undefined : damageChanges.requestClose}
           title={
             picking
@@ -1175,7 +1174,7 @@ function BranchReturns({ catalog }) {
         </Modal>
 
         <ConfirmModal
-          isOpen={Boolean(draftToDelete) && !confirming}
+          isOpen={Boolean(draftToDelete)}
           onClose={() => {
             if (!savingKey) setDraftToDelete(null);
           }}

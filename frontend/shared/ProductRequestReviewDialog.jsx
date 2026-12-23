@@ -251,7 +251,7 @@ export default function ProductRequestReviewDialog({
   const [draft, setDraft] = useState(opened);
   const { errors: fieldErrors, check } = useProductDraftCheck(draft, refusals, { english, fields: ['name', 'price'] });
   const edited = Boolean(orderLimit || reason || note || galleryDraft) || categoryId !== requestCategoryStart(item) || draftChanged(draft, opened);
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   function clearRefusal(field) {
     setRefusals((current) => ({ ...current, [field]: undefined }));
   }
@@ -403,7 +403,7 @@ export default function ProductRequestReviewDialog({
   const heading = readOnly ? (english ? 'Request Details' : 'تفاصيل الطلب') : (english ? 'Review Request' : 'مراجعة الطلب');
 
   return (
-    <Modal isOpen suspended={asking} onClose={busy ? undefined : requestClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
+    <Modal isOpen onClose={busy ? undefined : requestClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
       <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} data-edited={edited}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>

@@ -437,7 +437,6 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
         form={form}
         formRef={formRef}
         edited={edited}
-        asking={asking}
         formError={formError}
         wrongFields={wrongFields}
         isSaving={isSaving}
@@ -528,7 +527,7 @@ function InvoiceDetails({ invoice, onAction, english }) {
   );
 }
 
-function LedgerDialog({ dialog, form, formRef, edited, asking, formError, wrongFields, isSaving, onClose, onSave, onChange, english }) {
+function LedgerDialog({ dialog, form, formRef, edited, formError, wrongFields, isSaving, onClose, onSave, onChange, english }) {
   const t = tr(english);
   const title = {
     invoice: t('فاتورة تاجر جديدة', 'New vendor invoice'),
@@ -549,7 +548,6 @@ function LedgerDialog({ dialog, form, formRef, edited, asking, formError, wrongF
   return (
     <Modal
       isOpen={isOpen}
-      suspended={asking}
       onClose={onClose}
       title={title || ''}
       closeLabel={t('إغلاق', 'Close')}

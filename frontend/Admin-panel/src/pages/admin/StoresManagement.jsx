@@ -460,7 +460,6 @@ export default function StoresManagementPage() {
       {/* Add / Edit Store Modal */}
       <Modal
         isOpen={formOpen}
-        suspended={formChanges.asking}
         onClose={isSaving ? undefined : formChanges.requestClose}
         title={isNew ? (en ? 'Add store' : 'إضافة متجر جديد') : <>{en ? 'Edit store' : 'تعديل بيانات'} <bdi>{editingStore?.name}</bdi></>}
         {...dialogProps}

@@ -227,7 +227,6 @@ export default function CouponsWorkspace({ api, ui, english, notify, audience, o
 
       <Modal
         isOpen={state.formOpen}
-        suspended={state.asking}
         dir={dir}
         onClose={state.closeForm}
         closeLabel={copy.close}

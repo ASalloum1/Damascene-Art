@@ -13,7 +13,10 @@ export default function UnsavedChangesProvider({ guard, ConfirmModal, children }
   return (
     <UnsavedChangesContext.Provider value={guard}>
       {children}
-      {guard.confirming ? <Question answer={guard.answer} ConfirmModal={ConfirmModal} /> : null}
+      {/* No guard here: every other dialog pauses while it asks, and the question itself must not. */}
+      <UnsavedChangesContext.Provider value={null}>
+        {guard.confirming ? <Question answer={guard.answer} ConfirmModal={ConfirmModal} /> : null}
+      </UnsavedChangesContext.Provider>
     </UnsavedChangesContext.Provider>
   );
 }
@@ -42,8 +45,7 @@ function Question({ answer, ConfirmModal }) {
           confirmLabel={english ? 'Discard changes' : 'تجاهل التغييرات'}
           onClose={() => answer(false)}
           onConfirm={() => answer(true)}
-          // `suspended: false` keeps the Escape that answers here from reaching the form's own dialog.
-          dialogProps={{ container: layer, suspended: false }}
+          dialogProps={{ container: layer }}
         />
       ) : null}
     </dialog>

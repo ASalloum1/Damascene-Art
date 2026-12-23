@@ -35,7 +35,7 @@ export default function TransferCreateDialog({
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const [opened] = useState(draft);
   const edited = draftChanged(draft, opened);
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const quantityErrorId = useId();
   const tx = (ar, en) => (english ? en : ar);
   const senderOptions = sources ?? (source ? [source] : []);
@@ -50,7 +50,6 @@ export default function TransferCreateDialog({
   return (
     <Modal
       isOpen
-      suspended={asking}
       onClose={busy ? undefined : () => { closePicker(); requestClose(); }}
       title={picking ? (english ? 'Choose Product' : 'اختيار المنتج') : (english ? 'Transfer Stock' : 'نقل بضاعة')}
       size="lg" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}

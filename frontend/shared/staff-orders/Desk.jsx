@@ -80,7 +80,6 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
     <DeskContext.Provider
       value={{
         ...kit,
-        confirming: draftGuard.confirming,
         confirmDiscard: draftGuard.confirmDiscard,
         catalog,
         dark,

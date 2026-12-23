@@ -360,7 +360,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
             setRefreshVersion(version => version + 1);
           }} />
       ) : (
-        <CorrectionDialog dialog={dialog} form={form} formRef={formRef} edited={edited} asking={asking} wrongFields={wrongFields} formError={formError} isSaving={isSaving} onClose={isSaving ? undefined : requestClose} onSubmit={submitCorrection} onChange={setField} english={english} />
+        <CorrectionDialog dialog={dialog} form={form} formRef={formRef} edited={edited} wrongFields={wrongFields} formError={formError} isSaving={isSaving} onClose={isSaving ? undefined : requestClose} onSubmit={submitCorrection} onChange={setField} english={english} />
       )}
     </div>
   );
@@ -439,7 +439,7 @@ function AuditTrail({ entries = EMPTY_LIST, type, orderNumber }) {
   </div>;
 }
 
-function CorrectionDialog({ dialog, form, formRef, edited, asking, wrongFields, formError, isSaving, onClose, onSubmit, onChange, english }) {
+function CorrectionDialog({ dialog, form, formRef, edited, wrongFields, formError, isSaving, onClose, onSubmit, onChange, english }) {
   const t = tr(english);
   const kind = dialog?.kind;
   const title = kind === 'payment' ? t('تصحيح دفعة تاجر', 'Correct vendor payment') : kind === 'note' ? t('تصحيح ملاحظة الفاتورة', 'Correct invoice note') : '';
@@ -451,7 +451,6 @@ function CorrectionDialog({ dialog, form, formRef, edited, asking, wrongFields, 
   return (
     <Modal
       isOpen={Boolean(dialog)}
-      suspended={asking}
       onClose={onClose}
       title={title}
       closeLabel={t('إغلاق', 'Close')}

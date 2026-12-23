@@ -64,7 +64,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
   const blocked = managementInsufficient || storeInsufficient;
   const canSubmit = Boolean(target) && !blocked && reason.trim() !== '' && !state.loading;
   const edited = reason.trim() !== '';
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -93,7 +93,6 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
   return (
     <Modal
       isOpen={Boolean(target)}
-      suspended={asking}
       onClose={state.loading ? undefined : requestClose}
       title={target ? copy.reverseTitle(target.reference) : ''}
       size="md"
@@ -143,7 +142,7 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
   const negative = afterCents < 0;
   const canSubmit = Boolean(count) && reason.trim() !== '' && !negative && !state.loading;
   const edited = reason.trim() !== '';
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -166,7 +165,6 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
   return (
     <Modal
       isOpen={Boolean(site)}
-      suspended={asking}
       onClose={state.loading ? undefined : requestClose}
       title={site ? copy.adjustmentTitle(storeDisplayName(site.store, english)) : ''}
       size="md"

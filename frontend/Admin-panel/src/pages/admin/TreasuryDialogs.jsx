@@ -565,7 +565,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
     || (noteRequired && !draft.note.trim())
     || exceedsBalance;
   const edited = draft.amount !== '' || draft.note.trim() !== '';
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
 
   const selectFundingSite = (siteId) => {
     const site = sites.find((candidate) => String(candidate.store.id) === siteId) || null;
@@ -633,7 +633,6 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
   return (
     <Modal
       isOpen={Boolean(operation)}
-      suspended={asking}
       onClose={state.loading ? undefined : requestClose}
       title={text ? (operation.type === 'funding' && operation.site ? <>{text.title}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></> : text.title) : ''}
       theme={theme}

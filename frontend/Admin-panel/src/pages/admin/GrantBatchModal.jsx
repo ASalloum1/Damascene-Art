@@ -44,7 +44,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
   const valueOf = (row) => typed[row.id] ?? String(row.offered_quantity);
   const pending = items.filter((row) => typed[row.id] !== undefined && differs(typed[row.id], row.offered_quantity));
   const edited = pending.length > 0;
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const problemOf = (row) => grantProblem(valueOf(row), row) ?? refused[row.id]?.code ?? null;
   // A 'failed' write can be retried as it is; every other problem needs a different number.
   const blocked = pending.some((row) => ![null, 'failed'].includes(problemOf(row)));
@@ -121,7 +121,6 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
   return (
     <Modal
       isOpen
-      suspended={asking}
       onClose={saving ? undefined : preview ? closePreview : requestClose}
       title={preview ? label.previewTitle : label.title}
       size="lg"

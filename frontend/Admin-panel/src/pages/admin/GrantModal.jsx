@@ -19,7 +19,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
   const [typed, setTyped] = useState(null);
   const value = typed ?? String(allowance.offered_quantity);
   const edited = value !== String(allowance.offered_quantity);
-  const { asking, requestClose } = useUnsavedChanges(edited, onClose);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const [serverRejected, setServerRejected] = useState(false);
   const [saving, setSaving] = useState(false);
   const problem = grantProblem(value, allowance) ?? (serverRejected ? 'server' : null);
@@ -52,7 +52,6 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
   return (
     <Modal
       isOpen
-      suspended={asking}
       onClose={saving ? undefined : requestClose}
       title={label.title}
       size="lg"
