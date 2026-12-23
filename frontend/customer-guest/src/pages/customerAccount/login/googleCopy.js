@@ -33,7 +33,7 @@ const withShared = (lang) => {
 
 export const GOOGLE_COPY = {
   ar: {
-    working: 'جارٍ الدخول عبر Google...',
+    working: 'جارٍ الدخول عبر Google…',
     notices: withShared('ar'),
     wrongAddress: 'يعمل الدخول عبر Google من عنوان الموقع الأصلي فقط.',
     rightAddress: 'افتح الصفحة من هناك',
@@ -45,7 +45,7 @@ export const GOOGLE_COPY = {
     },
   },
   en: {
-    working: 'Signing you in with Google...',
+    working: 'Signing you in with Google…',
     notices: withShared('en'),
     wrongAddress: 'Google sign-in works only from the site’s own address.',
     rightAddress: 'Open this page there',

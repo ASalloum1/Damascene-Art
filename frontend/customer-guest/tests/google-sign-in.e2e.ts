@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { capturedEmails } from '../../tests/support/capturedEmails.mjs';
+import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
 import { signInAs } from './support/account.ts';
 import { addProductToCart, customerRequest } from './support/customer-api.ts';
 import { goToGoogle, pickGoogleAccount, rememberedDays, signInWithGoogle } from './support/google.ts';
@@ -47,9 +47,9 @@ test('a visitor signs up with Google and completes an order after typing a phone
   await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(/^ORD-\d{8}-\d{4}$/)).toBeVisible();
 
-  // Only the order's invoice, never a welcome or an activation.
-  const emails = capturedEmails().filter((sent) => sent.to.includes(email)).map((sent) => sent.subject);
-  expect(emails.filter((subject) => !subject.includes('فاتورة'))).toEqual([]);
+  // The order's invoice is the only email so far: no welcome, no activation.
+  await waitForEmail({ to: email, subject: 'فاتورة' });
+  expect(capturedEmails().filter((sent) => sent.to.includes(email))).toHaveLength(1);
 });
 
 test('the customer comes back to the page they wanted, in their language and theme, and to the same account the next time', { timeout: 60_000 }, async ({ app, browser, screen }) => {
@@ -104,7 +104,7 @@ test('Google without an answer, an unverified address and an address with a pass
   const main = screen.getByRole('main');
   // Google takes longer than the site waits. Meanwhile the page says what it does, and its address no longer has the code.
   await signInWithGoogle(app, screen, 'slow_answer@gmail.com');
-  await expect(main.getByRole('heading', 'جارٍ الدخول عبر Google...')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'جارٍ الدخول عبر Google…')).toBeVisible({ timeout: 10_000 });
   expect(new URL(await browser.url()).pathname + new URL(await browser.url()).search).toBe('/login/google');
   await expect(toast(screen, 'لم يصلنا تأكيد من Google.')).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL('/login');
