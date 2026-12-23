@@ -57,7 +57,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await main.getByRole('button', `تحديد ملصق QR للصنف ${SEED.bestSeller}`).tap();
   await main.getByRole('button', 'تحديد ملصق QR للصنف Wooden Box').tap();
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
-  await expect(qrSelection).toContainText('محدّد صنفان لطباعة ملصقات QR');
+  await expect(qrSelection).toContainText('محدّد منتجان لطباعة ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
   const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصق)');
   await expect(qrReview.getByRole('listitem')).toHaveCount(2);

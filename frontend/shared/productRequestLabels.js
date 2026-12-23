@@ -1,3 +1,4 @@
+import { countWords } from './countWords.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 import { dateTimeText } from './staffDateTime.mjs';
 // Wording and state rules for the product-request surfaces approved in #86.
@@ -10,10 +11,8 @@ export const isRequestOpen = (item) => (item.type === 'restock'
   ? Boolean(item.lines?.some(isLineOpen))
   : OPEN_REQUEST_STATUSES.has(item.status));
 
-export const qtyText = (value, english) => {
-  const number = Number(value ?? 0).toLocaleString('en-US');
-  return english ? `${number} pcs` : `${number} قطعة`;
-};
+/** A quantity of pieces: «قطعتان», «3 قطع», "1 piece". `options` are those of countWords(). */
+export const qtyText = (value, english, options) => countWords('piece', value, english ? 'en' : 'ar', options);
 
 export const moneyText = (amount) => formatCurrency(amount || 0);
 

@@ -140,7 +140,7 @@ test('an admin reviews a branch request and directly adds a product into the war
 
   const pendingCard = () => main.getByRole('article').filter({ hasText: pendingProduct });
   await expect(pendingCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
-  await expect(pendingCard()).toContainText('3 قطعة');
+  await expect(pendingCard()).toContainText('3 قطع');
   await pendingCard().getByRole('button', /مراجعة الطلب/).tap();
   const pendingRequest = () => screen.getByRole('dialog', /مراجعة الطلب/);
   const impact = () => pendingRequest().getByRole('region', 'أثر القرار على كل رصيد');

@@ -161,7 +161,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   const requestDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
   await expect(requestDetails).toContainText('Mosaic Mirror');
   await expect(requestDetails).toContainText('Stock Transfer Test Tray');
-  await expect(requestDetails).toContainText('المطلوب: 3 قطعة');
+  await expect(requestDetails).toContainText('المطلوب: 3 قطع');
   await expect(requestDetails).toContainText('بلا كمية (تقدير المدير)');
   await expect(requestDetails).toContainText('بانتظار المعالجة');
   await expect(requestDetails.getByRole('button', 'مقارنة الفروع')).toHaveCount(0);
@@ -347,8 +347,8 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   const requestDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
   const requesterMosaic = requestDetails.getByRole('group', 'بند التعبئة: Mosaic Mirror');
   await expect(requesterMosaic).toContainText('تلبية جزئية (مفتوح)');
-  await expect(requesterMosaic).toContainText('المحوّل: 4 قطعة');
-  await expect(requesterMosaic).toContainText('المستلم فعلياً: 4 قطعة');
+  await expect(requesterMosaic).toContainText('المحوّل: 4 قطع');
+  await expect(requesterMosaic).toContainText('المستلم فعلياً: 4 قطع');
   await expect(requesterMosaic).toContainText(warehouseTransfer.reference);
   await expect(requesterMosaic).toContainText(branchTransfer.reference);
   await app.screenshot('requester-split-transfers-ar-light-desktop');
@@ -391,7 +391,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await app.screenshot('admin-restock-over-remaining-ar-light-desktop');
   await overLine.getByRole('button', 'تأكيد وإشعار المرسل').tap();
   await expect(overPanel).toHaveCount(0);
-  await expect(overLine).toContainText('المحوّل: 2 قطعة');
+  await expect(overLine).toContainText('المحوّل: قطعتان');
   await expect(overLine).not.toContainText('المتبقي:');
 
   await switchStaff({ app, browser, screen }, manager);
