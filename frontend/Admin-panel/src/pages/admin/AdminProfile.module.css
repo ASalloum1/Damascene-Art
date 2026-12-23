@@ -420,13 +420,6 @@
 }
 
 /* Loading and load-failure states */
-.statusBox {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .statusText {
   margin: 0;
   font-size: var(--font-size-sm);

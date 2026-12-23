@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Save, Lock, Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Save, Lock, Eye, EyeOff } from 'lucide-react';
 import Button from '../components/ui/Button';
 import InputField from '../components/ui/InputField';
 import { useToast } from '../components/ui/toastContext.js';
@@ -23,6 +23,10 @@ import {
   staffProfileCopy,
 } from '../../../shared/staffProfile.mjs';
 import ProfileHeader from './ProfileHeader.jsx';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
+import LoadFailure from '../../../shared/LoadFailure.jsx';
+import { passwordFieldErrors } from '../../../shared/passwordFieldErrors.mjs';
 import '../../../shared/staffSurface.css';
 import styles from './ProfilePage.module.css';
 
@@ -75,7 +79,7 @@ export default function ProfilePage() {
   const copy = staffProfileCopy(english);
   const role = user?.role === 'online-manager' ? 'online-manager' : 'store-manager';
 
-  // { status: 'loading' | 'ready' | 'error', profile }
+  // { status: 'loading' | 'ready' | 'error', profile, error }
   const [loadState, setLoadState] = useState({ status: 'loading', profile: null });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [personal, setPersonal] = useState(EMPTY_PROFILE_FORM);
@@ -84,7 +88,14 @@ export default function ProfilePage() {
 
   const [passwords, setPasswords] = useState(EMPTY_PASSWORD_FORM);
   const [shown, setShown] = useState({ current: false, newPass: false, confirm: false });
+  const [passwordErrors, setPasswordErrors] = useState({});
   const [savingPassword, setSavingPassword] = useState(false);
+
+  const personalCard = useRef(null);
+  const passwordCard = useRef(null);
+  const savedPersonal = profileFormFromProfile(loadState.profile);
+  const personalEdited = Object.keys(savedPersonal).some((field) => personal[field] !== savedPersonal[field]);
+  const passwordsEdited = Object.values(passwords).some(Boolean);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,7 +108,7 @@ export default function ProfilePage() {
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('ProfilePage: failed to load profile', { role, status: error?.status, message: error?.message });
-        setLoadState({ status: 'error', profile: null });
+        setLoadState({ status: 'error', profile: null, error });
       });
     return () => controller.abort();
   }, [request, role, loadAttempt]);
@@ -117,10 +128,18 @@ export default function ProfilePage() {
     });
   }
 
+  function setPasswordField(field, value) {
+    setPasswords((prev) => ({ ...prev, [field]: value }));
+    setPasswordErrors((prev) => ({ ...prev, [field]: undefined }));
+  }
+
   async function savePersonal() {
     const errors = profileFormErrors(personal, copy);
     setPersonalErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      focusFirstInvalid(personalCard);
+      return;
+    }
     setSavingPersonal(true);
     try {
       const data = await request('updateProfile', profilePayload(personal));
@@ -132,6 +151,7 @@ export default function ProfilePage() {
       console.error('ProfilePage.savePersonal: profile update failed', { role, status: error?.status, message: error?.message });
       const { message, fields } = profileSaveErrors(error, copy);
       setPersonalErrors(fields);
+      focusFirstInvalid(personalCard);
       showToast({ message, type: 'error' });
     } finally {
       setSavingPersonal(false);
@@ -141,7 +161,8 @@ export default function ProfilePage() {
   async function changePassword() {
     const problem = passwordFormError(passwords, copy);
     if (problem) {
-      showToast({ message: problem, type: 'warning' });
+      setPasswordErrors(passwordFieldErrors(problem, passwords, copy));
+      focusFirstInvalid(passwordCard);
       return;
     }
     setSavingPassword(true);
@@ -149,7 +170,11 @@ export default function ProfilePage() {
       await request('updatePassword', passwordPayload(passwords));
     } catch (error) {
       console.error('ProfilePage.changePassword: password update failed', { role, status: error?.status, message: error?.message });
-      showToast({ message: passwordChangeError(error, copy), type: 'error' });
+      const message = passwordChangeError(error, copy);
+      const fields = passwordFieldErrors(message, passwords, copy);
+      setPasswordErrors(fields);
+      if (Object.keys(fields).length > 0) focusFirstInvalid(passwordCard);
+      else showToast({ message, type: 'error' });
       setSavingPassword(false);
       return;
     }
@@ -171,13 +196,11 @@ export default function ProfilePage() {
   if (loadState.status === 'error') {
     return (
       <div className={`${styles.page} staff-surface`}>
-        <div className={styles.statusBox} role="alert">
-          <p className={styles.statusText}>{copy.loadFailed}</p>
-          <Button variant="outline" size="sm" onClick={reload}>
-            <RotateCcw size={16} />
-            {copy.retry}
-          </Button>
-        </div>
+        <LoadFailure
+          title={copy.loadFailed}
+          cause={apiErrorMessage(loadState.error, { lang: preferences.language })}
+          onRetry={reload}
+        />
       </div>
     );
   }
@@ -191,9 +214,9 @@ export default function ProfilePage() {
       <ProfileHeader profile={profile} role={role} english={english} copy={copy} initials={initials} joined={joined} />
 
       {/* Section 1: Personal Info */}
-      <div className={styles.card}>
+      <div ref={personalCard} className={styles.card} data-edited={personalEdited}>
         <div className={styles.cardHeader}>
-          <h3 className={styles.cardTitle}>{copy.personalTitle}</h3>
+          <h2 className={styles.cardTitle}>{copy.personalTitle}</h2>
         </div>
         <div className={styles.cardBody}>
           <div className={styles.formGrid}>
@@ -257,9 +280,9 @@ export default function ProfilePage() {
       </div>
 
       {/* Section 2: Password */}
-      <div className={styles.card}>
+      <div ref={passwordCard} className={styles.card} data-edited={passwordsEdited}>
         <div className={styles.cardHeader}>
-          <h3 className={styles.cardTitle}>{copy.passwordTitle}</h3>
+          <h2 className={styles.cardTitle}>{copy.passwordTitle}</h2>
         </div>
         <div className={styles.cardBody}>
           <div className={styles.formGrid}>
@@ -269,7 +292,8 @@ export default function ProfilePage() {
               type={shown.current ? 'text' : 'password'}
               autoComplete="current-password"
               value={passwords.current}
-              onChange={(e) => setPasswords((p) => ({ ...p, current: e.target.value }))}
+              error={passwordErrors.current}
+              onChange={(e) => setPasswordField('current', e.target.value)}
               suffix={<RevealButton shown={shown.current} copy={copy} onToggle={() => setShown((s) => ({ ...s, current: !s.current }))} />}
             />
             <InputField
@@ -278,7 +302,8 @@ export default function ProfilePage() {
               type={shown.newPass ? 'text' : 'password'}
               autoComplete="new-password"
               value={passwords.newPass}
-              onChange={(e) => setPasswords((p) => ({ ...p, newPass: e.target.value }))}
+              error={passwordErrors.newPass}
+              onChange={(e) => setPasswordField('newPass', e.target.value)}
               suffix={<RevealButton shown={shown.newPass} copy={copy} onToggle={() => setShown((s) => ({ ...s, newPass: !s.newPass }))} />}
             />
             <InputField
@@ -287,7 +312,8 @@ export default function ProfilePage() {
               type={shown.confirm ? 'text' : 'password'}
               autoComplete="new-password"
               value={passwords.confirm}
-              onChange={(e) => setPasswords((p) => ({ ...p, confirm: e.target.value }))}
+              error={passwordErrors.confirm}
+              onChange={(e) => setPasswordField('confirm', e.target.value)}
               suffix={<RevealButton shown={shown.confirm} copy={copy} onToggle={() => setShown((s) => ({ ...s, confirm: !s.confirm }))} />}
             />
           </div>
