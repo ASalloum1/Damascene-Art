@@ -9,7 +9,7 @@ Customer → Laravel API → RAG Service (FastAPI) → Gemini (OpenAI-compatible
                               ↕
                          ChromaDB (Vector DB)
                               ↑
-                     Knowledge Base (2,035 QA pairs)
+                     Knowledge Base (2,046 QA pairs)
 ```
 
 The LLM call goes through an OpenAI-compatible endpoint. The default is Google Gemini's (`https://generativelanguage.googleapis.com/v1beta/openai/`), so any other compatible provider (OpenRouter, vLLM, LM Studio, etc.) can be swapped in by changing `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`.
@@ -64,7 +64,7 @@ Copy `damascene_knowledge_base.json` into the project root directory.
 python scripts/ingest.py
 ```
 
-This embeds all 2,035 QA pairs into ChromaDB. Takes ~5-10 minutes on CPU.
+This embeds all 2,046 QA pairs into ChromaDB. Takes ~5-10 minutes on CPU.
 After editing `damascene_knowledge_base.json`, rebuild the index with
 `python scripts/ingest.py --force`; without it an index of the same size is kept.
 
@@ -80,12 +80,18 @@ an email in `backend/app/Mail/`:
 1. Update the email lines of both prompts and `EMAIL_FACTS`
    (`tests/test_prompts.py`).
 2. Update the answers listed in `ABOUT_EMAILS` (`tests/test_knowledge_base.py`).
-   No other answer may name an email or an invoice.
+   No other answer may name an email or an invoice, except those in `ABOUT_GOOGLE`.
 3. Rebuild the index with `--force`. The embedding model runs locally, so this
    makes no paid call.
 
 `tests/test_backend_limits.py` fails when a link's lifetime changes in the backend
 and the texts still state the old one.
+
+What it says about signing in with Google follows
+[ADR 0057](../../decisions/0057-google-sign-in-through-our-own-client.md) in the
+same way: change the Google lines of both prompts with `GOOGLE_FACTS`, the answers
+listed in `ABOUT_GOOGLE`, then rebuild the index. `tests/test_site_words.py` fails
+when a button that these texts name gets another name in the customer app.
 
 ### 5. Start the server
 

@@ -1,0 +1,57 @@
+"""The buttons and pages that the chatbot names when it speaks of Google are the ones on the site.
+
+The prompts and the knowledge base are texts, so they repeat the words. A button renamed in the
+customer app fails here until every text about signing in with Google says the new name.
+"""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from app.prompts import get_system_prompt
+
+SERVICE = Path(__file__).resolve().parents[1]
+CUSTOMER_APP = SERVICE.parents[1] / "frontend/customer-guest/src"
+KB = json.loads((SERVICE / "damascene_knowledge_base.json").read_text(encoding="utf-8"))
+
+# Where each name is written, first in Arabic and then in English.
+NAMES = {
+    "the Google button": ("pages/customerAccount/login/GoogleSignIn.jsx", "button"),
+    "a first password": ("pages/customerAccount/password/passwordCopy.js", "create"),
+    "a forgotten password": ("pages/customerAccount/login/authCopy.js", "forgotPassword"),
+    "the staff sign-in": ("pages/customerAccount/login/authCopy.js", "staff"),
+    "the account page": ("components/header/headerCopy.js", "account"),
+    "the register page": ("components/header/headerCopy.js", "register"),
+}
+QUOTED = {"ar": r"«([^»]+)»", "en": r"\"([^\"]+)\"|(?<!\w)'([^']+)'(?!\w)"}
+
+
+def on_the_site(language):
+    words = {}
+    for name, (path, key) in NAMES.items():
+        found = re.findall(rf"\b{key}: '([^']+)'", (CUSTOMER_APP / path).read_text(encoding="utf-8"))
+        assert len(found) == 2, f"{path}: expected {key} in two languages, found {found}"
+        words[name] = found[("ar", "en").index(language)]
+    return words
+
+
+def quoted_beside_google(language, texts):
+    """Every name in quotes in the paragraphs that speak of Google."""
+    paragraphs = [paragraph for text in texts for paragraph in text.split("\n") if "Google" in paragraph]
+    return {"".join(match) for paragraph in paragraphs for match in re.findall(QUOTED[language], paragraph)}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_the_instructions_name_the_buttons_as_the_site_does(language):
+    words = on_the_site(language)
+
+    assert quoted_beside_google(language, [get_system_prompt(language)]) == set(words.values()) - {words["the register page"]}
+
+
+@pytest.mark.parametrize("language", ("ar", "en"))
+def test_the_answers_name_the_buttons_as_the_site_does(language):
+    answers = [entry[f"answer_{language}"] for entry in KB]
+
+    assert quoted_beside_google(language, answers) == set(on_the_site(language).values())

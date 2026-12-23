@@ -107,22 +107,66 @@ php artisan tinker --execute='file_put_contents("/tmp/email.html", (new App\Mail
 
 «الدخول عبر Google» shows on the customer's sign-in and register pages when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set in `backend/.env` ([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)). Without them the site works as before. `npm run doctor` says which one is missing.
 
-**Set it up once.**
+**Set it up once.** The words in bold are the ones on Google's screens (its help pages, read on 2026-12-23). [ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md#the-project-at-google) has the reasons for the choices.
 
-1. In the Google Cloud console, [create an OAuth client](https://support.google.com/cloud/answer/15549257) of the type "Web application". It needs only the scopes `openid`, `email` and `profile`.
-2. Add `http://localhost:5173/login/google` to its authorized redirect URIs. Google returns customers only to an address in this list, and the site uses `STOREFRONT_URL` (or `APP_URL` when that is empty) followed by `/login/google`.
-3. Put both values in `~/.config/damascene-art/google.env` (another file through `DAMASCENE_GOOGLE_SECRETS_FILE`), readable only by you (`chmod 600`):
+1. **Open the console.** Sign in to the [Google Cloud console](https://console.cloud.google.com/) with the store's Google account. It must have [2-Step Verification](https://docs.cloud.google.com/docs/authentication/mfa-requirement), as for [Gmail](#emails).
+2. **Create a project.** On [**Create a Project**](https://console.cloud.google.com/projectcreate), type a **Project Name** and press **Create** ([help](https://developers.google.com/workspace/guides/create-project)). It is ready after a few minutes. Check in each step below that this project is the selected one.
+3. **Register the site.** Open [**Google Auth platform**](https://console.developers.google.com/auth/overview) and press **Get started** ([help](https://developers.google.com/workspace/guides/configure-oauth-consent#configure_oauth_consent)):
+   - **App Information:** the **App name** is `Damascene Art`. The **User support email** is one that customers may see.
+   - **Audience:** **External**. Never choose **Personal**, which Google also offers as a quick setup: only the account that created the project could then sign in, and it cannot be changed later.
+   - **Contact Information:** an address that somebody reads. Google writes there about the project.
+   - **Finish:** agree to the **Google API Services: User Data Policy**, then **Continue** and **Create**.
+4. **Leave it in Testing.** On [**Audience**](https://console.developers.google.com/auth/audience), the **Publishing status** stays **Testing**. Do not press **Publish app**. Nobody has to be added under **Test users**: with the scopes of step 5, [any Google account can sign in](https://support.google.com/cloud/answer/15549945#publishing-status-testing).
+5. **Name what the site asks for.** On [**Data Access**](https://console.developers.google.com/auth/scopes), press **Add or remove scopes**, select these three, press **Update**, then **Save** ([help](https://support.google.com/cloud/answer/15549135)):
+
+   ```
+   openid
+   https://www.googleapis.com/auth/userinfo.email
+   https://www.googleapis.com/auth/userinfo.profile
+   ```
+
+   They are the name, the email and the picture. Any other scope ends the rule of step 4.
+6. **Create the client.** On [**Clients**](https://console.developers.google.com/auth/clients), press **Create client** ([help](https://support.google.com/cloud/answer/15549257)):
+   - **Application type:** **Web application**. The **Name** shows only in the console.
+   - **Authorized JavaScript origins:** none.
+   - **Authorized redirect URIs:** press **Add URI** for each of these, exactly as written:
+
+     ```
+     http://localhost:5173/login/google
+     http://127.0.0.1:5173/login/google
+     ```
+
+     The site sends customers back to one address only: `STOREFRONT_URL`, or `APP_URL` when that is empty, followed by `/login/google`. The second line is for a checkout whose setting names `127.0.0.1`.
+   - Press **Create**.
+7. **Store the two values before you close the window.** Google shows the **Client secret** only now, and later just its last four characters. Put both in `~/.config/damascene-art/google.env` (another file through `DAMASCENE_GOOGLE_SECRETS_FILE`), readable only by you (`chmod 600`):
 
    ```
    GOOGLE_CLIENT_ID=
    GOOGLE_CLIENT_SECRET=
    ```
 
-4. Run `npm run secrets:sync` in each checkout that should offer it, then restart `npm run dev`.
+   They belong in no other place: not in the repository, an issue or a chat. If you pressed **Download JSON**, delete that file afterwards.
+8. **Turn the button on.** Run `npm run secrets:sync` in each checkout that should offer it, then restart `npm run dev`. `npm run doctor` says "Google sign-in is set up".
+9. **Try it** at `http://localhost:5173/login`, with a Google account that is not the store's. That proves that other people can sign in.
+
+**When Google shows an error instead of sending the customer back:**
+
+| Google's error | What to do |
+| --- | --- |
+| `redirect_uri_mismatch` | The address of step 6 is missing or written differently. A change there can take five minutes to a few hours. |
+| `client_user_mismatch` | The project is **Personal**. Create a new one from step 2. |
+| `deleted_client` | The client was deleted. Google does that after six months without use, and writes to the contact address 30 days before. [Restore it](https://support.google.com/cloud/answer/15549257#unused-client-deletion) within 30 days, or repeat steps 6 to 8. |
+
+**When the client secret is lost or leaked,** replace it ([help](https://support.google.com/cloud/answer/15549257#rotating-secrets)). The client ID stays, and so do the customers' accounts.
+
+1. On [**Clients**](https://console.developers.google.com/auth/clients), open the client and press **Add Secret**. A client holds two at most, so delete a disabled one first if it already has two.
+2. Put the new secret in `google.env` and repeat step 8 in every checkout that has the old one.
+3. Sign in once with Google.
+4. Press **Disable** beside the old secret, then delete it. Until then the old one still works, so do this at once after a leak.
 
 Open the site at the address in that setting. At another one, such as `127.0.0.1` instead of `localhost`, the button shows a link to the right address.
 
-**On a production server,** leave the query of `/login/google` out of the web server's access log, and out of the `Referer` it logs (the ADR says why).
+**On a production server,** add its own `https` address with `/login/google` in step 6, after its domain under **Authorized domains** on [**Branding**](https://support.google.com/cloud/answer/15549049#authorized-domains). Leave the query of `/login/google` out of the web server's access log, and out of the `Referer` it logs (the ADR says why).
 
 **Tests never reach Google.** `phpunit.xml` empties both keys, and each test that needs them sets its own. The customer app's E2E stack starts `frontend/customer-guest/scripts/google-stand-in.js`, whose accounts decide how Google answers, and points `GOOGLE_TEST_SERVER` at it. That setting counts only when `APP_ENV` is `testing` or `e2e`. The other stacks empty the keys.
 
