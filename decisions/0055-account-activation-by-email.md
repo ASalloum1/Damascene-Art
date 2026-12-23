@@ -21,7 +21,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **Sign-in names the reason only after the correct password:** `403 not_activated`, no session, and a button for a new link. A wrong password gets the general `401`.
 - **Limits.** One address gets only a few emails an hour from sign-up, and as many from asking for a link. Past that nothing is sent and the answer stays the same. Each device has its own limit, which answers `429`. The numbers are in `backend/config/auth.php`.
 - **A new email waits for the same kind of link** ([#385](https://github.com/ASalloum1/Damascene-Art/issues/385)). See below.
-- **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
+- **`users.activated_at`** holds the moment of activation. Only customer sign-up leaves it empty. `User` fills it for every other new account (staff, customers an Admin creates, customers who sign up with Google, seeders), so a new way to create accounts cannot lock anyone out by forgetting it. The migration marked every existing account as active.
 
 ## A forgotten password
 
@@ -48,6 +48,15 @@ A customer who saves another email on the account page keeps the current one, fo
 - **Whatever ends every session of an account also ends a new email that waits and a password link sent before:** a new password, disabling the account, and another role. Otherwise someone who used an open session to ask for the change could take the account with its link after the customer had locked them out, and a password link left open on a shared computer would win over a password chosen later.
 - **Limits.** An account can ask only a few times an hour, answered with `429` past that; each address and each device has the limits above. Past the limit of an address, the link it already has goes on working.
 - **Letter case never makes a second account.** Sign-in ignores it, so every form that saves an email does too, the staff ones included (`App\Rules\UniqueEmail`).
+
+## An account without a password
+
+A customer who signs up with Google gets an active account at once, without a password and without an email: Google has proven the address ([ADR 0057](0057-google-sign-in-through-our-own-client.md)). Everything above holds for it:
+
+- **Sign-in with a password** gives the general `401` after one hash, whatever the visitor types.
+- **Signing up again with the address** changes nothing, and the email says "you have an account".
+- **«نسيت كلمة المرور؟»** gives the account its first password. Google still opens it afterwards.
+- **Changing the email** works as for everybody. Google opens the account by its own number for the person, not by the address.
 
 ## What this does not hide
 

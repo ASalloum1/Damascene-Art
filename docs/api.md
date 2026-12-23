@@ -113,6 +113,10 @@ Each endpoint below includes the intended integration comment for the website or
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `POST` | `/customers/login` | Customer portal sign-in; establishes the customer cookie session. |
+| `GET` | `/customers/sign-in-options` | The sign-in and register pages ask whether to show «الدخول عبر Google». |
+| `POST` | `/customers/google/start` | That button. The whole page then goes to the address in the answer. |
+| `POST` | `/customers/google/verify` | The `/login/google` page, when Google sends the customer back. |
+| `POST` | `/customers/google/login` | The same page, right after `verify`; establishes the customer cookie session. |
 | `POST` | `/staff/login` | Shared staff sign-in; establishes the separate staff cookie session. |
 | `GET` | `/customers/me` | Customer session bootstrap and identity check. |
 | `GET` | `/staff/me` | Staff session bootstrap and identity check. |
@@ -495,6 +499,33 @@ account, or invalid actor configuration; `409` a different account is already
 signed in to that portal. The correct password of a customer account that is not
 activated answers `403` with `"code": "not_activated"` and opens no session.
 - `422` validation failed
+
+### Sign in with Google
+
+Why it takes three requests, and what is checked: [ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md). Setup: [backend README](../backend/README.md#sign-in-with-google).
+
+**GET `/customers/sign-in-options`** answers `{"data": {"google": true}}` when both Google keys are set.
+
+**POST `/customers/google/start`** with `{"remember": false}` answers `{"data": {"url": "https://accounts.google.com/..."}}` and a cookie that marks this browser. `Accept-Language` sets the language of Google's page. Google returns the browser to `/login/google?state=...&code=...`, or with `error=access_denied` when the customer cancels.
+
+**POST `/customers/google/verify`** with the `state` and `code` of that address answers `{"data": {"status": "verified"}}`. It waits for Google, a few seconds at most, and opens no session.
+
+**POST `/customers/google/login`** with the same `state` answers like `/customers/login`. A customer who is new here gets an account first.
+
+The three `POST` requests need the customer CSRF cookie. Their errors carry a `code`:
+
+| Status | `code` | From | Meaning |
+| --- | --- | --- | --- |
+| `404` | `google_sign_in_off` | all | One of the Google keys is not set. |
+| `409` | `wrong_address` | `start` | The page is open at another address than the site's own. `url` is the sign-in page there. |
+| `410` | `google_sign_in_expired` | `verify`, `login` | The answer was used, took too long, or belongs to another browser. |
+| `403` | `google_email_unverified` | `verify` | Google has not verified the email. |
+| `503` | `google_unavailable` | `verify` | Google did not answer in time, or its answer failed a check. |
+| `409` | `use_password` | `login` | The address has an account here, or Google does not vouch for it. Nothing changed. |
+| `403` | `account_disabled`, `wrong_portal` | `login` | As for `/customers/login`. `wrong_portal` has the `login_url` of the staff page. |
+| `409` | `already_authenticated` | `login` | Another customer is signed in in this browser. |
+
+`429` answers more than 10 attempts a minute from one IP, counted for each request on its own.
 
 ### POST `/customers/register`
 

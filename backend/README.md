@@ -103,6 +103,29 @@ php artisan tinker --execute='file_put_contents("/tmp/email.html", (new App\Mail
 
 **Links in emails** open `STOREFRONT_URL`, or `APP_URL` when it is empty.
 
+### Sign in with Google
+
+«الدخول عبر Google» shows on the customer's sign-in and register pages when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set in `backend/.env` ([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md)). Without them the site works as before. `npm run doctor` says which one is missing.
+
+**Set it up once.**
+
+1. In the Google Cloud console, [create an OAuth client](https://support.google.com/cloud/answer/15549257) of the type "Web application". It needs only the scopes `openid`, `email` and `profile`.
+2. Add `http://localhost:5173/login/google` to its authorized redirect URIs. Google returns customers only to an address in this list, and the site uses `STOREFRONT_URL` (or `APP_URL` when that is empty) followed by `/login/google`.
+3. Put both values in `~/.config/damascene-art/google.env` (another file through `DAMASCENE_GOOGLE_SECRETS_FILE`), readable only by you (`chmod 600`):
+
+   ```
+   GOOGLE_CLIENT_ID=
+   GOOGLE_CLIENT_SECRET=
+   ```
+
+4. Run `npm run secrets:sync` in each checkout that should offer it, then restart `npm run dev`.
+
+Open the site at the address in that setting. At another one, such as `127.0.0.1` instead of `localhost`, the button shows a link to the right address.
+
+**On a production server,** leave the query of `/login/google` out of the web server's access log, and out of the `Referer` it logs (the ADR says why).
+
+**Tests never reach Google.** `phpunit.xml` empties both keys, and each test that needs them sets its own. The customer app's E2E stack starts `frontend/customer-guest/scripts/google-stand-in.js`, whose accounts decide how Google answers, and points `GOOGLE_TEST_SERVER` at it. That setting counts only when `APP_ENV` is `testing` or `e2e`. The other stacks empty the keys.
+
 ## Tests
 
 PHP formatting follows Pint's default Laravel preset. Check the entire backend without changing files:
