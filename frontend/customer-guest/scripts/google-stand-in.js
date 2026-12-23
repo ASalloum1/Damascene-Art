@@ -20,12 +20,13 @@ export const GOOGLE_STAND_IN_CLIENT = { id: 'e2e-client.apps.googleusercontent.c
 // Longer than the backend waits for Google (GoogleClient::ANSWER_SECONDS).
 const SLOW_MS = 7_000;
 
-// Gmail allows no underscore in an address, so these belong to nobody. `hd` marks an address that
-// Google manages for an organisation: with it, or at gmail.com, Google vouches for the address.
+// Gmail allows no underscore in an address (https://support.google.com/mail/answer/9211434), so these
+// belong to nobody. `hd` marks an address that Google manages for an organisation: with it, or at
+// gmail.com, Google vouches for the address.
 const ACCOUNTS = [
   { sub: '390000000000000000001', email: 'huda_haddad@gmail.com', given_name: 'هدى', family_name: 'الحداد' },
   { sub: '390000000000000000002', email: 'omar_nasser@gmail.com', given_name: 'Omar', family_name: 'Nasser' },
-  // Google does not promise a family name.
+  // Google does not promise a family name (the ID token's claims, in the page linked at the top).
   { sub: '390000000000000000003', email: 'salma_only@gmail.com', given_name: 'سلمى' },
   // Addresses that already have an account here (backend/database/seeders/UserRoleSeeder.php). Google
   // vouches for the two with `hd`, and not for customer3's.
@@ -63,7 +64,7 @@ export async function startGoogleStandIn({ port, returnUrl }) {
       back.searchParams.set('state', url.searchParams.get('state'));
       const account = ACCOUNTS.find(({ sub }) => sub === url.searchParams.get('account'));
       if (account) {
-        // Google's own codes hold a slash.
+        // Google's own codes hold a slash, as in the example answer of the page linked at the top.
         const code = `4/0A${randomBytes(24).toString('base64url')}`;
         codes.set(code, { account, asked: url.searchParams });
         for (const [name, value] of Object.entries({ code, scope: 'email profile openid', authuser: '0', prompt: 'consent' })) back.searchParams.set(name, value);
