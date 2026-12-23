@@ -97,7 +97,7 @@ export default function AddressesB() {
       closeCard();
       showToast({ message: open === NEW ? t.added : t.edited, type: 'success' });
     } else if (result.field) {
-      setErrors({ [result.field]: result.message });
+      setErrors({ [result.field]: 'refused' });
     } else {
       showToast({ message: result.message, type: 'error' });
     }

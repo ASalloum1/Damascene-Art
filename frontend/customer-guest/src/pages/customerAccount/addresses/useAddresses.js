@@ -5,7 +5,6 @@ import { useApi } from '../../../context/apiContext.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../../../utils/customerApi.js';
 import { ADDRESS_FIELDS, deleteAddress, saveAddress } from './addressApi.js';
 
-export { ADDRESS_FIELDS };
 export const EMPTY_ADDRESS = { country: '', city: '', street: '', zip_code: '' };
 
 /** Every field is required (AddressController::store). { field: 'required' } for the empty ones. */

@@ -248,3 +248,20 @@ test('orders that fail to load say so in a card, in the page language, and load 
   await expect(main.getByRole('heading', /^الطلب ORD-/)).toBeVisible({ timeout: 10_000 });
   await expect(card).toHaveCount(0);
 });
+
+test('the return form words its messages in the language chosen after them', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+  await app.open('/orders');
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+  await main.getByRole('button', RETURNS).tap();
+  const returns = screen.getByRole('dialog', RETURNS);
+  await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
+  await expect(returns.getByRole('alert')).toHaveText('اختر منتجًا واحدًا على الأقل لطلب الإرجاع.');
+  await returns.getByRole('button', 'إغلاق').tap();
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await browser.keyboard.press('Escape');
+  await main.getByRole('button', 'Optional return request').tap();
+  await expect(screen.getByRole('dialog', 'Optional return request').getByRole('alert')).toHaveText('Choose at least one product to return.');
+});
