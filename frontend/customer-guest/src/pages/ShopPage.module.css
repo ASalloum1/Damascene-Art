@@ -697,6 +697,19 @@ body:has(.bottomSheet[open]) {
   }
 }
 
+/* On a phone the controls above the products and the sheet's X fit a finger too. */
+@media (max-width: 640px) {
+  .mobileFilterBtn,
+  .sortSelect {
+    block-size: 44px;
+  }
+
+  .sheetClose {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
 /* The narrow phone margin of the whole site. */
 @media (max-width: 480px) {
   .page {
