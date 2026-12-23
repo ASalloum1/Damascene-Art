@@ -16,7 +16,7 @@ On 2026-12-22 the owner chose the store's own Gmail account with an app password
 
 - **Every customer request that changes something takes the write lock first,** as sign-in did already. `BootstrapPortalSession` makes a request one transaction that reads its session first, and SQLite refuses the first write after a read at once while the worker or anybody else is writing. With the lock taken before the first read, the request waits its turn (`busy_timeout`, three tries). A first visit (`csrf-cookie`) does the same, because it always writes the session and calls nothing else. So does the staff's sign-in, but no other staff action.
 
-  On 2026-12-23 the owner approved it for most of these requests by name, and did not want to be asked about each one. So it is a rule for every short customer change: a customer request whose method can write takes the lock, a new one too. `CustomerWritesOnSqliteTest` fails until a new route has a case there or is named as an exception. Beside a worker that sent emails without a pause, SQLite refused 817 of the 3,009 changes measured before and none of 3,304 after.
+  On 2026-12-23 the owner approved it for many of these requests by name, and did not want to be asked about each one. So it is a rule for every short customer change: a customer request whose method can write takes the lock, a new one too. `CustomerWritesOnSqliteTest` fails until a new route has a case there or is named as an exception. Beside a worker that sent emails without a pause, SQLite refused 817 of the 3,009 changes measured before and none of 3,304 after.
 
   These customer requests do not take it:
 
