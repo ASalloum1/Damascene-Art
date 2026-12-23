@@ -32,6 +32,18 @@ class BootstrapPortalSession
         'api/customers/scene/customer-edit', // the scene service draws a picture
     ];
 
+    /**
+     * Requests without a transaction around them: each commits its own changes, then does what can take
+     * seconds, such as waiting for Google (ADR 0057).
+     */
+    private const COMMITS_ITSELF = [
+        'api/customers/google/verify',
+        'api/customers/profile/photo/google',
+        'api/staff/scene/marketing/*/save',
+        'api/admin/product-requests/*/review',
+        'api/online-manager/product-requests/*/review',
+    ];
+
     public function handle(Request $request, Closure $next, string $scope): Response
     {
         if (! EnsureFrontendRequestsAreStateful::fromFrontend($request)) {
@@ -59,15 +71,7 @@ class BootstrapPortalSession
         Auth::forgetGuards();
         $store = $manager->store($scope);
         $bootstrap = $request->routeIs('customers.csrf-cookie', 'staff.csrf-cookie');
-        // These get no transaction around the request: each commits its own changes, then does what can take
-        // seconds, such as waiting for Google (ADR 0057).
-        $commitsItself = $request->isMethod('POST') && $request->is(
-            'api/customers/google/verify',
-            'api/customers/profile/photo/google',
-            'api/staff/scene/marketing/*/save',
-            'api/admin/product-requests/*/review',
-            'api/online-manager/product-requests/*/review',
-        );
+        $commitsItself = $request->isMethod('POST') && $request->is(self::COMMITS_ITSELF);
         $onlyReads = $request->isMethodSafe() || $request->is(self::ONLY_READ);
         // Every other request reads its session before it writes, and SQLite refuses such a write at once while
         // anybody else, such as the queue worker, is writing (ADR 0054). So a customer's request that writes takes
