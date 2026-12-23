@@ -29,7 +29,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
       data-mobile-view={inbox.selectedId ? 'thread' : 'list'}
       data-edited={inbox.reply.edited}
     >
-      <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
+      <section className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
         <ConversationBar
           search={list.search}
           onSearch={list.setSearch}
@@ -104,7 +104,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
             })
           )}
         </div>
-      </aside>
+      </section>
 
       <div className="im-thread-panel">
         {!active ? (

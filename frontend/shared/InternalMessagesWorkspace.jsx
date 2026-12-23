@@ -779,7 +779,7 @@ export default function InternalMessagesWorkspace({
                 data-mobile-view={selectedId ? 'thread' : 'list'}
                 data-edited={replyEdited}
               >
-          <aside className="im-sidebar" aria-label={english ? 'Internal conversations list' : 'قائمة المحادثات الداخلية'}>
+          <section className="im-sidebar" aria-label={english ? 'Internal conversations list' : 'قائمة المحادثات الداخلية'}>
             <ConversationBar
               search={search}
               onSearch={setSearch}
@@ -916,7 +916,7 @@ export default function InternalMessagesWorkspace({
                 </div>
               )}
             </div>
-          </aside>
+          </section>
 
           <div className="im-thread-panel">
             {!activeConversation ? (

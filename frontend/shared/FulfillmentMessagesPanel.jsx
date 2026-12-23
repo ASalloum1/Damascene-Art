@@ -138,7 +138,7 @@ export default function FulfillmentMessagesPanel({
         />
       ) : null}
       <div className="im-layout" data-mobile-view={selectedAllocationId ? 'thread' : 'list'} data-edited={replyEdited}>
-        <aside className="im-sidebar" aria-label={english ? 'Fulfillment task messages' : 'رسائل مهام التجهيز'}>
+        <section className="im-sidebar" aria-label={english ? 'Fulfillment task messages' : 'رسائل مهام التجهيز'}>
           <div className="im-sidebar-top">
             <input
               dir="auto"
@@ -213,7 +213,7 @@ export default function FulfillmentMessagesPanel({
               </div>
             )}
           </div>
-        </aside>
+        </section>
 
         <div className="im-thread-panel">
           {!activeThread ? (

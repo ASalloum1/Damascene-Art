@@ -112,7 +112,7 @@ export default function RequestPage({ request, english, actions, onDialog, onBac
           </section>
           <ReplyNote request={request} english={english} />
         </div>
-        <aside className={s.aside}>
+        <div className={s.aside}>
           <section className={s.panel} aria-labelledby="rq-contact">
             <h3 id="rq-contact" className={s.panelTitle}>{t('التواصل مع الزبون', 'Contact the customer')}</h3>
             <ContactBlock request={request} english={english} actions={actions} />
@@ -121,7 +121,7 @@ export default function RequestPage({ request, english, actions, onDialog, onBac
             <h3 id="rq-photo" className={s.panelTitle}>{t('الصورة المرجعية', 'Reference photo')}</h3>
             <RequestPhoto request={request} english={english} />
           </section>
-        </aside>
+        </div>
       </div>
     </div>
   );
