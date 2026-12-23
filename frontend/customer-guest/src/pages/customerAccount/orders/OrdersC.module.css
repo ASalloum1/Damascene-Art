@@ -21,6 +21,13 @@
   letter-spacing: -0.01em;
 }
 
+/* «طلباتي» on a wide screen has the size of its sister pages; an order's number keeps the smaller one. */
+@media (min-width: 641px) {
+  .pageTitle {
+    font-size: var(--font-size-3xl);
+  }
+}
+
 .subtitle {
   margin: var(--space-2) 0 0;
   color: var(--color-stone);

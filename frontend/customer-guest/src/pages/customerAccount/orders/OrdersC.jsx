@@ -185,7 +185,7 @@ function OrdersGroups({ onNavigate, lang }) {
   return (
     <>
       <header className={styles.head}>
-        <h1 className={styles.title}>{copy.title}</h1>
+        <h1 className={`${styles.title} ${styles.pageTitle}`}>{copy.title}</h1>
         <p className={styles.subtitle}>
           {status === 'ready' && orders.length > 0 ? `${orderCount(orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
         </p>
