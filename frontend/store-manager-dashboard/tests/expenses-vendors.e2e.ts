@@ -261,3 +261,32 @@ for (const role of ['store-manager', 'online-manager'] as const) {
     await expect(dialog.getByText('لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.')).toBeVisible();
   });
 }
+
+// #62: a search survives a reload, and typing it adds no step for the Back button.
+test('the search of the expenses page stays in the address', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const vendor = `تاجر البحث ${Date.now()}`;
+  const main = screen.getByRole('main');
+  await openPage(app, main);
+  await recordInvoice(main, screen, vendor, '70');
+  const search = main.getByRole('searchbox', 'بحث في السجلات');
+  const steps = () => browser.evaluate(() => history.length);
+  const asked = () => browser.evaluate(() => new URLSearchParams(location.search).get('q'));
+  const before = await steps();
+
+  await search.pressSequentially('تاجر');
+  await expect(search).toHaveValue('تاجر');
+  await search.fill(vendor);
+  await expect.poll(asked).toBe(vendor);
+  expect(await steps()).toBe(before);
+  await browser.reload();
+  await expect(search).toHaveValue(vendor);
+  await expect(main.getByRole('button', /^فتح فاتورة/)).toHaveCount(1);
+
+  // Opening the invoice from the vendor ledger shows it among all of them again.
+  await main.getByRole('tab', /سجل التجار/).tap();
+  await expect(search).toHaveValue(vendor);
+  await main.getByRole('button', new RegExp(`فتح فاتورة ${vendor}`)).tap();
+  await expect(main.getByRole('article').filter({ hasText: vendor })).toBeVisible();
+  await expect(search).toHaveValue('');
+  expect(await browser.evaluate(() => location.search)).toBe('');
+});

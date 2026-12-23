@@ -90,7 +90,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
     onSelect: (id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id }),
     panelId,
   });
-  const [search, setSearch] = useState('');
+  const search = navigationOptions.q ?? '';
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [openedForm, setOpenedForm] = useState({});
@@ -320,7 +320,7 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>{t('بحث في السجلات', 'Search records')}</span>
-            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
+            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => onFilterChange({ q: event.target.value })} placeholder={section === 'invoices' ? t('ابحث باسم التاجر أو رقم الفاتورة…', 'Search by vendor or invoice number…') : t('ابحث في السجلات…', 'Search records…')} />
           </label>
         </div>
 
@@ -432,9 +432,8 @@ export default function ExpensesVendorsPage({ navigationOptions, onFilterChange 
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
                       <button type="button" key={invoice.id} aria-label={t(`فتح فاتورة ${vendor.name} ${invoice.invoice_number}`, `Open invoice ${invoice.invoice_number} from ${vendor.name}`)} onClick={() => {
-                        setSearch('');
                         setSelectedInvoiceId(invoice.id);
-                        onFilterChange({ section: undefined, status: undefined });
+                        onFilterChange({ q: undefined, section: undefined, status: undefined });
                       }}>
                         <b><bdi dir="ltr">{invoice.invoice_number}</bdi></b>
                         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{labelOf(STATUS_LABELS, invoice.status, english)}</span>

@@ -61,7 +61,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
     onSelect: (id) => onFilterChange({ section: id === SECTIONS[0].id ? undefined : id }),
     panelId,
   });
-  const [search, setSearch] = useState('');
+  const search = navigationOptions.q ?? '';
   const [selectedInvoiceId, setSelectedInvoiceId] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -265,7 +265,7 @@ export default function ExpensesVendorsManagement({ navigationOptions, onFilterC
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>{t('بحث في السجلات', 'Search records')}</span>
-            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t('ابحث باسم التاجر أو الفرع أو رقم القيد…', 'Search by vendor, branch or entry number…')} />
+            <input type="search" name="search" autoComplete="off" dir="auto" value={search} onChange={(event) => onFilterChange({ q: event.target.value })} placeholder={t('ابحث باسم التاجر أو الفرع أو رقم القيد…', 'Search by vendor, branch or entry number…')} />
           </label>
         </div>
 
