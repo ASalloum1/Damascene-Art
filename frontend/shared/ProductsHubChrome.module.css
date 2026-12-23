@@ -37,7 +37,7 @@
 }
 .pageHeader:hover .headerIcon { transform: translateY(-2px); box-shadow: var(--glow-gold); }
 .chrome .pageTitle {
-  font-size: var(--font-size-2xl);
+  font-size: 22px;
   font-weight: var(--font-weight-black);
   color: var(--color-white);
   margin: 0;
@@ -114,7 +114,7 @@
      border here takes 1px of that, so three tabs fit the first row in both languages. */
   .workbench button { flex: 1; gap: 6px; padding: 9px 7px; font-size: 12px; }
   /* Owner: on phones the navy block and tabs use the prototype's smaller type, so English fits one line. */
-  .chrome .pageTitle { font-size: 22px; }
+  .chrome .pageTitle { font-size: 20px; }
   .pageSubtitle { font-size: 12px; }
   .headerIcon { width: 52px; height: 52px; }
 }

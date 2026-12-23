@@ -23,8 +23,8 @@
 .title {
   margin: 0;
   color: var(--scene-ink);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
+  font-size: 22px;
+  font-weight: 800;
   line-height: 1.35;
   text-wrap: balance;
 }
@@ -218,6 +218,10 @@
     transform: rotate(360deg);
   }
 }
+@media (max-width: 600px) {
+  .title { font-size: 20px; }
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   .spinIcon {
