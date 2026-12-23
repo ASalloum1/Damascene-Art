@@ -216,7 +216,7 @@ export default function ReturnFollowupsPage() {
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('ReturnFollowupsPage.load', { status: err.status });
-        setResult({ find: query.find, version, error: true });
+        setResult({ find: query.find, version, error: err });
       });
     return () => controller.abort();
   }, [request, query.find, version]);

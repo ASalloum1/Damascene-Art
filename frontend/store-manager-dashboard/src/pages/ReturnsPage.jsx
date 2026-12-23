@@ -306,7 +306,7 @@ function BranchReturns({ catalog }) {
         console.error('ReturnsPage.load: failed to retrieve branch returns and damaged stock', {
           status: loadError?.status,
         });
-        setLoadError(true);
+        setLoadError(loadError);
       })
       .finally(() => {
         if (active) setIsLoading(false);

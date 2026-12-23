@@ -601,7 +601,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
           />
         )
       }
-      pagination={{
+      pagination={isLoading && users.length === 0 ? null : {
         page: visiblePage,
         pageSize,
         total: filteredRows.length,

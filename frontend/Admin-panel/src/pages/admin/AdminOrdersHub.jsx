@@ -3,7 +3,10 @@ import Button from '../../components/ui/Button.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
 import { fetchProducts, fetchOrder } from '../../api/adminApi.js';
-import Desk, { State } from '../../../../shared/staff-orders/Desk.jsx';
+import LoadFailure from '../../../../shared/LoadFailure.jsx';
+import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import Desk from '../../../../shared/staff-orders/Desk.jsx';
 import AdminRecords from './OrdersManagement.jsx';
 
 const sections = [
@@ -13,8 +16,9 @@ const sections = [
 
 export default function AdminOrdersHub({ navigationOptions: query = {}, onFilterChange, draftGuard }) {
   const { showToast } = useToast();
+  const { preferences: { language } } = useAuthPreferences();
   const [products, setProducts] = useState([]);
-  const [catalogError, setCatalogError] = useState(false);
+  const [catalogError, setCatalogError] = useState(null);
   const [catalogVersion, setCatalogVersion] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -22,12 +26,12 @@ export default function AdminOrdersHub({ navigationOptions: query = {}, onFilter
       .then((data) => {
         if (controller.signal.aborted) return;
         setProducts(data.products);
-        setCatalogError(false);
+        setCatalogError(null);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
         console.error('AdminOrdersHub.fetchProducts', { status: error.status });
-        setCatalogError(true);
+        setCatalogError(error);
       });
     return () => controller.abort();
   }, [catalogVersion]);
@@ -42,7 +46,13 @@ export default function AdminOrdersHub({ navigationOptions: query = {}, onFilter
       tabs={sections}
       kit={{ products, Button, money, date, showToast, getOrder: fetchOrder }}
     >
-      {catalogError && <State error retry={() => setCatalogVersion((value) => value + 1)} />}
+      {catalogError ? (
+        <LoadFailure
+          title={language === 'en' ? 'Could not load the products' : 'تعذّر تحميل المنتجات'}
+          cause={apiErrorMessage(catalogError, { lang: language })}
+          onRetry={() => setCatalogVersion((value) => value + 1)}
+        />
+      ) : null}
       <AdminRecords key={query.tab} all={allOrders} />
     </Desk>
   );
