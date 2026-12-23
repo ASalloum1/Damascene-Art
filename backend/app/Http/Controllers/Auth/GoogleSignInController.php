@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Auth\Google\GoogleAccounts;
 use App\Services\Auth\Google\GoogleClient;
 use App\Services\Auth\Google\GoogleIdentity;
+use App\Services\Auth\Google\GooglePicture;
 use App\Services\Auth\Google\GoogleSignInRefused;
 use App\Support\Storefront;
 use GuzzleHttp\Psr7\Uri;
@@ -40,7 +41,11 @@ class GoogleSignInController extends Controller
         GoogleSignInRefused::UNAVAILABLE => [503, 'Google did not confirm the sign-in.'],
     ];
 
-    public function __construct(private readonly GoogleClient $google, private readonly GoogleAccounts $accounts) {}
+    public function __construct(
+        private readonly GoogleClient $google,
+        private readonly GoogleAccounts $accounts,
+        private readonly GooglePicture $picture,
+    ) {}
 
     /** What the sign-in pages offer besides the email with its password. */
     public function options(): JsonResponse
@@ -92,7 +97,7 @@ class GoogleSignInController extends Controller
             }
 
             return $account
-                ? $this->openSession($request, $account, $attempt->remember)
+                ? $this->openWithGoogle($request, $account, $google, $attempt->remember)
                 : $this->firstSignIn($request, $google, $attempt->remember);
         }, 'GoogleSignInController.login');
     }
@@ -102,7 +107,7 @@ class GoogleSignInController extends Controller
     {
         $owner = User::whoseEmailIs($google->email)->lockForUpdate()->first();
         if (! $owner && $google->ownsEmail && $account = $this->accounts->create($google) ?? $this->accounts->linkedTo($google)) {
-            return $this->openSession($request, $account, $remember);
+            return $this->openWithGoogle($request, $account, $google, $remember);
         }
         // Why the account stays closed is told only to its owner, and Google vouches for that or not.
         if ($owner && $google->ownsEmail && ! $owner->isWaitingForActivation() && $refusal = $this->signInRefusal($owner, 'customer')) {
@@ -111,6 +116,16 @@ class GoogleSignInController extends Controller
 
         // #391 links the account here, after its password or an emailed link. Until then nothing changes.
         return response()->json(['message' => 'Sign in with your email and password.', 'code' => 'use_password'], 409);
+    }
+
+    /** Every way in with Google ends here. */
+    private function openWithGoogle(Request $request, User $account, GoogleIdentity $google, bool $remember): JsonResponse
+    {
+        if (! $this->signInRefusal($account, 'customer')) {
+            $this->picture->note($account, $google->picture);
+        }
+
+        return $this->openSession($request, $account, $remember);
     }
 
     /** @param  callable(): JsonResponse  $step */

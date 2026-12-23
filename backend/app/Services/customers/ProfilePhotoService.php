@@ -3,10 +3,10 @@
 namespace App\Services\customers;
 
 use App\Models\User;
+use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Throwable;
 
 /**
  * The customer's profile photo on «حسابي» (#253). One limit serves the API rule and the form:
@@ -20,6 +20,9 @@ class ProfilePhotoService
     public const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     private const DIRECTORY = 'profile-photos';
+
+    /** Google's picture is not wanted any more (ADR 0057). */
+    private const CUSTOMER_CHOSE = ['google_picture' => null];
 
     /** @return list<string> */
     public static function rules(): array
@@ -49,35 +52,49 @@ class ProfilePhotoService
         return $profile + ['profile_photo_url' => self::url($user)];
     }
 
-    /**
-     * Stores the new photo first, then deletes the one it replaces. The public disk returns
-     * false on a failed write instead of throwing, so that stops here and the old photo stays.
-     */
+    /** Stores the new photo first, then deletes the one it replaces. */
     public function replace(User $user, UploadedFile $photo): void
     {
         $previous = $user->profile_photo_path;
-        $path = $photo->store(self::DIRECTORY, 'public');
+        $this->store($photo, fn (string $path): bool => $user->forceFill(['profile_photo_path' => $path, ...self::CUSTOMER_CHOSE])->save());
+        if ($previous) {
+            Storage::disk('public')->delete($previous);
+        }
+    }
+
+    /** A photo that the customer did not pick: only an account without one takes it. */
+    public function addFirst(User $user, File $photo): void
+    {
+        $this->store($photo, fn (string $path): bool => User::query()->whereKey($user->id)->whereNull('profile_photo_path')
+            ->update(['profile_photo_path' => $path]) === 1);
+    }
+
+    /**
+     * The public disk returns false on a failed write instead of throwing, so that stops here and the
+     * account keeps what it had.
+     *
+     * @param  callable(string): bool  $assign  gives the account the stored path; without that, the file goes again
+     */
+    private function store(UploadedFile|File $photo, callable $assign): void
+    {
+        $path = Storage::disk('public')->putFile(self::DIRECTORY, $photo);
         if (! is_string($path) || $path === '') {
             throw new HttpException(503, 'The profile photo could not be stored.');
         }
-
+        $assigned = false;
         try {
-            $user->forceFill(['profile_photo_path' => $path])->save();
-        } catch (Throwable $exception) {
-            Storage::disk('public')->delete($path);
-
-            throw $exception;
-        }
-
-        if ($previous && $previous !== $path) {
-            Storage::disk('public')->delete($previous);
+            $assigned = $assign($path);
+        } finally {
+            if (! $assigned) {
+                Storage::disk('public')->delete($path);
+            }
         }
     }
 
     public function remove(User $user): void
     {
         $previous = $user->profile_photo_path;
-        $user->forceFill(['profile_photo_path' => null])->save();
+        $user->forceFill(['profile_photo_path' => null, ...self::CUSTOMER_CHOSE])->save();
 
         if ($previous) {
             Storage::disk('public')->delete($previous);

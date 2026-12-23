@@ -4,6 +4,7 @@ namespace App\Http\Controllers\customers;
 
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Services\Auth\Google\GooglePicture;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProfilePhotoService;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,7 @@ class ProfilePhotoController extends Controller
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
         private readonly ProfilePhotoService $profilePhotoService,
+        private readonly GooglePicture $googlePicture,
     ) {}
 
     public function store(Request $request): JsonResponse
@@ -36,6 +38,17 @@ class ProfilePhotoController extends Controller
 
             return $this->profileResponse($request, 'Profile photo removed successfully.');
         }, 'Unable to remove your profile photo right now.', 'ProfilePhotoController.destroy');
+    }
+
+    /** The open page asks for the picture that the first sign-in with Google promised (ADR 0057). */
+    public function takeFromGoogle(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            $this->googlePicture->take($request->user());
+            $request->user()->refresh();
+
+            return $this->profileResponse($request, 'Profile photo checked.');
+        }, 'Unable to update your profile photo right now.', 'ProfilePhotoController.takeFromGoogle', translateHttpExceptions: true);
     }
 
     private function profileResponse(Request $request, string $message): JsonResponse

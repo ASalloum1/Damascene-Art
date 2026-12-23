@@ -34,7 +34,8 @@ final readonly class GoogleIdentity
             ownsEmail: str_ends_with($email, '@gmail.com') || $text('hd') !== '',
             firstName: $text('given_name') ?: $text('name') ?: strstr($email, '@', true),
             lastName: $text('given_name') === '' ? '' : $text('family_name'),
-            picture: $text('picture') ?: null,
+            // An address, so never cut.
+            picture: is_string($claims['picture'] ?? null) ? $claims['picture'] : null,
         );
     }
 }

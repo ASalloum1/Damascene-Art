@@ -6,11 +6,14 @@
 //                           Google would refuse shows «Error 400» instead.
 //   POST /token             trades a code for an ID token: once, with the client's secret, the same
 //                           return address and the PKCE verifier; otherwise `invalid_grant`.
+//   GET  /a/<name>=s<n>-c   a person's picture, n pixels wide and high. The backend asks Google's own
+//                           picture host for it, and here this server.
 //
 // The person's choice is the switch for how Google answers: see ACCOUNTS. The backend reaches it only
 // through GOOGLE_TEST_SERVER, which counts in a test environment alone (GoogleClient::address).
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
+import { crc32, deflateSync } from 'node:zlib';
 
 export const GOOGLE_STAND_IN_CLIENT = { id: 'e2e-client.apps.googleusercontent.com', secret: 'e2e-google-secret' };
 
@@ -30,6 +33,8 @@ const ACCOUNTS = [
   { sub: '390000000000000000006', email: 'unverified@example.com', given_name: 'Nour', family_name: 'Aziz', email_verified: false },
   { sub: '390000000000000000007', email: 'slow_answer@gmail.com', given_name: 'Slow', family_name: 'Answer', answer: 'slow' },
   { sub: '390000000000000000008', email: 'broken_answer@gmail.com', given_name: 'Broken', family_name: 'Answer', answer: 'broken' },
+  // With a picture, at the small size Google gives (#392).
+  { sub: '392000000000000000001', email: 'maya_khoury@gmail.com', given_name: 'مايا', family_name: 'الخوري', picture: 'https://lh3.googleusercontent.com/a/maya=s96-c' },
 ];
 
 const WORDS = {
@@ -62,6 +67,11 @@ export async function startGoogleStandIn({ port, returnUrl }) {
         back.searchParams.set('error', 'access_denied');
       }
       response.writeHead(302, { location: back.href }).end();
+      return;
+    }
+    const size = request.method === 'GET' && url.pathname.match(/^\/a\/\w+=s(\d+)-c$/)?.[1];
+    if (size) {
+      response.writeHead(200, { 'content-type': 'image/png' }).end(picture(Number(size)));
       return;
     }
 
@@ -137,6 +147,26 @@ function idToken(person, nonce) {
   const now = Math.floor(Date.now() / 1000);
   const claims = { iss: 'https://accounts.google.com', aud: GOOGLE_STAND_IN_CLIENT.id, azp: GOOGLE_STAND_IN_CLIENT.id, iat: now, exp: now + 3600, nonce, ...person };
   return [{ alg: 'RS256', typ: 'JWT' }, claims, 'stand-in'].map((part) => Buffer.from(typeof part === 'string' ? part : JSON.stringify(part)).toString('base64url')).join('.');
+}
+
+/** A plain square as a PNG file. */
+function picture(size) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const ends = Buffer.alloc(8);
+    ends.writeUInt32BE(data.length, 0);
+    ends.writeUInt32BE(crc32(body), 4);
+    return Buffer.concat([ends.subarray(0, 4), body, ends.subarray(4)]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header.set([8, 2], 8); // 8 bits for each of red, green and blue
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size * 3, Buffer.from([0x3b, 0x7a, 0x8c]))]);
+  return Buffer.concat([
+    Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'),
+    chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.concat(Array(size).fill(row)))), chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 function escapeHtml(text) {
