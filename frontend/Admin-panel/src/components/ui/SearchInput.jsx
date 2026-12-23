@@ -1,61 +1,16 @@
-import { useState, useEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
 import styles from './SearchInput.module.css';
 
 /**
- * SearchInput — search field with debounce and clear button
+ * SearchInput — search field with a clear button
  *
- * @param {string} placeholder — Search placeholder
- * @param {function} [onSearch] — called with the value once typing pauses, only when it changed
- * @param {number} [debounceMs=300]
- * @param {string} [value] — controlled value (optional)
- * @param {function} [onChange] — controlled change handler (optional)
+ * @param {string} placeholder — also the field's name for screen readers
+ * @param {string} value
+ * @param {(value: string) => void} onChange — called with '' by the clear button
  * @param {'ar'|'en'} [lang] — active language for accessible labels
  */
-export default function SearchInput({
-  placeholder = 'بحث...',
-  onSearch,
-  debounceMs = 300,
-  value: controlledValue,
-  onChange: controlledOnChange,
-  lang,
-}) {
-  const resolvedLang =
-    lang || (typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'ar');
-  const isEn = resolvedLang === 'en';
-  const isControlled = controlledValue !== undefined;
-  const [internalValue, setInternalValue] = useState('');
-  const value = isControlled ? controlledValue : internalValue;
-  const searched = useRef(value);
-
-  useEffect(() => {
-    // Only a changed value is a search. A parent's new handler on each render is not.
-    if (!onSearch || searched.current === value) return undefined;
-    const timer = setTimeout(() => {
-      searched.current = value;
-      onSearch(value);
-    }, debounceMs);
-    return () => clearTimeout(timer);
-  }, [value, debounceMs, onSearch]);
-
-  const handleChange = (e) => {
-    const newVal = e.target.value;
-    if (isControlled) {
-      if (controlledOnChange) controlledOnChange(newVal);
-    } else {
-      setInternalValue(newVal);
-    }
-  };
-
-  const handleClear = () => {
-    if (isControlled) {
-      if (controlledOnChange) controlledOnChange('');
-    } else {
-      setInternalValue('');
-    }
-    searched.current = '';
-    if (onSearch) onSearch('');
-  };
+export default function SearchInput({ placeholder = 'بحث...', value, onChange, lang }) {
+  const isEn = (lang || document.documentElement.lang) === 'en';
 
   return (
     <div className={styles.wrapper}>
@@ -70,14 +25,14 @@ export default function SearchInput({
         type="search"
         placeholder={placeholder}
         value={value}
-        onChange={handleChange}
+        onChange={(event) => onChange(event.target.value)}
         className={styles.input}
         aria-label={placeholder}
       />
       {value ? (
         <button
           type="button"
-          onClick={handleClear}
+          onClick={() => onChange('')}
           className={styles.clearBtn}
           aria-label={isEn ? 'Clear search' : 'مسح البحث'}
         >
