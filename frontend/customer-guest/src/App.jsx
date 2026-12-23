@@ -388,6 +388,13 @@ function AppContent() {
       });
     }
 
+    // A link to the form that is open: it stays on its step, and its steps in the browser's history stay
+    // the last ones (useStepHistory).
+    if (targetPage === activePage && !targetParams && window.history.state?.formStep !== undefined) {
+      setRoute((open) => ({ ...open }));
+      return;
+    }
+
     // `options.hash` opens the page at one of its parts, such as the product page's own review.
     const targetUrl = withHash(buildStorefrontUrl(targetPage, targetParams), options?.hash);
     const historyState = targetPage === 'confirmation' && targetParams?.order

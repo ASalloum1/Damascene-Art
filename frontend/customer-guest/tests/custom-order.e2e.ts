@@ -137,6 +137,22 @@ test('Back and Forward move between the steps of a custom order and keep what wa
   await expect(browser).toHaveURL('/about');
 });
 
+test('the header link to the open form adds no step, so Back still goes back', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/about');
+  await app.open('/custom-order?product=1');
+  await expect(stepHeading(main, 'المنتج')).toBeVisible({ timeout: 10_000 });
+  await describeLine(main, 1, 'بلون أغمق');
+  await next(main, 'الميزانية والصورة');
+
+  await screen.getByRole('banner').getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'طلب مخصص').tap();
+  await expect(stepHeading(main, 'الميزانية والصورة')).toBeVisible();
+  await main.getByRole('button', 'السابق').tap();
+  await expect(stepHeading(main, 'المنتج')).toBeVisible();
+  await browser.back();
+  await expect(browser).toHaveURL('/about');
+});
+
 test('Back after a custom order is sent leaves the form instead of opening the sent one again', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
