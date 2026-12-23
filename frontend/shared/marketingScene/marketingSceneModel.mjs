@@ -5,7 +5,6 @@ import { countWords } from '../countWords.mjs';
 import { productCategoryNames } from '../displayCategoryName.mjs';
 import { sameOriginImagePath } from '../sceneSource.mjs';
 
-export { MAX_AI_PHOTO_BYTES as MAX_IMAGE_BYTES } from '../aiPhoto.mjs';
 export const ACCEPTED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 export const ACCEPTED_EXT_RX = /\.(jpe?g|png|webp)$/i;
 export const SUBMIT_THROTTLE_MS = 5000;

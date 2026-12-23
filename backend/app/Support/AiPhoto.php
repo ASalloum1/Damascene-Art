@@ -6,8 +6,9 @@ namespace App\Support;
 class AiPhoto
 {
     /**
-     * 10 MB, for `max:` rules. Kept by hand in step with frontend/shared/aiPhoto.mjs, the scene
-     * service's MAX_IMAGE_BYTES and the messages that name the size.
+     * 10 MB, for `max:` rules. Kept by hand in step with frontend/shared/aiPhoto.mjs, the two
+     * Python services (scene-generation/app/config.py, visual-search/app/api/routes.py) and the
+     * messages that name the size.
      */
     public const MAX_KILOBYTES = 10240;
 }

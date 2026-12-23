@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { MAX_IMAGE_BYTES } from '../../shared/marketingScene/marketingSceneModel.mjs';
+import { MAX_AI_PHOTO_BYTES } from '../../shared/aiPhoto.mjs';
 import { realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import {
   AR,
@@ -73,7 +73,7 @@ test('a scene without a product offers only download and zoom, downloads as a fi
   // Refused before sending: a file that is not JPEG, PNG or WebP, and a photo over 10 MB.
   await dropZone.setInputFiles('package.json');
   await expect(main.getByRole('alert')).toContainText('نوع الملف غير مدعوم. اختر صورة JPEG أو PNG أو WEBP.');
-  await dropZone.setInputFiles(realSizePhoto(LANDSCAPE_PHOTO, 'over-limit.png', MAX_IMAGE_BYTES + 1));
+  await dropZone.setInputFiles(realSizePhoto(LANDSCAPE_PHOTO, 'over-limit.png', MAX_AI_PHOTO_BYTES + 1));
   await expect(main.getByRole('alert')).toContainText('حجم الصورة (10.00 MB) يتجاوز الحد الأقصى 10 ميغابايت.');
   await expect(main.getByRole('img', AR.original)).toHaveCount(0);
 
