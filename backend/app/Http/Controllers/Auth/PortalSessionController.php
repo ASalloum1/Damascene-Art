@@ -38,9 +38,10 @@ class PortalSessionController extends Controller
             }
             $data = $validation->validated();
             $user = User::whoseEmailIs($data['email'])->lockForUpdate()->first();
-            if (! $user) {
-                // As long as the check below, so the time does not tell who has an account. A fixed text:
-                // PHP refuses to hash a typed password with a NUL byte (ext/standard/password.c).
+            if (! $user?->password) {
+                // As long as the check below, so the time does not tell who has an account, or one that only
+                // Google opens (ADR 0057). A fixed text: PHP refuses to hash a typed password with a NUL byte
+                // (ext/standard/password.c).
                 Hash::make('unknown address');
             }
             if (! $user || ! Hash::check($data['password'], $user->password)) {

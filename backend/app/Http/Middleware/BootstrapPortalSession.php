@@ -52,6 +52,8 @@ class BootstrapPortalSession
         $locksFirst = $bootstrap || $request->isMethod('POST') && $request->is(
             'api/customers/login',
             'api/staff/login',
+            'api/customers/google/start',
+            'api/customers/google/login',
             'api/customers/register',
             'api/customers/activation-link',
             'api/customers/activation',
@@ -61,7 +63,10 @@ class BootstrapPortalSession
             'api/customers/product-carts',
             'api/customers/checkout',
         );
-        $domainCommitsBeforePublication = $request->isMethod('POST') && $request->is(
+        // These get no transaction around the request: each commits its own changes, then does what can take
+        // seconds, such as waiting for Google (ADR 0057).
+        $commitsItself = $request->isMethod('POST') && $request->is(
+            'api/customers/google/verify',
             'api/staff/scene/marketing/*/save',
             'api/admin/product-requests/*/review',
             'api/online-manager/product-requests/*/review',
@@ -70,7 +75,7 @@ class BootstrapPortalSession
         $attempt = 0;
         while (true) {
             try {
-                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $connection, $domainCommitsBeforePublication): array {
+                $execute = function () use ($request, $next, $scope, $store, $bootstrap, $locksFirst, $connection, $commitsItself): array {
                     if ($locksFirst && $connection->getDriverName() === 'sqlite') {
                         try {
                             $connection->table(config('session.table'))->where('id', $request->cookies->get($store->getName()))
@@ -92,7 +97,7 @@ class BootstrapPortalSession
                     $request->setLaravelSession($store);
                     $request->attributes->set('portal.scope', $scope);
                     $response = $next($request);
-                    if ($response->getStatusCode() >= 500 && ! $domainCommitsBeforePublication) {
+                    if ($response->getStatusCode() >= 500 && ! $commitsItself) {
                         throw new PortalResponseRollback($response);
                     }
                     $ended = $request->attributes->get('portal.ended', false);
@@ -113,7 +118,7 @@ class BootstrapPortalSession
                                 && (new ConcurrencyErrorDetector)->causedByConcurrencyError($exception)) {
                                 throw new PortalRenewalBusy($response);
                             }
-                            if (! $domainCommitsBeforePublication) {
+                            if (! $commitsItself) {
                                 throw $exception;
                             }
                             Log::warning('BootstrapPortalSession.handle: session renewal failed after domain action.', [
@@ -121,7 +126,7 @@ class BootstrapPortalSession
                             ]);
                             $issueCookies = false;
                         }
-                        if (! $handler->saved() && ! $domainCommitsBeforePublication) {
+                        if (! $handler->saved() && ! $commitsItself) {
                             throw new \RuntimeException('Portal session could not be persisted.');
                         }
                         if (! $handler->saved()) {
@@ -138,7 +143,7 @@ class BootstrapPortalSession
 
                     return [$response, $issueCookies, $ended, $minutes];
                 };
-                [$response, $issueCookies, $ended, $minutes] = $domainCommitsBeforePublication ? $execute() : $connection->transaction($execute);
+                [$response, $issueCookies, $ended, $minutes] = $commitsItself ? $execute() : $connection->transaction($execute);
                 break;
             } catch (PortalAdmissionBusy $exception) {
                 if ($connection->transactionLevel() !== $startingLevel || ++$attempt >= 3) {

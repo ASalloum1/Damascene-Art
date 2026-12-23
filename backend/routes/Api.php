@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\CustomerActivationController;
 use App\Http\Controllers\Auth\CustomerEmailChangeController;
 use App\Http\Controllers\Auth\CustomerPasswordResetController;
 use App\Http\Controllers\Auth\CustomerRegisterController;
+use App\Http\Controllers\Auth\GoogleSignInController;
 use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\customers\VisualSearchController;
@@ -36,6 +37,16 @@ Route::post('customers/password-reset', [CustomerPasswordResetController::class,
     ->middleware([CustomerRegistrationGate::class, 'throttle:account-link']);
 Route::post('customers/email-confirmation', [CustomerEmailChangeController::class, 'confirm'])
     ->middleware([CustomerRegistrationGate::class, 'throttle:account-link']);
+
+// «الدخول عبر Google» (ADR 0057): whether to show the button, the button, then the page that Google
+// sends the customer back to. The first is read by every visit to a sign-in page, so it has no limit.
+Route::get('customers/sign-in-options', [GoogleSignInController::class, 'options']);
+Route::post('customers/google/start', [GoogleSignInController::class, 'start'])
+    ->middleware([CustomerRegistrationGate::class, 'throttle:portal-login']);
+Route::post('customers/google/verify', [GoogleSignInController::class, 'verify'])
+    ->middleware([CustomerRegistrationGate::class, 'throttle:portal-login']);
+Route::post('customers/google/login', [GoogleSignInController::class, 'login'])
+    ->middleware([CustomerRegistrationGate::class, 'throttle:portal-login']);
 
 foreach (['customers' => 'customer', 'staff' => 'staff'] as $path => $scope) {
     Route::prefix($path)->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, BootstrapPortalSession::class.':'.$scope])->group(function () use ($scope): void {
