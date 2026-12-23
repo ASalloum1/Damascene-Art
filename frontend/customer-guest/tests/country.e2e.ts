@@ -19,7 +19,7 @@ test('country names are legible in the account and checkout forms', { session: '
   await main.getByRole('button', /^إضافة عنوان/).tap();
   await main.getByRole('combobox', 'البلد').selectOption('ألمانيا');
   await agent.assert(
-    'This screen shows only the account address form; the checkout form is judged in a later step. The new address card displays ألمانيا as the selected country, aligned right below البلد. The name is fully legible, with no clipping or overlap.',
+    'This screen shows only the account address form; the checkout form is judged in a later step. In the form headed عنوان جديد, the first field has the label البلد above it and shows ألمانيا at its right side. The name is fully legible, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
   // Show the form without changing the saved session's real cart.
