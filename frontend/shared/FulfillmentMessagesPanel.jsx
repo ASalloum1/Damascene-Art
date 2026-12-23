@@ -6,6 +6,7 @@ import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMess
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { shortDayTimeText } from './staffDateTime.mjs';
+import { useReplyDrafts } from './useReplyDrafts.js';
 
 const sourceName = (thread, english) => storeDisplayName({ name: thread.source_store_name, kind: thread.source_store_kind }, english);
 
@@ -55,7 +56,7 @@ export default function FulfillmentMessagesPanel({
   const [threads, setThreads] = useState([]);
   const [selectedAllocationId, setSelectedAllocationId] = useState(null);
   const [search, setSearch] = useState('');
-  const [body, setBody] = useState('');
+  const { body, setBody, clear: clearReply, edited: replyEdited } = useReplyDrafts(selectedAllocationId);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
@@ -116,7 +117,7 @@ export default function FulfillmentMessagesPanel({
       if (data.thread) {
         setThreads((prev) => prev.map((t) => (t.allocation_id === data.thread.allocation_id ? data.thread : t)));
       }
-      setBody('');
+      clearReply();
     } catch (err) {
       // A failed send is an operation error: the app's toast through `notify` (#243, owner decisions 17.3 and Q52).
       notify({ message: err?.message || (english ? 'Failed to send fulfillment message.' : 'تعذّر إرسال رسالة التجهيز.'), type: 'error' });
@@ -136,7 +137,7 @@ export default function FulfillmentMessagesPanel({
           onChange={reloadThreads}
         />
       ) : null}
-      <div className="im-layout" data-mobile-view={selectedAllocationId ? 'thread' : 'list'} data-edited={Boolean(body.trim())}>
+      <div className="im-layout" data-mobile-view={selectedAllocationId ? 'thread' : 'list'} data-edited={replyEdited}>
         <aside className="im-sidebar" aria-label={english ? 'Fulfillment task messages' : 'رسائل مهام التجهيز'}>
           <div className="im-sidebar-top">
             <input

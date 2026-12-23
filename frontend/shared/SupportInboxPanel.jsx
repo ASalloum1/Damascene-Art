@@ -14,6 +14,7 @@ import SupportInboxLayout from './supportInbox/SupportInboxLayout.jsx';
 import { useStartPhoto } from './supportInbox/useStartPhoto.js';
 import { focusFirstInvalid } from './focusFirstInvalid.mjs';
 import { useUnsavedChanges } from './unsavedChanges.js';
+import { useReplyDrafts } from './useReplyDrafts.js';
 
 function dedupeMessages(list) {
   const seen = new Set();
@@ -106,8 +107,7 @@ export default function SupportInboxPanel({
   const [busyAction, setBusyAction] = useState(false);
   const [listError, setListError] = useState(null);
   const [threadError, setThreadError] = useState(null);
-  const [body, setBody] = useState('');
-  const [imageFile, setImageFile] = useState(null);
+  const { body, setBody, image: imageFile, setImage: setImageFile, clear: clearReply, edited: replyEdited } = useReplyDrafts(selectedId);
 
   // «محادثة دعم جديدة»: a staff member starts a conversation with a registered customer.
   const [proactiveOpen, setProactiveOpen] = useState(false);
@@ -402,7 +402,7 @@ export default function SupportInboxPanel({
     setSending(true);
     try {
       const data = await sendSupportMessage(selectedId, { body, image: imageFile });
-      if (data.message) {
+      if (data.message && Number(selectedIdRef.current) === Number(selectedId)) {
         setMessages((prev) => dedupeMessages([...prev, data.message]));
       }
       if (data.conversation) {
@@ -417,8 +417,7 @@ export default function SupportInboxPanel({
           });
         });
       }
-      setBody('');
-      setImageFile(null);
+      clearReply();
     } catch (err) {
       reportFailure(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
     } finally {
@@ -456,7 +455,7 @@ export default function SupportInboxPanel({
     retryThread: () => void loadThread(selectedId),
     isClaimedByMe, isClaimedByOther, isClosed, busyAction,
     handleClaim, handleRelease, handleToggleStatus,
-    body, setBody, imageFile, setImageFile, sending, handleSend,
+    body, setBody, imageFile, setImageFile, replyEdited, sending, handleSend,
     proactiveOpen, openProactive, requestCloseProactive, customers, customersError, loadCustomers, loadingCustomers,
     proactiveCustomerId, setProactiveCustomerId: startField('customer', setProactiveCustomerId),
     proactiveSubject, setProactiveSubject: startField('subject', setProactiveSubject),
@@ -555,6 +554,7 @@ function buildInbox(p) {
       setBody: p.setBody,
       imageFile: p.imageFile,
       setImageFile: p.setImageFile,
+      edited: p.replyEdited,
       sending: p.sending,
       send: p.handleSend,
     },

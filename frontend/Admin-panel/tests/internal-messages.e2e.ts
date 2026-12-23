@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { chooseStartCustomer } from './support/startCustomer.ts';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
@@ -271,4 +272,71 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await expect(screen.getByText('Messaging is unavailable right now.')).toHaveCount(0);
   await expect(screen.getByLabel('نص الرسالة')).toHaveValue('A note that could not be sent');
   await browser.unroute(sendRoute);
+});
+
+// Text typed for one person must never show, or go, to another: each conversation keeps its own.
+test('#179 a half-written reply stays with its own conversation in the three message sections', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  // Opens the first conversation that is not open, or goes back to the one it came from.
+  const openOther = () => browser.evaluate(() => {
+    const rows = [...document.querySelectorAll<HTMLButtonElement>('.im-conv-item')];
+    const from = rows.find((row) => row.dataset.active === 'true');
+    const to = rows.find((row) => row.dataset.previous === 'true') ?? rows.find((row) => row !== from)!;
+    rows.forEach((row) => { delete row.dataset.previous; });
+    from!.dataset.previous = 'true';
+    to.click();
+  });
+
+  await app.open('/messages');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  const picker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
+  for (const index of [0, 1]) {
+    await main.getByRole('button', 'محادثة جديدة').tap();
+    await picker.getByRole('button', /مدير/).nth(index).tap();
+    await expect(picker).toBeHidden();
+  }
+  const note = main.getByLabel('نص الرسالة');
+  await main.getByLabel('ملف الصورة المرفقة').setInputFiles(fixtureImagePath);
+  await note.fill('ملاحظة لمدير واحد فقط');
+  await openOther();
+  await expect(note).toHaveValue('');
+  await expect(main.getByRole('button', 'إزالة الصورة')).toHaveCount(0);
+  // Sending empties the box of this conversation only.
+  await note.fill('رسالة للمدير الآخر');
+  const sent = browser.waitForResponse(/\/api\/staff\/internal-conversations\/\d+\/messages$/);
+  await main.getByRole('button', 'إرسال').tap();
+  expect((await sent).status).toBe(201);
+  await expect(note).toHaveValue('');
+  await openOther();
+  await expect(note).toHaveValue('ملاحظة لمدير واحد فقط');
+  await note.fill('');
+  await main.getByRole('button', 'إزالة الصورة').tap();
+
+  await main.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await main.getByRole('button', /DA-E2E-70-001/).first().tap();
+  const task = main.getByLabel('نص رسالة التجهيز');
+  await task.fill('ملاحظة لمهمة واحدة فقط');
+  await openOther();
+  await expect(task).toHaveValue('');
+  await openOther();
+  await expect(task).toHaveValue('ملاحظة لمهمة واحدة فقط');
+  await task.fill('');
+
+  await main.getByRole('tab', /دعم الزبائن/).tap();
+  const start = screen.getByRole('dialog', 'محادثة دعم جديدة');
+  for (const subject of ['موضوع أول للمسودات', 'موضوع ثانٍ للمسودات']) {
+    await main.getByRole('button', 'محادثة دعم جديدة').tap();
+    await chooseStartCustomer(start, browser, credentials.user('customer').username);
+    await start.getByLabel('موضوع الدعم').fill(subject);
+    await start.getByLabel('الرسالة الأولى للدعم').fill('مرحباً');
+    await start.getByRole('button', 'بدء المحادثة').tap();
+    await expect(main.getByRole('heading', subject)).toBeVisible({ timeout: 10_000 });
+  }
+  const support = main.getByLabel('نص رد الدعم');
+  await support.fill('رد لعميل واحد فقط');
+  await main.getByRole('button', /موضوع أول للمسودات/).tap();
+  await expect(main.getByRole('heading', 'موضوع أول للمسودات')).toBeVisible();
+  await expect(support).toHaveValue('');
+  await main.getByRole('button', /موضوع ثانٍ للمسودات/).tap();
+  await expect(support).toHaveValue('رد لعميل واحد فقط');
 });

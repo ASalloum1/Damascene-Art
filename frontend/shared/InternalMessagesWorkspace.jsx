@@ -22,6 +22,7 @@ import { toLatinDigits } from './toLatinDigits.mjs';
 import { shortDayTimeText } from './staffDateTime.mjs';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
+import { useReplyDrafts } from './useReplyDrafts.js';
 import { useTabKeys } from './useTabKeys.js';
 import './InternalMessagesWorkspace.css';
 
@@ -236,8 +237,7 @@ export default function InternalMessagesWorkspace({
   const [loadingContacts, setLoadingContacts] = useState(false);
   const pickerRef = useRef(null);
   const [contactSearch, setContactSearch] = useState('');
-  const [body, setBody] = useState('');
-  const [imageFile, setImageFile] = useState(null);
+  const { body, setBody, image: imageFile, setImage: setImageFile, clear: clearReply, edited: replyEdited } = useReplyDrafts(selectedId);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
@@ -589,7 +589,7 @@ export default function InternalMessagesWorkspace({
     setSending(true);
     try {
       const data = await sendInternalMessage(selectedId, { body, image: imageFile });
-      if (data.message) {
+      if (data.message && Number(selectedIdRef.current) === Number(selectedId)) {
         setMessages((prev) => dedupeMessages([...prev, data.message]));
       }
       if (data.conversation) {
@@ -604,8 +604,7 @@ export default function InternalMessagesWorkspace({
           });
         });
       }
-      setBody('');
-      setImageFile(null);
+      clearReply();
     } catch (err) {
       reportFailure(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
     } finally {
@@ -778,7 +777,7 @@ export default function InternalMessagesWorkspace({
               <div
                 className="im-layout im-inbox"
                 data-mobile-view={selectedId ? 'thread' : 'list'}
-                data-edited={Boolean(body.trim() || imageFile)}
+                data-edited={replyEdited}
               >
           <aside className="im-sidebar" aria-label={english ? 'Internal conversations list' : 'قائمة المحادثات الداخلية'}>
             <ConversationBar

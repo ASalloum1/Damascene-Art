@@ -27,7 +27,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef, start
     <div
       className={`im-layout im-inbox ${s.layout}`}
       data-mobile-view={inbox.selectedId ? 'thread' : 'list'}
-      data-edited={Boolean(inbox.reply.body.trim() || inbox.reply.imageFile)}
+      data-edited={inbox.reply.edited}
     >
       <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
         <ConversationBar
