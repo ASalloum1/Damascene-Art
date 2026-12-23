@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { capturedEmails, waitForEmail } from '../../tests/support/capturedEmails.mjs';
-import { signInAs } from './support/account.ts';
+import { emailedLink, expectEmailSent, scanLink, signInAs } from './support/account.ts';
 import { addProductToCart, customerRequest } from './support/customer-api.ts';
 import { goToGoogle, pickGoogleAccount, rememberedDays, signInWithGoogle } from './support/google.ts';
 import { LOOKS, problemsAtBothSizes, saveLook } from './support/looks.ts';
@@ -9,6 +9,7 @@ import { toast } from './support/toast.ts';
 
 // «الدخول عبر Google» (#390, ADR 0057) through the real routes, with scripts/google-stand-in.js for Google.
 // Each new customer signs up in one test only, because the stack seeds once per run.
+const PASSWORD_PAGE = 'أدخل كلمة مرور حسابك';
 const CANCELLED = 'لم يكتمل الدخول عبر Google. أعد المحاولة، أو ادخل ببريدك وكلمة المرور.';
 
 test('a visitor signs up with Google and completes an order after typing a phone and an address', { timeout: 90_000 }, async ({ app, browser, screen }) => {
@@ -86,6 +87,78 @@ test('the customer comes back to the page they wanted, in their language and the
   expect(await me()).toBe(first);
 });
 
+test('a customer with an account opens it with Google and finds their orders', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/orders');
+  await expect(browser).toHaveURL('/login', { timeout: 10_000 });
+  await goToGoogle(screen);
+  await pickGoogleAccount(screen, 'customer1@example.com');
+
+  // Google vouches for the address: no password, no link, no second account.
+  await expect(browser).toHaveURL('/orders', { timeout: 10_000 });
+  await expect(main.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' }).first()).toBeVisible({ timeout: 10_000 });
+  // The name that the account had, and not the one at Google.
+  await expect(screen.getByRole('banner').getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
+});
+
+test('a customer whose email Google does not vouch for types the password once, and never again', { timeout: 60_000 }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  const email = 'customer3@example.com';
+  const password = main.getByLabel('كلمة المرور');
+  const submit = main.getByRole('button', 'تسجيل الدخول', { exact: true });
+  await app.open('/addresses');
+  await expect(browser).toHaveURL('/login', { timeout: 10_000 });
+  await goToGoogle(screen);
+  await pickGoogleAccount(screen, email);
+
+  await expect(main.getByRole('heading', PASSWORD_PAGE)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(email)).toBeVisible();
+  await submit.tap();
+  await expect(main.getByText('هذا الحقل مطلوب')).toBeVisible();
+  await password.fill('not-the-password');
+  await submit.tap();
+  await expect(toast(screen, 'كلمة المرور غير صحيحة.')).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveURL('/login/google');
+  await password.fill('password123');
+  await submit.tap();
+  await expect(browser).toHaveURL('/addresses', { timeout: 10_000 });
+
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('button', 'تسجيل الخروج').tap();
+  await expect.poll(async () => (await customerRequest(browser, '/api/customers/me')).status).toBe(401);
+  await signInWithGoogle(app, screen, email);
+  await expect(browser).toHaveURL('/account', { timeout: 10_000 });
+});
+
+test('a new customer whose email Google does not vouch for opens the emailed link once, then Google signs them in', { timeout: 90_000 }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  const main = screen.getByRole('main');
+  await signInWithGoogle(app, screen, 'rana_haddad');
+  await expect(browser).toHaveURL('/check-email', { timeout: 10_000 });
+  const email = await main.getByText(/^rana_haddad\..*@example\.com$/).textContent();
+  await expectEmailSent(screen, email!);
+  expect((await customerRequest(browser, '/api/customers/me')).status).toBe(401);
+
+  // Before the link is opened, the button leads back to the same page and the first link still works.
+  await signInWithGoogle(app, screen, email!);
+  await expect(browser).toHaveURL('/check-email', { timeout: 10_000 });
+  await expectEmailSent(screen, email!);
+  const link = await emailedLink('activate', email!);
+  expect(capturedEmails().filter((sent) => sent.to.includes(email!))).toHaveLength(1);
+  await scanLink(link);
+  await app.open(link);
+  await expect(toast(screen, 'تم تفعيل حسابك، سجّل الدخول الآن.')).toBeVisible({ timeout: 10_000 });
+
+  for (let press = 0; press < 2; press += 1) {
+    await signInWithGoogle(app, screen, email!);
+    await expect(browser).toHaveURL('/account', { timeout: 10_000 });
+    await header.getByRole('button', 'رنا قائمة الحساب').tap();
+    await header.getByRole('button', 'تسجيل الخروج').tap();
+    await expect.poll(async () => (await customerRequest(browser, '/api/customers/me')).status).toBe(401);
+  }
+});
+
 test('a customer who cancels at Google is told so on the sign-in page and still reaches the page they wanted', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/orders');
@@ -100,7 +173,7 @@ test('a customer who cancels at Google is told so on the sign-in page and still 
   await expect(browser).toHaveURL('/orders', { timeout: 10_000 });
 });
 
-test('Google without an answer, an unverified address and an address with a password each end on the sign-in page with the reason', { timeout: 90_000 }, async ({ app, browser, screen }) => {
+test('Google without an answer and an unverified address each end on the sign-in page with the reason', { timeout: 90_000 }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   // Google takes longer than the site waits. Meanwhile the page says what it does, and its address no longer has the code.
   await signInWithGoogle(app, screen, 'slow_answer@gmail.com');
@@ -112,7 +185,6 @@ test('Google without an answer, an unverified address and an address with a pass
   for (const [email, reason] of [
     ['broken_answer@gmail.com', 'لم يصلنا تأكيد من Google. أعد المحاولة بعد قليل، أو ادخل ببريدك وكلمة المرور.'],
     ['unverified@example.com', 'بريدك غير مؤكّد في حساب Google. أكّده هناك ثم أعد المحاولة.'],
-    ['customer1@example.com', 'لا يمكن الدخول بهذا البريد عبر Google. ادخل ببريدك وكلمة المرور، أو أنشئ حساباً جديداً.'],
   ]) {
     await signInWithGoogle(app, screen, email);
     await expect(toast(screen, reason)).toBeVisible({ timeout: 10_000 });
@@ -189,6 +261,55 @@ test('the return page gives the reason when the account does not open', { sessio
   await browser.route('**/api/customers/google/verify', (route) => route.fulfill({ status: 429, json: { message: 'Too Many Attempts.' } }));
   await app.open('/login/google?state=a-state&code=a-code');
   await expect(toast(screen, 'محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+});
+
+test('the password can be sent again after a failure, and the page leaves when its time is over', { timeout: 60_000 }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const password = main.getByLabel('كلمة المرور');
+  const sent: unknown[] = [];
+  const answers = [
+    { status: 409, json: { code: 'password_needed', email: 'rana@example.com' } },
+    { status: 429, json: { message: 'Too Many Attempts.' } },
+    { status: 500, json: { message: 'Server Error' } },
+    { status: 410, json: { code: 'google_sign_in_expired' } },
+  ];
+  await browser.route('**/api/customers/google/verify', (route) => route.fulfill({ json: { data: { status: 'verified' } } }));
+  await browser.route('**/api/customers/google/login', (route) => {
+    sent.push(JSON.parse(route.request.postData ?? 'null'));
+    return route.fulfill(answers.shift()!);
+  });
+  await app.open('/login/google?state=a-state&code=a-code');
+  await password.fill('a-password');
+  for (const reason of ['محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.', 'تعذّر الدخول عبر Google، حاول مرة أخرى.']) {
+    await main.getByRole('button', 'تسجيل الدخول', { exact: true }).tap();
+    await expect(toast(screen, reason)).toBeVisible({ timeout: 10_000 });
+  }
+  await main.getByRole('button', 'تسجيل الدخول', { exact: true }).tap();
+  await expect(toast(screen, 'انتهت مهلة الدخول عبر Google، أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(browser).toHaveURL('/login');
+  expect(sent).toEqual([{ state: 'a-state' }, ...Array(3).fill({ state: 'a-state', password: 'a-password' })]);
+});
+
+test('the password page reads well in both languages and themes and leads to a forgotten password', { timeout: 120_000 }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const email = 'a_customer_with_quite_a_long_address.of-the-family@mail.example.com';
+  await browser.route('**/api/customers/google/verify', (route) => route.fulfill({ json: { data: { status: 'verified' } } }));
+  await browser.route('**/api/customers/google/login', (route) => route.fulfill({ status: 409, json: { code: 'password_needed', email } }));
+  await app.open('/faq');
+  const problems: string[] = [];
+  for (const [language, theme] of LOOKS) {
+    const english = language === 'en';
+    await saveLook(browser, language, theme);
+    await app.open('/login/google?state=a-state&code=a-code');
+    await expect(main.getByRole('heading', english ? 'Enter your account’s password' : PASSWORD_PAGE)).toBeVisible({ timeout: 10_000 });
+    await main.getByRole('button', english ? 'Sign in' : 'تسجيل الدخول', { exact: true }).tap();
+    await expect(main.getByText(english ? 'This field is required' : 'هذا الحقل مطلوب')).toBeVisible();
+    problems.push(...await problemsAtBothSizes(browser, 'password page', language, theme, '/login/google'));
+    await app.screenshot(`google-password-${language}-${theme}`);
+  }
+  expect(problems).toEqual([]);
+  await main.getByRole('button', 'Forgot your password?').tap();
+  await expect(browser).toHaveURL('/forgot-password');
 });
 
 test('the staff notice and the wrong-address line read well in both languages and themes', { timeout: 120_000 }, async ({ app, browser, screen }) => {

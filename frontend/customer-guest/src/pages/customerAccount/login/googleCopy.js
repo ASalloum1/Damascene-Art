@@ -1,4 +1,4 @@
-// Arabic and English words of sign-in with Google (#390, ADR 0057), beside the button's own.
+// Arabic and English words of sign-in with Google (#390, #391, ADR 0057), beside the button's own.
 import { apiErrorMessage } from '../../../../../shared/apiErrorMessages.mjs';
 import { AUTH_COPY } from './authCopy.js';
 
@@ -9,8 +9,7 @@ const NOTICES = {
     google_email_unverified: 'بريدك غير مؤكّد في حساب Google. أكّده هناك ثم أعد المحاولة.',
     google_sign_in_expired: 'انتهت مهلة الدخول عبر Google، أعد المحاولة.',
     google_sign_in_off: 'الدخول عبر Google غير متاح الآن. ادخل ببريدك وكلمة المرور.',
-    // The same for every address, so that it does not tell which ones have an account.
-    use_password: 'لا يمكن الدخول بهذا البريد عبر Google. ادخل ببريدك وكلمة المرور، أو أنشئ حساباً جديداً.',
+    wrong_password: 'كلمة المرور غير صحيحة.',
     already_authenticated: 'أنت الآن داخل بحساب آخر، فسجّل الخروج منه أولاً.',
     failed: 'تعذّر الدخول عبر Google، حاول مرة أخرى.',
   },
@@ -20,7 +19,7 @@ const NOTICES = {
     google_email_unverified: 'Google has not verified your email address. Verify it there, then try again.',
     google_sign_in_expired: 'The sign-in with Google took too long. Please try again.',
     google_sign_in_off: 'Google sign-in is not available now. Use your email and password.',
-    use_password: 'This email cannot sign in with Google. Use your email and password, or create an account.',
+    wrong_password: 'The password is incorrect.',
     already_authenticated: 'You are signed in to another account, so sign out of it first.',
     failed: 'Unable to sign in with Google. Please try again.',
   },
@@ -37,11 +36,16 @@ export const GOOGLE_COPY = {
     notices: withShared('ar'),
     wrongAddress: 'يعمل الدخول عبر Google من عنوان الموقع الأصلي فقط.',
     rightAddress: 'افتح الصفحة من هناك',
+    back: 'العودة إلى تسجيل الدخول',
+    // It says that the address has an account here, and nothing else about it: only its password opens the rest.
+    password: {
+      title: 'أدخل كلمة مرور حسابك',
+      line: ['لدينا حساب بالبريد ', '. أدخل كلمة مروره هذه المرة فقط لنتأكد من أنه لك، وبعدها تدخل عبر Google دون كلمة مرور.'],
+    },
     staff: {
       title: 'هذا الحساب مخصّص لمدخل المدراء',
       line: 'الدخول عبر Google لحسابات العملاء. ادخل إلى حسابك ببريدك وكلمة المرور من مدخل المدراء.',
       go: 'دخول المدراء',
-      back: 'العودة إلى تسجيل الدخول',
     },
   },
   en: {
@@ -49,11 +53,15 @@ export const GOOGLE_COPY = {
     notices: withShared('en'),
     wrongAddress: 'Google sign-in works only from the site’s own address.',
     rightAddress: 'Open this page there',
+    back: 'Back to sign in',
+    password: {
+      title: 'Enter your account’s password',
+      line: ['We have an account with ', '. Enter its password this one time, so we know it is yours. After that, Google signs you in without it.'],
+    },
     staff: {
       title: 'This account belongs to the staff portal',
       line: 'Google sign-in is for customer accounts. Use your email and password on the staff sign-in page.',
       go: 'Staff sign in',
-      back: 'Back to sign in',
     },
   },
 };
