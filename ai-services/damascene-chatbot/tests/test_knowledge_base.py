@@ -242,7 +242,7 @@ ABOUT_GOOGLE = {
     # what there is not
     "SVC-208": [(("لا يوجد زر", "صفحة تسجيل الدخول"), ("There is no button", "sign-in page")), FIRST_PASSWORD],
     "SVC-209": [(("لا يتوفر", "Google", "البريد وكلمة المرور"), ("is not available", "Google", "email and password"))],
-    "SVC-211": [(("للزبائن فقط", "«دخول المدراء»"), ("for customers only", "'Staff sign in'"))],
+    "SVC-211": [(("للعملاء فقط", "«دخول المدراء»"), ("for customers only", "'Staff sign in'"))],
 }
 ABOUT_BOTH = ABOUT_EMAILS | ABOUT_GOOGLE
 
