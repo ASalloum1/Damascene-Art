@@ -25,7 +25,9 @@ final readonly class GoogleIdentity
     public static function fromClaims(array $claims): self
     {
         $email = User::normalizeEmail($claims['email']);
-        $text = fn (string $claim): string => is_string($claims[$claim] ?? null) ? mb_substr(trim($claims[$claim]), 0, 255) : '';
+        // Without control characters, and the marks that turn the direction of the text after them.
+        $text = fn (string $claim): string => is_string($claims[$claim] ?? null)
+            ? mb_substr(trim(preg_replace('/[\p{Cc}\x{202A}-\x{202E}\x{2066}-\x{2069}]+/u', ' ', $claims[$claim])), 0, 255) : '';
 
         return new self(
             id: $claims['sub'],

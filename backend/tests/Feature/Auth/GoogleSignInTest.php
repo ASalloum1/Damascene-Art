@@ -338,6 +338,8 @@ class GoogleSignInTest extends TestCase
     #[TestWith([['given_name' => 'Huda', 'family_name' => null], 'Huda', ''])]
     #[TestWith([['given_name' => null, 'family_name' => null], 'Huda Haddad', ''])]
     #[TestWith([['given_name' => null, 'family_name' => null, 'name' => null], 'huda_haddad', ''])]
+    // The forms of the site refuse a NUL byte, and a line break or a mark that turns the text around has no place in a name.
+    #[TestWith([['given_name' => "Hu\0da\r\nNour", 'family_name' => "\u{202E}Haddad\n"], 'Hu da Nour', 'Haddad'])]
     public function test_a_name_that_google_does_not_give_stays_empty_or_comes_from_what_it_gives(array $claims, string $first, string $last): void
     {
         $this->signInWithGoogle($claims)->assertOk()
