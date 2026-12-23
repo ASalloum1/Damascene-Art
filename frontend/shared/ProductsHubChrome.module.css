@@ -66,6 +66,8 @@
 .headerActions > button[class*='variant-ghost'] { color: var(--color-white); border-color: var(--color-gold); }
 .headerActions > button[class*='variant-outline']:hover:not(:disabled),
 .headerActions > button[class*='variant-ghost']:hover:not(:disabled) { background: var(--color-navy-light); }
+/* The page's own ring is too dark on the navy band. */
+.chrome .pageHeader button:focus-visible { outline-color: var(--color-gold); }
 
 .workbench {
   display: inline-flex;
@@ -127,6 +129,7 @@
 :global(body[data-auth-theme='dark']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: var(--dark-text); }
 :global(body[data-auth-theme='dark']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: var(--dark-on-gold); }
 :global(body[data-auth-theme='dark']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 60%, transparent); }
+:global(body[data-auth-theme='dark']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']):hover:not(:disabled) { background: var(--dark-hover); }
 :global(body[data-auth-theme='dark']) .workbench { background: var(--dark-surface); border-color: var(--dark-line); }
 
 @media (prefers-color-scheme: dark) {
@@ -135,5 +138,6 @@
   :global(body[data-auth-theme='system']) .chrome :is(.pageTitle, .pageSubtitle, .headerActions [role='group'] button) { color: var(--dark-text); }
   :global(body[data-auth-theme='system']) .chrome .headerActions [role='group'] button[aria-pressed='true'] { color: var(--dark-on-gold); }
   :global(body[data-auth-theme='system']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']) { color: var(--dark-text); border-color: color-mix(in srgb, var(--dark-gold) 60%, transparent); }
+  :global(body[data-auth-theme='system']) .chrome .headerActions > button:is([class*='variant-outline'], [class*='variant-ghost']):hover:not(:disabled) { background: var(--dark-hover); }
   :global(body[data-auth-theme='system']) .workbench { background: var(--dark-surface); border-color: var(--dark-line); }
 }
