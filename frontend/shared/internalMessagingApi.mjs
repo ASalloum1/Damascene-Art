@@ -275,23 +275,3 @@ export function createStaffEchoAuthorizer() {
     },
   });
 }
-
-export function extractConversationIdFromLink(link) {
-  return extractMessageLinkTarget(link)?.conversationId ?? null;
-}
-
-export function extractMessageLinkTarget(link) {
-  if (!link || typeof link !== 'string') return null;
-  try {
-    const parsed = new URL(link, window.location.origin);
-    const id = parsed.searchParams.get('conversation');
-    if (!id || !/^\d+$/.test(id)) return null;
-    const rawTab = parsed.searchParams.get('tab');
-    return {
-      tab: rawTab === 'support' ? 'support' : 'internal',
-      conversationId: Number(id),
-    };
-  } catch {
-    return null;
-  }
-}

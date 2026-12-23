@@ -92,12 +92,6 @@ export function addFilesToImages(current = [], files = [], options = {}) {
   return { nextImages: normalizeImages([...current, ...added]), added, errors, addedCount: added.length };
 }
 
-/** Validation only, for the live editor that uploads accepted files itself. */
-export function acceptGalleryFiles(current = [], files = [], options = {}) {
-  const { added, errors } = addFilesToImages(current, files, { ...options, createUrl: () => 'pending' });
-  return { accepted: added.map((image) => image.file), errors };
-}
-
 export function setPrimaryImage(list = [], id) {
   if (!Array.isArray(list) || list.length === 0) return [];
   const target = list.find((image) => image.id === id);
