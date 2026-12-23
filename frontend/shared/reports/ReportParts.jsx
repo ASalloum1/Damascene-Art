@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { AlertTriangle, ArrowDownLeft, Check, CircleSlash, RefreshCw, Send } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, Check, CircleSlash } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import { STATUS } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, presetOf, presetRange } from './reportFormat.js';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
@@ -196,11 +196,7 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
       onDone?.();
     } catch (failure) {
       console.error(`AmountForm.${kind}: request failed`, { id, status: failure?.status });
-      // The field is marked and enabled on screen before the focus moves to it.
-      flushSync(() => {
-        setError(failure);
-        setBusy(false);
-      });
+      setError(failure);
       focusFirstInvalid(formRef);
     } finally {
       setBusy(false);

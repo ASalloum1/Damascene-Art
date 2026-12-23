@@ -1,7 +1,6 @@
 // The coupons screen's state and API calls (list, VIP customers, save,
 // status, delete), kept apart from its layout.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import {
   EMPTY_COUPON_FORM,
   couponCopy,
@@ -116,11 +115,8 @@ export default function useCouponsWorkspace({ api, english, notify }) {
     } catch (error) {
       console.error('useCouponsWorkspace.save: failed', { couponId: editing?.id, status: error?.status });
       const mapped = couponSaveErrors(error, copy);
-      // The field is marked on screen before the focus moves to it.
-      flushSync(() => {
-        setErrors(mapped.fields);
-        setFormError(mapped.form);
-      });
+      setErrors(mapped.fields);
+      setFormError(mapped.form);
       focusFirstInvalid(formRef);
     } finally {
       setSaving(false);

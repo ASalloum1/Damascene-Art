@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
 import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
@@ -338,8 +337,7 @@ export default function ProductRequestReviewDialog({
     }
     const invalid = await onDecide(payload);
     if (invalid) {
-      // Mark the refused fields at once: the focus goes to the first marked one.
-      flushSync(() => setRefusals(invalid));
+      setRefusals(invalid);
       focusFirstInvalid(fields);
     }
   }

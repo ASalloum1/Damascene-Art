@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
@@ -62,7 +61,7 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
     if (expense && !form.description.trim()) invalid.description = copy.description;
     setErrors(invalid);
     if (Object.keys(invalid).length) {
-      Array.from(event.currentTarget.elements).find(field => invalid[field.name])?.focus();
+      focusFirstInvalid(formRef);
       return;
     }
 
@@ -88,11 +87,8 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
           if (copy[field]) fields[field] = copy[field];
         }
       }
-      // The fields are marked and enabled on screen before the focus moves to the first wrong one.
-      flushSync(() => {
-        setErrors(fields);
-        setSaving(false);
-      });
+      setErrors(fields);
+      setSaving(false);
       if (Object.keys(fields).length) focusFirstInvalid(formRef);
       else showToast({ type: 'error', message: apiErrorMessage(error, { lang: preferences.language }) });
     }
