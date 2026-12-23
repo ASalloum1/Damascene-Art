@@ -47,6 +47,33 @@ test('the table pager stays inside a small screen', { session: 'admin' }, async 
   }
 });
 
+test('a busy button keeps the keyboard and sends one request', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/coupons');
+  let sent = 0;
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => { answer = resolve; });
+  await browser.route(/\/api\/admin\/coupons\/\w+\/\d+$/, async (route) => {
+    sent += 1;
+    await answered;
+    await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+  });
+  const ticket = screen.getByRole('main').getByRole('listitem').filter({ hasText: 'BASKET12' });
+  await ticket.getByRole('button', /^حذف /).tap();
+  const remove = ticket.getByRole('button', 'حذف', { exact: true });
+  await remove.focus();
+  await browser.keyboard.press('Enter');
+  await expect(remove).toHaveAttribute('aria-busy', 'true');
+  await browser.keyboard.press('Enter');
+  await browser.evaluate(() => (document.activeElement as HTMLElement).click());
+  await wait(300);
+  // The browser takes the focus off a disabled button a frame later, so look after a pause.
+  expect(sent).toBe(1);
+  answer();
+  await expect(remove).toBeFocused();
+  await expect(remove).toHaveCount(0);
+  await expect(ticket.getByRole('button', 'حذف BASKET12')).toBeFocused();
+});
+
 test('a choice’s error text is read with its field', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/stores');
   await screen.getByRole('main').getByRole('button', /إضافة متجر/).tap();
