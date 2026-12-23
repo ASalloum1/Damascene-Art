@@ -338,7 +338,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
           >
             <SlidersHorizontal size={18} aria-hidden="true" />
             {activeCount > 0 ? (
-              <span className="od-filter-badge" aria-hidden="true">
+              <span className="od-filter-badge centred-digits" aria-hidden="true">
                 {activeCount}
               </span>
             ) : null}

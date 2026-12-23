@@ -34,15 +34,10 @@
 }
 
 .badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
+  composes: centred-digits from global;
   min-width: 18px;
   height: 18px;
-  padding-block: 0.36em 0; /* the font draws digits high in their line */
   padding-inline: 4px;
-  line-height: 1;
   background-color: var(--color-gold);
   color: var(--color-text-on-gold);
   border-radius: var(--radius-full);

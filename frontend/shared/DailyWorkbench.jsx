@@ -920,7 +920,7 @@ function WorkbenchTasks({
         <div>
           <div className={styles.panelTitleRow}>
             <h2 id="home-tasks-heading" className={styles.panelTitle}>{roleCopy.tasksTitle}</h2>
-            <span className={`${styles.pill} ${scopedTasks.length > 0 ? (role === 'admin' && urgentTasks.length > 0 ? styles.pillDanger : styles.pillGold) : styles.pillSuccess} ${styles.num}`}>
+            <span className={`${styles.pill} ${styles.countPill} centred-digits ${scopedTasks.length > 0 ? (role === 'admin' && urgentTasks.length > 0 ? styles.pillDanger : styles.pillGold) : styles.pillSuccess} ${styles.num}`}>
               {formatNum(scopedTasks.length)}
             </span>
           </div>
@@ -950,7 +950,7 @@ function WorkbenchTasks({
             <>
               <div className={styles.taskSectionLabel}>
                 <span>{isEn ? 'Open Discrepancies & Escalations' : 'فروقات وحالات تدخل مفتوحة'}</span>
-                <span className={`${styles.pill} ${styles.pillDanger} ${styles.num}`}>{formatNum(urgentTasks.length)}</span>
+                <span className={`${styles.pill} ${styles.countPill} centred-digits ${styles.pillDanger} ${styles.num}`}>{formatNum(urgentTasks.length)}</span>
               </div>
               {urgentTasks.map(renderExpandableTask)}
             </>
@@ -959,7 +959,7 @@ function WorkbenchTasks({
             <>
               <div className={styles.taskSectionLabel}>
                 <span>{isEn ? 'Active Admin Operations' : 'مهام تشغيلية بانتظار إجراء الإدارة'}</span>
-                <span className={`${styles.pill} ${styles.pillNeutral} ${styles.num}`}>{formatNum(otherTasks.length)}</span>
+                <span className={`${styles.pill} ${styles.countPill} centred-digits ${styles.pillNeutral} ${styles.num}`}>{formatNum(otherTasks.length)}</span>
               </div>
               {otherTasks.map(renderExpandableTask)}
             </>

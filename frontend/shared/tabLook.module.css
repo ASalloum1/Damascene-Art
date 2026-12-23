@@ -33,17 +33,12 @@
 
 /* A section tab's count: write the number alone, without brackets. */
 .count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding-block: 0.36em 0; /* the font draws digits high in their line */
+  composes: centred-digits from global;
   border-radius: 9999px;
   background: color-mix(in srgb, var(--wb-ink) 10%, transparent);
   color: var(--wb-ink);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
 }
 
 .sectionTab:is([aria-selected='true'], [aria-pressed='true'], [aria-current='page']) .count {

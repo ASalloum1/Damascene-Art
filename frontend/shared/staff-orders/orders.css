@@ -116,8 +116,6 @@
   min-height: var(--od-input-h);
 }
 .od-filter-badge {
-  display: inline-grid;
-  place-items: center;
   min-inline-size: 22px;
   block-size: 22px;
   padding-inline: 6px;

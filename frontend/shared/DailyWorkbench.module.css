@@ -272,6 +272,11 @@
   white-space: nowrap;
 }
 
+/* A pill with a number alone: centred-digits needs its height written down. */
+.countPill {
+  block-size: 25px;
+}
+
 .pillDanger {
   background: var(--wb-danger-bg);
   color: var(--wb-danger);

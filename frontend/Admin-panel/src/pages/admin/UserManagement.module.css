@@ -34,9 +34,7 @@
 }
 
 .bulkCount {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  composes: centred-digits from global;
   min-width: 24px;
   height: 24px;
   padding: 0 var(--space-1);
