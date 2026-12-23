@@ -53,19 +53,21 @@ async function checkPage({ app, browser, screen }: { app: App; browser: Browser;
   if (!first) return;
 
   // By mouse: this field alone opens, the writer stays in it, and nothing is sent.
+  // A form that was sent would name its empty fields. e2e reads nothing from a hidden password field itself.
+  const alerts = screen.getByRole('alert');
   const field = browser.locator(`main input[name="${first}"]`);
   await field.fill('Shown-389');
   await browser.locator(`main button[aria-label="${show}"]`).first().tap();
   expect(await look(browser, page.passwords)).toEqual([`${first}: text, text left, eye right`, ...rest.map((name) => `${name}: password, text left, eye right`)]);
   await expect(field).toHaveValue('Shown-389');
   await expect(field).toBeFocused();
-  await expect(field).toHaveAttribute('aria-invalid', 'false');
+  await expect(alerts).toHaveCount(0);
   // By keyboard: the eye is the next stop after its field, and Enter hides the password without sending the form.
   await browser.keyboard.press('Tab');
   await expect(browser.locator(`main button[aria-label="${hide}"]`)).toBeFocused();
   await browser.keyboard.press('Enter');
   expect(await look(browser, page.passwords)).toEqual(hidden);
-  await expect(field).toHaveAttribute('aria-invalid', 'false');
+  await expect(alerts).toHaveCount(0);
 }
 
 for (const language of ['ar', 'en'] as const) {
@@ -80,8 +82,9 @@ test('a free-text field starts on the side of what is typed, and an empty one on
   for (const [language, empty] of [['ar', 'rtl'], ['en', 'ltr']] as const) {
     await app.open('/faq');
     await saveLook(browser, language, 'light');
-    for (const [path, selector] of [['/checkout', 'input[name="first_name"]'], ['/contact', 'textarea']]) {
+    for (const [path, selector] of [['/account', 'input[name="first_name"]'], ['/contact', 'textarea']]) {
       await app.open(path);
+      if (path === '/account') await screen.getByRole('main').getByRole('button', language === 'ar' ? 'تعديل' : 'Edit').tap();
       const field = browser.locator(`main ${selector}`).first();
       await expect(field).toBeVisible({ timeout: 10_000 });
       for (const [text, side] of [['', empty], ['أحمد', 'rtl'], ['Ahmad', 'ltr'], ['', empty]]) {
