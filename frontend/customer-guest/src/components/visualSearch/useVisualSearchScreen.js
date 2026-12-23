@@ -39,11 +39,10 @@ export function useVisualSearchScreen({ onNavigate }) {
   const { file, status, search, goToPage, reset, cancel, logClick } = live;
   const liveSlow = useSlowFlag(status === 'searching', SLOW_SEARCH_MS);
 
-  const handleProductClick = useCallback((product, position, score) => {
-    logClick(product, position, score);
+  const openProduct = useCallback((product) => {
     setSelectedProductId(product.id);
     onNavigate?.('product', { productId: product.id });
-  }, [logClick, setSelectedProductId, onNavigate]);
+  }, [setSelectedProductId, onNavigate]);
 
   const handleRetry = useCallback(() => {
     if (file) search(file);
@@ -77,7 +76,8 @@ export function useVisualSearchScreen({ onNavigate }) {
     search,
     goToPage,
     reset,
-    handleProductClick,
+    openProduct,
+    logClick,
     handleRetry,
     handleTextSearch,
     handleBack,
