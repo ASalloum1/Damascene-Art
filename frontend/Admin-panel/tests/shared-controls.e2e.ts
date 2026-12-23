@@ -47,6 +47,28 @@ test('the table pager stays inside a small screen', { session: 'admin' }, async 
   }
 });
 
+test('a tab strip has one Tab stop, and its arrows go the way they point', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/products');
+  await screen.getByRole('main').getByRole('button', 'إضافة منتج', { exact: true }).tap();
+  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const photos = intake.getByRole('tab', 'الصور والمشهد');
+  const facts = intake.getByRole('tab', 'المعلومات');
+  await expect(photos).toHaveAttribute('aria-selected', 'true');
+  await expect(photos).toHaveAttribute('tabindex', '0');
+  await expect(facts).toHaveAttribute('tabindex', '-1');
+
+  await photos.focus();
+  for (const [key, tab] of [['ArrowLeft', facts], ['ArrowRight', photos], ['End', facts], ['Home', photos]] as const) {
+    await browser.keyboard.press(key);
+    await expect(tab).toBeFocused();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+  }
+  // The tab after the selected one is not a stop: Tab goes into the panel.
+  await browser.keyboard.press('Tab');
+  await expect(facts).not.toBeFocused();
+  await expect(photos).toHaveAttribute('aria-selected', 'true');
+});
+
 test('a busy button keeps the keyboard and sends one request', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/coupons');
   let sent = 0;
