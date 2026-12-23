@@ -100,7 +100,7 @@ export const COPY = {
   },
   sentTitle: { ar: 'وصلنا تقييمك، شكراً لك', en: 'Thank you, we received your review' },
   errorTitle: { ar: 'تعذّر إرسال تقييمك', en: 'Your review was not sent' },
-  errorBody: { ar: 'تحقق من اتصالك وحاول مرة أخرى. ما كتبته باقٍ هنا.', en: 'Check your connection and try again. What you wrote is still here.' },
+  errorBody: { ar: 'تحقّق من اتصالك ثم أعد المحاولة. ما كتبته باقٍ هنا.', en: 'Check your connection and try again. What you wrote is still here.' },
   retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   ratingRequired: { ar: 'اختر عدد النجوم قبل الإرسال.', en: 'Choose a star rating before sending.' },
   storeReply: { ar: 'ردّ {store}', en: 'Reply from {store}' },

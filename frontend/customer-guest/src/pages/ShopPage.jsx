@@ -182,7 +182,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     results = (
       <LoadErrorCard
         title={english ? 'Unable to load products' : 'تعذّر تحميل المنتجات'}
-        description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
+        description={english ? 'Try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل'}
         onRetry={() => setReloadKey((key) => key + 1)}
       />
     );

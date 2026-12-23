@@ -360,7 +360,7 @@ test('a catalog product photo from the backend origin is read through the storef
 
   expect(generated.status).toBe(200);
   await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('تعذّر تحميل صورة المنتج المختار. حاول مرة أخرى.')).toHaveCount(0);
+  await expect(main.getByText('تعذّر تحميل صورة المنتج المختار. أعد المحاولة.')).toHaveCount(0);
 });
 
 // Path C through the backend and the e2e stack's scene-service stand-in, which answers with a JPEG.

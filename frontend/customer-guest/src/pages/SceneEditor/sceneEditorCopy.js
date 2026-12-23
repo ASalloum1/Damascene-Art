@@ -48,7 +48,7 @@ const AR = {
   historyEmpty: 'لا توليدات سابقة بعد. ستظهر هنا آخر 3 مشاهد تولّدها.',
   reopenScene: (prompt) => `إعادة فتح المشهد: ${prompt ?? ''}`,
   showingNow: 'معروض الآن',
-  catalogImageFailed: 'تعذّر تحميل صورة المنتج المختار. حاول مرة أخرى.',
+  catalogImageFailed: 'تعذّر تحميل صورة المنتج المختار. أعد المحاولة.',
   imageRequired: 'يرجى اختيار صورة',
   imageType: 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP',
   imageSize: 'حجم الصورة يتجاوز 10 ميجابايت',
@@ -111,15 +111,15 @@ export function sceneEditorCopy(english) {
 }
 
 const ERRORS = {
-  unauthenticated: ['انتهت الجلسة. يرجى تسجيل الدخول من جديد.', 'Your session has ended. Please sign in again.'],
+  unauthenticated: ['انتهت الجلسة، سجّل الدخول من جديد.', 'Your session has ended. Sign in again.'],
   forbidden_actor: ['هذه الميزة متاحة لحسابات العملاء فقط.', 'This feature is for customer accounts only.'],
   payload_too_large: ['حجم الصورة يتجاوز الحدّ الأقصى (10 ميجابايت).', 'The photo is larger than the 10 MB limit.'],
-  rate_limited: ['كثرة المحاولات. حاول مرة أخرى بعد قليل.', 'Too many attempts. Try again shortly.'],
-  'scene.busy': ['الخدمة مشغولة الآن. حاول مرة أخرى بعد لحظات.', 'The service is busy. Try again in a moment.'],
-  'scene.budget_exceeded': ['انتهت حصّة اليوم. حاول مرة أخرى غدًا.', 'Today\'s limit is used up. Try again tomorrow.'],
-  'scene.unavailable': ['خدمة توليد المشاهد غير متاحة حالياً. يرجى المحاولة بعد قليل.', 'Scene generation is unavailable right now. Try again shortly.'],
+  rate_limited: ['محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة.', 'Too many attempts. Wait a moment and try again.'],
+  'scene.busy': ['الخدمة مشغولة الآن. أعد المحاولة بعد لحظات.', 'The service is busy. Try again in a moment.'],
+  'scene.budget_exceeded': ['انتهت حصّة اليوم. أعد المحاولة غداً.', 'Today\'s limit is used up. Try again tomorrow.'],
+  'scene.unavailable': ['خدمة توليد المشاهد غير متاحة حالياً. أعد المحاولة بعد قليل.', 'Scene generation is unavailable right now. Try again shortly.'],
   validation: ['يرجى مراجعة المدخلات.', 'Check the photo and the description, then try again.'],
-  unknown: ['تعذّر إنشاء المشهد. حاول مجددًا.', 'The scene could not be created. Try again.'],
+  unknown: ['تعذّر إنشاء المشهد. أعد المحاولة.', 'The scene could not be created. Try again.'],
 };
 
 /** Copy for a failed generation (`err` from api/sceneEditor.js: status, errorCode, message_text). */

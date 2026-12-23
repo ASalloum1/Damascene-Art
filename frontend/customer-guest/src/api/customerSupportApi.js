@@ -18,7 +18,7 @@ const COPY = {
       message: { ar: 'الرسالة طويلة جداً، اختصرها ثم أعد المحاولة.', en: 'The message is too long. Shorten it and try again.' },
       image: IMAGE_REJECTED,
     },
-    fallback: { ar: 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.', en: 'Failed to send your support request.' },
+    fallback: { ar: 'تعذّر إرسال رسالتك. أعد المحاولة.', en: 'Your message was not sent. Try again.' },
   },
   reply: {
     byField: {

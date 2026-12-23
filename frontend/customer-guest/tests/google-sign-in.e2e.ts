@@ -237,9 +237,9 @@ test('a press that does not reach Google says why and can be repeated', async ({
   await app.open('/login');
   for (const reason of [
     'محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.',
-    'تعذّر الدخول عبر Google، حاول مرة أخرى.',
+    'تعذّر الدخول عبر Google، أعد المحاولة.',
     'الدخول عبر Google غير متاح الآن. ادخل ببريدك وكلمة المرور.',
-    'تعذّر الاتصال بالخادم، حاول مرة أخرى.',
+    'تعذّر الاتصال بالخادم، أعد المحاولة.',
   ]) {
     await main.getByRole('button', 'الدخول عبر Google').tap();
     await expect(toast(screen, reason)).toBeVisible({ timeout: 10_000 });
@@ -284,7 +284,7 @@ test('the password can be sent again after a failure, and the page leaves when i
   });
   await app.open('/login/google?state=a-state&code=a-code');
   await password.fill('a-password');
-  for (const reason of ['محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.', 'تعذّر الدخول عبر Google، حاول مرة أخرى.']) {
+  for (const reason of ['محاولات كثيرة متتالية، انتظر قليلاً ثم أعد المحاولة.', 'تعذّر الدخول عبر Google، أعد المحاولة.']) {
     await submit.tap();
     await expect(toast(screen, reason)).toBeVisible({ timeout: 10_000 });
     // The keyboard stays where it was: the button was disabled while the request ran.

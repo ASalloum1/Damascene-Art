@@ -121,7 +121,7 @@ test('an invoice sent again returns where it is going, and a refusal says why in
   });
   const send = () => resendInvoice({ baseUrl: '', buildRequestInit: (init) => init }, 12);
   assert.deepEqual(await send(), { ok: true, email: 'rana@example.com' });
-  assert.deepEqual(await send(), { ok: false, cancelled: false, message: 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. حاول مرة أخرى غداً.' });
+  assert.deepEqual(await send(), { ok: false, cancelled: false, message: 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. أعد المحاولة غداً.' });
   assert.deepEqual(await send(), { ok: false, cancelled: true, message: 'أُلغي هذا الطلب، فلا تُرسل فاتورته.' });
-  assert.deepEqual(await send(), { ok: false, cancelled: false, message: 'تعذّر إرسال الفاتورة. حاول مرة أخرى بعد قليل.' });
+  assert.deepEqual(await send(), { ok: false, cancelled: false, message: 'تعذّر إرسال الفاتورة. أعد المحاولة بعد قليل.' });
 });

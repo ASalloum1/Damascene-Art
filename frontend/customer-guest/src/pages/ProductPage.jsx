@@ -253,7 +253,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
         <h1 className="visually-hidden">{english ? 'Product details' : 'تفاصيل المنتج'}</h1>
         <LoadErrorCard
           title={english ? 'Unable to load product' : 'تعذّر تحميل المنتج'}
-          description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
+          description={english ? 'Try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل'}
           onRetry={reloadDetails}
         />
       </div>

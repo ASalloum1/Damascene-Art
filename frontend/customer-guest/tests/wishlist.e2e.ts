@@ -103,7 +103,7 @@ for (const language of ['ar', 'en']) {
       await button.tap();
       const error = english
         ? (saving ? 'Could not add the product to your wishlist. Try again.' : 'Could not remove the product from your wishlist. Try again.')
-        : (saving ? 'تعذّرت إضافة المنتج إلى المفضلة، حاول مرة أخرى.' : 'تعذّرت إزالة المنتج من المفضلة، حاول مرة أخرى.');
+        : (saving ? 'تعذّرت إضافة المنتج إلى المفضلة، أعد المحاولة.' : 'تعذّرت إزالة المنتج من المفضلة، أعد المحاولة.');
       await expect(toast(screen, error)).toBeVisible();
       await expect(button).toHaveAttribute('aria-pressed', String(!saving));
       await browser.unroute(path);
@@ -181,7 +181,7 @@ test('a customer removes a product from the wishlist, and it stays removed after
     route.request.method === 'DELETE' ? route.fulfill({ status: 500, json: { message: 'Server Error' } }) : route.fallback()
   ));
   await remove.tap();
-  await expect(toast(screen, 'تعذّرت إزالة المنتج من المفضلة، حاول مرة أخرى.')).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, 'تعذّرت إزالة المنتج من المفضلة، أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(remove).toBeVisible();
   await browser.unroute(WISHLIST_ROW);
 

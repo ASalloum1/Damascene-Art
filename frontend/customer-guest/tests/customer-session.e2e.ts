@@ -435,7 +435,7 @@ test('a failed sign-out leaves the customer signed in and reports the error in a
   await browser.route('**/api/customers/logout', (route) => route.abort());
   await header.getByRole('button', 'Rama قائمة الحساب').tap();
   await header.getByRole('button', 'تسجيل الخروج').tap();
-  const notice = toast(screen, 'تعذّر تسجيل الخروج، حاول مرة أخرى.');
+  const notice = toast(screen, 'تعذّر تسجيل الخروج، أعد المحاولة.');
   await expect(notice).toBeVisible();
   await expect(notice.getByRole('button')).toHaveCount(1);
   await notice.getByRole('button', 'إغلاق الإشعار').tap();

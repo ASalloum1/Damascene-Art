@@ -259,7 +259,7 @@ test('a failed session check can be tried again while the product list is open',
 
   failing = true;
   await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(main.getByText('تعذّر التحقق من الجلسة، حاول مرة أخرى.')).toBeVisible();
+  await expect(main.getByText('تعذّر التحقق من الجلسة، أعد المحاولة.')).toBeVisible();
   await expect(list).toHaveCount(0);
   failing = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();

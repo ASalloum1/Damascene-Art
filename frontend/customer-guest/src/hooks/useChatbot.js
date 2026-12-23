@@ -51,8 +51,8 @@ const FAILURE_THRESHOLD = 3;
 // error.kind in the visitor's current language (components/chatbot/chatbotCopy.js).
 const ERR_MSG_TOO_LONG = 'الرسالة غير صالحة';
 const ERR_MSG_RATE_LIMITED = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة.';
-const ERR_MSG_SERVER = 'تعذّر الوصول إلى المساعد. حاول مجدداً.';
-const ERR_MSG_NETWORK = 'يبدو أنك غير متصل بالإنترنت. حاول مجدداً.';
+const ERR_MSG_SERVER = 'تعذّر الوصول إلى المساعد. أعد المحاولة.';
+const ERR_MSG_NETWORK = 'يبدو أنك غير متصل بالإنترنت. أعد المحاولة.';
 
 // ── Helpers ───────────────────────────────────────────────────────────
 

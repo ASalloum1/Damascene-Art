@@ -461,7 +461,7 @@ function AppContent() {
     } catch {
       showToast({
         type: 'error',
-        message: english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.',
+        message: english ? 'Could not sign out. Try again.' : 'تعذّر تسجيل الخروج، أعد المحاولة.',
         lang: preferences.language,
         dismissLabel: english ? 'Close' : undefined,
       });
@@ -592,7 +592,7 @@ function AppContent() {
               data-auth-theme={preferences.theme}
               role="alert"
             >
-              <p>{english ? 'Could not verify your session. Please try again.' : 'تعذّر التحقق من الجلسة، حاول مرة أخرى.'}</p>
+              <p>{english ? 'Could not verify your session. Try again.' : 'تعذّر التحقق من الجلسة، أعد المحاولة.'}</p>
               <button type="button" onClick={checkCustomerSession}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
             </section>
           ) : null}

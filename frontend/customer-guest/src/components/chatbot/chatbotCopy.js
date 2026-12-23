@@ -35,9 +35,9 @@ const AR = {
   },
   errors: {
     too_long: 'تعذّر إرسال الرسالة: اكتب رسالة من 1 إلى 500 حرف.',
-    rate_limited: 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.',
-    server: 'تعذّر الوصول إلى المساعد. حاول مجدداً.',
-    network: 'يبدو أنك غير متصل بالإنترنت. حاول مجدداً.',
+    rate_limited: 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم أعد المحاولة.',
+    server: 'تعذّر الوصول إلى المساعد. أعد المحاولة.',
+    network: 'يبدو أنك غير متصل بالإنترنت. أعد المحاولة.',
   },
   fallbackError: 'تعذّر إرسال الرسالة',
 };
@@ -69,13 +69,13 @@ const EN = {
   ],
   banners: {
     offline: 'You are offline',
-    service_down: 'The service is unavailable right now. Please try again later.',
+    service_down: 'The service is unavailable right now. Try again later.',
   },
   errors: {
     too_long: 'This message could not be sent: write between 1 and 500 characters.',
-    rate_limited: 'You have reached the message limit for this minute. Please wait a moment and try again.',
-    server: 'The assistant could not be reached. Please try again.',
-    network: 'You seem to be offline. Please try again.',
+    rate_limited: 'You have reached the message limit for this minute. Wait a moment and try again.',
+    server: 'The assistant could not be reached. Try again.',
+    network: 'You seem to be offline. Try again.',
   },
   fallbackError: 'The message could not be sent',
 };
