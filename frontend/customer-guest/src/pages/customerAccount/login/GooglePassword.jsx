@@ -13,8 +13,9 @@ import styles from './authForm.module.css';
 const CAN_TRY_AGAIN = new Set(['wrong_password', 'rate_limited', 'network', 'failed']);
 
 /**
- * @param {{ email: string, open: (password: string) => Promise<object>, onDone: (outcome: object) => void,
- *   onNavigate: Function }} props `open` resolves to an outcome of finishGoogleSignIn.js, and `onDone` gets the last one
+ * @param {{ email: string | null, open: (password: string) => Promise<object>, onDone: (outcome: object) => void,
+ *   onNavigate: Function }} props `email` is null when the account has another address than Google (ADR 0057).
+ *   `open` resolves to an outcome of finishGoogleSignIn.js, and `onDone` gets the last one
  */
 export function GooglePassword({ email, open, onDone, onNavigate }) {
   const { lang } = useAccountLanguage();
@@ -48,7 +49,7 @@ export function GooglePassword({ email, open, onDone, onNavigate }) {
     <form className={styles.form} onSubmit={submit} noValidate lang={lang}>
       <AuthNotice lang={lang} error={error} errors={GOOGLE_COPY[lang].notices} />
       {/* Tells a password manager whose password this is. */}
-      <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
+      {email ? <input type="text" name="username" autoComplete="username" value={email} readOnly hidden /> : null}
       <InputField
         label={copy.password}
         name="password"

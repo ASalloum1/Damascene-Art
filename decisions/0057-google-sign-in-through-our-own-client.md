@@ -34,11 +34,12 @@ Two facts shape the solution. SQLite has one writer, and `BootstrapPortalSession
 
 - **Google's `sub` is the link** (`users.google_id`), never the email. The customer can change the email here or at Google and still open the same account.
 - **Google vouches for an address** that ends in `@gmail.com`, or that has `hd` (an organisation that Google hosts). This is [Google's own rule](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). For any other address "verified" says only that the person could read it once, when the Google account was made; it can belong to somebody else today.
-- **The first time, somebody has to prove the address:** Google by vouching for it, or else the customer, once, with the account's password or the activation email. After that Google opens the account alone.
+- **The first time, somebody has to prove the address:** Google by vouching for it, or else the customer, once, with the account's password or the activation email. After that Google opens the account alone, until [somebody takes it back](#when-the-account-is-taken-back).
 
   | The account here | Google vouches for the address | Google does not |
   | --- | --- | --- |
   | linked to this Google account, and active | It opens, whatever its address is by now. | The same. |
+  | the same, after it was taken back | It opens if it has that address. Otherwise its password, once. | Its password, once. |
   | none has the address | A new account, active at once. No email goes out. | A new account that waits. The activation email goes out, and the page says to open it. |
   | waits for activation | It becomes active and opens. | It keeps waiting, with a new activation email. |
   | active, not linked | It opens and is linked. Its password keeps working. | Its password, once. Then it is linked. |
@@ -49,29 +50,37 @@ Two facts shape the solution. SQLite has one writer, and `BootstrapPortalSession
 - **A waiting account keeps its name, phone and address,** and loses what a stranger may have set up before: its password, its activation and password links, and another Google account that waited with it. A second press before the emailed link is opened leads back to the page that says to open it. It sends another email only when that link is over. The limits on these emails are the ones of sign-up ([ADR 0055](0055-account-activation-by-email.md)), and past them the page stays the same.
 - **The link moves only after the password,** also when Google vouches. An organisation gives an address to its next employee, and Google then vouches for that person too.
 - **The rules of who may come in are the ones of the password form.** Both ways in end in `OpensPortalSessions`, which refuses staff, disabled and waiting accounts, sets how long the session lasts, and opens it. Without «تذكرني», which the register page does not have, it is the usual session.
-- **The reason for a refusal is told only to the owner:** when the account is linked to this Google account, when Google vouches for the address, or after the right password. The staff message leads to the staff sign-in page. Anybody else gets the same password page as for every account, so Google does not become a way to ask who has a staff or a disabled account.
+- **The reason for a refusal is told only to the owner:** when the account is linked to this Google account (also after it was taken back, because a customer without a password could not learn it otherwise), when Google vouches for the address, or after the right password. The staff message leads to the staff sign-in page. Anybody else gets the same password page as for every account, so Google does not become a way to ask who has a staff or a disabled account.
 - **Somebody already signed in** keeps the session when the answer is for the same account, and is told to sign out first when it is for another.
 
 ### The password step
 
-`login` answers `409 password_needed` with the address, and the page sends the same `state` again with the password.
+`login` answers `409 password_needed`, and the page sends the same `state` again with the password.
 
 - **The attempt goes back for it,** for ten minutes from Google's answer. A wrong password leaves it there and adds no time, so the customer corrects the password without going to Google again, and the step still ends soon. It works only in the browser that pressed the button, as before.
 - **The rules of a sign-in with a password hold:** the same limit of attempts, and one hash whatever the account is. A wrong password changes nothing.
 - **The page keeps the `state` in memory only.** A reload leads to the sign-in page, where the customer presses the button again.
 - **An account without a password** gets the same page. «نسيت كلمة المرور؟» there gives it one.
 
-### A link that Google did not vouch for
+### When the account is taken back
 
-Somebody whose old Google account still names an address can get into the account of the person who has the address today: they press the button, and the new owner of the inbox opens the activation email. `users.google_unvouched_email` therefore keeps the address for which a link was made without Google's word. Typing the right password does not clear it, because the same stranger can have chosen that password. Nor does a later sign-in, when Google can name another address for the same person: only Google vouching for the account's own address does. Such a link ends when somebody proves the address, or takes the account over, without knowing the earlier password:
+Two kinds of people can have their own Google account linked to somebody else's account here:
 
-- a password is set through «نسيت كلمة المرور؟», or by an Admin (this ends every session too);
-- somebody signs up with a password for an account that still waits;
-- an Admin gives an account that still waits another address.
+- Somebody at an open session gave the account their own email, confirmed it in their own inbox, and pressed the button. Google vouches for that address, so nothing asked them for a password.
+- Somebody whose old Google account still names an address pressed the button, and the person who has the address today opened the activation email.
 
-It stays when the customer changes the password in their account with the current one, and once the account has another address: the link was not about that one, and without it the button would make a second account. A link for which Google vouched for the account's own address stays in every case.
+Neither may stay once the account is taken back. `users.google_asks_password` therefore becomes true
 
-**The price:** a customer with such an address who sets a password through an emailed link types that password once at the next press on the button.
+- when all sessions of the account end: a new password, whoever sets it and however, a disabled account, another role (`RevokeUserCredentials`);
+- when an Admin gives the account another address.
+
+While it is true, Google opens the account only when it vouches for the address that the account has today. Otherwise the page asks for the password once, and the right one makes it false.
+
+- **Google's word does not make it false,** and it becomes true also for an account without a link. The password may be changed before the address is put back, and until then Google vouches for the intruder's address.
+- **An account that nobody has activated** had no session to end. Its link goes for good when somebody signs up with a password, when a password comes from the inbox or an Admin, and when an Admin gives it another address.
+- **The page names no address** when the account has another one than Google, and `email` in the answer is `null`. An intruder would learn the new address there.
+
+**The price:** after such a change, a customer whose address here is not one that Google vouches for types the password once. Without a password, «نسيت كلمة المرور؟» gives one first. The link stays, so that nobody gets a second account, and the Google account of whoever was locked out leads to this page until the customer links their own.
 
 ### The return address
 
@@ -105,7 +114,7 @@ The [backend README](../backend/README.md#sign-in-with-google) has the steps. Th
 
 `users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password.
 
-The account page offers the same. A signed-in customer's own data says `has_password`, and nothing more about it. While it is false, «إنشاء كلمة مرور» stands where the change form stands, and sends the link of «نسيت كلمة المرور؟» to the account's email. From there on everything is as in [ADR 0055](0055-account-activation-by-email.md): the sessions end, the customer signs in with the new password, Google still opens the account (after that password once, when it did not vouch for the address), and the page shows the change form.
+The account page offers the same. A signed-in customer's own data says `has_password`, and nothing more about it. While it is false, «إنشاء كلمة مرور» stands where the change form stands, and sends the link of «نسيت كلمة المرور؟» to the account's email. From there on everything is as in [ADR 0055](0055-account-activation-by-email.md): the sessions end, the customer signs in with the new password, Google still opens the account (after that password once, when it does not vouch for the address), and the page shows the change form.
 
 **The page has a request of its own** (`POST /customers/profile/password-link`) instead of calling the public one with its own address:
 
@@ -125,7 +134,8 @@ Both requests count together, per IP and per address, and make the same link wit
 ## What this does not hide
 
 - **The password page says that the address has an account here.** Sign-up and «نسيت كلمة المرور؟» say so only in the inbox. The page says it to somebody whose Google account proved the address at some time, one address for each press, and it says nothing about the kind of account.
-- **A stranger with an old Google account can still be first.** When they press the button and the owner of the inbox opens the activation email, the account opens for the stranger's Google account, with the name, phone and address that the owner may have typed at an earlier sign-up. That lasts until the owner sets a password through «نسيت كلمة المرور؟», which they need to get in at all: it ends the stranger's link and sessions. The picture that came with that Google account stays until the owner deletes or changes it, as a name does that a stranger typed (ADR 0055). The email says to ignore it when the reader did not sign up. Closing this fully needs a code from the email typed where the button was pressed, or a question on the activation page. The spec chose the activation email as it is.
+- **A stranger with an old Google account can still be first.** When they press the button and the owner of the inbox opens the activation email, the account opens for the stranger's Google account, with the name, phone and address that the owner may have typed at an earlier sign-up. That lasts until the owner sets a password through «نسيت كلمة المرور؟», which they need to get in at all: it ends the stranger's sessions, and Google then asks the stranger for that password. The picture that came with that Google account stays until the owner deletes or changes it, as a name does that a stranger typed (ADR 0055). The email says to ignore it when the reader did not sign up. Closing this fully needs a code from the email typed where the button was pressed, or a question on the activation page. The spec chose the activation email as it is.
+- **A customer who only puts their address back leaves the intruder's link.** The spec wants Google to go on opening an account whose customer changed the address, and the site cannot tell the two apart. No page shows a link either. A new password ends it, as it ends the intruder's sessions, which another address alone does not ([ADR 0055](0055-account-activation-by-email.md)).
 
 ## Rejected
 

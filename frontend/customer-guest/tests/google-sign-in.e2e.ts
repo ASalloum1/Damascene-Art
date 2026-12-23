@@ -289,6 +289,22 @@ test('the password can be sent again after a failure, and the page leaves when i
   expect(sent).toEqual([{ state: 'a-state' }, ...Array(3).fill({ state: 'a-state', password: 'a-password' })]);
 });
 
+// GoogleAccountTakenBackTest.php says when the server asks this.
+test('the password page of a linked account with another address names no address', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route('**/api/customers/google/verify', (route) => route.fulfill({ json: { data: { status: 'verified' } } }));
+  await browser.route('**/api/customers/google/login', (route) => route.fulfill({ status: 409, json: { code: 'password_needed', email: null } }));
+  await app.open('/faq');
+  for (const [language, line] of [['ar', 'حساب Google الذي اخترته مربوط بحساب لدينا.'], ['en', 'The Google account you chose is linked to an account with us.']] as const) {
+    await saveLook(browser, language, 'light');
+    await app.open('/login/google?state=a-state&code=a-code');
+    await expect(main.getByRole('status')).toContainText(line, { timeout: 10_000 });
+    await expect(main.getByText(/@|null|لدينا حساب بالبريد|We have an account with/)).toHaveCount(0);
+    // A password manager would keep the password under the wrong address.
+    await expect(browser.locator('input[name="username"]')).toHaveCount(0);
+  }
+});
+
 test('the password page reads well in both languages and themes and leads to a forgotten password', { timeout: 120_000 }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const email = 'a_customer_with_quite_a_long_address.of-the-family@mail.example.com';

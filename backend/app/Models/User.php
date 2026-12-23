@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['first_name', 'last_name', 'phone', 'email', 'password', 'address', 'type', 'status', 'last_active_at'])]
-#[Hidden(['password', 'google_id', 'google_unvouched_email', 'google_opened_at', 'google_picture', 'remember_token', 'session_version'])]
+#[Hidden(['password', 'google_id', 'google_asks_password', 'google_opened_at', 'google_picture', 'remember_token', 'session_version'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -66,16 +66,6 @@ class User extends Authenticatable
     public function isWaitingForActivation(): bool
     {
         return $this->activated_at === null && $this->isActiveCustomer();
-    }
-
-    /**
-     * Whether the linked Google account can be a stranger's (ADR 0057): nobody has activated this one, or
-     * Google only said that the address was theirs once. Whoever proves the address now ends such a link.
-     */
-    public function hasUnprovenGoogleLink(): bool
-    {
-        return $this->google_id !== null && ($this->activated_at === null
-            || $this->google_unvouched_email !== null && $this->hasEmail($this->google_unvouched_email));
     }
 
     /**
@@ -138,6 +128,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'last_active_at' => 'datetime',
             'activated_at' => 'datetime',
+            'google_asks_password' => 'boolean',
             'google_opened_at' => 'datetime',
         ];
     }

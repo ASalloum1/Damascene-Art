@@ -7,8 +7,8 @@ const { BASE_URL, ENDPOINTS } = API_CONFIG;
 
 /**
  * @typedef {{ user?: object, problem?: string | null, loginUrl?: string, email?: string }} Outcome `problem` is a
- *   notice of googleCopy.js, 'wrong_portal' with the staff's `loginUrl`, 'password_needed' or 'not_activated' with
- *   the account's `email`, or null when Google sent nothing
+ *   notice of googleCopy.js, 'wrong_portal' with the staff's `loginUrl`, 'not_activated' with the account's `email`,
+ *   'password_needed' with it or with null when Google names another one, or null when Google sent nothing
  * @typedef {{ buildRequestInit: Function, lang: 'ar' | 'en' }} Request `lang` also decides the activation email's
  */
 

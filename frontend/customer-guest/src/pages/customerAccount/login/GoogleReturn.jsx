@@ -68,7 +68,9 @@ export default function GoogleReturn({ onNavigate, onLoginSuccess }) {
         {staffLogin ? <p className={styles.lede}>{copy.staff.line}</p> : null}
         {asksForPassword ? (
           <p className={styles.lede}>
-            {copy.password.line[0]}<bdi dir="ltr" className={styles.address}>{passwordStep.email}</bdi>{copy.password.line[1]}
+            {passwordStep.email ? (
+              <>{copy.password.line[0]}<bdi dir="ltr" className={styles.address}>{passwordStep.email}</bdi>{copy.password.line[1]}</>
+            ) : copy.password.linkedLine}
           </p>
         ) : null}
       </header>

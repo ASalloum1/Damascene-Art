@@ -16,6 +16,9 @@ trait GoogleSignInSteps
 {
     private const GOOGLE_TOKENS = 'https://oauth2.googleapis.com/token';
 
+    /** Google vouches for a Gmail address, such as the one of chooseGoogleAccount(), but not for this one. */
+    private const YAHOO = ['sub' => '200', 'email' => 'rana@example.com'];
+
     /** @var array<string, array{request: array<string, string>, claims: array<string, mixed>}> by unused code */
     private array $googleCodes = [];
 
@@ -112,6 +115,28 @@ trait GoogleSignInSteps
         $this->postJson('/api/customers/google/verify', $answer)->assertOk();
 
         return $this->openWithGoogle($answer['state']);
+    }
+
+    /**
+     * Google's answer is in, and the account wants its password.
+     *
+     * @param  bool  $named  whether the account has the address that Google named, so that the answer may name it
+     * @return string the state to send the password with
+     */
+    private function askedForPassword(array $claims = self::YAHOO, array $data = [], bool $named = true): string
+    {
+        $answer = $this->chooseGoogleAccount($this->startGoogle($data), $claims);
+        $this->postJson('/api/customers/google/verify', $answer)->assertOk();
+        $this->openWithGoogle($answer['state'])->assertConflict()->assertExactJson([
+            'message' => 'Enter the password of this account once.', 'code' => 'password_needed', 'email' => $named ? $claims['email'] : null,
+        ]);
+
+        return $answer['state'];
+    }
+
+    private function assertWrongPassword(TestResponse $response): void
+    {
+        $response->assertUnauthorized()->assertExactJson(['message' => 'The password is incorrect.', 'code' => 'wrong_password']);
     }
 
     /** Runs the steps in a browser with its own cookies, then goes back to the first one. */

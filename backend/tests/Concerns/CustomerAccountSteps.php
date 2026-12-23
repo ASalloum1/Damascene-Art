@@ -80,4 +80,21 @@ trait CustomerAccountSteps
     {
         return $this->postJson('/api/customers/login', ['email' => $email, 'password' => $password]);
     }
+
+    // Opening the link of an email. Each takes the token from linkSentTo().
+
+    private function activate(string $token): TestResponse
+    {
+        return $this->postJson('/api/customers/activation', ['token' => $token]);
+    }
+
+    private function confirmEmail(string $token): TestResponse
+    {
+        return $this->postJson('/api/customers/email-confirmation', ['token' => $token]);
+    }
+
+    private function resetPassword(string $token, string $password = 'new-password'): TestResponse
+    {
+        return $this->postJson('/api/customers/password-reset', ['token' => $token, 'password' => $password, 'password_confirmation' => $password]);
+    }
 }

@@ -517,7 +517,7 @@ Why it takes three requests, and what is checked: [ADR 0057](../decisions/0057-g
 
 **POST `/customers/google/login`** with the same `state` answers like `/customers/login`. A customer who is new here gets an account first. [ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md#which-account-opens) lists which account opens, and when the customer has to prove the address first:
 
-- `409 password_needed` with the `email`: send the same `state` again with the `password` of that account. It works for ten minutes from Google's answer, however often it is tried.
+- `409 password_needed`: send the same `state` again with the `password` of that account. `email` is its address, or `null` when it is another one than Google named; the page then names none. It works for ten minutes from Google's answer, however often it is tried.
 - `403 not_activated` with the `email`: the account waits for the link that was just emailed, or that is in the inbox already. `Accept-Language` (`ar` or `en`) sets the language of the email. After the link is opened, the customer starts again.
 
 The three `POST` requests need the customer CSRF cookie. Their errors carry a `code`:
@@ -529,7 +529,7 @@ The three `POST` requests need the customer CSRF cookie. Their errors carry a `c
 | `410` | `google_sign_in_expired` | `verify`, `login` | The answer was used, took too long, or belongs to another browser. |
 | `403` | `google_email_unverified` | `verify` | Google has not verified the email. |
 | `503` | `google_unavailable` | `verify` | Google did not answer in time, or its answer failed a check. |
-| `409` | `password_needed` | `login` | The address has an account here, and this Google account is not linked to it. Nothing changed. |
+| `409` | `password_needed` | `login` | The address has an account here, and this Google account is not linked to it. Or it is linked, and the account got a new password, for example, since then ([ADR 0057](../decisions/0057-google-sign-in-through-our-own-client.md#when-the-account-is-taken-back)). Nothing changed. |
 | `401` | `wrong_password` | `login` | It is not the password of that account. Nothing changed, and it can be sent again. |
 | `403` | `not_activated` | `login` | The account opens from the emailed link first. |
 | `403` | `account_disabled`, `wrong_portal` | `login` | As for `/customers/login`. `wrong_portal` has the `login_url` of the staff page. Without Google's word for the address they come only after the right password. |

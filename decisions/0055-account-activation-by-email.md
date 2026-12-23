@@ -33,7 +33,7 @@ On 2026-12-22 the owner chose stores' usual practice for customer accounts (spec
 - **The link is sealed:** the account's ID and the token, encrypted with the application key into one value. The email address appears nowhere in it. Nobody can pair an account with a guessed token and learn from the answer's time whether a link is waiting. Because the broker finds a token by the account's current address, a link sent to an earlier address stops working by itself.
 - **The page asks whether the link works when it opens** (`POST /customers/password-reset/check`), so nobody types a password for nothing. Asking does not use the link up.
 - **One message for a link that is over,** whether an hour passed, it was used or a newer one replaced it. The broker answers only yes or no, and the next step is the same: ask for a new link.
-- **Saving ends every session and token of the account,** through the same `RevokeUserCredentials::changePassword()` as the password form in the account. It also ends the link of a Google account that only named the address ([ADR 0057](0057-google-sign-in-through-our-own-client.md)).
+- **Saving ends every session and token of the account,** through the same `RevokeUserCredentials::changePassword()` as the password form in the account. A linked Google account then asks for the new password once, unless Google vouches for the address ([ADR 0057](0057-google-sign-in-through-our-own-client.md#when-the-account-is-taken-back)).
 - **It has its own count per address.** It stays open when a stranger has used up the counts for sign-up and activation of someone else's address, and it is then the owner's way in.
 
 ## Changing the email
@@ -45,7 +45,7 @@ A customer who saves another email on the account page keeps the current one, fo
 - **A proven address wins over an account that nobody activated.** Otherwise a stranger's sign-up would hold the address against its owner. The email goes out, and the confirmation removes that account in the same transaction. It never had a session, so it owns nothing. If anything refers to it all the same, the address counts as taken and nothing is removed. The addresses of active, disabled and staff accounts always count as taken. So does the address of a waiting account when an Admin gives it to a customer: the Admin proves nothing.
 - **The link works signed out and in the account's own session.** Another customer's session is told that the link belongs to another account, and nothing changes. It opens no session, and open sessions stay.
 - **The links sent to the old address stop working** once the account has another one: activation, password and email change. The same happens when an Admin sets the address, which stays immediate.
-- **Whatever ends every session of an account also ends a new email that waits and a password link sent before:** a new password, disabling the account, and another role. Otherwise someone who used an open session to ask for the change could take the account with its link after the customer had locked them out, and a password link left open on a shared computer would win over a password chosen later.
+- **Whatever ends every session of an account also ends a new email that waits and a password link sent before:** a new password, disabling the account, and another role. Otherwise someone who used an open session to ask for the change could take the account with its link after the customer had locked them out, and a password link left open on a shared computer would win over a password chosen later. For the same reason a linked Google account asks for the password again ([ADR 0057](0057-google-sign-in-through-our-own-client.md#when-the-account-is-taken-back)).
 - **Limits.** An account can ask only a few times an hour, answered with `429` past that; each address and each device has the limits above. Past the limit of an address, the link it already has goes on working.
 - **Letter case never makes a second account.** Sign-in ignores it, so every form that saves an email does too, the staff ones included (`App\Rules\UniqueEmail`).
 
@@ -55,9 +55,9 @@ A customer who signs up with Google has no password ([ADR 0057](0057-google-sign
 
 - **Sign-in with a password** gives the general `401` after one hash, whatever the visitor types.
 - **Signing up again with the address** changes nothing, and the email says "you have an account".
-- **«نسيت كلمة المرور؟»** gives the account its first password, and «إنشاء كلمة مرور» on the account page sends the same link. Google still opens the account afterwards, and asks for that password once when it did not vouch for the address.
+- **«نسيت كلمة المرور؟»** gives the account its first password, and «إنشاء كلمة مرور» on the account page sends the same link. Google still opens the account afterwards, and asks for that password once when it does not vouch for the address.
 - **A proven address wins** over an account that Google left waiting too, and not over one that Google activated.
-- **Changing the email** works as for everybody. Google opens the account by its own number for the person, not by the address.
+- **Changing the email** works as for everybody. Google opens the account by its own number for the person, not by the address. After an Admin changes it, the account's password is asked for once, unless Google vouches for the new address.
 
 ## What this does not hide
 

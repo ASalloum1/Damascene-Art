@@ -37,9 +37,11 @@ export const GOOGLE_COPY = {
     wrongAddress: 'يعمل الدخول عبر Google من عنوان الموقع الأصلي فقط.',
     rightAddress: 'افتح الصفحة من هناك',
     back: 'العودة إلى تسجيل الدخول',
-    // It says that the address has an account here, and nothing else about it: only its password opens the rest.
+    // `line` says that the address has an account here, and nothing else about it: only its password opens the rest.
+    // `linkedLine` names no address, because the linked account has another one than Google (ADR 0057).
     password: {
       title: 'أدخل كلمة مرور حسابك',
+      linkedLine: 'حساب Google الذي اخترته مربوط بحساب لدينا. أدخل كلمة مرور حسابك على موقعنا هذه المرة فقط لنتأكد من أنه ما زال لك، وبعدها تدخل عبر Google دون كلمة مرور.',
       line: ['لدينا حساب بالبريد ', '. أدخل كلمة مروره هذه المرة فقط لنتأكد من أنه لك، وبعدها تدخل عبر Google دون كلمة مرور.'],
     },
     staff: {
@@ -56,6 +58,7 @@ export const GOOGLE_COPY = {
     back: 'Back to sign in',
     password: {
       title: 'Enter your account’s password',
+      linkedLine: 'The Google account you chose is linked to an account with us. Enter that account’s password this one time, so we know it is still yours. After that, Google signs you in without it.',
       line: ['We have an account with ', '. Enter its password this one time, so we know it is yours. After that, Google signs you in without it.'],
     },
     staff: {

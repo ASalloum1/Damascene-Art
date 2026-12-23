@@ -25,9 +25,6 @@ class GoogleExistingAccountTest extends TestCase
     use GoogleSignInSteps;
     use RefreshDatabase;
 
-    /** Google vouches for a Gmail address (huda_haddad@gmail.com, the stand-in's default) but not for this one. */
-    private const YAHOO = ['sub' => '200', 'email' => 'rana@example.com'];
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -299,7 +296,9 @@ class GoogleExistingAccountTest extends TestCase
         $this->postJson('/api/customers/password-reset-link', ['email' => 'rana@example.com'])->assertAccepted();
         $this->resetPassword($this->linkSentTo('rana@example.com', 'reset-password'))->assertOk();
 
-        $this->openWithGoogle($this->askedForPassword(), 'new-password')->assertOk();
+        $this->askedForPassword();
+        // Nothing is left of that link, so the owner's own Google account opens it as at any first sign-in.
+        $this->signInWithGoogle(['sub' => '300', 'email' => 'rana@example.com', 'hd' => 'example.com'])->assertOk();
     }
 
     public function test_the_latest_google_account_is_the_one_that_the_link_activates(): void
@@ -470,7 +469,8 @@ class GoogleExistingAccountTest extends TestCase
         $this->openWithGoogle($this->askedForPassword(), 'new-password')->assertOk();
     }
 
-    public function test_a_later_sign_in_for_which_google_vouches_proves_such_a_link(): void
+    /** Google's word counts for the press that brings it, and only the new password ends the question for good. */
+    public function test_after_a_password_from_the_inbox_google_opens_the_account_when_it_vouches_for_the_address(): void
     {
         $this->account('rana@example.com');
         $this->fromAnotherBrowser(fn () => $this->openWithGoogle($this->askedForPassword(), 'password123')->assertOk());
@@ -479,7 +479,8 @@ class GoogleExistingAccountTest extends TestCase
         $this->postJson('/api/customers/password-reset-link', ['email' => 'rana@example.com'])->assertAccepted();
         $this->resetPassword($this->linkSentTo('rana@example.com', 'reset-password'))->assertOk();
 
-        $this->signInWithGoogle(self::YAHOO)->assertOk();
+        $this->fromAnotherBrowser(fn () => $this->signInWithGoogle([...self::YAHOO, 'hd' => 'example.com'])->assertOk());
+        $this->openWithGoogle($this->askedForPassword(), 'new-password')->assertOk();
     }
 
     public function test_a_password_that_an_admin_sets_ends_such_a_link_too(): void
@@ -492,8 +493,8 @@ class GoogleExistingAccountTest extends TestCase
         $this->openWithGoogle($this->askedForPassword(), 'admins-password')->assertOk();
     }
 
-    /** They know the earlier one, so nobody is taking the account over. */
-    public function test_a_password_that_the_customer_changes_in_the_account_leaves_the_link(): void
+    /** Knowing the earlier one proves nothing: whoever made the link can have known it too. */
+    public function test_a_password_that_the_customer_changes_in_the_account_is_asked_for_once(): void
     {
         $this->account('rana@example.com');
         $this->openWithGoogle($this->askedForPassword(), 'password123')->assertOk();
@@ -502,11 +503,12 @@ class GoogleExistingAccountTest extends TestCase
             'current_password' => 'password123', 'password' => 'new-password', 'password_confirmation' => 'new-password',
         ])->assertOk();
 
+        $this->fromAnotherBrowser(fn () => $this->openWithGoogle($this->askedForPassword(), 'new-password')->assertOk());
         $this->fromAnotherBrowser(fn () => $this->signInWithGoogle(self::YAHOO)->assertOk());
     }
 
-    /** The link was never about this address, and without it Google would lead the customer to a second account. */
-    public function test_a_password_from_the_inbox_leaves_the_link_of_an_account_with_another_address_by_now(): void
+    /** Without the link, Google would lead the customer to a second account. */
+    public function test_a_password_from_the_inbox_makes_no_second_account_when_the_address_is_another_by_now(): void
     {
         $this->signInWithGoogle(self::YAHOO);
         $this->activate($this->linkSentTo('rana@example.com', 'activate'))->assertOk();
@@ -517,7 +519,7 @@ class GoogleExistingAccountTest extends TestCase
         $this->fromAnotherBrowser(function () use ($id): void {
             $this->postJson('/api/customers/password-reset-link', ['email' => 'rana_new@example.com'])->assertAccepted();
             $this->resetPassword($this->linkSentTo('rana_new@example.com', 'reset-password'))->assertOk();
-            $this->signInWithGoogle(self::YAHOO)->assertOk()->assertJsonPath('data.user.id', $id);
+            $this->openWithGoogle($this->askedForPassword(named: false), 'new-password')->assertOk()->assertJsonPath('data.user.id', $id);
         });
         $this->assertDatabaseCount('users', 1);
     }
@@ -585,46 +587,14 @@ class GoogleExistingAccountTest extends TestCase
         $this->assertCount(0, $this->sentEmails());
     }
 
-    /** Google's answer is in, and the account wants its password. Returns the state to send the password with. */
-    private function askedForPassword(array $claims = self::YAHOO, array $data = []): string
-    {
-        $answer = $this->chooseGoogleAccount($this->startGoogle($data), $claims);
-        $this->postJson('/api/customers/google/verify', $answer)->assertOk();
-        $this->openWithGoogle($answer['state'])->assertConflict()->assertExactJson([
-            'message' => 'Enter the password of this account once.', 'code' => 'password_needed', 'email' => $claims['email'],
-        ]);
-
-        return $answer['state'];
-    }
-
     private function assertEmailMustBeOpened(TestResponse $response, string $email = 'rana@example.com'): void
     {
         $response->assertForbidden()->assertExactJson(['message' => 'This account is not activated yet.', 'code' => 'not_activated', 'email' => $email]);
-    }
-
-    private function assertWrongPassword(TestResponse $response): void
-    {
-        $response->assertUnauthorized()->assertExactJson(['message' => 'The password is incorrect.', 'code' => 'wrong_password']);
     }
 
     /** The only account, as it is stored. */
     private function accountRow(): array
     {
         return User::query()->sole()->getAttributes();
-    }
-
-    private function activate(string $token): TestResponse
-    {
-        return $this->postJson('/api/customers/activation', ['token' => $token]);
-    }
-
-    private function confirmEmail(string $token): TestResponse
-    {
-        return $this->postJson('/api/customers/email-confirmation', ['token' => $token]);
-    }
-
-    private function resetPassword(string $token, string $password = 'new-password'): TestResponse
-    {
-        return $this->postJson('/api/customers/password-reset', ['token' => $token, 'password' => $password, 'password_confirmation' => $password]);
     }
 }
