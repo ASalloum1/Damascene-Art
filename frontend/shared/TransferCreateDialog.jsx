@@ -66,10 +66,12 @@ export default function TransferCreateDialog({
       )}
     >
       {picking ? (
-        <StaffCatalogPicker
-          products={products} selectedId={selectedProduct?.id} imageFor={imageFor} english={english}
-          onPick={(product) => { onChange('productId', String(product.id)); closePicker(); }}
-        />
+        <div data-edited={edited}>
+          <StaffCatalogPicker
+            products={products} selectedId={selectedProduct?.id} imageFor={imageFor} english={english}
+            onPick={(product) => { onChange('productId', String(product.id)); closePicker(); }}
+          />
+        </div>
       ) : (
         <>
           <form id={formId} className={t.createForm} data-edited={edited} onSubmit={onSubmit} noValidate>

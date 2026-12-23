@@ -160,6 +160,9 @@ export default function InventoryPage({ onProductAction, initialProductId = null
     setActionError('');
   }
 
+  // Closing keeps the typed quantities for the next opening, so only leaving the page from the open window asks.
+  const typed = selectedProducts.some((product) => quantities[product.id]);
+
   async function submitRequest(event) {
     event.preventDefault();
     setActionError('');
@@ -262,16 +265,14 @@ export default function InventoryPage({ onProductAction, initialProductId = null
         )}
       >
         {picking ? (
-          <StaffCatalogPicker
-            products={products} excludedIds={selectedIds} imageFor={resolveImageUrl} english={english}
-            onPick={(product) => { refill(product.id); closePicker(); }}
-          />
+          <div data-edited={typed}>
+            <StaffCatalogPicker
+              products={products} excludedIds={selectedIds} imageFor={resolveImageUrl} english={english}
+              onPick={(product) => { refill(product.id); closePicker(); }}
+            />
+          </div>
         ) : (
-          // Closing keeps the typed quantities for the next opening, so only leaving the page asks.
-          <form
-            ref={restockForm} id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}
-            data-edited={selectedProducts.some((product) => quantities[product.id])}
-          >
+          <form ref={restockForm} id="restock-form" noValidate className={styles.modalForm} data-edited={typed} onSubmit={submitRequest}>
             {actionError ? <QuantityAlert>{actionError}</QuantityAlert> : null}
             {selectedProducts.map((product) => {
               const balance = balanceFor(product);

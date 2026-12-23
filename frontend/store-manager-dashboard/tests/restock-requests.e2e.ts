@@ -211,7 +211,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
 });
 
 // Before the next journey: it signs this session out.
-test('#179 leaving with a filled restock window asks first, and keeps the quantity', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+test('#179 leaving with a filled restock window asks first, and the question answers to the keyboard', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/store/');
   await openFromRail(screen, 'إدارة المنتجات');
@@ -225,7 +225,13 @@ test('#179 leaving with a filled restock window asks first, and keeps the quanti
   const url = await browser.url();
   await browser.evaluate(() => window.history.back());
   const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
-  await question.getByRole('button', 'متابعة التعديل').tap();
+  const discard = question.getByRole('button', 'تجاهل التغييرات');
+  await expect(question.getByRole('button', 'متابعة التعديل')).toBeFocused();
+  await browser.keyboard.press('Tab');
+  await expect(discard).toBeFocused();
+  // Escape answers the question alone: the window under it stays, with its quantity.
+  await browser.keyboard.press('Escape');
+  await expect(question).toHaveCount(0);
   await expect(quantity).toHaveValue('3');
   await expect(browser).toHaveURL(url);
 });
