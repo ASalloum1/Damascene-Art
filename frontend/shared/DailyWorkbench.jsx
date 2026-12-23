@@ -10,6 +10,10 @@ import {
   toCents,
 } from './dailyWorkbenchHelpers.mjs';
 import { apiErrorMessage, serverMessageOf } from './apiErrorMessages.mjs';
+import { countWords } from './countWords.mjs';
+import LoadFailure from './LoadFailure.jsx';
+import { timeText } from './staffDateTime.mjs';
+import look from './tabLook.module.css';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import { branchDueAmount } from './reports/receivablesModel.js';
@@ -219,7 +223,7 @@ function ManagementMovementsStatementSection({ movements, netImpact, lang, isEn 
               <div className={styles.adminMovementBody}>
                 <div className={styles.adminMovementTitle}>
                   <span className={`${styles.pill} ${pillClass(meta.tone)}`}>{isEn ? meta.en : meta.ar}</span>
-                  <span className={styles.adminMovementRef}><bdi dir="ltr">{mv.reference}</bdi> · {mv.time}</span>
+                  <span className={styles.adminMovementRef}><bdi dir="ltr">{mv.reference}</bdi> · {timeText(mv.time, isEn)}</span>
                   {mv.reversed_by ? (
                     <span className={`${styles.pill} ${styles.pillNeutral}`}>
                       {isEn ? 'Reversed' : 'معكوسة'} (<bdi>{mv.reversed_by}</bdi>)
@@ -279,8 +283,8 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
           <div className={styles.kvRow}>
             <span>
               {isEn
-                ? `Today's In-Store POS Sales (${formatNum(site.sales?.orders_count ?? 0)} invoices)`
-                : `مبيعات الفرع الحضورية اليوم (${formatNum(site.sales?.orders_count ?? 0)} فواتير)`}
+                ? `Today's In-Store POS Sales (${countWords('invoice', site.sales?.orders_count ?? 0, 'en')})`
+                : `مبيعات الفرع الحضورية اليوم (${countWords('invoice', site.sales?.orders_count ?? 0, 'ar')})`}
             </span>
             <strong className={styles.amountIn}>+{formatMoney(t.pos_sales, lang)}</strong>
           </div>
@@ -442,8 +446,8 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
               <div key={payment.id} className={styles.kvRow}>
                 <span>
                   {isEn
-                    ? <><bdi>{payment.branch_name}</bdi> · <bdi dir="ltr">{payment.reference}</bdi> ({payment.time})</>
-                    : <><bdi>{payment.branch_name}</bdi> · دفعة <bdi dir="ltr">{payment.reference}</bdi> ({payment.time})</>}
+                    ? <><bdi>{payment.branch_name}</bdi> · <bdi dir="ltr">{payment.reference}</bdi> ({timeText(payment.time, isEn)})</>
+                    : <><bdi>{payment.branch_name}</bdi> · دفعة <bdi dir="ltr">{payment.reference}</bdi> ({timeText(payment.time, isEn)})</>}
                 </span>
                 <strong className={styles.amountOut}>−{formatMoney(payment.amount, lang)}</strong>
               </div>
@@ -561,7 +565,7 @@ function CashMovementsAccordion({ icons, site, lang, isEn, onReverse }) {
                   ) : null}
                   <div className={styles.movementDesc} dir={management?.note ? 'auto' : undefined}>{management?.note || description}</div>
                   <div className={styles.movementMeta}>
-                    <bdi dir="ltr">{mv.reference}</bdi> · {mv.time}
+                    <bdi dir="ltr">{mv.reference}</bdi> · {timeText(mv.time, isEn)}
                     {management?.recorded_by ? <> · <bdi>{management.recorded_by}</bdi></> : ''}
                   </div>
                 </div>
@@ -790,11 +794,11 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
 // SplitWorkbenchHome (R-HOME, fd5a5ef1). The page closes the active task after a successful operation.
 function WorkbenchTasks({
   icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, busy, onAction, onNavigate, onAuditSite,
+  taskFilter: requestedFilter, onTaskFilter,
 }) {
   const { ChevronDown, ChevronUp } = icons;
   const isEn = lang === 'en';
   const roleCopy = ROLE_COPY[role][lang];
-  const [taskFilter, setTaskFilter] = useState('all');
   const filterCategories = useMemo(() => {
     const counts = allTasks.reduce((acc, item) => {
       acc[item.category] = (acc[item.category] || 0) + 1;
@@ -824,6 +828,8 @@ function WorkbenchTasks({
     ];
   }, [role, allTasks]);
 
+  // An unknown filter in the address shows every task.
+  const taskFilter = filterCategories.some((cat) => cat.id === requestedFilter) ? requestedFilter : 'all';
   const scopedTasks = useMemo(() => {
     if (taskFilter === 'all') return allTasks;
     return allTasks.filter((t) => t.category === taskFilter);
@@ -853,7 +859,7 @@ function WorkbenchTasks({
               <div className={styles.taskTopLine}>
                 <span className={styles.taskRef}><bdi dir="ltr" translate="no">{task.ref}</bdi></span>
                 <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.type_label}</span>
-                {task.time ? <bdi dir="ltr" className={styles.taskTime}>{task.time}</bdi> : null}
+                {task.time ? <bdi className={styles.taskTime}>{timeText(task.time, isEn)}</bdi> : null}
               </div>
               <div className={styles.taskTitle}><bdi>{isolateMoney(tCopy.title)}</bdi></div>
               <div className={styles.taskSub}><bdi>{isolateMoney(tCopy.subtitle)}</bdi></div>
@@ -897,12 +903,12 @@ function WorkbenchTasks({
             <button
               key={cat.id}
               type="button"
-              className={`${styles.chip} ${taskFilter === cat.id ? styles.chipActive : ''}`}
+              className={`${look.chip} ${styles.chip}`}
               aria-pressed={taskFilter === cat.id}
-              onClick={() => setTaskFilter(cat.id)}
+              onClick={() => onTaskFilter(cat.id === 'all' ? undefined : cat.id)}
             >
               <span>{isEn ? cat.en : cat.ar}</span>
-              <span className={styles.chipCount}>{formatNum(cat.count)}</span>
+              <span className={look.chipCount}>{formatNum(cat.count)}</span>
             </button>
           ))}
         </div>
@@ -1604,7 +1610,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
               className={`${styles.secondaryBtn} ${styles.smallBtn}`}
               onClick={() => actions.openOperation('funding')}
             >
-              <Send size={13} aria-hidden="true" />
+              <Send size={13} className={styles.sendIcon} aria-hidden="true" />
               <span>{isEn ? 'Fund Store' : 'تغذية متجر'}</span>
             </button>
             <button
@@ -1633,7 +1639,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
 // The rail card's place when the management treasury could not be loaded (#243): the reason and a retry, so
 // the card and its withdrawal actions come back without reloading the page.
 function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
-  const { AlertTriangle, Landmark, RefreshCw } = icons;
+  const { Landmark } = icons;
   return (
     <section
       className={`${styles.panel} ${styles.mgmtRailCard}`}
@@ -1648,18 +1654,13 @@ function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
           </h2>
         </div>
       </div>
-      <div className={`${styles.railSection} ${styles.railLoadFailure}`} role="alert">
-        <span className={styles.railLoadFailureTitle}>
-          {AlertTriangle ? <AlertTriangle size={16} className={styles.railLoadFailureIcon} aria-hidden="true" /> : null}
-          <span className={styles.textBold}>{isEn ? 'The management treasury could not be loaded.' : 'تعذّر تحميل خزينة الإدارة.'}</span>
-        </span>
-        <p className={styles.railSubNote}>{message}</p>
-        {onRetry ? (
-          <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetry}>
-            <RefreshCw size={13} aria-hidden="true" />
-            <span>{isEn ? 'Try Again' : 'إعادة المحاولة'}</span>
-          </button>
-        ) : null}
+      <div className={`${styles.railSection} ${styles.railLoadFailure}`}>
+        <LoadFailure
+          inPanel
+          title={isEn ? 'The management treasury could not be loaded' : 'تعذّر تحميل خزينة الإدارة'}
+          cause={message}
+          onRetry={onRetry}
+        />
       </div>
     </section>
   );
@@ -1742,7 +1743,7 @@ export function BranchReceivablesButton({ icons, receivables, language, theme, o
       dir={isEn ? 'ltr' : 'rtl'}
     >
       <button type="button" className={styles.primaryBtn} onClick={() => setOpen(true)}>
-        <Send size={16} aria-hidden="true" />
+        <Send size={16} className={styles.sendIcon} aria-hidden="true" />
         <span>{isEn ? 'Settle Branch Receivables' : 'تسديد مستحقات الفروع'}</span>
       </button>
       {open ? (
@@ -1795,9 +1796,10 @@ export default function DailyWorkbench({
   treasuryActions = null,
   notice = null,
   onDismissNotice,
+  taskFilter,
+  onTaskFilter,
 }) {
   const {
-    AlertTriangle,
     ArrowDownToLine,
     Calculator,
     Eye,
@@ -1908,8 +1910,8 @@ export default function DailyWorkbench({
     if (actionType === 'receive_transfer') {
       return runMutation(
         () => actions.receiveTransfer?.(payload.transferId, payload.quantity),
-        `تم تأكيد استلام ${formatNum(payload.quantity)} قطعة على التحويل.`,
-        `Confirmed receipt of ${formatNum(payload.quantity)} unit(s) on transfer.`,
+        `تم تأكيد استلام ${countWords('piece', payload.quantity, 'ar', { afterPreposition: true })} على التحويل.`,
+        `Confirmed receipt of ${countWords('piece', payload.quantity, 'en')} on transfer.`,
       );
     }
     if (actionType === 'handoff_allocation') {
@@ -1981,7 +1983,7 @@ export default function DailyWorkbench({
     >
       {notice && !feedback ? (
         <div className={styles.toastBanner} role="status" aria-live="polite" data-testid="workbench-notice">
-          <span>{notice}</span>
+          <span>{isolateMoney(notice)}</span>
           {onDismissNotice ? (
             <button type="button" className={styles.toastDismiss} onClick={onDismissNotice}>
               {isEn ? 'Dismiss' : 'إغلاق'}
@@ -1996,7 +1998,7 @@ export default function DailyWorkbench({
           role={feedback.type === 'error' ? 'alert' : 'status'}
           aria-live="polite"
         >
-          <span>{feedback.text}</span>
+          <span>{isolateMoney(feedback.text)}</span>
           <button type="button" className={styles.toastDismiss} onClick={() => setFeedback(null)}>
             {isEn ? 'Dismiss' : 'إغلاق'}
           </button>
@@ -2055,7 +2057,7 @@ export default function DailyWorkbench({
                 data-testid="open-receivables-popup"
                 onClick={() => setModal({ type: 'receivables' })}
               >
-                <Send size={16} aria-hidden="true" />
+                <Send size={16} className={styles.sendIcon} aria-hidden="true" />
                 <span>{isEn ? 'Settle Branch Receivables' : 'تسديد مستحقات الفروع'}</span>
               </button>
             </>
@@ -2089,20 +2091,11 @@ export default function DailyWorkbench({
       </header>
 
       {error ? (
-        <section className={styles.panel} role="alert">
-          <div className={styles.emptyQueue}>
-            <div className={`${styles.emptyGlyph} ${styles.emptyGlyphDanger}`}>
-              <AlertTriangle size={24} aria-hidden="true" />
-            </div>
-            <h2 className={styles.panelTitle}>{isEn ? 'Could not load dashboard' : 'تعذّر تحميل لوحة العمل'}</h2>
-            <p>{errorMessage || (isEn ? 'Check the server connection and try again.' : 'تحقق من الاتصال بالخادم ثم أعد المحاولة.')}</p>
-            {onRefresh ? (
-              <button type="button" className={styles.primaryBtn} onClick={() => onRefresh()}>
-                {isEn ? 'Retry' : 'إعادة المحاولة'}
-              </button>
-            ) : null}
-          </div>
-        </section>
+        <LoadFailure
+          title={isEn ? 'Could not load dashboard' : 'تعذّر تحميل لوحة العمل'}
+          cause={errorMessage || undefined}
+          onRetry={() => onRefresh?.()}
+        />
       ) : isLoading && !workbench ? (
         <section className={styles.panel} role="status" aria-live="polite">
           <p className={styles.stateBox}>{isEn ? 'Loading daily workbench…' : 'جارٍ تحميل لوحة العمل اليومية…'}</p>
@@ -2121,6 +2114,8 @@ export default function DailyWorkbench({
               onAction={handleTaskAction}
               onNavigate={onNavigate}
               onAuditSite={(siteId) => setModal({ type: 'site', siteId })}
+              taskFilter={taskFilter}
+              onTaskFilter={onTaskFilter}
             />
 
             {role === 'online' ? (
@@ -2145,7 +2140,7 @@ export default function DailyWorkbench({
             ) : null}
           </div>
 
-          <aside className={styles.splitRail} aria-label={isEn ? 'Daily financial pulse' : 'الملخص المالي والخزينة'}>
+          <section className={styles.splitRail} aria-label={isEn ? 'Daily financial pulse' : 'الملخص المالي والخزينة'}>
             <div className={styles.panel}>
               <div className={styles.panelHead}>
                 <h2 className={styles.panelTitle}>{roleCopy.summaryTitle}</h2>
@@ -2481,7 +2476,7 @@ export default function DailyWorkbench({
                 onRetry={onRetryManagementTreasury}
               />
             ) : null}
-          </aside>
+          </section>
         </div>
       )}
 

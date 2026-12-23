@@ -10,6 +10,7 @@ import { statusLabel } from './specialRequests/requestsModel.js';
 import ImageLightbox from './ImageLightbox.jsx';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
 import { storeDisplayName } from './storeDisplayName.mjs';
+import look from './tabLook.module.css';
 import w from './DailyWorkbench.module.css';
 import s from './DailyLogActivity.module.css';
 
@@ -402,7 +403,7 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
       </header>
       <div className={s.filters} role="group" aria-label={en ? 'Daily log section' : 'قسم السجل اليومي'}>
         {!waitingForLocation && available.map(key => (
-          <button type="button" className={`${w.chip} ${section === key ? w.chipActive : ''}`}
+          <button type="button" className={`${look.chip} ${w.chip}`}
             key={key} aria-pressed={section === key} onClick={() => select({ section: key })}>
             {sections[key][+en]}
           </button>

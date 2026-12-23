@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import DailyWorkbench from '../../../shared/DailyWorkbench.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useWorkbenchLiveRefresh } from '../../../shared/useWorkbenchLiveRefresh.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -46,7 +47,7 @@ const WORKBENCH_ICONS = {
   X,
 };
 
-export default function DashboardPage({ onNavigate = () => {} }) {
+export default function DashboardPage({ onNavigate = () => {}, navigationOptions = {}, onFilterChange }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const { request } = useStoreManager();
@@ -96,10 +97,13 @@ export default function DashboardPage({ onNavigate = () => {} }) {
       data={data}
       isLoading={isLoading}
       error={error}
+      errorMessage={error ? apiErrorMessage(error, { lang: preferences.language === 'en' ? 'en' : 'ar' }) : ''}
       preferences={preferences}
       onRefresh={refresh}
       onNavigate={onNavigate}
       actions={actions}
+      taskFilter={navigationOptions.tasks}
+      onTaskFilter={(tasks) => onFilterChange({ tasks })}
     />
   );
 }
