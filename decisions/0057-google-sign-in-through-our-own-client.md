@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-23
-- **Decided by:** the owner, in spec [#389](https://github.com/ASalloum1/Damascene-Art/issues/389). [#390](https://github.com/ASalloum1/Damascene-Art/issues/390) builds the button and the new customer; the choices below that the spec leaves open come from there. [#392](https://github.com/ASalloum1/Damascene-Art/issues/392) adds the picture and the first password.
+- **Decided by:** the owner, in spec [#389](https://github.com/ASalloum1/Damascene-Art/issues/389). [#390](https://github.com/ASalloum1/Damascene-Art/issues/390) builds the button and the new customer, and [#391](https://github.com/ASalloum1/Damascene-Art/issues/391) the email that already has an account or that Google does not vouch for. The choices below that the spec leaves open come from there. [#392](https://github.com/ASalloum1/Damascene-Art/issues/392) adds the picture and the first password.
 
 ## Context
 
@@ -21,7 +21,7 @@ Two facts shape the solution. SQLite has one writer, and `BootstrapPortalSession
 
 **Steps 3 and 4 are two requests** because they need opposite things. `verify` waits for Google, up to five seconds, so it runs outside the request's transaction and commits its two short writes itself, before and after the wait. `login` reads the session and writes to several tables, so it is one transaction that takes the write lock first, like sign-in with a password. `start` takes the lock first as well. `PortalSqliteConcurrencyTest` proves with parallel processes that another customer's change goes through while Google keeps `verify` waiting.
 
-**`google_sign_in_attempts`** holds one row for each press: hashes of the state and of the browser's cookie, the nonce, the PKCE verifier and the proven identity (both encrypted), «تذكرني», and the time it ends. `login` deletes the row that it uses, and every press deletes the rows whose time is over. Google's tokens are never stored: we ask Google nothing after the sign-in.
+**`google_sign_in_attempts`** holds one row for each press: hashes of the state and of the browser's cookie, the nonce, the PKCE verifier and the proven identity (both encrypted), «تذكرني», and the time it ends. `login` deletes the row that it uses, unless the account wants its password first (below), and every press deletes the rows whose time is over. Google's tokens are never stored: we ask Google nothing after the sign-in.
 
 ### What proves that the answer is ours
 
@@ -33,12 +33,45 @@ Two facts shape the solution. SQLite has one writer, and `BootstrapPortalSession
 ### Which account opens
 
 - **Google's `sub` is the link** (`users.google_id`), never the email. The customer can change the email here or at Google and still open the same account.
-- **A new address gets an account at once** when Google vouches for it: activated, with the name and email, and without a password, a phone or an address. No email goes out. The order form asks for the phone and the address. A name longer than our fields is cut, and an account at Google without a family name leaves that field empty.
 - **Google vouches for an address** that ends in `@gmail.com`, or that has `hd` (an organisation that Google hosts). This is [Google's own rule](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). For any other address "verified" says only that the person could read it once, when the Google account was made; it can belong to somebody else today.
-- **An address that already has an account here, or that Google does not vouch for,** opens and changes nothing for now. The customer reads one message for both: use the email and password. [#391](https://github.com/ASalloum1/Damascene-Art/issues/391) replaces this step with linking.
+- **The first time, somebody has to prove the address:** Google by vouching for it, or else the customer, once, with the account's password or the activation email. After that Google opens the account alone.
+
+  | The account here | Google vouches for the address | Google does not |
+  | --- | --- | --- |
+  | linked to this Google account, and active | It opens, whatever its address is by now. | The same. |
+  | none has the address | A new account, active at once. No email goes out. | A new account that waits. The activation email goes out, and the page says to open it. |
+  | waits for activation | It becomes active and opens. | It keeps waiting, with a new activation email. |
+  | active, not linked | It opens and is linked. Its password keeps working. | Its password, once. Then it is linked. |
+  | active, linked to another Google account | Its password, once. Then the link moves. | The same. |
+  | staff, or disabled | The reason, and nothing changes. | The reason after the password, and nothing changes. |
+
+- **A new account** gets the name and email, and no password, phone or address. The order form asks for the phone and the address. A name longer than our fields is cut, and an account at Google without a family name leaves that field empty.
+- **A waiting account keeps its name, phone and address,** and loses what a stranger may have set up before: its password, its activation and password links, and another Google account that waited with it. A second press before the emailed link is opened leads back to the page that says to open it. It sends another email only when that link is over. The limits on these emails are the ones of sign-up ([ADR 0055](0055-account-activation-by-email.md)), and past them the page stays the same.
+- **The link moves only after the password,** also when Google vouches. An organisation gives an address to its next employee, and Google then vouches for that person too.
 - **The rules of who may come in are the ones of the password form.** Both ways in end in `OpensPortalSessions`, which refuses staff, disabled and waiting accounts, sets how long the session lasts, and opens it. Without «تذكرني», which the register page does not have, it is the usual session.
-- **The reason for a refusal is told only to the owner:** when the account is linked to this Google account, or Google vouches for the address. The staff message leads to the staff sign-in page. Anybody else reads the message above, so Google does not become a way to ask who has a staff or a disabled account.
+- **The reason for a refusal is told only to the owner:** when the account is linked to this Google account, when Google vouches for the address, or after the right password. The staff message leads to the staff sign-in page. Anybody else gets the same password page as for every account, so Google does not become a way to ask who has a staff or a disabled account.
 - **Somebody already signed in** keeps the session when the answer is for the same account, and is told to sign out first when it is for another.
+
+### The password step
+
+`login` answers `409 password_needed` with the address, and the page sends the same `state` again with the password.
+
+- **The attempt goes back for it,** for ten minutes from Google's answer. A wrong password leaves it there and adds no time, so the customer corrects the password without going to Google again, and the step still ends soon. It works only in the browser that pressed the button, as before.
+- **The rules of a sign-in with a password hold:** the same limit of attempts, and one hash whatever the account is. A wrong password changes nothing.
+- **The page keeps the `state` in memory only.** A reload leads to the sign-in page, where the customer presses the button again.
+- **An account without a password** gets the same page. «نسيت كلمة المرور؟» there gives it one.
+
+### A link that Google did not vouch for
+
+Somebody whose old Google account still names an address can get into the account of the person who has the address today: they press the button, and the new owner of the inbox opens the activation email. `users.google_unvouched_email` therefore keeps the address for which a link was made without Google's word. Typing the right password does not clear it, because the same stranger can have chosen that password. Nor does a later sign-in, when Google can name another address for the same person: only Google vouching for the account's own address does. Such a link ends when somebody proves the address, or takes the account over, without knowing the earlier password:
+
+- a password is set through «نسيت كلمة المرور؟», or by an Admin (this ends every session too);
+- somebody signs up with a password for an account that still waits;
+- an Admin gives an account that still waits another address.
+
+It stays when the customer changes the password in their account with the current one, and once the account has another address: the link was not about that one, and without it the button would make a second account. A link for which Google vouched for the account's own address stays in every case.
+
+**The price:** a customer with such an address who sets a password through an emailed link types that password once at the next press on the button.
 
 ### The return address
 
@@ -63,7 +96,7 @@ The page that the customer wanted waits in `sessionStorage` while they are at Go
 
 `users.password` can be empty. Sign-in with a password then gives the general error after one hash, as for an unknown address, so neither the answer nor its time tells how the account was made. «نسيت كلمة المرور؟» gives the account a password.
 
-The account page offers the same. A signed-in customer's own data says `has_password`, and nothing more about it. While it is false, «إنشاء كلمة مرور» stands where the change form stands, and sends the link of «نسيت كلمة المرور؟» to the account's email. From there on everything is as in [ADR 0055](0055-account-activation-by-email.md): the sessions end, the customer signs in with the new password, Google still opens the account, and the page shows the change form.
+The account page offers the same. A signed-in customer's own data says `has_password`, and nothing more about it. While it is false, «إنشاء كلمة مرور» stands where the change form stands, and sends the link of «نسيت كلمة المرور؟» to the account's email. From there on everything is as in [ADR 0055](0055-account-activation-by-email.md): the sessions end, the customer signs in with the new password, Google still opens the account (after that password once, when it did not vouch for the address), and the page shows the change form.
 
 **The page has a request of its own** (`POST /customers/profile/password-link`) instead of calling the public one with its own address:
 
@@ -80,12 +113,21 @@ Both requests count together, per IP and per address, and make the same link wit
 - **A failure stays silent.** The initials remain, the customer reads no message, and the log line names neither the person nor the address.
 - **256 pixels,** because «حسابي» shows it at 64 and a phone's screen can need three times that. What Google documents is that the ID token can hold a `picture` address and can lack it ([OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload)). Neither the host nor the size in the address is a documented promise: the host comes from the example in [Google's JavaScript reference](https://developers.google.com/identity/gsi/web/reference/js-reference#CredentialResponse). On 2026-12-23 Google's public default picture answered `=s96-c`, `=s256-c` and `=s1024-c` with exactly those sizes. So an address that ends in `=s<number>-c` is asked for at 256, any other address on that host is used as it is, and one on another host is skipped. That includes `lh4` to `lh6`, which answered too, because the examples of Google that we read name only `lh3`.
 
+## What this does not hide
+
+- **The password page says that the address has an account here.** Sign-up and «نسيت كلمة المرور؟» say so only in the inbox. The page says it to somebody whose Google account proved the address at some time, one address for each press, and it says nothing about the kind of account.
+- **A stranger with an old Google account can still be first.** When they press the button and the owner of the inbox opens the activation email, the account opens for the stranger's Google account, with the name, phone and address that the owner may have typed at an earlier sign-up. That lasts until the owner sets a password through «نسيت كلمة المرور؟», which they need to get in at all: it ends the stranger's link and sessions. The picture that came with that Google account stays until the owner deletes or changes it, as a name does that a stranger typed (ADR 0055). The email says to ignore it when the reader did not sign up. Closing this fully needs a code from the email typed where the button was pressed, or a question on the activation page. The spec chose the activation email as it is.
+
 ## Rejected
 
 - **Laravel Socialite** (read at 5.33). Google's addresses are fixed inside its provider, so a test would need its own version of the class, and would then not test the one that customers use. It keeps one state and one verifier in the session, so a second tab breaks the first. It sends no nonce, uses PKCE only when asked, and calls Google twice, for the token and then for the profile. What is left for us to use is less than `GoogleClient`, about 150 lines.
 - **Google's own button or One Tap:** both load Google's script on our pages, and One Tap was left out by the spec.
 - **A popup:** a browser can block it, and its window would need another way to report back. The spec chose the whole page.
 - **One request on the way back:** it would hold SQLite's only writer while Google answers.
+- **Linking on Google's word for every verified address:** it would hand an account to whoever had the address before.
+- **Saying at once that an account is disabled or belongs to staff,** when Google does not vouch: anybody with an old Google account could ask.
+- **A request of its own for the password:** it would need the same limit, the same lock and the same cookie as `login`, kept equal by hand.
+- **A table for links that wait:** the waiting account says it already. A row that refers to it would also stop it from giving its address up to somebody who proves it (ADR 0055).
 - **Fetching the picture in `verify`:** each first sign-in would wait for it, 0.8 to 1.7 seconds in a measurement on the development laptop, also for people whose account then does not open.
 - **Fetching it in the queue:** the page would have to ask again and again, or listen for an event, to show it without a reload.
 - **Showing the picture from Google's address:** each visit would call Google from the customer's browser, and the photo would change or vanish without the customer.

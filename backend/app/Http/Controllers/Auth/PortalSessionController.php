@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -38,13 +37,7 @@ class PortalSessionController extends Controller
             }
             $data = $validation->validated();
             $user = User::whoseEmailIs($data['email'])->lockForUpdate()->first();
-            if (! $user?->password) {
-                // As long as the check below, so the time does not tell who has an account, or one that only
-                // Google opens (ADR 0057). A fixed text: PHP refuses to hash a typed password with a NUL byte
-                // (ext/standard/password.c).
-                Hash::make('unknown address');
-            }
-            if (! $user || ! Hash::check($data['password'], $user->password)) {
+            if (! $this->isPasswordOf($user, $data['password'])) {
                 return response()->json(['message' => 'Invalid credentials.'], 401);
             }
 

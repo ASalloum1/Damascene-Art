@@ -255,29 +255,6 @@ class GoogleSignInTest extends TestCase
             ->assertJsonPath('data.user.email', 'rana@example.com');
     }
 
-    /** Google checked such an address once, long ago perhaps. #391 lets its owner prove it. */
-    public function test_an_address_that_google_does_not_vouch_for_makes_no_account(): void
-    {
-        $this->assertUsePassword($this->signInWithGoogle(['email' => 'rana@example.com']));
-        $this->assertDatabaseCount('users', 0);
-    }
-
-    #[TestWith(['huda_haddad@gmail.com', []])]
-    #[TestWith(['Huda_Haddad@gmail.com', []])]
-    #[TestWith(['huda@example.com', []])]
-    #[TestWith(['huda_haddad@gmail.com', ['activated_at' => null]])]
-    public function test_an_address_with_an_account_here_is_sent_to_its_password_and_nothing_changes(string $email, array $details): void
-    {
-        $user = $this->account($email, $details);
-        $before = DB::table('users')->first();
-
-        $this->assertUsePassword($this->signInWithGoogle(['email' => mb_strtolower($email)]));
-        $this->assertEquals($before, DB::table('users')->first());
-        $this->assertDatabaseCount('users', 1);
-        $this->getJson('/api/customers/me')->assertUnauthorized();
-        $this->signIn($user->email)->assertStatus($details === [] ? 200 : 403);
-    }
-
     public function test_staff_are_sent_to_their_own_sign_in_page(): void
     {
         $this->account('huda_haddad@gmail.com', ['type' => 'admin']);
@@ -296,16 +273,6 @@ class GoogleSignInTest extends TestCase
         User::query()->whereKey($id)->update(['status' => 'disabled']);
         $this->fromAnotherBrowser(fn () => $this->signInWithGoogle(['sub' => '200', 'email' => 'rana_ali@gmail.com'])
             ->assertForbidden()->assertJsonPath('code', 'account_disabled'));
-    }
-
-    /** What an account is, only its proven owner may hear. */
-    #[TestWith([['type' => 'admin']])]
-    #[TestWith([['status' => 'disabled']])]
-    public function test_an_address_that_google_does_not_vouch_for_learns_nothing_about_its_account(array $details): void
-    {
-        $this->account('rana@example.com', $details);
-
-        $this->assertUsePassword($this->signInWithGoogle(['email' => 'rana@example.com']));
     }
 
     public function test_a_browser_that_is_signed_in_already_keeps_its_account(): void
@@ -459,26 +426,5 @@ class GoogleSignInTest extends TestCase
             config(['services.google.test_server' => $elsewhere]);
             $this->startGoogle()->assertInternalServerError();
         }
-    }
-
-    private function assertUsePassword(TestResponse $response): void
-    {
-        $response->assertConflict()->assertExactJson(['message' => 'Sign in with your email and password.', 'code' => 'use_password']);
-    }
-
-    private function assertExpired(TestResponse $response): void
-    {
-        $response->assertGone()->assertJsonPath('code', 'google_sign_in_expired');
-    }
-
-    /** Runs the steps in a browser with its own cookies, then goes back to the first one. */
-    private function fromAnotherBrowser(callable $steps): void
-    {
-        [$cookies, $token] = [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
-        $this->unencryptedCookies = [];
-        $this->bootstrapCustomerCsrf();
-        $steps();
-        $this->unencryptedCookies = $cookies;
-        $this->withHeader('X-XSRF-TOKEN', $token);
     }
 }

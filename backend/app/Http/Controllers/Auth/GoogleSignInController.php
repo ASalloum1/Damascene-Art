@@ -85,45 +85,64 @@ class GoogleSignInController extends Controller
         }, 'GoogleSignInController.verify');
     }
 
+    /**
+     * The table in ADR 0057 says which account opens, and what it takes the first time. When that is the account's
+     * password, the page sends it here with the same state.
+     */
     public function login(Request $request): JsonResponse
     {
         return $this->answer(function () use ($request): JsonResponse {
             $attempt = GoogleSignInAttempt::take(self::browser($request), self::text($request, 'state'))
                 ?? throw new GoogleSignInRefused(GoogleSignInRefused::EXPIRED);
             $google = $attempt->provenIdentity();
-            $account = $this->accounts->linkedTo($google);
+            $account = $this->accounts->of($google);
             if ($current = Auth::guard('customer')->user()) {
                 return $current->is($account) ? $this->identity($request, $current, 'customer') : $this->alreadySignedIn();
             }
 
-            return $account
-                ? $this->openWithGoogle($request, $account, $google, $attempt->remember)
-                : $this->firstSignIn($request, $google, $attempt->remember);
+            // create() gives null when another request stores the address first.
+            $account ??= $this->accounts->create($google) ?? $this->accounts->of($google);
+            if ($account->isWaitingForActivation()) {
+                $this->accounts->claim($account, $google, $request->getPreferredLanguage(['ar', 'en']));
+                if ($account->activated_at === null) {
+                    return response()->json(['message' => 'This account is not activated yet.', 'code' => 'not_activated', 'email' => $account->email], 403);
+                }
+            }
+
+            $refusal = $this->signInRefusal($account, 'customer');
+            // Google's word is enough to hear why the account stays closed. A link can take the password as well.
+            if (! $this->accounts->isProven($account, $google) && ! ($refusal && $google->ownsEmail)) {
+                if ($unproven = $this->passwordProblem($request, $attempt, $account)) {
+                    return $unproven;
+                }
+            }
+            if ($refusal) {
+                return $refusal;
+            }
+            $this->accounts->link($account, $google);
+
+            return $this->openWithGoogle($request, $account, $google, $attempt->remember);
         }, 'GoogleSignInController.login');
     }
 
-    /** No account here is linked to this Google account yet. */
-    private function firstSignIn(Request $request, GoogleIdentity $google, bool $remember): JsonResponse
+    /** Asks for the account's password, or answers that it is wrong. The same for every account, so it tells nothing about it. */
+    private function passwordProblem(Request $request, GoogleSignInAttempt $attempt, User $account): ?JsonResponse
     {
-        $owner = User::whoseEmailIs($google->email)->lockForUpdate()->first();
-        if (! $owner && $google->ownsEmail && $account = $this->accounts->create($google) ?? $this->accounts->linkedTo($google)) {
-            return $this->openWithGoogle($request, $account, $google, $remember);
+        $isSent = $request->has('password');
+        if ($isSent && $this->isPasswordOf($account, self::text($request, 'password'))) {
+            return null;
         }
-        // Why the account stays closed is told only to its owner, and Google vouches for that or not.
-        if ($owner && $google->ownsEmail && ! $owner->isWaitingForActivation() && $refusal = $this->signInRefusal($owner, 'customer')) {
-            return $refusal;
-        }
+        $attempt->putBack();
 
-        // #391 links the account here, after its password or an emailed link. Until then nothing changes.
-        return response()->json(['message' => 'Sign in with your email and password.', 'code' => 'use_password'], 409);
+        return $isSent
+            ? response()->json(['message' => 'The password is incorrect.', 'code' => 'wrong_password'], 401)
+            : response()->json(['message' => 'Enter the password of this account once.', 'code' => 'password_needed', 'email' => $attempt->provenIdentity()->email], 409);
     }
 
-    /** Every way in with Google ends here. */
+    /** Every way in with Google ends here, once nothing keeps the account closed. */
     private function openWithGoogle(Request $request, User $account, GoogleIdentity $google, bool $remember): JsonResponse
     {
-        if (! $this->signInRefusal($account, 'customer')) {
-            $this->picture->note($account, $google->picture);
-        }
+        $this->picture->note($account, $google->picture);
 
         return $this->openSession($request, $account, $remember);
     }
