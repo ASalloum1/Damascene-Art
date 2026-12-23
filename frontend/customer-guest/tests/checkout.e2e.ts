@@ -614,16 +614,28 @@ test('a phone moves to the first field that needs a correction', { session: 'cus
   await expectFocus('zip_code');
 });
 
-test('one long word in the address or a product name stays inside the checkout', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('one long word in the address or a product name stays inside the checkout and its confirmation', { session: 'customer' }, async ({ app, browser, screen }) => {
   const word = 'شارعطويلجدابدونفراغات'.repeat(3);
   const cart = cartOf42();
   cart.data.product_carts[0].product.name = word;
   await browser.route(SUMMARY, (route) => route.fulfill({ status: 200, json: cart }));
   await browser.route(ADDRESSES, (route) => route.fulfill({ status: 200, json: { data: { addresses: [savedAddress(word)] } } }));
   await browser.setViewport({ width: 390, height: 844 });
+  await browser.route('**/api/customers/checkout', (route) => route.fulfill({
+    status: 201,
+    json: { data: { order: {
+      id: 9401, order_number: 'ORD-9401', is_domestic: true, total_price: 42, discount: 0, payment_method: 'cash_on_delivery',
+      product_carts: cart.data.product_carts, shipping: savedAddress(word), customer: { email: `${'longaddress'.repeat(5)}@example.com` },
+    } } },
+  }));
   await app.open('/checkout');
-  await expect(screen.getByRole('main').getByRole('button', 'تأكيد الطلب')).toBeEnabled({ timeout: 10_000 });
-  expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const confirm = screen.getByRole('main').getByRole('button', 'تأكيد الطلب');
+  await expect(confirm).toBeEnabled({ timeout: 10_000 });
+  const width = () => browser.evaluate(() => document.documentElement.scrollWidth);
+  expect(await width()).toBe(390);
+  await confirm.tap();
+  await expect(screen.getByRole('heading', 'شكراً لك! تم تأكيد طلبك')).toBeVisible({ timeout: 10_000 });
+  expect(await width()).toBe(390);
 });
 
 test('the cart and the checkout are headed by their own title, with their parts one level under it', { session: 'customer' }, async ({ app, browser, screen }) => {
