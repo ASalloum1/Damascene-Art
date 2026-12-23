@@ -34,6 +34,11 @@ _Avoid_: Related products, recommendations
 
 ## Ordering
 
+**Customer**
+
+A person who browses or buys, on the site or in a branch. The Arabic interface, emails and the assistant say العميل.
+_Avoid_: الزبون
+
 **Cart**
 
 A customer's selection of products and quantities for a potential order. Items in a cart remain available to other customers.
