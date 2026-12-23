@@ -7,15 +7,19 @@ import TruncatedValue from '../TruncatedValue.jsx';
 import { useState } from 'react';
 import { ImageUp, LoaderCircle } from 'lucide-react';
 import { START_PHOTO_ACCEPT, formatPhotoSize, photoErrorText } from './useStartPhoto.js';
+import parts from './SupportInboxParts.module.css';
 import styles from './StartPhotoField.module.css';
 
 const LABEL_ID = 'support-start-photo-label';
 const ERROR_ID = 'support-start-photo-error';
+const BODY_ERROR_ID = 'support-start-body-error';
 
-export default function StartPhotoField({ english, photo, inputRef, body, onBodyChange, submitting }) {
+export default function StartPhotoField({ english, photo, inputRef, body, onBodyChange, bodyError, submitting }) {
   const [dragging, setDragging] = useState(false);
   const optional = Boolean(photo.file);
   const errorText = photoErrorText(photo.error, english);
+  // A photo starts the conversation too, so adding one answers the missing text.
+  const shownBodyError = optional ? undefined : bodyError;
 
   function handleDrop(event) {
     event.preventDefault();
@@ -38,7 +42,10 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
         aria-label={english ? 'Initial support message' : 'الرسالة الأولى للدعم'}
         disabled={submitting}
         required={!optional}
+        aria-invalid={shownBodyError ? true : undefined}
+        aria-describedby={shownBodyError ? BODY_ERROR_ID : undefined}
       />
+      {shownBodyError ? <span id={BODY_ERROR_ID} className={parts.fieldError} role="alert">{shownBodyError}</span> : null}
 
       <div
         className={styles.field}

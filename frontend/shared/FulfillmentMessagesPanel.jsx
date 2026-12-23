@@ -1,7 +1,9 @@
+import LoadFailure from './LoadFailure.jsx';
 import TruncatedValue from './TruncatedValue.jsx';
 import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
+import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { shortDayTimeText } from './staffDateTime.mjs';
 
@@ -66,13 +68,11 @@ export default function FulfillmentMessagesPanel({
       setThreads(data.threads ?? []);
       setError(null);
     } catch (err) {
-      if (!signal?.aborted) {
-        setError(err?.message || (english ? 'Failed to load fulfillment messages.' : 'تعذّر تحميل رسائل التجهيز.'));
-      }
+      if (!signal?.aborted) setError(err);
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [english]);
+  }, []);
 
   // The newest load wins: a realtime reload aborts the one still in flight.
   const loadAbortRef = useRef(null);
@@ -111,7 +111,6 @@ export default function FulfillmentMessagesPanel({
     event.preventDefault();
     if (!selectedAllocationId || !body.trim() || sending) return;
     setSending(true);
-    setError(null);
     try {
       const data = await sendFulfillmentMessage(selectedAllocationId, body);
       if (data.thread) {
@@ -120,9 +119,7 @@ export default function FulfillmentMessagesPanel({
       setBody('');
     } catch (err) {
       // A failed send is an operation error: the app's toast through `notify` (#243, owner decisions 17.3 and Q52).
-      const message = err?.message || (english ? 'Failed to send fulfillment message.' : 'تعذّر إرسال رسالة التجهيز.');
-      if (notify) notify({ message, type: 'error' });
-      else setError(message);
+      notify({ message: err?.message || (english ? 'Failed to send fulfillment message.' : 'تعذّر إرسال رسالة التجهيز.'), type: 'error' });
     } finally {
       setSending(false);
     }
@@ -139,16 +136,7 @@ export default function FulfillmentMessagesPanel({
           onChange={reloadThreads}
         />
       ) : null}
-      {error ? (
-        <div className="im-error-banner" role="alert">
-          <span>{error}</span>
-          <button type="button" className="im-secondary-btn" onClick={() => void loadThreads()}>
-            {english ? 'Retry' : 'إعادة المحاولة'}
-          </button>
-        </div>
-      ) : null}
-
-      <div className="im-layout" data-mobile-view={selectedAllocationId ? 'thread' : 'list'}>
+      <div className="im-layout" data-mobile-view={selectedAllocationId ? 'thread' : 'list'} data-edited={Boolean(body.trim())}>
         <aside className="im-sidebar" aria-label={english ? 'Fulfillment task messages' : 'رسائل مهام التجهيز'}>
           <div className="im-sidebar-top">
             <input
@@ -162,12 +150,55 @@ export default function FulfillmentMessagesPanel({
             />
           </div>
 
-          <div className="im-conv-list" role="list">
-            {loading ? (
+          <div className="im-conv-list">
+            {error ? (
+              <LoadFailure
+                inPanel
+                title={english ? 'Could not load the fulfillment messages' : 'تعذّر تحميل رسائل التجهيز'}
+                cause={apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
+                onRetry={() => { setLoading(true); reloadThreads(); }}
+                retrying={loading}
+              />
+            ) : null}
+            {filteredThreads.length > 0 ? (
+              <div role="list">
+                {filteredThreads.map((thread) => {
+                  const lastMsg = thread.messages?.at(-1) ?? null;
+                  return (
+                    <div key={thread.allocation_id} role="listitem">
+                      <button
+                        type="button"
+                        className="im-conv-item"
+                        data-active={selectedAllocationId === thread.allocation_id ? 'true' : 'false'}
+                        onClick={() => setSelectedAllocationId(thread.allocation_id)}
+                      >
+                        <div className="im-conv-top">
+                          <span className="im-conv-name"><bdi dir="ltr">{thread.order_number}</bdi> · <bdi>{thread.product_name}</bdi></span>
+                          <span className="im-conv-time">{messageTime(thread.last_message_at, english)}</span>
+                        </div>
+                        <div className="im-pill-row">
+                          <span className="im-pill" data-tone="link">
+                            {english ? 'Fulfillment task' : 'مهمة تجهيز'}
+                          </span>
+                          <span className="im-pill">
+                            <bdi>{sourceName(thread, english)}</bdi> × {thread.quantity}
+                          </span>
+                        </div>
+                        <div className="im-conv-preview-row">
+                          <p className="im-conv-preview">
+                            {lastMsg?.body ? <TruncatedValue>{lastMsg.body}</TruncatedValue> : (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : error ? null : loading ? (
               <div className="im-empty-box" role="status">
                 <p>{english ? 'Loading fulfillment tasks...' : 'جارٍ تحميل مهام التجهيز...'}</p>
               </div>
-            ) : filteredThreads.length === 0 ? (
+            ) : (
               <div className="im-empty-box">
                 <MessageSquare size={28} />
                 <h2 className="im-empty-title">
@@ -179,38 +210,6 @@ export default function FulfillmentMessagesPanel({
                     : 'تظهر هنا رسائل مهام التجهيز المصرّح بها مع رابط مباشر لبطاقة المهمة.'}
                 </p>
               </div>
-            ) : (
-              filteredThreads.map((thread) => {
-                const lastMsg = thread.messages?.at(-1) ?? null;
-                return (
-                  <div key={thread.allocation_id} role="listitem">
-                    <button
-                      type="button"
-                      className="im-conv-item"
-                      data-active={selectedAllocationId === thread.allocation_id ? 'true' : 'false'}
-                      onClick={() => setSelectedAllocationId(thread.allocation_id)}
-                    >
-                      <div className="im-conv-top">
-                        <span className="im-conv-name"><bdi dir="ltr">{thread.order_number}</bdi> · <bdi>{thread.product_name}</bdi></span>
-                        <span className="im-conv-time">{messageTime(thread.last_message_at, english)}</span>
-                      </div>
-                      <div className="im-pill-row">
-                        <span className="im-pill" data-tone="link">
-                          {english ? 'Fulfillment task' : 'مهمة تجهيز'}
-                        </span>
-                        <span className="im-pill">
-                          <bdi>{sourceName(thread, english)}</bdi> × {thread.quantity}
-                        </span>
-                      </div>
-                      <div className="im-conv-preview-row">
-                        <p className="im-conv-preview">
-                          {lastMsg?.body ? <TruncatedValue>{lastMsg.body}</TruncatedValue> : (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
-                        </p>
-                      </div>
-                    </button>
-                  </div>
-                );
-              })
             )}
           </div>
         </aside>

@@ -52,6 +52,19 @@
   color: var(--im-text);
 }
 
+.fieldError {
+  color: var(--im-danger);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The customer field draws its border on the label around the search icon. */
+.field :is(input, textarea)[aria-invalid='true'],
+.customer label:has(> [aria-invalid='true']) {
+  border-color: var(--im-danger);
+}
+
 /* Use the coupon picker inside the staff inbox's light and dark surfaces. */
 .customer {
   position: relative;

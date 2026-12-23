@@ -26,7 +26,7 @@
 
 .sidebarTop input {
   min-inline-size: 0;
-  block-size: 38px;
+  block-size: 40px;
 }
 
 .newBtn {
@@ -92,13 +92,12 @@ button.groupHead:focus-visible {
 
 .groupCount {
   min-inline-size: 20px;
-  padding: 0 6px;
+  block-size: 18px;
+  padding-inline: 6px;
   border-radius: 999px;
   background: var(--im-surface-muted);
   color: var(--im-text-muted);
   font-size: 12px;
-  line-height: 18px;
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
@@ -339,14 +338,3 @@ button.groupHead[aria-expanded='true'] .chevron {
   padding: 20px;
 }
 
-/* A failed start stays inside the dialog: the page behind it is inert under the backdrop. */
-.dialogError {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--im-danger-bg);
-  color: var(--im-danger);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-}

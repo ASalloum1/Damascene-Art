@@ -223,14 +223,16 @@ test('the internal and fulfillment panels explain a failed load in Arabic, never
 
   await app.open('/store/messages');
   const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
-  await expect(banner).toContainText('تعذّر تحميل المحادثات.', { timeout: 15_000 });
+  await expect(banner).toContainText('تعذّر تحميل المحادثات', { timeout: 15_000 });
+  await expect(screen.getByText('لا توجد محادثات داخلية بعد')).toHaveCount(0);
   await expect(screen.getByText(serverText.internal)).toHaveCount(0);
   failures.internal = false;
   await banner.getByRole('button', 'إعادة المحاولة').tap();
   await expect(banner).toHaveCount(0);
 
   await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
-  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز.', { timeout: 10_000 });
+  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز', { timeout: 10_000 });
+  await expect(screen.getByText('لا توجد رسائل مهام تجهيز')).toHaveCount(0);
   await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
   failures.fulfillment = false;
   await banner.getByRole('button', 'إعادة المحاولة').tap();
