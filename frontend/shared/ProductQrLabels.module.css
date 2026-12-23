@@ -94,9 +94,9 @@
 }
 .qrStepper button:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 .qrStepper button:disabled { cursor: not-allowed; opacity: 0.45; }
-.qrFormatPills { display: inline-flex; flex: 0 0 auto; gap: 4px; padding: 3px; border-radius: var(--radius-sm); background: var(--color-cream-dark); }
-.qrFormatPills button { min-height: 30px; padding: 4px 12px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap; cursor: pointer; }
-.qrFormatPills button[aria-pressed='true'] { background: var(--color-white); color: var(--color-text-primary); box-shadow: var(--shadow-xs); }
+.qrFormatPills { display: inline-flex; flex: 0 0 auto; gap: 4px; padding: 3px; border-radius: 18px; background: var(--color-cream-dark); }
+.qrFormatPills button { min-height: 30px; padding: 4px 12px; border-width: 0; font-family: inherit; font-size: var(--font-size-xs); line-height: inherit; white-space: nowrap; }
+.qrFormatPills button[aria-pressed='false'] { background: transparent; color: var(--color-text-secondary); }
 .qrLabelList {
   display: grid;
   gap: 10px;

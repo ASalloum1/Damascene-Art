@@ -75,7 +75,7 @@ export function ProductForm({ id, className, english, Tabs, gallery, branch, chi
 
   return (
     <div className={styles.editPanels}>
-      <Tabs tabs={tabs} activeTab={active} onChange={setActive} />
+      <Tabs label={english ? 'Product form sections' : 'أقسام نموذج المنتج'} tabs={tabs} activeTab={active} onChange={setActive} panelId={(tab) => `tabpanel-${tab}`} />
       <div role="tabpanel" id="tabpanel-product-photos" aria-label={tabs[0].label} hidden={!photos} ref={pictures}>
         <GalleryModeContext.Provider value={branch ? 'branch' : 'direct'}>
           <div className={styles.editPanels}>{gallery}</div>

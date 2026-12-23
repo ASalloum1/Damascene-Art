@@ -7,6 +7,7 @@ import { isLineOpen, qtyText } from '../../../../shared/productRequestLabels.js'
 import { comparisonLocations } from '../../../../shared/restockLineLocations.mjs';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import styles from '../../../../shared/restockLine.module.css';
+import look from '../../../../shared/tabLook.module.css';
 import {
   allocateRestockLine,
   describeApiError,
@@ -245,7 +246,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             <strong>{english ? <>Compare Branches — <bdi>{name}</bdi></> : <>مقارنة الفروع — <bdi>{name}</bdi></>}</strong>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Sales period' : 'فترة المبيعات'}>
               {PERIODS.map((days) => (
-                <button key={days} type="button" aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
+                <button key={days} type="button" className={look.chip} aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
               ))}
             </div>
           </div>

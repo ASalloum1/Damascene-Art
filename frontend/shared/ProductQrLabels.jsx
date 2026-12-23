@@ -5,6 +5,7 @@ import { Download, Minus, Plus, Printer, QrCode, X } from 'lucide-react';
 import { countWords } from './countWords.mjs';
 import { labelName, MAX_LABEL_COPIES, singleLabelCopies } from './useLabelQueue.js';
 import './approvedRestockTheme.css';
+import look from './tabLook.module.css';
 import styles from './ProductQrLabels.module.css';
 
 function LabelQuantityStepper({ value, onChange, label, english, min = 1, max = MAX_LABEL_COPIES }) {
@@ -22,7 +23,7 @@ function QrFormatPills({ format, onChange, english, showDimensions = false }) {
   return (
     <div className={styles.qrFormatPills} role="group" aria-label={english ? 'Label format' : 'مقاس الملصق'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       {['a4', 'thermal'].map((value) => (
-        <button key={value} type="button" aria-pressed={format === value} onClick={() => onChange(value)}>{labels[value]}</button>
+        <button key={value} type="button" className={look.chip} aria-pressed={format === value} onClick={() => onChange(value)}>{labels[value]}</button>
       ))}
     </div>
   );
