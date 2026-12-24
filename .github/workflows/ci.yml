@@ -82,7 +82,7 @@ jobs:
         working-directory: frontend
         run: >-
           node --test shared/*.test.mjs
-          tests/dev-gateway.test.mjs tests/legacy-browser-credentials.test.mjs tests/staff-auth.test.mjs
+          tests/dev-gateway.test.mjs tests/e2e-parts.test.mjs tests/legacy-browser-credentials.test.mjs tests/staff-auth.test.mjs
           tests/staff-http.test.mjs tests/staff-navigation.test.mjs tests/staff-xhr.test.mjs
 
       # Build even when lint fails, so one run reports both results.
@@ -262,13 +262,24 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
-  # Browser tests for the customer site against a seeded backend. Its own job,
-  # so it can be made a required check (or not) independently of the others.
+  # The browser tests, one job per app, each split over several machines. To change how many,
+  # edit that job's `part` list; GitHub runs 20 jobs at a time and this workflow has 19 before
+  # the results. frontend/e2e-parts.mjs shares the test files out by the time they take, new
+  # files included. The required checks are the e2e-result jobs below.
+  #
+  # The time limits: a part takes 10 to 13 minutes (December 2026), and GitHub's machines
+  # differ by up to 1.6 times on the same code. Tighter limits stopped runs before with
+  # nothing failing (#369, #387, #398).
+
+  # The customer site against a seeded backend.
   e2e:
-    name: E2E (customer-guest)
+    name: E2E part (customer-guest, ${{ matrix.part }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    # A run took 22 minutes on 2026-12-22, and the email files add about 5.
-    timeout-minutes: 40
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     defaults:
       run:
         working-directory: frontend/customer-guest
@@ -307,13 +318,15 @@ jobs:
       # Tests tagged live-model judge the screen with agent.assert, which always
       # calls the model, so they run on the owner's laptop only (ADR 0027).
       - name: Verify Reverb survives database contention
+        if: matrix.part == 1
         run: npm run test:reverb-lifecycle
 
       - name: Run e2e tests
-        run: npm run test:e2e -- --exclude-tag live-model --reporter list,junit
+        run: npm run test:e2e:part -- ${{ matrix.part }}/${{ strategy.job-total }}
 
       # Run every zone even after a failure, so each one's report is uploaded.
       - name: Check address suggestions in Berlin and UTC
+        if: matrix.part == strategy.job-total
         run: |
           rc=0
           for zone in Europe/Berlin UTC; do
@@ -325,8 +338,9 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-customer-guest
+          name: e2e-customer-guest-${{ matrix.part }}
           path: |
+            frontend/customer-guest/.e2e/part.json
             frontend/customer-guest/.e2e/report.json
             frontend/customer-guest/.e2e/junit.xml
             frontend/customer-guest/.e2e/results
@@ -336,13 +350,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # Browser tests for the admin panel, set up like the customer-site job above.
+  # The admin panel, set up like the customer-site job above.
   e2e-admin:
-    name: E2E (Admin-panel)
+    name: E2E part (Admin-panel, ${{ matrix.part }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    # A run takes 24 to 29 minutes (December 2026) and grows with each test file.
-    # A tighter limit stopped it before with nothing failing (#369).
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend/Admin-panel
@@ -387,17 +403,19 @@ jobs:
       # Tests tagged live-model judge the screen with agent.assert, which always
       # calls the model, so they run on the owner's laptop only (ADR 0027).
       - name: Verify Reverb survives database contention
+        if: matrix.part == strategy.job-total
         run: npm run test:reverb-lifecycle
 
       - name: Run e2e tests
-        run: npm run test:e2e -- --exclude-tag live-model --reporter list,junit
+        run: npm run test:e2e:part -- ${{ matrix.part }}/${{ strategy.job-total }}
 
       - name: Upload e2e report and traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-admin-panel
+          name: e2e-Admin-panel-${{ matrix.part }}
           path: |
+            frontend/Admin-panel/.e2e/part.json
             frontend/Admin-panel/.e2e/report.json
             frontend/Admin-panel/.e2e/junit.xml
             frontend/Admin-panel/.e2e/results
@@ -406,16 +424,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  # Browser tests for the store-manager dashboard, set up like the admin job
-  # above. This app has no login page of its own: the suite signs the manager
-  # in on the customer site, so frontend/customer-guest needs its packages too.
+  # The store-manager dashboard, set up like the admin job above. Its isolated
+  # runner starts a fresh stack per test file. This app has no login page of its
+  # own: the suite signs the manager in on the customer site, so
+  # frontend/customer-guest needs its packages too.
   e2e-store-manager:
-    name: E2E (store-manager-dashboard)
+    name: E2E part (store-manager-dashboard, ${{ matrix.part }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    # The isolated runner starts a fresh stack per test file. Runs took 29 to 35
-    # minutes in December 2026, and one reached the old limit of 35 with every
-    # finished test passing (#387).
-    timeout-minutes: 50
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     defaults:
       run:
         working-directory: frontend/store-manager-dashboard
@@ -467,15 +487,18 @@ jobs:
       # No model key here: tests use exact steps, and recorded agent.act steps
       # replay from the committed .e2e/cache/ (CI never writes that cache).
       - name: Verify bodyless E2E readiness
+        if: matrix.part == 1
         run: npm run test:readiness
 
       - name: Verify Reverb survives database contention
+        if: matrix.part == 1
         run: npm run test:reverb-lifecycle
 
       - name: Run isolated manager e2e tests
-        run: npm run test:e2e:ci
+        run: npm run test:e2e:ci -- --part ${{ matrix.part }}/${{ strategy.job-total }}
 
       - name: Run standalone staff login e2e
+        if: matrix.part == strategy.job-total
         env:
           E2E_DATABASE_PATH: ${{ runner.temp }}/manager-standalone-${{ github.run_id }}-${{ github.run_attempt }}.sqlite
         run: npm run test:e2e:standalone -- --strict-cache --retries 0 --reporter list,junit
@@ -484,8 +507,9 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-store-manager-dashboard
+          name: e2e-store-manager-dashboard-${{ matrix.part }}
           path: |
+            frontend/store-manager-dashboard/.e2e/part.json
             frontend/store-manager-dashboard/.e2e/report.json
             frontend/store-manager-dashboard/.e2e/junit.xml
             frontend/store-manager-dashboard/.e2e/results
@@ -498,3 +522,51 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 7
+
+  # The required E2E checks, under the names the branch rules ask for. Each is green only
+  # when every part of its app succeeded and the parts together ran every test once.
+  # always(), because GitHub counts a skipped required check as passed.
+  e2e-result:
+    name: E2E (${{ matrix.app }})
+    needs: [e2e, e2e-admin, e2e-store-manager]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: customer-guest
+            parts: e2e
+          - app: Admin-panel
+            parts: e2e-admin
+          - app: store-manager-dashboard
+            parts: e2e-store-manager
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Download the parts' reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-${{ matrix.app }}-*
+          path: ${{ runner.temp }}/parts
+
+      - name: Every test ran exactly once
+        env:
+          APP: ${{ matrix.app }}
+        run: node frontend/e2e-parts-check.mjs "$APP" "$RUNNER_TEMP/parts"
+
+      # One failed, cancelled or skipped part makes this something else than success.
+      - name: Every part succeeded
+        if: ${{ always() }}
+        env:
+          RESULT: ${{ needs[matrix.parts].result }}
+        run: |
+          echo "Result of the parts: $RESULT"
+          test "$RESULT" = success
