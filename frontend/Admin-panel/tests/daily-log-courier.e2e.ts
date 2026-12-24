@@ -138,7 +138,7 @@ test('an admin can void and restore courier payment from a received parcel in th
   await expect(parcel).toContainText(unpaid);
 });
 
-test('a zero correction shows an unpaid parcel and removes its cost from daily expenses', {
+test('a refused parcel after its courier amount is corrected to zero', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });

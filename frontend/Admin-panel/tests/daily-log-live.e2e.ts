@@ -30,7 +30,8 @@ test('the online sale details distinguish product quantity from the order amount
   );
 });
 
-test('a sale opens the product gallery from the gold image button beside the item', {
+// The live model reads a test's name with its question, so a name says only what the picture shows.
+test('the gold image button in the sale details stands beside its own item', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });

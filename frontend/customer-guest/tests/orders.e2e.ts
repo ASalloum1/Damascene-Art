@@ -130,7 +130,7 @@ test('recorded dates stay on their own stage in both the current card and legacy
 // builds up to «المبلغ الكلي» as the final amount, is in the pixels. CI has no model, so it runs with
 // --exclude-tag live-model. The row texts and amounts stay locator checks in the store-manager
 // order-fulfillment test, which ships a real order.
-test('a shipped order shows the courier price as a note and ends its receipt on the grand total', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+test('the amounts of a shipped order with a courier price are easy to tell apart', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   const main = screen.getByRole('main');
   const order = {
     id: 72, order_number: 'ORD-COURIER', status: 'shipped', items_count: 2, products_count: 1,
