@@ -19,7 +19,7 @@ test('a guest sees the categories in the saved order, without empty ones', async
   await expect(homeCard(SAVED_ORDER[0])).toBeVisible({ timeout: 15_000 });
   expect((await browser.evaluate(categoryCardNames)).filter((name) => SAVED_ORDER.includes(name) || HIDDEN.includes(name))).toEqual(SAVED_ORDER);
   // The home cards count only the products a customer can see.
-  await expect(homeCard('هدايا تقليدية')).toContainText('3 منتجات');
+  await expect(homeCard('هدايا تقليدية')).toContainText('منتجان');
   await expect(homeCard('منتجات اختبار الدفع')).toContainText('منتج واحد');
   for (const name of HIDDEN) await expect(homeCard(name)).toHaveCount(0);
 
