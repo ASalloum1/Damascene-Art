@@ -15,7 +15,7 @@ test('the English dark expenses page is one calm dark surface with a clear chose
   await expect(screen.getByRole('main').getByRole('heading', 'Vendor invoices')).toBeVisible();
   await expect(screen.getByRole('main').getByText('Loading records…')).toHaveCount(0);
   await agent.assert(
-    'The page is in English and dark all over: the total cards, the section buttons and the large panel below them are dark navy with light text that reads easily, and none of them is white or cream. Among the four rounded section buttons, Vendor invoices looks chosen: its outline or fill differs from the other three.',
+    'An English page that is dark all over. The four total cards and the large panel below them have dark fills with light text that reads easily; the first card is meant to be a little greyer than the other three. None of them is white, cream or pale. Between the cards and the panel is a row of four section buttons. Only Vendor invoices stands in a filled box with an outline, the other three have no box around them.',
     { vision: 'only', timeout: 120_000 },
   );
 });
