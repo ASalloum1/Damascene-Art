@@ -3,6 +3,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Locator, Screen } from 'e2e';
 import { toast } from './support/toast.ts';
+import { customerRequest } from './support/customer-api.ts';
 
 // Rama (customer1@example.com, CustomerActivitySeeder.php) keeps the Copper Tray
 // in her wishlist, which customer-session-lifecycle.e2e.ts reads. Each test here
@@ -132,8 +133,9 @@ for (const language of ['ar', 'en']) {
       await expect(toast(screen, success)).toBeVisible();
       expect(requests).toEqual([saving ? { product_id: productId } : `/api/customers/wish-lists/${rowId}`]);
       await browser.unroute(path);
-      const [list] = await Promise.all([browser.waitForResponse(WISHLIST), browser.reload()]);
-      const row = (await list.json()).data.wish_lists.find((item: { products_id: number }) => item.products_id === productId);
+      await browser.reload();
+      // Asked here: waiting for the page's own request once caught an answer from before the reload, which has no body any more.
+      const row = (await customerRequest(browser, '/api/customers/wish-lists')).body.data.wish_lists.find((item: { products_id: number }) => item.products_id === productId);
       if (saving) rowId = row.id;
       else expect(row).toBeUndefined();
       await expect(heading).toBeVisible();
