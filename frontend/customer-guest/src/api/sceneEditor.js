@@ -159,9 +159,3 @@ export async function listRecentCustomerEdits({ signal } = {}) {
   const payload = await res.json();
   return Array.isArray(payload?.edits) ? payload.edits : [];
 }
-
-export default {
-  generateCustomerEdit,
-  listRecentCustomerEdits,
-  validateImage,
-};

@@ -59,5 +59,3 @@ export async function sendMessage({ message, sessionId, history, signal }) {
 
   return response.json();
 }
-
-export default { sendMessage };
