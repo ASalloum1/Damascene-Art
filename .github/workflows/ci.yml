@@ -340,9 +340,10 @@ jobs:
   e2e-admin:
     name: E2E (Admin-panel)
     runs-on: ubuntu-latest
-    # A run takes 24 to 29 minutes (December 2026) and grows with each test file.
-    # A tighter limit stopped it before with nothing failing (#369).
-    timeout-minutes: 45
+    # A run takes 28 to 38 minutes (December 2026) and grows with each test file.
+    # GitHub's machines differ by up to 1.6 times on the same code: a slow one reached
+    # the old limit of 45 with nothing failing (#398), as a tighter one did before (#369).
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: frontend/Admin-panel
