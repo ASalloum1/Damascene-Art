@@ -14,6 +14,9 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Support\ApiPresenter;
+use App\Support\StaffNotificationKind;
+use App\Support\StaffText;
+use Illuminate\Support\Arr;
 
 class NotificationService
 {
@@ -31,20 +34,27 @@ class NotificationService
             $cart->customer?->user?->last_name,
         );
 
-        $title = 'طلب جديد '.ApiPresenter::orderNumber($cart);
-        $description = trim(sprintf(
-            'تم استلام طلب جديد من %s بقيمة $%s.',
-            $customerName ?: 'عميل',
-            number_format((float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0), 2, '.', ''),
-        ));
+        $orderNumber = ApiPresenter::orderNumber($cart);
+        $amount = number_format((float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0), 2, '.', '');
 
-        // Links name a page the staff apps route, with the record in the query (staffRouter.mjs, #243).
-        $this->createNotification('admin', null, 'order', $title, $description, '/admin/orders?tab=all-orders&order='.$cart->id);
+        $this->recordOnce(
+            StaffNotificationKind::NewOrder,
+            ['order_number' => $orderNumber, 'customer' => $customerName ?: null, 'amount' => $amount],
+            [
+                'audience' => 'admin',
+                'store_id' => null,
+                'type' => 'order',
+                'title' => 'طلب جديد '.$orderNumber,
+                'description' => sprintf('تم استلام طلب جديد من %s بقيمة %s.', $this->customer($customerName), StaffText::money($amount)),
+                // Links name a page the staff apps route, with the record in the query (staffRouter.mjs, #243).
+                'link' => '/admin/orders?tab=all-orders&order='.$cart->id,
+            ],
+        );
 
         // 16.15: a branch hears of a customer order only through a fulfillment task assigned to it.
         $tasks = $cart->productCarts->flatMap->allocations->where('fulfillment_status', 'reserved');
         foreach ($tasks->groupBy('store_id') as $storeTasks) {
-            $this->notifyFulfillmentAssigned($storeTasks->first(), $title, 'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.');
+            $this->notifyFulfillmentAssigned($storeTasks->first(), withOrder: true);
         }
     }
 
@@ -52,8 +62,10 @@ class NotificationService
      * Tells a branch manager that a fulfillment task was assigned to the branch: at checkout, or
      * later when the online manager replaces a shortage from that branch (16.15). The warehouse
      * and the online store are not branches and get no branch notification.
+     *
+     * @param  bool  $withOrder  the task comes with the new order itself, at checkout
      */
-    public function notifyFulfillmentAssigned(OrderItemAllocation $task, ?string $title = null, ?string $description = null): void
+    public function notifyFulfillmentAssigned(OrderItemAllocation $task, bool $withOrder = false): void
     {
         $task->loadMissing('store', 'productCart.cart');
         if ($task->store?->kind !== 'physical' || $task->fulfillment_status !== 'reserved') {
@@ -61,13 +73,19 @@ class NotificationService
         }
 
         $orderNumber = $task->productCart?->cart ? ApiPresenter::orderNumber($task->productCart->cart) : '';
-        $this->createNotification(
-            'store-manager',
-            (int) $task->store_id,
-            'order',
-            $title ?? trim('مهمة تجهيز للطلب '.$orderNumber),
-            $description ?? 'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
-            '/store/fulfillment-tasks?allocation='.$task->id,
+        $this->recordOnce(
+            StaffNotificationKind::FulfillmentTask,
+            ['order_number' => $orderNumber, 'with_order' => $withOrder],
+            [
+                'audience' => 'store-manager',
+                'store_id' => (int) $task->store_id,
+                'type' => 'order',
+                'title' => trim(($withOrder ? 'طلب جديد ' : 'مهمة تجهيز للطلب ').$orderNumber),
+                'description' => $withOrder
+                    ? 'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.'
+                    : 'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
+                'link' => '/store/fulfillment-tasks?allocation='.$task->id,
+            ],
         );
     }
 
@@ -82,20 +100,26 @@ class NotificationService
             return;
         }
 
-        // ADR 0039: plain text, so the LTR order number sits in a Unicode isolate.
         $number = ApiPresenter::orderNumber($refusal->cart);
-        $orderNumber = "\u{2066}".$number."\u{2069}";
-        $this->createNotification(
-            'store-manager',
-            (int) $refusal->destination_store_id,
-            'order',
-            'طرد مرفوض عند الاستلام '.$orderNumber,
-            'رفض الزبون الطلب '.$orderNumber.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
-            '/store/returns?section=parcels&open='.$refusal->id,
-            translation: ['key' => 'refused_parcel', 'order_number' => $number],
+        $orderNumber = StaffText::code($number);
+        $this->recordOnce(
+            StaffNotificationKind::RefusedParcel,
+            ['order_number' => $number],
+            [
+                'audience' => 'store-manager',
+                'store_id' => (int) $refusal->destination_store_id,
+                'type' => 'order',
+                'title' => 'طرد مرفوض عند الاستلام '.$orderNumber,
+                'description' => 'رفض العميل الطلب '.$orderNumber.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
+                'link' => '/store/returns?section=parcels&open='.$refusal->id,
+            ],
         );
     }
 
+    /**
+     * A contact message from before the first admin visit (ensureAdminNotifications()).
+     * A new message is notified through its support conversation.
+     */
     public function notifyNewContact(ContactUs $contactUs): void
     {
         $contactUs->loadMissing('customer.user', 'store');
@@ -105,13 +129,20 @@ class NotificationService
             $contactUs->customer?->user?->last_name,
         );
 
-        $description = sprintf(
-            'رسالة جديدة بعنوان "%s" من %s.',
-            $contactUs->subject ?: 'بدون عنوان',
-            $customerName ?: 'عميل',
+        $this->recordOnce(
+            StaffNotificationKind::ContactMessage,
+            ['subject' => $contactUs->subject ?: null, 'customer' => $customerName ?: null],
+            [
+                'audience' => 'admin',
+                'store_id' => null,
+                'type' => 'message',
+                'title' => 'رسالة جديدة من العملاء',
+                'description' => $contactUs->subject
+                    ? sprintf('رسالة جديدة بعنوان "%s" من %s.', StaffText::name($contactUs->subject), $this->customer($customerName))
+                    : sprintf('رسالة جديدة بدون عنوان من %s.', $this->customer($customerName)),
+                'link' => '/admin/messages',
+            ],
         );
-
-        $this->createNotification('admin', null, 'message', 'رسالة جديدة من العملاء', $description, '/admin/messages');
     }
 
     /** The admin alone; the link opens this request on the board (#258). */
@@ -124,18 +155,27 @@ class NotificationService
             $specialOrder->customer?->user?->last_name,
         );
 
-        $wholesale = $specialOrder->isWholesale();
+        $organization = $specialOrder->isWholesale() ? $specialOrder->organization_name : null;
         $title = SpecialOrder::typeLabel($specialOrder->type).' جديد';
-        $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $customerName ?: 'زبون')
-            .($wholesale ? ': '.$specialOrder->organization_name.'.' : '.');
+        $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $this->customer($customerName))
+            .($organization ? ': '.StaffText::name($organization).'.' : '.');
 
-        $this->createNotification(
-            'admin',
-            null,
-            'message',
-            $title,
-            $description,
-            '/admin/special-requests?request='.$specialOrder->id,
+        $this->recordOnce(
+            StaffNotificationKind::SpecialRequest,
+            [
+                'type' => $specialOrder->type,
+                'number' => $specialOrder->id,
+                'customer' => $customerName ?: null,
+                'organization' => $organization,
+            ],
+            [
+                'audience' => 'admin',
+                'store_id' => null,
+                'type' => 'message',
+                'title' => $title,
+                'description' => $description,
+                'link' => '/admin/special-requests?request='.$specialOrder->id,
+            ],
         );
     }
 
@@ -148,31 +188,35 @@ class NotificationService
     {
         $restock = $request instanceof RestockRequest;
         $type = $restock ? 'restock' : $request->type;
-        $products = $restock
-            ? $request->loadMissing('lines.product')->lines->map(fn (ProductRequest $line): ?string => $line->product?->name)->filter()->values()->all()
-            : array_values(array_filter([$request->product?->name ?? $request->proposal['name'] ?? null]));
-        $branch = (string) $request->store?->name;
+        $asked = $restock
+            ? $request->loadMissing('lines.product')->lines->map(fn (ProductRequest $line): ?Product => $line->product)->filter()->values()
+            : collect([$request->product])->filter();
+        $products = $asked->pluck('name')->all() ?: array_values(array_filter([$restock ? null : $request->proposal['name'] ?? null]));
+        // ADR 0038: the English sentence names a product and a branch in English where they have a name.
+        $englishProducts = $asked->map(fn (Product $product): string => $product->english_name ?? $product->name)->all() ?: $products;
 
         $label = ['addition' => 'طلب إضافة', 'modification' => 'طلب تعديل', 'restock' => 'طلب تعبئة'][$type];
-        // ADR 0039: plain text, so each name sits in a Unicode isolate.
-        $names = implode('، ', array_map(fn (string $name): string => "\u{2068}".$name."\u{2069}", array_slice($products, 0, self::NAMED_PRODUCTS)));
+        $names = implode('، ', array_map(StaffText::name(...), array_slice($products, 0, self::NAMED_PRODUCTS)));
         $more = count($products) - self::NAMED_PRODUCTS;
-        $description = $label." من \u{2068}".$branch."\u{2069}".($names === '' ? '' : ': '.$names).($more > 0 ? ' (+'.$more.')' : '').'.';
+        $description = $label.' من '.StaffText::name((string) $request->store?->name).($names === '' ? '' : ': '.$names).($more > 0 ? ' (+'.$more.')' : '').'.';
 
         $reviewPages = ['admin' => '/admin/products?tab=requests'];
         if (! $restock) {
             $reviewPages['online-manager'] = '/store/products?tab=review-requests';
         }
         foreach ($reviewPages as $audience => $page) {
-            $this->createNotification(
-                $audience,
-                null,
-                'alert',
-                $label.' جديد',
-                $description,
-                // The request's id as the review page lists it, which also keeps two requests on one day apart.
-                $page.'&request='.($restock ? 'restock-' : '').$request->id,
-                translation: ['key' => 'product_request', 'type' => $type, 'branch' => $branch, 'products' => $products],
+            $this->recordOnce(
+                StaffNotificationKind::ProductRequest,
+                ['type' => $type, 'branch' => (string) $request->store?->englishName(), 'products' => $englishProducts],
+                [
+                    'audience' => $audience,
+                    'store_id' => null,
+                    'type' => 'alert',
+                    'title' => $label.' جديد',
+                    'description' => $description,
+                    // The request's id as the review page lists it, which also keeps two requests on one day apart.
+                    'link' => $page.'&request='.($restock ? 'restock-' : '').$request->id,
+                ],
             );
         }
     }
@@ -190,7 +234,7 @@ class NotificationService
             : $balances->sum(fn (StoreStockBalance $balance): int => $balance->availableQuantity());
 
         if (! $onlyBranch && $total <= self::LOW_STOCK) {
-            $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $this->lowStockText($product, $total), '/admin/products?tab=warehouse&product='.$product->id);
+            $this->recordLowStock($product, $total, 'admin', null, '/admin/products?tab=warehouse&product='.$product->id);
         }
 
         foreach ($balances as $balance) {
@@ -198,20 +242,37 @@ class NotificationService
                 || ($onlyBranch && (int) $balance->store_id !== (int) $onlyBranch->id)) {
                 continue;
             }
-            $this->createNotification(
+            $this->recordLowStock(
+                $product,
+                $balance->availableQuantity(),
                 'store-manager',
                 (int) $balance->store_id,
-                'alert',
-                'تنبيه مخزون منخفض',
-                $this->lowStockText($product, $balance->availableQuantity()),
                 '/store/products?tab=inventory&product='.$product->id,
             );
         }
     }
 
-    private function lowStockText(Product $product, int $quantity): string
+    private function recordLowStock(Product $product, int $quantity, string $audience, ?int $storeId, string $link): void
     {
-        return sprintf('المنتج "%s" انخفض مخزونه إلى %d قطعة.', $product->name, $quantity);
+        $this->recordOnce(
+            StaffNotificationKind::LowStock,
+            ['product' => $product->english_name ?? $product->name, 'quantity' => $quantity],
+            [
+                'audience' => $audience,
+                'store_id' => $storeId,
+                'type' => 'alert',
+                'title' => 'تنبيه مخزون منخفض',
+                // The count stands after a colon, where «قطعتان» is right.
+                'description' => sprintf('انخفض مخزون المنتج "%s". الكمية المتبقية: %s.', StaffText::name($product->name), StaffText::count('piece', $quantity)),
+                'link' => $link,
+            ],
+        );
+    }
+
+    /** A customer inside a sentence; one without a name is «عميل». */
+    private function customer(string $name): string
+    {
+        return $name === '' ? 'عميل' : StaffText::name($name);
     }
 
     public function ensureAdminNotifications(): void
@@ -297,37 +358,24 @@ class NotificationService
             ->update(['is_read' => true]);
     }
 
-    private function createNotification(
-        string $audience,
-        ?int $storeId,
-        string $type,
-        string $title,
-        string $description,
-        ?string $link = null,
-        ?array $translation = null,
-    ): void {
+    /**
+     * Drops a repeat within a day: the same title and link for the same reader. So a title keeps its
+     * wording; the values that may change are in the description.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array{audience: string, store_id: ?int, type: string, title: string, description: string, link: string}  $row
+     *
+     * @see SystemNotification::record()
+     */
+    private function recordOnce(StaffNotificationKind $kind, array $values, array $row): void
+    {
         $exists = SystemNotification::query()
-            ->where('audience', $audience)
-            ->where('store_id', $storeId)
-            ->where('type', $type)
-            ->where('title', $title)
-            ->where('link', $link)
+            ->where(Arr::except($row, 'description'))
             ->where('created_at', '>=', now()->subDay())
             ->exists();
 
-        if ($exists) {
-            return;
+        if (! $exists) {
+            SystemNotification::record($kind, $values, $row);
         }
-
-        SystemNotification::query()->create([
-            'audience' => $audience,
-            'store_id' => $storeId,
-            'type' => $type,
-            'title' => $title,
-            'description' => $description,
-            'translation' => $translation,
-            'link' => $link,
-            'is_read' => false,
-        ]);
     }
 }

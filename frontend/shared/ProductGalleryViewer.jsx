@@ -56,7 +56,7 @@ export default function ProductGalleryViewer({ images = [], fallbackImage = '', 
         type="button"
         className={styles.detailMainBtn}
         onClick={() => setZoomOpen(true)}
-        aria-label={english ? 'Zoom product photo' : 'تكبير صورة الصنف'}
+        aria-label={english ? 'Zoom product photo' : 'تكبير صورة المنتج'}
       >
         <img
           src={active.url}
@@ -80,7 +80,7 @@ export default function ProductGalleryViewer({ images = [], fallbackImage = '', 
         </span>
       </button>
       {gallery.length > 1 && (
-        <div className={styles.detailThumbStrip} role="group" aria-label={english ? 'Product photo gallery' : 'معرض صور الصنف'}>
+        <div className={styles.detailThumbStrip} role="group" aria-label={english ? 'Product photo gallery' : 'معرض صور المنتج'}>
           {gallery.map((image, index) => (
             <button
               key={image.id || index}

@@ -9,7 +9,7 @@ export default function StockSearch({ value, onChange, label, placeholder, clear
       <Search size={15} aria-hidden="true" className={styles.searchIcon} />
       <input
         dir="auto"
-        ref={field} type="text" aria-label={label} placeholder={placeholder}
+        ref={field} type="search" aria-label={label} placeholder={placeholder}
         className={`${styles.searchInput} ${value ? styles.searchInputHasValue : ''}`}
         value={value} onChange={(event) => onChange(event.target.value)}
       />

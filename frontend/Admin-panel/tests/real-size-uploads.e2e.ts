@@ -135,7 +135,7 @@ test('photos uploaded at the size limit show in the edit window', { session: 'ad
 // #230: the «محادثة دعم جديدة» dialog starts a conversation with a photo alone, at the
 // size limit. Its own check refuses a photo one kilobyte over and keeps the chosen one.
 test('an admin starts a support conversation with a photo alone, then replies with one, at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
-  await openMessages({ app, browser, screen }, /دعم الزبائن/);
+  await openMessages({ app, browser, screen }, /دعم العملاء/);
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
   const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
   await expect(startCustomerCombobox(startDialog)).toBeVisible({ timeout: 10_000 });
@@ -153,7 +153,7 @@ test('an admin starts a support conversation with a photo alone, then replies wi
   await expect(startDialog.getByText('admin-support-start.png')).toBeVisible();
 
   // With a photo attached the first message is optional, so the photo alone starts the conversation.
-  await expect(startDialog.getByLabel('الرسالة الأولى للدعم')).toHaveAttribute('placeholder', 'أضف تعليقاً على الصورة (اختياري)...');
+  await expect(startDialog.getByLabel('الرسالة الأولى للدعم')).toHaveAttribute('placeholder', 'أضف تعليقاً على الصورة (اختياري)…');
   const [started] = await Promise.all([
     browser.waitForResponse(/\/api\/staff\/support-conversations$/, { timeout: 60_000 }),
     startDialog.getByRole('button', 'بدء المحادثة').tap(),
@@ -180,7 +180,7 @@ test('an admin sends an internal message with a photo at the size limit', { sess
   await openMessages({ app, browser, screen }, /المحادثات الداخلية/);
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير فرع/).first().tap();
+  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر \(/).first().tap();
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
 
   const text = `E2E Real Size Internal ${Date.now()}`;

@@ -30,9 +30,9 @@ test('the online manager sees a customer\'s refusals without defect in the order
   expect(await pills(browser, 'main .slip-contact')).toEqual([['مرات الرفض بلا عيب1', 'true']]);
   await app.screenshot('online-order-refusal-count');
 
-  // «بيانات الزبون» opened from the order shows the same count beside the name.
+  // «بيانات العميل» opened from the order shows the same count beside the name.
   await details.getByRole('button', /Nour Haddad/).tap();
-  const profile = screen.getByRole('dialog', 'بيانات الزبون');
+  const profile = screen.getByRole('dialog', 'بيانات العميل');
   await expect(profile.getByText('مرات الرفض بلا عيب')).toBeVisible({ timeout: 10_000 });
   expect(await pills(browser, 'dialog[open] .od-customer-profile')).toEqual([['مرات الرفض بلا عيب1', 'true']]);
   await app.screenshot('online-customer-refusal-count');

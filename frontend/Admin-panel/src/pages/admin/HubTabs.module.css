@@ -13,66 +13,14 @@
   border: 1px solid var(--color-cream-deep);
 }
 
-.tabBtn {
-  min-height: 40px;
-  padding-block: var(--space-2, 8px);
-  padding-inline: var(--space-4, 16px);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md, 8px);
-  background: transparent;
-  color: var(--color-navy);
-  font: inherit;
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-semibold, 600);
-  cursor: pointer;
-  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-
-.tabBtn:hover {
-  background: var(--color-gold-bg, rgba(200, 164, 90, 0.15));
-}
-
-.tabBtn:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.tabActive {
-  background: var(--color-navy);
-  color: var(--color-gold-light);
-  border-color: var(--color-gold);
-}
-
-.tabActive:hover {
-  background: var(--color-navy-light);
-}
-
 :global([data-staff-theme="dark"]) .tabBar {
   background: var(--color-navy-light);
   border-color: var(--color-navy-mid);
-}
-
-:global([data-staff-theme="dark"]) .tabBtn {
-  color: var(--color-cream);
-}
-
-:global([data-staff-theme="dark"]) .tabActive {
-  background: var(--color-gold);
-  color: var(--color-navy);
 }
 
 @media (prefers-color-scheme: dark) {
   :global([data-staff-theme="system"]) .tabBar {
     background: var(--color-navy-light);
     border-color: var(--color-navy-mid);
-  }
-
-  :global([data-staff-theme="system"]) .tabBtn {
-    color: var(--color-cream);
-  }
-
-  :global([data-staff-theme="system"]) .tabActive {
-    background: var(--color-gold);
-    color: var(--color-navy);
   }
 }

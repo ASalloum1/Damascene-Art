@@ -15,8 +15,10 @@ window.addEventListener('storage', (event) => { if (event.key === eventKey) staf
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted) return;
   const root = document.getElementById('root');
+  // The check starts first: its listeners read the page's focus and scrolling, which hiding it drops.
+  const checked = staffSession.check();
   if (root) root.hidden = true;
-  void staffSession.check().finally(() => { if (root) root.hidden = false; });
+  void checked.finally(() => { if (root) root.hidden = false; });
 });
 window.addEventListener('focus', () => staffSession.check());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') staffSession.check(); });

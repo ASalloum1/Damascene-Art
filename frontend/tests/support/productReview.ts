@@ -6,7 +6,7 @@ export async function checkProposedCard({ browser, expect }) {
     const price = dialog.querySelector('input[name="price"]')!;
     const category = dialog.querySelector('[data-testid="category-picker-field"] [role="combobox"]')!;
     const limit = dialog.querySelector('input[name="max_quantity_per_order"]')!;
-    const details = dialog.querySelector<HTMLTextAreaElement>('textarea[aria-label="Specifications"]')!;
+    const details = dialog.querySelector<HTMLTextAreaElement>('textarea[name="details"]')!;
     return {
       priceDirection: price.getAttribute('dir'),
       priceWidth: price.getBoundingClientRect().width === details.getBoundingClientRect().width,

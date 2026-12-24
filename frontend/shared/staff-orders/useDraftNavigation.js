@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { pushRoute, replaceRoute } from '../staffRouter.mjs';
 
-export function hasDraft() {
-  return Boolean(document.querySelector('.od [data-edited=true]'));
+/** Whether any form on the page, or in a dialog over it, holds something typed and not saved. `part` looks in one element only. */
+export function hasDraft(part = document) {
+  return Boolean(part?.querySelector('[data-edited=true]'));
 }
 
 function currentUrl() {
@@ -15,6 +17,7 @@ function currentIndex() {
 
 export default function useDraftNavigation(routeState, setLocationTick) {
   const pending = useRef(null);
+  const released = useRef(false);
   const [confirming, setConfirming] = useState(false);
   const [revision, setRevision] = useState(0);
 
@@ -30,14 +33,23 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     setConfirming(true);
   }), []);
 
-  function answer(discard) {
+  // A form that closes can change the address before React removes its `data-edited` mark. That is
+  // the same decision, so it must not ask a second time.
+  const release = useCallback(() => {
+    released.current = true;
+    setTimeout(() => { released.current = false; });
+  }, []);
+
+  const answer = useCallback((discard) => {
+    if (discard) release();
+    // The question goes first, so the form is back on top when it closes and can return the focus.
+    flushSync(() => setConfirming(false));
     pending.current?.(discard);
     pending.current = null;
-    setConfirming(false);
-  }
+  }, [release]);
 
   const leave = useCallback(async (action) => {
-    if (hasDraft()) {
+    if (hasDraft() && !released.current) {
       if (!await confirmDiscard()) return;
       // A query change can keep the same page mounted. Drop its local edits too.
       setRevision((value) => value + 1);
@@ -95,5 +107,20 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [routeState, leave, setLocationTick]);
 
-  return { draftGuard: { confirming, confirmDiscard, answer }, revision, navigate, leave };
+  // A reload, a closed tab or another site leaves the app: only the browser can ask there, in its own words.
+  useEffect(() => {
+    function warn(event) {
+      if (!hasDraft()) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+
+  const draftGuard = useMemo(
+    () => ({ confirming, confirmDiscard, release, answer }),
+    [confirming, confirmDiscard, release, answer],
+  );
+  return { draftGuard, revision, navigate, leave };
 }

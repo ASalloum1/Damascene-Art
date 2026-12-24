@@ -22,6 +22,8 @@ use App\Notifications\SupportMessageReceivedNotification;
 use App\Support\ApiPresenter;
 use App\Support\SpecialOrderStatus;
 use App\Support\SpecialRequestFollowUp;
+use App\Support\StaffNotificationKind;
+use App\Support\StaffText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -42,6 +44,8 @@ class SupportConversationService
     public const SUPPORT_TEAM_EN = 'Support Team';
 
     private const SUPPORT_STAFF_TYPES = ['admin', 'online-manager'];
+
+    private const REPEATED_REQUEST_MINUTES = 5;
 
     // A product review or store rating is linked only by staff, from the moderation screens (#96).
     private const LINKED_TYPES = ['order', 'return_request', 'special_order', 'product_review', 'store_rating'];
@@ -292,7 +296,9 @@ class SupportConversationService
 
                 $this->upsertReadCursor($conversation->id, $customerUser->id, 'customers', $message->id);
 
-                $staffNotifications = $this->createStaffNotifications($conversation, $message, $customerUser, 'created');
+                $staffNotifications = $contactUs !== null && $this->repeatsRecentRequest($conversation, $message)
+                    ? []
+                    : $this->createStaffNotifications($conversation, $message, $customerUser, 'created');
 
                 return [
                     'conversation' => $conversation,
@@ -1280,35 +1286,58 @@ class SupportConversationService
     }
 
     /**
+     * The same contact message sent again, by a second click or a retry, opens its own
+     * conversation in the inbox but does not ring the bell twice.
+     */
+    private function repeatsRecentRequest(Conversation $conversation, ConversationMessage $message): bool
+    {
+        $imageSize = $message->attachments()->value('size_bytes');
+
+        return Conversation::query()
+            ->where($conversation->only(['kind', 'customer_user_id', 'subject', 'linked_type', 'linked_id']))
+            ->where('created_by_user_id', $conversation->customer_user_id)
+            ->where('id', '<', $conversation->id)
+            ->where('created_at', '>=', now()->subMinutes(self::REPEATED_REQUEST_MINUTES))
+            ->get()
+            ->contains(function (Conversation $earlier) use ($message, $imageSize): bool {
+                $opening = $earlier->messages()->oldest('id')->first();
+
+                return $opening !== null
+                    && $opening->body === $message->body
+                    && $opening->attachments()->value('size_bytes') === $imageSize;
+            });
+    }
+
+    /**
      * @return array<int, array{user: User, notification: SystemNotification}>
      */
     private function createStaffNotifications(Conversation $conversation, ConversationMessage $message, User $customerUser, string $eventType): array
     {
         $customerName = ApiPresenter::fullName($customerUser->first_name, $customerUser->last_name) ?: $customerUser->email;
-        $preview = $message->body !== null
-            ? Str::limit($message->body, 140)
-            : 'أرسل صورة مرفقة في محادثة دعم.';
-
+        $preview = $message->body !== null ? Str::limit($message->body, 140) : null;
         $title = match ($eventType) {
-            'reopened' => 'إعادة فتح محادثة دعم من '.$customerName,
-            'created' => 'محادثة دعم جديدة من '.$customerName,
-            default => 'رد جديد في دعم الزبائن من '.$customerName,
-        };
+            'reopened' => 'إعادة فتح محادثة دعم من ',
+            'created' => 'محادثة دعم جديدة من ',
+            default => 'رد جديد في دعم العملاء من ',
+        }.StaffText::name($customerName);
 
         $staffUsers = $this->activeSupportStaffUsers()
             ->filter(fn (User $staff): bool => $staff->type === 'admin' || ! self::isAdminOnly($conversation->linked_type));
         $created = [];
 
         foreach ($staffUsers as $staff) {
-            $notification = SystemNotification::query()->create([
+            $notification = SystemNotification::record(StaffNotificationKind::SupportMessage, [
+                'event' => $eventType,
+                'customer' => $customerName,
+                'preview' => $preview,
+            ], [
                 'audience' => $staff->type,
                 'store_id' => null,
                 'user_id' => $staff->id,
                 'type' => 'message',
                 'title' => $title,
-                'description' => $preview,
+                'description' => $preview ?? 'أرسل صورة مرفقة في محادثة دعم.',
                 'link' => $this->staffNotificationLink($staff, $conversation->id),
-                'is_read' => false,
             ]);
 
             $created[] = [

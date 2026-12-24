@@ -21,14 +21,14 @@ export default function BranchFields({ en, dark, form, errors, updateField }) {
       </div>
       <div className={s.coordinates}>
         <InputField label={en ? 'Latitude, longitude' : 'خط العرض، خط الطول'} dir="ltr" autoComplete="off"
-          placeholder="33.513, 36.301" {...field('coordinates')}/>
+          placeholder={en ? 'e.g. 33.513, 36.301' : 'مثال: 33.513، 36.301'} {...field('coordinates')}/>
         {/* Owner 2026-12-21: the staff secondary button (#165), not a plain chip. */}
         <button type="button" className={wb.secondaryBtn} disabled={!form.coordinates} onClick={() => updateField('coordinates', '')}>
           <MapPinX size={16} aria-hidden="true"/>{en ? 'Clear' : 'مسح الموقع'}
         </button>
       </div>
       {!form.coordinates.trim() && <p className={s.warning} role="status"><MapPinOff size={16} aria-hidden="true"/>
-        {en ? 'Without a location, this branch won’t appear on Our branches.' : 'ما في موقع، الفرع ما رح يظهر بصفحة الفروع'}</p>}
+        {en ? 'Without a location, this branch won’t appear on Our branches.' : 'لا يوجد موقع، لذلك لن يظهر الفرع في صفحة الفروع'}</p>}
       <h3>{en ? 'Opening hours' : 'ساعات الدوام'}</h3>
       <div className={s.hours}>
         <InputField type="time" dir="ltr" label={en ? 'Opens' : 'الفتح'} {...field('opens')} required/>

@@ -7,6 +7,9 @@ import { useRef, useState } from 'react';
 import { Check, ImageOff, Undo2 } from 'lucide-react';
 import { ProductPhoto } from '../../../shared/staff-orders/ProductLine.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
+import { countWords } from '../../../shared/countWords.mjs';
+import { isMoneyAmount } from '../../../shared/moneyAmount.mjs';
+import { displayCategoryName } from '../../../shared/displayCategoryName.mjs';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import pos from './PosSalesPage.module.css';
@@ -16,9 +19,7 @@ import { toLatinNum } from '../utils/formatters.js';
 import { refundPreview } from './returnVisit.js';
 
 function invalidRefund({ value, amount, unit }) {
-  return value.choice === 'accept' && (
-    !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount) || Number(amount) > Number(unit.share ?? unit.refundable_amount)
-  );
+  return value.choice === 'accept' && !isMoneyAmount(amount, { zero: true, max: unit.share ?? unit.refundable_amount });
 }
 
 function PieceAmount({ entry, update }) {
@@ -43,14 +44,14 @@ function PieceAmount({ entry, update }) {
 }
 
 function Piece({ entry, index, locked, toggle, update, requestReasons }) {
-  const { t, money } = useDesk();
+  const { t, money, english } = useDesk();
   const { line, unit, value, complete, closed, request } = entry;
   const selected = Boolean(value.selected && !locked);
   const product = line.snapshot;
   const disabled = locked || complete || closed;
   const id = 'unit-' + index;
   const title = product.name;
-  const details = typeof product.specifications === 'string' ? product.specifications : product.category?.name;
+  const details = typeof product.specifications === 'string' ? product.specifications : product.category && displayCategoryName(product.category, english);
   const ordinal = line.quantity > 1 ? t('، القطعة ', ', piece ') + unit.unit_ordinal : '';
   const options = [
     [
@@ -164,16 +165,16 @@ export function OrderLookupStatus({ error, order, missing, setMissing }) {
   return (
     <>
       <button type="button" className="text-button" id="missing" onClick={() => setMissing(!missing)}>
-        {t('الزبون بلا رقم طلب', 'Customer has no order number')}
+        {t('العميل بلا رقم طلب', 'Customer has no order number')}
       </button>
       <p id="lookup-status" role={error ? 'alert' : 'status'}>
         {error ||
           (missing
             ? t(
-                'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
+                'اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.',
                 'Ask the customer to open their order or bring the receipt.',
               )
-            : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
+            : order && t('طلب مسلّم للعميل.', 'Order delivered to the customer.'))}
       </p>
     </>
   );
@@ -209,7 +210,7 @@ export default function ReturnReceipt({
       : ready
         ? t('كل القطع جاهزة. راجع القرارات ثم أكّد.', 'All pieces are ready. Review your decisions and confirm.')
         : t(
-            'بقي استكمال ' + incomplete.length + ' من ' + chosen.length + ' قطع مختارة.',
+            `بقي استكمال ${incomplete.length} من ${countWords('selectedPiece', chosen.length, 'ar', { afterPreposition: true })}.`,
             incomplete.length + ' of ' + chosen.length + ' pieces need a decision.',
           );
   return (
@@ -256,8 +257,11 @@ export default function ReturnReceipt({
             <div className="decision-bar" ref={decisionBar}>
               <div className="decision-status">
                 <p>
-                  <strong id="count">{chosen.length}</strong>{' '}
-                  {t('قطع محددة،', 'selected,')} {chosen.length - incomplete.length} {t('جاهزة', 'ready')}
+                  {t('القطع المختارة: ', '')}
+                  <strong id="count">{chosen.length}</strong>
+                  {t('، الجاهز: ', ' selected, ')}
+                  {chosen.length - incomplete.length}
+                  {t('', ' ready')}
                 </p>
                 <progress
                   id="review-progress"
@@ -280,7 +284,7 @@ export default function ReturnReceipt({
           <nav className="mobile-review" aria-label={t('مراجعة الاختيارات', 'Review selections')} hidden={!chosen.length}>
             <span>
               {t(
-                chosen.length + ' قطع مختارة، ' + (chosen.length - incomplete.length) + ' جاهزة',
+                `${countWords('selectedPiece', chosen.length)}، الجاهز: ${chosen.length - incomplete.length}`,
                 chosen.length + ' selected, ' + (chosen.length - incomplete.length) + ' ready',
               )}
             </span>
@@ -334,17 +338,18 @@ function refundStatus(t, paid, noRefund, actualPaid) {
 
 function excludedPieces(t, items, count) {
   const promised = items.filter(item => item.decision === 'promised').length;
-  if (promised === 0) return count === 1
-    ? t('قطعة مرفوضة خارج الفاتورة.', 'rejected piece excluded.')
-    : t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.');
-  if (promised === count) return count === 1
-    ? t('قطعة موعودة خارج الفاتورة.', 'promised piece excluded.')
-    : t('قطع موعودة خارج الفاتورة.', 'promised pieces excluded.');
-  return t('قطع مرفوضة أو موعودة خارج الفاتورة.', 'rejected or promised pieces excluded.');
+  if (promised > 0 && promised < count) {
+    return t(
+      `${countWords('piece', count)} خارج الفاتورة، بين مرفوضة وموعودة.`,
+      `${countWords('piece', count, 'en')} excluded, rejected or promised.`,
+    );
+  }
+  const kind = promised === 0 ? 'rejectedPiece' : 'promisedPiece';
+  return t(`${countWords(kind, count)} خارج الفاتورة.`, `${countWords(kind, count, 'en')} excluded.`);
 }
 
 export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, setChanged }) {
-  const { t, money, english, theme, confirming } = useDesk();
+  const { t, money, english, theme } = useDesk();
   const { reason, accepted, merchandiseCents, shipping, payout } = refundPreview(visit, changed);
   const [note, setNote] = useState(() =>
     new Set(visit.items.map((i) => i.note)).size === 1 ? (visit.items[0]?.note ?? '') : '',
@@ -386,7 +391,6 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
   return (
     <Modal
       isOpen
-      suspended={confirming}
       onClose={close}
       title={t('ردّ المبلغ', 'Refund')}
       size="md"
@@ -408,7 +412,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
           <div className={`${pos.sectionHeading} refund-popup-heading`}>
             <h3 className="refund-popup-title" id="refund-pieces-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              <bdi>{accepted.length}</bdi> {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
+              <bdi>{countWords('piece', accepted.length, english ? 'en' : 'ar')}</bdi> · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
           {accepted.length ? (
@@ -442,7 +446,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
           )}
           {others > 0 && (
             <p className="refund-popup-others">
-              <bdi>{others}</bdi> {excludedPieces(t, visit.items, others)}
+              {excludedPieces(t, visit.items, others)}
             </p>
           )}
         </section>
@@ -519,7 +523,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
             </strong>
           </div>
           <div className={`${pos.summaryTotal} refund-popup-total`}>
-            <span>{t('المبلغ المُعاد للزبون', 'Refunded to customer')}</span>
+            <span>{t('المبلغ المُعاد للعميل', 'Refunded to customer')}</span>
             <strong id="refunded-amount" aria-live="polite">
               <bdi dir="ltr">{money(payout)}</bdi>
             </strong>

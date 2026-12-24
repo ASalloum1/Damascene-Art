@@ -60,7 +60,7 @@ export default function AdminRecords({ all }) {
         <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />
       )}
       {/* Keep the current sheet and drafts mounted if a background reload fails. */}
-      {!all && records && error && <State error retry={refresh} />}
+      {!all && records && error && <State compact error={error} retry={refresh} />}
       <Resource loading={!records && !error} error={!records && error} retry={refresh}>
         {all ? (
           <Orders records={records} role="admin" request={requestOrderAction} notify={showToast} refresh={refresh} listError={error} />

@@ -31,7 +31,7 @@ test('the admin records delivery of a shipped order from its order window', { se
   await expect(dialog).toBeVisible();
   await expect(deliverButton).toBeFocused();
   await deliverButton.tap();
-  await expect(confirm.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
+  await expect(confirm.getByText('تأكيد استلام العميل كامل الطلب اليوم؟', { exact: false })).toBeVisible();
   // A saved delivery must not leave the former action available if the list refresh fails.
   const listUrl = /\/api\/admin\/orders$/;
   await browser.route(listUrl, (route) => route.fulfill({ status: 500, json: {} }));

@@ -95,7 +95,7 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   // 4. Legacy non-warehouse admin order link (?page=orders&order=...) lands on all-orders tab and opens the exact order.
   await app.open(`/?page=orders&order=${orderId}&allocation=${allocationId}`);
   await expect(browser).toHaveURL(new RegExp(`/orders\\?.*order=${orderId}.*tab=all-orders|/orders\\?.*tab=all-orders.*order=${orderId}`), { timeout: 15_000 });
-  await expect(main.getByRole('button', 'كل الطلبات')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('tab', 'كل الطلبات')).toHaveAttribute('aria-selected', 'true');
 
   // 5. Role-forbidden branch URL (/pos) returns 403 without losing admin session.
   await app.open('/pos');

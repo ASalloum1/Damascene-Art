@@ -5,6 +5,7 @@
 //   - CatalogPhotosDialog: product-search catalog popup with drill-down to all product photos
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import LoadFailure from '../LoadFailure.jsx';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import {
   AlertCircle,
@@ -20,7 +21,6 @@ import {
   Maximize2,
   Plus,
   RefreshCw,
-  RotateCcw,
   Search,
   Upload,
   X,
@@ -33,6 +33,7 @@ import {
   productPhotoEntries,
   themeVisualFor,
 } from './marketingSceneModel.mjs';
+import { handleRadioKeys, radioTabIndex } from '../radioGroupKeys.js';
 import styles from './MarketingScene.module.css';
 
 const ACCEPT_ATTR = ACCEPTED_MIMES.join(',');
@@ -429,14 +430,7 @@ export function StylesDeck({
 
   if (error) {
     return (
-      <div className={styles.stateCard} role="alert">
-        <AlertCircle size={20} aria-hidden="true" />
-        <span>{error}</span>
-        <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetry}>
-          <RotateCcw size={14} aria-hidden="true" />
-          <span>{t.themesRetry}</span>
-        </button>
-      </div>
+      <LoadFailure inPanel compact title={english ? 'Could not load the styles' : 'تعذّر تحميل الأنماط'} cause={error} onRetry={onRetry} />
     );
   }
 
@@ -450,8 +444,8 @@ export function StylesDeck({
   }
 
   return (
-    <div className={styles.stylesGridA} role="radiogroup" aria-label={t.stylesTitle}>
-      {themes.map((theme) => {
+    <div className={styles.stylesGridA} role="radiogroup" aria-label={t.stylesTitle} onKeyDown={handleRadioKeys}>
+      {themes.map((theme, index) => {
         const selected = theme.id === selectedThemeId;
         const visual = themeVisualFor(theme.id);
         const mainName = english ? theme.name_en : theme.name_ar;
@@ -463,6 +457,7 @@ export function StylesDeck({
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={radioTabIndex(themes, selectedThemeId, index)}
             className={`${styles.styleCard} ${selected ? styles.styleCardSelected : ''}`}
             onClick={() => onSelect(theme.id)}
           >
@@ -586,7 +581,7 @@ export function CatalogPhotosDialog({
       photos: productPhotoEntries(product, resolveImageUrl),
       label: displayProductName(product, english),
       code: productCode(product.id),
-      category: categoryNameOf(product),
+      category: categoryNameOf(product, english),
     })),
     [products, resolveImageUrl, english],
   );
@@ -599,6 +594,7 @@ export function CatalogPhotosDialog({
       || normaliseSearch(entry.product.english_name || entry.product.name_en).includes(needle)
       || normaliseSearch(entry.code).includes(needle)
       || normaliseSearch(entry.category).includes(needle)
+      || normaliseSearch(categoryNameOf(entry.product)).includes(needle)
     ));
   }, [productsWithPhotos, needle]);
 
@@ -680,16 +676,7 @@ export function CatalogPhotosDialog({
               <span>{t.catalogLoading}</span>
             </div>
           ) : productsError && productsWithPhotos.length === 0 ? (
-            <div className={styles.stateCard} role="alert">
-              <AlertCircle size={20} aria-hidden="true" />
-              <span>{t.catalogError}</span>
-              {onRetryProducts ? (
-                <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetryProducts}>
-                  <RotateCcw size={14} aria-hidden="true" />
-                  <span>{t.themesRetry}</span>
-                </button>
-              ) : null}
-            </div>
+            <LoadFailure inPanel compact title={english ? 'Could not load the products' : 'تعذّر تحميل قائمة المنتجات'} onRetry={onRetryProducts} />
           ) : drillEntry ? (
             <>
               <div className={styles.drillHeader}>

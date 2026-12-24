@@ -37,7 +37,7 @@ test('an admin messages a customer about a custom order from its page and sees t
   const card = main.getByRole('region', 'بانتظارنا').getByRole('article').filter({ hasText: `#${id}` });
   await expect(card).toBeVisible({ timeout: 15_000 });
   await card.getByRole('button', new RegExp(`#${id}(?!\\d)`)).tap();
-  await main.getByRole('region', 'التواصل مع الزبون').getByRole('button', 'مراسلة الزبون من رسائل الموقع').tap({ timeout: 15_000 });
+  await main.getByRole('region', 'التواصل مع العميل').getByRole('button', 'مراسلة العميل من رسائل الموقع').tap({ timeout: 15_000 });
 
   // Messages opens on the start form for this order: its customer, and the order instead of a subject.
   await expect(browser).toHaveURL(new RegExp(`/messages\\?.*startOrder=${id}`), { timeout: 15_000 });
@@ -85,8 +85,8 @@ test('an admin messages a customer about a custom order from its page and sees t
 
   // Back on the order, its messages button now opens this conversation.
   await app.open(`/special-requests?request=${id}`);
-  const contact = main.getByRole('region', 'التواصل مع الزبون');
-  await contact.getByRole('button', 'فتح الرسائل مع الزبون').tap();
+  const contact = main.getByRole('region', 'التواصل مع العميل');
+  await contact.getByRole('button', 'فتح الرسائل مع العميل').tap();
   await expect(browser).toHaveURL(new RegExp(`/messages\\?.*conversationId=${conversationId}`), { timeout: 15_000 });
   await expect(main.getByText(reply).first()).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('dialog', 'محادثة دعم جديدة')).toBeHidden();

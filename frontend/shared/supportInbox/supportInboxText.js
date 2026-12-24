@@ -1,21 +1,9 @@
-// Text the «دعم الزبائن» tab derives from a conversation: times, linked records,
+// Text the «دعم العملاء» tab derives from a conversation: times, linked records,
 // list previews and the claim groups.
 
-export function formatSupportTime(isoString, english) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  try {
-    return new Intl.DateTimeFormat(english ? 'en-US' : 'ar-EG-u-nu-latn', {
-      hour: '2-digit',
-      minute: '2-digit',
-      day: '2-digit',
-      month: '2-digit',
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 16).replace('T', ' ');
-  }
-}
+import { shortDayTimeText } from '../staffDateTime.mjs';
+
+export const formatSupportTime = (isoString, english) => (isoString ? shortDayTimeText(isoString, english) : '');
 
 const LINKED_RECORD_LABELS = {
   order: ['طلب', 'Order'],

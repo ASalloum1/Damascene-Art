@@ -67,7 +67,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-19');
@@ -89,10 +89,10 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect(managementMovementRegion.getByText('تغذية من خزينة الإدارة')).toBeVisible();
   const withdrawalRow = managementMovementRegion.getByRole('row').filter({ hasText: 'TW-00000007' });
   const fundingRow = managementMovementRegion.getByRole('row').filter({ hasText: 'SF-00000008' });
-  await expect(withdrawalRow.getByText('−$10.00', { exact: true })).toBeVisible();
+  await expect(withdrawalRow.getByText('−$10', { exact: true })).toBeVisible();
   expect.soft(await browser.evaluate(signedMoney, 'section[aria-label="حركات إدارية على الخزينة"]'), 'withdrawal to management')
-    .toEqual([{ text: '−$10.00', sign: 'left' }]);
-  await expect(fundingRow.getByText('$25.00', { exact: true })).toBeVisible();
+    .toEqual([{ text: '−$10', sign: 'left' }]);
+  await expect(fundingRow.getByText('$25', { exact: true })).toBeVisible();
   await expect(withdrawalRow.getByText('Admin User')).toBeVisible();
   await expect(fundingRow.getByText('Admin User')).toBeVisible();
   await expect(withdrawalRow.getByText(/2026/)).toBeVisible();
@@ -126,7 +126,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await main.getByLabel('Treasury statement date').fill('2026-11-18');
   const englishManagementMovementRegion = main.getByRole('region', 'Administration treasury movements').first();
   await expect(englishManagementMovementRegion).toBeVisible();
-  await expect(englishManagementMovementRegion.getByText('−$10.00', { exact: true })).toBeVisible();
+  await expect(englishManagementMovementRegion.getByText('−$10', { exact: true })).toBeVisible();
   await expect.poll(() => englishManagementMovementRegion.getAttribute('dir')).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="treasury-title"]')).backgroundColor)).toBe('rgb(37, 43, 74)');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -189,7 +189,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();

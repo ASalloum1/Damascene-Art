@@ -25,7 +25,7 @@ const STORE_ROUTES = [
   { id: 'order-fulfillment-tasks', slug: 'fulfillment-tasks', roles: ['store-manager'], labels: { ar: 'طلبات التجهيز', en: 'Fulfillment Tasks' } },
   { id: 'pos', slug: 'pos', roles: ['store-manager'], labels: { ar: 'بيع حضوري', en: 'Point of Sale' } },
   { id: 'returns', slug: 'returns', roles: ['store-manager'], labels: { ar: 'الإرجاعات والتالف', en: 'Returns & Damaged' } },
-  { id: 'online-orders', slug: 'orders', roles: ['online-manager'], labels: { ar: 'طلبات الزبائن', en: 'Customer Orders' }, defaultTab: 'orders', tabsByRole: { 'online-manager': ['orders', 'returns'] } },
+  { id: 'online-orders', slug: 'orders', roles: ['online-manager'], labels: { ar: 'طلبات العملاء', en: 'Customer Orders' }, defaultTab: 'orders', tabsByRole: { 'online-manager': ['orders', 'returns'] } },
   { id: 'daily-log', slug: 'daily-log', roles: ['store-manager', 'online-manager'], labels: { ar: 'السجل اليومي', en: 'Daily Log' } },
   { id: 'reviews', slug: 'reviews', roles: ['online-manager'], labels: { ar: 'التقييمات والمراجعات', en: 'Reviews & Ratings' } },
   { id: 'coupons', slug: 'coupons', roles: ['online-manager'], labels: { ar: 'الكوبونات', en: 'Coupons' } },
@@ -133,11 +133,11 @@ test('resolveStaffRoute normalizes legacy ?page= query links with replaceState f
 
 test('formatDocumentTitle uses unified format in Arabic and English', () => {
   assert.equal(
-    formatDocumentTitle('إدارة المنتجات', 'لوحة الفرع', 'ar'),
-    'إدارة المنتجات | لوحة الفرع — فن دمشقي',
+    formatDocumentTitle('إدارة المنتجات', 'لوحة الفرع'),
+    'إدارة المنتجات | لوحة الفرع — Damascene Art',
   );
   assert.equal(
-    formatDocumentTitle('Products', 'Branch Dashboard', 'en'),
+    formatDocumentTitle('Products', 'Branch Dashboard'),
     'Products | Branch Dashboard — Damascene Art',
   );
 });

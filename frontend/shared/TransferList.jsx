@@ -12,20 +12,20 @@ export default function TransferList({
 }) {
   const tx = (ar, en) => (english ? en : ar);
   const scopeText = allLocations
-    ? tx('مدير المتاجر يشوف كل المواقع.', 'Stores Manager sees all locations.')
+    ? tx('يرى مدير المتاجر كل المواقع.', 'Stores Manager sees all locations.')
     : online
       ? tx('تظهر التحويلات التي تمس مخزون الأونلاين، مع اسم الوجهة من دون كشف رصيدها.', 'Transfers that touch online stock show the destination name without exposing its stock.')
-      : tx('الوارد والصادر بيعرضوا اسم الوجهة من دون كشف رصيدها.', 'Incoming and outgoing rows show destination name without exposing its stock.');
+      : tx('يعرض الوارد والصادر اسم الوجهة من دون كشف رصيدها.', 'Incoming and outgoing rows show destination name without exposing its stock.');
 
   return (
     <>
       <header className={t.heading}>
         <div>
           <h2 id={headingId}>{tx('تحويلات البضاعة', 'Stock Transfers')}</h2>
-          <p>{tx('كل حركة إلها منشئ، ومرسل فعلي، ومستلم فعلي. الرصيد بيتغيّر بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}</p>
+          <p>{tx('لكل حركة منشئ، ومرسل فعلي، ومستلم فعلي. يتغيّر الرصيد بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}</p>
         </div>
       </header>
-      <StockLoadState transfers loaded={loaded} error={error} onRetry={onRetry} english={english} Button={Button} />
+      <StockLoadState transfers loaded={loaded} error={error} onRetry={onRetry} english={english} />
       {beforeTools}
       <div className={t.tools}>
         <div>

@@ -123,7 +123,7 @@ test('an admin can void and restore courier payment from a received parcel in th
   await expect(parcel).toContainText('دفعنا للمندوب: $7.25');
   // Restore the original zero through the other Admin entry point.
   await app.open('/expenses-vendors');
-  await main.getByRole('tab', /المصروفات/).tap();
+  await main.getByRole('tab', /المصاريف/).tap();
   const linked = main.getByRole('row').filter({ hasText: reference });
   await linked.getByRole('button', 'تصحيح المصروف').tap();
   const expense = screen.getByRole('dialog', 'تصحيح مصروف');

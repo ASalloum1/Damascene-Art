@@ -1,16 +1,49 @@
-// Arabic/English count phrases used by the approved restock and request screens (#86) and refused parcels (#302).
+// Counted nouns on the staff screens, in both languages (#179).
+import { formatNum } from './dailyWorkbenchHelpers.mjs';
+
+// Arabic forms follow the standard plural categories (CLDR), which start again at each hundred:
+// one 1 · two 2 · few 3-10, 103-110 · many 11-99, 111-199 · other 0, 100, 101, 102, 200.
+// "one" and "two" already carry the number; the other forms follow its digits.
 const WORDS = {
-  item: { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بنداً', en: ['item', 'items'] },
-  product: { one: 'صنف واحد', two: 'صنفان', few: 'أصناف', many: 'صنفاً', en: ['product', 'products'] },
-  request: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً', en: ['request', 'requests'] },
-  piece: { one: 'قطعة واحدة', two: 'قطعتان', few: 'قطع', many: 'قطعة', en: ['piece', 'pieces'] },
+  item: { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بنداً', other: 'بند', en: ['item', 'items'] },
+  openItem: { one: 'بند واحد مفتوح', two: 'بندان مفتوحان', few: 'بنود مفتوحة', many: 'بنداً مفتوحاً', other: 'بند مفتوح', en: ['open item', 'open items'] },
+  product: { one: 'منتج واحد', two: 'منتجان', few: 'منتجات', many: 'منتجاً', other: 'منتج', en: ['product', 'products'] },
+  piece: { one: 'قطعة واحدة', two: 'قطعتان', few: 'قطع', many: 'قطعة', other: 'قطعة', en: ['piece', 'pieces'] },
+  selectedPiece: { one: 'قطعة واحدة مختارة', two: 'قطعتان مختارتان', few: 'قطع مختارة', many: 'قطعة مختارة', other: 'قطعة مختارة', en: ['selected piece', 'selected pieces'] },
+  rejectedPiece: { one: 'قطعة واحدة مرفوضة', two: 'قطعتان مرفوضتان', few: 'قطع مرفوضة', many: 'قطعة مرفوضة', other: 'قطعة مرفوضة', en: ['rejected piece', 'rejected pieces'] },
+  promisedPiece: { one: 'قطعة واحدة موعودة', two: 'قطعتان موعودتان', few: 'قطع موعودة', many: 'قطعة موعودة', other: 'قطعة موعودة', en: ['promised piece', 'promised pieces'] },
+  parcel: { one: 'طرد واحد', two: 'طردان', few: 'طرود', many: 'طرداً', other: 'طرد', en: ['parcel', 'parcels'] },
+  request: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً', other: 'طلب', en: ['request', 'requests'] },
+  draft: { one: 'مسودة واحدة', two: 'مسودتان', few: 'مسودات', many: 'مسودة', other: 'مسودة', en: ['draft', 'drafts'] },
+  invoice: { one: 'فاتورة واحدة', two: 'فاتورتان', few: 'فواتير', many: 'فاتورة', other: 'فاتورة', en: ['invoice', 'invoices'] },
+  recordedMovement: { one: 'حركة واحدة مسجلة', two: 'حركتان مسجلتان', few: 'حركات مسجلة', many: 'حركة مسجلة', other: 'حركة مسجلة', en: ['recorded movement', 'recorded movements'] },
+  label: { one: 'ملصق واحد', two: 'ملصقان', few: 'ملصقات', many: 'ملصقاً', other: 'ملصق', en: ['label', 'labels'] },
+  photo: { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة', en: ['photo', 'photos'] },
+  star: { one: 'نجمة واحدة', two: 'نجمتان', few: 'نجوم', many: 'نجمة', other: 'نجمة', en: ['star', 'stars'] },
+  branch: { one: 'فرع واحد', two: 'فرعان', few: 'فروع', many: 'فرعاً', other: 'فرع', en: ['branch', 'branches'] },
+  account: { one: 'حساب واحد', two: 'حسابان', few: 'حسابات', many: 'حساباً', other: 'حساب', en: ['account', 'accounts'] },
+  unreadMessage: { one: 'رسالة واحدة لم تُقرأ', two: 'رسالتان لم تُقرآ', few: 'رسائل لم تُقرأ', many: 'رسالة لم تُقرأ', other: 'رسالة لم تُقرأ', en: ['unread message', 'unread messages'] },
+  reviewToDecide: { one: 'تقييم واحد ينتظر قراراً', two: 'تقييمان ينتظران قراراً', few: 'تقييمات تنتظر قراراً', many: 'تقييماً ينتظر قراراً', other: 'تقييم ينتظر قراراً', en: ['review needs a decision', 'reviews need a decision'] },
+  connectedPhone: { one: 'هاتف واحد متصل', two: 'هاتفان متصلان', few: 'هواتف متصلة', many: 'هاتفاً متصلاً', other: 'هاتف متصل', en: ['phone connected', 'phones connected'] },
+  second: { one: 'ثانية واحدة', two: 'ثانيتان', few: 'ثوانٍ', many: 'ثانية', other: 'ثانية', en: ['second', 'seconds'] },
+  minute: { one: 'دقيقة واحدة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة', other: 'دقيقة', en: ['minute', 'minutes'] },
+  day: { one: 'يوم واحد', two: 'يومان', few: 'أيام', many: 'يوماً', other: 'يوم', en: ['day', 'days'] },
 };
 
-export function countWords(kind, count, lang = 'ar') {
-  const n = Number(count || 0);
+const arabicForm = new Intl.PluralRules('ar-u-nu-latn');
+
+/**
+ * «قطعتان», «3 قطع», "1 piece".
+ * @param {keyof typeof WORDS} kind
+ * @param {{ afterPreposition?: boolean }} [options] true when the count follows a preposition, a verb or
+ *   the noun of an action, where the Arabic dual changes: «منذ دقيقتين», «إضافة قطعتين».
+ */
+export function countWords(kind, count, lang = 'ar', { afterPreposition = false } = {}) {
+  const n = Number(count) || 0;
   const word = WORDS[kind];
-  if (lang === 'en') return `${n} ${word.en[n === 1 ? 0 : 1]}`;
+  if (lang === 'en') return `${formatNum(n)} ${word.en[n === 1 ? 0 : 1]}`;
   if (n === 1) return word.one;
-  if (n === 2) return word.two;
-  return `${n} ${n >= 3 && n <= 10 ? word.few : word.many}`;
+  if (n === 2) return afterPreposition ? word.two.replace(/ان(?= |$)/g, 'ين') : word.two;
+  const form = arabicForm.select(n);
+  return `${formatNum(n)} ${word[form] ?? word.other}`;
 }

@@ -179,7 +179,7 @@ test('a QR code that is not a store label shows the desktop camera warning on th
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/store/phone-scanner');
   await expect(screen.getByRole('button', 'إنهاء الربط')).toBeVisible({ timeout: 10_000 });
-  await expect(screen.getByRole('status')).toHaveText('هذا الرمز ليس ملصق صنف من الفن الدمشقي.', { timeout: 15_000 });
+  await expect(screen.getByRole('status')).toHaveText('هذا الرمز ليس ملصق منتج من Damascene Art.', { timeout: 15_000 });
   expect(scans).toHaveLength(0);
 
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'store'; });

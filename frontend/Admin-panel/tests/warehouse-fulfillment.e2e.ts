@@ -15,7 +15,7 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
-  await openFromRail(screen, 'طلبات الزبائن');
+  await openFromRail(screen, 'طلبات العملاء');
   await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible();
   const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(task).toContainText('Fulfillment Test Bowl');

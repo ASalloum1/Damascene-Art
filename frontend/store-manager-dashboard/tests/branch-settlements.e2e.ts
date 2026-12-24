@@ -89,8 +89,8 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const lane = (name: string) => main.getByRole('region', name, { exact: true });
   const card = (name: string) => lane(name).getByRole('button').filter({ hasText: 'BS-0001' });
   const detail = screen.getByRole('dialog', 'BS-0001');
-  const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
-  const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 2 });
+  const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true });
+  const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 1 });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/);
@@ -98,7 +98,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const response = await initialSettlementsResponse;
   expect(response.status).toBe(503);
   await expect(onlineTitle).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
   failures.onlineSettlementLoad = false;
@@ -141,7 +141,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const branchSettlementLoadResponse = browser.waitForResponse(/\/api\/store-manager\/settlements(?:\?|$)/);
   await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
   expect((await branchSettlementLoadResponse).status).toBe(503);
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByRole('region', 'بالطريق', { exact: true })).toHaveCount(0);
   await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
@@ -192,7 +192,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(branchTitle).toBeVisible();
   // A phone shows one lane at a time, chosen from the status tabs.
   await main.getByRole('tablist', 'حالات الدفعات').getByRole('tab', /^وصلت كاملة/).tap();
-  await expect(card('وصلت كاملة')).toBeVisible();
+  await expect(main.getByRole('tabpanel', 'وصلت كاملة').getByRole('button').filter({ hasText: 'BS-0001' })).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await expectMobileDrawerClosed(screen);
@@ -205,11 +205,11 @@ test('online manager sends and branch manager confirms actual cash with a later 
   expect((await failedBranchNotifResponse).status).toBe(503);
   const branchNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(branchNotifDialog).toBeVisible();
-  await expect(branchNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(branchNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات');
   await expect(branchNotifDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.storeNotifications = false;
   await branchNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(branchNotifDialog.getByText(/أرسل مدير الأونلاين/)).toBeVisible();
+  await expect(branchNotifDialog.getByText(/أرسل مدير المتجر الإلكتروني \$200 /)).toBeVisible();
   await branchNotifButton.tap();
   await expect(branchNotifDialog).toHaveCount(0);
 
@@ -221,12 +221,12 @@ test('online manager sends and branch manager confirms actual cash with a later 
   expect((await failedOnlineNotifResponse).status).toBe(503);
   const onlineNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(onlineNotifDialog).toBeVisible();
-  await expect(onlineNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(onlineNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات');
   await expect(onlineNotifDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.onlineNotifications = false;
   await onlineNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام \$180/)).toBeVisible();
-  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام \$20/)).toBeVisible();
+  await expect(onlineNotifDialog.getByText(/أكد \u2068Store Manager One\u2069 استلام \$180 /)).toBeVisible();
+  await expect(onlineNotifDialog.getByText(/أكد \u2068Store Manager One\u2069 استلام \$20 /)).toBeVisible();
   await onlineNotifButton.tap();
   await expect(onlineNotifDialog).toHaveCount(0);
 

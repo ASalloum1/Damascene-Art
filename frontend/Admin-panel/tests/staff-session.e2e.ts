@@ -61,7 +61,7 @@ test('admin standalone staff session survives reload and ends on logout', async 
   const admin = credentials.user('admin');
   await app.open('/');
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
-  await expect(screen.getByRole('complementary').getByText('الفن الدمشقي')).toBeVisible();
+  await expect(screen.getByRole('complementary').getByText('Damascene Art')).toBeVisible();
   const backToStore = screen.getByRole('link', 'العودة إلى المتجر');
   await expect(backToStore).toBeVisible();
   await screen.getByRole('checkbox', 'تذكرني').check();
@@ -127,7 +127,7 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   await expect(screen.getByRole('link', 'Return to your dashboard')).toHaveCount(0);
   expect(await browser.evaluate(() => ({
     status: document.querySelector('main [data-route-status]')?.getAttribute('data-route-status') ?? null,
-    legacy: document.querySelectorAll('.auth-state__card, main select, main button').length,
+    legacy: document.querySelectorAll('main select, main button').length,
   }))).toEqual({ status: '403', legacy: 0 });
   expect(await browser.evaluate(() => ({
     language: localStorage.getItem('damascene.auth.staff.language.v1'),
@@ -213,4 +213,70 @@ test('#243 a failed sign-out says so and keeps the session and its live updates'
   expect(await socketState()).toBe('connected');
   await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible();
   expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
+});
+
+// #179: only the server can end a session. A lost connection on a return to the window keeps the page
+// under the retry card, with the open dialog, its text and its focus.
+const FORM_DIALOGS = [
+  { kind: 'the browser’s own dialog', page: '/messages', open: 'محادثة جديدة', field: 'تصفية المدراء', back: 'focus' },
+  { kind: 'the shared dialog', page: '/users', open: 'إضافة مستخدم جديد', field: 'الاسم الأول', back: 'back-forward cache' },
+];
+for (const { kind, page, open, field, back } of FORM_DIALOGS) {
+  test(`#179 a lost connection keeps what was typed in ${kind} (return by ${back})`, { session: 'admin' }, async ({ app, browser, screen }) => {
+    await app.open(page);
+    await screen.getByRole('main').getByRole('button', open).first().tap();
+    const typed = screen.getByRole('dialog').getByLabel(field).first();
+    await typed.fill('مسودة');
+    await expect(typed).toBeFocused();
+
+    await browser.route('**/api/staff/me', (route) => route.abort());
+    await browser.evaluate((cached) => {
+      window.dispatchEvent(cached ? new PageTransitionEvent('pageshow', { persisted: true }) : new Event('focus'));
+    }, back !== 'focus');
+    const retry = screen.getByRole('button', 'إعادة المحاولة');
+    await expect(screen.getByRole('alert')).toContainText('تعذّر الاتصال بالخادم');
+    await expect(retry).toBeFocused();
+    await expect(typed).toBeHidden();
+
+    // The keyboard reaches the card only: Escape does not close the form under it.
+    await browser.keyboard.press('Escape');
+    await browser.keyboard.press('Escape');
+    await expect(retry).toBeFocused();
+    await browser.unroute('**/api/staff/me');
+    await browser.keyboard.press('Enter');
+    await expect(typed).toBeFocused();
+    await expect(typed).toHaveValue('مسودة');
+    await expect(retry).toHaveCount(0);
+  });
+}
+
+test('#179 a return to the window gives back the focus and the scrolling', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1280, height: 500 });
+  await app.open('/categories');
+  const edit = screen.getByRole('main').getByRole('button', 'تعديل').last();
+  await edit.focus();
+  await expect(edit).toBeFocused();
+  const scrolled = () => browser.evaluate(() => document.querySelector('main')!.scrollTop);
+  const before = await scrolled();
+  expect(before).toBeGreaterThan(0);
+
+  let asked = 0;
+  let answer = () => {};
+  await browser.route('**/api/staff/me', async (route) => {
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    asked += 1;
+    await held;
+    await route.continue();
+  });
+  for (const [index, cached] of [false, true].entries()) {
+    await browser.evaluate((persisted) => {
+      window.dispatchEvent(persisted ? new PageTransitionEvent('pageshow', { persisted: true }) : new Event('focus'));
+    }, cached);
+    // While the server is asked, the page is hidden.
+    await expect(edit).toBeHidden();
+    await expect.poll(() => asked).toBe(index + 1);
+    answer();
+    await expect(edit).toBeFocused();
+    expect(await scrolled()).toBe(before);
+  }
 });

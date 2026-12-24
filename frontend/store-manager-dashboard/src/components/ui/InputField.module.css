@@ -27,14 +27,12 @@
   color: var(--color-text-primary);
   font-size: var(--font-size-sm);
   font-family: var(--font-arabic);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast);
   text-align: start;
 }
 
 .input:focus {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .inputWrapper {
@@ -42,11 +40,11 @@
   width: 100%;
 }
 
-.hasSuffix {
-  padding-inline: var(--space-10) !important;
+.hasEye {
+  padding-inline-end: var(--space-10);
 }
 
-.suffix {
+.eye {
   position: absolute;
   inset-inline-end: var(--space-3);
   top: 50%;
@@ -75,7 +73,6 @@
 
 .inputError:focus {
   border-color: var(--color-red);
-  box-shadow: var(--glow-error);
 }
 
 @keyframes shake {

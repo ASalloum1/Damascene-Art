@@ -95,7 +95,7 @@ export default function ProposalGalleryEditor({
     onChange?.(buildProposalSubmission(images, { baseFingerprint, baseRevision }), images);
   }, [appendedRevision, baseFingerprint, baseRevision, images, onChange]);
 
-  const title = heading || (english ? 'Proposed Product Photos' : 'صور الصنف المقترحة');
+  const title = heading || (english ? 'Proposed Product Photos' : 'صور المنتج المقترحة');
 
   return (
     <div className={styles.editor}>

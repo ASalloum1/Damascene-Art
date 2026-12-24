@@ -6,8 +6,9 @@ import { toLatinDigits } from '../toLatinDigits.mjs';
 import picker from '../CouponCustomerPicker.module.css';
 import s from './SupportInboxParts.module.css';
 
-export default function StartCustomerPicker({ english, customers, value, onChange, disabled }) {
+export default function StartCustomerPicker({ english, customers, failed, value, onChange, error, disabled }) {
   const id = useId();
+  const errorId = `${id}-error`;
   const listId = `${id}-customers`;
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -19,7 +20,7 @@ export default function StartCustomerPicker({ english, customers, value, onChang
     : customers;
   const active = open && results?.[index];
   const activeId = active ? `${listId}-${active.id}` : undefined;
-  const label = english ? 'Select customer' : 'اختر الزبون';
+  const label = english ? 'Select customer' : 'اختر العميل';
 
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
@@ -57,7 +58,7 @@ export default function StartCustomerPicker({ english, customers, value, onChang
 
   return (
     <div className={`${s.field} ${s.customer}`}>
-      <label className={s.fieldLabel} htmlFor={id}>{english ? 'Customer' : 'الزبون'}</label>
+      <label className={s.fieldLabel} htmlFor={id}>{english ? 'Customer' : 'العميل'}</label>
       <label className={picker.search}>
         <Search size={16} aria-hidden="true" />
         <input
@@ -81,8 +82,11 @@ export default function StartCustomerPicker({ english, customers, value, onChang
           onBlur={close}
           disabled={disabled}
           required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
         />
       </label>
+      {error ? <span id={errorId} className={s.fieldError} role="alert">{error}</span> : null}
       {open ? (
         <div className={s.results}>
           <div id={listId} className={picker.list} role="listbox" aria-label={label} aria-busy={!customers}>
@@ -101,11 +105,11 @@ export default function StartCustomerPicker({ english, customers, value, onChang
               </button>
             ))}
           </div>
-          {!results?.length ? (
+          {!results?.length && !failed ? (
             <p className={picker.note} role="status">
               {!customers
-                ? (english ? 'Loading customers…' : 'جارٍ تحميل الزبائن…')
-                : (english ? 'No matching customers.' : 'لا يوجد زبائن مطابقون.')}
+                ? (english ? 'Loading customers…' : 'جارٍ تحميل العملاء…')
+                : (english ? 'No matching customers.' : 'لا يوجد عملاء مطابقون.')}
             </p>
           ) : null}
         </div>

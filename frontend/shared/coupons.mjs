@@ -1,4 +1,4 @@
-import { withDollarSign } from './staffCurrency.mjs';
+import { formatCurrency } from './staffCurrency.mjs';
 // Coupon form rules and copy shared by the admin and online-manager coupon
 // screens (#59: both roles hold the same coupon rights).
 
@@ -8,23 +8,21 @@ const COPY = {
   ar: {
     title: 'الكوبونات',
     subtitle: 'أنشئ وأدر كوبونات الخصم الثابتة أو النسبية، عامة لجميع العملاء أو خاصة بعميل VIP واحد.',
-    refresh: 'تحديث',
     add: 'إضافة كوبون جديد',
-    loadFailed: 'تعذّر تحميل الكوبونات. حاول مجدداً.',
-    retry: 'إعادة المحاولة',
+    loadFailed: 'تعذّر تحميل الكوبونات',
     emptyTitle: 'لا توجد كوبونات حالياً.',
     emptyHint: 'أضف كوبوناً للبدء.',
     typeOptions: { percentage: 'نسبة مئوية (%)', fixed: 'قيمة ثابتة ($)' },
     allCustomers: 'كل العملاء',
     vipCustomer: (name) => `VIP: ${name}`,
-    active: 'فعّال',
-    inactive: 'متوقف',
+    active: 'نشط',
+    inactive: 'معطّل',
     delete: 'حذف',
     addTitle: 'إضافة كوبون جديد',
     editTitle: 'تعديل الكوبون',
     cancel: 'إلغاء',
     close: 'إغلاق',
-    create: 'إنشاء الكوبون',
+    create: 'إضافة الكوبون',
     save: 'حفظ التعديلات',
     nameLabel: 'اسم الكوبون',
     namePlaceholder: 'مثال: خصم العيد',
@@ -37,8 +35,8 @@ const COPY = {
     audienceLocked: 'لا يتغيّر الجمهور بعد الإنشاء.',
     customerLabel: 'العميل',
     customersLoading: 'جارٍ تحميل العملاء…',
-    customersFailed: 'تعذّر تحميل قائمة العملاء.',
-    activeLabel: 'فعّال',
+    customersFailed: 'تعذّر تحميل قائمة العملاء',
+    activeLabel: 'نشط',
     errors: {
       nameRequired: 'اسم الكوبون مطلوب',
       codeRequired: 'رمز الكوبون مطلوب',
@@ -50,7 +48,7 @@ const COPY = {
       customerRequired: 'اختر العميل الذي يحصل على الكوبون',
       form: 'تعذّر حفظ الكوبون. راجع الحقول ثم أعد المحاولة.',
     },
-    created: (code) => `تم إنشاء الكوبون ${code}`,
+    created: (code) => `تمت إضافة الكوبون ${code}`,
     updated: (code) => `تم تحديث الكوبون ${code}`,
     deleted: (code) => `تم حذف الكوبون ${code}`,
     toggleFailed: 'تعذّر تحديث حالة الكوبون.',
@@ -62,7 +60,7 @@ const COPY = {
     typeShort: { percentage: 'نسبة', fixed: 'مبلغ ثابت' },
     editCoupon: (code) => `تعديل ${code}`,
     deleteCoupon: (code) => `حذف ${code}`,
-    statusSwitch: (code) => `الكوبون ${code} فعّال`,
+    statusSwitch: (code) => `الكوبون ${code} نشط`,
     audienceHelp: { public: 'يستعمله أي عميل يعرف الرمز.', vip: 'خاص بعميل واحد تختاره.' },
     customerSearch: 'ابحث بالاسم أو البريد',
     customerNoMatch: 'لا يوجد عميل بهذا الاسم أو البريد.',
@@ -77,23 +75,21 @@ const COPY = {
   en: {
     title: 'Coupons',
     subtitle: 'Create and manage fixed or percentage discount coupons, public for every customer or private to one VIP customer.',
-    refresh: 'Refresh',
     add: 'Add coupon',
-    loadFailed: 'Could not load coupons. Try again.',
-    retry: 'Try again',
+    loadFailed: 'Could not load the coupons',
     emptyTitle: 'No coupons available.',
     emptyHint: 'Add a coupon to get started.',
     typeOptions: { percentage: 'Percentage (%)', fixed: 'Fixed ($)' },
     allCustomers: 'All customers',
     vipCustomer: (name) => `VIP: ${name}`,
     active: 'Active',
-    inactive: 'Inactive',
+    inactive: 'Disabled',
     delete: 'Delete',
     addTitle: 'Add coupon',
     editTitle: 'Edit coupon',
     cancel: 'Cancel',
     close: 'Close',
-    create: 'Create coupon',
+    create: 'Add coupon',
     save: 'Save changes',
     nameLabel: 'Coupon name',
     namePlaceholder: 'Example: Eid discount',
@@ -106,7 +102,7 @@ const COPY = {
     audienceLocked: 'The audience cannot change after creation.',
     customerLabel: 'Customer',
     customersLoading: 'Loading customers…',
-    customersFailed: 'Could not load the customer list.',
+    customersFailed: 'Could not load the customer list',
     activeLabel: 'Active',
     errors: {
       nameRequired: 'The coupon name is required',
@@ -119,7 +115,7 @@ const COPY = {
       customerRequired: 'Choose the customer who gets this coupon',
       form: 'Could not save the coupon. Check the fields and try again.',
     },
-    created: (code) => `Coupon ${code} created`,
+    created: (code) => `Coupon ${code} added`,
     updated: (code) => `Coupon ${code} updated`,
     deleted: (code) => `Coupon ${code} deleted`,
     toggleFailed: 'Could not update the coupon status.',
@@ -231,9 +227,9 @@ export function couponSaveErrors(error, copy) {
   return Object.keys(fields).length > 0 ? { form: '', fields } : { form: copy.errors.form, fields: {} };
 }
 
-/** Discount as shown in the table: 10% or $5 (Latin digits, as both panels show prices). */
+/** Discount as shown in the table: 10%, or a staff amount such as $5 or $1,250.50. */
 export function formatCouponValue(coupon) {
+  if (coupon.type !== 'percentage') return formatCurrency(coupon.value);
   const value = Number(coupon.value);
-  const amount = Number.isInteger(value) ? String(value) : value.toFixed(2);
-  return coupon.type === 'percentage' ? `${amount}%` : withDollarSign(amount);
+  return `${Number.isInteger(value) ? value : value.toFixed(2)}%`;
 }

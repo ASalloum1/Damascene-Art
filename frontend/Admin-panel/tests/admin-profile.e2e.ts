@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { asksBeforeUnload } from '../../tests/support/unsavedText.mjs';
 
 // A password change revokes every session of that account (#91), so this test
 // works on an admin it creates itself and never touches the seeded admin's
@@ -60,16 +61,23 @@ test('an admin edits their own profile and changes their password', async ({ app
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rana');
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue(email);
 
-  await main.getByLabel('الاسم الأخير').fill('Saved');
+  // #179: a reload or a closed tab asks only while typed text would be lost.
+  expect(await asksBeforeUnload(browser)).toBe(false);
+  await main.getByLabel('اسم العائلة').fill('Saved');
+  await expect.poll(() => asksBeforeUnload(browser), { message: 'typed text asks' }).toBe(true);
+  await main.getByLabel('اسم العائلة').fill('Profile');
+  await expect.poll(() => asksBeforeUnload(browser), { message: 'the text put back does not ask' }).toBe(false);
+  await main.getByLabel('اسم العائلة').fill('Saved');
   await main.getByLabel('رقم الهاتف').fill('0944000111');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await main.getByRole('button', 'حفظ التعديلات').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'تم حفظ المعلومات الشخصية' })).toBeVisible({ timeout: 10_000 });
   // The header names the account by its saved name at once, not after a reload.
   await expect(screen.getByRole('button', 'قائمة الحساب').getByText('Rana Saved', { exact: true })).toBeVisible();
+  await expect.poll(() => asksBeforeUnload(browser), { message: 'a saved form does not ask' }).toBe(false);
 
   await browser.reload();
   await expect(main.getByRole('heading', 'Rana Saved')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByLabel('الاسم الأخير')).toHaveValue('Saved');
+  await expect(main.getByLabel('اسم العائلة')).toHaveValue('Saved');
   await expect(main.getByLabel('رقم الهاتف')).toHaveValue('0944000111');
 
   // A wrong current password is refused and keeps the session.

@@ -3,6 +3,9 @@
 // in both languages. The reply limit and the auto-publish period come from the
 // server with the review list (reviewRulesContext.js).
 
+import { countWords } from '../countWords.mjs';
+import { shortDayTimeText } from '../staffDateTime.mjs';
+
 const HOUR = 3600000;
 
 /** Hiding needs one of these reasons, the same for every rating. */
@@ -38,7 +41,7 @@ const COPY = {
   ar: {
     status: { published: 'منشور', pending: 'بانتظار القرار', rejected: 'مخفي' },
     autoPublished: 'نُشر تلقائياً',
-    autoPublishedHint: (days) => `لم يُتخذ قرار خلال ${days} أيام فنُشر تلقائياً`,
+    autoPublishedHint: (days) => `لم يُتخذ قرار خلال ${countWords('day', days, 'ar', { afterPreposition: true })} فنُشر تلقائياً`,
     overdue: (late) => `متأخر ${late}`,
     dueIn: (left) => `القرار خلال ${left}`,
     autoIn: (left) => `يُنشر تلقائياً بعد ${left}`,
@@ -68,7 +71,7 @@ const COPY = {
     publicReplyEmpty: 'لا يوجد رد علني بعد.',
     publicReplyAdd: 'أضف رداً علنياً',
     publicReplySave: 'نشر الرد',
-    publicReplyUpdate: 'حفظ التعديل',
+    publicReplyUpdate: 'حفظ التعديلات',
     publicReplyEdit: 'تعديل الرد',
     publicReplyRemove: 'حذف الرد',
     publicReplyRemoveTitle: 'حذف الرد العلني',
@@ -79,13 +82,12 @@ const COPY = {
     previewAsCustomer: 'كما يراه الزوار',
     counter: (n, max) => `${n} / ${max}`,
     cancel: 'إلغاء',
-    retry: 'إعادة المحاولة',
     log: 'سجل الإدارة',
     logShow: 'عرض السجل',
     logHide: 'إخفاء السجل',
     logLoading: 'جارٍ تحميل السجل…',
     logEmpty: 'لا توجد أحداث بعد. يُسجَّل هنا كل نشر وإخفاء ورد علني وتعديل من العميل.',
-    logError: 'تعذّر تحميل سجل الإدارة.',
+    logError: 'تعذّر تحميل سجل الإدارة',
     event: {
       hidden: (reason) => `أُخفي: ${reason}`,
       published: 'نُشر',
@@ -111,9 +113,8 @@ const COPY = {
     listEmpty: 'لا توجد تقييمات بعد',
     listEmptyHint: 'ستظهر هنا تقييمات العملاء للمنتجات ولتجربة المتجر فور وصولها.',
     listError: 'تعذّر تحميل التقييمات',
-    listErrorHint: 'تحقق من الاتصال ثم أعد المحاولة.',
     privateContact: 'تواصل خاص',
-    privateContactHint: 'محادثة أو بريد لا يراه أحد غير الزبون.',
+    privateContactHint: 'محادثة أو بريد لا يراه أحد غير العميل.',
     decisionPending: 'لم يُتخذ قرار بعد.',
     publicReplyCardHint: 'يراه كل الزوار تحت التقييم في المتجر.',
     messageCustomer: 'مراسلة',
@@ -123,11 +124,12 @@ const COPY = {
     conversationSubject: 'الموضوع',
     conversationSubjectFor: (about) => `بخصوص تقييمك: ${about}`,
     conversationBody: 'الرسالة',
-    conversationPlaceholder: 'اكتب رسالتك. تصل الزبون في صفحة الرسائل في حسابه، ويرد عليك من هناك.',
+    conversationPlaceholder: 'اكتب رسالتك. تصل العميل في صفحة الرسائل في حسابه، ويرد عليك من هناك.',
     conversationSend: 'بدء المحادثة',
-    conversationStarted: 'بدأت المحادثة مع الزبون',
-    conversationMissing: 'اكتب الموضوع والرسالة قبل الإرسال',
-    conversationNoAccount: 'هذا التقييم غير مرتبط بحساب زبون، فلا يمكن مراسلته.',
+    conversationStarted: 'بدأت المحادثة مع العميل',
+    conversationSubjectMissing: 'اكتب الموضوع',
+    conversationBodyMissing: 'اكتب الرسالة قبل الإرسال',
+    conversationNoAccount: 'هذا التقييم غير مرتبط بحساب عميل، فلا يمكن مراسلته.',
     summaryAverage: 'متوسط التقييم',
     summaryNew: 'بانتظار القرار',
     summaryTotal: 'كل التقييمات',
@@ -136,7 +138,7 @@ const COPY = {
   en: {
     status: { published: 'Published', pending: 'Awaiting decision', rejected: 'Hidden' },
     autoPublished: 'Auto-published',
-    autoPublishedHint: (days) => `No decision within ${days} days, so it was published automatically`,
+    autoPublishedHint: (days) => `No decision within ${countWords('day', days, 'en')}, so it was published automatically`,
     overdue: (late) => `Overdue ${late}`,
     dueIn: (left) => `Decide within ${left}`,
     autoIn: (left) => `Auto-publishes in ${left}`,
@@ -177,13 +179,12 @@ const COPY = {
     previewAsCustomer: 'As visitors see it',
     counter: (n, max) => `${n} / ${max}`,
     cancel: 'Cancel',
-    retry: 'Try again',
     log: 'Moderation log',
     logShow: 'Show log',
     logHide: 'Hide log',
     logLoading: 'Loading the log…',
     logEmpty: 'Nothing recorded yet. Every publish, hide, public reply and customer edit appears here.',
-    logError: 'Could not load the moderation log.',
+    logError: 'Could not load the moderation log',
     event: {
       hidden: (reason) => `Hidden: ${reason}`,
       published: 'Published',
@@ -209,7 +210,6 @@ const COPY = {
     listEmpty: 'No reviews yet',
     listEmptyHint: 'Customer reviews of products and of the store experience appear here as they arrive.',
     listError: 'Could not load reviews',
-    listErrorHint: 'Check the connection, then try again.',
     privateContact: 'Private contact',
     privateContactHint: 'A conversation or an email only the customer sees.',
     decisionPending: 'No decision yet.',
@@ -224,7 +224,8 @@ const COPY = {
     conversationPlaceholder: 'Write your message. The customer gets it in Messages in their account and replies there.',
     conversationSend: 'Start conversation',
     conversationStarted: 'Conversation started with the customer',
-    conversationMissing: 'Write the subject and the message first',
+    conversationSubjectMissing: 'Write the subject',
+    conversationBodyMissing: 'Write the message first',
     conversationNoAccount: 'This review has no customer account, so the customer cannot be messaged.',
     summaryAverage: 'Average rating',
     summaryNew: 'Awaiting decision',
@@ -251,7 +252,6 @@ function relativeFormatter(english) {
   return relativeFormatters[locale];
 }
 
-const dateFormatters = {};
 /** The reviewer's name; a review without a customer account has none. */
 export function customerName(review, english) {
   return review.customer || moderationCopy(english).unknownCustomer;
@@ -265,10 +265,7 @@ export function reviewSubject(review, english) {
 }
 
 export function formatDateTime(iso, english) {
-  if (!iso) return '';
-  const locale = english ? 'en-GB' : ARABIC_LOCALE;
-  if (!dateFormatters[locale]) dateFormatters[locale] = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return dateFormatters[locale].format(new Date(iso));
+  return iso ? shortDayTimeText(iso, english) : '';
 }
 
 /** «قبل 3 ساعات» / «3 hours ago». */

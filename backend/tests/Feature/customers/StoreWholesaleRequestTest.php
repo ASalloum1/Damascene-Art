@@ -215,7 +215,7 @@ class StoreWholesaleRequestTest extends TestCase
             'audience' => 'admin',
             'store_id' => null,
             'title' => 'طلب جملة جديد',
-            'description' => "طلب جملة جديد #{$id} من Rama Ali: فندق الياسمين.",
+            'description' => "طلب جملة جديد #{$id} من \u{2068}Rama Ali\u{2069}: \u{2068}فندق الياسمين\u{2069}.",
             'link' => '/admin/special-requests?request='.$id,
         ]);
         $this->assertDatabaseCount('system_notifications', 1);

@@ -41,7 +41,7 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(deliverDialog).toHaveCount(0);
   await expect(deliverButton).toBeFocused();
   await deliverButton.tap();
-  await expect(deliverDialog.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
+  await expect(deliverDialog.getByText('تأكيد استلام العميل كامل الطلب اليوم؟', { exact: false })).toBeVisible();
   // A failed save keeps the popup open, and its error Toast shows above the popup and its backdrop,
   // not dimmed and inert behind them (ADR 0034): the topmost element at its close X is that X.
   const deliverUrl = new RegExp(`/api/online-manager/orders/${lamp.id}/deliver$`);
@@ -86,7 +86,7 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(refuseDialog.getByRole('alert').filter({ hasText: 'اختر سبب الرفض' })).toBeVisible();
   await expect(refuseDialog.getByRole('alert').filter({ hasText: 'حدّد مكان الاستلام' })).toBeVisible();
   await refuseDialog.getByRole('radio', 'بلا عيب').tap();
-  await expect(refuseDialog.getByText('يدفع الزبون أجرة الشحن للمندوب', { exact: false })).toBeVisible();
+  await expect(refuseDialog.getByText('يدفع العميل أجرة الشحن للمندوب', { exact: false })).toBeVisible();
   const destination = refuseDialog.getByRole('combobox', 'مكان استلام الطرد');
   // The online store first, then each active branch; never the warehouse.
   const branches = tray.refusal_destinations.filter((item) => item.kind === 'physical').map((item) => item.name);

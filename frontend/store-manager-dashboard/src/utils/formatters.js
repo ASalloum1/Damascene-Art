@@ -1,4 +1,5 @@
 // Formatters: every displayed number uses Western digits 0-9 in both languages (ADR 0037).
+import { fullDateText, timeText } from '../../../shared/staffDateTime.mjs';
 
 /**
  * Returns the value as text in Western digits (0-9), turning any Eastern Arabic
@@ -22,88 +23,14 @@ export function formatNumber(num) {
 
 export { formatCurrency } from '../../../shared/staffCurrency.mjs';
 
-/**
- * Formats a date string as DD/MM/YYYY
- * @param {string} dateStr — ISO date string
- * @returns {string}  e.g. 03/04/2026
- */
+/** Full date in the store's time zone: 03/04/2026. */
 export function formatDate(dateStr) {
-  if (!dateStr) return '—';
-  try {
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return '—';
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = String(date.getFullYear());
-    return `${day}/${month}/${year}`;
-  } catch {
-    return '—';
-  }
+  return fullDateText(dateStr);
 }
 
-/**
- * Formats a date string as time with Arabic AM/PM indicator
- * @param {string} dateStr — ISO date string
- * @returns {string}  e.g. 10:32 ص or 04:45 م
- */
+/** Time in the store's time zone: 10:32 ص, or 10:32 AM in English. */
 export function formatTime(dateStr, english = false) {
-  if (!dateStr) return '—';
-  try {
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return '—';
-    const hours = date.getHours();
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    const isPM = hours >= 12;
-    const displayHour = String(hours % 12 || 12).padStart(2, '0');
-    const ampm = english ? (isPM ? 'PM' : 'AM') : (isPM ? 'م' : 'ص');
-    return `${displayHour}:${minutes} ${ampm}`;
-  } catch {
-    return '—';
-  }
-}
-
-/**
- * Returns a relative time string in Arabic
- * Breakpoints: <1min → "الآن", <60min → minutes, <24h → hours, yesterday → "أمس", else full date
- * @param {string} dateStr — ISO date string
- * @returns {string}
- */
-export function relativeTime(dateStr) {
-  if (!dateStr) return '—';
-  try {
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return '—';
-    const now = new Date();
-    const diffMs = now - date;
-    const diffSec = Math.floor(diffMs / 1000);
-    const diffMin = Math.floor(diffSec / 60);
-    const diffHours = Math.floor(diffMin / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffSec < 60) return 'الآن';
-
-    if (diffMin < 60) {
-      const n = diffMin;
-      if (diffMin === 1) return 'منذ دقيقة';
-      if (diffMin === 2) return 'منذ دقيقتين';
-      if (diffMin <= 10) return `منذ ${n} دقائق`;
-      return `منذ ${n} دقيقة`;
-    }
-
-    if (diffHours < 24) {
-      const n = diffHours;
-      if (diffHours === 1) return 'منذ ساعة';
-      if (diffHours === 2) return 'منذ ساعتين';
-      if (diffHours <= 10) return `منذ ${n} ساعات`;
-      return `منذ ${n} ساعة`;
-    }
-
-    if (diffDays === 1) return 'أمس';
-
-    return formatDate(dateStr);
-  } catch {
-    return '—';
-  }
+  return timeText(dateStr, english);
 }
 
 /**

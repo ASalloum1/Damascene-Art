@@ -1,6 +1,8 @@
 // Shared data helpers, theme visuals, and bilingual copy for the
 // issue #280 «توليد المشهد التسويقي» redesign (Admin and Online Manager).
 // Western digits 0-9 only (ADR 0037); no em dashes in user-facing copy.
+import { countWords } from '../countWords.mjs';
+import { productCategoryNames } from '../displayCategoryName.mjs';
 import { sameOriginImagePath } from '../sceneSource.mjs';
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -22,9 +24,9 @@ export function displayProductName(product, english) {
   return product.name || product.english_name || product.name_en || '';
 }
 
-export function categoryNameOf(product) {
-  if (!product) return '';
-  return typeof product.category === 'string' ? product.category : product.category?.name || '';
+export function categoryNameOf(product, english) {
+  const { categoryName, categoryNameEn } = productCategoryNames(product);
+  return english ? categoryNameEn : categoryName;
 }
 
 export function formatBytes(bytes) {
@@ -188,7 +190,7 @@ const AR = {
   catalogError: 'تعذّر تحميل قائمة المنتجات.',
   catalogEmpty: 'لا توجد منتجات مطابقة لبحثك.',
   catalogBackToProducts: 'العودة لكل المنتجات',
-  catalogPhotosCount: (n) => (n === 1 ? 'صورة واحدة' : `${n} صور`),
+  catalogPhotosCount: (n) => countWords('photo', n),
   catalogPrimaryBadge: 'الأساسية',
   catalogPickPhotoHint: 'اضغط على أي صورة لاختيارها كمصدر للمشهد:',
   close: 'إغلاق',
@@ -198,9 +200,9 @@ const AR = {
   wrongType: 'نوع الملف غير مدعوم. اختر صورة JPEG أو PNG أو WEBP.',
   tooLarge: (size) => `حجم الصورة (${size}) يتجاوز الحد الأقصى 10 ميغابايت.`,
   sourceFetchFailed: 'تعذّر قراءة صورة المصدر. اختر صورة أخرى أو ارفعها من جهازك.',
-  waitError: (s) => `انتظر ${s} ثانية قبل المحاولة من جديد.`,
+  waitError: (s) => `انتظر ${countWords('second', s, 'ar', { afterPreposition: true })} قبل المحاولة من جديد.`,
   forbiddenTitle: 'ليست لديك الصلاحية',
-  forbiddenSub: 'هذه الصفحة متاحة لمدير المتاجر ومدير الأونلاين فقط.',
+  forbiddenSub: 'هذه الصفحة متاحة لمدير المتاجر ومدير المتجر الإلكتروني فقط.',
 };
 
 const EN = {
@@ -268,7 +270,7 @@ const EN = {
   catalogError: 'Products could not be loaded.',
   catalogEmpty: 'No products match your search.',
   catalogBackToProducts: 'Back to all products',
-  catalogPhotosCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
+  catalogPhotosCount: (n) => countWords('photo', n, 'en'),
   catalogPrimaryBadge: 'Primary',
   catalogPickPhotoHint: 'Click any photo to use it as the scene source:',
   close: 'Close',
@@ -278,9 +280,9 @@ const EN = {
   wrongType: 'Unsupported file type. Choose a JPEG, PNG, or WEBP image.',
   tooLarge: (size) => `The photo (${size}) exceeds the 10 MB limit.`,
   sourceFetchFailed: 'Could not read the source photo. Pick another photo or upload from your device.',
-  waitError: (s) => `Wait ${s} seconds before trying again.`,
+  waitError: (s) => `Wait ${countWords('second', s, 'en')} before trying again.`,
   forbiddenTitle: 'You do not have permission',
-  forbiddenSub: 'This page is available to the Stores Manager and Online Manager only.',
+  forbiddenSub: 'This page is available to the Stores Manager and the Online manager only.',
 };
 
 export function marketingSceneRedesignCopy(english) {

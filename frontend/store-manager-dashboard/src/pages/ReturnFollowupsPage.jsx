@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Send, Store, UserRound, X } from 'lucide-react';
+import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Store, UserRound, X } from 'lucide-react';
+import SendIcon from '../../../shared/SendIcon.jsx';
 import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
+import { countWords } from '../../../shared/countWords.mjs';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
+import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource } from '../../../shared/staff-orders/Desk.jsx';
@@ -16,7 +19,7 @@ import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import './receipt.css';
 
-const RECEIVABLES_ICONS = { ArrowDownToLine, ChevronDown, Send, X };
+const RECEIVABLES_ICONS = { ArrowDownToLine, ChevronDown, Send: SendIcon, X };
 
 function Request({ item }) {
   const { t, money, date } = useDesk();
@@ -25,7 +28,7 @@ function Request({ item }) {
     promised: t('وعد بإحضارها لاحقاً', 'Promised for later'),
     received: t('استلمها الفرع', 'Received by branch'),
     rejected: t('لم تُقبل في الفرع', 'Rejected at branch'),
-    retained: t('احتفظ بها الزبون', 'Retained by customer'),
+    retained: t('احتفظ بها العميل', 'Retained by customer'),
   };
   const statusTone = {
     requested: 'reserved',
@@ -35,10 +38,10 @@ function Request({ item }) {
     retained: 'completed',
   };
   const reasons = {
-    customer_preference: t('رغبة الزبون', 'Customer preference'),
+    customer_preference: t('رغبة العميل', 'Customer preference'),
     store_error: t('خطأ من المتجر', 'Store error'),
     arrival_damage: t('تلف عند الوصول', 'Damaged on arrival'),
-    customer_damage: t('تلف من الزبون', 'Customer damage'),
+    customer_damage: t('تلف من العميل', 'Customer damage'),
     other: t('سبب آخر', 'Other'),
   };
   return (
@@ -103,7 +106,7 @@ function Request({ item }) {
       </ul>
       <footer className="ret-paid-footer">
         <div className="od-line">
-          <span>{t('إجمالي ما دُفع للزبون في الفروع', 'Total refunded at branches')}</span>
+          <span>{t('إجمالي ما دُفع للعميل في الفروع', 'Total refunded at branches')}</span>
           <strong>
             <bdi dir="ltr">{money(item.total_actual_paid ?? 0)}</bdi>
           </strong>
@@ -165,11 +168,11 @@ function PromiseRow({ item, saving, onClose }) {
       <div className="ret-promise-action">
         {!confirming ? (
           <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(true)}>
-            {t('احتفظ بها الزبون (إغلاق)', 'Customer kept piece')}
+            {t('احتفظ بها العميل (إغلاق)', 'Customer kept piece')}
           </Button>
         ) : (
           <div className="ret-confirm-inline">
-            <small>{t('تأكيد أن الزبون احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}</small>
+            <small>{t('تأكيد أن العميل احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}</small>
             <div className="od-actions">
               <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(false)}>
                 {t('تراجع', 'Cancel')}
@@ -214,7 +217,7 @@ export default function ReturnFollowupsPage() {
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('ReturnFollowupsPage.load', { status: err.status });
-        setResult({ find: query.find, version, error: true });
+        setResult({ find: query.find, version, error: err });
       });
     return () => controller.abort();
   }, [request, query.find, version]);
@@ -225,7 +228,7 @@ export default function ReturnFollowupsPage() {
       await request(
         'closeReturnFollowup',
         id,
-        t('أكد الزبون احتفاظه بالقطعة.', 'Customer confirmed keeping the piece.'),
+        t('أكد العميل احتفاظه بالقطعة.', 'Customer confirmed keeping the piece.'),
       );
       showToast({
         type: 'success',
@@ -258,7 +261,7 @@ export default function ReturnFollowupsPage() {
       settlementKey.current = null;
       showToast({
         type: 'success',
-        message: t(`أُرسلت دفعة تسديد بقيمة ${money(amount)}.`, `Settlement of ${money(amount)} sent.`),
+        message: isolateMoney(t(`أُرسلت دفعة تسديد بقيمة ${money(amount)}.`, `Settlement of ${money(amount)} sent.`)),
       });
       refresh();
     } catch (err) {
@@ -298,9 +301,9 @@ export default function ReturnFollowupsPage() {
   const sectionMeta = {
     parcels: pendingParcels
       ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`)
-      : t(`${refused.parcels.length} طرود`, `${refused.parcels.length} parcels`),
-    requests: t(`${requests.length} طلب`, `${requests.length} requests`),
-    promises: t(`${promises.length} مفتوحة`, `${promises.length} open`),
+      : refused.loading || refused.error ? '—' : countWords('parcel', refused.parcels.length, english ? 'en' : 'ar'),
+    requests: countWords('request', requests.length, english ? 'en' : 'ar'),
+    promises: countWords('piece', promises.length, english ? 'en' : 'ar'),
     totals: (
       <>
         {t('مستحق', 'Owed')} <bdi dir="ltr">{money(totalOwed)}</bdi>
@@ -329,7 +332,7 @@ export default function ReturnFollowupsPage() {
             </h2>
             <p className="od-card-desc">
               {t(
-                'طلبات إرجاع أرسلها الزبائن من حساباتهم قبل زيارة الفرع: تتابع هنا قرار الفرع على كل قطعة وما دُفع للزبون فعلياً.',
+                'طلبات إرجاع أرسلها العملاء من حساباتهم قبل زيارة الفرع: تتابع هنا قرار الفرع على كل قطعة وما دُفع للعميل فعلياً.',
                 'Return requests submitted by customers before visiting a branch: track each branch decision and confirmed payout here.',
               )}
             </p>
@@ -353,7 +356,7 @@ export default function ReturnFollowupsPage() {
             </h2>
             <p className="od-card-desc">
               {t(
-                'قطع لم يُحضرها الزبون خلال زيارته للفرع ووعد بإحضارها لاحقاً: إذا تراجع الزبون واحتفظ بالقطعة، أغلق المتابعة من هنا.',
+                'قطع لم يُحضرها العميل خلال زيارته للفرع ووعد بإحضارها لاحقاً: إذا تراجع العميل واحتفظ بالقطعة، أغلق المتابعة من هنا.',
                 'Pieces a customer promised to bring to a branch later: if they decide to keep a piece, close its follow-up here.',
               )}
             </p>
@@ -375,7 +378,7 @@ export default function ReturnFollowupsPage() {
             <h2>{pages.totals}</h2>
             <p className="od-card-desc">
               {t(
-                'ما صرفته الفروع نقداً للزبائن مقابل مرتجعات الأونلاين، وما تمّت تسويته، والمستحق المتبقي الذي يجب إرساله لكل فرع.',
+                'ما صرفته الفروع نقداً للعملاء مقابل مرتجعات الأونلاين، وما تمّت تسويته، والمستحق المتبقي الذي يجب إرساله لكل فرع.',
                 'Online-return refunds paid out by each branch, amounts already settled, and the remaining balance owed to each branch.',
               )}
             </p>
@@ -391,7 +394,7 @@ export default function ReturnFollowupsPage() {
         <div className="ret-panel-body ret-payouts-body">
           <div className="ret-payout-stats">
             <div className="ret-stat-box">
-              <span>{t('ما دفعته الفروع للزبائن (الزيارات المؤكدة)', 'Paid to customers by branches')}</span>
+              <span>{t('ما دفعته الفروع للعملاء (الزيارات المؤكدة)', 'Paid to customers by branches')}</span>
               <strong>
                 <bdi dir="ltr">{money(totalAccrued)}</bdi>
               </strong>
@@ -421,7 +424,7 @@ export default function ReturnFollowupsPage() {
                   <thead>
                     <tr>
                       <th>{t('الفرع', 'Branch')}</th>
-                      <th className="od-col-end">{t('المدفوع للزبائن', 'Paid to customers')}</th>
+                      <th className="od-col-end">{t('المدفوع للعملاء', 'Paid to customers')}</th>
                       <th className="od-col-end">{t('المستحق المتبقي', 'Still owed')}</th>
                       <th className="od-col-end">{t('بالطريق', 'In transit')}</th>
                       <th className="od-col-end">{t('تم تسويته', 'Already settled')}</th>

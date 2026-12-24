@@ -25,12 +25,7 @@
 
 .btn.loading {
   opacity: 0.7;
-  pointer-events: none;
-}
-
-.btn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
+  cursor: default;
 }
 
 /* ── Sizes ── */
@@ -62,13 +57,13 @@
   border-color: var(--color-gold);
 }
 
-.variant-primary:hover:not(:disabled) {
+.variant-primary:hover:not(:disabled, .loading) {
   background-color: var(--color-gold-hover);
   border-color: var(--color-gold-hover);
   box-shadow: 0 4px 15px rgba(200, 164, 90, 0.35);
 }
 
-.variant-primary:active:not(:disabled) {
+.variant-primary:active:not(:disabled, .loading) {
   background-color: var(--color-gold-hover);
   transform: scale(0.97);
   box-shadow: 0 2px 8px rgba(200, 164, 90, 0.25);
@@ -80,7 +75,7 @@
   border-color: var(--color-gold);
 }
 
-.variant-outline:hover:not(:disabled) {
+.variant-outline:hover:not(:disabled, .loading) {
   background-color: var(--color-gold-bg);
 }
 
@@ -90,12 +85,12 @@
   border-color: var(--color-danger-fill);
 }
 
-.variant-danger:hover:not(:disabled) {
+.variant-danger:hover:not(:disabled, .loading) {
   background-color: var(--color-danger-fill);
   border-color: var(--color-danger-fill);
 }
 
-.variant-danger:active:not(:disabled) {
+.variant-danger:active:not(:disabled, .loading) {
   transform: scale(0.97);
 }
 
@@ -105,7 +100,7 @@
   border-color: transparent;
 }
 
-.variant-ghost:hover:not(:disabled) {
+.variant-ghost:hover:not(:disabled, .loading) {
   background-color: var(--color-row-alt);
   color: var(--color-text-primary);
 }
@@ -116,12 +111,12 @@
   border-color: var(--color-green);
 }
 
-.variant-success:hover:not(:disabled) {
+.variant-success:hover:not(:disabled, .loading) {
   background-color: var(--color-green);
   border-color: var(--color-green);
 }
 
-.variant-success:active:not(:disabled) {
+.variant-success:active:not(:disabled, .loading) {
   transform: scale(0.97);
 }
 

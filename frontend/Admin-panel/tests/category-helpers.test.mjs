@@ -12,6 +12,9 @@ test('a count after a preposition uses the genitive dual «منتجين»', () =
   assert.equal(productCountLabel(1, false, { afterPreposition: true }), 'منتج واحد');
   assert.equal(productCountLabel(5, false, { afterPreposition: true }), '5 منتجات');
   assert.equal(productCountLabel(2, true, { afterPreposition: true }), '2 products');
+  assert.equal(productCountLabel(11, false), '11 منتجاً');
+  assert.equal(productCountLabel(100, false), '100 منتج');
+  assert.equal(productCountLabel(0, false), 'لا توجد منتجات');
 });
 
 test('a reserved «غير مصنف» name is explained in both languages and both fields', () => {

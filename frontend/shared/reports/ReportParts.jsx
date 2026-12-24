@@ -1,7 +1,13 @@
 import { useRef, useState } from 'react';
-import { AlertTriangle, ArrowDownLeft, Check, CircleSlash, RefreshCw, Send } from 'lucide-react';
+import { AlertTriangle, ArrowDownLeft, Check, CircleSlash } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import { STATUS } from './receivablesModel.js';
 import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, presetOf, presetRange } from './reportFormat.js';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { focusFirstInvalid } from '../focusFirstInvalid.mjs';
+import { isolateMoney } from '../inlineValue.jsx';
+import LoadFailure from '../LoadFailure.jsx';
+import { isMoneyAmount, moneyAmountMessage } from '../moneyAmount.mjs';
 import { storeDisplayName } from '../storeDisplayName.mjs';
 import styles from './parts.module.css';
 
@@ -71,18 +77,16 @@ export function LoadingBlock({ english, rows = 4 }) {
   );
 }
 
-export function ErrorBlock({ error, english, onRetry }) {
+export function ErrorBlock({ error, english, onRetry, compact }) {
   const t = tr(english);
   const forbidden = error?.status === 403;
   return (
-    <div className={styles.errorBlock} role="alert">
-      <AlertTriangle size={20} aria-hidden="true" />
-      <div>
-        <strong>{forbidden ? t('ليس لديك صلاحية لعرض هذا القسم.', 'You do not have access to this section.') : t('تعذّر تحميل البيانات.', 'The data could not be loaded.')}</strong>
-        <p>{forbidden ? t('سجّل الدخول بالحساب المسؤول عن هذا المتجر.', 'Sign in with the account responsible for this store.') : t('تحقق من الاتصال ثم أعد المحاولة. لم يتغير شيء.', 'Check the connection and try again. Nothing was changed.')}</p>
-      </div>
-      {forbidden ? null : <button type="button" className={styles.textButton} onClick={onRetry}><RefreshCw size={16} aria-hidden="true" />{t('إعادة المحاولة', 'Try again')}</button>}
-    </div>
+    <LoadFailure
+      compact={compact}
+      title={forbidden ? t('ليس لديك صلاحية لعرض هذا القسم', 'You do not have access to this section') : t('تعذّر تحميل البيانات', 'The data could not be loaded')}
+      cause={forbidden ? t('سجّل الدخول بالحساب المسؤول عن هذا المتجر.', 'Sign in with the account responsible for this store.') : apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
+      onRetry={forbidden ? undefined : onRetry}
+    />
   );
 }
 
@@ -108,7 +112,7 @@ export function SettlementTimeline({ settlement, english }) {
       {events.map((event) => (
         <li key={event.id} data-type={event.type}>
           <span className={styles.timelineIcon} aria-hidden="true">
-            {event.type === 'sent' ? <Send size={14} /> : event.type === 'receipt' ? <ArrowDownLeft size={14} /> : <CircleSlash size={14} />}
+            {event.type === 'sent' ? <SendIcon size={14} /> : event.type === 'receipt' ? <ArrowDownLeft size={14} /> : <CircleSlash size={14} />}
           </span>
           <div>
             <strong>
@@ -141,9 +145,11 @@ export function SettlementTimeline({ settlement, english }) {
   );
 }
 
+const isRefused = (error) => error?.status === 422 || error?.status === 409;
+
 function errorText(error, english, kind) {
   const t = tr(english);
-  if (error?.status === 422 || error?.status === 409) {
+  if (isRefused(error)) {
     return kind === 'send'
       ? t('المبلغ أكبر من المتاح الآن. حدّث القائمة وراجع الرصيد.', 'The amount is more than is available now. Refresh and check the balance.')
       : t('المبلغ أكبر من المتبقي على الدفعة. حدّث القائمة وراجعه.', 'The amount is more than what remains on this payment. Refresh and check it.');
@@ -161,13 +167,22 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [invalid, setInvalid] = useState(false);
   const keyRef = useRef(null);
-  const Icon = kind === 'send' ? Send : kind === 'release' ? CircleSlash : Check;
+  const formRef = useRef(null);
+  const limits = { zero: kind === 'receive', max };
+  const message = invalid ? isolateMoney(moneyAmountMessage(english, limits)) : error && errorText(error, english, kind);
+  const Icon = kind === 'send' ? SendIcon : kind === 'release' ? CircleSlash : Check;
   const disabled = max !== undefined && Number(max) <= 0;
 
   async function onSubmit(event) {
     event.preventDefault();
     if (busy) return;
+    if (!isMoneyAmount(amount, limits)) {
+      setInvalid(true);
+      focusFirstInvalid(formRef);
+      return;
+    }
     if (!keyRef.current) keyRef.current = makeIdempotencyKey();
     setBusy(true);
     setError(null);
@@ -181,13 +196,14 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
     } catch (failure) {
       console.error(`AmountForm.${kind}: request failed`, { id, status: failure?.status });
       setError(failure);
+      focusFirstInvalid(formRef);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form className={styles.amountForm} onSubmit={onSubmit} data-kind={kind}>
+    <form ref={formRef} className={styles.amountForm} onSubmit={onSubmit} data-kind={kind} data-edited={amount !== '' || reason !== ''} noValidate>
       <label htmlFor={`report-${kind}-${id}`}>{label}</label>
       <div className={styles.amountRow}>
         <span className={styles.amountInput}>
@@ -203,8 +219,9 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
             required
             value={amount}
             disabled={busy || disabled}
-            aria-describedby={error ? `report-${kind}-${id}-error` : (hint ? `report-${kind}-${id}-hint` : undefined)}
-            onChange={(event) => { keyRef.current = null; setAmount(event.target.value); setError(null); }}
+            aria-invalid={invalid || isRefused(error)}
+            aria-describedby={message ? `report-${kind}-${id}-error` : (hint ? `report-${kind}-${id}-hint` : undefined)}
+            onChange={(event) => { keyRef.current = null; setAmount(event.target.value); setError(null); setInvalid(false); }}
           />
           <span aria-hidden="true">$</span>
         </span>
@@ -215,11 +232,11 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
       {withReason ? (
         <>
           <label htmlFor={`report-${kind}-${id}-reason`}>{t('سبب الحسم الموثّق', 'Documented reason')}</label>
-          <textarea dir="auto" maxLength={1000} id={`report-${kind}-${id}-reason`} rows={2} required value={reason} disabled={busy} onChange={(event) => { keyRef.current = null; setReason(event.target.value); setError(null); }} />
+          <textarea dir="auto" placeholder=" " maxLength={1000} id={`report-${kind}-${id}-reason`} rows={2} required value={reason} disabled={busy} onChange={(event) => { keyRef.current = null; setReason(event.target.value); setError(null); }} />
         </>
       ) : null}
-      {hint && !error ? <small id={`report-${kind}-${id}-hint`}>{hint}</small> : null}
-      {error ? <p id={`report-${kind}-${id}-error`} className={styles.formError} role="alert"><AlertTriangle size={16} aria-hidden="true" />{errorText(error, english, kind)}</p> : null}
+      {hint && !message ? <small id={`report-${kind}-${id}-hint`}>{hint}</small> : null}
+      {message ? <p id={`report-${kind}-${id}-error`} className={styles.formError} role="alert"><AlertTriangle size={16} aria-hidden="true" /><span>{message}</span></p> : null}
     </form>
   );
 }

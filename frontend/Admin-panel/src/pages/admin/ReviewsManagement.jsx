@@ -17,8 +17,9 @@ import {
   saveReviewPublicReply,
   updateReviewStatus,
 } from '../../api/adminApi.js';
-import { toLatinNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { countWords } from '../../../../shared/countWords.mjs';
+import { STORE_NAME } from '../../../../shared/storeBrand.mjs';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
 import ReviewEmailReplyModal from '../../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
@@ -40,9 +41,8 @@ const MODERATION_API = createReviewModerationApi({
 const sendEmailReply = (review, body) => replyToReview(review.source, review.id, body);
 
 const RATING_VALUES = ['5', '4', '3', '2', '1'];
-const ARABIC_RATING_LABELS = { 5: '5 نجوم', 4: '4 نجوم', 3: '3 نجوم', 2: '2 نجوم', 1: '1 نجمة' };
 
-export default function ReviewsManagementPage({ onNavigate }) {
+export default function ReviewsManagementPage({ navigationOptions = {}, onNavigate, onFilterChange }) {
   const { showToast } = useToast();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -55,8 +55,9 @@ export default function ReviewsManagementPage({ onNavigate }) {
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [search, setSearch]             = useState('');
-  const [ratingFilter, setRatingFilter] = useState('');
+  // The filters live in the address, so a refresh or a shared link keeps them.
+  const search = navigationOptions.q ?? '';
+  const ratingFilter = RATING_VALUES.includes(navigationOptions.rating) ? navigationOptions.rating : '';
 
   const [replyReview, setReplyReview] = useState(null);
 
@@ -96,7 +97,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
   }, [onNavigate]);
 
   const ratingOptions = useMemo(
-    () => RATING_VALUES.map((value) => ({ value, label: english ? `${value} ★` : ARABIC_RATING_LABELS[value] })),
+    () => RATING_VALUES.map((value) => ({ value, label: english ? `${value} ★` : countWords('star', Number(value)) })),
     [english],
   );
 
@@ -119,10 +120,9 @@ export default function ReviewsManagementPage({ onNavigate }) {
   const filters = (
     <>
       <SearchInput
-        placeholder={t('بحث في التقييمات...', 'Search reviews…')}
-        onSearch={setSearch}
+        placeholder={t('بحث في التقييمات…', 'Search reviews…')}
         value={search}
-        onChange={setSearch}
+        onChange={(q) => onFilterChange({ q })}
         lang={english ? 'en' : 'ar'}
       />
       <SelectField
@@ -130,7 +130,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
         ariaLabel={t('تصفية حسب التقييم', 'Filter by rating')}
         options={ratingOptions}
         value={ratingFilter}
-        onChange={(e) => setRatingFilter(e.target.value)}
+        onChange={(e) => onFilterChange({ rating: e.target.value })}
         placeholder={t('كل التقييمات', 'All ratings')}
       />
     </>
@@ -142,8 +142,8 @@ export default function ReviewsManagementPage({ onNavigate }) {
   );
 
   const replySubjectFor = (review) => (english
-    ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
-    : `رد من الفن الدمشقي على تقييمك: ${reviewSubject(review, false)}`);
+    ? `${STORE_NAME}'s reply to your review: ${reviewSubject(review, true)}`
+    : `رد من ${STORE_NAME} على تقييمك: ${reviewSubject(review, false)}`);
 
   return (
     <div className={`${styles.page} page-enter`} data-review-moderation="">
@@ -151,13 +151,16 @@ export default function ReviewsManagementPage({ onNavigate }) {
         title={t('إدارة التقييمات', 'Review management')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${toLatinNum(attention)} تنتظر قراراً`, `${toLatinNum(attention)} need a decision`)
+          ? countWords('reviewToDecide', attention, english ? 'en' : 'ar')
           : ''}
       />
 
       <InlineAnalysis
         status={listStatus}
+        loadError={loadError}
         onRetry={reload}
+        chosen={navigationOptions}
+        onChoose={onFilterChange}
         reviews={filtered}
         catalog={analysisCatalog}
         rules={rules}

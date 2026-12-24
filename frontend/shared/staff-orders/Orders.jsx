@@ -15,6 +15,8 @@ import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder, sel
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { countWords } from '../countWords.mjs';
+import look from '../tabLook.module.css';
 import './orders.css';
 import './variants.css';
 
@@ -23,7 +25,7 @@ import { Queue } from './Dispatch.jsx';
 import VariantG from './VariantG.jsx';
 
 function RecordButton({ row, select, task, expanded }) {
-  const { t, money, date } = useDesk();
+  const { t, english, money, date } = useDesk();
   return (
     <button className="od-record" aria-expanded={expanded} onClick={() => select(row)}>
       <span>
@@ -60,9 +62,7 @@ function RecordButton({ row, select, task, expanded }) {
       </span>
       <strong>
         {task ? (
-          <>
-            {row.quantity} {t('قطعة', 'pcs')}
-          </>
+          countWords('piece', row.quantity, english ? 'en' : 'ar')
         ) : (
           <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>
         )}
@@ -91,7 +91,7 @@ function AdminDetails({ row, children }) {
       .catch((err) => {
         if (!controller.signal.aborted) {
           console.error('AdminDetails.getOrder', { orderId: row.id, status: err.status });
-          setError(true);
+          setError(err);
         }
       });
     return () => controller.abort();
@@ -125,7 +125,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
   );
   return (
     <Dialog
-      title={t('بيانات الزبون', 'Customer profile')}
+      title={t('بيانات العميل', 'Customer profile')}
       backLabel={backToOrder ? t('رجوع للطلب', 'Back to order') : null}
       close={close}
     >
@@ -152,7 +152,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
         </ul>
         <div className="od-profile-orders">
           <h3>
-            {t('طلبات الزبون', 'Customer orders')} <small>({history.length})</small>
+            {t('طلبات العميل', 'Customer orders')} <small>({history.length})</small>
           </h3>
           <div className="od-profile-table-wrap">
             <table className="od-profile-table">
@@ -321,7 +321,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
             value={query.q || ''}
             onChange={(event) => filter({ q: event.target.value || null })}
             aria-label={t('بحث', 'Search')}
-            placeholder={t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')}
+            placeholder={t('رقم الطلب، العميل أو المنتج…', 'Order, customer or product…')}
           />
         </label>
         <DateFilter query={query} onFilter={filter} defaultMode="today" />
@@ -338,7 +338,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
           >
             <SlidersHorizontal size={18} aria-hidden="true" />
             {activeCount > 0 ? (
-              <span className="od-filter-badge" aria-hidden="true">
+              <span className="od-filter-badge centred-digits" aria-hidden="true">
                 {activeCount}
               </span>
             ) : null}
@@ -349,7 +349,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
                 <strong>{t('تصفية النتائج', 'Refine orders')}</strong>
                 {activeCount > 0 ? (
                   <button type="button" className="od-filter-reset" onClick={clearSecondary}>
-                    {t('مسح الكل', 'Clear all')}
+                    {t('مسح الفلاتر', 'Clear filters')}
                   </button>
                 ) : null}
               </div>
@@ -430,7 +430,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
     ? t('طلبات التجهيز', 'Fulfilment tasks')
     : admin
       ? t('كل الطلبات', 'All orders')
-      : t('طلبات الزبائن', 'Customer orders');
+      : t('طلبات العملاء', 'Customer orders');
   const repeatsHeader = titleInHeader;
   const countTab = online && repeatsHeader ? activeTab : null;
   const resultCount = results.length;
@@ -505,7 +505,8 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   );
   return (
     <div className="od-stack od-orders">
-      {listError && !orderDialog && <State error retry={refresh} />}
+      {repeatsHeader ? <h1 className="visually-hidden">{title}</h1> : null}
+      {listError && !orderDialog && <State compact error={listError} retry={refresh} />}
       {!repeatsHeader || (showSort && !admin) ? (
         <header className="od-line">
           {repeatsHeader ? null : (
@@ -543,7 +544,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
                 placeholder={
                   task
                     ? t('رقم الطلب أو المنتج…', 'Order or product…')
-                    : t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')
+                    : t('رقم الطلب، العميل أو المنتج…', 'Order, customer or product…')
                 }
               />
             </label>
@@ -564,7 +565,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             {task && repeatsHeader ? (
               <span className="od-list-count">
                 {title}
-                <span className="od-tab-count">{results.length}</span>
+                <span className={`${look.count} od-tab-count`}>{results.length}</span>
               </span>
             ) : null}
           </div>
@@ -604,7 +605,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
           close={close}
         >
           {listError ? (
-            <State error retry={refresh} />
+            <State compact error={listError} retry={refresh} />
           ) : (
             <AdminDetails key={selected.id} row={selected}>
               {details}

@@ -9,6 +9,8 @@ use App\Models\SystemNotification;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Support\ApiPresenter;
+use App\Support\StaffNotificationKind;
+use App\Support\StaffText;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -537,42 +539,58 @@ class BranchSettlementService
 
     private function notifyBranchSend(Store $branch, BranchSettlement $settlement, int $amountCents): void
     {
-        SystemNotification::query()->create([
+        $amount = $this->money($amountCents);
+        SystemNotification::record(StaffNotificationKind::SettlementSent, [
+            'reference' => $settlement->reference(),
+            'amount' => $amount,
+            'branch' => $branch->englishName(),
+        ], [
             'audience' => 'store-manager',
             'store_id' => $branch->id,
             'type' => 'financial',
             'title' => 'دفعة تسوية بالطريق '.$settlement->reference(),
-            'description' => sprintf('أرسل مدير الأونلاين $%s لفرع %s. عدّ المبلغ وأكد ما وصل فعلياً.', $this->money($amountCents), $branch->name),
+            'description' => sprintf('أرسل مدير المتجر الإلكتروني %s لفرع %s. عدّ المبلغ وأكد ما وصل فعلياً.', StaffText::money($amount), StaffText::name($branch->name)),
             'link' => '/store/?page=settlements&settlement='.$settlement->id,
-            'is_read' => false,
         ]);
     }
 
     private function notifyOnlineReceipt(BranchSettlement $settlement, BranchSettlementEvent $event, User $actor, int $amountCents): void
     {
-        $recipient = ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير الفرع';
-        SystemNotification::query()->create([
+        $recipient = ApiPresenter::fullName($actor->first_name, $actor->last_name);
+        $amount = $this->money($amountCents);
+        SystemNotification::record(StaffNotificationKind::SettlementReceived, [
+            'reference' => $settlement->reference(),
+            'amount' => $amount,
+            'branch' => $settlement->branchStore->englishName(),
+            'recipient' => $recipient ?: null,
+        ], [
             'audience' => 'online-manager',
             'store_id' => null,
             'type' => 'financial',
             'title' => 'استلام دفعة تسوية '.$settlement->reference(),
-            'description' => sprintf('أكد %s استلام $%s في %s.', $recipient, $this->money($amountCents), $settlement->branchStore->name),
+            'description' => sprintf('أكد %s استلام %s في %s.', $recipient ? StaffText::name($recipient) : 'مدير المتجر', StaffText::money($amount), StaffText::name($settlement->branchStore->name)),
             'link' => '/store/?page=settlements&settlement='.$settlement->id.'&event='.$event->id,
-            'is_read' => false,
         ]);
     }
 
     private function notifyAdminMismatch(BranchSettlement $settlement, Store $branch, int $receivedCents, int $sentCents): void
     {
-        $shortfallCents = max(0, $sentCents - $receivedCents);
-        SystemNotification::query()->create([
+        $sent = $this->money($sentCents);
+        $received = $this->money($receivedCents);
+        $missing = $this->money(max(0, $sentCents - $receivedCents));
+        SystemNotification::record(StaffNotificationKind::SettlementShort, [
+            'reference' => $settlement->reference(),
+            'branch' => $branch->englishName(),
+            'sent' => $sent,
+            'received' => $received,
+            'missing' => $missing,
+        ], [
             'audience' => 'admin',
             'store_id' => null,
             'type' => 'financial',
             'title' => 'نقص في دفعة تسوية '.$settlement->reference(),
-            'description' => sprintf('أرسل الأونلاين $%s إلى %s، ووصل $%s فقط. الفرق البالغ $%s قيد التحقق.', $this->money($sentCents), $branch->name, $this->money($receivedCents), $this->money($shortfallCents)),
+            'description' => sprintf('أرسل الأونلاين %s إلى %s، ووصل %s فقط. الفرق البالغ %s قيد التحقق.', StaffText::money($sent), StaffText::name($branch->name), StaffText::money($received), StaffText::money($missing)),
             'link' => '/admin/?page=branch-settlements&settlement='.$settlement->id,
-            'is_read' => false,
         ]);
     }
 

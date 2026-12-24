@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInCustomer } from './support/customerApi.ts';
+import { timeText } from '../../shared/staffDateTime.mjs';
 import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 
 // One customer sign-in for the whole file: the login limiter counts every sign-in.
@@ -46,7 +47,7 @@ test('daily requests count arrivals and open read-only details only at all locat
   const arrival = new Date(custom.created_at);
   const site = { timeZone: 'Asia/Damascus' };
   await expect(main.getByLabel('التاريخ')).toHaveValue(arrival.toLocaleDateString('en-CA', site));
-  const time = arrival.toLocaleTimeString('en-GB', { ...site, hour: '2-digit', minute: '2-digit' });
+  const time = timeText(custom.created_at, false);
   // Other suites and the base seed also submit requests on the current day.
   const customCount = await table.getByRole('row', /طلب مخصص/).count();
   const wholesaleCount = await table.getByRole('row', /طلب جملة/).count();
@@ -59,7 +60,7 @@ test('daily requests count arrivals and open read-only details only at all locat
   await expect(customRow).toContainText(time);
   await expect(customRow).toContainText('Copper Tray +1 منتج آخر');
   await expect(customRow).not.toContainText('Damask set of coasters');
-  await expect(customRow).toContainText('5 قطعة');
+  await expect(customRow).toContainText('5 قطع');
   await search.fill('Damask set of coasters');
   await expect(customRef).toBeVisible();
   await expect(wholesaleRef).toHaveCount(0);

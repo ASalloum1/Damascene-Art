@@ -42,9 +42,9 @@
 
 .titleBlock h1 {
   margin: 0;
-  font-size: var(--font-size-2xl);
+  font-size: 22px;
   line-height: 1.35;
-  font-weight: var(--font-weight-bold);
+  font-weight: 800;
 }
 
 .titleBlock p,
@@ -77,17 +77,6 @@
 .scopeNotice svg {
   flex: 0 0 auto;
   color: var(--color-info);
-}
-
-.errorBox {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-error-bg);
-  color: var(--color-error);
 }
 
 .metrics {
@@ -149,7 +138,7 @@
   scrollbar-width: thin;
 }
 
-.sectionTabs button {
+.sectionTab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -157,56 +146,22 @@
   min-height: 42px;
   flex: 0 0 auto;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-cream-mid);
-  border-radius: var(--radius-full);
-  background: var(--color-white);
-  color: var(--color-stone-dark);
-  font: inherit;
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  border-width: 1px;
+  border-style: solid;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
-.sectionTabs button:focus-visible {
+.sectionTab:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -4px;
 }
 
-.sectionTabs button:hover {
-  border-color: var(--color-gold);
-}
-
-.sectionTabs button[aria-selected="true"] {
-  border-color: var(--color-navy);
-  background: var(--color-navy);
-  color: var(--color-white);
-}
-
-.sectionTabs button small {
-  display: grid;
-  place-items: center;
+.tabCount {
   min-width: 22px;
   height: 22px;
-  border-radius: var(--radius-full);
-  background: var(--color-gold-alpha-12);
-  color: inherit;
   font-size: var(--font-size-xs);
-}
-
-.sectionTabs button[aria-selected="true"] small {
-  background: var(--color-white);
-  color: var(--color-navy);
-}
-
-/* The chosen section on a dark page, like the tabs of the products page. */
-:global(:root[data-color-mode='dark']) .sectionTabs button[aria-selected="true"] {
-  border-color: color-mix(in srgb, var(--dark-gold) 40%, transparent);
-  background: var(--dark-raised);
-  color: var(--dark-text);
-}
-
-:global(:root[data-color-mode='dark']) .sectionTabs button[aria-selected="true"] small {
-  background: var(--dark-gold);
-  color: var(--dark-on-gold);
 }
 
 .workspace {
@@ -266,28 +221,16 @@
   flex-wrap: wrap;
 }
 
-.statusFilters button {
+.statusFilter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   padding: 7px 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-full);
-  background: var(--color-cream);
-  color: var(--color-stone-mid);
-  font: inherit;
+  border-width: 1px;
+  border-style: solid;
+  font-family: inherit;
   font-size: var(--font-size-sm);
-  cursor: pointer;
-}
-
-.statusFilters button span {
-  color: var(--color-stone);
-}
-
-.statusFilters .chosenFilter {
-  border-color: var(--color-gold-alpha-18);
-  background: var(--color-gold-alpha-08);
-  color: var(--color-ink);
+  line-height: inherit;
 }
 
 .splitView {
@@ -339,8 +282,12 @@
 .invoiceList > button:focus-visible,
 .invoiceList .selectedInvoice {
   border-color: var(--color-focus);
-  outline: none;
   background: var(--color-gold-alpha-05);
+}
+
+.invoiceList > button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .invoiceList > button b,
@@ -509,8 +456,6 @@
 }
 
 .ledgerHeading > span {
-  display: grid;
-  place-items: center;
   width: 26px;
   height: 26px;
   border-radius: var(--radius-full);
@@ -623,7 +568,7 @@
 
 .table td {
   color: var(--color-ink);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
 }
 
 .table td small {
@@ -703,6 +648,12 @@
   }
 }
 
+@media (max-width: 768px) {
+  .titleBlock h1 {
+    font-size: 20px;
+  }
+}
+
 @media (max-width: 760px) {
   .workspace {
     padding: var(--space-3);
@@ -738,10 +689,6 @@
     align-items: flex-start;
   }
 
-  .titleBlock h1 {
-    font-size: var(--font-size-xl);
-  }
-
   .titleBlock p {
     max-width: 30ch;
   }
@@ -767,7 +714,7 @@
     padding-inline: var(--space-3);
   }
 
-  .sectionTabs button {
+  .sectionTab {
     padding-inline: var(--space-3);
   }
 

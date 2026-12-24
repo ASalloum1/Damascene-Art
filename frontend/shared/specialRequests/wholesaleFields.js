@@ -17,7 +17,7 @@ export const CUSTOMIZATIONS = [
   { value: 'gift_wrap', ar: 'تغليف هدايا', en: 'Gift wrapping' },
   { value: 'card', ar: 'بطاقة إهداء مطبوعة', en: 'Printed gift card' },
   // Round 3 (owner, 58): «أخرى» opens a text box; its text is the request's `notes`,
-  // which the admin reads under «ملاحظات الزبون».
+  // which the admin reads under «ملاحظات العميل».
   { value: 'other', ar: 'أخرى', en: 'Other' },
 ];
 

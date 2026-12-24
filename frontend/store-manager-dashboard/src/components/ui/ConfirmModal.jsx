@@ -39,6 +39,7 @@ export default function ConfirmModal({
   closeOnBackdrop = true,
   icon = AlertTriangle,
   size = 'sm',
+  dialogProps,
 }) {
   const Icon = icon;
   const { preferences } = useAuthPreferences();
@@ -58,6 +59,7 @@ export default function ConfirmModal({
       onClose={loading ? undefined : onClose}
       title={title}
       size={size}
+      {...dialogProps}
       footer={
         <>
           <Button ref={cancelRef} variant="ghost" onClick={onClose} disabled={loading}>

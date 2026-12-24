@@ -3,6 +3,7 @@ import { CircleCheck, Truck, X } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import ProductLoadFailure from '../../../../shared/ProductLoadFailure.jsx';
 import ProductRequestQueue from '../../../../shared/ProductRequestQueue.jsx';
 import RestockReviewLine from './RestockReviewLine.jsx';
 import { RestockRequestFooter, RestockRequestHead } from '../../../../shared/RestockLineSummary.jsx';
@@ -11,7 +12,10 @@ import ProductRequestReviewDialog from '../../../../shared/ProductRequestReviewD
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
+import { requestFilters } from '../../../../shared/productFilters.mjs';
+import { hasDraft } from '../../../../shared/staff-orders/useDraftNavigation.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import {
   addProductRequestSceneToGallery,
   describeApiError,
@@ -24,17 +28,16 @@ import {
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import styles from './ProductRequestsManagement.module.css';
 
-export default function ProductRequestsManagementPage({ onNavigate }) {
+export default function ProductRequestsManagementPage({ onNavigate, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
   const [requests, setRequests] = useState([]);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [section, setSection] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('open');
+  const filters = requestFilters(navigationOptions);
   const [requestSort, setRequestSort] = useState('newest');
-  const hasLoadedRequests = useRef(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   // The error itself is kept, so its text follows the language without reloading.
@@ -44,11 +47,14 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
   const [selectedRequestId, setSelectedRequestId] = useState(null);
   const [restockFeedback, setRestockFeedback] = useState(null);
   const feedbackRef = useRef(null);
+  const closeRequest = () => setSelectedRequestId(null);
+  const { requestClose } = useUnsavedChanges(true, closeRequest);
+  // Each line of a restock request keeps its own draft; the page's marks say whether one is open.
+  const closeRestock = () => (hasDraft() ? requestClose() : closeRequest());
 
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    if (!hasLoadedRequests.current) setIsLoading(true);
     // Without the category list the review falls back to the suggestion alone (#326).
     const categoryRequest = fetchAdminCategories(options).catch((error) => {
       if (!controller.signal.aborted) console.error('ProductRequestsManagementPage.load: categories failed', { status: error?.status });
@@ -59,7 +65,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
         setRequests(requestData?.requests ?? []);
         setProducts(productData?.products ?? []);
         setCategories(categoryData?.categories ?? []);
-        hasLoadedRequests.current = true;
+        setHasLoaded(true);
         setLoadError(null);
       })
       .catch((error) => {
@@ -105,10 +111,10 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
       reload();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
-      if (invalid.name_en || invalid.max_quantity_per_order) return invalid;
+      if (Object.keys(invalid).length) return invalid;
       console.error('ProductRequestsManagementPage.decide: review failed', { requestId: item.id, decision: payload.decision, status: error?.status, message: error?.message });
       setActionError(error?.status === 409
-        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض المنتج أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
         : error?.status === 422
         ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
         : describeApiError(error, english ? 'The decision could not be saved.' : 'تعذّر حفظ القرار'));
@@ -153,16 +159,15 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
 
   return (
       <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Product requests could not be loaded.' : 'تعذّر تحميل طلبات المنتجات', preferences.language)}</p> : null}
+      {loadError ? <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={hasLoaded} error={loadError} onRetry={reload} english={english} /> : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
-      {!isLoading ? <ProductRequestQueue
+      {isLoading && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
+      {!isLoading && hasLoaded ? <ProductRequestQueue
         requests={requests}
         lang={english ? 'en' : 'ar'}
-        typeFilter={section}
-        onTypeFilterChange={setSection}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
+        typeFilter={filters.type}
+        statusFilter={filters.status}
+        onFilterChange={onFilterChange}
         sortBy={requestSort}
         onSortByChange={setRequestSort}
         openRequest={openRequest}
@@ -172,11 +177,10 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
       {(() => {
         const item = requests.find((request) => request.id === selectedRequestId);
         if (!item) return null;
-        const closeRequest = () => setSelectedRequestId(null);
         const title = `${english ? 'Review Request' : 'مراجعة الطلب'} ${item.number}`;
         const closeLabel = english ? 'Close' : 'إغلاق';
         if (item.type === 'restock') {
-          return <Modal isOpen onClose={closeRequest} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRequest} />}>
+          return <Modal isOpen onClose={closeRestock} title={title} size="xl" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={closeLabel} footer={<RestockRequestFooter english={english} onBack={closeRestock} />}>
             <div className={restockStyles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
               <RestockRequestHead request={item} english={english} />
               {restockFeedback ? <div ref={feedbackRef} role="status" aria-live="polite" className={restockStyles.feedbackBanner}>

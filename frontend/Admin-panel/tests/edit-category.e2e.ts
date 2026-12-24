@@ -27,7 +27,7 @@ test('an admin changes a card category in the edit window and clears it again', 
   expect(await readCategory()).toBeNull();
 
   const openEdit = async () => {
-    await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...').fill(product);
+    await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR…').fill(product);
     const row = main.getByRole('row').filter({ hasText: product });
     await expect(row).toBeVisible({ timeout: 10_000 });
     await row.getByRole('button', 'خيارات').tap();

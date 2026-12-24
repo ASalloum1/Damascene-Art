@@ -12,6 +12,9 @@ import {
 } from './internalMessagingApi.mjs';
 import SupportInboxLayout from './supportInbox/SupportInboxLayout.jsx';
 import { useStartPhoto } from './supportInbox/useStartPhoto.js';
+import { focusFirstInvalid } from './focusFirstInvalid.mjs';
+import { useUnsavedChanges } from './unsavedChanges.js';
+import { useReplyDrafts } from './useReplyDrafts.js';
 
 function dedupeMessages(list) {
   const seen = new Set();
@@ -91,8 +94,8 @@ export default function SupportInboxPanel({
 }) {
   const isAdmin = currentUserRole === 'admin';
   // Claim, release, status, reply and start failures are operation errors: the app's toast through
-  // `notify` (#243, owner decisions 17.3 and Q52). Load failures keep the banner with its retry.
-  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
+  // `notify` (#243, owner decisions 17.3 and Q52). A failed load shows the shared card where its list would be.
+  const reportFailure = (message) => notify({ message, type: 'error' });
 
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(() => (initialConversationId ? Number(initialConversationId) : null));
@@ -102,13 +105,15 @@ export default function SupportInboxPanel({
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
-  const [error, setError] = useState(null);
-  const [body, setBody] = useState('');
-  const [imageFile, setImageFile] = useState(null);
+  const [listError, setListError] = useState(null);
+  const [threadError, setThreadError] = useState(null);
+  const { body, setBody, image: imageFile, setImage: setImageFile, clear: clearReply, edited: replyEdited } = useReplyDrafts(selectedId);
 
   // «محادثة دعم جديدة»: a staff member starts a conversation with a registered customer.
   const [proactiveOpen, setProactiveOpen] = useState(false);
   const [customers, setCustomers] = useState(null);
+  const [customersError, setCustomersError] = useState(null);
+  const [loadingCustomers, setLoadingCustomers] = useState(false);
   const [proactiveCustomerId, setProactiveCustomerId] = useState('');
   const [proactiveSubject, setProactiveSubject] = useState('');
   const [proactiveBody, setProactiveBody] = useState('');
@@ -116,7 +121,9 @@ export default function SupportInboxPanel({
   // `{ customerUserId, linkedType, linkedId, orderType }`. The server names it.
   const [proactiveLink, setProactiveLink] = useState(null);
   const [startingProactive, setStartingProactive] = useState(false);
-  const [startError, setStartError] = useState(null);
+  const [startErrors, setStartErrors] = useState({});
+  const startFormRef = useRef(null);
+  const startedIdRef = useRef(null);
   const startPhotoInputRef = useRef(null);
   const startPhoto = useStartPhoto(startPhotoInputRef);
 
@@ -132,25 +139,25 @@ export default function SupportInboxPanel({
       if (signal?.aborted) return;
       setConversations(data.conversations ?? []);
       onUnreadChange?.(Number(data.total_unread_count ?? 0));
-      setError(null);
+      setListError(null);
     } catch (err) {
-      if (!signal?.aborted) {
-        setError(err?.message || (english ? 'Failed to load support inbox.' : 'تعذّر تحميل صندوق الدعم.'));
-      }
+      if (!signal?.aborted) setListError(err);
     } finally {
       if (!signal?.aborted) setLoadingList(false);
     }
-  }, [english, onUnreadChange]);
+  }, [onUnreadChange]);
 
   const loadThread = useCallback(async (conversationId, signal) => {
     if (!conversationId) {
       setMessages([]);
       return;
     }
+    // Another conversation can be open by the time the answer comes.
+    const isCurrent = () => !signal?.aborted && Number(selectedIdRef.current) === Number(conversationId);
     setLoadingThread(true);
     try {
       const data = await fetchSupportConversation(conversationId, { signal });
-      if (signal?.aborted) return;
+      if (!isCurrent()) return;
       const loadedMessages = dedupeMessages(data.messages ?? []);
       setMessages(loadedMessages);
       if (data.conversation) {
@@ -161,11 +168,10 @@ export default function SupportInboxPanel({
             : [data.conversation, ...prev];
         });
       }
-      setError(null);
+      setThreadError(null);
       if (
         (data.conversation?.unread_count ?? 0) > 0
         && loadedMessages.length > 0
-        && Number(selectedIdRef.current) === Number(conversationId)
         && (typeof document === 'undefined' || document.visibilityState === 'visible')
       ) {
         const lastId = loadedMessages.at(-1)?.id ?? null;
@@ -177,13 +183,15 @@ export default function SupportInboxPanel({
         }
       }
     } catch (err) {
-      if (!signal?.aborted) {
-        setError(err?.message || (english ? 'Failed to load support conversation.' : 'تعذّر تحميل محادثة الدعم.'));
+      if (isCurrent()) {
+        setThreadError(err);
+        // A failed refresh keeps the open messages; another conversation's never stay under this name.
+        setMessages((prev) => prev.filter((item) => Number(item.conversation_id) === Number(conversationId)));
       }
     } finally {
-      if (!signal?.aborted) setLoadingThread(false);
+      if (isCurrent()) setLoadingThread(false);
     }
-  }, [english, onUnreadChange]);
+  }, [onUnreadChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -207,7 +215,7 @@ export default function SupportInboxPanel({
     setProactiveLink({ linkedType: startForType, linkedId: startForId, orderType: startForOrderType });
     setProactiveCustomerId(String(startForCustomer));
     setProactiveSubject('');
-    void openProactive();
+    openProactive();
     // openProactive reads the customer list once; the effect runs per navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startForCustomer, startForType, startForId, startForOrderType, navNonce]);
@@ -218,6 +226,7 @@ export default function SupportInboxPanel({
       return undefined;
     }
     const controller = new AbortController();
+    setThreadError(null);
     loadThread(selectedId, controller.signal);
     return () => controller.abort();
   }, [selectedId, loadThread]);
@@ -251,39 +260,67 @@ export default function SupportInboxPanel({
     }
   }, [loadConversations, loadThread]);
 
-  async function openProactive() {
-    setStartError(null);
-    setProactiveOpen(true);
-    if (!customers?.length) {
-      setCustomers(null);
-      try {
-        const data = await fetchSupportCustomers();
-        setCustomers(data.customers ?? []);
-      } catch (err) {
-        setCustomers([]);
-        setStartError(err?.message || (english ? 'Failed to load customers.' : 'تعذّر تحميل قائمة الزبائن.'));
-      }
+  async function loadCustomers() {
+    setCustomers(null);
+    setLoadingCustomers(true);
+    try {
+      const data = await fetchSupportCustomers();
+      setCustomers(data.customers ?? []);
+      setCustomersError(null);
+    } catch (err) {
+      setCustomersError(err);
+    } finally {
+      setLoadingCustomers(false);
     }
   }
 
-  function handleCancelProactive() {
+  function openProactive() {
+    setProactiveOpen(true);
+    if (!customers?.length) void loadCustomers();
+  }
+
+  function closeProactive() {
     setProactiveOpen(false);
-    setStartError(null);
+    setStartErrors({});
+    setProactiveCustomerId('');
+    setProactiveSubject('');
+    setProactiveBody('');
     startPhoto.clear();
     if (proactiveLink) {
       setProactiveLink(null);
-      setProactiveCustomerId('');
-      onStartForDone?.(null);
+      onStartForDone?.(startedIdRef.current);
     }
+    startedIdRef.current = null;
   }
+
+  // A linked conversation opens with its customer already chosen, so only typed text counts there.
+  const startEdited = proactiveOpen && Boolean(
+    proactiveBody.trim() || startPhoto.file || (!proactiveLink && (proactiveCustomerId || proactiveSubject.trim())),
+  );
+  const { requestClose: requestCloseProactive, closeSaved: closeProactiveSaved } = useUnsavedChanges(startEdited, closeProactive);
+
+  /** Sets one start field and clears its error. */
+  const startField = (name, set) => (value) => {
+    set(value);
+    setStartErrors((errors) => ({ ...errors, [name]: undefined }));
+  };
 
   async function handleStartProactive(event) {
     event.preventDefault();
-    // Text or a photo starts the conversation (owner decision, 2026-12-10).
+    if (startingProactive) return;
     const link = proactiveLink;
-    if (!proactiveCustomerId || (!link && !proactiveSubject.trim()) || (!proactiveBody.trim() && !startPhoto.file) || startingProactive) return;
+    // Text or a photo starts the conversation (owner decision, 2026-12-10).
+    const errors = {
+      customer: proactiveCustomerId ? undefined : (english ? 'Choose a customer.' : 'اختر العميل.'),
+      subject: link || proactiveSubject.trim() ? undefined : (english ? 'Write the subject.' : 'اكتب الموضوع.'),
+      body: proactiveBody.trim() || startPhoto.file ? undefined : (english ? 'Write the first message or attach a photo.' : 'اكتب الرسالة الأولى أو أرفق صورة.'),
+    };
+    setStartErrors(errors);
+    if (Object.values(errors).some(Boolean)) {
+      focusFirstInvalid(startFormRef);
+      return;
+    }
     setStartingProactive(true);
-    setStartError(null);
     try {
       const data = await startSupportConversation({
         customerUserId: Number(proactiveCustomerId),
@@ -297,24 +334,17 @@ export default function SupportInboxPanel({
         setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
         setSelectedId(data.conversation.id);
       }
-      setProactiveOpen(false);
-      setProactiveCustomerId('');
-      setProactiveSubject('');
-      setProactiveBody('');
-      setProactiveLink(null);
-      startPhoto.clear();
-      if (link) onStartForDone?.(data.conversation?.id ?? null);
+      startedIdRef.current = data.conversation?.id ?? null;
+      closeProactiveSaved();
     } catch (err) {
       // The server's message is not shown for a linked conversation: it is English and
       // written for developers.
       if (link) {
         console.error('SupportInboxPanel.handleStartProactive: starting a linked conversation failed', { linkedType: link.linkedType, linkedId: link.linkedId, status: err?.status });
       }
-      const message = link
+      reportFailure(link
         ? (english ? 'The conversation was not started. Check the connection and try again.' : 'لم تبدأ المحادثة. تحقق من الاتصال ثم أعد المحاولة.')
-        : err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.');
-      if (notify) notify({ message, type: 'error' });
-      else setStartError(message);
+        : err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.'));
     } finally {
       setStartingProactive(false);
     }
@@ -323,7 +353,6 @@ export default function SupportInboxPanel({
   async function handleClaim(takeover = false) {
     if (!selectedId || busyAction) return;
     setBusyAction(true);
-    setError(null);
     try {
       const data = await claimSupportConversation(selectedId, { takeover });
       if (data.conversation) {
@@ -339,7 +368,6 @@ export default function SupportInboxPanel({
   async function handleRelease() {
     if (!selectedId || busyAction) return;
     setBusyAction(true);
-    setError(null);
     try {
       const data = await releaseSupportConversation(selectedId);
       if (data.conversation) {
@@ -355,7 +383,6 @@ export default function SupportInboxPanel({
   async function handleToggleStatus(nextStatus) {
     if (!selectedId || busyAction) return;
     setBusyAction(true);
-    setError(null);
     try {
       const data = await updateSupportConversationStatus(selectedId, nextStatus);
       if (data.conversation) {
@@ -374,10 +401,9 @@ export default function SupportInboxPanel({
     if (!body.trim() && !imageFile) return;
 
     setSending(true);
-    setError(null);
     try {
       const data = await sendSupportMessage(selectedId, { body, image: imageFile });
-      if (data.message) {
+      if (data.message && Number(selectedIdRef.current) === Number(selectedId)) {
         setMessages((prev) => dedupeMessages([...prev, data.message]));
       }
       if (data.conversation) {
@@ -392,8 +418,7 @@ export default function SupportInboxPanel({
           });
         });
       }
-      setBody('');
-      setImageFile(null);
+      clearReply();
     } catch (err) {
       reportFailure(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
     } finally {
@@ -425,14 +450,18 @@ export default function SupportInboxPanel({
 
   const inbox = buildInbox({
     english, isAdmin, currentUserId,
-    filteredConversations, loadingList, search, setSearch,
-    selectedId, setSelectedId, activeConversation, messages, loadingThread, onOpenLightbox,
+    filteredConversations, loadingList, listError, search, setSearch,
+    retryList: () => { setLoadingList(true); void loadConversations(); },
+    selectedId, setSelectedId, activeConversation, messages, loadingThread, threadError, onOpenLightbox,
+    retryThread: () => void loadThread(selectedId),
     isClaimedByMe, isClaimedByOther, isClosed, busyAction,
     handleClaim, handleRelease, handleToggleStatus,
-    body, setBody, imageFile, setImageFile, sending, handleSend,
-    proactiveOpen, openProactive, handleCancelProactive, customers,
-    proactiveCustomerId, setProactiveCustomerId, proactiveSubject, setProactiveSubject,
-    proactiveBody, setProactiveBody, startPhoto, startingProactive, startError, handleStartProactive, proactiveLink,
+    body, setBody, imageFile, setImageFile, replyEdited, sending, handleSend,
+    proactiveOpen, openProactive, requestCloseProactive, customers, customersError, loadCustomers, loadingCustomers,
+    proactiveCustomerId, setProactiveCustomerId: startField('customer', setProactiveCustomerId),
+    proactiveSubject, setProactiveSubject: startField('subject', setProactiveSubject),
+    proactiveBody, setProactiveBody: startField('body', setProactiveBody),
+    startPhoto, startingProactive, startErrors, startEdited, handleStartProactive, proactiveLink,
   });
 
   return (
@@ -447,19 +476,11 @@ export default function SupportInboxPanel({
         />
       ) : null}
 
-      {error ? (
-        <div className="im-error-banner" role="alert">
-          <span>{error}</span>
-          <button type="button" className="im-secondary-btn" onClick={() => void loadConversations()}>
-            {english ? 'Retry' : 'إعادة المحاولة'}
-          </button>
-        </div>
-      ) : null}
-
       <SupportInboxLayout
         inbox={inbox}
         endRef={messagesEndRef}
         photoInputRef={startPhotoInputRef}
+        startFormRef={startFormRef}
       />
     </>
   );
@@ -499,7 +520,7 @@ function buildInbox(p) {
       kind: 'closed',
       text: english
         ? 'This conversation is closed. Reopen it to send a new reply, or wait for the customer to reply.'
-        : 'هذه المحادثة مغلقة. أعد فتحها لإرسال رد جديد، أو تُفتح تلقائياً عند رد الزبون.',
+        : 'هذه المحادثة مغلقة. أعد فتحها لإرسال رد جديد، أو تُفتح تلقائياً عند رد العميل.',
     };
   }
 
@@ -509,13 +530,21 @@ function buildInbox(p) {
     list: {
       items: p.filteredConversations,
       loading: p.loadingList,
+      error: p.listError,
+      retry: p.retryList,
       search: p.search,
       setSearch: p.setSearch,
     },
     selectedId: p.selectedId,
     select: p.setSelectedId,
     active,
-    thread: { messages: p.messages, loading: p.loadingThread, onOpenLightbox: p.onOpenLightbox },
+    thread: {
+      messages: p.messages,
+      loading: p.loadingThread,
+      error: p.threadError,
+      retry: p.retryThread,
+      onOpenLightbox: p.onOpenLightbox,
+    },
     claim: { isClaimedByMe: p.isClaimedByMe },
     can,
     act,
@@ -526,14 +555,19 @@ function buildInbox(p) {
       setBody: p.setBody,
       imageFile: p.imageFile,
       setImageFile: p.setImageFile,
+      edited: p.replyEdited,
       sending: p.sending,
       send: p.handleSend,
     },
     start: {
       open: p.proactiveOpen,
-      openForm: () => void p.openProactive(),
-      cancel: p.handleCancelProactive,
+      openForm: p.openProactive,
+      cancel: p.requestCloseProactive,
+      edited: p.startEdited,
       customers: p.customers,
+      customersError: p.customersError,
+      retryCustomers: () => void p.loadCustomers(),
+      loadingCustomers: p.loadingCustomers,
       customerId: p.proactiveCustomerId,
       setCustomerId: p.setProactiveCustomerId,
       subject: p.proactiveSubject,
@@ -543,7 +577,7 @@ function buildInbox(p) {
       setBody: p.setProactiveBody,
       photo: p.startPhoto,
       submitting: p.startingProactive,
-      error: p.startError,
+      errors: p.startErrors,
       submit: p.handleStartProactive,
     },
   };

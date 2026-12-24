@@ -5,8 +5,9 @@ export function withDollarSign(formatted) {
 }
 
 // Whole amounts stay whole ($65); any other amount shows exactly two decimals ($85.50).
-const wholeAmount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const centsAmount = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// signDisplay 'negative' keeps the minus off an amount that rounds to zero.
+const wholeAmount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0, signDisplay: 'negative' });
+const centsAmount = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'negative' });
 
 // The digits alone, for callers that place the sign and currency themselves.
 export function formatAmount(amount) {

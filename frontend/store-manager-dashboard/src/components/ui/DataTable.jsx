@@ -203,7 +203,7 @@ export default function DataTable({
       </div>
 
       {/* Pagination Footer */}
-      {pagination ? (
+      {pagination?.total > 0 ? (
         <div className={styles.paginationBar}>
           <div className={styles.paginationInfo}>
             <span className={styles.infoText}>
@@ -214,7 +214,7 @@ export default function DataTable({
                   pagination.total
                 )
               )}</strong>{' '}
-              —{' '}
+              {isEn ? 'to ' : 'إلى '}
               <strong>{toLatinNum(
                 Math.min(pagination.page * pagination.pageSize, pagination.total)
               )}</strong>{' '}

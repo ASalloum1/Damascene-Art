@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { chooseStartCustomer } from './support/startCustomer.ts';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
@@ -13,7 +14,7 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
 
   await screen.getByRole('navigation').getByRole('link', 'الرسائل').tap();
   await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
-  await expect(screen.getByRole('tab', 'دعم الزبائن')).toBeVisible();
+  await expect(screen.getByRole('tab', 'دعم العملاء')).toBeVisible();
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
 
   await screen.getByRole('button', 'محادثة جديدة').tap();
@@ -22,14 +23,15 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   const managerPicker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
   await expect(managerPicker).toBeVisible({ timeout: 10_000 });
   await managerPicker.getByLabel('تصفية المدراء').fill('no-such-manager-zzz');
-  await expect(managerPicker.getByText('لا يوجد مدراء نشطون متاحون.')).toBeVisible();
+  await expect(managerPicker.getByText('لا يوجد مدراء مطابقون للبحث')).toBeVisible();
+  await expect(managerPicker.getByText('لا يوجد مدراء نشطون متاحون.')).toHaveCount(0);
   await browser.keyboard.press('Escape');
   await expect(managerPicker).toBeHidden();
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('محادثة جديدة');
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(managerPicker).toBeVisible({ timeout: 10_000 });
   await expect(managerPicker.getByLabel('تصفية المدراء')).toHaveValue('');
-  await managerPicker.getByRole('button', /مدير فرع/).first().tap();
+  await managerPicker.getByRole('button', /مدير متجر \(/).first().tap();
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
 
   const messageText = 'Admin stock audit note 2026';
@@ -116,19 +118,59 @@ test('the internal and fulfillment panels explain a failed load in Arabic, never
 
   await app.open('/messages');
   const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
-  await expect(banner).toContainText('تعذّر تحميل المحادثات.', { timeout: 15_000 });
+  await expect(banner).toContainText('تعذّر تحميل المحادثات', { timeout: 15_000 });
+  await expect(screen.getByText('لا توجد محادثات داخلية بعد')).toHaveCount(0);
   await expect(screen.getByText(serverText.internal)).toHaveCount(0);
   failures.internal = false;
   await banner.getByRole('button', 'إعادة المحاولة').tap();
   await expect(banner).toHaveCount(0);
 
   await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
-  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز.', { timeout: 10_000 });
+  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز', { timeout: 10_000 });
+  await expect(screen.getByText('لا توجد رسائل مهام تجهيز')).toHaveCount(0);
   await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
   failures.fulfillment = false;
   await banner.getByRole('button', 'إعادة المحاولة').tap();
   await expect(banner).toHaveCount(0);
   await browser.unroute(listRoute);
+});
+
+test('#179 a half-written reply or support thread asks before it is lost', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const question = screen.getByText('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟');
+  await app.open('/messages');
+  await main.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await expect(browser).toHaveURL(/section=fulfillment/);
+  await browser.reload();
+  await expect(main.getByRole('button', 'رسائل مهام التجهيز')).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+
+  await main.getByRole('button', /DA-E2E-70-001/).filter({ hasText: 'Damascene Art Downtown' }).tap();
+  const reply = main.getByLabel('نص رسالة التجهيز');
+  await reply.fill('ملاحظة لم تُرسل');
+  await main.getByRole('tab', /دعم العملاء/).tap();
+  await expect(question).toBeVisible();
+  await screen.getByRole('button', 'متابعة التعديل').tap();
+  await expect(reply).toHaveValue('ملاحظة لم تُرسل');
+  await main.getByRole('tab', /دعم العملاء/).tap();
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(main.getByRole('tab', /دعم العملاء/)).toHaveAttribute('aria-selected', 'true');
+
+  // The start form names each missing field under it, goes to the first, and asks before typed text closes.
+  await main.getByRole('button', 'محادثة دعم جديدة').tap();
+  const dialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
+  await dialog.getByRole('button', 'بدء المحادثة').tap();
+  await expect(dialog.getByText('اختر العميل.')).toBeVisible();
+  await expect(dialog.getByText('اكتب الموضوع.')).toBeVisible();
+  await expect(dialog.getByRole('combobox', 'اختر العميل')).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await dialog.getByLabel('موضوع الدعم').fill('موضوع لم يُرسل');
+  await expect(dialog.getByText('اكتب الموضوع.')).toHaveCount(0);
+  await browser.keyboard.press('Escape');
+  await expect(question).toBeVisible();
+  await screen.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(dialog).toBeHidden();
+  await main.getByRole('button', 'محادثة دعم جديدة').tap();
+  await expect(dialog.getByLabel('موضوع الدعم')).toHaveValue('');
 });
 
 // #243: a fulfillment reply reaches the open thread over its private channel, as internal and support messages do.
@@ -220,7 +262,7 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await expect(screen.getByRole('button', 'محادثة جديدة')).toBeVisible({ timeout: 15_000 });
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير فرع/).first().tap();
+  await screen.getByRole('dialog', 'اختر مديراً نشطاً').getByRole('button', /مدير متجر \(/).first().tap();
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
   await screen.getByRole('button', 'إرسال').tap();
@@ -231,4 +273,116 @@ test('a failed internal message send shows the app toast and keeps the draft', {
   await expect(screen.getByText('Messaging is unavailable right now.')).toHaveCount(0);
   await expect(screen.getByLabel('نص الرسالة')).toHaveValue('A note that could not be sent');
   await browser.unroute(sendRoute);
+});
+
+// Opens the first conversation that is not open, or goes back to the one it came from.
+const openOtherConversation = (browser) => browser.evaluate(() => {
+  const rows = [...document.querySelectorAll<HTMLButtonElement>('.im-conv-item')];
+  const from = rows.find((row) => row.dataset.active === 'true');
+  const to = rows.find((row) => row.dataset.previous === 'true') ?? rows.find((row) => row !== from)!;
+  rows.forEach((row) => { delete row.dataset.previous; });
+  from!.dataset.previous = 'true';
+  to.click();
+});
+
+// Text typed for one person must never show, or go, to another: each conversation keeps its own.
+test('#179 a half-written reply stays with its own conversation in the three message sections', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const openOther = () => openOtherConversation(browser);
+
+  await app.open('/messages');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  const picker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
+  for (const index of [0, 1]) {
+    await main.getByRole('button', 'محادثة جديدة').tap();
+    await picker.getByRole('button', /مدير/).nth(index).tap();
+    await expect(picker).toBeHidden();
+  }
+  const note = main.getByLabel('نص الرسالة');
+  await main.getByLabel('ملف الصورة المرفقة').setInputFiles(fixtureImagePath);
+  await note.fill('ملاحظة لمدير واحد فقط');
+  await openOther();
+  await expect(note).toHaveValue('');
+  await expect(main.getByRole('button', 'إزالة الصورة')).toHaveCount(0);
+  // Sending empties the box of this conversation only.
+  await note.fill('رسالة للمدير الآخر');
+  const sent = browser.waitForResponse(/\/api\/staff\/internal-conversations\/\d+\/messages$/);
+  await main.getByRole('button', 'إرسال').tap();
+  expect((await sent).status).toBe(201);
+  await expect(note).toHaveValue('');
+  await openOther();
+  await expect(note).toHaveValue('ملاحظة لمدير واحد فقط');
+  await note.fill('');
+  await main.getByRole('button', 'إزالة الصورة').tap();
+
+  await main.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await main.getByRole('button', /DA-E2E-70-001/).first().tap();
+  const task = main.getByLabel('نص رسالة التجهيز');
+  await task.fill('ملاحظة لمهمة واحدة فقط');
+  await openOther();
+  await expect(task).toHaveValue('');
+  await openOther();
+  await expect(task).toHaveValue('ملاحظة لمهمة واحدة فقط');
+  await task.fill('');
+
+  await main.getByRole('tab', /دعم العملاء/).tap();
+  const start = screen.getByRole('dialog', 'محادثة دعم جديدة');
+  for (const subject of ['موضوع أول للمسودات', 'موضوع ثانٍ للمسودات']) {
+    await main.getByRole('button', 'محادثة دعم جديدة').tap();
+    await chooseStartCustomer(start, browser, credentials.user('customer').username);
+    await start.getByLabel('موضوع الدعم').fill(subject);
+    await start.getByLabel('الرسالة الأولى للدعم').fill('مرحباً');
+    await start.getByRole('button', 'بدء المحادثة').tap();
+    await expect(main.getByRole('heading', subject)).toBeVisible({ timeout: 10_000 });
+  }
+  const support = main.getByLabel('نص رد الدعم');
+  await support.fill('رد لعميل واحد فقط');
+  await main.getByRole('button', /موضوع أول للمسودات/).tap();
+  await expect(main.getByRole('heading', 'موضوع أول للمسودات')).toBeVisible();
+  await expect(support).toHaveValue('');
+  await main.getByRole('button', /موضوع ثانٍ للمسودات/).tap();
+  await expect(support).toHaveValue('رد لعميل واحد فقط');
+});
+
+test('#179 a late answer for one conversation never replaces the open one', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/messages');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  const picker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
+  for (const index of [0, 1]) {
+    await main.getByRole('button', 'محادثة جديدة').tap();
+    await picker.getByRole('button', /مدير/).nth(index).tap();
+    await expect(picker).toBeHidden();
+  }
+  const note = main.getByLabel('نص الرسالة');
+  await note.fill('رسالة تبقى في محادثتها');
+  await main.getByRole('button', 'إرسال').tap();
+  const message = main.getByText('رسالة تبقى في محادثتها').last();
+  await expect(note).toHaveValue('');
+
+  // The other conversation fails to load, and its second try is still running when staff come back.
+  const thread = /\/api\/staff\/internal-conversations\/\d+$/;
+  let tries = 0;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await browser.route(thread, async (route) => {
+    tries += 1;
+    if (tries > 2) return route.continue();
+    if (tries === 2) await held;
+    return route.fulfill({ status: 500, json: { message: 'SQLSTATE' } });
+  });
+  await openOtherConversation(browser);
+  const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل الرسائل' });
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  await expect.poll(() => tries).toBe(2);
+  await openOtherConversation(browser);
+  await expect.poll(() => tries).toBe(3);
+  await expect(message).toBeVisible();
+  const late = browser.waitForResponse(thread);
+  answer();
+  await late;
+
+  await expect(failure).toHaveCount(0);
+  await expect(message).toBeVisible();
+  await browser.unroute(thread);
 });

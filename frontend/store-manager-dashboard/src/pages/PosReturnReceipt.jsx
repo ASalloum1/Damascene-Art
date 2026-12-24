@@ -4,6 +4,7 @@ import { formatDateTime } from '../../../shared/reports/reportFormat.js';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Dialog, Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import LoadFailure from '../../../shared/LoadFailure.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
 import ReturnReceipt, { OrderLookupStatus, Refund } from './ReturnReceipt.jsx';
@@ -111,7 +112,7 @@ export function InvoiceSearch({ onSale, busy, setBusy, dirty, combined }) {
         </div>
       </form>
       <OrderLookupStatus order={combined.order} {...{ error, missing, setMissing }} />
-      {failure && <SaleLoadError error={failure.error} retry={() => open(failure.value)} />}
+      {failure && <SaleLoadError inPanel compact error={failure.error} retry={() => open(failure.value)} />}
       {recent && <Dialog title={recentTitle} close={() => setRecent(false)} className="pos-sales-dialog">
         <div className="pos-dialog-body"><RecentSales open={open} busy={busy} /></div>
       </Dialog>}
@@ -119,12 +120,9 @@ export function InvoiceSearch({ onSale, busy, setBusy, dirty, combined }) {
   );
 }
 
-function SaleLoadError({ error, retry }) {
+function SaleLoadError({ error, retry, inPanel, compact }) {
   const { t } = useDesk();
-  return <>
-    <p role="alert" className="return-lookup-error">{message(error, t)}</p>
-    <Resource error={error} retry={retry} />
-  </>;
+  return <LoadFailure title={t('تعذّر تحميل الفاتورة', 'Could not load the invoice')} cause={message(error, t)} onRetry={retry} inPanel={inPanel} compact={compact} />;
 }
 
 function message(error, t) {

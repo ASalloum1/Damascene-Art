@@ -1,4 +1,8 @@
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import { countWords } from '../../../../shared/countWords.mjs';
+import { focusFirstInvalid } from '../../../../shared/focusFirstInvalid.mjs';
+import LoadFailure from '../../../../shared/LoadFailure.jsx';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import { DirectoryHead, ManagementHeader, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
@@ -12,7 +16,6 @@ import {
   KeyRound,
   CheckCircle,
   XCircle,
-  AlertTriangle,
   FunnelX,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
@@ -35,11 +38,12 @@ import {
 } from '../../api/adminApi.js';
 import { formatDate, relativeTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './UserManagement.module.css';
+import { draftChanged } from '../../../../shared/draftChanged.mjs';
 
 const roles = {
   admin: ['مدير المتاجر', 'Stores Manager'],
   'store-manager': ['مدير متجر', 'Store manager'],
-  'online-manager': ['مدير المتجر الإلكتروني', 'Online manager'],
+  'online-manager': ['مدير متجر إلكتروني', 'Online manager'],
   customers: ['عميل', 'Customer'],
 };
 
@@ -82,6 +86,19 @@ const EMPTY_FORM = {
 };
 
 const EMPTY_RESET = { password: '', passwordConfirmation: '' };
+
+/** What the form shows before anything is typed: empty while adding, the account's values while editing. */
+const formOf = (user) => (user ? {
+  ...EMPTY_FORM,
+  firstName: user.firstName,
+  lastName: user.lastName,
+  email: user.email,
+  phone: user.phone,
+  role: user.roleKey,
+  // Only a store manager's branch is a choice here; an online manager's Online store is not (#332).
+  storeId: user.roleKey === 'store-manager' && user.storeId ? String(user.storeId) : '',
+  status: user.statusKey,
+} : { ...EMPTY_FORM });
 
 // Backend field → form field.
 const SERVER_FIELD = {
@@ -177,7 +194,7 @@ function userFields(form) {
   };
 }
 
-export default function UserManagementPage() {
+export default function UserManagementPage({ navigationOptions = {}, onFilterChange }) {
   const { showToast } = useToast();
   const { en, lang, pageProps, dialogProps } = useManagementPrototype(undefined, 'c');
   const statuses = [
@@ -202,9 +219,10 @@ export default function UserManagementPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   // Filter state
-  const [search, setSearch]       = useState('');
-  const [roleFilter, setRole]     = useState('');
-  const [statusFilter, setStatus] = useState('');
+  // The filters live in the address, so a refresh or a shared link keeps them. An unknown value means no filter.
+  const search = navigationOptions.q ?? '';
+  const roleFilter = Object.hasOwn(roles, navigationOptions.role ?? '') ? navigationOptions.role : '';
+  const statusFilter = statuses.some(({ value }) => value === navigationOptions.status) ? navigationOptions.status : '';
 
   // Pagination
   const [page, setPage]           = useState(1);
@@ -224,6 +242,8 @@ export default function UserManagementPage() {
   const [resetForm, setResetForm]     = useState({ ...EMPTY_RESET });
   const [resetErrors, setResetErrors] = useState({});
   const [isResetting, setIsResetting] = useState(false);
+  const userForm = useRef(null);
+  const passwordForm = useRef(null);
   // #333: one status change (single or bulk) at a time. The ref stops a second click before the re-render;
   // the state disables the controls and shows which bulk action runs.
   const statusRunning = useRef(false);
@@ -277,14 +297,6 @@ export default function UserManagementPage() {
     [filteredRows, visiblePage, pageSize]
   );
 
-  const resetFilters = useCallback(() => {
-    setSearch('');
-    setRole('');
-    setStatus('');
-    setPage(1);
-    setSelectedIds([]);
-  }, []);
-
   const storeOptions = useMemo(
     () => stores.map((s) => ({ value: String(s.id), label: s.name })),
     [stores]
@@ -315,27 +327,20 @@ export default function UserManagementPage() {
 
   const openEditModal = useCallback((user) => {
     setEditingUser(user);
-    setForm({
-      ...EMPTY_FORM,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      email: user.email,
-      phone: user.phone,
-      role: user.roleKey,
-      // Only a store manager's branch is a choice here; an online manager's Online store is not (#332).
-      storeId: user.roleKey === 'store-manager' && user.storeId ? String(user.storeId) : '',
-      status: user.statusKey,
-    });
+    setForm(formOf(user));
     setFormErrors({});
     setFormOpen(true);
   }, []);
 
-  function closeFormModal() {
-    if (isSaving) return;
+  const startForm = formOf(editingUser);
+  const formEdited = formOpen && draftChanged(form, startForm);
+  const formChanges = useUnsavedChanges(formEdited, () => {
     setFormOpen(false);
     setEditingUser(null);
     setFormErrors({});
-  }
+  });
+  const resetEdited = resetUser !== null && Boolean(resetForm.password || resetForm.passwordConfirmation);
+  const resetChanges = useUnsavedChanges(resetEdited, () => setResetUser(null));
 
   async function handleSaveUser(event) {
     event?.preventDefault();
@@ -344,8 +349,7 @@ export default function UserManagementPage() {
     // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
     setFormErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
-      const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
-      field?.focus();
+      focusFirstInvalid(userForm);
       return;
     }
 
@@ -373,7 +377,10 @@ export default function UserManagementPage() {
       );
       // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
       const roleError = await roleRefusal(error, en, editingUser);
-      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en, roleError)));
+      if (error?.status === 422) {
+        setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en, roleError)));
+        focusFirstInvalid(userForm);
+      }
       showToast({
         message: roleError ?? apiErrorMessage(error, { lang }),
         type: 'error',
@@ -427,8 +434,7 @@ export default function UserManagementPage() {
     }
     setResetErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
-      const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
-      field?.focus();
+      focusFirstInvalid(passwordForm);
       return;
     }
 
@@ -439,7 +445,10 @@ export default function UserManagementPage() {
       setResetUser(null);
     } catch (error) {
       console.error(`UserManagementPage.handleResetPassword: user ${resetUser.id}`, error);
-      if (error?.status === 422) setResetErrors(serverFieldErrors(error, { password: 'password' }, serverMessages(en)));
+      if (error?.status === 422) {
+        setResetErrors(serverFieldErrors(error, { password: 'password' }, serverMessages(en)));
+        focusFirstInvalid(passwordForm);
+      }
       showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
     } finally {
       setIsResetting(false);
@@ -457,12 +466,15 @@ export default function UserManagementPage() {
     setStatusBusy(null);
     const failed = results.filter((r) => r.status === 'rejected');
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));
+    const failedMessage = targets.length === 1
+      ? (en ? 'Could not update the account' : 'تعذّر تحديث الحساب')
+      : (en ? `Could not update ${failed.length} of ${countWords('account', targets.length, 'en')}` : `تعذّر تحديث ${failed.length} من ${countWords('account', targets.length, 'ar', { afterPreposition: true })}`);
     const successMessage = targets.length === 0
       ? (en ? 'No accounts need updating' : 'لا توجد حسابات بحاجة إلى تحديث')
-      : (en ? `Accounts updated: ${targets.length}` : `تم تحديث ${toLatinNum(targets.length)} حسابات`);
+      : (en ? `Accounts updated: ${targets.length}` : `تم تحديث ${countWords('account', targets.length, 'ar', { afterPreposition: true })}`);
     showToast({
       message: failed.length > 0
-        ? en ? `Could not update ${failed.length} of ${targets.length} accounts` : `تعذّر تحديث ${toLatinNum(failed.length)} من ${toLatinNum(targets.length)} حسابات`
+        ? failedMessage
         : successMessage,
       type: failed.length > 0 ? 'error' : 'success',
     });
@@ -558,15 +570,12 @@ export default function UserManagementPage() {
     </div>
   ) : null;
   const table = loadError ? (
-    <div role="alert" className={layout.feedback}>
-      <EmptyState
-        icon={AlertTriangle}
-        title={en ? 'Could not load users' : 'تعذّر تحميل المستخدمين'}
-        description={apiErrorMessage(loadError, { lang })}
-        actionLabel={en ? 'Retry' : 'إعادة المحاولة'}
-        onAction={reload}
-      />
-    </div>
+    <LoadFailure
+      inPanel
+      title={en ? 'Could not load users' : 'تعذّر تحميل المستخدمين'}
+      cause={apiErrorMessage(loadError, { lang })}
+      onRetry={reload}
+    />
   ) : (
     <DataTable
       lang={lang}
@@ -593,7 +602,7 @@ export default function UserManagementPage() {
           />
         )
       }
-      pagination={{
+      pagination={isLoading && users.length === 0 ? null : {
         page: visiblePage,
         pageSize,
         total: filteredRows.length,
@@ -606,20 +615,15 @@ export default function UserManagementPage() {
     ...option,
     count: isLoading || loadError ? '—' : toLatinNum(matchingUsers.filter(u => !option.value || u.roleKey === option.value).length),
   }));
-  function changeFilter(setValue, value) {
-    setValue(value);
+  function changeFilters(filters) {
+    onFilterChange(filters);
     setPage(1);
     setSelectedIds([]);
   }
-  function onSearch(value) {
-    if (value !== search) changeFilter(setSearch, value);
-  }
-  const filterRole = value => changeFilter(setRole, value);
-  const filterStatus = value => changeFilter(setStatus, value);
   const searchLabel = en ? 'Search by name or email…' : 'بحث بالاسم أو البريد…';
   const statusSelect = (
     <SelectField ariaLabel={status.label} options={statuses} value={statusFilter}
-      placeholder={en ? 'All statuses' : 'كل الحالات'} onChange={event => filterStatus(event.target.value)} />
+      placeholder={en ? 'All statuses' : 'كل الحالات'} onChange={event => changeFilters({ status: event.target.value })} />
   );
 
   return (
@@ -632,14 +636,14 @@ export default function UserManagementPage() {
           <div className={layout.split}>
             <section className={wb.panel} aria-busy={isLoading}>
               <DirectoryHead lang={lang} title={en ? 'Users' : 'المستخدمون'} search={search}
-                onSearch={onSearch} placeholder={searchLabel}>
+                onSearch={q => changeFilters({ q })} placeholder={searchLabel}>
                 <div className={layout.filters}>
                     <SelectField ariaLabel={role.label} options={roleCounts.slice(1).map(item => ({ ...item, label: `${item.label} (${item.count})` }))} value={roleFilter}
-                      placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => filterRole(e.target.value)} />
+                      placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => changeFilters({ role: e.target.value })} />
                   {statusSelect}
                   {/* Owner review 2026-12-20: icon-only, square and gold, as tall as the filter selects. */}
-                  <button type="button" className={`${wb.primaryBtn} ${styles.resetFilters}`} onClick={resetFilters}
-                    aria-label={en ? 'Reset filters' : 'مسح الفلاتر'} title={en ? 'Reset filters' : 'مسح الفلاتر'}>
+                  <button type="button" className={`${wb.primaryBtn} ${styles.resetFilters}`} onClick={() => changeFilters({ q: '', role: '', status: '' })}
+                    aria-label={en ? 'Clear filters' : 'مسح الفلاتر'} title={en ? 'Clear filters' : 'مسح الفلاتر'}>
                     <FunnelX size={18} aria-hidden="true" />
                   </button>
                 </div>
@@ -669,20 +673,20 @@ export default function UserManagementPage() {
       {/* Add / Edit User Modal */}
       <Modal
         isOpen={formOpen}
-        onClose={closeFormModal}
+        onClose={isSaving ? undefined : formChanges.requestClose}
         title={isNew ? (en ? 'Add user' : 'إضافة مستخدم جديد') : (en ? 'Edit user' : 'تعديل بيانات المستخدم')}
         {...dialogProps}
         footer={
           <>
-            <Button variant="ghost" onClick={closeFormModal} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
+            <Button variant="ghost" onClick={formChanges.requestClose} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="user-form" loading={isSaving}>
-              {isNew ? (en ? 'Create user' : 'إنشاء المستخدم') : (en ? 'Save changes' : 'حفظ التعديلات')}
+              {isNew ? (en ? 'Add user' : 'إضافة المستخدم') : (en ? 'Save changes' : 'حفظ التعديلات')}
             </Button>
           </>
         }
       >
         {/* Owner review 2026-12-20: the fields sit in three titled groups; role and status share a row. */}
-        <form id="user-form" className={styles.userForm} onSubmit={handleSaveUser} noValidate>
+        <form ref={userForm} id="user-form" className={styles.userForm} data-edited={formEdited} onSubmit={handleSaveUser} noValidate>
           <fieldset className={styles.formSection}>
             <legend className={styles.formLegend}>{en ? 'Personal details' : 'البيانات الشخصية'}</legend>
             <div className={styles.sectionGrid}>
@@ -858,13 +862,13 @@ export default function UserManagementPage() {
       {/* Reset Password Modal */}
       <Modal
         isOpen={resetUser !== null}
-        onClose={() => { if (!isResetting) setResetUser(null); }}
+        onClose={isResetting ? undefined : resetChanges.requestClose}
         title={en ? 'Reset password' : 'إعادة تعيين كلمة المرور'}
         size="sm"
         {...dialogProps}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setResetUser(null)} disabled={isResetting}>{en ? 'Cancel' : 'إلغاء'}</Button>
+            <Button variant="ghost" onClick={resetChanges.requestClose} disabled={isResetting}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="reset-password-form" icon={KeyRound} loading={isResetting}>
               {en ? 'Reset password' : 'إعادة التعيين'}
             </Button>
@@ -872,7 +876,7 @@ export default function UserManagementPage() {
         }
       >
         {resetUser ? (
-          <form id="reset-password-form" className={styles.formGrid} onSubmit={handleResetPassword} noValidate>
+          <form ref={passwordForm} id="reset-password-form" className={styles.formGrid} data-edited={resetEdited} onSubmit={handleResetPassword} noValidate>
             <div className={styles.formFull}>
               <p className={styles.resetNotice}>
                 {en ? 'This replaces the password for' : 'ستُستبدل كلمة مرور'}{' '}

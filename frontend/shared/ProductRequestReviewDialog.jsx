@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleAlert, CircleCheck, GitMerge, ImagePlus, Info, Maximize2, Package, Plus, RefreshCw, X } from 'lucide-react';
+import LoadFailure from './LoadFailure.jsx';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { DescriptionField, OrderLimitField, ProductNames } from './ProductIntakeDialog.jsx';
+import { DescriptionField, OrderLimitField, PriceField, ProductNames } from './ProductIntakeDialog.jsx';
+import { focusFirstInvalid } from './focusFirstInvalid.mjs';
+import { draftChanged } from './draftChanged.mjs';
+import { useUnsavedChanges } from './unsavedChanges.js';
+import useProductDraftCheck from './useProductDraftCheck.js';
 import productForm from './ProductForm.module.css';
 import ProposalGalleryEditor from './ProposalGalleryEditor.jsx';
 import { MAX_GALLERY_IMAGES, activeImagesCount, proposalEntriesToImages } from './productGallery.mjs';
@@ -23,17 +28,19 @@ const isActiveScene = (image) => image.source === 'marketing_scene' && image.dra
 
 const REASONS = [
   ['المعلومات غير مكتملة', 'Incomplete information'],
-  ['الصنف لا يطابق الوصف', 'Item does not match description'],
+  ['المنتج لا يطابق الوصف', 'Item does not match description'],
   ['سبب آخر', 'Other reason'],
 ];
 const OTHER_REASON = REASONS[2][0];
+// The Arabic text is what a rejection stores. Requests rejected before #179 hold the second reason's earlier wording.
+const STORED_REASONS = [...REASONS, ['الصنف لا يطابق الوصف', REASONS[1][1]]];
 
-const reasonText = (reason, english) => (english ? REASONS.find(([ar]) => ar === reason)?.[1] || reason : reason);
+const reasonText = (reason, english) => (english ? STORED_REASONS.find(([ar]) => ar === reason)?.[1] || reason : reason);
 
 function Photo({ src, alt }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <span className={styles.imagePlaceholder} aria-hidden="true"><Package size={26} /></span>;
-  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} width={64} height={64} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 /** Latest-request-wins loader; `key` null means nothing to load. */
@@ -77,10 +84,9 @@ function ImpactTable({ rows, failed, onRetry, english }) {
           <bdi>{after}</bdi>
         </span> : null}
       </div>
-      {failed ? <div className={styles.impactState} role="alert">
-        <span>{english ? 'Location balances could not be loaded.' : 'تعذّر تحميل أرصدة المواقع.'}</span>
-        <button type="button" className={styles.secondaryButton} onClick={onRetry}><RefreshCw size={14} aria-hidden="true" />{english ? 'Retry' : 'إعادة المحاولة'}</button>
-      </div> : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جاري تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
+      {failed ? (
+        <LoadFailure inPanel compact title={english ? 'Could not load location balances' : 'تعذّر تحميل أرصدة المواقع'} onRetry={onRetry} />
+      ) : !rows ? <p className={styles.impactState} role="status">{english ? 'Loading balances…' : 'جارٍ تحميل الأرصدة…'}</p> : <div className={styles.tableScroll}>
         <table className={styles.impactTable}>
           <thead>
             <tr>
@@ -119,8 +125,8 @@ function ResolutionPanel({ item, english }) {
           <div>
             <h3>{english ? 'Pending Review' : 'بانتظار المراجعة'}</h3>
             <p>{english
-              ? 'Awaiting review by Stores or Online Manager. The decision will appear here once reviewed.'
-              : 'بانتظار مراجعة مدير المتاجر أو مدير الأونلاين. سيظهر القرار وتفاصيله هنا فور الحسم.'}</p>
+              ? 'Awaiting review by the Stores Manager or the Online manager. The decision will appear here once reviewed.'
+              : 'بانتظار مراجعة مدير المتاجر أو مدير المتجر الإلكتروني. سيظهر القرار وتفاصيله هنا فور الحسم.'}</p>
           </div>
         </div>
       </section>
@@ -175,7 +181,7 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
       <div className={styles.sectionHeading}>
         <div>
           <h3>{english ? 'Review Decision' : 'قرار المراجعة'}</h3>
-          <p>{english ? 'Recorded once and visible to the other reviewer along with its impact.' : 'القرار يسجّل مرة واحدة، وبيظهر للمراجع الثاني مع أثره.'}</p>
+          <p>{english ? 'Recorded once and visible to the other reviewer along with its impact.' : 'يُسجَّل القرار مرة واحدة، ويظهر للمراجع الثاني مع أثره.'}</p>
         </div>
       </div>
       <div className={styles.rejectionForm}>
@@ -235,20 +241,26 @@ export default function ProductRequestReviewDialog({
   const [sceneAdding, setSceneAdding] = useState(false);
   const [sceneError, setSceneError] = useState('');
   const [categoryId, setCategoryId] = useState(() => requestCategoryStart(item));
-  const limitInput = useRef(null);
   const [orderLimit, setOrderLimit] = useState('');
-  const englishInput = useRef(null);
-  const [fieldErrors, setFieldErrors] = useState({});
-  function changeField(field, value) {
-    setDraft((current) => ({ ...current, [field]: value }));
-    setFieldErrors((current) => ({ ...current, [field]: undefined }));
-  }
-  const [draft, setDraft] = useState(() => ({
+  const fields = useRef(null);
+  const [refusals, setRefusals] = useState({});
+  const [opened] = useState(() => ({
     name_en: '',
     name: item.proposal?.name || item.product?.name || '',
     details: item.proposal?.details || item.product?.details || '',
     price: String(item.proposal?.price ?? item.product?.price ?? ''),
   }));
+  const [draft, setDraft] = useState(opened);
+  const { errors: fieldErrors, check } = useProductDraftCheck(draft, refusals, { english, fields: ['name', 'price'] });
+  const edited = Boolean(orderLimit || reason || note || galleryDraft) || categoryId !== requestCategoryStart(item) || draftChanged(draft, opened);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
+  function clearRefusal(field) {
+    setRefusals((current) => ({ ...current, [field]: undefined }));
+  }
+  function changeField(field, value) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    clearRefusal(field);
+  }
 
   const linking = reviewing && addition && mode === 'link';
   // Hosts send `payload.gallery` (JSON string) and `payload.images` (files) as multipart.
@@ -303,6 +315,10 @@ export default function ProductRequestReviewDialog({
   }
 
   async function decide(decision) {
+    if (decision === 'approve' && showFields && Object.keys(check()).length) {
+      focusFirstInvalid(fields);
+      return;
+    }
     const approvingGallery = gallery && decision === 'approve' && showFields;
     const payload = { decision, approve_scene: approvingGallery ? sceneInGallery || publicationPending : approveScene || publicationPending };
     if (approvingGallery && galleryDraft) {
@@ -322,9 +338,9 @@ export default function ProductRequestReviewDialog({
       Object.assign(payload, requestCategoryPayload(item, categoryId));
     }
     const invalid = await onDecide(payload);
-    if (invalid?.name_en || invalid?.max_quantity_per_order) {
-      setFieldErrors(invalid);
-      (invalid.name_en ? englishInput : limitInput).current?.focus();
+    if (invalid) {
+      setRefusals(invalid);
+      focusFirstInvalid(fields);
     }
   }
 
@@ -352,10 +368,11 @@ export default function ProductRequestReviewDialog({
     <strong><bdi>{storeDisplayName(item.store, english)}</bdi></strong>
     <span>{linking && !candidate
       ? (english ? 'Select the existing product to link' : 'اختر المنتج الذي ستُضاف كميته إلى هذا المتجر')
-      : (english ? `Add ${item.quantity} pcs to this site only` : `إضافة ${qtyText(item.quantity, false)} إلى رصيد هذا المتجر فقط`)}</span>
+      : (english ? `Add ${qtyText(item.quantity, true)} to this site only` : `إضافة ${qtyText(item.quantity, false, { afterPreposition: true })} إلى رصيد هذا المتجر فقط`)}</span>
   </div> : null;
 
-  const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} onChange={setCategoryId} english={english} theme={theme} />;
+  const categoryField = <RequestCategoryField item={item} categories={categories} value={categoryId} error={fieldErrors.category_id}
+    onChange={(value) => { setCategoryId(value); clearRefusal('category_id'); }} english={english} theme={theme} />;
 
   const footer = !reviewing ? (
     <div className={styles.footer} dir={footerDir}>
@@ -365,7 +382,7 @@ export default function ProductRequestReviewDialog({
           ? (english ? 'Live status of your submitted request.' : 'متابعة حالة طلبك المرسل.')
           : (english ? 'Decision saved in review log' : 'القرار محفوظ في سجل المراجعة')}
       </span>
-      <button type="button" className={styles.primary} onClick={onClose}><BackArrow size={16} aria-hidden="true" />{english ? 'Back to Requests' : 'العودة إلى الطلبات'}</button>
+      <button type="button" className={styles.primary} onClick={requestClose}><BackArrow size={16} aria-hidden="true" />{english ? 'Back to Requests' : 'العودة إلى الطلبات'}</button>
     </div>
   ) : rejecting ? (
     <div className={`${styles.footer} ${styles.rejectFooter}`} dir={footerDir}>
@@ -388,8 +405,8 @@ export default function ProductRequestReviewDialog({
   const heading = readOnly ? (english ? 'Request Details' : 'تفاصيل الطلب') : (english ? 'Review Request' : 'مراجعة الطلب');
 
   return (
-    <Modal isOpen onClose={onClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
-      <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
+    <Modal isOpen onClose={busy ? undefined : requestClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
+      <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'} data-edited={edited}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>
           {image && !photoFailed ? (
@@ -473,20 +490,20 @@ export default function ProductRequestReviewDialog({
           <div className={styles.choices} role="group" aria-label={english ? 'Handling mode' : 'طريقة معالجة الطلب'}>
             <button type="button" disabled={Boolean(item.product)} aria-pressed={mode === 'new'} onClick={() => chooseMode('new')}>
               <Plus size={20} aria-hidden="true" />
-              <span><strong>{english ? 'Create New Product' : 'إضافة منتج جديد'}</strong><small>{english ? 'New shared catalog card' : 'بطاقة جديدة في الكتالوج المشترك'}</small></span>
+              <span><strong>{english ? 'Add New Product' : 'إضافة منتج جديد'}</strong><small>{english ? 'New shared catalog card' : 'بطاقة جديدة في الكتالوج المشترك'}</small></span>
               {mode === 'new' ? <Check size={17} aria-hidden="true" /> : null}
             </button>
             <button type="button" aria-pressed={mode === 'link'} onClick={() => chooseMode('link')}>
               <GitMerge size={20} aria-hidden="true" />
-              <span><strong>{english ? 'Link to Existing Product' : 'ربط بمنتج موجود'}</strong><small>{english ? 'Same item, add to site stock' : 'نفس الصنف، مع إضافة رصيد المتجر'}</small></span>
+              <span><strong>{english ? 'Link to Existing Product' : 'ربط بمنتج موجود'}</strong><small>{english ? 'Same item, add to site stock' : 'نفس المنتج، مع إضافة رصيد المتجر'}</small></span>
               {mode === 'link' ? <Check size={17} aria-hidden="true" /> : null}
             </button>
           </div>
           {linking ? <section className={styles.linkSection} aria-label={english ? 'Select existing product' : 'اختيار المنتج الموجود'}>
-            <h3>{english ? 'Search and select matching product' : 'ابحث واختر المنتج الذي يمثّل نفس الصنف'}</h3>
+            <h3>{english ? 'Search and select matching product' : 'ابحث عن المنتج المطابق واختره'}</h3>
             <label>
               {english ? 'Search catalog' : 'البحث في الكتالوج'}
-              <input name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
+              <input type="search" name="catalog_search" autoComplete="off" dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details…' : 'اسم المنتج أو رقمه أو مواصفاته…'} />
             </label>
             <div className={styles.results}>
               {matches.map((product) => (
@@ -524,28 +541,26 @@ export default function ProductRequestReviewDialog({
             <div className={styles.sectionHeading}>
               <div>
                 <h3>{addition ? (english ? 'Proposed Card Details' : 'بيانات البطاقة المقترحة') : (english ? 'Values After Decision' : 'القيم بعد القرار')}</h3>
-                {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هون إذا لزم، ثم اعتمدها بنفس القرار.'}</p> : null}
+                {addition ? <p>{english ? 'Adjust values here if needed, then approve in the same decision.' : 'عدّل القيم هنا إذا لزم الأمر، ثم اعتمدها بالقرار نفسه.'}</p> : null}
               </div>
             </div>
-            <fieldset className={styles.fieldsGrid} disabled={rejecting}>
+            <fieldset ref={fields} className={styles.fieldsGrid} disabled={rejecting}>
               <div className={addition ? styles.namePair : undefined}>
                 <ProductNames nameLabel={english ? 'Product Name' : 'اسم البطاقة'} draft={draft} english={english}
-                  withEnglishName={addition} englishInput={englishInput} busy={busy}
+                  withEnglishName={addition} busy={busy}
                   errors={fieldErrors} change={changeField} />
               </div>
               {addition && (
                 <>
                   <div>{categoryField}</div>
-                  <OrderLimitField english={english} inputRef={limitInput} busy={busy} value={orderLimit} error={fieldErrors.max_quantity_per_order}
-                    onChange={(value) => { setOrderLimit(value); setFieldErrors((current) => ({ ...current, max_quantity_per_order: undefined })); }} />
+                  <OrderLimitField english={english} busy={busy} value={orderLimit} error={fieldErrors.max_quantity_per_order}
+                    onChange={(value) => { setOrderLimit(value); clearRefusal('max_quantity_per_order'); }} />
                 </>
               )}
-              <label className={addition ? `${productForm.field} ${styles.fieldWide}` : productForm.field}>
-                <span>{english ? 'Price' : 'السعر'}</span>
-                <input name="price" dir="ltr" autoComplete="off" aria-label={english ? 'Price' : 'السعر'} type="number" min="0" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} />
-              </label>
+              <PriceField label={english ? 'Price' : 'السعر'} className={addition ? `${productForm.field} ${styles.fieldWide}` : undefined}
+                value={draft.price} error={fieldErrors.price} onChange={(price) => changeField('price', price)} />
               <DescriptionField label={english ? 'Specifications' : 'المواصفات'} className={`${productForm.field} ${styles.fieldWide}`}
-                value={draft.details} onChange={(details) => setDraft((current) => ({ ...current, details }))} />
+                value={draft.details} error={fieldErrors.details} onChange={(details) => changeField('details', details)} />
               {!addition && categoryField}
             </fieldset>
           </section>

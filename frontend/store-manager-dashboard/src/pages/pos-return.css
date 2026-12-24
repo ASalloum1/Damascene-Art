@@ -102,7 +102,7 @@
   padding: 0 14px;
   align-self: center;
 }
-.od[data-layout='D'] .receipt63 .pos-search label {
+.od[data-layout='D'] .receipt63 .search.pos-search label {
   font-size: 12px;
 }
 .od .receipt63 .form-row .pos-piece-amount {

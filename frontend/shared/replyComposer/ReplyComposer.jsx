@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
-import { ImagePlus, Send, X } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
+import SendIcon from '../SendIcon.jsx';
 import { toLatinDigits } from '../toLatinDigits.mjs';
 import styles from './ReplyComposer.module.css';
 
@@ -118,7 +119,7 @@ export function ReplyComposer({
           }}
         />
         <button type="submit" className={styles.send} disabled={!canSend} aria-label={COPY.send[language]} title={titles?.send}>
-          <Send size={18} aria-hidden="true" className={styles.sendIcon} />
+          <SendIcon size={18} aria-hidden="true" />
         </button>
       </div>
       {imageError ? (

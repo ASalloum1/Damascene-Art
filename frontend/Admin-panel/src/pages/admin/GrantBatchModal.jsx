@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, Trash2, X } from 'lucide-react';
 import { productCode } from '../../../../shared/productCode.mjs';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { canBeGranted, grantProblem, grantProblemText } from '../../../../shared/warehouseGrant.mjs';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -42,6 +43,8 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
     .map((row) => (refused[row.id]?.available === undefined ? row : { ...row, available_quantity: refused[row.id].available }));
   const valueOf = (row) => typed[row.id] ?? String(row.offered_quantity);
   const pending = items.filter((row) => typed[row.id] !== undefined && differs(typed[row.id], row.offered_quantity));
+  const edited = pending.length > 0;
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const problemOf = (row) => grantProblem(valueOf(row), row) ?? refused[row.id]?.code ?? null;
   // A 'failed' write can be retried as it is; every other problem needs a different number.
   const blocked = pending.some((row) => ![null, 'failed'].includes(problemOf(row)));
@@ -55,8 +58,8 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
     : items;
 
   const label = english
-    ? { title: 'Grant warehouse stock to the online store', previewTitle: 'Online grant preview', search: 'Search grant products', placeholder: 'Search by name or code...', clearSearch: 'Clear search', noMatch: 'No products match your search', stock: 'Available in warehouse', close: 'Close', preview: 'Preview', confirm: 'Confirm grants', change: 'Change at least one product quantity', fix: 'Fix the marked quantities before previewing.', changedOnly: 'Only changed quantities are previewed.', separate: 'Each product is saved on its own. No physical stock moves.' }
-    : { title: 'منح المتجر الإلكتروني من المستودع', previewTitle: 'معاينة منح المتجر الإلكتروني', search: 'بحث في منتجات المنحة', placeholder: 'بحث بالاسم أو الكود...', clearSearch: 'مسح البحث', noMatch: 'لا توجد أصناف مطابقة للبحث', stock: 'المتاح في المستودع', close: 'إغلاق', preview: 'معاينة', confirm: 'تأكيد المنح', change: 'عدّل كمية منتج واحد على الأقل', fix: 'صحّح الكميات المعلّمة قبل المعاينة.', changedOnly: 'تدخل المعاينة الكميات المتغيّرة فقط.', separate: 'يُحفظ كل منتج على حدة. لا ينقل مخزوناً فعلياً.' };
+    ? { title: 'Grant warehouse stock to the online store', previewTitle: 'Online grant preview', search: 'Search grant products', placeholder: 'Search by name or code…', clearSearch: 'Clear search', noMatch: 'No products match your search', stock: 'Available in warehouse', close: 'Close', preview: 'Preview', confirm: 'Confirm grants', change: 'Change at least one product quantity', fix: 'Fix the marked quantities before previewing.', changedOnly: 'Only changed quantities are previewed.', separate: 'Each product is saved on its own. No physical stock moves.' }
+    : { title: 'منح المتجر الإلكتروني من المستودع', previewTitle: 'معاينة منح المتجر الإلكتروني', search: 'بحث في منتجات المنحة', placeholder: 'بحث بالاسم أو الكود…', clearSearch: 'مسح البحث', noMatch: 'لا توجد منتجات مطابقة للبحث', stock: 'المتاح في المستودع', close: 'إغلاق', preview: 'معاينة', confirm: 'تأكيد المنح', change: 'عدّل كمية منتج واحد على الأقل', fix: 'صحّح الكميات المعلّمة قبل المعاينة.', changedOnly: 'تدخل المعاينة الكميات المتغيّرة فقط.', separate: 'يُحفظ كل منتج على حدة. لا ينقل مخزوناً فعلياً.' };
 
   const edit = (id, next) => {
     setTyped((current) => ({ ...current, [id]: next }));
@@ -118,20 +121,20 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
   return (
     <Modal
       isOpen
-      onClose={saving ? undefined : preview ? closePreview : onClose}
+      onClose={saving ? undefined : preview ? closePreview : requestClose}
       title={preview ? label.previewTitle : label.title}
       size="lg"
       variant="approved-restock"
       dir={english ? 'ltr' : 'rtl'}
       closeLabel={label.close}
-      closeOnBackdrop={!saving && (preview || !pending.length)}
+      closeOnBackdrop={!saving}
       footer={(
         <div className={styles.modalFooter}>
           <span id="grant-preview-hint" className={styles.modalFooterHint}>
             {preview ? label.separate : !pending.length ? label.change : blocked ? label.fix : label.changedOnly}
           </span>
           <div className={styles.modalFooterActions}>
-            <Button variant="ghost" disabled={saving} onClick={preview ? closePreview : onClose}>{label.close}</Button>
+            <Button variant="ghost" disabled={saving} onClick={preview ? closePreview : requestClose}>{label.close}</Button>
             {preview
               ? <Button key="confirm" loading={saving} disabled={blocked || !pending.length} onClick={confirm}>{label.confirm} ({count})</Button>
               : <Button key="preview" disabled={blocked || !pending.length} aria-describedby="grant-preview-hint" onClick={() => setPreview(true)}>{label.preview} ({count})</Button>}
@@ -139,7 +142,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
         </div>
       )}
     >
-      <div ref={contentRef} tabIndex={-1} className={`${styles.modalForm} ${stepperStyles.preview}`} data-approved-theme="" data-approved-type-scale="">
+      <div ref={contentRef} tabIndex={-1} className={`${styles.modalForm} ${stepperStyles.preview}`} data-edited={edited} data-approved-theme="" data-approved-type-scale="">
         {preview ? (
           <>
             {note?.removed ? <p className={stepperStyles.note} role="status">{english ? <>{quoted([note.removed], english)} was removed from this batch. Its grant is unchanged.</> : <>أُزيل {quoted([note.removed], english)} من هذه الدفعة. بقيت منحته كما هي.</>}</p> : null}
@@ -161,7 +164,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
           <>
             <div className={stepperStyles.search}>
               <Search size={15} aria-hidden="true" className={styles.searchIcon} />
-              <input dir="auto" type="text" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
+              <input dir="auto" type="search" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
               {query ? <button type="button" aria-label={label.clearSearch} onClick={() => setQuery('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
             </div>
             {visible.map((product) => row(product, { meta: <small>{label.stock}: {toLatinNum(product.available_quantity)}</small> }))}

@@ -2,6 +2,7 @@ import { openFromRail } from './support/staffShell.ts';
 import { browserApi, switchStaff } from './support/staffSignIn';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { timeText } from '../../shared/staffDateTime.mjs';
 
 // CustomerActivitySeeder creates this customer's delivered Mosaic Mirror order as sequence 0001.
 const ORDER_NUMBER = /ORD-\d{8}-0001/;
@@ -109,12 +110,10 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   const paidRef = 'RET-' + paid.id;
   const zeroRef = 'RET-' + zero.id;
   const row = table.getByRole('row').filter({ hasText: paidRef });
-  const time = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Damascus', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(paid.confirmed_at));
+  const time = timeText(paid.confirmed_at, false);
   await expect(row.getByRole('cell').first()).toHaveText(time);
   await expect(row).toContainText('مرتجع أونلاين');
-  await expect(row).toContainText('Mosaic Mirror 2 قطعة');
+  await expect(row).toContainText('Mosaic Mirror قطعتان');
   await expect(row).toContainText('$12.50');
   await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
   await expect(main.getByText('المبيعات $0')).toBeVisible();
@@ -128,7 +127,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(search).toHaveValue(orderNumber);
   await search.fill(zeroRef);
   await expect(table.getByRole('row')).toHaveCount(2);
-  await expect(table).toContainText('Mosaic Mirror 1 قطعة');
+  await expect(table).toContainText('Mosaic Mirror قطعة واحدة');
   await expect(table).toContainText('$0');
   await expect(main.getByText('المرتجعات $0')).toBeVisible();
   await table.getByRole('button', zeroRef).tap();

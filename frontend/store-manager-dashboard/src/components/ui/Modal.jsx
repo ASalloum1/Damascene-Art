@@ -2,6 +2,7 @@ import { useContext, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import StaffDialogClose from '../../../../shared/StaffDialogClose.jsx';
 import { AuthPreferencesContext } from '../../../../shared/authPreferencesContext.js';
+import { UnsavedChangesContext } from '../../../../shared/unsavedChanges.js';
 import { useStaffDark } from '../../../../shared/useStaffDark.js';
 import styles from './Modal.module.css';
 
@@ -21,13 +22,16 @@ const SIZE_MAP = {
  * Modal — generic modal dialog with portal, backdrop, focus trap
  *
  * @param {boolean} isOpen
- * @param {boolean} [suspended] — hide the form and pause its focus trap during a draft decision
+ * @param {boolean} [suspended] — hide the dialog and pause its keys under one the caller opens above it.
+ *   Under the unsaved-changes question every dialog does this by itself.
  * @param {function} onClose
  * @param {React.ReactNode} title — Dialog heading
+ * @param {React.ReactNode} [subtitle] — one line under the heading
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
  * @param {boolean} [closeOnBackdrop=true]
+ * @param {Element} [container=document.body] — where the dialog is drawn
  * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
  */
 export default function Modal({
@@ -35,6 +39,7 @@ export default function Modal({
   suspended,
   onClose,
   title,
+  subtitle,
   size = 'md',
   children,
   footer,
@@ -46,13 +51,17 @@ export default function Modal({
   variant,
   initialFocus,
   describedBy,
+  container,
 }) {
   // Every staff dialog follows the staff theme unless its caller names one (owner, 2026-12-20).
   // Read without throwing: a Modal may render outside the preferences provider.
   const staffTheme = useContext(AuthPreferencesContext)?.preferences.theme;
   const resolvedTheme = theme ?? staffTheme;
   const dark = useStaffDark(resolvedTheme);
+  const discardQuestionOpen = Boolean(useContext(UnsavedChangesContext)?.confirming);
+  const paused = Boolean(suspended) || discardQuestionOpen;
   const titleId = useId();
+  const subtitleId = useId();
   const dialogRef = useRef(null);
   const lastControl = useRef(null);
 
@@ -104,32 +113,32 @@ export default function Modal({
 
   // Keep the form mounted behind a draft decision, with just one active focus trap.
   useEffect(() => {
-    if (!isOpen || suspended) return;
-    if (suspended === false) document.body.style.overflow = 'hidden';
+    if (!isOpen || paused) return;
+    document.body.style.overflow = 'hidden';
     if (lastControl.current) {
       // Deleting a photo or the last phone can remove the opener.
       const control = lastControl.current;
       if (control.isConnected && !control.disabled) control.focus();
       else dialogRef.current?.focus();
     }
-  }, [isOpen, suspended]);
+  }, [isOpen, paused]);
 
   // Escape key
   useEffect(() => {
-    if (!isOpen || suspended) return;
+    if (!isOpen || paused) return;
     const handleKeyDown = (e) => {
       // Escape belongs to the open select before it belongs to the dialog.
       if (e.target instanceof HTMLOptionElement) return;
       if (e.key === 'Escape') {
-        // The same key must not also dismiss a draft decision opened by onClose.
-        if (suspended === false) e.preventDefault();
+        // The same key must not also dismiss the question that onClose opens, or a <dialog> below.
+        e.preventDefault();
         onClose?.();
       }
       if (e.key === 'Tab') trapFocus(e);
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, suspended, onClose]);
+  }, [isOpen, paused, onClose]);
 
   if (!isOpen) return null;
 
@@ -137,8 +146,8 @@ export default function Modal({
     <div
       className={styles.backdrop}
       data-staff-modal={dark ? 'dark' : 'light'}
-      hidden={suspended}
-      onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
+      hidden={paused}
+      onFocusCapture={(event) => { lastControl.current = event.target; }}
       data-auth-theme={resolvedTheme}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >
@@ -153,15 +162,18 @@ export default function Modal({
         lang={lang}
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={describedBy}
+        aria-describedby={describedBy ?? (subtitle ? subtitleId : undefined)}
         tabIndex={-1}
       >
         {/* Header */}
         <div className={styles.header} data-staff-dialog-header={OWN_NAVY_HEADER.has(variant) ? undefined : ''}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          <StaffDialogClose label={closeLabel} onClose={onClose} />
+          {subtitle ? (
+            <div>
+              <h2 id={titleId} className={styles.title}>{title}</h2>
+              <p id={subtitleId} className={styles.subtitle}>{subtitle}</p>
+            </div>
+          ) : <h2 id={titleId} className={styles.title}>{title}</h2>}
+          <StaffDialogClose label={closeLabel} onClose={onClose} disabled={!onClose} />
         </div>
 
         {/* Body */}
@@ -173,5 +185,5 @@ export default function Modal({
     </div>
   );
 
-  return createPortal(content, document.body);
+  return createPortal(content, container ?? document.body);
 }

@@ -11,9 +11,11 @@ import { toLatinNum } from '../../utils/formatters.js';
  * @param {string} value
  * @param {function} onChange
  * @param {string} [error]
+ * @param {string} [hint] — optional hint text below the field
  * @param {boolean} [required=false]
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
+ * @param {string} [aria-describedby] — ids of text that describes the field
  */
 export default function TextArea({
   label,
@@ -22,11 +24,13 @@ export default function TextArea({
   value,
   onChange,
   error,
+  hint,
   required = false,
   maxLength,
   disabled = false,
   id,
   name,
+  'aria-describedby': describedBy,
 }) {
   const reactId = useId();
   const textareaId = id || reactId;
@@ -44,7 +48,7 @@ export default function TextArea({
         dir="auto"
         id={textareaId}
         name={name}
-        placeholder={placeholder}
+        placeholder={placeholder || ' '}
         value={value}
         onChange={onChange}
         rows={rows}
@@ -52,14 +56,19 @@ export default function TextArea({
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
+        aria-describedby={[error ? `${textareaId}-error` : hint ? `${textareaId}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined}
         className={[styles.textarea, error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
       />
       <div className={styles.footer}>
         {error ? (
-          <span className={styles.errorMsg} role="alert">
+          <span id={`${textareaId}-error`} className={styles.errorMsg} role="alert">
             {error}
+          </span>
+        ) : hint ? (
+          <span id={`${textareaId}-hint`} className={styles.hint}>
+            {hint}
           </span>
         ) : null}
         {maxLength ? (

@@ -15,7 +15,7 @@
 .totals > div { display: grid; gap: var(--space-1); }
 .totals dt { color: var(--r-muted); font-size: var(--font-size-sm); }
 .totals dd { margin: 0; color: var(--r-ink); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); }
-.totals small { color: var(--r-muted); font-size: var(--font-size-xs); }
+.totals .owedNote { color: var(--r-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-normal); }
 .net dd { color: var(--r-accent); font-size: var(--font-size-4xl, 36px); line-height: 1; letter-spacing: -0.02em; }
 .minus { color: var(--r-negative) !important; }
 .owed { color: var(--r-info) !important; }
@@ -65,7 +65,7 @@
 
 .analytics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .panel { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--r-card); box-shadow: var(--shadow-card); }
-.panel h3 { margin: 0; color: var(--r-ink); font-size: var(--font-size-lg); }
+.panel h2 { margin: 0; color: var(--r-ink); font-size: var(--font-size-lg); }
 .wide { grid-column: 1 / -1; }
 
 .mix { display: flex; block-size: 1rem; overflow: hidden; border-radius: var(--radius-full); background: var(--r-raised); }
@@ -116,7 +116,7 @@
   background: var(--r-raised);
 }
 
-.day h4 { margin: 0; color: var(--r-ink); font-size: var(--font-size-md); }
+.day h2 { margin: 0; color: var(--r-ink); font-size: var(--font-size-md); }
 .day header span { color: var(--r-muted); font-size: var(--font-size-sm); }
 .day header strong { margin-inline-start: auto; color: var(--r-ink); font-size: var(--font-size-lg); }
 

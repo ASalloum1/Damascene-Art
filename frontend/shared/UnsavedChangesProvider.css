@@ -1,0 +1,19 @@
+/* Only a layer: the question's own backdrop and window draw everything in it. */
+.staff-question-layer {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+
+.staff-question-layer::backdrop {
+  background: transparent;
+}

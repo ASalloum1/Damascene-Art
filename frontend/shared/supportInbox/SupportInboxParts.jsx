@@ -1,5 +1,8 @@
-// Parts of the «دعم الزبائن» tab (#230 layout B), with the #251 B composer (#166).
+// Parts of the «دعم العملاء» tab (#230 layout B), with the #251 B composer (#166).
 import { Lock, MessageSquare } from 'lucide-react';
+import LoadFailure from '../LoadFailure.jsx';
+import NoSearchMatch from '../NoSearchMatch.jsx';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import { ReplyComposer } from '../replyComposer/ReplyComposer.jsx';
 import { toLatinDigits } from '../toLatinDigits.mjs';
 import StartPhotoField from './StartPhotoField.jsx';
@@ -32,7 +35,7 @@ export function SupportReplyComposer({ inbox }) {
         addPhoto,
         photoFile: english ? 'Support attachment file' : 'ملف صورة الدعم',
         removePhoto: english ? 'Remove image' : 'إزالة الصورة',
-        replyPlaceholder: english ? 'Reply as Support Team...' : 'اكتب ردّاً باسم فريق الدعم...',
+        replyPlaceholder: english ? 'Reply as Support Team…' : 'اكتب ردّاً باسم فريق الدعم…',
         replyLabel: english ? 'Support reply text' : 'نص رد الدعم',
       }}
     />
@@ -47,15 +50,25 @@ export function MessageList({ inbox, endRef }) {
         <Lock size={12} aria-hidden="true" />
         <span>{english ? 'Immutable support record' : 'سجل دعم ثابت'}</span>
       </p>
+      {thread.error ? (
+        <LoadFailure
+          inPanel
+          compact
+          title={english ? 'Could not load the messages' : 'تعذّر تحميل الرسائل'}
+          cause={apiErrorMessage(thread.error, { lang: english ? 'en' : 'ar' })}
+          onRetry={thread.retry}
+          retrying={thread.loading}
+        />
+      ) : null}
       {thread.loading ? (
         <div className="im-empty-box" role="status">
-          <p>{english ? 'Loading messages...' : 'جارٍ تحميل الرسائل...'}</p>
+          <p>{english ? 'Loading messages…' : 'جارٍ تحميل الرسائل…'}</p>
         </div>
-      ) : thread.messages.length === 0 ? (
+      ) : thread.messages.length === 0 ? (thread.error ? null : (
         <div className="im-empty-box">
           <p>{english ? 'No messages in this support thread yet.' : 'لا توجد رسائل في محادثة الدعم بعد.'}</p>
         </div>
-      ) : (
+      )) : (
         thread.messages.map((msg) => {
           const isStaffMsg = msg.sender_role === 'support_team';
           return (
@@ -123,13 +136,16 @@ export function ThreadEmpty({ english }) {
 }
 
 /** What the list shows while it loads or when it has no conversations. */
-export function ListStatus({ english, loading }) {
+export function ListStatus({ english, loading, searching }) {
   if (loading) {
     return (
       <div className="im-empty-box" role="status">
-        <p>{english ? 'Loading support inbox...' : 'جارٍ تحميل صندوق الدعم...'}</p>
+        <p>{english ? 'Loading support inbox…' : 'جارٍ تحميل صندوق الدعم…'}</p>
       </div>
     );
+  }
+  if (searching) {
+    return <NoSearchMatch>{english ? 'No conversations match your search' : 'لا توجد محادثات مطابقة للبحث'}</NoSearchMatch>;
   }
   return (
     <div className="im-empty-box">
@@ -138,7 +154,7 @@ export function ListStatus({ english, loading }) {
       <p>
         {english
           ? 'Registered customer Contact Us messages and proactive support threads appear here.'
-          : 'تظهر هنا محادثات تواصل معنا للزبائن المسجّلين ومحادثات الدعم الاستباقية.'}
+          : 'تظهر هنا محادثات تواصل معنا للعملاء المسجّلين ومحادثات الدعم الاستباقية.'}
       </p>
     </div>
   );
@@ -155,6 +171,8 @@ export function StartFields({ inbox }) {
         value={start.customerId}
         onChange={start.setCustomerId}
         disabled={start.submitting || Boolean(start.link)}
+        failed={Boolean(start.customersError)}
+        error={start.errors.customer}
       />
       {start.link ? (
         // The server names a conversation about a record after it («طلب مخصص #12»).
@@ -175,11 +193,14 @@ export function StartFields({ inbox }) {
             className="im-search-input"
             value={start.subject}
             onChange={(e) => start.setSubject(e.target.value)}
-            placeholder={english ? 'What is this conversation about?' : 'عن ماذا تتحدث مع الزبون؟'}
+            placeholder={english ? 'What is this conversation about?' : 'عن ماذا تتحدث مع العميل؟'}
             aria-label={english ? 'Support subject' : 'موضوع الدعم'}
+            aria-invalid={start.errors.subject ? true : undefined}
+            aria-describedby={start.errors.subject ? 'support-start-subject-error' : undefined}
             disabled={start.submitting}
             required
           />
+          {start.errors.subject ? <span id="support-start-subject-error" className={s.fieldError} role="alert">{start.errors.subject}</span> : null}
         </label>
       )}
     </>
@@ -198,6 +219,7 @@ export function StartMessageAndPhoto({ inbox, photoInputRef }) {
         inputRef={photoInputRef}
         body={start.body}
         onBodyChange={start.setBody}
+        bodyError={start.errors.body}
         submitting={start.submitting}
       />
     </div>

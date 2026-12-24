@@ -27,8 +27,8 @@
 
 .pageTitle {
   margin: 0;
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-black);
+  font-size: 22px;
+  font-weight: 800;
   color: var(--color-navy);
   line-height: 1.2;
 }
@@ -59,56 +59,15 @@
   gap: var(--space-2);
   min-height: 36px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--color-cream-dark);
-  border-radius: var(--radius-full);
-  background: var(--color-white);
-  color: var(--color-text-primary);
-  font: inherit;
+  border-width: 1px;
+  border-style: solid;
+  font-family: inherit;
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.filter:hover {
-  border-color: var(--color-gold);
 }
 
 .filter:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-.filterOn {
-  border-color: var(--color-gold);
-  background: var(--color-gold-bg);
-  color: var(--color-gold-dark);
-}
-
-.filterCount {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: var(--radius-full);
-  background: var(--color-cream);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.filterOn .filterCount {
-  background: var(--color-white);
-  color: var(--color-gold-dark);
-}
-
-.loadError {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
 }
 
 /* Ticket grid */
@@ -530,30 +489,9 @@
   background: var(--color-navy-mid);
 }
 
-/* The selected filter sits on the navy page: light gold on a gold tint. */
-:global([data-staff-theme="dark"]) .filterOn {
-  background: var(--color-gold-alpha-15);
-  color: var(--color-gold-light);
-}
-
-:global([data-staff-theme="dark"]) .filterOn .filterCount {
-  background: var(--color-gold-alpha-25);
-  color: var(--color-gold-light);
-}
-
 @media (prefers-color-scheme: dark) {
   :global([data-staff-theme="system"]) .ticket:not(.ticketOff) .stub {
     background: var(--color-navy-mid);
-  }
-
-  :global([data-staff-theme="system"]) .filterOn {
-    background: var(--color-gold-alpha-15);
-    color: var(--color-gold-light);
-  }
-
-  :global([data-staff-theme="system"]) .filterOn .filterCount {
-    background: var(--color-gold-alpha-25);
-    color: var(--color-gold-light);
   }
 }
 
@@ -567,7 +505,14 @@
     width: 100%;
   }
 
+  /* The width it had beside the refresh button. */
   .headerActions > * {
-    flex: 1;
+    flex: 0 1 calc(50% - var(--space-1));
+  }
+}
+
+@media (max-width: 768px) {
+  .pageTitle {
+    font-size: 20px;
   }
 }

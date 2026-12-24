@@ -23,18 +23,21 @@ function announce(requests) {
  * @param view 'board' | 'log'
  * @param periodKey the log's period (`?period=`), or null for the current month
  * @param selectedId the request in `?request=`, or null
+ * @param filters `{ search, type, turn }`, the board's filters in the URL
+ * @param onFilters `({ search?, type?, turn? })` puts changed ones in the URL
  * @param onNavigate `({ view, period, request })` puts the page's place in the URL
  * @param notify the host app's toast
  * @param handlers the saves the board can make (see useRequestActions). A save resolves to
  *   `{ request }`, which replaces the request on the board; a refused move reloads the list.
  */
 export default function SpecialRequestsPage({
-  api, view = 'board', periodKey = null, selectedId = null, onNavigate, notify, handlers,
+  api, view = 'board', periodKey = null, selectedId = null, filters, onFilters, onNavigate, notify, handlers,
 }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [requests, setRequests] = useState([]);
   const [status, setStatus] = useState('loading');
+  const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
   const inLog = view === 'log';
 
@@ -53,6 +56,7 @@ export default function SpecialRequestsPage({
       .catch((error) => {
         if (controller.signal.aborted || error?.name === 'AbortError') return;
         console.error('SpecialRequestsPage.load: failed to load special requests', { status: error?.status });
+        setLoadError(error);
         setStatus('error');
       });
     return () => controller.abort();
@@ -144,7 +148,7 @@ export default function SpecialRequestsPage({
             <p className={s.pageSubtitle}>
               {english
                 ? 'Requests customers send from the site: custom orders, and quantities for organizations.'
-                : 'طلبات يرسلها الزبائن من الموقع: طلبات مخصصة، وكميات للجهات والشركات.'}
+                : 'طلبات يرسلها العملاء من الموقع: طلبات مخصصة، وكميات للجهات والشركات.'}
             </p>
           </div>
         </div>
@@ -152,7 +156,7 @@ export default function SpecialRequestsPage({
           <button type="button" aria-pressed={!inLog} onClick={showBoard}>
             <LayoutGrid size={16} aria-hidden="true" />
             {english ? 'Board' : 'اللوحة'}
-            {status === 'ready' ? <span className={s.viewCount}>{formatNumber(onBoardCount, english)}</span> : null}
+            {status === 'ready' ? <span className={`${s.viewCount} centred-digits`}>{formatNumber(onBoardCount, english)}</span> : null}
           </button>
           <button type="button" aria-pressed={inLog} onClick={() => showLog()}>
             <History size={16} aria-hidden="true" />
@@ -173,7 +177,10 @@ export default function SpecialRequestsPage({
         <RequestsBoard
           requests={requests}
           status={status}
+          loadError={loadError}
           onRetry={retry}
+          filters={filters}
+          onFilters={onFilters}
           selectedId={status === 'ready' ? selectedId : null}
           onOpen={(id) => (id ? openRequest(id) : onNavigate(inLog ? { view: 'log', period: periodKey } : { view: 'board' }))}
           onMarkUnread={markUnread}

@@ -3,13 +3,17 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { ChevronDown, ClipboardList, FileChartColumn, Image as ImageIcon, Search } from 'lucide-react';
 import StaffDialogClose from './StaffDialogClose.jsx';
 import CourierPayment from './CourierPayment.jsx';
+import { apiErrorMessage } from './apiErrorMessages.mjs';
+import { countWords } from './countWords.mjs';
 import { expenseDescription } from './expenseDescription.mjs';
 import { productSummary } from './productSummary.mjs';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
 import ImageLightbox from './ImageLightbox.jsx';
-import { siteTimestampParts } from './reports/siteTimestamp.js';
+import LoadFailure from './LoadFailure.jsx';
+import { timeText } from './staffDateTime.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
+import look from './tabLook.module.css';
 import w from './DailyWorkbench.module.css';
 import s from './DailyLogActivity.module.css';
 
@@ -62,7 +66,6 @@ function groupActivities(data, locations, en) {
   if (!data) return groups;
   const stock = data.movements.filter(row => ['transfer_out', 'transfer_in', 'stock_intake'].includes(row.type));
   for (const row of [...data.entries, ...stock]) {
-    const parts = siteTimestampParts(row.occurred_at, data.timezone);
     const type = row.type;
     const key = row.category || type;
     const section = type === 'expense' ? 'expenses'
@@ -78,7 +81,7 @@ function groupActivities(data, locations, en) {
     groups[section].push({
       ...row, description, detail, productSummary: productSummary(items, en), quantity,
       second: type.endsWith('_return') || type === 'transfer_out' || type === 'wholesale',
-      time: parts ? `${parts.hour}:${parts.minute}` : '—',
+      time: timeText(row.occurred_at, en, data.timezone),
       location: site || (en ? 'Management' : 'الإدارة'),
       otherSite: locationName(row.counterparty, en),
       kind: kinds[key]?.[+en] || key,
@@ -95,8 +98,7 @@ function Money({ cents }) {
 }
 
 function UnitCount({ count, en }) {
-  const label = en ? (count === 1 ? 'unit' : 'units') : 'قطعة';
-  return <><bdi>{formatNum(count)}</bdi> {label}</>;
+  return <bdi>{countWords('piece', count, en ? 'en' : 'ar')}</bdi>;
 }
 
 function Total({ rows, section, en }) {
@@ -127,7 +129,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
   const t = (arabic, english) => en ? english : arabic;
   const special = section === 'requests';
   const stock = ['transfers', 'intake'].includes(section);
-  const detailTitle = section === 'expenses' ? (en ? 'Description' : 'البيان') : (en ? 'Item' : 'الصنف');
+  const detailTitle = section === 'expenses' ? (en ? 'Description' : 'البيان') : (en ? 'Item' : 'المنتج');
   if (!rows.length) return <Empty en={en} />;
   return (
     <div className={w.tableWrap}>
@@ -143,7 +145,7 @@ function ActivityTable({ rows, en, admin, section, open, label }) {
         <tbody>
           {rows.map(row => (
             <tr key={row.id}>
-              <td><time dateTime={row.occurred_at}><bdi dir="ltr">{row.time}</bdi></time></td>
+              <td><time dateTime={row.occurred_at}><bdi>{row.time}</bdi></time></td>
               <td>
                 <strong>
                   <bdi>{row.productSummary?.first ?? row.detail}</bdi>
@@ -262,7 +264,7 @@ function LogDialog({ row, rows, date, site, en, section, dismiss, onCorrectCouri
     return <ProductLabel item={item} name={name} en={en} onPreview={showPhotos} column={column} />;
   }
   const details = row ? [
-    [en ? 'Time' : 'الوقت', row.time, 'ltr'],
+    [en ? 'Time' : 'الوقت', row.time],
     [en ? 'Type' : 'النوع', row.kind],
     [en ? 'Description' : 'البيان', row.description || (!row.lines?.length && productLabel(row, row.detail)), row.description ? 'auto' : undefined],
     ...(row.lines || []).map(line => [
@@ -402,17 +404,18 @@ export default function DailyLogActivity({ preferences, category, date, storeId,
       </header>
       <div className={s.filters} role="group" aria-label={en ? 'Daily log section' : 'قسم السجل اليومي'}>
         {!waitingForLocation && available.map(key => (
-          <button type="button" className={`${w.chip} ${section === key ? w.chipActive : ''}`}
+          <button type="button" className={`${look.chip} ${w.chip}`}
             key={key} aria-pressed={section === key} onClick={() => select({ section: key })}>
             {sections[key][+en]}
           </button>
         ))}
       </div>
       {error ? (
-        <div className={w.toastError} role="alert">
-          {en ? 'Could not load the daily log.' : 'تعذّر تحميل السجل اليومي.'}
-          <button type="button" className={w.secondaryBtn} onClick={retry}>{en ? 'Try again' : 'إعادة المحاولة'}</button>
-        </div>
+        <LoadFailure
+          title={en ? 'Could not load the daily log' : 'تعذّر تحميل السجل اليومي'}
+          cause={apiErrorMessage(error, { lang: en ? 'en' : 'ar' })}
+          onRetry={retry}
+        />
       ) : !data ? <Empty en={en}>{en ? 'Loading the log…' : 'جارٍ تحميل السجل…'}</Empty>
         : !rows.length ? <Empty en={en}>{en ? 'No entries in this section on this day.' : 'لا توجد سجلات بهذا القسم في اليوم المحدّد.'}</Empty>
           : <ByTime key={section} rows={matches} en={en} open={setDialog} admin={Boolean(stores && !storeId)}

@@ -56,9 +56,26 @@ test('currency matches the daily workbench money format for the same amount', ()
 });
 
 test('dates and times keep 0-9 and the Arabic AM/PM words', () => {
-  assert.equal(formatDate('2026-04-03T12:00:00'), '03/04/2026');
-  assert.equal(formatTime('2026-04-03T10:32:00'), '10:32 ص');
-  assert.equal(formatTime('2026-04-03T16:05:00'), '04:05 م');
+  assert.equal(formatDate('2026-04-03T12:00:00+03:00'), '03/04/2026');
+  assert.equal(formatTime('2026-04-03T10:32:00+03:00'), '10:32 ص');
+  assert.equal(formatTime('2026-04-03T16:05:00+03:00'), '04:05 م');
+  assert.equal(formatTime('2026-04-03T16:05:00+03:00', true), '04:05 PM');
+});
+
+// ADR 0037: staff dates follow the store's clock, not the browser's.
+test('dates and times stay in the store time zone when the browser is elsewhere', () => {
+  const browserZone = process.env.TZ;
+  try {
+    for (const zone of ['America/New_York', 'Pacific/Auckland']) {
+      process.env.TZ = zone;
+      assert.equal(formatDate('2026-04-02T21:05:00Z'), '03/04/2026');
+      assert.equal(formatTime('2026-04-02T21:05:00Z'), '12:05 ص');
+      assert.equal(formatDate('2026-04-03'), '03/04/2026');
+    }
+  } finally {
+    if (browserZone === undefined) delete process.env.TZ;
+    else process.env.TZ = browserZone;
+  }
 });
 
 test('relative times keep their Arabic wording with 0-9', () => {
@@ -72,7 +89,7 @@ test('relative times keep their Arabic wording with 0-9', () => {
 test('digit helpers turn any Eastern Arabic or Persian digit into 0-9', () => {
   assert.equal(toLatinNum(2026), '2026');
   assert.equal(toLatinNum('١٢٫٥ / ۵'), '12٫5 / 5');
-  for (const value of [formatNumber(9876543210), formatCurrency(10), formatDate('2026-12-31T08:00:00'), formatTime('2026-12-31T08:00:00')]) {
+  for (const value of [formatNumber(9876543210), formatCurrency(10), formatDate('2026-12-31T08:00:00Z'), formatTime('2026-12-31T08:00:00Z')]) {
     assert.doesNotMatch(value, EASTERN_DIGITS, value);
   }
 });

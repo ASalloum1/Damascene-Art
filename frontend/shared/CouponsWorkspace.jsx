@@ -4,11 +4,14 @@
 // the card, and a form that asks for the audience first.
 import { inlineValue } from './inlineValue.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { Crown, Globe, Lock, Pencil, Plus, RefreshCw, TicketPercent, Trash2 } from 'lucide-react';
+import { Crown, Globe, Lock, Pencil, Plus, TicketPercent, Trash2 } from 'lucide-react';
+import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { formatCouponValue, normalizeCouponCode } from './coupons.mjs';
 import useCouponsWorkspace from './useCouponsWorkspace.js';
 import CouponCustomerPicker from './CouponCustomerPicker.jsx';
+import LoadFailure from './LoadFailure.jsx';
 import './staffSurface.css';
+import look from './tabLook.module.css';
 import styles from './CouponsWorkspace.module.css';
 
 const FILTERS = ['all', 'public', 'vip'];
@@ -76,7 +79,7 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, 
       ) : (
         <div className={styles.body}>
           <div className={styles.bodyTop}>
-            <h3 className={styles.name}><bdi>{coupon.name}</bdi></h3>
+            <h2 className={styles.name}><bdi>{coupon.name}</bdi></h2>
             <bdi dir="ltr" className={styles.code}>{coupon.code}</bdi>
           </div>
           <p className={`${styles.audience} ${vip ? styles.audienceVip : ''}`}>
@@ -106,18 +109,19 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, 
   );
 }
 
-export default function CouponsWorkspace({ api, ui, english, notify }) {
+/** `audience` is the filter in the address; an unknown value shows every coupon. `onAudience(key | undefined)` changes it. */
+export default function CouponsWorkspace({ api, ui, english, notify, audience, onAudience }) {
   const { Button, Modal, InputField, EmptyState } = ui;
   const state = useCouponsWorkspace({ api, english, notify });
-  const { copy, coupons, loading, form, errors, editing } = state;
+  const { copy, coupons, loading, loadError, form, errors, editing } = state;
   const dir = english ? 'ltr' : 'rtl';
-  const [filter, setFilter] = useState('all');
+  const filter = FILTERS.includes(audience) ? audience : 'all';
   const [toggling, setToggling] = useState(() => new Set());
   const titleRef = useRef(null);
 
   function chooseFilter(key) {
     state.cancelDelete();
-    setFilter(key);
+    onAudience(key === 'all' ? undefined : key);
   }
 
   // One request per coupon: the switch stays disabled until its save and reload finish.
@@ -142,9 +146,8 @@ export default function CouponsWorkspace({ api, ui, english, notify }) {
     if (!active || active === document.body) titleRef.current?.focus();
   }
 
-  const counts = { all: coupons.length, public: 0, vip: 0 };
-  for (const coupon of coupons) counts[coupon.audience] += 1;
-  const shown = filter === 'all' ? coupons : coupons.filter((coupon) => coupon.audience === filter);
+  const matching = (key) => (key === 'all' ? coupons : coupons?.filter((coupon) => coupon.audience === key));
+  const shown = matching(filter);
 
   return (
     <div className={`${styles.page} staff-surface page-enter`} dir={dir}>
@@ -154,7 +157,6 @@ export default function CouponsWorkspace({ api, ui, english, notify }) {
           <p className={styles.pageSubtitle}>{copy.subtitle}</p>
         </div>
         <div className={styles.headerActions}>
-          <Button icon={RefreshCw} variant="outline" onClick={() => state.loadCoupons()} disabled={loading}>{copy.refresh}</Button>
           <Button icon={Plus} onClick={() => state.openForm()}>{copy.add}</Button>
         </div>
       </header>
@@ -165,31 +167,34 @@ export default function CouponsWorkspace({ api, ui, english, notify }) {
             key={key}
             type="button"
             aria-pressed={filter === key}
-            className={`${styles.filter} ${filter === key ? styles.filterOn : ''}`}
+            className={`${look.chip} ${styles.filter}`}
             onClick={() => chooseFilter(key)}
           >
             {copy.filters[key]}
-            <span className={styles.filterCount}>{counts[key]}</span>
+            <span className={look.chipCount}>{matching(key)?.length ?? '—'}</span>
           </button>
         ))}
       </div>
 
-      {state.loadFailed ? (
-        <p className={styles.loadError} role="alert">
-          {copy.loadFailed}
-          <Button variant="ghost" size="sm" onClick={() => state.loadCoupons()}>{copy.retry}</Button>
-        </p>
+      {loadError ? (
+        <LoadFailure
+          compact={Boolean(coupons)}
+          title={copy.loadFailed}
+          cause={apiErrorMessage(loadError, { lang: english ? 'en' : 'ar' })}
+          onRetry={() => state.loadCoupons()}
+          retrying={loading}
+        />
       ) : null}
 
-      {loading && coupons.length === 0 ? (
+      {!coupons ? (loadError ? null : (
         <ul className={styles.grid} aria-busy="true">
           {[0, 1, 2].map((n) => <li key={n} className={`${styles.ticketSkeleton} skeleton`} />)}
         </ul>
-      ) : coupons.length === 0 && !state.loadFailed ? (
+      )) : coupons.length === 0 ? (
         <div className={styles.empty}>
           <EmptyState icon={TicketPercent} title={copy.emptyTitle} description={copy.emptyHint} actionLabel={copy.add} onAction={() => state.openForm()} />
         </div>
-      ) : shown.length === 0 && !state.loadFailed ? (
+      ) : shown.length === 0 ? (
         <div className={styles.empty}>
           <EmptyState
             icon={filter === 'vip' ? Crown : Globe}
@@ -236,7 +241,7 @@ export default function CouponsWorkspace({ api, ui, english, notify }) {
           </>
         )}
       >
-        <form id="coupon-form" dir={dir} className={styles.form} onSubmit={state.save} noValidate>
+        <form id="coupon-form" ref={state.formRef} data-edited={state.edited} dir={dir} className={styles.form} onSubmit={state.save} noValidate>
           <fieldset className={styles.audienceSet} disabled={Boolean(editing)}>
             <legend className={styles.fieldLegend}>
               {copy.audienceLabel}

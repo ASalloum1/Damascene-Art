@@ -92,13 +92,13 @@ test('an admin opens a new custom order from its notification and sees every fie
   await expect(details.getByText('$450')).toBeVisible();
   // The account phone shows once, in the contact block (owner, round 5).
   await expect(details.getByRole('link', CUSTOMER_PHONE)).toHaveCount(0);
-  await expect(main.getByRole('region', 'التواصل مع الزبون').getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
+  await expect(main.getByRole('region', 'التواصل مع العميل').getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
 
   const photoAlt = `صورة مرجعية أرفقها ${CUSTOMER_NAME}`;
   await expect(main.getByRole('region', 'الصورة المرجعية').getByRole('img', photoAlt)).toBeVisible({ timeout: 15_000 });
   // The stored photo really loads: a broken one is replaced by «تعذّر تحميل الصورة المرجعية».
   expect(await photoLoaded(browser, photoAlt)).toBe(true);
-  await expect(main.getByRole('region', 'التواصل مع الزبون').getByRole('link', 'customer1@example.com')).toBeVisible();
+  await expect(main.getByRole('region', 'التواصل مع العميل').getByRole('link', 'customer1@example.com')).toBeVisible();
 
   // Opening it marks it read on the server.
   const unread = await browser.evaluate(async (requestId: number) => {
@@ -179,7 +179,7 @@ test('«مغلق» and «مرفوض» are separate ends, off the board, in Arabi
   // (special-request-stages.e2e.ts uses them).
   await main.getByRole('region', 'بانتظارنا').getByRole('button', /Custom handcrafted mirror frame/).tap();
   let band = main.getByRole('region', 'حالة الطلب');
-  for (const name of ['أرسل السعر للزبون', 'رفض الطلب', 'إغلاق الطلب']) {
+  for (const name of ['أرسل السعر للعميل', 'رفض الطلب', 'إغلاق الطلب']) {
     await expect(band.getByRole('button', name)).toBeEnabled({ timeout: 15_000 });
   }
 
@@ -188,16 +188,16 @@ test('«مغلق» and «مرفوض» are separate ends, off the board, in Arabi
   await expect(band).toContainText('أُغلق الطلب', { timeout: 15_000 });
   await expect(band).toContainText('أُغلق قبل القرار في');
   await expect(band).toContainText('قررت الزبونة عدم المتابعة');
-  await expect(band).toContainText('يراه الزبون «مغلق»');
+  await expect(band).toContainText('يراه العميل «مغلق»');
   await expect(band).toContainText('في السجلّ');
-  await expect(band.getByRole('button', 'أرسل السعر للزبون')).toHaveCount(0);
+  await expect(band.getByRole('button', 'أرسل السعر للعميل')).toHaveCount(0);
   await expect(band).not.toContainText('رُفض');
 
   // «مرفوض»: the store declined it; this one has no date and no reason.
   await app.open(`/special-requests?request=${ids.rejected}`);
   await expect(band).toContainText('رُفض الطلب', { timeout: 15_000 });
   await expect(band).toContainText('لم يُكتب سبب للرفض.');
-  await expect(band).toContainText('يراه الزبون «مرفوض» في «طلباتي».');
+  await expect(band).toContainText('يراه العميل «مرفوض» في «طلباتي».');
   await expect(band).not.toContainText('أُغلق');
 
   await openIn('en', { app, browser }, `/special-requests?request=${ids.closed}`);
@@ -248,7 +248,7 @@ function expectLanesSpanTheBoard(layout, label: string) {
   expect(layout.pageScrollsSideways).toBe(false);
 }
 
-// Round 4 (#245): «بانتظارنا», «بانتظار الزبون» and «قيد التنفيذ» fill the board's width at
+// Round 4 (#245): «بانتظارنا», «بانتظار العميل» and «قيد التنفيذ» fill the board's width at
 // every desktop width, including the owner's (a 1614 px content area); a phone shows one.
 test('the three columns span the board at 1280, 1440, 1920 and a 1614 px content area, and a phone shows one', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');

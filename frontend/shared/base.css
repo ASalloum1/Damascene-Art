@@ -1,0 +1,27 @@
+/* Rules every app needs in the same form (#179). An app's global.css imports this file. */
+
+/* An empty dir="auto" field has no text to take its direction from, so the browser calls it
+   left to right and an Arabic hint starts at the wrong end. While the hint shows, the field
+   follows the page; the first typed letter decides again, as in ADR 0039.
+   A field without a hint needs placeholder=" ", or its empty cursor stands on the left. */
+:is(input, textarea)[dir='auto']:placeholder-shown {
+  direction: inherit;
+}
+
+/* Digits in the middle of a small round or pill badge. Tajawal draws digits high in their line,
+   so text centred in the usual way sits about 2px above the middle of the badge.
+   To use it, give the class to the element that has the background: in JSX beside its own class,
+   or in a CSS module with `composes: centred-digits from global;`.
+   - Width, side padding, font size and colours stay the page's.
+   - The height must be the page's own block-size or min-block-size. A badge that takes its
+     height from its line and padding gets shorter, so write its present height down first.
+   The class is doubled to win over the page's own padding, line-height and display, whether the
+   page's rule is `.count` or `.tabs button span`. If the font changes, only .36em changes. */
+.centred-digits.centred-digits {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding-block: .36em 0;
+  line-height: 1;
+}

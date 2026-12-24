@@ -10,7 +10,7 @@ import { useToast } from '../components/ui/toastContext.js';
 
 const UI = { Button, Modal, InputField, EmptyState };
 
-export default function CouponsPage() {
+export default function CouponsPage({ navigationOptions, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const { request } = useStoreManager();
   const { showToast } = useToast();
@@ -29,6 +29,8 @@ export default function CouponsPage() {
       ui={UI}
       english={preferences.language === 'en'}
       notify={showToast}
+      audience={navigationOptions.audience}
+      onAudience={(audience) => onFilterChange({ audience })}
     />
   );
 }

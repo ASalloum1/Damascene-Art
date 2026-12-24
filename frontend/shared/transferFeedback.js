@@ -4,7 +4,6 @@ import { transferQty } from './StockTransferParts.jsx';
 
 export function transferSuccess(english, action, transfer, amount) {
   const { reference } = transfer;
-  const qty = (value) => transferQty(value, english);
   if (action === 'create') {
     return english
       ? `Transfer ${reference} created. The actual sender confirms dispatch before the quantity is reserved.`
@@ -16,11 +15,13 @@ export function transferSuccess(english, action, transfer, amount) {
       : `تأكد إرسال ${reference}. الكمية بقيت محجوزة خارج المتاح للبيع.`;
   }
   if (action === 'receipt') {
+    const received = transferQty(amount, english, { afterPreposition: true });
+    const missing = transferQty(transfer.outstanding_quantity, english);
     return transfer.status === 'shortage'
       ? (english
-        ? `Received ${qty(amount)} for ${reference}. Remaining ${qty(transfer.outstanding_quantity)} stays reserved under verification.`
-        : `استلمنا ${qty(amount)} من ${reference}. الباقي ${qty(transfer.outstanding_quantity)} محجوز وقيد التحقق.`)
-      : (english ? `Transfer ${reference} completed. Stock moved from source to destination once.` : `اكتمل استلام ${reference}. انخصمت الكمية المستلمة من المصدر وانضافت للوجهة مرة واحدة.`);
+        ? `Received ${received} for ${reference}. Remaining ${missing} ${transfer.outstanding_quantity === 1 ? 'stays' : 'stay'} reserved under verification.`
+        : `استلمنا ${received} من ${reference}. قيد التحقق: ${missing}، وتبقى الكمية محجوزة.`)
+      : (english ? `Transfer ${reference} completed. Stock moved from source to destination once.` : `اكتمل استلام ${reference}. خُصمت الكمية المستلمة من المصدر وأُضيفت إلى الوجهة مرة واحدة.`);
   }
   if (action === 'cancel') {
     return english ? `Transfer ${reference} cancelled. No stock moved.` : `أُلغي التحويل ${reference}. لم تتحرك أي كمية.`;
@@ -51,7 +52,7 @@ export function transferFailure(error, english, action, admin = false) {
           ? tx('غادر هذا التحويل موقع الإرسال أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left its sender or was already cancelled, so it can no longer be cancelled. Refresh the page.')
           : tx('غادر هذا التحويل موقعك أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left your location or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
       },
-      byStatus: admin ? {} : { 403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The stores manager directed this transfer, so only they can cancel it.') },
+      byStatus: admin ? {} : { 403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The Stores Manager directed this transfer, so only they can cancel it.') },
       fallback: tx('تعذّر إلغاء التحويل. أعد المحاولة.', 'Could not cancel the transfer. Try again.'),
     });
   }

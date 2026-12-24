@@ -1,10 +1,12 @@
 // The staff transfer form from #130 (StockTransfersPrototype, 24c50983), shared by
 // both transfer screens. Only the products in the actor's transfer response belong here.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ArrowLeft, ArrowRight, LayoutGrid, Package } from 'lucide-react';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { productCode } from './productCode.mjs';
-import { TransferBalances, transferQty } from './StockTransferParts.jsx';
+import { draftChanged } from './draftChanged.mjs';
+import { TransferBalances, quantityProblem, transferQty } from './StockTransferParts.jsx';
+import { useUnsavedChanges } from './unsavedChanges.js';
 import StaffCatalogPicker, { PickerFooter } from './StaffCatalogPicker.jsx';
 import useProductPicker from './useProductPicker.js';
 import t from './stockTransfers.module.css';
@@ -25,30 +27,37 @@ function ProductSummary({ product, imageFor }) {
   );
 }
 
+/** Mount it only while it is open: the draft it opens with is what counts as untouched. */
 export default function TransferCreateDialog({
-  Modal, Button, isOpen, onClose, english, products, imageFor, selectedProduct, draft, onChange,
+  Modal, Button, onClose, english, products, imageFor, selectedProduct, draft, onChange,
   source, sources, destinations, available, balances, formId, onSubmit, busy, error,
 }) {
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
+  const [opened] = useState(draft);
+  const edited = draftChanged(draft, opened);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
+  const quantityErrorId = useId();
   const tx = (ar, en) => (english ? en : ar);
   const senderOptions = sources ?? (source ? [source] : []);
   const siteOption = (site) => <option key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
-  const count = Number(draft.quantity);
+  const wrongQuantity = quantityProblem(draft.quantity, available, english);
   const disabled = !source || !selectedProduct || !destinations.some((site) => String(site.id) === draft.destinationId)
-    || !Number.isInteger(count) || count < 1 || count > available;
+    || Boolean(wrongQuantity);
+  // Without a product there is no limit to name yet, and the line below already says when none is left.
+  const quantityError = selectedProduct && available > 0 ? wrongQuantity : null;
   const ForwardArrow = english ? ArrowRight : ArrowLeft;
 
   return (
     <Modal
-      isOpen={isOpen}
-      onClose={() => { closePicker(); onClose(); }}
+      isOpen
+      onClose={busy ? undefined : () => { closePicker(); requestClose(); }}
       title={picking ? (english ? 'Choose Product' : 'اختيار المنتج') : (english ? 'Transfer Stock' : 'نقل بضاعة')}
       size="lg" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}
       footer={picking ? (
         <PickerFooter Button={Button} english={english} onBack={closePicker} />
       ) : (
         <div className={t.transferFooter}>
-          <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
+          <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'تُحجز الكمية بعد تأكيد المرسل الفعلي.'}</span>
           <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
             {english ? 'Create Transfer' : 'إنشاء تحويل'}
             <ForwardArrow size={17} aria-hidden="true" />
@@ -57,13 +66,15 @@ export default function TransferCreateDialog({
       )}
     >
       {picking ? (
-        <StaffCatalogPicker
-          products={products} selectedId={selectedProduct?.id} imageFor={imageFor} english={english}
-          onPick={(product) => { onChange('productId', String(product.id)); closePicker(); }}
-        />
+        <div data-edited={edited}>
+          <StaffCatalogPicker
+            products={products} selectedId={selectedProduct?.id} imageFor={imageFor} english={english}
+            onPick={(product) => { onChange('productId', String(product.id)); closePicker(); }}
+          />
+        </div>
       ) : (
         <>
-          <form id={formId} className={t.createForm} onSubmit={onSubmit}>
+          <form id={formId} className={t.createForm} data-edited={edited} onSubmit={onSubmit} noValidate>
             {error}
             <button ref={trigger} className={t.selectedProduct} type="button" disabled={busy} onClick={openPicker}>
               {selectedProduct ? (
@@ -92,8 +103,13 @@ export default function TransferCreateDialog({
             </div>
             <label>
               {tx('الكمية', 'Quantity')}
-              <input type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity} onChange={(event) => onChange('quantity', event.target.value)} />
+              <input
+                type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity}
+                aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? quantityErrorId : undefined}
+                onChange={(event) => onChange('quantity', event.target.value)}
+              />
             </label>
+            {quantityError ? <span id={quantityErrorId} className={t.receiptError} role="alert">{quantityError}</span> : null}
             {selectedProduct && source ? (
               <p className={t.transferAvailability}>
                 {tx('المتاح من', 'Available at')} <bdi>{storeDisplayName(source, english)}</bdi>: {transferQty(available, english)}.

@@ -107,9 +107,7 @@
   color: var(--color-navy);
   margin: 0;
   margin-block-end: var(--space-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .storeManager {
@@ -248,19 +246,28 @@
   grid-column: 1 / -1;
 }
 
-/* The dialog's section tabs: HubTabs (orders and reports), each tab half the bar as before. */
-.sections > button { flex: 1; }
-/* The hub's dark rules key on the staff shell, which a portalled dialog sits outside: the dialog
-   follows its own theme, with the shell's dark look (gold selected tab) in workbench tokens. */
+/* The dialog's section tabs (owner 2026-12-21: they read as the hub's tabs), each half the bar. */
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+}
+.sections > button {
+  flex: 1;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
 :global([data-theme="dark"]) .sections {
   background: var(--wb-surface);
   border-color: var(--wb-border-strong);
-}
-:global([data-theme="dark"]) .sections > button { color: var(--wb-ink); }
-:global([data-theme="dark"]) .sections > button[aria-selected="true"] {
-  background: var(--wb-gold);
-  border-color: var(--wb-gold);
-  color: var(--wb-on-gold);
 }
 
 .panel {

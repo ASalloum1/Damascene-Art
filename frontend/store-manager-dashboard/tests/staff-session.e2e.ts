@@ -8,7 +8,7 @@ test('gateway login opens the requested page in the signed-in manager’s dashbo
   await screen.getByLabel('كلمة المرور').fill(manager.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(browser).toHaveURL('/store/profile');
-  await expect(screen.getByRole('heading', 'Store Manager One', { level: 2 })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'Store Manager One', { level: 1 })).toBeVisible({ timeout: 10_000 });
 });
 
 test('store manager session survives reload and ends on logout', async ({ app, browser, screen }) => {
@@ -86,6 +86,23 @@ test('same staff identity stays mounted but hidden until a bfcache session check
   }
 });
 
+// #179: only the server can end a session, so a server error keeps the page and what was typed in it.
+test('#179 a server error on a return to the window keeps the page, its text and its focus', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/profile');
+  const draftName = screen.getByLabel('الاسم الأول');
+  await draftName.fill('مسودة غير محفوظة');
+  await browser.route('**/api/staff/me', (route) => route.fulfill({ status: 503, json: { message: 'Service Unavailable' } }));
+  await browser.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const retry = screen.getByRole('button', 'إعادة المحاولة');
+  await expect(screen.getByRole('alert')).toContainText('تعذّر الاتصال بالخادم');
+  await expect(retry).toBeFocused();
+  await expect(draftName).toBeHidden();
+  await browser.unroute('**/api/staff/me');
+  await browser.keyboard.press('Enter');
+  await expect(draftName).toBeFocused();
+  await expect(draftName).toHaveValue('مسودة غير محفوظة');
+});
+
 test('online manager opens the online dashboard with a staff session', async ({ app, browser, screen }) => {
   const online = credentials.user('online');
   await app.open('/staff/login');
@@ -95,7 +112,7 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL('/store/');
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'طلبات الزبائن')).toBeVisible();
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'طلبات العملاء')).toBeVisible();
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
@@ -156,24 +173,25 @@ test('store dashboard checking state keeps auth preferences available and retrie
   await app.open('/store/');
   await checkSeen;
   try {
-    await expect(screen.getByRole('status')).toContainText('جارٍ التحقق من الجلسة...');
+    await expect(screen.getByRole('status')).toContainText('جارٍ التحقق من الجلسة');
     await browser.keyboard.press('Tab');
     await expect(screen.getByRole('link', 'تخطّ إلى المحتوى')).toBeFocused();
     await browser.keyboard.press('Enter');
     await expect(screen.getByRole('main')).toBeFocused();
     await screen.getByLabel('اللغة').selectOption({ value: 'en' });
     await screen.getByLabel('Appearance').selectOption({ value: 'light' });
-    await expect(screen.getByRole('status')).toContainText('Checking your session...');
+    await expect(screen.getByRole('status')).toContainText('Checking your session');
   } finally {
     releaseCheck();
   }
 
-  await expect(screen.getByRole('alert')).toContainText('Could not verify your session.');
+  await expect(screen.getByRole('alert')).toContainText('Could not connect to the server');
   await expect(screen.getByRole('link', 'Skip to content')).toHaveCount(1);
+  await expect(screen.getByRole('button', 'Try again')).toBeFocused();
   await screen.getByRole('button', 'Try again').tap();
   await retrySeen;
   try {
-    await expect(screen.getByRole('status')).toContainText('Checking your session...');
+    await expect(screen.getByRole('status')).toContainText('Checking your session');
   } finally {
     releaseRetry();
   }
@@ -185,7 +203,7 @@ test('store dashboard checking state keeps auth preferences available and retrie
 function gateStatus() {
   return {
     status: document.querySelector('main [data-route-status]')?.getAttribute('data-route-status') ?? null,
-    legacy: document.querySelectorAll('.auth-state__card, main select').length,
+    legacy: document.querySelectorAll('main select').length,
     actions: Array.from(document.querySelectorAll('main button, main a'), el => el.textContent),
   };
 }

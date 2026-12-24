@@ -258,7 +258,7 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertTrue($mismatch->json('data.notification_created'));
         $this->assertSame($movementCount, TreasuryMovement::query()->count());
         $this->assertSame(1, SystemNotification::query()->where('audience', 'admin')->count());
-        $this->assertStringContainsString('$1.00', SystemNotification::query()->firstOrFail()->description);
+        $this->assertStringContainsString('فرقاً قدره $1 في', SystemNotification::query()->firstOrFail()->description);
         $this->assertStringContainsString('countId='.$countId, SystemNotification::query()->firstOrFail()->link);
 
         $matched = $this->signInPortal($manager)->postJson('/api/store-manager/treasury/counts', [

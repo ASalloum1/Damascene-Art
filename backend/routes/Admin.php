@@ -18,6 +18,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::patch('refused-parcels/{refusal}/courier-payment', [ExpensesVendorsController::class, 'correctCourierPayment']);
     Route::patch('expenses-vendors/expenses/{expense}/correction', [ExpensesVendorsController::class, 'correctExpense']);
     Route::patch('expenses-vendors/vendor-payments/{payment}/correction', [ExpensesVendorsController::class, 'correctVendorPayment']);
+    Route::patch('expenses-vendors/vendor-discounts/{discount}/correction', [ExpensesVendorsController::class, 'correctVendorDiscount']);
     Route::patch('expenses-vendors/vendor-notes/{note}/correction', [ExpensesVendorsController::class, 'correctVendorNote']);
 
     // Database inspector: a local development tool. In every other environment

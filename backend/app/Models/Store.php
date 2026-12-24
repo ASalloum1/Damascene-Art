@@ -128,6 +128,19 @@ class Store extends Model
             && preg_match('/(?=\p{L})\p{Arabic}/u', $text) === 1;
     }
 
+    /**
+     * The name in an English sentence: the two system locations by their kind, as storeDisplayName.mjs
+     * names them, and a branch by its English name where it has one (ADR 0038).
+     */
+    public function englishName(): string
+    {
+        return match ($this->kind) {
+            'online' => 'Online Store',
+            'warehouse' => 'Central Warehouse',
+            default => $this->englishDisplay('name') ?: (string) $this->name,
+        };
+    }
+
     public function englishDisplay(string $field): string
     {
         $written = $this->getAttribute($field.'_en');

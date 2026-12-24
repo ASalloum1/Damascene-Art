@@ -36,14 +36,7 @@
   border-color: var(--dark-line-strong);
 }
 
-/* ─── Laptop POS Header Controls (Beside Branch Badge) ────────────────────── */
-.headerMetaGroup {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
+/* ─── Laptop POS controls, in the page's navy band ────────────────────────── */
 .mobileOnlyControl {
   display: none;
 }
@@ -54,62 +47,16 @@
   }
 }
 
-.pairTriggerBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding-block: 6px;
-  padding-inline: 13px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-gold-dark);
-  background: var(--color-gold-bg);
-  color: var(--color-navy);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
-}
-
-.pairTriggerBtn:hover {
-  background: var(--color-gold);
-  color: var(--color-text-on-gold);
-}
-
-.pairTriggerBtn:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
+/* A linked phone keeps the gold button of the band. Its words and this light tell it from an unlinked
+   one: green on a dark rim, because green alone is too close to the gold. */
 .connectedBadgeBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding-block: 6px;
-  padding-inline: 13px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-green);
-  background: var(--color-green-bg);
-  color: var(--color-green);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.connectedBadgeBtn:hover {
-  background: color-mix(in srgb, var(--color-green) 20%, transparent);
-}
-
-.connectedBadgeBtn:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
+.connectedBadgeBtn .connectedPulseDot {
+  margin-inline: 3px;
+  background: var(--dark-success);
+  box-shadow: 0 0 0 3px var(--dark-on-gold);
 }
 
 .connectedPulseDot {
@@ -1662,27 +1609,6 @@
 }
 
 /* ─── Dark Theme WCAG AA Overrides ────────────────────────────────────────── */
-:global(body[data-theme="dark"]) .pairTriggerBtn {
-  background: color-mix(in srgb, var(--dark-gold) 16%, transparent);
-  border-color: var(--dark-gold);
-  color: var(--dark-gold-text);
-}
-
-:global(body[data-theme="dark"]) .pairTriggerBtn:hover {
-  background: var(--dark-gold);
-  color: var(--dark-on-gold);
-}
-
-:global(body[data-theme="dark"]) .connectedBadgeBtn {
-  background: color-mix(in srgb, var(--dark-success) 18%, transparent);
-  border-color: var(--dark-success);
-  color: var(--dark-success);
-}
-
-:global(body[data-theme="dark"]) .connectedBadgeBtn:hover {
-  background: color-mix(in srgb, var(--dark-success) 28%, transparent);
-}
-
 :global(body[data-theme="dark"]) .phoneScanToast {
   background: color-mix(in srgb, var(--dark-success) 16%, transparent);
   border-color: var(--dark-success);

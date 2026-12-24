@@ -1,8 +1,11 @@
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import LoadFailure from '../../../../shared/LoadFailure.jsx';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
+import { useTabKeys } from '../../../../shared/useTabKeys.js';
+import look from '../../../../shared/tabLook.module.css';
 import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import layout from './ManagementPrototype.module.css';
-import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -13,7 +16,6 @@ import {
   Power,
   Store,
   DollarSign,
-  AlertTriangle,
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -34,8 +36,6 @@ import {
 } from '../../api/adminApi.js';
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
-// Owner 2026-12-21: the dialog's sections read as tabs, in the orders and reports hub style.
-import hub from './HubTabs.module.css';
 import BranchFields from './BranchFields.jsx';
 import { formatCoordinates, parsePoint, visitDefaults } from './branchVisit.js';
 
@@ -59,6 +59,28 @@ const EMPTY_FORM = {
   address: '',
   status: 'active',
 };
+
+/** What the form shows before anything is typed: empty while adding, the store's values while editing. */
+const formOf = (store) => (store ? {
+  ...visitDefaults,
+  ...store.visit,
+  coordinates: formatCoordinates(store.visit),
+  name_en: store.visit?.name_en || '',
+  description_en: store.visit?.description_en || '',
+  address_en: store.visit?.address_en || '',
+  name: store.name || '',
+  description: store.description || '',
+  managerId: store.manager?.store_manager_id ? String(store.manager.store_manager_id) : '',
+  phone: store.phone || '',
+  landline: store.landline || '',
+  address: store.address || '',
+  status: store.status || 'active',
+} : { ...EMPTY_FORM });
+
+/** The form's own fields as text; the days off count in any order. */
+const formText = (form) => JSON.stringify(Object.keys(EMPTY_FORM).map((field) => (
+  field === 'off' ? form.off.toSorted() : form[field]
+)));
 
 const SERVER_FIELD = {
   name: 'name',
@@ -89,7 +111,6 @@ const sectionOf = key => key in visitDefaults && !key.endsWith('_en') ? 'visit' 
 // Owner 2026-12-21: one hint for every English field, under the last row of the store section.
 const ENGLISH_HINT_ID = 'store-english-hint';
 
-const SECTION_IDS = ['store', 'visit'];
 const sectionTitles = en => en ? { store: 'Store', visit: 'Location & hours' } : { store: 'بيانات المتجر', visit: 'الموقع والدوام' };
 
 const coordinateError = en => en ? 'Enter latitude, longitude' : 'أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح';
@@ -100,7 +121,7 @@ const serverMessages = (en) => ({
   'visit.lat': coordinateError(en),
   'visit.lng': coordinateError(en),
   'visit.opens': en ? 'Enter opening time' : 'حدّد وقت الفتح',
-  'visit.closes': en ? 'Closing time must be after opening' : 'لازم يكون الإغلاق بعد الفتح',
+  'visit.closes': en ? 'Closing time must be after opening' : 'يجب أن يكون الإغلاق بعد الفتح',
   'visit.off': en ? 'Keep at least one working day' : 'اترك يوم عمل واحد على الأقل',
   'visit.name_en': en ? 'Use up to 255 characters' : 'الحد الأقصى 255 حرف',
 });
@@ -111,7 +132,7 @@ function validateStoreForm(form, en) {
   if (!form.managerId) errors.managerId = (en ? 'Select a store manager' : 'اختر مدير المتجر');
   if (form.coordinates.trim() && !parsePoint(form.coordinates)) errors.coordinates = coordinateError(en);
   if (!form.opens) errors.opens = en ? 'Enter opening time' : 'حدّد وقت الفتح';
-  if (!form.closes || form.closes <= form.opens) errors.closes = en ? 'Closing time must be after opening' : 'لازم يكون الإغلاق بعد الفتح';
+  if (!form.closes || form.closes <= form.opens) errors.closes = en ? 'Closing time must be after opening' : 'يجب أن يكون الإغلاق بعد الفتح';
   if (form.off.length === 7) errors.off = en ? 'Keep at least one working day' : 'اترك يوم عمل واحد على الأقل';
   if (form.name_en.length > 255) errors.name_en = en ? 'Use up to 255 characters' : 'الحد الأقصى 255 حرف';
   return errors;
@@ -196,19 +217,7 @@ export default function StoresManagementPage() {
   );
   const selectedManager = managers.find(manager => String(manager.store_manager_id) === form.managerId);
 
-  // Arrow keys follow the reading direction; Home and End go to the first and last tab.
-  function handleSectionKeyDown(event) {
-    const index = SECTION_IDS.indexOf(section);
-    const steps = { [en ? 'ArrowRight' : 'ArrowLeft']: 1, [en ? 'ArrowLeft' : 'ArrowRight']: -1 };
-    let next;
-    if (event.key in steps) next = SECTION_IDS[(index + steps[event.key] + SECTION_IDS.length) % SECTION_IDS.length];
-    else if (event.key === 'Home') next = SECTION_IDS[0];
-    else if (event.key === 'End') next = SECTION_IDS[SECTION_IDS.length - 1];
-    else return;
-    event.preventDefault();
-    setSection(next);
-    document.getElementById(`store-tab-${next}`)?.focus();
-  }
+  const { listProps, tabProps } = useTabKeys({ active: section, onSelect: setSection, panelId: (id) => `store-panel-${id}` });
 
   function updateField(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -218,7 +227,7 @@ export default function StoresManagementPage() {
   function openAddModal() {
     setSection('store');
     setEditingStore(null);
-    setForm({ ...EMPTY_FORM });
+    setForm(formOf(null));
     setFormErrors({});
     setFormOpen(true);
   }
@@ -226,31 +235,17 @@ export default function StoresManagementPage() {
   function openEditModal(store) {
     setSection('store');
     setEditingStore(store);
-    setForm({
-      ...visitDefaults,
-      ...store.visit,
-      coordinates: formatCoordinates(store.visit),
-      name_en: store.visit?.name_en || '',
-      description_en: store.visit?.description_en || '',
-      address_en: store.visit?.address_en || '',
-      name: store.name || '',
-      description: store.description || '',
-      managerId: store.manager?.store_manager_id ? String(store.manager.store_manager_id) : '',
-      phone: store.phone || '',
-      landline: store.landline || '',
-      address: store.address || '',
-      status: store.status || 'active',
-    });
+    setForm(formOf(store));
     setFormErrors({});
     setFormOpen(true);
   }
 
-  function closeFormModal() {
-    if (isSaving) return;
+  const formEdited = formOpen && formText(form) !== formText(formOf(editingStore));
+  const formChanges = useUnsavedChanges(formEdited, () => {
     setFormOpen(false);
     setEditingStore(null);
     setFormErrors({});
-  }
+  });
 
   async function handleSaveStore(event) {
     event?.preventDefault();
@@ -340,15 +335,11 @@ export default function StoresManagementPage() {
   let content;
   if (loadError) {
     content = (
-      <div className={layout.feedback} role="alert">
-        <EmptyState
-          icon={AlertTriangle}
-          title={en ? 'Could not load stores' : 'تعذّر تحميل المتاجر'}
-          description={apiErrorMessage(loadError, { lang })}
-          actionLabel={en ? 'Retry' : 'إعادة المحاولة'}
-          onAction={reload}
-        />
-      </div>
+      <LoadFailure
+        title={en ? 'Could not load stores' : 'تعذّر تحميل المتاجر'}
+        cause={apiErrorMessage(loadError, { lang })}
+        onRetry={reload}
+      />
     );
   } else if (isLoading && stores.length === 0) {
     content = <div role="status" className={layout.feedback}><EmptyState icon={Store} title={en ? 'Loading stores…' : 'جارٍ تحميل المتاجر…'} /></div>;
@@ -385,7 +376,7 @@ export default function StoresManagementPage() {
                 <Store size={22} strokeWidth={1.5} className={styles.storeIcon} />
               </div>
               <div className={styles.storeInfo}>
-                <h2 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h2>
+                <h2 className={styles.storeName}><bdi>{store.name}</bdi></h2>
                 {!store.has_location && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
                 <span className={styles.storeManager}>{en ? 'Manager' : 'المدير'}: <bdi>{store.manager?.name || '—'}</bdi></span>
               </div>
@@ -469,27 +460,23 @@ export default function StoresManagementPage() {
       {/* Add / Edit Store Modal */}
       <Modal
         isOpen={formOpen}
-        onClose={closeFormModal}
+        onClose={isSaving ? undefined : formChanges.requestClose}
         title={isNew ? (en ? 'Add store' : 'إضافة متجر جديد') : <>{en ? 'Edit store' : 'تعديل بيانات'} <bdi>{editingStore?.name}</bdi></>}
         {...dialogProps}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="ghost" onClick={closeFormModal} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
+            <Button variant="ghost" onClick={formChanges.requestClose} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="store-form" loading={isSaving}>
-              {isNew ? (en ? 'Create store' : 'إنشاء المتجر') : (en ? 'Save changes' : 'حفظ التغييرات')}
+              {isNew ? (en ? 'Add store' : 'إضافة المتجر') : (en ? 'Save changes' : 'حفظ التعديلات')}
             </Button>
           </div>
         }
       >
-        <form id="store-form" className={styles.formGrid} onSubmit={handleSaveStore} noValidate>
-          <div className={`${hub.tabBar} ${styles.sections}`} role="tablist" aria-label={en ? 'Store form sections' : 'أقسام نموذج المتجر'}>
-            {Object.entries(sectionTitles(en)).map(([id, title]) => {
-              const selected = section === id;
-              return <button type="button" key={id} id={`store-tab-${id}`} role="tab" aria-selected={selected}
-                aria-controls={selected ? `store-panel-${id}` : undefined} tabIndex={selected ? 0 : -1}
-                className={`${hub.tabBtn} ${selected ? hub.tabActive : ''}`}
-                onClick={() => setSection(id)} onKeyDown={handleSectionKeyDown}>{title}</button>;
-            })}
+        <form id="store-form" className={styles.formGrid} data-edited={formEdited} onSubmit={handleSaveStore} noValidate>
+          <div {...listProps} className={styles.sections} aria-label={en ? 'Store form sections' : 'أقسام نموذج المتجر'}>
+            {Object.entries(sectionTitles(en)).map(([id, title]) => (
+              <button key={id} id={`store-tab-${id}`} {...tabProps(id)} className={look.sectionTab}>{title}</button>
+            ))}
           </div>
           {section === 'store' && <div role="tabpanel" id="store-panel-store" aria-labelledby="store-tab-store" className={styles.panel}>
           <InputField
@@ -552,7 +539,7 @@ export default function StoresManagementPage() {
           <InputField
             label={en ? 'Phone' : 'رقم الهاتف'}
             type="tel"
-            placeholder="+963 ..."
+            placeholder="+963 …"
             name="phone"
             value={form.phone}
             onChange={(e) => updateField('phone', e.target.value)}
@@ -561,7 +548,7 @@ export default function StoresManagementPage() {
           <InputField
             label={en ? 'Landline' : 'رقم الهاتف الأرضي'}
             type="tel"
-            placeholder="011 ..."
+            placeholder="011 …"
             name="landline"
             value={form.landline}
             onChange={(e) => updateField('landline', e.target.value)}
@@ -585,7 +572,7 @@ export default function StoresManagementPage() {
           />
           <p id={ENGLISH_HINT_ID} className={`${styles.formFull} ${styles.englishHint}`}>
             {en ? 'Any English field left empty uses the automatic translation when available, otherwise Arabic.'
-              : 'إذا تركت أي حقل بالإنجليزية فارغ، بيظهر النص المترجم تلقائياً، أو العربي إذا ما توفّرت ترجمة.'}
+              : 'إذا تركت أي حقل بالإنجليزية فارغاً، يظهر النص المترجم تلقائياً، أو النص العربي إذا لم تتوفّر ترجمة.'}
           </p>
           </div>}
           {formOpen && section === 'visit' && <div role="tabpanel" id="store-panel-visit" aria-labelledby="store-tab-visit" className={styles.formFull}>

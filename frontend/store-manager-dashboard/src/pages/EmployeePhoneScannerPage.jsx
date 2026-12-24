@@ -38,7 +38,7 @@ function readinessReasonMessage(readiness, lang = 'ar') {
     case 'confirmed':
       return isEn
         ? 'The previous sale is already confirmed. Start a new sale on the laptop to continue scanning.'
-        : 'تم تثبيت الفاتورة السابقة على اللابتوب. اضغط «بيع جديد» هناك قبل مسح أصناف جديدة.';
+        : 'تم تثبيت الفاتورة السابقة على اللابتوب. اضغط «بيع جديد» هناك قبل مسح منتجات جديدة.';
     case 'away':
       return isEn
         ? 'In-Store Sale is not open on the laptop. Open it before scanning.'
@@ -278,7 +278,7 @@ export default function EmployeePhoneScannerPage() {
       } else if (result?.result?.outcome === 'not_found') {
         record({ status: 'warn', note: english ? 'Unknown code' : 'رمز غير معروف' });
         if (sequence !== feedbackSequenceRef.current) return;
-        setFeedback(note('warning', english ? 'Item code not found in branch' : 'الصنف غير موجود في هذا الفرع', english ? `Code ${normalized} is not in this branch's catalog.` : `الرمز ${normalized} غير موجود في كتالوج الفرع.`));
+        setFeedback(note('warning', english ? 'Item code not found in branch' : 'المنتج غير موجود في هذا الفرع', english ? `Code ${normalized} is not in this branch's catalog.` : `الرمز ${normalized} غير موجود في كتالوج الفرع.`));
       } else {
         notReady();
       }
@@ -388,7 +388,7 @@ export default function EmployeePhoneScannerPage() {
             <Button size="sm" icon={Play} onClick={resume}>{english ? 'Resume Scanning' : 'استئناف المسح'}</Button>
           </div> : null}
           <div className="employeeCameraView" hidden={paused}>{stockAlert ? <div className="employeeStockAlert" role="alert"><AlertTriangle size={21} aria-hidden="true" /><div><strong>{stockAlert}</strong><span>{english ? 'Reached available quantity at this branch' : 'وصلت إلى الكمية المتاحة في هذا الفرع'}</span></div></div> : null}<video ref={videoRef} muted playsInline aria-label={english ? 'Live camera view' : 'عرض الكاميرا المباشر'} /><div className={`${styles.reticleCorners} employeeReticle`} aria-hidden="true"><span /><span /><span /><span /></div></div>
-          {paused ? null : <div className={styles.viewfinderCaption}><Camera size={16} />{device.ready ? (english ? 'Aim at a product QR label' : 'وجّه الكاميرا لملصق الصنف') : (english ? 'Camera active, waiting for the laptop POS screen' : 'الكاميرا تعمل بانتظار جاهزية شاشة البيع على اللابتوب')}</div>}
+          {paused ? null : <div className={styles.viewfinderCaption}><Camera size={16} />{device.ready ? (english ? 'Aim at a product QR label' : 'وجّه الكاميرا لملصق المنتج') : (english ? 'Camera active, waiting for the laptop POS screen' : 'الكاميرا تعمل بانتظار جاهزية شاشة البيع على اللابتوب')}</div>}
         </div>
         {cameraError ? <p role="alert">{cameraError}</p> : null}
       </> : <div className={styles.unpairedPhoneState}>

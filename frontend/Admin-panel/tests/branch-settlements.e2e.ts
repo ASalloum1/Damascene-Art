@@ -35,9 +35,9 @@ test('admin documents a missing settlement amount and sees the branch available 
   await navigation.getByRole('link', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   expect((await initialSettlementsResponse).status).toBe(503);
-  const title = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
+  const title = main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true });
   await expect(title).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات');
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
   failures.settlementLoad = false;
@@ -99,11 +99,11 @@ test('admin documents a missing settlement amount and sees the branch available 
   expect((await failedNotificationsResponse).status).toBe(503);
   const notificationsDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(notificationsDialog).toBeVisible();
-  await expect(notificationsDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
+  await expect(notificationsDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات');
   await expect(notificationsDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.notifications = false;
   await notificationsDialog.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(notificationsDialog.getByText(/الفرق البالغ \$20\.00 قيد التحقق/)).toBeVisible();
+  await expect(notificationsDialog.getByText(/الفرق البالغ \$20 قيد التحقق/)).toBeVisible();
   await notificationsButton.tap();
   await expect(notificationsDialog).toHaveCount(0);
 
@@ -111,7 +111,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(title).toBeVisible();
   // A phone shows one lane at a time, chosen from the status tabs.
   await main.getByRole('tablist', 'حالات الدفعات').getByRole('tab', /^حُسم النقص/).tap();
-  await expect(resolved).toBeVisible();
+  await expect(main.getByRole('tabpanel', 'حُسم النقص').getByRole('button').filter({ hasText: 'BS-0001' })).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-mobile');

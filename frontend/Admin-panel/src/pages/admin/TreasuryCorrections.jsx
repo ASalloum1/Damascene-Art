@@ -9,6 +9,7 @@ import { Scale, Undo2 } from 'lucide-react';
 import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError } from '../../api/adminApi.js';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { managementMovementMeta, treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { cents, formatDateTime, money, newIdempotencyKey, signedMoneyCents } from './treasuryMoney.js';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
@@ -28,7 +29,7 @@ function storeInsufficientMessage(copy, storeName, balance, amount) {
 }
 
 /** The prototype's cash-count status pill for a store row, from the API's cash_count_status. */
-export function CountStatusPill({ site, copy, currency }) {
+export function CountStatusPill({ site, copy }) {
   const status = site.cash_count_status;
   const adjustment = site.latest_count?.adjustment_reference;
   if (!status || status.state === 'none') return <span className={`${styles.pill} ${styles.pillNeutral}`}>{copy.noCount}</span>;
@@ -36,33 +37,8 @@ export function CountStatusPill({ site, copy, currency }) {
   if (status.state === 'matched') {
     return <span className={`${styles.pill} ${styles.pillSuccess}`}>{adjustment ? <>{copy.closedLabel} · <bdi>{adjustment}</bdi></> : copy.matched}</span>;
   }
-  if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{isolateMoney(copy.changed(signedMoneyCents(diffCents, currency)))}</bdi></span>;
-  return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{isolateMoney(copy.diff(signedMoneyCents(diffCents, currency)))}</bdi></span>;
-}
-
-/** Withdrawal modal: the prototype's variance notice, close-variance checkbox and required reason. */
-export function VarianceClosureFields({ diffCents, calculatedCents, closeVariance, onCloseVarianceChange, reason, onReasonChange, disabled, copy, currency }) {
-  if (diffCents === 0) return <p className={`${styles.notice} ${styles.noticeMatch}`} role="status">{copy.countMatches}</p>;
-  const amount = money(Math.abs(diffCents) / 100, currency);
-  const calculated = money(calculatedCents / 100, currency);
-  return (
-    <div className={styles.varianceFields}>
-      <p className={`${styles.notice} ${styles.noticeDiff}`} role="status">{diffCents < 0 ? copy.shortage(amount, calculated) : copy.surplus(amount, calculated)}</p>
-      <label className={styles.checkboxRow}>
-        <input type="checkbox" checked={closeVariance} disabled={disabled} onChange={(event) => onCloseVarianceChange(event.target.checked)} />
-        <span>
-          <strong><bdi>{inlineValue(copy.closeVariance, <bdi dir="ltr">{signedMoneyCents(diffCents, currency)}</bdi>)}</bdi></strong>
-          <small>{copy.closeVarianceHint}</small>
-        </span>
-      </label>
-      {closeVariance ? (
-        <label className={styles.field}>
-          <span>{copy.varianceReason}</span>
-          <input dir="auto" aria-label={copy.varianceReason} type="text" maxLength={1000} placeholder={copy.varianceReasonPlaceholder} value={reason} disabled={disabled} onChange={(event) => onReasonChange(event.target.value)} />
-        </label>
-      ) : null}
-    </div>
-  );
+  if (status.state === 'stale') return <span className={`${styles.pill} ${styles.pillWarning}`}><bdi>{isolateMoney(copy.changed(signedMoneyCents(diffCents)))}</bdi></span>;
+  return <span className={`${styles.pill} ${styles.pillDanger}`}><bdi>{isolateMoney(copy.diff(signedMoneyCents(diffCents)))}</bdi></span>;
 }
 
 function useModalProps({ english, theme }) {
@@ -72,7 +48,6 @@ function useModalProps({ english, theme }) {
 /** Port of the prototype's ReverseMovementForm in the shared centered modal. */
 export function ReverseMovementDialog({ target, sites, managementBalance, english, theme, onClose, onPosted, onConflict }) {
   const copy = CORRECTION_COPY[english ? 'en' : 'ar'];
-  const currency = '$';
   const modalProps = useModalProps({ english, theme });
   const [reason, setReason] = useState('');
   const [state, setState] = useState({ loading: false, error: '' });
@@ -88,10 +63,8 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
   const storeInsufficient = storeAfter !== null && storeAfter < 0;
   const blocked = managementInsufficient || storeInsufficient;
   const canSubmit = Boolean(target) && !blocked && reason.trim() !== '' && !state.loading;
-
-  const close = () => {
-    if (!state.loading) onClose();
-  };
+  const edited = reason.trim() !== '';
+  const { requestClose } = useUnsavedChanges(edited, onClose);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -120,31 +93,31 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
   return (
     <Modal
       isOpen={Boolean(target)}
-      onClose={close}
+      onClose={state.loading ? undefined : requestClose}
       title={target ? copy.reverseTitle(target.reference) : ''}
       size="md"
       closeOnBackdrop={!state.loading}
       {...modalProps}
       footer={(
         <>
-          <Button variant="ghost" onClick={close} disabled={state.loading}>{copy.cancel}</Button>
+          <Button variant="ghost" onClick={requestClose} disabled={state.loading}>{copy.cancel}</Button>
           <Button type="submit" form="treasury-reversal-form" icon={Undo2} loading={state.loading} disabled={!canSubmit}>{target ? copy.confirmReverse(target.reference) : ''}</Button>
         </>
       )}
     >
-      {target ? <form id="treasury-reversal-form" className={styles.operationForm} onSubmit={submit}>
+      {target ? <form id="treasury-reversal-form" data-edited={edited} className={styles.operationForm} onSubmit={submit} noValidate>
         <p className={`${styles.notice} ${styles.noticeWarn}`}>{copy.reverseIntro}</p>
         <dl className={styles.kvList}>
           <div><dt>{copy.originalReference}</dt><dd><bdi dir="ltr">{target.reference}</bdi> · {formatDateTime(target.postedAt, english)}</dd></div>
           <div><dt>{copy.movementType}</dt><dd><TypePill type={target.type} english={english} /></dd></div>
           {storeName ? <div><dt>{copy.affectedStore}</dt><dd><bdi>{storeName}</bdi></dd></div> : null}
           <div><dt>{copy.originalNote}</dt><dd dir="auto">{target.note}</dd></div>
-          {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi dir="ltr">{signedMoneyCents(target.managementDelta, currency)} ({money(managementCents / 100, currency)} → {money(managementAfter / 100, currency)})</bdi></dd></div> : null}
-          {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, <bdi>{storeName}</bdi>)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
+          {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi dir="ltr">{signedMoneyCents(target.managementDelta)} ({money(managementCents / 100)} → {money(managementAfter / 100)})</bdi></dd></div> : null}
+          {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, <bdi>{storeName}</bdi>)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta)} ({money(storeBalanceCents / 100)} → {money(storeAfter / 100)})</bdi></dd></div> : null}
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
-          ? isolateMoney(copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency)))
-          : storeInsufficientMessage(copy, storeName, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
+          ? isolateMoney(copy.managementInsufficient(money(managementCents / 100), money(Math.abs(target.managementDelta) / 100)))
+          : storeInsufficientMessage(copy, storeName, money(storeBalanceCents / 100), money(Math.abs(target.storeDelta) / 100))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
           <textarea dir="auto" aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
@@ -158,7 +131,6 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
 /** Closes the latest count's open variance outside a withdrawal (#95 §3 deferred review). */
 export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPosted, onConflict }) {
   const copy = CORRECTION_COPY[english ? 'en' : 'ar'];
-  const currency = '$';
   const modalProps = useModalProps({ english, theme });
   const [reason, setReason] = useState('');
   const [state, setState] = useState({ loading: false, error: '' });
@@ -169,10 +141,8 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
   const afterCents = balanceCents + varianceCents;
   const negative = afterCents < 0;
   const canSubmit = Boolean(count) && reason.trim() !== '' && !negative && !state.loading;
-
-  const close = () => {
-    if (!state.loading) onClose();
-  };
+  const edited = reason.trim() !== '';
+  const { requestClose } = useUnsavedChanges(edited, onClose);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -195,27 +165,27 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
   return (
     <Modal
       isOpen={Boolean(site)}
-      onClose={close}
+      onClose={state.loading ? undefined : requestClose}
       title={site ? copy.adjustmentTitle(storeDisplayName(site.store, english)) : ''}
       size="md"
       closeOnBackdrop={!state.loading}
       {...modalProps}
       footer={(
         <>
-          <Button variant="ghost" onClick={close} disabled={state.loading}>{copy.cancel}</Button>
-          <Button type="submit" form="treasury-variance-form" icon={Scale} loading={state.loading} disabled={!canSubmit}>{inlineValue(copy.confirmAdjustment, <bdi dir="ltr">{signedMoneyCents(varianceCents, currency)}</bdi>)}</Button>
+          <Button variant="ghost" onClick={requestClose} disabled={state.loading}>{copy.cancel}</Button>
+          <Button type="submit" form="treasury-variance-form" icon={Scale} loading={state.loading} disabled={!canSubmit}>{inlineValue(copy.confirmAdjustment, <bdi dir="ltr">{signedMoneyCents(varianceCents)}</bdi>)}</Button>
         </>
       )}
     >
-      {count ? <form id="treasury-variance-form" className={styles.operationForm} onSubmit={submit}>
+      {count ? <form id="treasury-variance-form" data-edited={edited} className={styles.operationForm} onSubmit={submit} noValidate>
         <p className={`${styles.notice} ${styles.noticeWarn}`}>{copy.adjustmentIntro}</p>
         <dl className={styles.kvList}>
           <div><dt>{copy.countedAt}</dt><dd>{formatDateTime(count.counted_at, english)} · <bdi>{count.counted_by || '—'}</bdi></dd></div>
-          <div><dt>{copy.countedCash}</dt><dd>{money(count.actual_amount, currency)}</dd></div>
-          <div><dt>{copy.calculatedAtCount}</dt><dd><bdi dir="ltr">{money(count.calculated_amount, currency)}</bdi></dd></div>
-          <div><dt>{copy.currentBalance}</dt><dd><bdi dir="ltr">{money(site.balance, currency)}</bdi></dd></div>
-          <div><dt>{copy.adjustmentAmount}</dt><dd className={varianceCents >= 0 ? styles.amountIn : styles.amountOut}><bdi dir="ltr">{signedMoneyCents(varianceCents, currency)}</bdi></dd></div>
-          <div><dt>{copy.balanceAfterAdjustment}</dt><dd data-testid="variance-balance-after"><bdi dir="ltr">{money(afterCents / 100, currency)}</bdi></dd></div>
+          <div><dt>{copy.countedCash}</dt><dd>{money(count.actual_amount)}</dd></div>
+          <div><dt>{copy.calculatedAtCount}</dt><dd><bdi dir="ltr">{money(count.calculated_amount)}</bdi></dd></div>
+          <div><dt>{copy.currentBalance}</dt><dd><bdi dir="ltr">{money(site.balance)}</bdi></dd></div>
+          <div><dt>{copy.adjustmentAmount}</dt><dd className={varianceCents >= 0 ? styles.amountIn : styles.amountOut}><bdi dir="ltr">{signedMoneyCents(varianceCents)}</bdi></dd></div>
+          <div><dt>{copy.balanceAfterAdjustment}</dt><dd data-testid="variance-balance-after"><bdi dir="ltr">{money(afterCents / 100)}</bdi></dd></div>
         </dl>
         {negative ? <p className={styles.validation} role="alert">{copy.adjustmentNegative}</p> : null}
         <label className={styles.field}>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -25,13 +25,16 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { displayCategoryName } from '../../../../../shared/displayCategoryName.mjs';
+import { focusFirstInvalid } from '../../../../../shared/focusFirstInvalid.mjs';
+import { hasDraft } from '../../../../../shared/staff-orders/useDraftNavigation.js';
+import { UnsavedChangesContext, useUnsavedChanges } from '../../../../../shared/unsavedChanges.js';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { formatNumber } from '../../../utils/formatters.js';
 import { CategoryStatusField } from './CategoryDialogs.jsx';
 import {
   REORDER_RESULT,
   UNCATEGORIZED_FILTER_KEY,
-  displayCategoryName,
   extractCategoryFieldErrors,
   moveItemByOffset,
   productCountLabel,
@@ -116,7 +119,10 @@ function CategoryCardTile({
   const [active, setActive] = useState(category.is_active);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const form = useRef(null);
   const toggling = pendingActive !== undefined;
+  const edited = name !== (category.name ?? '') || nameEn !== (category.name_en ?? '');
+  const { requestClose } = useUnsavedChanges(edited, () => setEditing(false));
 
   const primaryName = displayCategoryName(category, english);
   const secondaryName = english
@@ -137,6 +143,7 @@ function CategoryCardTile({
     const trimmed = name.trim();
     if (trimmed.length < 2) {
       setErrors({ name: english ? 'Enter at least 2 characters.' : 'أدخل حرفين على الأقل.' });
+      focusFirstInvalid(form);
       return;
     }
     setSaving(true);
@@ -151,6 +158,7 @@ function CategoryCardTile({
           ? fieldErrors
           : { name: english ? 'Could not update category.' : 'تعذّر تعديل التصنيف.' },
       );
+      focusFirstInvalid(form);
     } finally {
       setSaving(false);
     }
@@ -159,7 +167,7 @@ function CategoryCardTile({
   return (
     <article className={styles.categoryCard} data-testid={`category-card-${category.id}`}>
       {editing ? (
-        <form className={styles.inlineEditForm} onSubmit={saveEdit} noValidate>
+        <form ref={form} className={styles.inlineEditForm} data-edited={edited} onSubmit={saveEdit} noValidate>
           <div className={styles.field}>
             <label className={styles.fieldLabel} htmlFor={`card-ar-${category.id}`}>
               {english ? 'Arabic Name' : 'الاسم بالعربية'}
@@ -169,18 +177,20 @@ function CategoryCardTile({
               name="card_name"
               type="text"
               dir="auto"
+              placeholder=" "
               autoComplete="off"
               maxLength={100}
               className={styles.input}
               value={name}
               disabled={saving}
               aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? `card-ar-${category.id}-error` : undefined}
               onChange={(event) => {
                 setName(event.target.value);
                 setErrors({});
               }}
             />
-            {errors.name ? <span role="alert" className={styles.fieldError}>{errors.name}</span> : null}
+            {errors.name ? <span id={`card-ar-${category.id}-error`} role="alert" className={styles.fieldError}>{errors.name}</span> : null}
           </div>
           <div className={styles.field}>
             <label className={styles.fieldLabel} htmlFor={`card-en-${category.id}`}>
@@ -198,12 +208,13 @@ function CategoryCardTile({
               value={nameEn}
               disabled={saving}
               aria-invalid={Boolean(errors.name_en)}
+              aria-describedby={errors.name_en ? `card-en-${category.id}-error` : undefined}
               onChange={(event) => {
                 setNameEn(event.target.value);
                 setErrors((current) => ({ ...current, name_en: null }));
               }}
             />
-            {errors.name_en ? <span role="alert" className={styles.fieldError}>{errors.name_en}</span> : null}
+            {errors.name_en ? <span id={`card-en-${category.id}-error`} role="alert" className={styles.fieldError}>{errors.name_en}</span> : null}
           </div>
           <CategoryStatusField english={english} checked={active} onChange={setActive} busy={saving} />
           <div className={styles.inlineRowActions}>
@@ -215,7 +226,7 @@ function CategoryCardTile({
               type="button"
               className={`${styles.secondaryBtn} ${styles.smallBtn}`}
               disabled={saving}
-              onClick={() => setEditing(false)}
+              onClick={requestClose}
             >
               <X size={13} aria-hidden="true" />
               <span>{english ? 'Cancel' : 'إلغاء'}</span>
@@ -286,6 +297,12 @@ function CategoryCardTile({
   );
 }
 
+function matchingCategories(categories, search, locale) {
+  const query = search.trim().toLocaleLowerCase(locale);
+  if (!query) return categories;
+  return categories.filter((item) => `${item.name} ${item.name_en ?? ''}`.toLocaleLowerCase(locale).includes(query));
+}
+
 export default function CategoryBoard({
   categories,
   uncategorizedCount,
@@ -306,13 +323,21 @@ export default function CategoryBoard({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
-  const query = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
-  const filtered = useMemo(() => categories.filter((item) => {
-    if (!query) return true;
-    return `${item.name} ${item.name_en ?? ''}`.toLocaleLowerCase(english ? 'en' : 'ar').includes(query);
-  }), [categories, query, english]);
+  const locale = english ? 'en' : 'ar';
+  const filtered = useMemo(() => matchingCategories(categories, search, locale), [categories, search, locale]);
+  const grid = useRef(null);
+  const guard = useContext(UnsavedChangesContext);
 
-  function enterReorderMode() {
+  // A search that hides a card closes it, with the name typed in it.
+  async function changeSearch(text) {
+    const kept = new Set(matchingCategories(categories, text, locale).map((item) => item.id));
+    const closing = filtered.some((item, index) => !kept.has(item.id) && hasDraft(grid.current.children[index]));
+    if (closing && !await guard.confirmDiscard()) return;
+    setSearch(text);
+  }
+
+  async function enterReorderMode() {
+    if (hasDraft(grid.current) && !await guard.confirmDiscard()) return;
     setDraftOrder(categories);
     setReorderMode(true);
   }
@@ -418,11 +443,12 @@ export default function CategoryBoard({
                     type="search"
                     name="cards_category_search"
                     dir="auto"
+                    placeholder=" "
                     autoComplete="off"
                     className={styles.searchInput}
                     aria-label={english ? 'Search categories' : 'ابحث في التصنيفات'}
                     value={search}
-                    onChange={(event) => setSearch(event.target.value)}
+                    onChange={(event) => changeSearch(event.target.value)}
                   />
                 </div>
                 <button
@@ -438,7 +464,7 @@ export default function CategoryBoard({
             </div>
 
             {filtered.length > 0 ? (
-              <div className={styles.cardGrid}>
+              <div ref={grid} className={styles.cardGrid}>
                 {filtered.map((category) => {
                   const realIndex = categories.findIndex((item) => item.id === category.id);
                   return (

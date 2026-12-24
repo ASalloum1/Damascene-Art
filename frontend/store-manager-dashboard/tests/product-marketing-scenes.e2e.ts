@@ -44,7 +44,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
 
   const intake = screen.getByRole('dialog');
   await intake.getByRole('tab', 'المعلومات').tap();
-  await intake.getByLabel('اسم الصنف').fill(product);
+  await intake.getByLabel('اسم المنتج').fill(product);
   await intake.getByLabel('المادة والمواصفات').fill('مزهرية خزفية بزخرفة شامية');
   await intake.getByLabel('السعر المقترح').fill('180');
   await intake.getByLabel('الكمية المتاحة').fill('2');
@@ -70,7 +70,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const secondIntake = screen.getByRole('dialog');
   await secondIntake.getByRole('tab', 'المعلومات').tap();
-  await secondIntake.getByLabel('اسم الصنف').fill(otherProduct);
+  await secondIntake.getByLabel('اسم المنتج').fill(otherProduct);
   await secondIntake.getByLabel('المادة والمواصفات').fill('وعاء خزفي بزخرفة شامية');
   await secondIntake.getByLabel('السعر المقترح').fill('140');
   await secondIntake.getByLabel('الكمية المتاحة').fill('2');
@@ -147,15 +147,15 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     if (sceneRequestCount === 2) staleSuccessHandled.resolve();
   });
 
-  await screen.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
+  await screen.getByRole('radio', `اختيار النمط: ${THEME.name_ar}`).tap();
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
   await waitForDeferred(staleErrorStarted, 'branch scene request');
   await screen.getByLabel('طلب المنتج').selectOption({ value: String(secondRequest.data.request.id) });
   releaseStaleError.resolve();
   await waitForDeferred(staleErrorHandled, 'branch stale-error response release');
-  const requestTheme = screen.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
+  const requestTheme = screen.getByRole('radio', `اختيار النمط: ${THEME.name_ar}`);
   await requestTheme.tap();
-  await expect(requestTheme).toHaveAttribute('aria-pressed', 'true');
+  await expect(requestTheme).toBeChecked();
   await expect(main.getByRole('alert')).toHaveCount(0);
 
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
@@ -164,7 +164,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   releaseStaleSuccess.resolve();
   await waitForDeferred(staleSuccessHandled, 'branch stale-success response release');
   await requestTheme.tap();
-  await expect(requestTheme).toHaveAttribute('aria-pressed', 'true');
+  await expect(requestTheme).toBeChecked();
   await expect(screen.getByRole('img', 'معاينة المشهد التسويقي')).toHaveCount(0);
 
   const [sceneResponse] = await Promise.all([
@@ -434,7 +434,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Product request').selectOption({ value: String(requestId) });
   await expect(main.getByText('The scene is generated from the request\'s proposed primary photo.')).toBeVisible();
-  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
+  await main.getByRole('radio', `Choose theme: ${THEME.name_en}`).tap();
   const [branchScene] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests/*/scene'),
     main.getByRole('button', 'Generate Scene and Attach to Request').tap(),
@@ -468,7 +468,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
   await catalog.getByLabel('Search catalog').fill('Wooden Box');
   const option = catalog.getByRole('option', /Wooden Box/);
-  await expect(option).toContainText('ديكور يدوي');
+  await expect(option).toContainText('Handmade Decor');
   await option.tap();
   if (before.listed > 1) await catalog.getByRole('listbox', 'Wooden Box').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);

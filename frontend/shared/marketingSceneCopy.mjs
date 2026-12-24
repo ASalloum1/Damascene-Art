@@ -8,7 +8,7 @@ export function isPublicationPending(error) {
 }
 
 const AR = {
-  generating: 'جاري التوليد...',
+  generating: 'جارٍ التوليد…',
   durationHint: 'قد تستغرق العملية بين 5 و30 ثانية',
   previewTitle: 'المعاينة',
   stageSourceLabel: 'صورة المصدر',
@@ -18,18 +18,18 @@ const AR = {
   stageSceneAttached: 'مرفق بالطلب',
   zoomSource: 'تكبير صورة المصدر',
   zoomScene: 'تكبير المشهد المقترح',
-  previewLoading: 'جاري إنشاء المشهد...',
+  previewLoading: 'جارٍ إنشاء المشهد…',
   previewEmpty: 'سيظهر المشهد المُولَّد هنا',
   needTheme: 'يرجى اختيار نمط',
   requestTitle: 'إرفاق مشهد تسويقي بطلب المنتج',
-  requestSub: 'اختر طلب إضافة أو تعديل صورة، أنشئ معاينة، ثم أرسلها للمراجعة. لا يظهر المشهد للزبائن قبل اعتماده.',
+  requestSub: 'اختر طلب إضافة أو تعديل صورة، أنشئ معاينة، ثم أرسلها للمراجعة. لا يظهر المشهد للعملاء قبل اعتماده.',
   stepRequest: 'اختر طلباً وصورة',
   requestLabel: 'طلب المنتج',
   requestPlaceholder: 'اختر طلباً بانتظار المراجعة',
   needRequest: 'يرجى اختيار طلب أولاً',
-  requestFallbackName: 'بطاقة صنف',
-  requestsError: 'تعذّر تحميل طلبات الفرع.',
-  requestsLoading: 'جاري تحميل الطلبات...',
+  requestFallbackName: 'بطاقة منتج',
+  requestsError: 'تعذّر تحميل طلبات الفرع',
+  requestsLoading: 'جارٍ تحميل الطلبات…',
   noRequests: 'لا توجد طلبات معلّقة لها صورة. أرسل طلب إضافة أو طلب تعديل صورة أولاً.',
   requestSourceAlt: 'صورة المنتج المرفقة بالطلب',
   requestSourceNote: 'يُولَّد المشهد من الصورة الرئيسية المقترحة في الطلب.',
@@ -41,11 +41,11 @@ const AR = {
   requestGenerate: 'توليد المشهد وإرفاقه بالطلب',
   requestNeedsImageError: 'أرفق صورة منتج مع الطلب قبل توليد المشهد.',
   requestGenerateFailed: 'تعذّر توليد المشهد. تحقق من الاتصال ثم حاول مجدداً.',
-  themesError: 'تعذّر تحميل الأنماط. أعد المحاولة.',
+  themesError: 'تعذّر تحميل الأنماط',
 };
 
 const EN = {
-  generating: 'Generating...',
+  generating: 'Generating…',
   durationHint: 'This can take 5 to 30 seconds',
   previewTitle: 'Preview',
   stageSourceLabel: 'Source photo',
@@ -55,7 +55,7 @@ const EN = {
   stageSceneAttached: 'Attached to the request',
   zoomSource: 'Zoom the source photo',
   zoomScene: 'Zoom the proposed scene',
-  previewLoading: 'Creating the scene...',
+  previewLoading: 'Creating the scene…',
   previewEmpty: 'The generated scene will appear here',
   needTheme: 'Choose a theme',
   requestTitle: 'Attach a Marketing Scene to a Product Request',
@@ -65,8 +65,8 @@ const EN = {
   requestPlaceholder: 'Choose a request awaiting review',
   needRequest: 'Choose a request first',
   requestFallbackName: 'Product card',
-  requestsError: 'The branch requests could not be loaded.',
-  requestsLoading: 'Loading requests...',
+  requestsError: 'Could not load the branch requests',
+  requestsLoading: 'Loading requests…',
   noRequests: 'No pending requests have a photo. Send an addition or photo-change request first.',
   requestSourceAlt: 'Product photo attached to the request',
   requestSourceNote: 'The scene is generated from the request\'s proposed primary photo.',
@@ -78,7 +78,7 @@ const EN = {
   requestGenerate: 'Generate Scene and Attach to Request',
   requestNeedsImageError: 'Attach a product photo to the request before generating a scene.',
   requestGenerateFailed: 'The scene could not be generated. Check the connection and try again.',
-  themesError: 'The themes could not be loaded. Try again.',
+  themesError: 'Could not load the themes',
 };
 
 export function marketingSceneCopy(english) {

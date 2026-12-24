@@ -1,3 +1,5 @@
+import { STORE_NAME } from '../../../shared/storeBrand.mjs';
+
 const STORE_LABEL = /^QR-DA-\d{3,}$/;
 
 /** True for a Damascene Art product label such as `QR-DA-001` (any letter case). */
@@ -7,7 +9,7 @@ export function isStoreLabel(code) {
 
 /** The warning the desktop and phone cameras show for a QR code that is not a product label. */
 export function notStoreLabelMessage(english) {
-  return english ? 'This code is not a Damascene Art product label.' : 'هذا الرمز ليس ملصق صنف من الفن الدمشقي.';
+  return english ? `This code is not a ${STORE_NAME} product label.` : `هذا الرمز ليس ملصق منتج من ${STORE_NAME}.`;
 }
 
 // ZXing's default callback interval is 500 ms. Three consecutive absence

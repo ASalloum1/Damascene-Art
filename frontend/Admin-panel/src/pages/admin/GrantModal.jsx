@@ -1,6 +1,7 @@
 // Owner-approved placement A (2026-12-05): set one product's online grant from its inventory row.
 import { useState } from 'react';
 import { Save } from 'lucide-react';
+import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import { grantProblem, grantProblemText } from '../../../../shared/warehouseGrant.mjs';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -17,6 +18,8 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
   // when the row changes underneath, such as when the list reloads.
   const [typed, setTyped] = useState(null);
   const value = typed ?? String(allowance.offered_quantity);
+  const edited = value !== String(allowance.offered_quantity);
+  const { requestClose } = useUnsavedChanges(edited, onClose);
   const [serverRejected, setServerRejected] = useState(false);
   const [saving, setSaving] = useState(false);
   const problem = grantProblem(value, allowance) ?? (serverRejected ? 'server' : null);
@@ -49,7 +52,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
   return (
     <Modal
       isOpen
-      onClose={saving ? undefined : onClose}
+      onClose={saving ? undefined : requestClose}
       title={label.title}
       size="lg"
       variant="approved-restock"
@@ -60,13 +63,13 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
         <div className={styles.modalFooter}>
           <span className={styles.modalFooterHint}>{label.hint}</span>
           <div className={styles.modalFooterActions}>
-            <Button variant="ghost" disabled={saving} onClick={onClose}>{label.close}</Button>
+            <Button variant="ghost" disabled={saving} onClick={requestClose}>{label.close}</Button>
             <Button type="submit" form="grant-form" icon={Save} loading={saving} disabled={Boolean(grantProblem(value, allowance))}>{label.save}</Button>
           </div>
         </div>
       )}
     >
-      <form id="grant-form" noValidate onSubmit={save} className={styles.modalForm} data-approved-theme="" data-approved-type-scale="">
+      <form id="grant-form" noValidate data-edited={edited} onSubmit={save} className={styles.modalForm} data-approved-theme="" data-approved-type-scale="">
         <GrantRow
           product={allowance}
           english={english}

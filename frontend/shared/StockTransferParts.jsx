@@ -6,6 +6,8 @@ import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { useGSAP } from '@gsap/react';
 import { CheckCircle2, MapPin, Package, Truck } from 'lucide-react';
+import { countWords } from './countWords.mjs';
+import { dateTimeText } from './staffDateTime.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import './approvedRestockTheme.css';
 import styles from './stockTransfers.module.css';
@@ -88,25 +90,29 @@ const STATUS = {
   cancelled: { label: 'أُلغي التحويل', en: 'Cancelled', tone: 'statusCancelled' },
 };
 
-const numberFormat = new Intl.NumberFormat('en-US');
-
-/** A quantity in 0–9 digits for both languages, as the prototype writes it (#157). */
-export function transferQty(value, english = false) {
-  return `${numberFormat.format(value ?? 0)} ${english ? 'pcs' : 'قطعة'}`;
+/** A quantity of pieces: «قطعتان», «3 قطع», "1 piece". `options` are those of countWords(). */
+export function transferQty(value, english = false, options) {
+  return countWords('piece', value, english ? 'en' : 'ar', options);
 }
 
-/** A date and time in 0–9 digits for both languages. */
+/** What is wrong with a quantity that must lie between 1 and `maximum`, or null. */
+export function quantityProblem(value, maximum, english = false) {
+  const count = Number(value);
+  if (Number.isInteger(count) && count >= 1 && count <= maximum) return null;
+  return english ? `Enter a whole number between 1 and ${maximum}.` : `أدخل عدداً صحيحاً بين 1 و${maximum}.`;
+}
+
+/** A date and time in the store's time zone; an event without one shows nothing. */
 export function transferTime(value, english = false) {
-  if (!value) return '';
-  return new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  return value ? dateTimeText(value, english) : '';
 }
 
 /** The person who acts for a location, as the prototype names them. */
 export function actualActor(location, english = false) {
-  if (location?.kind === 'online') return english ? 'Online Manager' : 'مدير الأونلاين';
+  if (location?.kind === 'online') return english ? 'Online manager' : 'مدير المتجر الإلكتروني';
   if (location?.kind === 'warehouse') return english ? 'Stores Manager' : 'مدير المتاجر';
   const name = <bdi>{location?.name}</bdi>;
-  return english ? <>{name} Branch Manager</> : <>مدير فرع {name}</>;
+  return english ? <>{name} Store manager</> : <>مدير متجر {name}</>;
 }
 
 export function TransferSummary({ transfer, english = false }) {
@@ -200,9 +206,9 @@ export function waitingText(transfer, english = false) {
   return english ? 'Receipt confirmed after count.' : 'الاستلام مؤكّد بعد العدّ.';
 }
 
-/** One movement-history line: who did what, with quantities in 0–9 digits. */
+/** One movement-history line: who did what, with its quantity after a verb or a preposition. */
 export function transferEventText(event, english = false) {
-  const qty = transferQty(event.quantity, english);
+  const qty = transferQty(event.quantity, english, { afterPreposition: true });
   switch (event.type) {
     case 'shipped': return english ? 'Confirmed dispatch' : 'أكد الإرسال';
     case 'receipt': return english ? `Confirmed receipt of ${qty}` : `أكد استلام ${qty}`;
@@ -218,13 +224,13 @@ export function transferEventText(event, english = false) {
 export function TransferBalances({ productName, rows, locations, allLocations, english = false }) {
   const qty = (value) => transferQty(value, english);
   return (
-    <section className={styles.balance} aria-label={english ? 'Selected product balances' : 'أرصدة الصنف المختار'}>
+    <section className={styles.balance} aria-label={english ? 'Selected product balances' : 'أرصدة المنتج المختار'}>
       <div className={styles.balanceHeading}>
         <div>
           <h3>{english ? <><bdi>{productName}</bdi> Stock</> : <>رصيد <bdi>{productName}</bdi></>}</h3>
           <p>{allLocations
-            ? (english ? 'Stores Manager sees all locations.' : 'مدير المتاجر يشوف كل المواقع.')
-            : (english ? 'Only your site balance is shown.' : 'المعروض رصيد موقعك فقط. أسماء الوجهات ما بتكشف أرصدتها.')}</p>
+            ? (english ? 'Stores Manager sees all locations.' : 'يرى مدير المتاجر كل المواقع.')
+            : (english ? 'Only your site balance is shown.' : 'المعروض رصيد موقعك فقط. أسماء الوجهات لا تكشف أرصدتها.')}</p>
         </div>
         <Package size={20} aria-hidden="true" />
       </div>

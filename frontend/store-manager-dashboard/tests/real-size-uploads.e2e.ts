@@ -56,14 +56,14 @@ async function openProducts({ app, browser, screen }) {
 /** Fills the add window with `photos` and returns it. */
 async function fillAddWindow({ screen, main }, product: string, photos: string[]) {
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const dialog = screen.getByRole('dialog', 'إضافة منتج جديد');
   const gallery = dialog.getByRole('region', 'صور المنتج');
   await gallery.getByLabel('اختيار صور المعرض').setInputFiles(photos);
   await expect(gallery.getByRole('article')).toHaveCount(photos.length);
   await expect(gallery.getByText(`${photos.length} / 5`, { exact: true })).toBeVisible();
   await expect(gallery.getByRole('alert')).toHaveCount(0);
   await dialog.getByRole('tab', 'المعلومات').tap();
-  await dialog.getByLabel('اسم الصنف').fill(product);
+  await dialog.getByLabel('اسم المنتج').fill(product);
   await dialog.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await dialog.getByLabel('السعر المقترح').fill('180');
   await dialog.getByLabel('الكمية المتاحة').fill('2');
@@ -97,7 +97,7 @@ test('an online manager adds a card with five photos at the size limit and repla
   const productId = (await response.json()).data.request.resolved_product.id as number;
 
   // The «تعديل المنتج وصوره» window uploads straight to the saved gallery.
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill(product);
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();
@@ -130,7 +130,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
 
   // The branch's «طلب تعديل» window proposes one more photo for the saved card.
   await openProductsAs({ app, browser, screen }, 'manager');
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill(product);
+  await main.getByLabel('بحث عن منتج أو رمز QR…').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();

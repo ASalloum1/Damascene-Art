@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Inbox } from 'lucide-react';
+import LoadFailure from '../LoadFailure.jsx';
 import StaffDialogClose from '../StaffDialogClose.jsx';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import look from '../tabLook.module.css';
+import { useTabKeys } from '../useTabKeys.js';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { useStaffDark } from '../useStaffDark.js';
 import './desk.css';
 import './dispatch.css';
 
 import { DeskContext, useDesk } from './deskContext.js';
-import { hasDraft } from './useDraftNavigation.js';
 
 function catalogIndex(products = []) {
   const index = new Map();
@@ -32,22 +35,40 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
   );
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  useEffect(() => {
-    function warn(event) {
-      if (hasDraft()) {
-        event.preventDefault();
-        event.returnValue = true;
-      }
-    }
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, []);
-  const active = query.tab || tabs?.[0]?.[0];
+  const active = tabs?.some(([id]) => id === query.tab) ? query.tab : tabs?.[0]?.[0];
+  const { listProps, tabProps } = useTabKeys({
+    active,
+    panelId: () => 'desk-panel',
+    onSelect: (id) =>
+      change({
+        tab: id,
+        q: null,
+        status: null,
+        customer: null,
+        find: null,
+        store: null,
+        payment: null,
+        dateMode: null,
+        dateDay: null,
+        dateMonth: null,
+        dateFrom: null,
+        dateTo: null,
+        sort: null,
+        direction: null,
+        open: null,
+        order: null,
+        orderId: null,
+        allocationId: null,
+        allocation: null,
+        section: null,
+        invoice: null,
+        receipt: null,
+      }),
+  });
   return (
     <DeskContext.Provider
       value={{
         ...kit,
-        confirming: draftGuard.confirming,
         confirmDiscard: draftGuard.confirmDiscard,
         catalog,
         dark,
@@ -72,54 +93,23 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         data-layout={variant}
       >
         {tabs && (
-          <nav className={kit.tabs.tabBar} aria-label={t('طلبات الزبائن', 'Customer orders')}>
+          <div {...listProps} className="od-tabs" aria-label={t('طلبات العملاء', 'Customer orders')}>
             {tabs.map(([id, ar, en]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={id === active}
-                className={[kit.tabs.tabBtn, id === active ? kit.tabs.tabActive : ''].join(' ')}
-                onClick={() =>
-                  change({
-                    tab: id,
-                    q: null,
-                    status: null,
-                    customer: null,
-                    find: null,
-                    store: null,
-                    payment: null,
-                    dateMode: null,
-                    dateDay: null,
-                    dateMonth: null,
-                    dateFrom: null,
-                    dateTo: null,
-                    sort: null,
-                    direction: null,
-                    open: null,
-                    order: null,
-                    orderId: null,
-                    allocationId: null,
-                    allocation: null,
-                    section: null,
-                    invoice: null,
-                    receipt: null,
-                  })
-                }
-              >
+              <button key={id} id={`desk-tab-${id}`} {...tabProps(id)} className={`${look.sectionTab} od-tab`}>
                 {t(ar, en)}
                 {tabCounts[id] != null ? (
-                  <span className="od-tab-count" data-active={id === active}>
-                    {tabCounts[id]}
-                  </span>
+                  <span className={`${look.count} od-tab-count`}>{tabCounts[id]}</span>
                 ) : null}
               </button>
             ))}
-          </nav>
+          </div>
         )}
-        {children}
-        {draftGuard.confirming ? (
-          <DiscardDialog answer={draftGuard.answer} />
-        ) : lightbox && (
+        {tabs ? (
+          <div role="tabpanel" id="desk-panel" className="od-tab-panel" aria-labelledby={`desk-tab-${active}`}>
+            {children}
+          </div>
+        ) : children}
+        {lightbox ? (
           <Dialog
             title={<bdi>{lightbox.name}</bdi>}
             label={lightbox.name}
@@ -129,28 +119,9 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
           >
             <img className="slip-full" width="720" height="720" src={lightbox.src} alt={lightbox.name} />
           </Dialog>
-        )}
+        ) : null}
       </div>
     </DeskContext.Provider>
-  );
-}
-
-function DiscardDialog({ answer }) {
-  const { t, ConfirmModal, dark } = useDesk();
-  return (
-    <ConfirmModal
-      isOpen
-      focusCancel
-      size="discard"
-      theme={dark ? 'dark' : 'light'}
-      title={t('تغييرات غير محفوظة', 'Unsaved changes')}
-      message={t('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟', 'Discard your unsaved changes?')}
-      cancelLabel={t('متابعة التعديل', 'Keep editing')}
-      confirmLabel={t('تجاهل التغييرات', 'Discard changes')}
-      closeLabel={t('إغلاق', 'Close')}
-      onClose={() => answer(false)}
-      onConfirm={() => answer(true)}
-    />
   );
 }
 
@@ -209,8 +180,19 @@ export function Dialog({
   );
 }
 
-export function State({ loading, error, empty, retry }) {
-  const { t, Button } = useDesk();
+/** @param {boolean | Error} [error] — the failed request's error adds the reason. */
+export function State({ loading, error, empty, retry, compact }) {
+  const { t, english } = useDesk();
+  if (error && !loading) {
+    return (
+      <LoadFailure
+        compact={compact}
+        title={t('تعذّر تحميل السجل', 'Could not load records')}
+        cause={error === true ? undefined : apiErrorMessage(error, { lang: english ? 'en' : 'ar' })}
+        onRetry={retry}
+      />
+    );
+  }
   return (
     <div className="od-state" role="status">
       {loading ? (
@@ -223,17 +205,8 @@ export function State({ loading, error, empty, retry }) {
         <Inbox size={28} aria-hidden="true" />
       )}
       <strong>
-        {loading
-          ? t('جارٍ تحميل السجل…', 'Loading records…')
-          : error
-            ? t('تعذّر تحميل السجل', 'Could not load records')
-            : empty || t('لا توجد نتائج', 'No results')}
+        {loading ? t('جارٍ تحميل السجل…', 'Loading records…') : empty || t('لا توجد نتائج', 'No results')}
       </strong>
-      {error && (
-        <Button variant="outline" onClick={retry}>
-          {t('إعادة المحاولة', 'Try again')}
-        </Button>
-      )}
     </div>
   );
 }

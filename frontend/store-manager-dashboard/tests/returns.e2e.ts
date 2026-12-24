@@ -1,5 +1,6 @@
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
+import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { credentials, expect } from 'e2e';
 import { browserApi, signInStaff } from './support/staffSignIn';
 
@@ -113,8 +114,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
-  await expect(main.getByText(/^2 قطع محددة، 2 جاهزة$/)).toBeVisible();
-  await expect(screen.getByRole('navigation', 'مراجعة الاختيارات')).toContainText('2 قطع مختارة، 2 جاهزة');
+  await expect(main.getByText(/^القطع المختارة: 2، الجاهز: 2$/)).toBeVisible();
+  await expect(screen.getByRole('navigation', 'مراجعة الاختيارات')).toContainText('قطعتان مختارتان، الجاهز: 2');
   await app.screenshot('return-inspection-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
   await confirmDecision.tap();
@@ -124,7 +125,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(invoiceLines).toContainText('Mosaic Mirror');
   await expect(invoiceLines).toContainText('$12.35');
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$12.35');
-  await expect(refund).toContainText('1 قطعة موعودة خارج الفاتورة.');
+  await expect(refund).toContainText('قطعة واحدة موعودة خارج الفاتورة.');
   await app.screenshot('return-invoice-desktop');
 
   // Review the restored decisions before opening the same invoice again.
@@ -159,8 +160,11 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(invoiceLines).toContainText('تالفة');
   await expect(invoiceLines).toContainText('$0');
   await refund.getByLabel(/^(ملاحظة المدير|تفاصيل السبب)/).fill('استلام دون صرف');
+  // #179: a typed note asks before it is lost; the payout saves it, so nothing asks after it.
+  expect(await unsavedForms(browser)).toBeGreaterThan(0);
   await refund.getByRole('button', 'ردّ المبلغ').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
+  expect(await unsavedForms(browser)).toBe(0);
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
   await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
@@ -179,8 +183,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 
   await signOut(app, screen, main);
   await signInStaff({ app, browser, screen }, onlineManager);
-  await openFromRail(screen, 'طلبات الزبائن');
-  await main.getByRole('button', 'المرتجعات').tap();
+  await openFromRail(screen, 'طلبات العملاء');
+  await main.getByRole('tab', 'المرتجعات').tap();
   await expect(main.getByRole('heading', 'المرتجعات', { level: 1 })).toBeVisible();
   await main.getByRole('button', /قطع موعودة/).tap();
   await main.getByRole('searchbox', 'بحث').fill(orderNumber);
@@ -188,20 +192,20 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(main.getByRole('heading', /قطع موعودة/)).toBeVisible();
   const followup = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'القطعة 2' });
   await expect(followup).toContainText(orderNumber, { timeout: 10_000 });
-  await followup.getByRole('button', 'احتفظ بها الزبون (إغلاق)').tap();
+  await followup.getByRole('button', 'احتفظ بها العميل (إغلاق)').tap();
   await followup.getByRole('button', 'تأكيد الإغلاق').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'أُغلقت متابعة القطعة' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('لا توجد قطع موعودة مفتوحة.')).toBeVisible();
   await main.getByRole('button', /طلبات الإرجاع/).tap();
   const request = main.getByRole('article').filter({ hasText: orderNumber });
   await expect(request.getByText('مغلق')).toBeVisible({ timeout: 10_000 });
-  await expect(request.getByText('احتفظ بها الزبون')).toBeVisible();
-  await expect(request.getByText('إجمالي ما دُفع للزبون في الفروع')).toBeVisible();
+  await expect(request.getByText('احتفظ بها العميل')).toBeVisible();
+  await expect(request.getByText('إجمالي ما دُفع للعميل في الفروع')).toBeVisible();
 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
-  await openFromRail(screen, 'طلبات الزبائن');
-  await main.getByRole('button', 'المرتجعات').tap();
+  await openFromRail(screen, 'طلبات العملاء');
+  await main.getByRole('tab', 'المرتجعات').tap();
   await main.getByRole('button', /طلبات الإرجاع/).tap();
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
@@ -250,7 +254,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(treasury).toHaveCount(0);
-  await expect.soft(main.getByText('طلب مسلّم للزبون.', { exact: true })).toBeVisible();
+  await expect.soft(main.getByText('طلب مسلّم للعميل.', { exact: true })).toBeVisible();
   await expect.soft(orderField).not.toHaveAttribute('aria-invalid', 'true');
 
   // A refused draft save is an operation error: the app's toast says why (17.3, Q52).
@@ -282,7 +286,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   const damageDialog = screen.getByRole('dialog', 'تسجيل تلف داخل الفرع');
   await damageDialog.getByRole('button', 'اختر المنتج').tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  await picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
+  await picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم').fill('Stock Transfer Test Tray');
   await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
   await damageDialog.getByLabel('سبب التلف').selectOption({ value: 'handling_damage' });
   await damageDialog.getByRole('button', 'تسجيل التالف وخصمه').tap();
@@ -352,7 +356,7 @@ test('at phone width only the review bar is fixed and the decision panel covers 
     await main.getByRole('button', `قبول الإرجاع ${unit}`).tap();
   }
   const review = screen.getByRole('navigation', 'مراجعة الاختيارات');
-  await expect(review).toContainText('2 قطع مختارة، 2 جاهزة');
+  await expect(review).toContainText('قطعتان مختارتان، الجاهز: 2');
 
   const layout = await browser.evaluate(() => {
     document.querySelector('.piece')!.scrollIntoView({ block: 'start' });

@@ -171,8 +171,8 @@
 .figMoney > div + div, .figCounts > div + div { border-inline-start: 1px solid var(--rq-border); }
 .figMoney > div[data-lead] { background: var(--rq-selected); }
 .figMoney dt, .figCounts dt { display: inline-flex; align-items: center; gap: 5px; color: var(--rq-muted); font-size: 12px; font-weight: 700; }
-.figMoney dd, .figCounts dd { margin: 0; color: var(--rq-heading); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.figMoney > div[data-lead] dd { color: var(--rq-accent-text); font-size: 26px; font-weight: 900; }
+.figMoney dt + dd, .figCounts dd { margin: 0; color: var(--rq-heading); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.figMoney > div[data-lead] dt + dd { color: var(--rq-accent-text); font-size: 26px; font-weight: 900; }
 .figCounts > div[data-kind='accepted'] dt svg { color: var(--rq-success-text); }
 .figCounts > div[data-kind='rejected'] dt svg, .figCounts > div[data-kind='cancelled'] dt svg { color: var(--rq-danger-text); }
 .figCounts > div[data-kind='closed'] dt svg { color: var(--rq-neutral-text); }

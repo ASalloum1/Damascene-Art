@@ -31,16 +31,16 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'المخزون والمستودع').tap();
   // #86: the tab leads with the approved inventory view over every location.
-  const levels = main.getByRole('region', 'أرصدة الأصناف');
+  const levels = main.getByRole('region', 'أرصدة المنتجات');
   await expect(levels.getByRole('heading', 'أرصدة المستودع والفروع')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', /^كل الأصناف/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', /^كل المنتجات/)).toHaveAttribute('aria-pressed', 'true');
   const mirrorStock = await browser.evaluate(async () => {
     const read = async (url) => (await (await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data;
     const [catalog, stock] = await Promise.all([read('/api/admin/products'), read('/api/admin/transfers')]);
     const { id } = catalog.products.find((product) => product.name === 'Mosaic Mirror');
     return { code: `DA-${String(id).padStart(3, '0')}`, total: stock.balances.filter((balance) => balance.product_id === id).reduce((sum, balance) => sum + balance.quantity, 0) };
   });
-  await main.getByLabel('بحث في أرصدة الأصناف').fill(`qr-${mirrorStock.code}`);
+  await main.getByLabel('بحث في أرصدة المنتجات').fill(`qr-${mirrorStock.code}`);
   const stockRow = levels.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(stockRow).toContainText(mirrorStock.code);
   await expect(stockRow.getByRole('cell').nth(1)).toHaveText(String(mirrorStock.total));
@@ -54,7 +54,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await app.screenshot('inventory-product-details-ar-light-desktop');
   await details.getByRole('button', 'إغلاق').tap();
   await expect(levels.getByRole('row')).toHaveCount(2);
-  await main.getByLabel('بحث في أرصدة الأصناف').fill('');
+  await main.getByLabel('بحث في أرصدة المنتجات').fill('');
 
   // Nothing in stock and nothing left of its grant: no row action, and not offered in the batch list.
   await expect(levels.getByRole('button', 'تعديل المنحة: Fulfillment Test Bowl')).toBeDisabled();
@@ -116,7 +116,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await expect(edit).toBeVisible();
   await expectRtlViewport(browser, 390);
   // The action takes the third column, as the branch inventory does in the approved layout.
-  expect(await browser.evaluate(() => [...document.querySelectorAll('section[aria-label="أرصدة الأصناف"] thead th')].filter((cell) => cell.offsetWidth > 0).length)).toBe(3);
+  expect(await browser.evaluate(() => [...document.querySelectorAll('section[aria-label="أرصدة المنتجات"] thead th')].filter((cell) => cell.offsetWidth > 0).length)).toBe(3);
   // Three tabs on the first row, the fourth centred below, as in the approved design.
   const tabTops = await browser.evaluate(() => [...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.offsetTop));
   expect(tabTops[1]).toBe(tabTops[0]);
@@ -363,4 +363,32 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   expect(trash).toEqual({ size: [30, 30], text: '', reachesAll: true });
   await previewDialog.getByRole('button', /^تأكيد المنح/).tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
+
+test('#179 a changed grant asks before its window closes, one product or several', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=warehouse');
+  const main = screen.getByRole('main');
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await main.getByLabel('بحث في أرصدة المنتجات').fill('Mosaic Mirror');
+  const windows = [
+    { open: main.getByRole('button', 'تعديل المنحة: Mosaic Mirror'), dialog: screen.getByRole('dialog', 'منحة المتجر الإلكتروني') },
+    { open: screen.getByRole('button', 'منح المتجر الإلكتروني'), dialog: screen.getByRole('dialog', 'منح المتجر الإلكتروني من المستودع') },
+  ];
+  for (const { open, dialog } of windows) {
+    // Untouched, it closes at once.
+    await open.tap();
+    await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await browser.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    await open.tap();
+    await dialog.getByRole('button', 'زيادة منحة Mosaic Mirror').tap();
+    await browser.keyboard.press('Escape');
+    await question.getByRole('button', 'متابعة التعديل').tap();
+    await expect(dialog).toBeVisible();
+    await browser.keyboard.press('Escape');
+    await question.getByRole('button', 'تجاهل التغييرات').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+  }
 });

@@ -72,7 +72,7 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
 
   for (const link of ['/store/reports?section=settlements', '/store/financial-reports?section=settlements']) {
     await app.open(link);
-    await expect(main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 2 })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 1 })).toBeVisible({ timeout: 15_000 });
     await expect(browser).toHaveURL(/\/store\/reports\?.*tab=settlements/);
     await expect(browser).not.toHaveURL(/section=/);
   }
@@ -122,10 +122,10 @@ test('online sales opens on today with online sales only, and the dues board sor
   await expect(main.getByRole('row').filter({ hasText: 'DA-E2E-76-SETTLEMENT' })).toContainText(money(300));
   await expect(main.getByRole('group', 'العرض')).toHaveCount(0);
   await main.getByRole('tablist', 'التفاصيل').getByRole('tab', 'المصاريف ودفعات التجار').tap();
-  await expect(main.getByRole('tabpanel').getByRole('link', 'المصاريف والدفعات')).toHaveAttribute('href', '/store/expenses-vendors');
+  await expect(main.getByRole('tabpanel', 'المصاريف ودفعات التجار').getByRole('link', 'المصاريف والدفعات')).toHaveAttribute('href', '/store/expenses-vendors');
 
   await app.open('/store/financial-reports?section=settlements');
-  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(browser).toHaveURL(/\/store\/reports\?.*tab=settlements/);
   await expect(browser).not.toHaveURL(/section=/);
 

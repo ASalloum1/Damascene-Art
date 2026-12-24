@@ -13,7 +13,7 @@ const discardLayout = () => {
 test('an admin can keep a warehouse message when leaving, or discard it and go back', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
-  await openFromRail(screen, 'طلبات الزبائن');
+  await openFromRail(screen, 'طلبات العملاء');
   const queue = screen.getByRole('navigation', 'قائمة الطلبات');
   await queue.getByRole('button').filter({ hasText: 'DA-E2E-70-001' }).tap();
   await expect(browser).toHaveURL(/[?&]open=\d+/);
@@ -48,7 +48,7 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   }
 
   const rail = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await rail.getByRole('link', 'طلبات الزبائن').tap();
+  await rail.getByRole('link', 'طلبات العملاء').tap();
   await expect(popup).toHaveCount(0);
   await expect(browser).toHaveURL(taskUrl);
   await expect(message).toHaveValue(draft);
@@ -57,7 +57,7 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   await keepDraft(() => home.tap());
   await expect(home).toBeFocused();
   await screen.getByRole('banner').hover();
-  const tab = screen.getByRole('button', 'كل الطلبات');
+  const tab = screen.getByRole('tab', 'كل الطلبات');
   await keepDraft(() => tab.tap(), () => browser.keyboard.press('Escape'));
   await expect(tab).toBeFocused();
   await keepDraft(() => browser.evaluate(() => window.history.back()), () => popup.getByRole('button', 'إغلاق').tap());

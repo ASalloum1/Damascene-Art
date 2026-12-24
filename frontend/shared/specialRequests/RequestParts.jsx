@@ -6,9 +6,12 @@
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
-  MessagesSquare, Phone, RefreshCw, Sparkles, ZoomIn,
+  MessagesSquare, Phone, Sparkles, ZoomIn,
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox.jsx';
+import LoadFailure from '../LoadFailure.jsx';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
+import { isolateMoney } from '../inlineValue.jsx';
 import {
   TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
   requestReference, saveErrorText, statusLabel, totalQuantity,
@@ -46,7 +49,7 @@ export function CustomerSees({ request, english }) {
     : pick(english, ' (لم يصله سعر بعد)', ' (no price sent yet)');
   return (
     <span className={s.customerSees}>
-      {pick(english, 'يراه الزبون في «طلباتي»:', 'The customer sees in My orders:')}
+      {pick(english, 'يراه العميل في «طلباتي»:', 'The customer sees in My orders:')}
       {' '}
       {/* One run of text, so the suffix's comma never starts a line of its own. */}
       <span>
@@ -154,7 +157,7 @@ export function RequestFacts({ request, english }) {
           <DeliveryFlag request={request} english={english} />
         </Fact>
         <Fact label={pick(english, 'الميزانية التقريبية', 'Approximate budget')}>
-          {budgetText(request, english) ?? none}
+          {isolateMoney(budgetText(request, english)) ?? none}
         </Fact>
         {/* Named as the form's step 3 names it (round 4 default 11). */}
         <Fact label={pick(english, 'ملاحظات على الطلب', 'Notes on the request')} wide>
@@ -164,7 +167,7 @@ export function RequestFacts({ request, english }) {
             </span>
           ) : none}
         </Fact>
-        <Fact label={pick(english, 'ملاحظات الزبون', 'Customer notes')} wide>
+        <Fact label={pick(english, 'ملاحظات العميل', 'Customer notes')} wide>
           {request.notes ? <p className={s.prose} dir="auto">{request.notes}</p> : none}
         </Fact>
       </dl>
@@ -175,7 +178,7 @@ export function RequestFacts({ request, english }) {
   // the contact block, not repeated here (owner, round 5).
   return (
     <dl className={s.facts}>
-      <Fact label={pick(english, 'الميزانية', 'Budget')}>{budgetText(request, english) ?? none}</Fact>
+      <Fact label={pick(english, 'الميزانية', 'Budget')}>{isolateMoney(budgetText(request, english)) ?? none}</Fact>
       {request.legacy?.category ? (
         <Fact label={pick(english, 'الفئة', 'Category')}><bdi>{request.legacy.category}</bdi></Fact>
       ) : null}
@@ -268,7 +271,7 @@ export function RequestPhoto({ request, english, size = 'md' }) {
     return (
       <div className={s.photoEmpty} data-size={size}>
         <ImageOff size={18} aria-hidden="true" />
-        <span>{pick(english, 'لم يرفق الزبون صورة', 'No photo attached')}</span>
+        <span>{pick(english, 'لم يرفق العميل صورة', 'No photo attached')}</span>
       </div>
     );
   }
@@ -321,13 +324,13 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
       {conversation ? (
         <button type="button" className={s.btn} data-tone="secondary" disabled={!actions.openConversation} onClick={() => actions.openConversation?.(request)}>
           <MessagesSquare size={15} aria-hidden="true" />
-          {pick(english, 'فتح الرسائل مع الزبون', 'Open messages with the customer')}
-          {conversation.unread ? <span className={s.countBadge}>{conversation.unread}</span> : null}
+          {pick(english, 'فتح الرسائل مع العميل', 'Open messages with the customer')}
+          {conversation.unread ? <span className={`${s.countBadge} centred-digits`}>{conversation.unread}</span> : null}
         </button>
       ) : (
         <button type="button" className={s.btn} data-tone="secondary" disabled={busy || !actions.startConversation} onClick={() => actions.startConversation?.(request)}>
           <MessageSquareText size={15} aria-hidden="true" />
-          {busy ? pick(english, 'جارٍ البدء...', 'Starting...') : pick(english, 'مراسلة الزبون من رسائل الموقع', 'Message the customer on the site')}
+          {busy ? pick(english, 'جارٍ البدء…', 'Starting…') : pick(english, 'مراسلة العميل من رسائل الموقع', 'Message the customer on the site')}
         </button>
       )}
     </div>
@@ -346,7 +349,7 @@ export function ReplyNote({ request, english }) {
 }
 
 /** Loading skeleton, a first-time empty state that explains the list, or a load error. */
-export function ListState({ status, english, onRetry, rows = 5 }) {
+export function ListState({ status, error, english, onRetry, rows = 5 }) {
   if (status === 'loading') {
     return (
       <div className={s.skeleton} role="status" aria-label={pick(english, 'جارٍ تحميل الطلبات', 'Loading requests')}>
@@ -356,25 +359,22 @@ export function ListState({ status, english, onRetry, rows = 5 }) {
   }
   if (status === 'error') {
     return (
-      <div className={s.stateBox} role="alert">
-        <AlertTriangle size={28} aria-hidden="true" className={s.stateIconDanger} />
-        <h3>{pick(english, 'تعذّر تحميل الطلبات', 'The requests did not load')}</h3>
-        <p>{pick(english, 'تحقق من الاتصال ثم أعد المحاولة. لم يتغير أي طلب.', 'Check the connection and try again. No request was changed.')}</p>
-        <button type="button" className={s.btn} data-tone="primary" onClick={onRetry}>
-          <RefreshCw size={15} aria-hidden="true" />
-          {pick(english, 'إعادة المحاولة', 'Try again')}
-        </button>
-      </div>
+      <LoadFailure
+        inPanel
+        title={pick(english, 'تعذّر تحميل الطلبات', 'The requests did not load')}
+        cause={error ? apiErrorMessage(error, { lang: english ? 'en' : 'ar' }) : undefined}
+        onRetry={onRetry}
+      />
     );
   }
   return (
     <div className={s.stateBox}>
       <Boxes size={28} aria-hidden="true" className={s.stateIcon} />
-      <h3>{pick(english, 'لا توجد طلبات مخصصة أو طلبات جملة بعد', 'No custom or wholesale requests yet')}</h3>
+      <h2>{pick(english, 'لا توجد طلبات مخصصة أو طلبات جملة بعد', 'No custom or wholesale requests yet')}</h2>
       <p>
         {pick(
           english,
-          'حين يرسل زبون طلباً مخصصاً أو طلب جملة من الموقع يظهر هنا، ويصلك إشعار يفتحه مباشرة.',
+          'حين يرسل عميل طلباً مخصصاً أو طلب جملة من الموقع يظهر هنا، ويصلك إشعار يفتحه مباشرة.',
           'When a customer sends a custom or wholesale request from the site it appears here, and a notification opens it directly.',
         )}
       </p>
@@ -413,7 +413,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     setFailure(null);
     try {
       await save();
-      notify?.({ type: 'success', message: success, duration: 6000 });
+      notify?.({ type: 'success', message: isolateMoney(success), duration: 6000 });
       return true;
     } catch (error) {
       console.error('useRequestActions.run: save failed', { kind, requestId: request.id, status: error?.status, code: error?.body?.code });
@@ -437,7 +437,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       () => quote(request, price, message),
       pick(
         english,
-        `أُرسل السعر ${formatMoney(price, false)} إلى الزبون في رسائل ${ref(request, false)}. انتقل الطلب إلى «بانتظار الزبون».`,
+        `أُرسل السعر ${formatMoney(price, false)} إلى العميل في رسائل ${ref(request, false)}. انتقل الطلب إلى «بانتظار العميل».`,
         `${formatMoney(price, true)} was sent to the customer in the messages of ${ref(request, true)}. It moved to “Customer’s turn”.`,
       ),
     );

@@ -100,6 +100,11 @@ export async function readPageLook() {
     const ratio = contrastOver(getComputedStyle(field, '::placeholder').color, background);
     if (ratio < 4.5) lowContrast.push(`placeholder ${field.placeholder} (${ratio.toFixed(2)})`);
   }
+  // An empty free-text field has no language yet, so its cursor stands where the page starts.
+  const wrongSide = [...document.querySelectorAll('input[dir="auto"], textarea[dir="auto"]')]
+    .filter((field) => !field.value && seen(field)
+      && getComputedStyle(field).direction !== getComputedStyle(field.parentElement).direction)
+    .map((field) => field.name || field.id || field.getAttribute('aria-label'));
   for (const icon of document.querySelectorAll(':is(button:enabled, a) > svg:only-child')) {
     const background = seen(icon) && !icon.parentElement.textContent.trim() && behind(icon);
     if (!background) continue;
@@ -130,13 +135,17 @@ export async function readPageLook() {
     dir: document.documentElement.dir,
     brightness: luminance((behind(page.firstElementChild ?? page) ?? behind(page))[0]),
     lowContrast,
+    wrongSide,
     arabic,
     overflow: document.documentElement.scrollWidth - window.innerWidth,
   };
 }
 
-/** What is wrong with a look for the chosen language and theme, one line per problem. */
-export function lookProblems(look, { language, theme, where, path }) {
+/**
+ * What is wrong with a look for the chosen language and theme, one line per problem.
+ * `emptyFields: false` leaves out the side an empty field starts on, for an app without shared/base.css.
+ */
+export function lookProblems(look, { language, theme, where, path, emptyFields = true }) {
   const problems = [];
   if (path && look.path.replace(/\/$/, '') !== path.replace(/\/$/, '')) problems.push(`opened ${look.path}`);
   if (look.loading) problems.push('still loading');
@@ -148,6 +157,7 @@ export function lookProblems(look, { language, theme, where, path }) {
   problems.push(...look.lostColors.map((name) => `--color-${name} has no value`));
   if (look.overflow > 0) problems.push(`${look.overflow}px too wide`);
   problems.push(...look.lowContrast.map((text) => `low contrast, ${text}`));
+  if (emptyFields) problems.push(...look.wrongSide.map((field) => `empty field on the wrong side, ${field}`));
   if (language === 'en') problems.push(...look.arabic.map((text) => `Arabic, ${text}`));
   return problems.map((problem) => `${where}: ${problem}`);
 }

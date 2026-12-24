@@ -8,8 +8,9 @@ import TextArea from '../components/ui/TextArea.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { toLatinNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { countWords } from '../../../shared/countWords.mjs';
+import { STORE_NAME } from '../../../shared/storeBrand.mjs';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
 import ReviewEmailReplyModal from '../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
@@ -21,7 +22,7 @@ import styles from './ReviewsPage.module.css';
 
 const MODERATION_UI = { Button, Badge, ConfirmModal, Modal, TextArea, EmptyState, InputField };
 
-export function ReviewsPage({ onNavigate }) {
+export function ReviewsPage({ navigationOptions = {}, onNavigate, onFilterChange }) {
   const { showToast } = useToast();
   const { request } = useStoreManager();
   const reviewsResource = useStoreResource('reviews');
@@ -77,10 +78,10 @@ export function ReviewsPage({ onNavigate }) {
   );
 
   const replySubjectFor = (review) => (english
-    ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
+    ? `${STORE_NAME}'s reply to your review: ${reviewSubject(review, true)}`
     : review.source === 'product'
-      ? `رد من الفن الدمشقي على تقييمك للمنتج: ${reviewSubject(review, false)}`
-      : 'رد من الفن الدمشقي على تقييمك لتجربة المتجر');
+      ? `رد من ${STORE_NAME} على تقييمك للمنتج: ${reviewSubject(review, false)}`
+      : `رد من ${STORE_NAME} على تقييمك لتجربة المتجر`);
 
   return (
     <div className={`${styles.page} page-enter`} dir={english ? 'ltr' : 'rtl'} data-review-moderation="">
@@ -88,13 +89,16 @@ export function ReviewsPage({ onNavigate }) {
         title={t('التقييمات والمراجعات', 'Reviews & Ratings')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${toLatinNum(attention)} تنتظر قراراً`, `${toLatinNum(attention)} need a decision`)
+          ? countWords('reviewToDecide', attention, english ? 'en' : 'ar')
           : ''}
       />
 
       <InlineAnalysis
         status={listStatus}
+        loadError={reviewsResource.error}
         onRetry={reviewsResource.refresh}
+        chosen={navigationOptions}
+        onChoose={onFilterChange}
         reviews={reviews}
         catalog={analysisCatalog}
         rules={rules}

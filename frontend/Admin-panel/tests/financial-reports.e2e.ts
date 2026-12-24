@@ -147,7 +147,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tab')).toHaveCount(3);
@@ -168,7 +168,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   expect(countListRequests.slice(loadedCountListRequests.length).map((url) => new URL(url).searchParams.get('from'))).toEqual(['2026-11-18']);
   // Preserve old financial-summary bookmarks: the duplicate dues view now opens the dues tab.
   await app.open('/reports?tab=settlements&section=settlements');
-  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible();
   await expect(browser).toHaveURL(/tab=settlements/);
   await expect(browser).not.toHaveURL(/section=/);
 });
@@ -354,7 +354,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();

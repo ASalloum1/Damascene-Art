@@ -23,7 +23,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(workspace).toBeFocused();
   await expect(workspace.getByRole('columnheader')).toHaveCount(4);
   const trayBalance = workspace.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' });
-  await expect(trayBalance).toContainText('3 قطعة');
+  await expect(trayBalance).toContainText('3 قطع');
   const layout = await browser.evaluate(() => {
     const table = document.querySelector<HTMLTableElement>('[role="dialog"] table')!;
     return {
@@ -43,11 +43,11 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   await dialog.getByRole('button', 'اختر المنتج').tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  const search = picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم');
   await expect(search).toBeFocused();
   await expect(screen.getByRole('dialog')).toHaveCount(1);
   expect(await browser.evaluate(() => {
@@ -107,15 +107,15 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await task.getByRole('button', 'فتح السجل', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(transfer).toBeVisible();
-  await transfer.getByRole('button', 'تأكيد إرسال 2 قطعة').tap();
+  await transfer.getByRole('button', 'تأكيد إرسال قطعتين').tap();
   await expect(alerts.filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
   await showBalances.tap();
   await expect(searchBalances).toHaveValue('');
-  await expect(trayBalance).toContainText('3 قطعة');
-  await expect(trayBalance).toContainText('2 قطعة');
-  await expect(trayBalance).toContainText('1 قطعة');
+  await expect(trayBalance).toContainText('3 قطع');
+  await expect(trayBalance).toContainText('قطعتان');
+  await expect(trayBalance).toContainText('قطعة واحدة');
   await workspace.getByRole('button', 'إغلاق').tap();
   await expect(showBalances).toBeFocused();
   const historyButton = transfer.getByRole('button', /^سجل الحركة/);
@@ -146,7 +146,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(main.getByRole('heading', 'Stock Transfers', { level: 2 })).toBeVisible({ timeout: 15_000 });
   const englishTransfer = main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(englishTransfer).toContainText('In Transit');
-  await expect(englishTransfer).toContainText('Qty: 2 pcs');
+  await expect(englishTransfer).toContainText('Qty: 2 pieces');
   const route = englishTransfer.getByLabel('Route for Stock Transfer Test Tray');
   await expect(route).toBeVisible();
   await expect(route).toContainText('Online Store');
@@ -166,7 +166,7 @@ test('online transfers omit the managed location row and pick from online stock'
   await expect(main).not.toContainText('ما بتشوف إلا رصيد موقعك');
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   const product = dialog.getByRole('button', /المنتج/);
   await expect(product).toContainText('اختر المنتج');
@@ -177,7 +177,7 @@ test('online transfers omit the managed location row and pick from online stock'
   })).toBe(true);
   await product.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  const search = picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم');
   await expect(search).toBeFocused();
   await expect(picker.getByRole('option').first()).toBeVisible();
   expect(await browser.evaluate(() => {
@@ -193,7 +193,9 @@ test('online transfers omit the managed location row and pick from online stock'
   await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
   await expect(product).toContainText('Stock Transfer Test Tray');
   await expect(dialog.getByLabel('من موقع')).toBeDisabled();
+  // A chosen product is not dropped without a question (#179).
   await product.press('Escape');
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'تجاهل التغييرات').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await main.getByRole('button', 'نقل بضاعة').tap();
   await expect(product).toContainText('اختر المنتج');
@@ -205,12 +207,12 @@ test('a branch manager opens the transfer window for a product from its inventor
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/?page=products&tab=inventory');
   const main = screen.getByRole('main');
-  await main.getByLabel('بحث في أرصدة الأصناف').fill('Stock Transfer Test Tray');
+  await main.getByLabel('بحث في أرصدة المنتجات').fill('Stock Transfer Test Tray');
   await main.getByRole('button', /^Stock Transfer Test Tray/).tap();
   await screen.getByRole('dialog').getByRole('button', 'نقل بضاعة').tap();
 
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Stock Transfer Test Tray', { timeout: 15_000 });
+  await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toContainText('Stock Transfer Test Tray', { timeout: 15_000 });
   await expect(dialog.getByRole('button', /المنتج/)).toContainText('Stock Transfer Test Tray');
   // The chosen product and its code share the leading edge, opposite the change action.
   await browser.setViewport({ width: 390, height: 844 });
@@ -240,7 +242,7 @@ test('a branch manager cancels a transfer its branch created before sending it',
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await dialog.getByRole('button', /المنتج/).tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  await picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
+  await picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم').fill('Stock Transfer Test Tray');
   await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'المتجر الإلكتروني' });
   await dialog.getByLabel('الكمية').fill('1');

@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { ShieldAlert, FileQuestion, Home } from 'lucide-react';
 import { useAuthPreferences } from './authPreferencesContext.js';
+import { STORE_NAME } from './storeBrand.mjs';
 import './StaffRouteStatus.css';
 
 export function StaffForbiddenPage({ homeHref, as: Main = 'main' }) {
   const { preferences: { language, theme } } = useAuthPreferences();
   useEffect(() => {
-    document.title = language === 'en' ? 'Access Denied | Damascene Art' : 'لا تملك صلاحية الوصول لهذه الصفحة | فن دمشقي';
+    document.title = `${language === 'en' ? 'Access Denied' : 'لا تملك صلاحية الوصول لهذه الصفحة'} | ${STORE_NAME}`;
   }, [language]);
   return (
     <Main

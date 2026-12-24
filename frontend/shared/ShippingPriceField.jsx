@@ -1,17 +1,18 @@
 import { useId, useState } from 'react';
+import { isMoneyAmount } from './moneyAmount.mjs';
 import { formatCurrency } from './staffCurrency.mjs';
 import { toLatinDecimal } from './toLatinDigits.mjs';
 import styles from './DailyWorkbench.module.css';
 
-function validPrice(text, maximum) {
-  return /^(?:\d+|\d*\.\d{1,2})$/.test(text) && Number(text) > 0 && Number(text) <= maximum;
-}
-
-export default function ShippingPriceField({ english, disabled, maximum, onPrice }) {
+/**
+ * @param {string} [initialText] — what the field shows when it opens
+ * @param {(price: string | null, text: string) => void} onPrice — the price once it is valid, and the text as typed
+ */
+export default function ShippingPriceField({ english, disabled, maximum, initialText = '', onPrice }) {
   const id = useId();
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(initialText);
   const [touched, setTouched] = useState(false);
-  const invalid = (touched || Boolean(value)) && !validPrice(value, maximum);
+  const invalid = (touched || Boolean(value)) && !isMoneyAmount(value, { max: maximum });
 
   return (
     <div className={styles.field}>
@@ -32,7 +33,7 @@ export default function ShippingPriceField({ english, disabled, maximum, onPrice
         onChange={(event) => {
           const text = toLatinDecimal(event.target.value);
           setValue(text);
-          onPrice(validPrice(text, maximum) ? text : null);
+          onPrice(isMoneyAmount(text, { max: maximum }) ? text : null, text);
         }}
       />
       {invalid && (

@@ -12,14 +12,15 @@ import {
   LayoutDashboard,
   PackageCheck,
   ReceiptText,
-  Send,
   Store,
   Truck,
   Wallet,
   X,
 } from 'lucide-react';
+import SendIcon from '../../../shared/SendIcon.jsx';
 import DailyWorkbench from '../../../shared/DailyWorkbench.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useWorkbenchLiveRefresh } from '../../../shared/useWorkbenchLiveRefresh.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -39,7 +40,7 @@ const WORKBENCH_ICONS = {
   LayoutDashboard,
   PackageCheck,
   ReceiptText,
-  Send,
+  Send: SendIcon,
   Store,
   Truck,
   Wallet,
@@ -96,6 +97,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
       data={data}
       isLoading={isLoading}
       error={error}
+      errorMessage={error ? apiErrorMessage(error, { lang: preferences.language === 'en' ? 'en' : 'ar' }) : ''}
       preferences={preferences}
       onRefresh={refresh}
       onNavigate={onNavigate}

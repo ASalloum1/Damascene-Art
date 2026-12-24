@@ -1,4 +1,5 @@
 import { choosePreference } from './support/account.ts';
+import { asksBeforeUnload, discardTyped } from '../../tests/support/unsavedText.mjs';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -161,7 +162,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
     return (await response.json()).data.workbench.business_date;
   });
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
@@ -213,9 +214,9 @@ test('open admin workbench automatically reflects external financial movement wi
   const sitesTable = main.getByTestId('admin-sites-table');
   await expect(sitesTable).toContainText('مطابق');
 
-  // External movement arrives while workbench stays open; do NOT click Refresh.
+  // External movement arrives while workbench stays open; do NOT click Refresh. It refreshes on its own every 30 s.
   externalMovementPosted = true;
-  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 12_000 });
+  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 40_000 });
 });
 
 // Owner 2026-12-18: «المستحق» is what the online store still owes a branch, the receivable less the money
@@ -267,6 +268,37 @@ test('a failed workbench action on the Admin home explains itself in Arabic, nev
   await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
   await expect(main.getByText(serverText)).toHaveCount(0);
   await browser.unroute(receiptRoute);
+});
+
+test('#179 folding a home task keeps what was typed in it, and leaving the page asks', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/');
+  const task = main.getByTestId('dashboard-task-settlements_with_shortfalls').filter({ hasText: 'BS-0002' });
+  const row = task.getByRole('button', /BS-0002/);
+  const reason = task.getByLabel(/^سبب التحقق/);
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await row.tap();
+  await reason.fill('ثبت النقص بعد المراجعة');
+  await row.tap();
+  await expect(reason).toHaveCount(0);
+  await expect.poll(() => asksBeforeUnload(browser), { message: 'the folded text still asks' }).toBe(true);
+
+  // A filter that hides the task keeps it too.
+  const tasks = main.getByRole('group', 'تصفية المهام');
+  await tasks.getByRole('button', /^مهام تشغيلية/).tap();
+  await expect(task).toHaveCount(0);
+  await tasks.getByRole('button', /^الكل/).tap();
+  await row.tap();
+  await expect(reason).toHaveValue('ثبت النقص بعد المراجعة');
+
+  // Emptied again, there is nothing to ask about.
+  await reason.fill('');
+  await expect.poll(() => asksBeforeUnload(browser)).toBe(false);
+  await reason.fill('ثبت النقص');
+  await row.tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'التصنيفات').tap();
+  await discardTyped(screen);
+  await expect(browser).toHaveURL(/\/categories$/);
 });
 
 // #165 / #179: the home names a counted difference as a shortage or a surplus, not a signed number.

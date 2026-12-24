@@ -147,11 +147,6 @@
   cursor: not-allowed;
 }
 
-/* The paper plane points forward: left in Arabic. */
-.sendIcon:dir(rtl) {
-  transform: scaleX(-1);
-}
-
 .hint {
   margin: 0;
   font-size: var(--font-size-xs);

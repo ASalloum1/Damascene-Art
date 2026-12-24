@@ -14,7 +14,7 @@ use App\Models\SpecialOrder;
  *   and the next step is a price).
  *
  * Only forward: any other stage stays as it is. A price sent to the customer
- * («أرسل السعر للزبون») sets «بانتظار موافقة الزبون» itself (SpecialRequestQuoteService).
+ * («أرسل السعر للعميل») sets «بانتظار موافقة العميل» itself (SpecialRequestQuoteService).
  * Runs inside the message's transaction, so the message and the stage commit together.
  */
 final class SpecialRequestFollowUp

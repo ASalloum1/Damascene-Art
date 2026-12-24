@@ -18,12 +18,12 @@ export function lineStatusClass(status) {
 function LineImage({ src, alt }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) return <span className={styles.imagePlaceholder} aria-hidden="true"><Package size={22} /></span>;
-  return <img src={src} alt={alt} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} width={56} height={56} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 /** One restock line of the approved #86 request dialog; `children` holds the reviewer actions. */
 export default function RestockLineSummary({ line, english, imageSrc, children }) {
-  const name = line.product?.name || (english ? 'Product card' : 'بطاقة صنف');
+  const name = line.product?.name || (english ? 'Product card' : 'بطاقة منتج');
   const references = (line.allocations ?? []).map((allocation) => allocation.transfer.reference);
   const metric = (label, value) => <span className={styles.restockMetric}>{label}: <strong>{value}</strong></span>;
 

@@ -3,8 +3,9 @@ import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { staffIdentityKey } from '../../../shared/staffAuth.mjs';
 import { staffHome } from '../../../shared/staffNavigation.mjs';
 import { StaffForbiddenPage } from '../../../shared/StaffRouteStatus.jsx';
+import StaffSessionHold from '../../../shared/StaffSessionHold.jsx';
 import StandaloneMain from '../components/StandaloneMain.jsx';
-import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
+import SessionScreen from '../pages/SessionScreen.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { disconnectStaffEcho } from '../utils/staffEcho.js';
 import {
@@ -100,28 +101,13 @@ function CookieAuthProvider({ children }) {
     };
   }, [profileState.identityKey, profileState.user, identityKey, identity.user?.broadcast_channel_key]);
   const value = useMemo(() => ({ user, token: '', isLoading: !user, error: profileState.error, storeId: user?.storeId ?? null, storeName: user?.storeName ?? '', logout, replaceProfile }), [user, profileState.error, logout, replaceProfile]);
-  if (identity.status === 'checking') {
-    return (
-      <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-        <div className="auth-state__card auth-theme-card" role="status">
-          <AuthPreferenceControls />
-          <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
-        </div>
-      </StandaloneMain>
-    );
+  const retry = () => staffSession.check();
+  if (identity.status === 'checking') return <SessionScreen state="checking" />;
+  if (!identity.user) {
+    return identity.status === 'unavailable'
+      ? <SessionScreen state="unreachable" onRetry={retry} />
+      : <StaffLoginRedirect english={english} />;
   }
-  if (identity.status === 'unavailable') {
-    return (
-      <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-        <div className="auth-state__card auth-theme-card" role="alert">
-          <AuthPreferenceControls />
-          <p>{english ? 'Could not verify your session. Try again.' : 'تعذّر التحقق من الجلسة، حاول تحديث الصفحة.'}</p>
-          <button type="button" onClick={() => staffSession.check()}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
-        </div>
-      </StandaloneMain>
-    );
-  }
-  if (!identity.user) return <StaffLoginRedirect english={english} />;
   if (!isStoreManager(identity.user)) {
     const adminPort = import.meta.env.VITE_STANDALONE_ADMIN_PORT;
     const adminHome = import.meta.env.BASE_URL === '/' && !adminPort
@@ -130,33 +116,18 @@ function CookieAuthProvider({ children }) {
     return <StaffForbiddenPage as={StandaloneMain} homeHref={adminHome} />;
   }
   if (!user) {
-    const profileError = Boolean(profileState.error);
-    return (
-      <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-        <div className="auth-state__card auth-theme-card" role={profileError ? 'alert' : 'status'}>
-          <AuthPreferenceControls />
-          <p>{profileError
-            ? (english ? 'Could not load your store manager profile.' : 'تعذّر تحميل بيانات مدير المتجر.')
-            : (english ? 'Loading your dashboard...' : 'جاري تحميل لوحة مدير المتجر...')}</p>
-          {profileError ? <button type="button" onClick={() => staffSession.check()}>{english ? 'Try again' : 'إعادة المحاولة'}</button> : null}
-        </div>
-      </StandaloneMain>
-    );
+    if (profileState.error) {
+      return <SessionScreen state="unreachable" message={english ? 'Could not load your account details.' : 'تعذّر تحميل بيانات حسابك.'} onRetry={retry} />;
+    }
+    return identity.status === 'unavailable'
+      ? <SessionScreen state="unreachable" onRetry={retry} />
+      : <SessionScreen state="checking" message={english ? 'Loading your dashboard…' : 'جارٍ تحميل لوحة التحكم…'} />;
   }
-  const visible = identity.status === 'ready';
+  // The page of a confirmed manager stays mounted through a check, and through one that failed.
+  const screen = <SessionScreen state={identity.status === 'unavailable' ? 'unreachable' : 'checking'} onRetry={retry} />;
   return (
     <AuthContext.Provider value={value}>
-      <div hidden={!visible} inert={!visible} aria-hidden={!visible}>
-        {children}
-      </div>
-      {!visible ? (
-        <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-          <div className="auth-state__card auth-theme-card" role="status">
-            <AuthPreferenceControls />
-            <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
-          </div>
-        </StandaloneMain>
-      ) : null}
+      <StaffSessionHold held={identity.status !== 'ready'} screen={screen}>{children}</StaffSessionHold>
     </AuthContext.Provider>
   );
 }
@@ -168,7 +139,7 @@ function StaffLoginRedirect({ english }) {
   }, []);
   return (
     <StandaloneMain lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <div role="status">{english ? 'Taking you to sign in...' : 'جارٍ التحويل إلى تسجيل الدخول...'}</div>
+      <div role="status">{english ? 'Taking you to sign in…' : 'جارٍ التحويل إلى تسجيل الدخول…'}</div>
     </StandaloneMain>
   );
 }

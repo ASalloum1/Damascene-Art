@@ -316,12 +316,14 @@
 }
 
 .optionCount {
+  composes: centred-digits from global;
   font-size: 12px;
   font-weight: 700;
   color: var(--cp-muted);
   background: var(--cp-surface-subtle);
   border: 1px solid var(--cp-divider);
-  padding: 2px 8px;
+  block-size: 20px;
+  padding-inline: 8px;
   border-radius: 9999px;
   font-variant-numeric: tabular-nums;
   direction: ltr;

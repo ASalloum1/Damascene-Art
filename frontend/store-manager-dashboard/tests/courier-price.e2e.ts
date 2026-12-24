@@ -90,7 +90,7 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   await confirm.tap();
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   const pay = refund.getByRole('button', 'ردّ المبلغ');
-  await expect(refund.getByLabel(/^المبلغ المُعاد للزبون/)).toHaveCount(0);
+  await expect(refund.getByLabel(/^المبلغ المُعاد للعميل/)).toHaveCount(0);
   const payout = browser.locator('#refunded-amount');
   await expect(payout).toHaveText('$190');
   await refund.getByLabel('سبب الإرجاع').selectOption({ label: 'خطأ من المتجر' });
@@ -103,7 +103,7 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   const draft = drafts.find(row => row.order_number === number);
   expect(draft.shipping_due_amount).toBe(0);
   expect(draft.items.map(item => item.reason)).toEqual(['customer_preference', 'customer_preference']);
-  await refund.getByLabel('سبب الإرجاع').selectOption({ label: 'رغبة الزبون' });
+  await refund.getByLabel('سبب الإرجاع').selectOption({ label: 'رغبة العميل' });
   await expect(summary.getByText('$7.50')).toHaveCount(0);
   await expect(payout).toHaveText('$190');
   await expect(pay).toBeEnabled();

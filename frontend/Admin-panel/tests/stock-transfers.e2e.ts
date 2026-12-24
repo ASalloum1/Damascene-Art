@@ -45,25 +45,25 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('صلاحية مدير المتاجر: كل الأرصدة');
-  await expect(main).toContainText('مدير المتاجر يشوف كل المواقع.');
+  await expect(main).toContainText('يرى مدير المتاجر كل المواقع.');
   await expect(main).not.toContainText('من دون كشف رصيدها');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   // Only a transfer started from a product's details has an initial selection.
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   const field = dialog.getByRole('button', /اختر المنتج/);
   await expect(field.getByText('المنتج', { exact: true })).toBeVisible();
   await field.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  const search = picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم');
   await expect(search).toBeFocused();
   await expect(screen.getByRole('dialog')).toHaveCount(1);
   await expect(picker.getByRole('button', 'إنشاء تحويل')).toHaveCount(0);
   await search.fill('no-such-product');
-  await expect(picker.getByRole('status')).toContainText('ما لقينا صنف');
+  await expect(picker.getByRole('status')).toContainText('لا يوجد منتج بهذا الاسم أو الرقم.');
   await search.fill('DA-001');
   const mirror = picker.getByRole('option', /Mosaic Mirror/);
   await expect(mirror).toContainText('DA-001');
@@ -92,8 +92,8 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await search.fill('Tray');
   await search.press('Escape');
   await expect(selected).toBeFocused();
-  await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطعة/)).toBeVisible();
-  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Damascene Art Downtown');
+  await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطع/)).toBeVisible();
+  await expect(dialog.getByRole('region', 'أرصدة المنتج المختار')).toContainText('Damascene Art Downtown');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
@@ -109,7 +109,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(transfer).toContainText('من المستودع المركزي');
   await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
-  await transfer.getByRole('button', 'تأكيد إرسال 1 قطعة').tap();
+  await transfer.getByRole('button', 'تأكيد إرسال قطعة واحدة').tap();
   await expect(toasts.getByRole('alert').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
@@ -120,9 +120,9 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(balances).toBeFocused();
   await expect(balances.getByRole('columnheader')).toHaveCount(5);
   const warehouseRow = balances.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });
-  await expect(warehouseRow).toContainText('7 قطعة');
-  await expect(warehouseRow).toContainText('1 قطعة');
-  await expect(warehouseRow).toContainText('6 قطعة');
+  await expect(warehouseRow).toContainText('7 قطع');
+  await expect(warehouseRow).toContainText('قطعة واحدة');
+  await expect(warehouseRow).toContainText('6 قطع');
   const searchBalances = balances.getByLabel('بحث في أرصدة المواقع');
   for (const term of ['mosaic mirror', 'DA-001', 'QR-DA-001']) {
     await searchBalances.fill(term);
@@ -149,7 +149,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', 'Stock Transfers', { level: 2 })).toBeVisible({ timeout: 15_000 });
   const englishTransfer = main.getByRole('article', `Transfer ${reference}`);
   await expect(englishTransfer).toContainText('In Transit');
-  await expect(englishTransfer).toContainText('Qty: 1 pcs');
+  await expect(englishTransfer).toContainText('Qty: 1 piece');
   await expect(englishTransfer).toContainText('From Central Warehouse');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="stock-transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -183,9 +183,17 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await app.open('/products?tab=transfers');
   const transfer = main.getByRole('article', `التحويل ${sent.reference}`);
   await expect(transfer).toContainText('نقص قيد التحقق', { timeout: 15_000 });
-  await expect(transfer).toContainText('باقي 2 قطعة');
+  await expect(transfer).toContainText('باقي قطعتان');
   await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeVisible();
-  await transfer.getByLabel('الكمية التي وُجدت في المستودع').fill('2');
+  const found = transfer.getByLabel('الكمية التي وُجدت في المستودع');
+  await found.fill('3');
+  await expect(transfer.getByRole('alert')).toContainText('بين 1 و2');
+  await expect(transfer.getByRole('button', 'إبلاغ عن كمية وُجدت')).toBeDisabled();
+  await found.fill('2');
+  // Leaving the page asks before the typed quantity goes.
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية').tap();
+  await screen.getByRole('dialog', 'تغييرات غير محفوظة').getByRole('button', 'متابعة التعديل').tap();
+  await expect(found).toHaveValue('2');
   await transfer.getByRole('button', 'إبلاغ عن كمية وُجدت').tap();
 
   // The report opens the release step; nothing is left to report or record as lost.
@@ -198,8 +206,8 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await historyButton.tap();
   const history = screen.getByRole('dialog', /سجل الحركة/);
   await expect(history).toBeFocused();
-  await expect(history).toContainText('أبلغ عن العثور على 2 قطعة');
-  await expect(history).toContainText('اعتمد فك 2 قطعة');
+  await expect(history).toContainText('أبلغ عن العثور على قطعتين');
+  await expect(history).toContainText('اعتمد فك قطعتين');
   await history.press('Escape');
   await expect(historyButton).toBeFocused();
 });
@@ -334,4 +342,38 @@ test('an admin cancels a restock transfer and its request line opens again', { s
 
   expect(await lineState()).toBe('pending:2:0');
   expect(await deleteProduct(browser, added.productId)).toBe(200);
+});
+
+// #179: the window says what is wrong with a quantity, and a started transfer never goes without a question.
+test('#179 a wrong transfer quantity is named under its field, and a started transfer asks before closing', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/products?tab=transfers');
+  const main = screen.getByRole('main');
+  const open = main.getByRole('button', 'نقل بضاعة');
+  const dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  const question = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  await open.tap();
+  await expect(dialog).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  await open.tap();
+  await dialog.getByRole('button', /اختر المنتج/).tap();
+  const picker = screen.getByRole('dialog', 'اختيار المنتج');
+  await picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم').fill('DA-001');
+  await picker.getByRole('option', /Mosaic Mirror/).tap();
+  await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
+  const quantity = dialog.getByLabel('الكمية');
+  await quantity.fill('0');
+  await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByRole('alert')).toContainText('أدخل عدداً صحيحاً بين 1 و');
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
+  await quantity.fill('2');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+
+  await browser.keyboard.press('Escape');
+  await question.getByRole('button', 'متابعة التعديل').tap();
+  await expect(quantity).toHaveValue('2');
+  await browser.keyboard.press('Escape');
+  await question.getByRole('button', 'تجاهل التغييرات').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
 });

@@ -154,7 +154,7 @@ test('after the window the desk offers only the promised piece', async ({ app, b
 
   await main.getByRole('button', 'تحديد الكل').tap();
   await expect(pieces.first()).toBeChecked();
-  await expect(main.getByText(/^1 قطع محددة، 0 جاهزة$/)).toBeVisible();
+  await expect(main.getByText(/^القطع المختارة: 1، الجاهز: 0$/)).toBeVisible();
 });
 
 // #297 owner decision 2: once a confirmed visit accepts the order's last unit, the order is

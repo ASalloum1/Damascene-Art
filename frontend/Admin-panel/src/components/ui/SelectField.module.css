@@ -28,14 +28,12 @@
   font-size: var(--font-size-sm);
   font-family: var(--font-arabic);
   cursor: pointer;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast);
   direction: inherit;
 }
 
 .select:focus {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: 0 0 0 3px rgba(200, 164, 90, 0.15);
 }
 
 .select:disabled {
@@ -50,7 +48,6 @@
 
 .selectError:focus {
   border-color: var(--color-red);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-red) 12%, transparent);
 }
 
 .warning {

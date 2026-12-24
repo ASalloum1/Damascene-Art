@@ -2,8 +2,7 @@
  * Damascene Art — Global Styles & Animations
  */
 
-/* ─── Font Import ────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+@import '../../../shared/base.css';
 @import '../../../shared/styles/selectLists.css';
 
 :root {
@@ -154,8 +153,10 @@ a:hover {
   }
 }
 
-.page-enter {
-  animation: pageFadeIn var(--transition-slow);
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: pageFadeIn var(--transition-slow);
+  }
 }
 
 /* ─── Skeleton Pulse ─────────────────────────────────────────────── */

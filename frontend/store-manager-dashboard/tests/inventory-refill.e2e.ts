@@ -10,24 +10,29 @@ test('a failed branch inventory load offers retry without an empty-stock message
   const main = screen.getByRole('main');
   const alert = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل أرصدة المخزون' });
   await expect(alert).toBeVisible({ timeout: 15_000 });
-  await expect(main).not.toContainText('لا توجد أصناف متوفرة');
+  await expect(main).not.toContainText('لا توجد منتجات متوفرة');
+  // No count is known yet, so the three indicators say so instead of zero.
+  const indicators = main.getByRole('group', 'مؤشرات المخزون');
+  await expect(indicators.getByText('—')).toHaveCount(3);
+  await expect(indicators).not.toContainText('0');
   await browser.unroute(endpoint);
   await alert.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('button', /^Mosaic Mirror/)).toBeVisible();
   await expect(alert).toHaveCount(0);
+  await expect(indicators.getByText('—')).toHaveCount(0);
 });
 
 test('a branch manager adds a never-held catalog product to a refill and submits it once', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/products?tab=inventory');
   const main = screen.getByRole('main');
-  await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
+  await main.getByLabel('بحث في أرصدة المنتجات').fill('Mosaic Mirror');
   const products = (await browserApi(browser, '/api/store-manager/products')).payload.data.products;
   const absent = products.find((item) => item.has_site_balance === false);
   expect(absent).toBeTruthy();
   const code = `DA-${String(absent.id).padStart(3, '0')}`;
   await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', 'إضافة للطلب').tap();
   await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (1)').tap();
-  const form = screen.getByRole('dialog', /طلب تعبئة متعدد الأصناف/);
+  const form = screen.getByRole('dialog', /طلب تعبئة متعدد المنتجات/);
   const add = form.getByRole('button', 'إضافة منتج');
   await form.getByLabel('كمية Mosaic Mirror').fill('4');
   await expect(add).toBeVisible();
@@ -44,7 +49,7 @@ test('a branch manager adds a never-held catalog product to a refill and submits
   })).toBe(true);
   await add.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
-  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  const search = picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم');
   await expect(search).toBeFocused();
   await expect(screen.getByRole('dialog')).toHaveCount(1);
   await expect(picker.getByRole('option')).toHaveCount(products.length - 1);

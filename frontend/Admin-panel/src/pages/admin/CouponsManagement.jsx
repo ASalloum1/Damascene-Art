@@ -23,7 +23,7 @@ const COUPONS_API = {
   remove: deleteCoupon,
 };
 
-export default function CouponsManagementPage() {
+export default function CouponsManagementPage({ navigationOptions, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const { showToast } = useToast();
 
@@ -33,6 +33,8 @@ export default function CouponsManagementPage() {
       ui={UI}
       english={preferences.language === 'en'}
       notify={showToast}
+      audience={navigationOptions.audience}
+      onAudience={(audience) => onFilterChange({ audience })}
     />
   );
 }

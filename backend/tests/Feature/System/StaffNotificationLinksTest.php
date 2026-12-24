@@ -30,7 +30,7 @@ class StaffNotificationLinksTest extends TestCase
 
         app(NotificationService::class)->notifyNewOrder($order);
 
-        $this->assertStringContainsString('$120.00', SystemNotification::query()->where('audience', 'admin')->sole()->description);
+        $this->assertStringContainsString('بقيمة $120.', SystemNotification::query()->where('audience', 'admin')->sole()->description);
         $this->assertSame('/admin/orders?tab=all-orders&order='.$order->id, $this->linkFor('admin', null, 'order'));
         $this->assertSame('/store/fulfillment-tasks?allocation='.$allocation->id, $this->linkFor('store-manager', $branch->id, 'order'));
     }
@@ -45,7 +45,7 @@ class StaffNotificationLinksTest extends TestCase
 
         app(NotificationService::class)->notifyNewOrder($order);
 
-        $this->assertStringContainsString('$120.00', SystemNotification::query()->where('audience', 'admin')->sole()->description);
+        $this->assertStringContainsString('بقيمة $120.', SystemNotification::query()->where('audience', 'admin')->sole()->description);
         $this->assertSame('/admin/orders?tab=all-orders&order='.$order->id, $this->linkFor('admin', null, 'order'));
         $this->assertSame(0, SystemNotification::query()->where('audience', 'store-manager')->count());
     }

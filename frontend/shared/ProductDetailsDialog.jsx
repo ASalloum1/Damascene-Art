@@ -1,6 +1,7 @@
 // R-IMG Hub (e13c4f18), shared by inventory and catalog.
 import { useLayoutEffect, useRef } from 'react';
 import { Package } from 'lucide-react';
+import { productCategoryNames } from './displayCategoryName.mjs';
 import { productCode } from './productCode.mjs';
 import { moneyText, qtyText } from './productRequestLabels.js';
 import ProductGalleryViewer from './ProductGalleryViewer.jsx';
@@ -30,7 +31,8 @@ function StoreGrid({ children }) {
 }
 
 /**
- * @param product `{ id, name, details, price, category }`; category is a name or `{ name }`
+ * @param product `{ id, name, details, price, category }`; category is its Arabic name (beside
+ *   `category_english_name`) or `{ name, name_en }`
  * @param rows stock the signed-in role may see, `{ id, name, quantity }`; null while loading
  * @param visibility per-store online switches `{ id, label, name, checked, disabled, disabledText, onChange }[]`, or null
  * @param productSwitch the product-wide online switch, shown at the end of the actions row
@@ -40,7 +42,8 @@ function StoreGrid({ children }) {
  */
 export default function ProductDetailsDialog(props) {
   const { Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose } = props;
-  const category = product.category?.name ?? product.category;
+  const { categoryName, categoryNameEn } = productCategoryNames(product);
+  const category = english ? categoryNameEn : categoryName;
   const code = <span className={styles.productCode}><bdi dir="ltr">{productCode(product.id)}</bdi></span>;
   const name = <bdi>{product.name}</bdi>;
   const switches = visibility?.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} label={<bdi>{item.label}</bdi>} />);

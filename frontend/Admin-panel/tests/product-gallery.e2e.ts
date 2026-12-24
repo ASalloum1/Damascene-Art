@@ -123,13 +123,13 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const draft = intake.getByRole('region', 'صور المنتج');
   const upload = draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار');
 
   // The 1-photo minimum is enforced before anything is sent.
   await intake.getByRole('tab', 'المعلومات').tap();
-  await intake.getByLabel('اسم الصنف').fill(productName);
+  await intake.getByLabel('اسم المنتج').fill(productName);
   await intake.getByLabel('السعر المعتمد').fill('145');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس دمشقي');
   await intake.getByLabel('الكمية المتاحة').fill('4');
@@ -290,10 +290,10 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await edit.getByRole('button', 'إغلاق').first().tap();
   await expect(edit).toHaveCount(0);
   await row().getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'عرض الصنف').tap();
+  await screen.getByRole('menuitem', 'عرض المنتج').tap();
   const details = screen.getByRole('dialog', productName);
-  await expect(details.getByRole('button', 'تكبير صورة الصنف')).toContainText('الأساسية', { timeout: 10_000 });
-  await expect.poll(() => browser.evaluate(() => document.querySelectorAll('[aria-label="معرض صور الصنف"] button').length)).toBe(3);
+  await expect(details.getByRole('button', 'تكبير صورة المنتج')).toContainText('الأساسية', { timeout: 10_000 });
+  await expect.poll(() => browser.evaluate(() => document.querySelectorAll('[aria-label="معرض صور المنتج"] button').length)).toBe(3);
   await browser.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 450); }));
   await app.screenshot('details-ar-light-1280');
 });
@@ -690,7 +690,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
   await catalog.getByLabel('Search catalog').fill('Copper Tray');
   const option = catalog.getByRole('option', /Copper Tray DA-\d+/);
-  await expect(option).toContainText('· هدايا تقليدية');
+  await expect(option).toContainText('· Traditional Gifts');
   await option.tap();
   await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);
@@ -722,10 +722,10 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const draft = intake.getByRole('region', 'صور المنتج');
   await intake.getByRole('tab', 'المعلومات').tap();
-  await intake.getByLabel('اسم الصنف').fill(productName);
+  await intake.getByLabel('اسم المنتج').fill(productName);
   await intake.getByLabel('السعر المعتمد').fill('210');
   await intake.getByLabel('المادة والمواصفات').fill('خشب جوز مطعّم');
   await intake.getByLabel('الكمية المتاحة').fill('2');
@@ -792,7 +792,7 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const intake = screen.getByRole('dialog', 'إضافة منتج جديد');
   const draft = intake.getByRole('region', 'صور المنتج');
   const dropZone = draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار');
 
@@ -815,13 +815,13 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
     json: { data: { request: { id: 9001, number: 'PR-9001', type: 'addition', status: 'approved', decision: 'direct_add', scene_publication_pending: true } } },
   }));
   await intake.getByRole('tab', 'المعلومات').tap();
-  await intake.getByLabel('اسم الصنف').fill(`E2E Pending Scene ${Date.now()}`);
+  await intake.getByLabel('اسم المنتج').fill(`E2E Pending Scene ${Date.now()}`);
   await intake.getByLabel('السعر المعتمد').fill('120');
   await intake.getByLabel('المادة والمواصفات').fill('نحاس مطروق');
   await intake.getByLabel('الكمية المتاحة').fill('1');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
-  await expect(screen.getByText('أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».')).toBeVisible();
+  await expect(screen.getByText('أُضيف المنتج، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».')).toBeVisible();
   await expect(screen.getByText('أُضيفت الكمية إلى الموقع المختار')).toHaveCount(0);
 });
 

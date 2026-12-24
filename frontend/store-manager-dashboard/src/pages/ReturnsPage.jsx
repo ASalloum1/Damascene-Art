@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Check, LayoutGrid, Package, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { countWords } from '../../../shared/countWords.mjs';
+import { focusFirstInvalid } from '../../../shared/focusFirstInvalid.mjs';
+import { isolateMoney } from '../../../shared/inlineValue.jsx';
 import { productCode } from '../../../shared/productCode.mjs';
 import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
+import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
 import useProductPicker from '../../../shared/useProductPicker.js';
 import transferStyles from '../../../shared/stockTransfers.module.css';
+import ProductsFailure from '../components/ProductsFailure.jsx';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -37,15 +42,15 @@ function returnLabels(t) {
   ];
 
   const REASONS = [
-    ['customer_preference', t('رغبة الزبون', 'Customer preference')],
+    ['customer_preference', t('رغبة العميل', 'Customer preference')],
     ['store_error', t('خطأ من المتجر', 'Store error')],
     ['arrival_damage', t('تلف عند الوصول', 'Damaged on arrival')],
-    ['customer_damage', t('تلف من الزبون', 'Customer damage')],
+    ['customer_damage', t('تلف من العميل', 'Customer damage')],
     ['other', t('سبب آخر', 'Other')],
   ];
 
   const REQUEST_REASONS = {
-    customer_preference: t('رغبة الزبون', 'Customer preference'),
+    customer_preference: t('رغبة العميل', 'Customer preference'),
     store_error: t('خطأ من المتجر', 'Store error'),
     arrival_damage: t('تلف عند الوصول', 'Damaged on arrival'),
   };
@@ -71,13 +76,54 @@ function returnLabels(t) {
     return endsOn ? expiredOrderMessage(t, endsOn) : null;
   };
 
+  // Why the entered order number does not open. The page keeps the failure, so the text follows a language change.
+  const lookupFailure = ({ error, expiredOn }) =>
+    (expiredOn ? expiredOrderMessage(t, expiredOn) : windowEnded(error)) ??
+    apiErrorMessage(error, {
+      lang: t('ar', 'en'),
+      byField: {
+        order_status: NOT_DELIVERED,
+        order_number: t(
+          'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.',
+          'The saved purchase amounts need review before a return.',
+        ),
+      },
+      byStatus: {
+        404: t(
+          'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.',
+          'Order not found. Check the number and try again.',
+        ),
+      },
+      fallback: t(
+        'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.',
+        'Could not open this order. Check the number and try again.',
+      ),
+    });
+
+  // What the last action did, by the key the page keeps.
+  const NOTICES = {
+    draftSaved: () => t('حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.', 'Inspection draft saved. Stock and cash are unchanged.'),
+    draftDeleted: () => t('حُذفت مسودة الإرجاع. لم يتغير المخزون أو رصيد الخزينة.', 'Draft deleted. Stock and cash are unchanged.'),
+    confirmed: ({ paid }) => isolateMoney(`${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(paid)}.`),
+    damageRecorded: () => t('نُقلت القطع المتاحة إلى سجل التالف.', 'Pieces moved to damaged inventory.'),
+    repairReceived: () => t('سُجل الاستلام بعد الفحص وأضيفت قطعة واحدة إلى رصيد هذا الفرع.', 'Inspected and received. One piece added to branch stock.'),
+  };
+
+  const QUANTITY_ERRORS = {
+    invalid: t('أدخل كمية صحيحة من 1 إلى 100.', 'Enter a whole number from 1 to 100.'),
+    unavailable: t('الكمية المتاحة بعد الحجوزات لا تكفي لهذا التالف.', 'Insufficient available stock after reservations.'),
+  };
+
   return {
     DECISIONS,
     REASONS,
     REQUEST_REASONS,
     DAMAGE_REASONS,
     NOT_DELIVERED,
+    NOTICES,
+    QUANTITY_ERRORS,
     windowEnded,
+    lookupFailure,
   };
 }
 
@@ -115,17 +161,18 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       query={query}
       variant="D"
       change={onFilterChange}
-      kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
+      kit={{ products: catalog.data?.products, showToast, Button, money: formatCurrency, date: formatDate }}
     >
+      <ProductsFailure catalog={catalog} />
       <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft])} catalog={catalog} />
     </Desk>
   );
 }
 
 function BranchReturns({ catalog }) {
-  const { t, english, theme, query, change, confirming, showToast, products = [] } = useDesk();
+  const { t, english, theme, query, change, showToast, products = [] } = useDesk();
   const { user } = useAuth();
-  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, windowEnded } = returnLabels(t);
+  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, NOTICES, QUANTITY_ERRORS, windowEnded, lookupFailure } = returnLabels(t);
   const [invoice, setInvoice] = useState(query.posDraft ? { draftId: query.posDraft } : null);
   const sections = [
     ['receipt', t('استلام الإرجاع', 'Receive return')],
@@ -150,19 +197,21 @@ function BranchReturns({ catalog }) {
   const [savingKey, setSavingKey] = useState('');
   const setError = (message) => showToast({ type: 'error', message });
   // Why the entered order number cannot be opened: a field error, under «رقم الطلب» (#243, 17.3 and Q52).
-  const [orderNumberError, setOrderNumberError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [orderNumberError, setOrderNumberError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const noticeText = notice && NOTICES[notice.key](notice);
   const [currentVisit, setCurrentVisit] = useState(null);
   // The order could not reopen after a confirmed visit (#297: it became «مرتجع»); the payout window
   // stays open on the confirmed visit, and the order closes when the manager closes it.
   const reopenFailure = useRef(null);
   const [draftDirty, setDraftDirty] = useState(false);
-  const [quantityError, setQuantityError] = useState('');
+  const [quantityError, setQuantityError] = useState(null);
   const [productId, setProductId] = useState('');
   const [damageQuantity, setDamageQuantity] = useState('1');
   const [damageReason, setDamageReason] = useState('in_store_damage');
   const [damageNote, setDamageNote] = useState('');
   const [damageModalOpen, setDamageModalOpen] = useState(false);
+  const damageForm = useRef(null);
   const { picking, trigger: pickerTrigger, openPicker, closePicker } = useProductPicker();
   const [repairNotes, setRepairNotes] = useState({});
   const [draftToDelete, setDraftToDelete] = useState(null);
@@ -259,7 +308,7 @@ function BranchReturns({ catalog }) {
         console.error('ReturnsPage.load: failed to retrieve branch returns and damaged stock', {
           status: loadError?.status,
         });
-        setLoadError(true);
+        setLoadError(loadError);
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -305,37 +354,15 @@ function BranchReturns({ catalog }) {
     setDraftDirty(false);
     setCurrentVisit(null);
     setSelectedUnits({});
-    const expiry = expiredOn ? expiredOrderMessage(t, expiredOn) : windowEnded(lookupError);
-    setOrderNumberError(
-      expiry ?? apiErrorMessage(lookupError, {
-        lang: english ? 'en' : 'ar',
-        byField: {
-          order_status: NOT_DELIVERED,
-          order_number: t(
-            'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.',
-            'The saved purchase amounts need review before a return.',
-          ),
-        },
-        byStatus: {
-          404: t(
-            'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.',
-            'Order not found. Check the number and try again.',
-          ),
-        },
-        fallback: t(
-          'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.',
-          'Could not open this order. Check the number and try again.',
-        ),
-      }),
-    );
+    setOrderNumberError({ error: lookupError, expiredOn });
   }
 
   async function lookup(number) {
     setOrderNumber(number);
     setIsSearching(true);
 
-    setOrderNumberError('');
-    setNotice('');
+    setOrderNumberError(null);
+    setNotice(null);
     try {
       const result = await request('lookupReturnOrder', number);
       const loadedOrder = result?.order;
@@ -405,7 +432,7 @@ function BranchReturns({ catalog }) {
       visitItem({ ...value, product_cart_id: line.product_cart_id, unit_ordinal: unit.unit_ordinal }),
     );
     if (!items.length) {
-      setError(t('اختر القطع التي أحضرها الزبون للفحص.', 'Select the pieces the customer brought.'));
+      setError(t('اختر القطع التي أحضرها العميل للفحص.', 'Select the pieces the customer brought.'));
       return;
     }
     if (items.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))) {
@@ -424,7 +451,7 @@ function BranchReturns({ catalog }) {
     }
     setSavingKey('draft');
 
-    setNotice('');
+    setNotice(null);
     try {
       const result =
         currentVisit?.status === 'draft'
@@ -440,12 +467,7 @@ function BranchReturns({ catalog }) {
       setCurrentVisit(result?.visit ?? null);
       setDraftDirty(false);
       setRefundChanges({});
-      setNotice(
-        t(
-          'حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.',
-          'Inspection draft saved. Stock and cash are unchanged.',
-        ),
-      );
+      setNotice({ key: 'draftSaved' });
       await refreshAfterSave('saveDraft');
     } catch (saveError) {
       console.error('ReturnsPage.saveDraft: failed to save the draft', {
@@ -492,7 +514,7 @@ function BranchReturns({ catalog }) {
     if (!visit) return;
     setSavingKey(`confirm-${visit.id}`);
 
-    setNotice('');
+    setNotice(null);
     try {
       let invoice = visit;
       if (Object.keys(changes).length) {
@@ -520,9 +542,7 @@ function BranchReturns({ catalog }) {
       // A confirmed receipt can close even while busy. Resolve the lookup before enabling dismissal.
       setCurrentVisit(confirmed ?? visit);
       setSelectedUnits({});
-      setNotice(
-        `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
-      );
+      setNotice({ key: 'confirmed', paid: confirmed?.actual_paid ?? 0 });
       await refreshAfterSave('confirmVisit');
     } catch (confirmError) {
       if (confirmError?.status === 409) await refreshOperations().catch(() => {});
@@ -547,7 +567,7 @@ function BranchReturns({ catalog }) {
     if (!visit) return;
     setSavingKey(`delete-${visit.id}`);
 
-    setNotice('');
+    setNotice(null);
     try {
       if (visit.sale_number) await request('deletePosReturn', visit.id, visit.revision);
       else await request('deleteReturnVisit', visit.id);
@@ -557,9 +577,7 @@ function BranchReturns({ catalog }) {
         setDraftDirty(false);
       }
       setDraftToDelete(null);
-      setNotice(
-        t('حُذفت مسودة الإرجاع. لم يتغير المخزون أو رصيد الخزينة.', 'Draft deleted. Stock and cash are unchanged.'),
-      );
+      setNotice({ key: 'draftDeleted' });
       await refreshAfterSave('deleteDraft');
     } catch (deleteError) {
       console.error('ReturnsPage.deleteDraft: failed to delete the draft', {
@@ -591,31 +609,31 @@ function BranchReturns({ catalog }) {
 
   async function classifyDamage(event) {
     event.preventDefault();
-    setQuantityError('');
+    const quantity = Number(damageQuantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      setQuantityError('invalid');
+      focusFirstInvalid(damageForm);
+      return;
+    }
+    setQuantityError(null);
     setSavingKey('damage');
 
-    setNotice('');
+    setNotice(null);
     try {
       await request('classifyDamagedInventory', {
         product_id: Number(productId),
-        quantity: Number(damageQuantity),
+        quantity,
         reason: damageReason,
         note: damageNote.trim() || null,
       });
-      setDamageNote('');
-      setDamageReason('in_store_damage');
-      setDamageQuantity('1');
-      setProductId('');
-      setDamageModalOpen(false);
-      closePicker();
-      setNotice(t('نُقلت القطع المتاحة إلى سجل التالف.', 'Pieces moved to damaged inventory.'));
+      resetDamageForm();
+      setNotice({ key: 'damageRecorded' });
       await refreshAfterSave('classifyDamage');
     } catch (damageError) {
-      if (damageError?.status === 409)
-        setQuantityError(
-          t('الكمية المتاحة بعد الحجوزات لا تكفي لهذا التالف.', 'Insufficient available stock after reservations.'),
-        );
-      else
+      if (damageError?.status === 409) {
+        setQuantityError('unavailable');
+        focusFirstInvalid(damageForm);
+      } else
         setError(
           t(
             'تعذّر تسجيل التالف. راجع المنتج والكمية وحاول مرة أخرى.',
@@ -630,16 +648,11 @@ function BranchReturns({ catalog }) {
   async function receiveRepair(item) {
     setSavingKey(`repair-${item.id}`);
 
-    setNotice('');
+    setNotice(null);
     try {
       await request('receiveDamagedRepair', item.id, { note: repairNotes[item.id]?.trim() || null });
       setRepairNotes((current) => ({ ...current, [item.id]: '' }));
-      setNotice(
-        t(
-          'سُجل الاستلام بعد الفحص وأضيفت قطعة واحدة إلى رصيد هذا الفرع.',
-          'Inspected and received. One piece added to branch stock.',
-        ),
-      );
+      setNotice({ key: 'repairReceived' });
       await refreshAfterSave('receiveRepair');
     } catch (repairError) {
       setError(
@@ -655,18 +668,23 @@ function BranchReturns({ catalog }) {
   const locked = Boolean((currentVisit && !draftDirty && currentVisit.status === 'draft') || savingKey || isSearching);
   const selectedDamageProduct = products.find((p) => String(p.id) === String(productId)) ?? null;
   const openDamageModal = () => {
-    setQuantityError('');
+    setQuantityError(null);
     closePicker();
     setDamageModalOpen(true);
   };
-  const closeDamageModal = () => {
-    if (savingKey === 'damage') return;
+  const resetDamageForm = () => {
+    setDamageNote('');
+    setDamageReason('in_store_damage');
+    setDamageQuantity('1');
+    setProductId('');
     closePicker();
     setDamageModalOpen(false);
   };
+  // A closed form keeps nothing, or the page would go on asking about text no one can see.
+  const damageChanges = useUnsavedChanges(damageEdited, resetDamageForm);
   const openSale = useCallback(sale => {
     setOrder(null);
-    setNotice('');
+    setNotice(null);
     setCurrentVisit(null);
     setSelectedUnits({});
     setOrderNumber('');
@@ -676,18 +694,18 @@ function BranchReturns({ catalog }) {
   const combined = {
     sale: invoice?.sale, openSale, order, orderNumber, busy: isSearching, lookup,
     close: () => setInvoice(null),
-    error: orderNumberError, clearError: () => setOrderNumberError(''),
+    error: orderNumberError && lookupFailure(orderNumberError), clearError: () => setOrderNumberError(null),
   };
   const pos = section === 'receipt' && Boolean(invoice);
   const busy = Boolean(savingKey) || isSearching;
   const sectionMeta = {
-    receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
+    receipt: t('فحص إيصال العميل', 'Inspect customer receipt'),
     parcels:
       incoming > 0
         ? t(`${toLatinNum(incoming)} بانتظار الاستلام`, `${toLatinNum(incoming)} awaiting`)
         : t('طرود مرفوضة', 'Refused parcels'),
-    drafts: t(`${toLatinNum(drafts.length)} مسودة`, `${toLatinNum(drafts.length)} drafts`),
-    damage: t(`${toLatinNum(damagedItems.length)} قطعة`, `${toLatinNum(damagedItems.length)} pieces`),
+    drafts: countWords('draft', drafts.length, english ? 'en' : 'ar'),
+    damage: countWords('piece', damagedItems.length, english ? 'en' : 'ar'),
   };
   return (
     <Resource
@@ -700,6 +718,8 @@ function BranchReturns({ catalog }) {
       }}
     >
       <div className="od-stack od-branch-returns" data-edited={edited}>
+        {/* The page's title shows in the shell's header only. */}
+        <h1 className="visually-hidden">{t('المرتجعات', 'Returns')}</h1>
         <div className="parcel-sections parcel-sections-D od-receipt">
           <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
             {sections.map(([key, title]) => (
@@ -736,7 +756,7 @@ function BranchReturns({ catalog }) {
             {section !== 'receipt' && notice && (
               <p className={styles.notice} role="status">
                 <Check size={18} />
-                {notice}
+                {noticeText}
               </p>
             )}
             {pos && (
@@ -757,7 +777,7 @@ function BranchReturns({ catalog }) {
                 toggle={toggleUnit}
                 update={updateUnit}
                 commit={saveDraft}
-                notice={notice}
+                notice={noticeText}
                 requestReasons={REQUEST_REASONS}
                 locked={locked}
               >
@@ -780,7 +800,7 @@ function BranchReturns({ catalog }) {
                         } else {
                           setOrder(null);
                           setOrderNumber('');
-                          setNotice('');
+                          setNotice(null);
                         }
                         return;
                       }
@@ -792,7 +812,7 @@ function BranchReturns({ catalog }) {
                       );
                       setDraftDirty(true);
                       setRefundChanges({});
-                      setNotice('');
+                      setNotice(null);
                       requestAnimationFrame(() =>
                         document.querySelector('.piece[data-selected="true"] input')?.focus(),
                       );
@@ -821,7 +841,7 @@ function BranchReturns({ catalog }) {
                       <bdi dir="ltr">{draft.sale_number ?? draft.order_number}</bdi>
                     </strong>
                     <span>
-                      {toLatinNum(draft.items.length)} {t('وحدات ·', 'pieces ·')} {formatDate(draft.created_at)}
+                      {countWords('piece', draft.items.length, english ? 'en' : 'ar')} · {formatDate(draft.created_at)}
                     </span>
                     {draft.return_expired_on && (
                       <p className="return-lookup-error">
@@ -879,7 +899,7 @@ function BranchReturns({ catalog }) {
 
             {isLoading ? (
               <p className={styles.loading} role="status">
-                {t('جارٍ تحميل سجل التالف...', 'Loading damage register…')}
+                {t('جارٍ تحميل سجل التالف…', 'Loading damage register…')}
               </p>
             ) : null}
             {!isLoading && damagedItems.length === 0 ? (
@@ -1008,8 +1028,7 @@ function BranchReturns({ catalog }) {
 
         <Modal
           isOpen={damageModalOpen}
-          suspended={confirming}
-          onClose={closeDamageModal}
+          onClose={savingKey === 'damage' ? undefined : damageChanges.requestClose}
           title={
             picking
               ? t('اختيار المنتج', 'Choose Product')
@@ -1025,7 +1044,7 @@ function BranchReturns({ catalog }) {
               <PickerFooter Button={Button} english={english} onBack={closePicker} />
             ) : (
               <div className="od-portal od-damage-modal-footer">
-                <Button type="button" variant="outline" disabled={savingKey === 'damage'} onClick={closeDamageModal}>
+                <Button type="button" variant="outline" disabled={savingKey === 'damage'} onClick={damageChanges.requestClose}>
                   {t('إلغاء', 'Cancel')}
                 </Button>
                 <Button
@@ -1055,7 +1074,7 @@ function BranchReturns({ catalog }) {
               />
             </Resource>
           ) : (
-            <form id="branch-damage-form" className="od-portal od-damage-modal-form" onSubmit={classifyDamage}>
+            <form ref={damageForm} id="branch-damage-form" className="od-portal od-damage-modal-form" onSubmit={classifyDamage} noValidate>
               <div className="od-damage-product">
                 {selectedDamageProduct ? (
                   <>
@@ -1108,14 +1127,14 @@ function BranchReturns({ catalog }) {
                     aria-describedby={quantityError ? 'damage-quantity-error' : undefined}
                     value={damageQuantity}
                     onChange={(event) => {
-                      setQuantityError('');
+                      setQuantityError(null);
                       setDamageQuantity(event.target.value);
                     }}
                     required
                   />
                   {quantityError && (
                     <span id="damage-quantity-error" className="od-error" role="alert">
-                      {quantityError}
+                      {QUANTITY_ERRORS[quantityError]}
                     </span>
                   )}
                 </label>
@@ -1137,6 +1156,7 @@ function BranchReturns({ catalog }) {
                 <span>{t('ملاحظة اختيارية', 'Optional note')}</span>
                 <textarea
                   dir="auto"
+                  placeholder=" "
                   id="damage-note"
                   name="damageNote"
                   autoComplete="off"
@@ -1157,7 +1177,7 @@ function BranchReturns({ catalog }) {
         </Modal>
 
         <ConfirmModal
-          isOpen={Boolean(draftToDelete) && !confirming}
+          isOpen={Boolean(draftToDelete)}
           onClose={() => {
             if (!savingKey) setDraftToDelete(null);
           }}

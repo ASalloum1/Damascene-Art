@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { browserApi, switchStaff } from './support/staffSignIn';
+import { timeText } from '../../shared/staffDateTime.mjs';
 import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
 
 test('daily intake counts outside additions separately from a counted transfer receipt', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -43,10 +44,10 @@ test('daily intake counts outside additions separately from a counted transfer r
   await search.fill('copper');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText(intake.number);
-  await expect(main.getByText('المجموع 3 قطعة')).toBeVisible();
+  await expect(main.getByText('المجموع 3 قطع')).toBeVisible();
   await search.fill(warehouseRef);
   await expect(table).toContainText('Mosaic Mirror');
-  await expect(main.getByText('المجموع 10 قطعة')).toBeVisible();
+  await expect(main.getByText('المجموع 10 قطع')).toBeVisible();
   await main.getByRole('button', 'ملخّص القسم').tap();
   const summary = screen.getByRole('dialog', 'توريد المخزون');
   await expect(summary).toContainText('المجموع 13 قطعة');
@@ -85,12 +86,10 @@ test('daily intake counts outside additions separately from a counted transfer r
   expect(movement.product_id).toBe(product.id);
   expect(movement.store_id).toBe(intake.store.id);
   expect(movement.counterparty).toBeUndefined();
-  const time = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Damascus', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(movement.occurred_at));
+  const time = timeText(movement.occurred_at, false);
   await main.getByRole('button', 'توريد المخزون').tap();
   await expect(main.getByLabel('التاريخ')).toHaveValue(log.date);
-  await expect(main.getByText('المجموع 3 قطعة')).toBeVisible();
+  await expect(main.getByText('المجموع 3 قطع')).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(2);
   const row = table.getByRole('row').filter({ hasText: intake.number });
   await expect(row.getByRole('cell').first()).toHaveText(time);
@@ -126,7 +125,7 @@ test('daily intake counts outside additions separately from a counted transfer r
   expect(online.status).toBe(201);
   await app.open(`/store/daily-log?section=intake&store_id=${warehouse.id}`);
   await expect(main.getByText('المتجر الإلكتروني')).toBeVisible();
-  await expect(main.getByText('المجموع 6 قطعة')).toBeVisible();
+  await expect(main.getByText('المجموع 6 قطع')).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText(online.payload.data.request.number);
 });

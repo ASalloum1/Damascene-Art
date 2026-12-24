@@ -1,6 +1,7 @@
 import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
 import { formatCurrency } from '../../shared/staffCurrency.mjs';
 
@@ -28,18 +29,18 @@ test('invoice errors stay under the input and failed invoice loads can be retrie
 test('combined entry keeps online receipt guidance and the delivery status', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/returns');
   const main = screen.getByRole('main');
-  const help = main.getByRole('button', 'الزبون بلا رقم طلب');
+  const help = main.getByRole('button', 'العميل بلا رقم طلب');
   await expect(help).toBeVisible();
   await help.tap();
-  await expect(main.getByText('اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.')).toBeVisible();
+  await expect(main.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toBeVisible();
   const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
   const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
   const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await field.fill(number);
   await field.press('Enter');
   await expect(main.getByRole('heading', 'قطع الطلب ' + number)).toBeVisible();
-  await expect(main.getByText('طلب مسلّم للزبون.', { exact: true })).toBeVisible();
-  await expect(main.getByText('اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
+  await expect(main.getByText('طلب مسلّم للعميل.', { exact: true })).toBeVisible();
+  await expect(main.getByText('اطلب من العميل فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
 });
 
 test('receipt search routes both number types and offers recent sales in a dialog', { session: 'store-manager' }, async ({ app, screen }) => {
@@ -125,9 +126,12 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await main.getByRole('checkbox', 'Mosaic Mirror').tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror').tap();
+  expect(await unsavedForms(browser)).toBe(1);
   await main.getByRole('button', 'تأكيد القرار').tap();
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await expect(refund).toContainText('$12.50');
+  // #179: the server holds the draft now, and later the payout, so leaving asks nothing.
+  expect(await unsavedForms(browser)).toBe(0);
   await refund.press('Escape');
   await main.getByRole('button', /^المسودات/).tap();
   let unavailable = true;
@@ -136,12 +140,13 @@ test('a sellable POS return pays one refund and records one restock at the selli
     await route.fulfill({ status: 503, json: {} });
   });
   await main.getByRole('button', new RegExp(invoice)).tap();
-  await expect(main.getByText('تعذّر تحميل السجل')).toBeVisible();
+  await expect(main.getByText('تعذّر تحميل الفاتورة')).toBeVisible();
   unavailable = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await main.getByRole('button', 'تأكيد القرار').tap();
   await refund.getByRole('button', 'ردّ المبلغ').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible();
+  expect(await unsavedForms(browser)).toBe(0);
   await refund.press('Escape');
   await openFromRail(screen, 'التقارير والإحصائيات');
   await main.getByRole('tab', /^المبالغ المردودة/).tap();
@@ -163,7 +168,7 @@ test('a sellable POS return pays one refund and records one restock at the selli
   const payment = table.getByRole('row').filter({ hasText: 'مرتجع حضوري' });
   await expect(payment).toHaveCount(1);
   await expect(payment).toContainText('Mosaic Mirror');
-  await expect(payment).toContainText('1 قطعة');
+  await expect(payment).toContainText('قطعة واحدة');
   await expect(payment.getByRole('cell').nth(3)).toHaveText('$12.50');
   await expect(table).not.toContainText('إرجاع بيع الفرع');
   await expect(table).not.toContainText('ردّ بيع الفرع');

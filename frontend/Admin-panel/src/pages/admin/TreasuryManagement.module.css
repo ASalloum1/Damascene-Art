@@ -33,7 +33,6 @@
 .header,
 .summary,
 .tabs,
-.error,
 .currentBalance,
 .preview > div {
   display: flex;
@@ -66,8 +65,8 @@
 .header h1 {
   margin: 0;
   color: var(--tm-text);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
+  font-size: 22px;
+  font-weight: 800;
   line-height: 1.2;
 }
 
@@ -157,24 +156,25 @@
   background: var(--tm-surface);
 }
 
-.tabs button {
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-block-size: 2.65rem;
   padding-inline: var(--space-4);
-  border-radius: var(--radius-sm);
-  color: var(--tm-muted);
-  font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
   white-space: nowrap;
 }
 
-.tabs button[aria-selected='true'] {
-  background: var(--color-navy);
-  color: var(--color-white);
-}
-
-:global(body[data-admin-theme='dark']) .tabs button[aria-selected='true'] {
-  background: var(--color-gold);
-  color: var(--color-navy);
+.tabCount {
+  flex: none;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding-inline: 6px;
+  font-size: 12px;
 }
 
 .tableSection {
@@ -267,48 +267,6 @@
 .success {
   background: var(--color-green-bg);
   color: var(--tm-text);
-}
-
-.error {
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-red-bg);
-  color: var(--tm-text);
-}
-
-.loadFailure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-lg);
-  background: var(--tm-surface);
-  box-shadow: var(--shadow-card);
-  color: var(--tm-text);
-}
-
-.loadFailure p {
-  flex: 1 1 16rem;
-  margin: 0;
-  line-height: 1.65;
-}
-
-.loadFailureIcon {
-  flex: none;
-  color: var(--color-red);
-}
-
-.error button {
-  color: var(--tm-text);
-  font: inherit;
-  font-weight: var(--font-weight-bold);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 .withdrawalForm {
@@ -568,45 +526,7 @@
   line-height: 1.6;
 }
 
-.noticeMatch { border-color: var(--color-green); background: var(--color-green-bg); }
-.noticeDiff { border-color: var(--color-red); background: var(--color-red-bg); }
 .noticeWarn { border-color: var(--color-orange); background: var(--color-orange-bg); }
-
-.varianceFields {
-  display: grid;
-  gap: var(--space-2);
-  margin-block-start: var(--space-3);
-}
-
-.checkboxRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--tm-border);
-  border-radius: var(--radius-md);
-  background: var(--tm-soft);
-  cursor: pointer;
-}
-
-.checkboxRow input {
-  flex: 0 0 auto;
-  inline-size: 1.05rem;
-  block-size: 1.05rem;
-  margin-block-start: 0.15rem;
-  accent-color: var(--color-gold-dark);
-}
-
-.checkboxRow span {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.checkboxRow small {
-  color: var(--tm-muted);
-  font-size: var(--font-size-xs, 0.75rem);
-  line-height: 1.5;
-}
 
 .kvList {
   margin: 0;
@@ -749,6 +669,23 @@
   flex: 0 0 auto;
 }
 
+@media (max-width: 768px) {
+  .header h1 {
+    font-size: 20px;
+  }
+
+  /* A finger needs more than the drawn 28px. */
+  .reverseButton {
+    position: relative;
+  }
+
+  .reverseButton::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
+}
+
 @media (max-width: 720px) {
   .page {
     margin: calc(-1 * var(--space-4));
@@ -779,7 +716,7 @@
     inline-size: 100%;
   }
 
-  .tabs button {
+  .tab {
     flex: 1;
     min-inline-size: 0;
     padding-inline: var(--space-2);
@@ -790,10 +727,6 @@
 @media (max-width: 420px) {
   .header {
     align-items: flex-start;
-  }
-
-  .header h1 {
-    font-size: var(--font-size-xl);
   }
 
   .headerIcon {
@@ -833,11 +766,6 @@
     --tm-text: var(--dark-text);
     --tm-muted: var(--dark-muted);
     --tm-input: var(--dark-field);
-  }
-
-  :global(body[data-admin-theme='system']) .tabs button[aria-selected='true'] {
-    background: var(--color-gold);
-    color: var(--color-navy);
   }
 }
 

@@ -13,10 +13,6 @@
   padding: 16px 20px;
 }
 
-.page h1 {
-  font-size: 22px;
-}
-
 .page > section > header {
   padding: 16px 20px;
 }
@@ -81,12 +77,7 @@
 
 .page .search input {
   width: 100%;
-  padding-inline-start: 36px;
-}
-
-.page:dir(rtl) .search input:dir(ltr),
-.page:dir(ltr) .search input:dir(rtl) {
-  padding-inline: 12px 36px;
+  padding-inline: 36px;
 }
 
 .search input::placeholder {
@@ -96,10 +87,6 @@
 
 .filters {
   gap: 6px;
-}
-
-.page[data-theme="light"] .filters button[aria-pressed="true"]:hover {
-  background: var(--wb-ink);
 }
 
 .table {
@@ -146,6 +133,7 @@
 }
 
 .ref {
+  position: relative;
   font-size: 13px;
   font-weight: 700;
   color: var(--wb-gold-text);
@@ -158,6 +146,14 @@
   text-decoration-color: var(--wb-gold-border);
   white-space: nowrap;
   scroll-margin-block: 80px;
+}
+
+/* The link is one line of text: the tap area reaches 40px, the drawing stays. */
+.ref::after {
+  content: '';
+  position: absolute;
+  inset-block: -12px;
+  inset-inline: -4px;
 }
 
 .ref:hover {

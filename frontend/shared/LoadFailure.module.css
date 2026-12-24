@@ -1,0 +1,87 @@
+/* The look of the users page's failure before #179, which the owner preferred to a filled card
+   (2026-12-23): a large thin gold triangle in the middle, the title, the cause and an outlined button. */
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 64px 16px;
+  color: var(--wb-ink);
+  text-align: center;
+}
+
+.card {
+  border: 1px solid var(--wb-border);
+  border-radius: 14px;
+  background: var(--wb-surface);
+}
+
+.glyph {
+  flex: none;
+  inline-size: 64px;
+  block-size: 64px;
+  color: var(--wb-gold-text);
+  opacity: 0.6;
+}
+
+.title,
+.cause {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cause {
+  max-inline-size: 320px;
+  color: var(--wb-ink-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* The class is doubled to win over a page's own rule for all its buttons (the notifications page). */
+.failure.failure .retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--color-gold);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--wb-gold-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.failure.failure .retry:hover:not([aria-disabled='true']) {
+  background: var(--color-gold-bg);
+}
+
+.failure.failure .retry[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.compact {
+  gap: 10px;
+  padding-block: 20px;
+}
+
+.compact .glyph {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+.compact .title {
+  font-size: 16px;
+}

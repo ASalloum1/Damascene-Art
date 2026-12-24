@@ -153,7 +153,7 @@ test('admin home shows the management treasury card and withdraws or funds from 
   // English and mobile: the card follows the workbench language and stays inside 390px.
   await choosePreference(screen, 'اللغة', 'English');
   await expect(card).toContainText('Management Treasury');
-  await expect(card).toContainText('Admin Only');
+  await expect(card).toContainText('Stores Manager Only');
   await expect(card.getByRole('button', 'Fund Store')).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= 390)).toBe(true);
@@ -286,7 +286,7 @@ test('the funding dialog opened during the reload after a deposit takes the new 
     await expect(dialog.getByRole('heading', 'تغذية خزينة متجر')).toBeVisible();
     releaseReload();
     await expect(card.getByTestId('mgmt-treasury-balance')).not.toHaveText('$0', { timeout: 10_000 });
-    await expect(dialog, 'the open dialog takes the reloaded balance').toContainText('$2000.00', { timeout: 10_000 });
+    await expect(dialog, 'the open dialog takes the reloaded balance').toContainText('$2,000', { timeout: 10_000 });
 
     const site = await browser.evaluate(async () => {
       const response = await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } });

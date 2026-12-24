@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import ProductLoadFailure from '../../../shared/ProductLoadFailure.jsx';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
@@ -10,10 +11,11 @@ import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDial
 import { onlineLocationRows } from '../../../shared/productImpact.mjs';
 import { reviewRequestBody } from '../../../shared/productGallery.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
+import { requestFilters } from '../../../shared/productFilters.mjs';
 
 const REVIEW_TYPES = ['addition', 'modification'];
 
-export default function ProductRequestsPage() {
+export default function ProductRequestsPage({ navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { request } = useStoreManager();
@@ -23,8 +25,7 @@ export default function ProductRequestsPage() {
   const requests = useMemo(() => requestsResource.data?.requests ?? [], [requestsResource.data]);
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const categories = useMemo(() => productsResource.data?.categories ?? [], [productsResource.data]);
-  const [section, setSection] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('open');
+  const filters = requestFilters(navigationOptions, REVIEW_TYPES);
   const [requestSort, setRequestSort] = useState('newest');
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -52,7 +53,7 @@ export default function ProductRequestsPage() {
       productsResource.refresh();
     } catch (error) {
       const invalid = productFieldErrors(error, english);
-      if (invalid.name_en || invalid.max_quantity_per_order) return invalid;
+      if (Object.keys(invalid).length) return invalid;
       console.error('ProductRequestsPage.decide: review action failed', {
         requestId: item.id,
         decision: payload.decision,
@@ -60,7 +61,7 @@ export default function ProductRequestsPage() {
         message: error?.message,
       });
       setActionError(error?.status === 409
-        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض الصنف أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
+        ? (english ? 'The product gallery changed during review. Close the request and open it again.' : 'تغيّر معرض المنتج أثناء المراجعة. أغلق الطلب وافتحه مجدداً.')
         : error?.status === 422
           ? (english ? 'Check the price, the photos, the rejection reason, or the selected card.' : 'راجع السعر أو الصور أو سبب الرفض أو البطاقة المختارة.')
           : (english ? 'The decision could not be saved. Refresh the list and try again.' : 'تعذّر حفظ القرار. حدّث القائمة وحاول مجددًا.'));
@@ -104,18 +105,21 @@ export default function ProductRequestsPage() {
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      {requestsResource.error ? <p className={styles.error} role="alert">{english ? 'Requests could not be loaded. Check the connection and refresh.' : 'تعذّر تحميل الطلبات. تحقق من الاتصال ثم حدّث القائمة.'}</p> : null}
-      {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Product cards could not be loaded. Refresh and try again.' : 'تعذّر تحميل بطاقات الأصناف، جرب تحديث الصفحة.'}</p> : null}
+      {requestsResource.error ? (
+        <ProductLoadFailure title={english ? 'Could not load product requests' : 'تعذّر تحميل طلبات المنتجات'} compact={Boolean(requestsResource.data)} error={requestsResource.error} onRetry={requestsResource.refresh} english={english} />
+      ) : null}
+      {productsResource.error ? (
+        <ProductLoadFailure title={english ? 'Could not load product cards' : 'تعذّر تحميل بطاقات المنتجات'} compact error={productsResource.error} onRetry={productsResource.refresh} english={english} />
+      ) : null}
       {actionError && !selectedRequestId ? <p className={styles.error} role="alert">{actionError}</p> : null}
-      {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests...' : 'جاري تحميل الطلبات...'}</div> : null}
-      {!requestsResource.isLoading ? <ProductRequestQueue
+      {requestsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading requests…' : 'جارٍ تحميل الطلبات…'}</div> : null}
+      {requestsResource.data ? <ProductRequestQueue
         requests={requests}
         types={REVIEW_TYPES}
         lang={english ? 'en' : 'ar'}
-        typeFilter={section}
-        onTypeFilterChange={setSection}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
+        typeFilter={filters.type}
+        statusFilter={filters.status}
+        onFilterChange={onFilterChange}
         sortBy={requestSort}
         onSortByChange={setRequestSort}
         openRequest={openRequest}

@@ -2,6 +2,7 @@
 // customers and one radio per customer (#96, approved variant B).
 import { useDeferredValue, useId, useState } from 'react';
 import { Search } from 'lucide-react';
+import LoadFailure from './LoadFailure.jsx';
 import styles from './CouponCustomerPicker.module.css';
 
 function initialsOf(name) {
@@ -9,8 +10,7 @@ function initialsOf(name) {
   return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
 }
 
-export default function CouponCustomerPicker({ copy, customers, current, value, onChange, error, onRetry, ui }) {
-  const { Button } = ui;
+export default function CouponCustomerPicker({ copy, customers, current, value, onChange, error, onRetry }) {
   const id = useId();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
@@ -30,7 +30,7 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
   }
 
   return (
-    <fieldset className={styles.picker} aria-describedby={error ? errorId : undefined}>
+    <fieldset className={styles.picker}>
       <legend className={styles.legend}>
         {copy.customerLabel}
         <span className={styles.required} aria-hidden="true">*</span>
@@ -46,16 +46,15 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
           placeholder={copy.customerSearch}
           onChange={(event) => setQuery(event.target.value)}
           disabled={customers.status === 'loading'}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
         />
       </label>
 
       {customers.status === 'loading' ? (
         <p className={styles.note} role="status">{copy.customersLoading}</p>
       ) : customers.status === 'failed' ? (
-        <p className={styles.note} role="alert">
-          {copy.customersFailed}{' '}
-          <Button variant="ghost" size="sm" onClick={onRetry}>{copy.retry}</Button>
-        </p>
+        <LoadFailure inPanel compact title={copy.customersFailed} onRetry={onRetry} />
       ) : items.length === 0 ? (
         <p className={styles.note}>{copy.customerNone}</p>
       ) : visible.length === 0 ? (

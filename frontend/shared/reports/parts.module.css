@@ -87,6 +87,20 @@
   white-space: nowrap;
 }
 
+/* The section tabs over the three reports; `tabLook.module.css` draws the selected one. */
+.sectionTab {
+  min-block-size: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-width: 1px;
+  border-style: solid;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.sectionTab:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.sectionPanel { min-inline-size: 0; }
+
 /* Page heading row */
 .head {
   display: flex;
@@ -96,13 +110,15 @@
   gap: var(--space-3) var(--space-5);
 }
 
-.head h2 {
+.head h1 {
   margin: 0;
   color: var(--r-page-ink);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
+  font-size: 22px;
+  font-weight: 800;
   line-height: 1.3;
 }
+
+@media (max-width: 768px) { .head h1 { font-size: 20px; } }
 
 .head p {
   max-inline-size: 70ch;
@@ -199,23 +215,6 @@
 
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
-
-.errorBlock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--r-negative);
-  border-radius: var(--radius-md);
-  background: var(--r-negative-bg);
-  color: var(--r-text);
-}
-
-.errorBlock > svg { flex: none; color: var(--r-negative); }
-.errorBlock > div { flex: 1 1 16rem; }
-.errorBlock strong { color: var(--r-ink); }
-.errorBlock p { margin: var(--space-1) 0 0; color: var(--r-muted); }
 
 .empty {
   display: grid;
@@ -342,7 +341,8 @@
 /* Tables shared by the variants */
 .tableWrap { max-inline-size: 100%; overflow-x: auto; }
 
-.table { inline-size: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+/* 13px in both staff apps: --font-size-sm is 13px in Admin and 12px in the store app. */
+.table { inline-size: 100%; border-collapse: collapse; font-size: 13px; }
 .table th, .table td { padding: var(--space-3); border-block-end: 1px solid var(--r-line-soft); text-align: start; vertical-align: middle; white-space: nowrap; }
 .table thead th { color: var(--r-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 .table tbody th { color: var(--r-ink); font-weight: var(--font-weight-semibold); }

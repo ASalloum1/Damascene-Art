@@ -1,4 +1,4 @@
-// The «دعم الزبائن» tab (#230, approved layout B, prototype dda614cd). The list is
+// The «دعم العملاء» tab (#230, approved layout B, prototype dda614cd). The list is
 // grouped by what needs doing (waiting to be claimed, claimed by you, with a colleague,
 // closed). Claiming sits right above the reply box; the header keeps only close.
 // «محادثة دعم جديدة» opens in a native <dialog>.
@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import ConversationBar from '../ConversationBar.jsx';
+import LoadFailure from '../LoadFailure.jsx';
+import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import {
   ListStatus, MessageList, ReplyBanner, SupportReplyComposer, StartFields, StartMessageAndPhoto, ThreadEmpty,
 } from './SupportInboxParts.jsx';
@@ -15,30 +17,46 @@ import { StartActions } from './StartPhotoField.jsx';
 import { formatSupportTime, linkedRecordLabel, previewText, supportGroups } from './supportInboxText.js';
 import s from './SupportInboxLayout.module.css';
 
-export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
+export default function SupportInboxLayout({ inbox, endRef, photoInputRef, startFormRef }) {
   const { english, list, start, active } = inbox;
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const [closedOpen, setClosedOpen] = useState(false);
   const groups = supportGroups(list.items, inbox.currentUserId);
+  const searching = list.search.trim() !== '';
 
   return (
-    <div className={`im-layout im-inbox ${s.layout}`} data-mobile-view={inbox.selectedId ? 'thread' : 'list'}>
-      <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
+    <div
+      className={`im-layout im-inbox ${s.layout}`}
+      data-mobile-view={inbox.selectedId ? 'thread' : 'list'}
+      data-edited={inbox.reply.edited}
+    >
+      <section className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم العملاء'}>
         <ConversationBar
           search={list.search}
           onSearch={list.setSearch}
-          placeholder={english ? 'Search support threads...' : 'بحث في دعم الزبائن...'}
-          searchLabel={english ? 'Search support threads' : 'بحث في دعم الزبائن'}
+          placeholder={english ? 'Search support threads…' : 'بحث في دعم العملاء…'}
+          searchLabel={english ? 'Search support threads' : 'بحث في دعم العملاء'}
           onStart={start.openForm}
           startLabel={english ? 'New support thread' : 'محادثة دعم جديدة'}
         />
 
         <div className={`im-conv-list ${s.list}`}>
-          {list.loading || list.items.length === 0 ? (
-            <ListStatus english={english} loading={list.loading} />
+          {list.error ? (
+            <LoadFailure
+              inPanel
+              compact
+              title={english ? 'Could not load the support conversations' : 'تعذّر تحميل محادثات الدعم'}
+              cause={apiErrorMessage(list.error, { lang: english ? 'en' : 'ar' })}
+              onRetry={list.retry}
+              retrying={list.loading}
+            />
+          ) : null}
+          {list.items.length === 0 ? (
+            list.error ? null : <ListStatus english={english} loading={list.loading} searching={searching} />
           ) : (
             groups.map((group) => {
-              if (group.items.length === 0 && group.key !== 'unclaimed') return null;
+              // "Nothing waiting" is about the whole inbox, so not while a search hides rows.
+              if (group.items.length === 0 && (searching || group.key !== 'unclaimed')) return null;
               const collapsed = group.collapsible && !closedOpen;
               const title = group.title[english ? 1 : 0];
               return (
@@ -46,14 +64,14 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
                   {group.collapsible ? (
                     <button type="button" className={s.groupHead} aria-expanded={!collapsed} onClick={() => setClosedOpen((v) => !v)}>
                       <span>{title}</span>
-                      <span className={s.groupCount}>{group.items.length}</span>
+                      <span className={`${s.groupCount} centred-digits`}>{group.items.length}</span>
                       <ChevronDown size={14} aria-hidden="true" className={s.chevron} />
                     </button>
                   ) : (
-                    <h3 className={s.groupHead} data-tone={group.key}>
+                    <h2 className={s.groupHead} data-tone={group.key}>
                       <span>{title}</span>
-                      <span className={s.groupCount}>{group.items.length}</span>
-                    </h3>
+                      <span className={`${s.groupCount} centred-digits`}>{group.items.length}</span>
+                    </h2>
                   )}
                   {collapsed ? null : group.items.length === 0 ? (
                     <p className={s.groupEmpty}>{english ? 'Nothing waiting. Well done.' : 'لا شيء ينتظر الاستلام.'}</p>
@@ -77,7 +95,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
                                 {group.key === 'others' ? <strong className={s.owner}><TruncatedValue>{conv.claimed_by.full_name}</TruncatedValue>:</strong> : null}
                                 {conv.last_message?.body ? <TruncatedValue>{conv.last_message.body}</TruncatedValue> : previewText(conv, english)}
                               </span>
-                              {conv.unread_count > 0 ? <span className="im-badge">{conv.unread_count}</span> : null}
+                              {conv.unread_count > 0 ? <span className="im-badge centred-digits">{conv.unread_count}</span> : null}
                             </span>
                           </button>
                         </div>
@@ -89,7 +107,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
             })
           )}
         </div>
-      </aside>
+      </section>
 
       <div className="im-thread-panel">
         {!active ? (
@@ -137,7 +155,7 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
         )}
       </div>
 
-      <StartDialog inbox={inbox} photoInputRef={photoInputRef} />
+      <StartDialog inbox={inbox} photoInputRef={photoInputRef} formRef={startFormRef} />
     </div>
   );
 }
@@ -177,7 +195,7 @@ function ClaimBar({ inbox }) {
   );
 }
 
-function StartDialog({ inbox, photoInputRef }) {
+function StartDialog({ inbox, photoInputRef, formRef }) {
   const { english, start } = inbox;
   const ref = useRef(null);
 
@@ -196,16 +214,25 @@ function StartDialog({ inbox, photoInputRef }) {
       aria-labelledby="support-start-dialog-title"
       onCancel={(event) => {
         event.preventDefault();
-        if (!start.submitting) start.cancel();
+        if (!start.submitting) void start.cancel();
       }}
     >
-      <form className={s.dialogForm} onSubmit={start.submit}>
+      <form ref={formRef} className={s.dialogForm} onSubmit={start.submit} noValidate data-edited={start.edited}>
         <div className={s.dialogHeader} data-staff-dialog-header="accent">
           <h2 id="support-start-dialog-title" className={s.dialogTitle}>{english ? 'New support thread' : 'محادثة دعم جديدة'}</h2>
           <StaffDialogClose label={english ? 'Cancel' : 'إلغاء'} onClose={start.cancel} disabled={start.submitting} />
         </div>
         <div className={s.dialogBody}>
-          {start.error ? <p className={s.dialogError} role="alert">{start.error}</p> : null}
+          {start.customersError ? (
+            <LoadFailure
+              inPanel
+              compact
+              title={english ? 'Could not load the customers' : 'تعذّر تحميل العملاء'}
+              cause={apiErrorMessage(start.customersError, { lang: english ? 'en' : 'ar' })}
+              onRetry={start.retryCustomers}
+              retrying={start.loadingCustomers}
+            />
+          ) : null}
           <StartFields inbox={inbox} />
           <StartMessageAndPhoto inbox={inbox} photoInputRef={photoInputRef} />
         </div>

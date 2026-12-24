@@ -55,6 +55,10 @@ export default function MessagesPage({ navigationOptions, onNavigate, onTabChang
     }
     onTabChange?.(nextTab);
   };
+  // An open conversation belongs to the direct list, so its link goes when the section changes.
+  const handleSectionChange = (section) => onFilterChange({
+    section: section === 'direct' ? null : section, conversation: null, conversationId: null,
+  });
 
   return (
     <div className="page-enter">
@@ -65,6 +69,7 @@ export default function MessagesPage({ navigationOptions, onNavigate, onTabChang
         broadcastChannelKey={broadcastChannelKey}
         initialConversationId={navigationOptions?.conversationId ?? null}
         initialTab={navigationOptions?.tab || 'internal'}
+        initialSection={navigationOptions?.section}
         navNonce={navigationOptions?.navNonce ?? 0}
         supportStartFor={supportStartFor}
         onSupportStartForDone={handleSupportStartForDone}
@@ -73,6 +78,7 @@ export default function MessagesPage({ navigationOptions, onNavigate, onTabChang
         icons={ICONS}
         onNavigate={onNavigate}
         onTabChange={handleMessagesTabChange}
+        onSectionChange={handleSectionChange}
       />
     </div>
   );

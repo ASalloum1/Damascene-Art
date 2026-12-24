@@ -17,7 +17,7 @@ export const menuItems = [
 export const onlineManagerMenuItems = [
   { id: 'dashboard', slug: '', icon: 'dashboard', label: 'الرئيسية', labelEn: 'Home' },
   { id: 'products', slug: 'products', icon: 'products', label: 'إدارة المنتجات', labelEn: 'Products' },
-  { id: 'online-orders', slug: 'orders', icon: 'orders', label: 'طلبات الزبائن', labelEn: 'Customer Orders' },
+  { id: 'online-orders', slug: 'orders', icon: 'orders', label: 'طلبات العملاء', labelEn: 'Customer Orders' },
   { id: 'daily-log', slug: 'daily-log', icon: 'inventory', label: 'السجل اليومي', labelEn: 'Daily Log' },
   { id: 'expenses-vendors', slug: 'expenses-vendors', icon: 'receipt', label: 'المصاريف والدفعات', labelEn: 'Expenses & Payments' },
   { id: 'reports', slug: 'reports', icon: 'reports', label: 'التقارير والإحصائيات', labelEn: 'Reports & Statistics' },
@@ -67,7 +67,7 @@ export const STORE_ROUTES = [
     id: 'online-orders',
     slug: 'orders',
     roles: ['online-manager'],
-    labels: { ar: 'طلبات الزبائن', en: 'Customer Orders' },
+    labels: { ar: 'طلبات العملاء', en: 'Customer Orders' },
     defaultTab: 'orders',
     tabsByRole: {
       'online-manager': ['orders', 'returns'],

@@ -108,7 +108,7 @@ export async function markInternalConversationRead(conversationId, lastReadMessa
 
 export async function fetchSupportCustomers({ signal } = {}) {
   return send('/api/staff/support-conversations/customers', { signal }, {
-    failed: { ar: 'تعذّر تحميل قائمة الزبائن.', en: 'Failed to load customers.' },
+    failed: { ar: 'تعذّر تحميل قائمة العملاء.', en: 'Failed to load customers.' },
   });
 }
 
@@ -122,13 +122,13 @@ const START_SUPPORT = {
   failed: { ar: 'تعذّر بدء محادثة الدعم.', en: 'Failed to start support conversation.' },
   byStatus: {
     404: { ar: 'السجل المرتبط بالمحادثة غير موجود، ربما حُذف للتو.', en: 'The record linked to the conversation was not found. It may have just been deleted.' },
-    422: { ar: 'اختر زبوناً نشطاً واكتب الموضوع ورسالة أو أرفق صورة.', en: 'Choose an active customer, write the subject, and add a message or an image.' },
+    422: { ar: 'اختر عميلاً نشطاً واكتب الموضوع ورسالة أو أرفق صورة.', en: 'Choose an active customer, write the subject, and add a message or an image.' },
   },
   byField: {
     image: IMAGE_REJECTED,
     subject: { ar: 'الموضوع مطلوب ويجب ألا يتجاوز الطول المسموح.', en: 'The subject is required and must not exceed the allowed length.' },
     body: { ar: 'الرسالة أطول من المسموح.', en: 'The message is longer than allowed.' },
-    customer_user_id: { ar: 'اختر زبوناً من القائمة.', en: 'Choose a customer from the list.' },
+    customer_user_id: { ar: 'اختر عميلاً من القائمة.', en: 'Choose a customer from the list.' },
   },
 };
 

@@ -7,15 +7,19 @@ import TruncatedValue from '../TruncatedValue.jsx';
 import { useState } from 'react';
 import { ImageUp, LoaderCircle } from 'lucide-react';
 import { START_PHOTO_ACCEPT, formatPhotoSize, photoErrorText } from './useStartPhoto.js';
+import parts from './SupportInboxParts.module.css';
 import styles from './StartPhotoField.module.css';
 
 const LABEL_ID = 'support-start-photo-label';
 const ERROR_ID = 'support-start-photo-error';
+const BODY_ERROR_ID = 'support-start-body-error';
 
-export default function StartPhotoField({ english, photo, inputRef, body, onBodyChange, submitting }) {
+export default function StartPhotoField({ english, photo, inputRef, body, onBodyChange, bodyError, submitting }) {
   const [dragging, setDragging] = useState(false);
   const optional = Boolean(photo.file);
   const errorText = photoErrorText(photo.error, english);
+  // A photo starts the conversation too, so adding one answers the missing text.
+  const shownBodyError = optional ? undefined : bodyError;
 
   function handleDrop(event) {
     event.preventDefault();
@@ -33,12 +37,15 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
         value={body}
         onChange={(event) => onBodyChange(event.target.value)}
         placeholder={optional
-          ? (english ? 'Add a note to the photo (optional)...' : 'أضف تعليقاً على الصورة (اختياري)...')
-          : (english ? 'Initial message...' : 'الرسالة الأولى...')}
+          ? (english ? 'Add a note to the photo (optional)…' : 'أضف تعليقاً على الصورة (اختياري)…')
+          : (english ? 'Initial message…' : 'الرسالة الأولى…')}
         aria-label={english ? 'Initial support message' : 'الرسالة الأولى للدعم'}
         disabled={submitting}
         required={!optional}
+        aria-invalid={shownBodyError ? true : undefined}
+        aria-describedby={shownBodyError ? BODY_ERROR_ID : undefined}
       />
+      {shownBodyError ? <span id={BODY_ERROR_ID} className={parts.fieldError} role="alert">{shownBodyError}</span> : null}
 
       <div
         className={styles.field}
@@ -122,7 +129,7 @@ export function StartActions({ english, submitting, onCancel }) {
       </button>
       <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
         {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
-        <span>{submitting ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
+        <span>{submitting ? (english ? 'Starting…' : 'جارٍ البدء…') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
       </button>
     </div>
   );
