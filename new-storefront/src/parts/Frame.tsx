@@ -107,7 +107,7 @@ export function Frame() {
     <>
       <a className="skip" href="#main">{t('إلى المحتوى', 'Skip to content')}</a>
       <header className="top" data-home={pathname === '/' || undefined}>
-        <Link className="brand" to="/" aria-label="Damascene Art"><Logo size={48} /><span lang="en" dir="ltr">Damascene Art</span></Link>
+        <Link className="brand" to="/" aria-label="Damascene Art"><Logo size={48} /><span lang="en" dir="ltr" translate="no">Damascene Art</span></Link>
         <nav className="wide-only" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}</nav>
         <div className="tools">
           <Link className="icon wide-only" to="/shop?find=1" aria-label={t('ابحث في المتجر', 'Search the shop')}><Search aria-hidden /></Link>
@@ -131,7 +131,7 @@ function Footer() {
   return (
     <footer className="foot">
       <div className="foot-in">
-        <div className="foot-brand"><Logo size={64} /><p lang="en" dir="ltr">Damascene Art</p><p>{t('قطع من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Pieces of wood, shell and glazed ceramic, made by hand in Syria.')}</p></div>
+        <div className="foot-brand"><Logo size={64} /><p><bdi lang="en" translate="no">Damascene Art</bdi></p><p>{t('قطع من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Pieces of wood, shell and glazed ceramic, made by hand in Syria.')}</p></div>
         <nav aria-label={t('المنتجات', 'Products')}>
           <h2>{t('المنتجات', 'Products')}</h2>
           <ul>{categories?.map((one) => <li key={one.id}><Link to={`/shop?category=${one.id}`}>{nameOf(one, lang)}</Link></li>)}<li><Link to="/shop?sold-out=1">{t('منتجات غير متوفرة حالياً', 'Not available right now')}</Link></li></ul>

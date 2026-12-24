@@ -1,5 +1,6 @@
 import { ImagePlus, Undo2 } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { passFocus } from '../lib/focus';
 import { useLang } from '../lib/lang';
 import type { Piece } from '../lib/api';
 import { PieceLine } from '../parts/PieceLine';
@@ -67,7 +68,7 @@ export function Clutch({ piece, heading = 'h2' }: { piece: Piece; heading?: 'h2'
             <p className="fine" role={error ? 'alert' : undefined}>{error ? t('لم نتمكن من فتح هذه الصورة. جرّب صورة أخرى.', 'This picture could not be opened. Try another one.') : mine ? t('المس اللون الذي تريده في الصورة.', 'Touch the colour you want in the photo.') : t('تبقى الصورة على جهازك.', 'The photo stays on your device.')}</p>
           </div>
         </div>
-        <p className="clutch-said" aria-live="polite">{said} {dress && <button className="link" onClick={() => setDress(null)}><Undo2 aria-hidden /> {t('أعد المخمل الأخضر', 'Back to the green velvet')}</button>}</p>
+        <p className="clutch-said" aria-live="polite">{said} {dress && <button className="link" onClick={(event) => { passFocus(event, '.dresses button'); setDress(null); }}><Undo2 aria-hidden /> {t('أعد المخمل الأخضر', 'Back to the green velvet')}</button>}</p>
         <PieceLine piece={piece} />
       </div>
     </section>

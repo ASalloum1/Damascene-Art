@@ -1,14 +1,14 @@
 :root {
   /* The ground is the rose plaster of the mirror's photo. A piece may set --h and --c from its own photo. */
-  --h: 40; --c: 0.062;
+  --h: 36; --c: 0.054;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --display: 'Aref Ruqaa', 'Alyamama Variable', serif; --text: 'Alyamama Variable', 'Aref Ruqaa', serif;
-  --gutter: clamp(16px, 4vw, 64px);
+  --gutter: max(clamp(16px, 4vw, 64px), env(safe-area-inset-left), env(safe-area-inset-right));
   color-scheme: light;
 }
-[data-theme='dark'] { color-scheme: dark; }
+[data-theme='dark'] { color-scheme: dark; scrollbar-color: oklch(0.5 0.03 30) oklch(0.24 0.03 18) !important; }
 .ground, body {
-  --ground: oklch(0.765 var(--c) var(--h)); --raised: oklch(0.835 calc(var(--c) * 0.8) var(--h)); --ink: oklch(0.245 0.055 calc(var(--h) - 22)); --soft: oklch(0.345 0.05 calc(var(--h) - 22));
+  --ground: oklch(0.752 var(--c) var(--h)); --raised: oklch(0.822 calc(var(--c) * 0.8) var(--h)); --ink: oklch(0.245 0.055 calc(var(--h) - 22)); --soft: oklch(0.345 0.05 calc(var(--h) - 22));
   --line: oklch(0.245 0.055 calc(var(--h) - 22) / 0.28); --fill: oklch(0.285 0.07 calc(var(--h) - 22)); --on-fill: oklch(0.96 0.012 var(--h)); --leaf: oklch(0.36 0.09 125);
   background-color: var(--ground); color: var(--ink);
 }
@@ -17,7 +17,7 @@
   --line: oklch(0.945 0.014 var(--h) / 0.24); --fill: oklch(0.885 0.04 var(--h)); --on-fill: oklch(0.22 0.05 calc(var(--h) - 20)); --leaf: oklch(0.82 0.13 122);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
+html { -webkit-tap-highlight-color: transparent; scrollbar-color: oklch(0.45 0.05 30) oklch(0.7 0.045 36); -webkit-text-size-adjust: 100%; scroll-padding-top: 88px; }
 body { margin: 0; min-height: 100dvh; font: 450 17px/1.75 var(--text); overflow-x: clip; }
 .ground, body { background-image: url('/surface/plaster.webp'); background-size: 984px 563px; background-blend-mode: soft-light; }
 :where(h1, h2, h3, p, ul, dl, dd, figure) { margin: 0; padding: 0; }
@@ -30,6 +30,8 @@ img, video, canvas { display: block; max-width: 100%; }
 img { height: auto; }
 a { color: inherit; text-underline-offset: 0.28em; text-decoration-thickness: 1px; }
 button, input, select, textarea { font: inherit; color: inherit; }
+input { caret-color: currentColor; }
+:is(a, button, label, input) { touch-action: manipulation; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 button:disabled { cursor: progress; opacity: 0.6; }
 svg { inline-size: 20px; block-size: 20px; flex: none; stroke-width: 1.75; }
@@ -56,6 +58,15 @@ main:focus { outline: none; }
   .quiet:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
   a:hover, .link:hover { text-decoration-thickness: 2px; }
 }
+/* Going to a piece: its card's photo travels to its place. From the mirror, the page opens out of the glass. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+::view-transition-group(piece-photo) { animation-duration: 420ms; animation-timing-function: var(--ease-in-out); }
+::view-transition-old(piece-photo), ::view-transition-new(piece-photo) { block-size: 100%; object-fit: cover; }
+[data-through='glass']::view-transition-old(root) { animation: none; opacity: 1; }
+[data-through='glass']::view-transition-new(root) { animation: through 760ms var(--ease-in-out) both; mix-blend-mode: normal; z-index: 1; }
+[data-through='glass'] .piece-main img { view-transition-name: none !important; }
+@keyframes through { from { clip-path: circle(var(--glass-r) at var(--glass-x) var(--glass-y)); } to { clip-path: circle(150vmax at var(--glass-x) var(--glass-y)); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 .skip { position: fixed; inset-block-start: 8px; inset-inline-start: 8px; z-index: 60; padding: 10px 18px; background: var(--fill); color: var(--on-fill); border-radius: 8px; transform: translateY(-160%); }
 .skip:focus { transform: none; }
 @media (min-width: 901px) { .phone-only { display: none !important; } }

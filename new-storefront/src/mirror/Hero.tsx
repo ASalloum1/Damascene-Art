@@ -1,7 +1,8 @@
 import { Camera, CameraOff, ChevronLeft, ChevronRight, ImagePlus, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { api, ApiError, photo, shop, type Piece } from '../lib/api';
+import { passFocus } from '../lib/focus';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
@@ -20,6 +21,16 @@ function mixed(pieces: Piece[]) {
   const out: Piece[] = [];
   for (let i = 0; out.length < pieces.length && i < pieces.length; i += 1) for (const row of rows) if (row[i]) out.push(row[i]);
   return out;
+}
+/** The next page opens out of the glass: its circle grows from where the glass stands now. */
+function throughGlass(hero: HTMLElement | null) {
+  const slot = hero?.querySelector('.mirror-slot')?.getBoundingClientRect(), root = document.documentElement;
+  if (!slot) return;
+  root.style.setProperty('--glass-x', `${Math.round(slot.left + slot.width / 2)}px`);
+  root.style.setProperty('--glass-y', `${Math.round(slot.top + slot.height * (400 / 1300))}px`);
+  root.style.setProperty('--glass-r', `${Math.round(slot.height * (245 / 1300))}px`);
+  root.dataset.through = 'glass';
+  setTimeout(() => { delete root.dataset.through; }, 1600);
 }
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const MAX_PHOTO = 10 * 1024 * 1024;
@@ -111,11 +122,14 @@ export function Hero() {
   };
   const backToRow = () => { asked.current += 1; setSearch(null); setGuests(new Map()); setAt((index) => index + 1); };
 
+  const go = useNavigate();
+  const enter = () => { if (!now?.piece || camera) return; throughGlass(hero.current); void go(`/piece/${now.piece.id}`, { viewTransition: true }); };
+
   const name = now?.piece ? nameOf(now.piece, lang) : null;
   const [Back, Forward] = dir === 'rtl' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   return (
     <section ref={hero} className="hero" aria-label={t('المرآة', 'The mirror')}>
-      <MirrorStage at={at} pictureAt={pictureAt} camera={camera} onTurn={turn}
+      <MirrorStage at={at} pictureAt={pictureAt} camera={camera} onTurn={turn} onEnter={enter}
         label={camera ? t('مرآة يد مطعّمة بالصدف، وفيها صورتك من الكاميرا', 'A hand mirror inlaid with shell, showing you from your camera')
           : name ? t(`مرآة يد مطعّمة بالصدف، وفيها ${name}`, `A hand mirror inlaid with shell, showing: ${name}`) : t('مرآة يد مطعّمة بالصدف', 'A hand mirror inlaid with shell')} />
       <div className="hero-words">
@@ -128,7 +142,7 @@ export function Hero() {
               : search?.state === 'none' ? <p className="hero-note">{t('لا توجد قطعة تشبه هذه الصورة. جرّب صورة أوضح للقطعة وحدها.', 'No piece looks like this photo. Try a clearer one of the piece alone.')}</p>
                 : search?.state === 'failed' ? <p className="hero-note">{search.note}</p>
                   : failed ? <p className="hero-note">{t('لم تصل المنتجات من الخادم.', 'The products did not arrive from the server.')} <button className="link" onClick={retry}>{t('حاول مجدداً', 'Try again')}</button></p>
-                    : now?.piece && <Link className="hero-piece" to={`/piece/${now.piece.id}`}><span>{name}</span> <Money amount={now.piece.price} /></Link>}
+                    : now?.piece && <Link className="hero-piece" to={`/piece/${now.piece.id}`} viewTransition onClick={() => throughGlass(hero.current)}><span>{name}</span> <Money amount={now.piece.price} /></Link>}
         </div>
 
         {search?.state === 'done' && !camera && (
@@ -136,7 +150,7 @@ export function Hero() {
             <p id="closest">{t('الأقرب إلى صورتك', 'Closest to your photo')}</p>
             <ul aria-labelledby="closest">
               {search.matches.map((piece) => (
-                <li key={piece.id}><button aria-pressed={now?.piece?.id === piece.id} onClick={() => reveal(piece, at + 1)} aria-label={nameOf(piece, lang)}><img src={piece.images[0]} alt="" /></button></li>
+                <li key={piece.id}><button aria-pressed={now?.piece?.id === piece.id} onClick={() => reveal(piece, at + 1)} aria-label={nameOf(piece, lang)}><img src={piece.images[0]} alt="" width={60} height={60} /></button></li>
               ))}
             </ul>
           </div>
@@ -144,7 +158,7 @@ export function Hero() {
 
         <div className="hero-verbs">
           {search && search.state !== 'busy'
-            ? <button className="solid" onClick={backToRow}><RotateCw aria-hidden /> {t('ارجع إلى المنتجات', 'Back to the products')}</button>
+            ? <button className="solid" onClick={(event) => { passFocus(event, '.turn-pair .solid'); backToRow(); }}><RotateCw aria-hidden /> {t('ارجع إلى المنتجات', 'Back to the products')}</button>
             : (
               <span className="turn-pair">
                 <button className="round" onClick={() => turn(-1)} aria-label={t('القطعة السابقة', 'Previous piece')}><Back aria-hidden /></button>

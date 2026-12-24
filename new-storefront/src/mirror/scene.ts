@@ -34,6 +34,7 @@ export class MirrorScene {
   private live = 0; private video: HTMLVideoElement | null = null; private wantsLive = false; private liveAspect = 1.33;
   private frame = 0; private last = 0; private visible = true; private ready = false; private dead = false;
   private seen: IntersectionObserver;
+  private later: (() => void)[] = []; // pictures that wait until the lift is over, so it never drops a frame for them
 
   constructor(private canvas: HTMLCanvasElement, private options: Options) {
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
@@ -102,7 +103,8 @@ export class MirrorScene {
     if (old?.texture) this.gl.deleteTexture(old.texture);
     const slot: Slot = { url, texture: null, fit: [1, 1, 0.5, 0.5], ready: false };
     this.slots.set(index, slot);
-    Promise.all([bitmap(url, 960), surfaceOf(url)]).then(([picture, { x, y }]) => {
+    const width = Math.min(960, Math.round((this.place.height * 0.377 * Math.min(window.devicePixelRatio || 1, 2)) * 1.3)) || 640; // what the glass can show, no more
+    const fetchIt = () => { if (this.slots.get(index) === slot && !this.dead) Promise.all([bitmap(url, width), surfaceOf(url)]).then(([picture, { x, y }]) => {
       if (this.dead || this.slots.get(index) !== slot) return;
       const aspect = picture.width / picture.height;
       const [w, h] = aspect > 0.8 ? [0.8 / aspect, 1] : [1, aspect / 0.8];
@@ -110,7 +112,8 @@ export class MirrorScene {
       const [sx, sy] = [w * 0.42, h * 0.34];
       slot.fit = [w, h, clamp(x, Math.min(0.5, sx), Math.max(0.5, 1 - sx)), clamp(y, Math.min(0.5, sy), Math.max(0.5, 1 - sy))];
       slot.texture = this.upload(picture); slot.ready = true; picture.close(); this.wake();
-    }).catch((error) => console.error('MirrorScene.put', error));
+    }).catch((error) => console.error('MirrorScene.put', error)); };
+    if (this.held > 0.985 || index === this.goal) fetchIt(); else this.later.push(fetchIt);
     for (const key of this.slots.keys()) if (Math.abs(key - index) > 4) { const gone = this.slots.get(key); if (gone?.texture) this.gl.deleteTexture(gone.texture); this.slots.delete(key); }
   }
 
@@ -155,6 +158,7 @@ export class MirrorScene {
       if (rising) { this.heldSpeed += ((1 - this.held) * 9.5 - this.heldSpeed * 5.6) * s; this.held += this.heldSpeed * s; }
     }
     if (rising && this.held > 0.9995 && Math.abs(this.heldSpeed) < 0.002) this.held = 1;
+    if (this.held > 0.985 && this.later.length) this.later.splice(0).forEach((fetchIt) => fetchIt());
     const ease = (from: number, to: number, rate: number) => (Math.abs(to - from) < 0.002 ? to : from + (to - from) * (1 - Math.exp(-rate * dt)));
     this.night = ease(this.night, this.nightGoal, 7); this.live = ease(this.live, this.wantsLive && this.video && this.video.readyState >= 2 ? 1 : 0, 6);
     if (this.pull === null && Math.abs(this.goal - this.pan) < 0.0006 && Math.abs(this.panSpeed) < 0.002) { this.pan = this.goal; this.panSpeed = 0; }

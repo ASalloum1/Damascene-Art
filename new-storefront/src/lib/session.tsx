@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, photo } from './api';
 
 export type User = { id: number; first_name: string; last_name: string };
@@ -78,7 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 }
 
 export function useSession() {
-  const value = useContext(Context);
+  const value = use(Context);
   if (!value) throw new Error('useSession needs SessionProvider');
   return value;
 }

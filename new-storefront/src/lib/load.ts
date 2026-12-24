@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
 type Entry<T> = { data?: T; error?: unknown; busy?: Promise<void> };
 const store = new Map<string, Entry<unknown>>();
@@ -16,9 +16,9 @@ function start<T>(key: string, loader: () => Promise<T>) {
 /** One answer per key, shared by every part of the page that asks for it. */
 export function useLoad<T>(key: string | null, loader: () => Promise<T>) {
   const entry = useSyncExternalStore(subscribe, () => (key ? store.get(key) : undefined)) as Entry<T> | undefined;
-  const [load] = useState(() => ({ current: loader }));
+  const load = useRef(loader);
   useEffect(() => { load.current = loader; });
-  useEffect(() => { if (key && !store.has(key)) { start(key, () => load.current()); tell(); } }, [key, load]);
-  const retry = useCallback(() => { if (key) { store.delete(key); start(key, () => load.current()); tell(); } }, [key, load]);
+  useEffect(() => { if (key && !store.has(key)) { start(key, () => load.current()); tell(); } }, [key]);
+  const retry = useCallback(() => { if (key) { store.delete(key); start(key, () => load.current()); tell(); } }, [key]);
   return { data: entry?.data, failed: Boolean(entry?.error), retry };
 }

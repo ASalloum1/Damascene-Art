@@ -4,7 +4,7 @@
 [data-theme='dark'] .hero::before { background: radial-gradient(60% 80% at 30% 30%, oklch(0.62 0.07 40 / 0.26), transparent 70%); }
 .mirror-canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; opacity: 0; transition: opacity 260ms ease; }
 .mirror-canvas[data-drawn] { opacity: 1; }
-.mirror-slot { --roll: -15; --tall: min(116svh, 1240px, 88vw); position: absolute; block-size: var(--tall); inline-size: calc(var(--tall) * 0.7231); inset-block-start: 3.2svh; inset-inline-end: calc(31vw - var(--tall) * 0.3615); cursor: grab; touch-action: pan-y; user-select: none; clip-path: circle(31% at 50% 31%); }
+.mirror-slot { --roll: -15; --tall: min(116svh, 1240px, 88vw); position: absolute; block-size: var(--tall); inline-size: calc(var(--tall) * 0.7231); inset-block-start: 3.2svh; inset-inline-end: calc(31vw - var(--tall) * 0.3615); cursor: pointer; touch-action: pan-y; user-select: none; clip-path: circle(31% at 50% 31%); }
 .mirror-slot:active { cursor: grabbing; }
 :lang(en) .mirror-slot { --roll: 15; }
 .mirror-still { position: absolute; inset: 0; transform: rotate(calc(var(--roll) * 1deg)); transform-origin: 50% 30.77%; }
@@ -20,7 +20,7 @@
 :lang(en) .hero h1 { font-size: clamp(50px, 6.6vw, 108px); line-height: 0.98; max-inline-size: 5.4em; }
 .hero-lead { font-size: clamp(18px, 1.45vw, 22px); line-height: 1.65; max-inline-size: 34ch; }
 .hero-now { min-block-size: 58px; display: flex; align-items: center; max-inline-size: 100%; }
-.hero-piece { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 21px; font-weight: 650; }
+.hero-piece { min-block-size: 44px; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; font-size: 21px; font-weight: 650; }
 .hero-piece .money { font-size: 24px; font-weight: 700; }
 .hero-note { font-size: 18px; font-weight: 600; }
 .hero-verbs { display: flex; flex-wrap: wrap; gap: 12px; }

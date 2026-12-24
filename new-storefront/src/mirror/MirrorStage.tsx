@@ -16,11 +16,12 @@ type Props = {
   camera: MediaStream | null;
   label: string;
   onTurn: (by: 1 | -1) => void;
+  onEnter: () => void;
   ref?: Ref<StageHandle>;
 };
 
 /** The hand mirror. WebGL when the browser can, otherwise the same photo with the picture in its glass. */
-export function MirrorStage({ at, pictureAt, camera, label, onTurn, ref }: Props) {
+export function MirrorStage({ at, pictureAt, camera, label, onTurn, onEnter, ref }: Props) {
   const { dir } = useLang();
   const dark = useDark();
   const [rich, setRich] = useState(() => !reduced() && canDraw());
@@ -115,9 +116,11 @@ export function MirrorStage({ at, pictureAt, camera, label, onTurn, ref }: Props
     if (!hand.current) return;
     const moved = pulled(event, hand.current.x);
     const speed = moved / Math.max(1, event.timeStamp - hand.current.when);
+    const quick = event.timeStamp - hand.current.when < 400;
     hand.current = null;
     scene.current?.drag(null);
-    if (event.type === 'pointerup' && (Math.abs(moved) > 0.28 || Math.abs(speed) > 0.0011)) onTurn((Math.sign(moved) * order) as 1 | -1);
+    if (event.type === 'pointerup' && quick && Math.abs(moved) < 0.02) onEnter();
+    else if (event.type === 'pointerup' && (Math.abs(moved) > 0.28 || Math.abs(speed) > 0.0011)) onTurn((Math.sign(moved) * order) as 1 | -1);
   };
 
   const picture = pictureAt(at);

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 
 export type Lang = 'ar' | 'en';
 type Value = { lang: Lang; dir: 'rtl' | 'ltr'; t: (ar: string, en: string) => string; swap: () => void };
@@ -20,7 +20,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
 }
 
 export function useLang() {
-  const value = useContext(Context);
+  const value = use(Context);
   if (!value) throw new Error('useLang needs LangProvider');
   return value;
 }
