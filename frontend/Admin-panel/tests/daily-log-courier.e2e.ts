@@ -13,6 +13,7 @@ function dialogLook(name: string) {
   const box = getComputedStyle(dialog);
   const band = footer && getComputedStyle(footer);
   return {
+    surface: box.backgroundColor,
     footer: band && { background: band.backgroundColor, border: `${band.borderTopWidth} ${band.borderTopStyle}` },
     line: {
       top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
@@ -98,6 +99,7 @@ test('the refused-parcel details footer is the cream buttons band of the correct
   for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
     // The line colour differs by design: the shared popup band draws --staff-popup-line, the Modal a gold gradient.
     expect.soft(mine.footer, theme).toEqual(reference.footer);
+    expect.soft(mine.footer?.background, `${theme}: the band stands apart from the details`).not.toBe(mine.surface);
   }
 });
 
@@ -162,13 +164,14 @@ test('a zero correction shows an unpaid parcel and removes its cost from daily e
   await checkExpense('0');
   await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
 
-  // The approved details look (#348, owner 2026-12-22): one gold line on top and a cream buttons band.
+  // The tests above measure the gold line on top and the cream buttons band of this dialog (#348, owner
+  // 2026-12-22): the model called a white band cream. It judges only whether the dialog reads well.
   await app.open(`/daily-log?date=${day}`);
   await parcel.getByRole('button').tap();
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(details.getByRole('button', 'تصحيح مبلغ المندوب')).toBeVisible();
   await agent.assert(
-    'The open تفاصيل الحركة dialog ends in a full-width footer band holding the تصحيح مبلغ المندوب button. That band has a cream, warm off-white background that is visibly different from the pure white details area above it, with a thin line between them. The dialog\'s only edge line is one thin gold line along its top, directly above the dark navy title bar; its left, right and bottom edges show no border line.',
+    'The open تفاصيل الحركة dialog is easy to scan: a dark navy title bar with light words, then a list where each grey label on the right has its value on the left in darker bold words, and one gold button تصحيح مبلغ المندوب at the bottom. Every value is clear dark text on white, and no part covers or cuts off another.',
     { vision: 'only', timeout: 120_000 },
   );
 });
