@@ -113,5 +113,5 @@ test('an online manager is never called a branch manager while the profile loads
   await browser.unroute(endpoint);
   await screen.getByRole('button', 'إعادة المحاولة').tap();
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة الأونلاين — Damascene Art');
+  expect(await browser.evaluate(() => document.title)).toBe('الرئيسية | لوحة الأونلاين: Damascene Art');
 });

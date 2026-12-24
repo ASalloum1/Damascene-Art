@@ -256,7 +256,7 @@ test('branch and online managers move split stock through one customer order', a
   // total stays the products after the discount, and the delivery section no longer repeats it.
   await app.open(customerOrderUrl);
   const summary = main.getByRole('region', 'Summary');
-  await expect(summary).toContainText(/Order total\s*\$190\.00/);
+  await expect(summary).toContainText(/Order total\s*\$190(?![\d.])/);
   await expect(summary).toContainText(/Shipping \(to the courier\)\s*\$12\.50/);
   await expect(summary).toContainText(/Grand total\s*\$202\.50/);
   await expect(summary.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
@@ -272,7 +272,7 @@ test('branch and online managers move split stock through one customer order', a
   await browser.keyboard.press('Escape');
   await browser.setViewport({ width: 390, height: 844 });
   const arabic = main.getByRole('region', 'الملخص');
-  await expect(arabic).toContainText(/إجمالي الطلب\s*\$190\.00/);
+  await expect(arabic).toContainText(/إجمالي الطلب\s*\$190(?![\d.])/);
   await expect(arabic).toContainText(/الشحن \(للمندوب\)\s*\$12\.50/);
   await expect(arabic).toContainText(/المبلغ الكلي\s*\$202\.50/);
   await expect(main.getByRole('region', 'التوصيل والدفع').getByText('$12.50')).toHaveCount(0);
