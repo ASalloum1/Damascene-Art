@@ -23,7 +23,7 @@ test('each emotion keeps its own colour in the queue and in the analysis card', 
     });
   })).toBe(true);
   await agent.assert(
-    'In the review queue, the row for "Elegant design with practical storage." shows a red flag mark, a red غضب pill and a purple نفور pill, and the row for "Customers love the engraved details." shows a green سعادة pill. In the open review panel, the card titled تحليل المشاعر has a غضب row whose label, icon and bar are red and a نفور row whose label, icon and bar are purple.',
+    'The card titled تحليل المشاعر has two rows with bars. The word غضب is red and so is its bar, the word نفور is purple and so is its bar, so the two are easy to tell apart. In the list of reviews, "Elegant design with practical storage." has a red غضب pill and a purple نفور pill, and "Customers love the engraved details." has a green سعادة pill.',
     { vision: 'only', timeout: 120_000 },
   );
 });

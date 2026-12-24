@@ -1,6 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { browserApi } from '../tests/support/staffSignIn.ts';
+import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
+import { LIGHT_POPUP_BANDS, popupBands } from '../../tests/support/staffPopupBands.mjs';
 
 test('the receipt distinguishes the agreed price from the empty courier payment', { session: 'online-manager', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -26,8 +28,12 @@ test('the refusal popup highlights the chosen reason above the actions', { sessi
   await choice.tap();
   await expect(choice).toBeChecked();
   await expect(popup.getByText('يدفع العميل أجرة الشحن للمندوب', { exact: false })).toBeVisible();
+  await popupAtRest(browser);
+  const { form, ...bands } = await browser.evaluate(popupBands);
+  expect(bands).toEqual(LIGHT_POPUP_BANDS);
+  expect([bands.band, 'see-through'], 'the form is lighter than the band').not.toContain(form);
   await agent.assert(
-    'In the refusal popup, the two reasons appear as side-by-side button shapes without visible radio circles. بلا عيب is highlighted in gold and فيه عيب is neutral. The bottom actions are grouped in a separate pale cream band below the white form.',
+    'In the refusal popup, the two reasons appear as side-by-side button shapes without radio circles. بلا عيب is filled gold and فيه عيب is not. The two buttons تراجع and تسجيل الرفض sit side by side at the bottom of the popup, under the note field and clearly apart from it.',
     { vision: 'only', timeout: 120_000 },
   );
 });

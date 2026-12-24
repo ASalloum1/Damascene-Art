@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { saveLook } from './support/looks.ts';
+import { showPlainPictures } from './support/plain-pictures.ts';
 
 // ADR 0027: judgments a locator cannot state, for the phone layouts of #179. The columns and the
 // buttons' places are measured in shop-page.e2e.ts and scene-editor-a-prime.e2e.ts.
@@ -12,8 +13,9 @@ test('two search results in a row read well on an Arabic phone', { tags: ['live-
   const main = screen.getByRole('main');
   await expect.poll(() => main.getByRole('article').count()).toBeGreaterThan(1);
   await browser.evaluate(() => document.querySelector('main article')!.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await showPlainPictures(browser);
   await agent.assert(
-    'Two product cards stand side by side in one row, equally wide. Each card shows a picture, a product name and a price in dollars. Every name and price can be read whole inside its own card, and nothing overlaps.',
+    'Two product cards stand side by side in one row, equally wide. Each card shows the same plain gold test picture with a round heart button on it, and under the picture a product name and a price in dollars. Every name and price can be read whole inside its own card, and no text overlaps other text.',
     { vision: 'only', timeout: 120_000 },
   );
 });

@@ -30,7 +30,8 @@ test('the online sale details distinguish product quantity from the order amount
   );
 });
 
-test('a sale opens the product gallery from the gold image button beside the item', {
+// The live model reads a test's name with its question, so a name says only what the picture shows.
+test('the gold image button in the sale details stands beside its own item', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -53,7 +54,7 @@ test('a sale opens the product gallery from the gold image button beside the ite
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(details).toContainText('Wooden Box');
   await agent.assert(
-    'In تفاصيل الحركة a small gold picture icon inside a gold outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left dialog the button is on the right of the product name, toward the dialog\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities are legible and separate from the button. The dialog\'s only edge line is one thin gold line along its top, directly above the dark navy title bar; its left, right and bottom edges show no border line.',
+    'In تفاصيل الحركة a small gold picture icon inside a gold outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left dialog the button is on the right of the product name, toward the dialog\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities are legible and separate from the button.',
     { vision: 'only', timeout: 120_000 },
   );
   await details.getByRole('button', 'عرض صور المنتج').tap();

@@ -2480,7 +2480,7 @@ for (const lookup of ['replaced', 'unavailable']) {
 // ADR 0027: whether design C reads as a table beside a details panel is in the pixels, not in the tree. CI has
 // no model, so it runs with --exclude-tag live-model. The phone card width stays a locator check above: a live
 // judgment passed it with the cards pushed past the screen.
-test('the users table and its details panel sit side by side as approved', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+test('the users table and its details panel sit side by side', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/users');
@@ -2839,7 +2839,7 @@ test('English location editing on a dark phone keeps small coordinates editable 
   }
 });
 
-test('the store dialog groups the location warning with the empty coordinates above the hours', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+test('a new store without a location is clear in the Arabic store dialog', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await mockMapHost(browser);
   await browser.setViewport({ width: 1440, height: 1100 });
   await app.open('/stores');
@@ -2851,8 +2851,15 @@ test('the store dialog groups the location warning with the empty coordinates ab
   // Sizes are locator checks (the model misjudges them): «مسح الموقع» matches the footer buttons' height.
   const [clear, cancel] = [await dialog.getByRole('button', 'مسح الموقع').boundingBox(), await dialog.getByRole('button', 'إلغاء').boundingBox()];
   expect(Math.abs(clear.height - cancel.height)).toBeLessThan(1);
+  // It is off while there is no location, so its outline is too pale for the model.
+  const outline = await browser.evaluate(() => {
+    const button = [...document.querySelectorAll('[role="dialog"] button')].find((item) => item.textContent?.trim() === 'مسح الموقع')!;
+    const { borderTopWidth, borderTopStyle } = getComputedStyle(button);
+    return `${borderTopWidth} ${borderTopStyle}`;
+  });
+  expect(outline).toBe('1px solid');
   await agent.assert(
-    'In the Arabic store dialog the location and hours tab is visibly the selected one of two tabs in a tab bar above the form, clearly not a form field. The coordinates field has no value: it shows only its pale placeholder example "33.513, 36.301", which is not a value. That field and its clear button sit together below the map; the clear button is a bordered button with a map-pin icon. Right under that row, before the hours, a warning with a crossed map-pin icon says that the branch will not appear on the branches page; it is clearly readable, and nothing overlaps or clips it.',
+    'In the Arabic store dialog, الموقع والدوام is the chosen one of two tabs at the top: it is dark and filled, and the other is plain. Below the map, the coordinates field holds only a grey example, and beside it stands the button مسح الموقع, which is pale because there is nothing to clear yet. Right under them, before the hours, a brown warning with a crossed map-pin icon says that the branch will not appear on the branches page. The warning is easy to read, and nothing overlaps or clips it.',
     { vision: true, timeout: 120_000 },
   );
 });

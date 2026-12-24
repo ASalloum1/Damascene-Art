@@ -11,7 +11,8 @@ import { toast } from './support/toast.ts';
 // return-window@example.com a Wall Hanging delivered 5 days ago and a Ramadan Candle Set delivered
 // today, through the services the apps call. So each order has already sent its invoice and its
 // rating request, and the older one is not the order the site asks about by itself.
-const CUSTOMER = credentials.user('returnWindow').username;
+// A function, because `e2e list` loads this file outside a run, where credentials cannot be read.
+const customer = () => credentials.user('returnWindow').username;
 const RATING_REQUEST = 'كيف كان تعاملك معنا في طلبك رقم ';
 // The stack runs with the store's own limit.
 const RESENDS_PER_DAY = Number(readFileSync(new URL('../../../backend/config/mail.php', import.meta.url), 'utf8')
@@ -21,7 +22,7 @@ const RATING_WINDOW = { ar: 'تقييم المتجر لهذا الطلب', en: '
 /** Both delivered orders, the older first: the number in each rating request and its button's link. */
 function ratingRequests() {
   return capturedEmails()
-    .filter((email) => email.to.includes(CUSTOMER) && email.subject.startsWith(RATING_REQUEST))
+    .filter((email) => email.to.includes(customer()) && email.subject.startsWith(RATING_REQUEST))
     .map((email) => ({
       number: email.subject.match(/ORD-\d{8}-\d{4}/)![0],
       link: email.links.find((link) => link.includes('/orders/'))!,
@@ -129,7 +130,7 @@ test('a customer asks for the invoice of an order again, as often as a day allow
   const RESEND = '**/api/customers/orders/*/invoice';
   const main = screen.getByRole('main');
   const again = main.getByRole('button', 'إعادة إرسال الفاتورة');
-  const onItsWay = toast(screen, `فاتورة طلبك في طريقها إلى بريدك الإلكتروني ${CUSTOMER}`);
+  const onItsWay = toast(screen, `فاتورة طلبك في طريقها إلى بريدك الإلكتروني ${customer()}`);
   await app.open('/');
   const { number, link } = ratingRequests()[1];
   await browser.goto(link.split('?')[0]);
@@ -142,7 +143,7 @@ test('a customer asks for the invoice of an order again, as often as a day allow
     const [response] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
     expect(response.status).toBe(202);
     await expect(onItsWay.last()).toBeVisible();
-    await waitForEmail({ to: CUSTOMER, subject: `فاتورة طلبك ${number}`, count: sent });
+    await waitForEmail({ to: customer(), subject: `فاتورة طلبك ${number}`, count: sent });
     expect(invoicesOf(number)).toBe(sent);
   }
 

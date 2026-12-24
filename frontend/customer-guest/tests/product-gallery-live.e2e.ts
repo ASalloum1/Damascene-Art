@@ -20,7 +20,7 @@ test('the limit hint belongs to the quantity controls beside the gallery', { tag
   await expectLimitHint(main, `تحتاج أكثر من ${limit} قطع؟ تواصل معنا`);
   await expect(main.getByRole('button', 'أضف للسلة')).toBeEnabled();
   await agent.assert(
-    'The gallery arrows and counter frame the product image. Beside it the hint with a single contact link sits directly below the quantity selector, visually separate from the paired cart and wishlist buttons. The guidance and actions are legible without overlap.',
+    'A product page in Arabic. A white card beside the large product picture shows the price, then the quantity control, then one small line that ends in one underlined link, then the total. The small line reads as part of the quantity above it. It stands clearly apart from the two buttons under the card, a gold one and an outlined one. All words are easy to read and nothing overlaps.',
     { vision: 'only', timeout: 120_000 },
   );
 });

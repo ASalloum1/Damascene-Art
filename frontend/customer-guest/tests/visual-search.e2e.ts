@@ -86,9 +86,9 @@ test('an Arabic customer finds one card per product and opens the matching produ
 });
 
 // What a locator cannot judge about the same results: which product looks like the main one.
-// The seeded photos are plain gold, so the judgment speaks of boxes. The test above checks which
-// box is the closest product: the model mixes up the two small labels.
-test('the closest product stands out from the other close ones', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+// The seeded photos are plain gold, so the title and the judgment speak of boxes. The test above checks
+// which box is the closest product: the model mixes up the two small labels.
+test('the photo search results show two large boxes above a list with small ones', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   // High enough for the two frames and the rows under them to show in one picture.
   await browser.setViewport({ width: 1440, height: 1400 });
   await openVisualSearch({ app, browser }, 'ar', 'light');
@@ -96,7 +96,7 @@ test('the closest product stands out from the other close ones', { tags: ['live-
   await main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(MATCHING_PHOTO);
   await expect(main.getByRole('link', /^عرض المنتج: /)).toHaveCount(3);
   await agent.assert(
-    'Two equally large boxes stand side by side at the top of the page, and one of them holds a strip with a product name and a price. Under them is a list of rows, and the box in each row is much smaller than the two above.',
+    'Two equally large gold boxes stand side by side at the top of the page, and one of them holds a white strip with a product name and a price. Under them is a list of rows, and the gold box in each row is much smaller than the two large ones.',
     { vision: 'only', timeout: 120_000 },
   );
 });

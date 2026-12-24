@@ -19,7 +19,10 @@ Before pushing a branch, replay only the files that cover the change, one comman
 ```sh
 npm run test:e2e:ci -- --plan   # inspect the complete selection without starting apps
 npm run test:e2e:ci            # execute the same runner used by CI
+npm run test:e2e:ci -- --part 1/3   # only the first of three parts, as each CI machine does
 ```
+
+CI shares these files out over several machines ([`e2e-parts.mjs`](../e2e-parts.mjs)). Each machine plans the whole suite, checks that plan as above, then runs and reconciles its own part. The required check then reconciles all parts together.
 
 Reports, JUnit, traces, and per-invocation stack logs are retained under `.e2e/ci-isolated/<unique-run>/`, alongside `inventory.json`, `plan.json`, `runs.json`, and `coverage.json`. `E2E_ISOLATED_OUTPUT` may select a new output directory; the runner refuses to replace an existing directory. It creates fresh explicit database paths automatically rather than reusing `E2E_DATABASE_PATH`. Keep those databases and their `.cache` directories for diagnostics. The default action timeout is intentional because screenshot actions can exceed a reduced timeout after page assertions have passed.
 

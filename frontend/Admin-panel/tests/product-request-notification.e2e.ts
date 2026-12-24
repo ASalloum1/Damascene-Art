@@ -33,14 +33,15 @@ test('the admin is notified of a branch product request and opens the review pag
     const read = (path: string) => fetch(`/api/store-manager/${path}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     const asked = JSON.stringify(await (await read('product-requests')).json());
     const { data } = await (await read('products')).json();
-    return (data.products as { id: number; name: string }[]).filter(({ name }) => !asked.includes(name)).slice(0, 5).map(({ id, name }) => ({ id, name }));
+    return (data.products as { id: number; name: string; name_en: string | null }[]).filter(({ name }) => !asked.includes(name)).slice(0, 5)
+      .map(({ id, name, name_en }) => ({ id, name, english: name_en || name }));
   });
   const [product] = products;
   expect(products).toHaveLength(5);
   const edit = await sendFromBranch(browser, { type: 'modification', product_id: product.id, price: 91 });
   const restock = await sendFromBranch(browser, { type: 'restock', items: products.map(({ id }) => ({ product_id: id, quantity: 4 })) });
   // A long request names its first three products and counts the rest.
-  const named = (separator: string) => `${products.slice(0, 3).map(({ name }) => `\u2068${name}\u2069`).join(separator)} (+2)`;
+  const named = (names: string[], separator: string) => `${names.slice(0, 3).map((name) => `\u2068${name}\u2069`).join(separator)} (+2)`;
   await signInStaff(browser, credentials.user('admin'));
 
   await app.open('/');
@@ -50,7 +51,7 @@ test('the admin is notified of a branch product request and opens the review pag
   const panel = screen.getByRole('dialog', 'لوحة الإشعارات');
   for (const [title, label, names, number] of [
     ['طلب تعديل جديد', 'طلب تعديل', `\u2068${product.name}\u2069`, edit],
-    ['طلب تعبئة جديد', 'طلب تعبئة', named('، '), restock],
+    ['طلب تعبئة جديد', 'طلب تعبئة', named(products.map(({ name }) => name), '، '), restock],
   ]) {
     await bell.tap();
     const entry = panel.getByRole('button').filter({ hasText: title }).filter({ hasText: product.name });
@@ -68,6 +69,8 @@ test('the admin is notified of a branch product request and opens the review pag
   await browser.reload();
   await screen.getByRole('button', /^Notifications/).tap();
   const english = screen.getByRole('dialog', 'Notifications panel');
-  await expect(english.getByRole('button').filter({ hasText: 'New edit request' }).filter({ hasText: product.name })).toContainText(`Edit request from \u2068${BRANCH}\u2069: \u2068${product.name}\u2069.`);
-  await expect(english.getByRole('button').filter({ hasText: 'New restock request' }).filter({ hasText: product.name })).toContainText(`Restock request from \u2068${BRANCH}\u2069: ${named(', ')}.`);
+  // A product with an English name shows it here.
+  const entry = (title: string) => english.getByRole('button').filter({ hasText: title }).filter({ hasText: product.english });
+  await expect(entry('New edit request')).toContainText(`Edit request from \u2068${BRANCH}\u2069: \u2068${product.english}\u2069.`);
+  await expect(entry('New restock request')).toContainText(`Restock request from \u2068${BRANCH}\u2069: ${named(products.map((item) => item.english), ', ')}.`);
 });
