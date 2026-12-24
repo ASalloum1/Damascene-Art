@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { MAX_IMAGE_BYTES } from '../../shared/marketingScene/marketingSceneModel.mjs';
+import { MAX_AI_PHOTO_BYTES } from '../../shared/aiPhoto.mjs';
 import { realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import {
   AR,
@@ -27,8 +27,8 @@ import {
 // inform-only toast; a scene from a photo uploaded with `+` is saved to the linked product's gallery
 // alone. Scenes come from the e2e stack's scene-generation stand-in (an 8x8 PNG).
 
-// The largest source photo SceneController's `image` rule accepts, mirrored by MAX_IMAGE_BYTES.
-const SCENE_PHOTO_BYTES = MAX_IMAGE_BYTES;
+// The largest source photo SceneController's `image` rule accepts, mirrored by MAX_AI_PHOTO_BYTES.
+const SCENE_PHOTO_BYTES = MAX_AI_PHOTO_BYTES;
 
 afterEach(removeRealSizePhotos);
 

@@ -2,7 +2,7 @@
 // also the "choose a photo" button, and a camera button for phones. The search hook
 // validates the file (type, 10 MB), so this only hands it over.
 import { useRef, useState } from 'react';
-import { Camera, ImageUp } from 'lucide-react';
+import { Camera } from 'lucide-react';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 
@@ -47,5 +47,3 @@ export function PhotoPicker({ copy, extra, onFile, className, dropClassName, act
     </div>
   );
 }
-
-export const PickerIcon = ImageUp;

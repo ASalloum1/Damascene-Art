@@ -113,10 +113,9 @@ async function parseBody(response) {
 
 /**
  * @param {string} path
- * @param {{ method?: string, body?: object, signal?: AbortSignal, auth?: boolean }} [options]
- *   `auth: false` skips the staff session wrapper for a public endpoint.
+ * @param {{ method?: string, body?: object, signal?: AbortSignal }} [options]
  */
-async function request(path, { method = 'GET', body, signal, auth = true, query, errorMessages } = {}) {
+async function request(path, { method = 'GET', body, signal, query, errorMessages } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
     if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
@@ -124,15 +123,12 @@ async function request(path, { method = 'GET', body, signal, auth = true, query,
   let response;
   try {
     const url = buildUrl(path, query);
-    const init = {
+    response = await staffSession.request(`${new URL(url).pathname}${new URL(url).search}`, {
       method,
       headers,
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       signal,
-    };
-    response = auth
-      ? await staffSession.request(`${new URL(url).pathname}${new URL(url).search}`, init)
-      : await fetch(url, init);
+    });
   } catch (error) {
     if (error?.name === 'AbortError' || signal?.aborted) throw error;
     const failure = createApiError(0, null, errorMessages, ApiError);

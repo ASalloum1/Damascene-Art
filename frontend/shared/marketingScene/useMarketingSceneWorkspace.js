@@ -3,13 +3,13 @@
 //   - No product chosen -> generates cleanly, NOT saved on server, Download only.
 //   - Product chosen -> generates linked to that product, Save to Gallery + Download + ADR 0011 retry.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MAX_AI_PHOTO_BYTES } from '../aiPhoto.mjs';
 import { activeSceneSource, sameOriginImagePath, sceneSourceFile } from '../sceneSource.mjs';
 import useProductGalleryImages from '../useProductGalleryImages.js';
 import { isPublicationPending, sceneErrorMessage } from '../marketingSceneCopy.mjs';
 import {
   ACCEPTED_EXT_RX,
   ACCEPTED_MIMES,
-  MAX_IMAGE_BYTES,
   SUBMIT_THROTTLE_MS,
   downloadSceneImage,
   formatBytes,
@@ -181,7 +181,7 @@ export function useMarketingSceneWorkspace({
       setFileError(t.wrongType);
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
+    if (file.size > MAX_AI_PHOTO_BYTES) {
       setFileError(t.tooLarge(formatBytes(file.size)));
       return;
     }

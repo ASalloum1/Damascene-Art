@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useTransition, useCallback, useRef } from 'react';
 import { ApiProvider } from './context/ApiProvider.jsx';
 import { CustomerPrivatePage } from './context/CustomerPrivatePage.jsx';
-import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
 import { takeGooglePicture } from './api/googlePicture.js';

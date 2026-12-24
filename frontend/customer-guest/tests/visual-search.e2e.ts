@@ -26,7 +26,7 @@ function generatedPhoto(name: string, bytes: Buffer): string {
   return relative;
 }
 const noMatchPng = readFileSync('tests/fixtures/visual-search-no-match.png');
-// The largest photo VisualSearchController::MAX_FILE_KILOBYTES (10240) accepts (#203): far above
+// The largest photo AiPhoto::MAX_KILOBYTES (10240) accepts (#203): far above
 // PHP's 2 MB default, so it only passes with the stack's php/uploads.ini.
 const largeNoMatchPhoto = () => realSizePhoto('tests/fixtures/visual-search-no-match.png', 'large-no-match.png', laravelMaxBytes(10240));
 const TOO_LARGE_PHOTO = generatedPhoto('too-large.png', Buffer.concat([noMatchPng, Buffer.alloc(10 * 1024 * 1024)]));

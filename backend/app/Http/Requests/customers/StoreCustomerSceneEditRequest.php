@@ -3,6 +3,7 @@
 namespace App\Http\Requests\customers;
 
 use App\Models\Product;
+use App\Support\AiPhoto;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -30,7 +31,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:'.AiPhoto::MAX_KILOBYTES],
             'prompt' => ['required', 'string', 'max:1000'],
             'source_type' => ['required', 'string', 'in:upload,catalog'],
             'source_product_id' => ['nullable', 'required_if:source_type,catalog', 'integer', $this->visibleProduct()],

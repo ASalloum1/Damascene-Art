@@ -29,14 +29,15 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as visualSearchApi from '../api/visualSearchApi.js';
-import { MAX_UPLOAD_BYTES, SUPPORTED_UPLOAD_TYPES } from '../components/visualSearch/visualSearchCopy.js';
+import { MAX_AI_PHOTO_BYTES } from '../../../shared/aiPhoto.mjs';
+import { SUPPORTED_UPLOAD_TYPES } from '../components/visualSearch/visualSearchCopy.js';
 
 const PER_PAGE = 10;
 
 // errorKind values: 'unsupported_file' | 'file_too_large' | 'rate_limited' | 'generic'
 function classifyFile(file) {
   if (!SUPPORTED_UPLOAD_TYPES.includes(file.type)) return 'unsupported_file';
-  if (file.size > MAX_UPLOAD_BYTES) return 'file_too_large';
+  if (file.size > MAX_AI_PHOTO_BYTES) return 'file_too_large';
   return null;
 }
 

@@ -1,6 +1,6 @@
 // Scene Editor — customer-side API helpers.
 //
-// Implements §2.1 and §2.2 of `docs/scene-generation-integration.md`. Every
+// Implements §2.1 of `docs/scene-generation-integration.md`. Every
 // string in this file that crosses the wire is intentionally verbatim from
 // that contract — DO NOT rename, casing-shift, or "tidy" any of them
 // without also updating the integration doc. Drift between this file and
@@ -10,7 +10,6 @@
 //
 // Endpoints implemented here:
 //   POST {API_BASE}/api/scene/customer-edit
-//   POST {API_BASE}/api/scene/customer-edit/{id}/used-in-order
 //   GET  {API_BASE}/api/customers/scene/customer-edits   («توليداتي السابقة», docs/api.md)
 //
 // The 200 envelope on `/customer-edit` is two fields exactly: `id` and
@@ -18,6 +17,7 @@
 // at the call site (see SceneEditorPage). Privacy hard rule (D8) lives in
 // §4 of the integration doc.
 
+import { MAX_AI_PHOTO_BYTES } from '../../../shared/aiPhoto.mjs';
 import { API_CONFIG } from '../config/api.config.js';
 import { customerFetch } from './customerAuth.js';
 
@@ -43,7 +43,6 @@ function buildAuthHeaders() {
 // should display its message as a field-level error and refuse to call the API.
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB — must match backend limit
 
 /**
  * Validate a candidate image File / Blob. Returns `null` when valid, or the
@@ -58,7 +57,7 @@ export function validateImage(file) {
   if (!ALLOWED_MIME_TYPES.includes(type)) {
     return 'imageType';
   }
-  if (typeof file.size === 'number' && file.size > MAX_IMAGE_BYTES) {
+  if (typeof file.size === 'number' && file.size > MAX_AI_PHOTO_BYTES) {
     return 'imageSize';
   }
   return null;
@@ -138,34 +137,6 @@ export async function generateCustomerEdit({
   return await res.json();
 }
 
-// ─── POST /api/scene/customer-edit/{id}/used-in-order ───────────────────
-//
-// Idempotent flip. Empty body (no JSON, no multipart). Spec §2.2: re-calls
-// flip an already-true value to true and return `{ ok: true }` again. The
-// SceneEditor calls this fire-and-forget on the "Use for Custom Order"
-// path; it must NOT block navigation. This standalone helper is here so
-// other call sites (e.g. retries from a debug surface) can use it cleanly.
-
-/**
- * @param {number|string} id
- * @returns {Promise<{ok: true}>}
- */
-export async function markCustomerEditUsedInOrder(id) {
-  if (id == null) throw new Error('id is required');
-  const url = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.sceneCustomerEditUsedInOrder(id)}`;
-  const res = await customerFetch(url, {
-    method: 'POST',
-    headers: buildAuthHeaders(),
-    // empty body — endpoint takes only the path id
-  });
-  if (!res.ok) {
-    const err = new Error(`http_${res.status}`);
-    err.status = res.status;
-    throw err;
-  }
-  return await res.json(); // { ok: true }
-}
-
 // ─── GET /api/customers/scene/customer-edits ────────────────────────────
 //
 // «توليداتي السابقة»: the customer's latest saved edits (the server sends at
@@ -188,10 +159,3 @@ export async function listRecentCustomerEdits({ signal } = {}) {
   const payload = await res.json();
   return Array.isArray(payload?.edits) ? payload.edits : [];
 }
-
-export default {
-  generateCustomerEdit,
-  listRecentCustomerEdits,
-  markCustomerEditUsedInOrder,
-  validateImage,
-};

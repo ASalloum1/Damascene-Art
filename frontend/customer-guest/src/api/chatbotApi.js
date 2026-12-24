@@ -1,6 +1,6 @@
 // Real chatbot API client. Talks to the FastAPI service described in
 // ai-services/damascene-chatbot/app/main.py (proxied through the Laravel
-// gateway at API_CONFIG.ENDPOINTS.chat / .chatHealth).
+// gateway at API_CONFIG.ENDPOINTS.chat).
 //
 // Auth: chat is available to guests, so we DO NOT send an Authorization
 // header and DO NOT set credentials: 'include'. The ngrok tunnel
@@ -59,31 +59,3 @@ export async function sendMessage({ message, sessionId, history, signal }) {
 
   return response.json();
 }
-
-/**
- * GET /api/chat/health — liveness probe for the chatbot service.
- * Used after a streak of failures to decide between 'error' and
- * 'service_down' UI states.
- *
- * @param {{ signal?: AbortSignal }} [opts]
- * @returns {Promise<{ status: string, kb_size: number, model: string }>}
- */
-export async function checkHealth({ signal } = {}) {
-  const response = await fetch(buildUrl(API_CONFIG.ENDPOINTS.chatHealth), {
-    method: 'GET',
-    headers: { ...NGROK_HEADER },
-    signal,
-  });
-
-  if (!response.ok) {
-    const body = await parseJsonSafe(response);
-    const err = new Error(`Chatbot health failed: ${response.status}`);
-    err.status = response.status;
-    err.body = body;
-    throw err;
-  }
-
-  return response.json();
-}
-
-export default { sendMessage, checkHealth };

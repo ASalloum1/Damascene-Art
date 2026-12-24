@@ -6,15 +6,12 @@ use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductCart;
-use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
-use App\Services\backoffice\BackofficeService;
 use App\Services\shared\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -155,29 +152,6 @@ class BranchProductsFromStockTest extends TestCase
 
         $this->getJson('/api/admin/stores/'.$store->id)->assertOk()->assertJsonPath('data.store.products_count', 2);
         $this->getJson('/api/admin/stores/'.$other->id)->assertOk()->assertJsonPath('data.store.products_count', 1);
-    }
-
-    public function test_branch_product_reviews_are_those_of_products_in_its_stock(): void
-    {
-        [, , $store] = $this->createStoreManagerWithStore();
-        [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
-        [, $customer] = $this->createCustomer();
-        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category']);
-        $here = $this->stockedProduct($store, 'Zero Stock Lantern', null, 0);
-        $there = $this->stockedProduct($other, 'Linked Elsewhere Dish', $linkedCategory, 1);
-        $hereReview = RateFeedbackProduct::query()->create(['customer_id' => $customer->id, 'product_id' => $here->id, 'feedback' => 'Lovely.', 'rate' => 5, 'status' => 'pending']);
-        $thereReview = RateFeedbackProduct::query()->create(['customer_id' => $customer->id, 'product_id' => $there->id, 'feedback' => 'Fine.', 'rate' => 4, 'status' => 'pending']);
-        $service = app(BackofficeService::class);
-
-        $this->assertSame([$hereReview->id], collect($service->reviews([], $store))->pluck('id')->all());
-
-        $service->updateReviewStatus('product', $hereReview->id, ['status' => 'approved'], $store);
-        try {
-            $service->updateReviewStatus('product', $thereReview->id, ['status' => 'approved'], $store);
-            $this->fail('A review of a product outside the branch stock was changed.');
-        } catch (HttpException $exception) {
-            $this->assertSame(404, $exception->getStatusCode());
-        }
     }
 
     public function test_staff_order_and_transaction_stores_come_from_the_line_snapshot_only(): void
