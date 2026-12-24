@@ -1,0 +1,166 @@
+import { Camera, CameraOff, ChevronLeft, ChevronRight, ImagePlus, RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { api, ApiError, photo, shop, type Piece } from '../lib/api';
+import { nameOf, useLang } from '../lib/lang';
+import { useLoad } from '../lib/load';
+import { Money } from '../lib/money';
+import { MirrorStage } from './MirrorStage';
+
+type Seen = { url: string; piece: Piece | null }; // null: the visitor's own picture
+type Hit = { product: { id: number; name: string; price: number; in_stock: boolean; thumbnail_url: string } };
+type Search = { state: 'busy' | 'none' | 'failed' | 'done'; matches: Piece[]; note?: string };
+type Look = 'off' | 'asking' | 'on' | 'refused' | 'missing';
+
+/** One of each category after another, so every turn of the mirror brings another kind of piece. */
+function mixed(pieces: Piece[]) {
+  const groups = new Map<number, Piece[]>();
+  for (const piece of pieces) if (piece.images.length) groups.set(piece.category?.id ?? 0, [...(groups.get(piece.category?.id ?? 0) ?? []), piece]);
+  const rows = [...groups.values()].sort((a, b) => b.length - a.length);
+  const out: Piece[] = [];
+  for (let i = 0; out.length < pieces.length && i < pieces.length; i += 1) for (const row of rows) if (row[i]) out.push(row[i]);
+  return out;
+}
+const mod = (n: number, m: number) => ((n % m) + m) % m;
+const MAX_PHOTO = 10 * 1024 * 1024;
+
+export function Hero() {
+  const { t, lang, dir } = useLang();
+  const { data: all, failed, retry } = useLoad('pieces', shop.all);
+  const row = useMemo(() => mixed(all ?? []), [all]);
+  const [at, setAt] = useState(0);
+  const [guests, setGuests] = useState<ReadonlyMap<number, Seen>>(new Map()); // pictures put into the row by a photo search
+  const [search, setSearch] = useState<Search | null>(null);
+  const [look, setLook] = useState<Look>('off');
+  const [camera, setCamera] = useState<MediaStream | null>(null);
+  const hero = useRef<HTMLElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const asked = useRef(0);
+
+  const seenAt = useCallback((index: number): Seen | undefined => {
+    const guest = guests.get(index);
+    if (guest) return guest;
+    const piece = row.length ? row[mod(index, row.length)] : undefined;
+    return piece && { url: piece.images[0], piece };
+  }, [guests, row]);
+  const pictureAt = useCallback((index: number) => seenAt(index)?.url, [seenAt]);
+  const now = seenAt(at);
+
+  const stopLooking = useCallback(() => setCamera((stream) => { stream?.getTracks().forEach((track) => track.stop()); return null; }), []);
+  const turn = (by: 1 | -1) => { if (camera) { stopLooking(); setLook('off'); } setAt((index) => index + by); };
+
+  // The camera never runs behind the visitor's back: leaving the first screen or the tab turns it off.
+  useEffect(() => {
+    if (!camera || !hero.current) return;
+    const off = () => { stopLooking(); setLook('off'); };
+    const watch = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) off(); });
+    const hidden = () => { if (document.hidden) off(); };
+    watch.observe(hero.current);
+    document.addEventListener('visibilitychange', hidden);
+    return () => { watch.disconnect(); document.removeEventListener('visibilitychange', hidden); camera.getTracks().forEach((track) => track.stop()); };
+  }, [camera, stopLooking]);
+
+  const lookIn = async () => {
+    if (camera) { stopLooking(); setLook('off'); return; }
+    setLook('asking');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false });
+      setCamera(stream);
+      setLook('on');
+    } catch (error) {
+      setLook(error instanceof DOMException && error.name === 'NotAllowedError' ? 'refused' : 'missing');
+    }
+  };
+
+  const show = async (file: File) => {
+    if (camera) stopLooking();
+    setLook('off');
+    const turnNumber = (asked.current += 1);
+    const place = at + 1;
+    setGuests((map) => new Map(map).set(place, { url: URL.createObjectURL(file), piece: null }));
+    setAt(place);
+    setSearch({ state: 'busy', matches: [] });
+    const fail = (note: string) => { if (asked.current === turnNumber) setSearch({ state: 'failed', matches: [], note }); };
+    if (file.size > MAX_PHOTO) { fail(t('الصورة أكبر من 10 ميغابايت. اختر صورة أصغر.', 'The photo is larger than 10 MB. Choose a smaller one.')); return; }
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const [answer] = await Promise.all([api<{ results: Hit[] }>('/visual-search', { method: 'POST', form }), new Promise((done) => setTimeout(done, 900))]);
+      if (asked.current !== turnNumber) return;
+      const matches = answer.results.flatMap(({ product }) => {
+        const known = all?.find((piece) => piece.id === product.id);
+        return known ? [known] : product.in_stock ? [{ id: product.id, name: product.name, english_name: null, details: null, images: [photo(product.thumbnail_url)], price: product.price, was: null, in_stock: true, rate: null, max_quantity: 1, category: null }] : [];
+      }).slice(0, 5);
+      setSearch({ state: matches.length ? 'done' : 'none', matches });
+      if (matches.length) reveal(matches[0], place + 1);
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : null;
+      if (error instanceof ApiError && error.status === 429) fail(t('بحثت كثيراً خلال دقيقة. انتظر قليلاً ثم جرّب.', 'That was many searches in a minute. Wait a little, then try again.'));
+      else if (code === 'unsupported_file') fail(t('اختر صورة بصيغة JPEG أو PNG أو WebP.', 'Choose a JPEG, PNG or WebP photo.'));
+      else if (code === 'file_too_large') fail(t('الصورة أكبر من 10 ميغابايت. اختر صورة أصغر.', 'The photo is larger than 10 MB. Choose a smaller one.'));
+      else fail(t('البحث بالصورة متوقف الآن. جرّب بعد قليل، أو تصفّح المتجر.', 'Photo search is not working right now. Try again soon, or browse the shop.'));
+    }
+  };
+  const reveal = (piece: Piece, index: number) => {
+    setGuests((map) => new Map(map).set(index, { url: piece.images[0], piece }));
+    setAt(index);
+  };
+  const trySample = async () => {
+    const answer = await fetch('/search/try-this.jpg');
+    void show(new File([await answer.blob()], 'try-this.jpg', { type: 'image/jpeg' }));
+  };
+  const backToRow = () => { asked.current += 1; setSearch(null); setGuests(new Map()); setAt((index) => index + 1); };
+
+  const name = now?.piece ? nameOf(now.piece, lang) : null;
+  const [Back, Forward] = dir === 'rtl' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
+  return (
+    <section ref={hero} className="hero" aria-label={t('المرآة', 'The mirror')}>
+      <MirrorStage at={at} pictureAt={pictureAt} camera={camera} onTurn={turn}
+        label={camera ? t('مرآة يد مطعّمة بالصدف، وفيها صورتك من الكاميرا', 'A hand mirror inlaid with shell, showing you from your camera')
+          : name ? t(`مرآة يد مطعّمة بالصدف، وفيها ${name}`, `A hand mirror inlaid with shell, showing: ${name}`) : t('مرآة يد مطعّمة بالصدف', 'A hand mirror inlaid with shell')} />
+      <div className="hero-words">
+        <h1>{t('المتجر كلّه في مرآة', 'The whole shop in one mirror')}</h1>
+        <p className="hero-lead">{t('لُفّها، وتريك في كل مرة قطعة أخرى صُنعت باليد في سوريا.', 'Turn it, and each time it shows you another piece made by hand in Syria.')}</p>
+
+        <div className="hero-now" aria-live="polite">
+          {camera ? <p className="hero-note">{t('هذا أنت. الصورة تبقى على جهازك، لا نحفظها ولا نرسلها.', 'This is you. The picture stays on your device: we neither keep it nor send it.')}</p>
+            : search?.state === 'busy' ? <p className="hero-note">{t('تبحث عن أقرب القطع إلى صورتك…', 'Looking for the pieces closest to your photo…')}</p>
+              : search?.state === 'none' ? <p className="hero-note">{t('لا توجد قطعة تشبه هذه الصورة. جرّب صورة أوضح للقطعة وحدها.', 'No piece looks like this photo. Try a clearer one of the piece alone.')}</p>
+                : search?.state === 'failed' ? <p className="hero-note">{search.note}</p>
+                  : failed ? <p className="hero-note">{t('لم تصل المنتجات من الخادم.', 'The products did not arrive from the server.')} <button className="link" onClick={retry}>{t('حاول مجدداً', 'Try again')}</button></p>
+                    : now?.piece && <Link className="hero-piece" to={`/piece/${now.piece.id}`}><span>{name}</span> <Money amount={now.piece.price} /></Link>}
+        </div>
+
+        {search?.state === 'done' && !camera && (
+          <div className="hero-matches">
+            <p id="closest">{t('الأقرب إلى صورتك', 'Closest to your photo')}</p>
+            <ul aria-labelledby="closest">
+              {search.matches.map((piece) => (
+                <li key={piece.id}><button aria-pressed={now?.piece?.id === piece.id} onClick={() => reveal(piece, at + 1)} aria-label={nameOf(piece, lang)}><img src={piece.images[0]} alt="" /></button></li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="hero-verbs">
+          {search && search.state !== 'busy'
+            ? <button className="solid" onClick={backToRow}><RotateCw aria-hidden /> {t('ارجع إلى المنتجات', 'Back to the products')}</button>
+            : (
+              <span className="turn-pair">
+                <button className="round" onClick={() => turn(-1)} aria-label={t('القطعة السابقة', 'Previous piece')}><Back aria-hidden /></button>
+                <button className="solid" onClick={() => turn(1)}>{t('لُفّ المرآة', 'Turn the mirror')} <Forward aria-hidden /></button>
+              </span>
+            )}
+          <button className="outline" aria-pressed={Boolean(camera)} onClick={lookIn} disabled={look === 'asking'}>{camera ? <CameraOff aria-hidden /> : <Camera aria-hidden />} {camera ? t('أطفئ الكاميرا', 'Turn the camera off') : t('انظر فيها', 'Look into it')}</button>
+          <button className="outline" onClick={() => picker.current?.click()} disabled={search?.state === 'busy'}><ImagePlus aria-hidden /> {t('أرِها صورة', 'Show it a photo')}</button>
+          <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void show(file); }} />
+        </div>
+        <p className="hero-small" role={look === 'refused' || look === 'missing' ? 'alert' : undefined}>
+          {look === 'refused' ? t('المتصفح منع الكاميرا. اسمح بها من شريط العنوان ثم حاول.', 'The browser blocked the camera. Allow it from the address bar, then try again.')
+            : look === 'missing' ? t('لا توجد كاميرا متاحة على هذا الجهاز.', 'No camera is available on this device.')
+              : <>{t('أرِها صورة قطعة تعجبك، وتريك أقرب ما في المتجر إليها.', 'Show it a photo of a piece you like, and it shows you the closest ones in the shop.')} <button className="link" onClick={trySample} disabled={search?.state === 'busy'}>{t('جرّب بهذه الصينية', 'Try it with this tray')}</button></>}
+        </p>
+      </div>
+    </section>
+  );
+}
