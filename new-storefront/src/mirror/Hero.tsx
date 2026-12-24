@@ -135,12 +135,12 @@ export function Hero() {
           : name ? t(`مرآة يد مطعّمة بالصدف، وفيها ${name}`, `A hand mirror inlaid with shell, showing: ${name}`) : t('مرآة يد مطعّمة بالصدف', 'A hand mirror inlaid with shell')} />
       <div className="hero-words">
         <h1>{t('المتجر كلّه في مرآة', 'The whole shop in one mirror')}</h1>
-        <p className="hero-lead">{t('لُفّها، وتريك في كل مرة قطعة أخرى صُنعت باليد في سوريا.', 'Turn it, and each time it shows you another piece made by hand in Syria.')}</p>
+        <p className="hero-lead">{t('لُفّها، وتريك في كل مرة منتجاً آخر صُنع باليد في سوريا.', 'Turn it, and each time it shows you another product made by hand in Syria.')}</p>
 
         <div className="hero-now" aria-live="polite">
           {camera ? <p className="hero-note">{t('هذا أنت. الصورة تبقى على جهازك، لا نحفظها ولا نرسلها.', 'This is you. The picture stays on your device: we neither keep it nor send it.')}</p>
-            : search?.state === 'busy' ? <p className="hero-note">{t('تبحث عن أقرب القطع إلى صورتك…', 'Looking for the pieces closest to your photo…')}</p>
-              : search?.state === 'none' ? <p className="hero-note">{t('لا توجد قطعة تشبه هذه الصورة. جرّب صورة أوضح للقطعة وحدها.', 'No piece looks like this photo. Try a clearer one of the piece alone.')}</p>
+            : search?.state === 'busy' ? <p className="hero-note">{t('تبحث عن أقرب المنتجات إلى صورتك…', 'Looking for the products closest to your photo…')}</p>
+              : search?.state === 'none' ? <p className="hero-note">{t('لا يوجد منتج يشبه هذه الصورة. جرّب صورة أوضح للمنتج وحده.', 'No product looks like this photo. Try a clearer one of the product alone.')}</p>
                 : search?.state === 'failed' ? <p className="hero-note">{search.note}</p>
                   : failed ? <p className="hero-note">{t('لم تصل المنتجات من الخادم.', 'The products did not arrive from the server.')} <button className="link" onClick={retry}>{t('حاول مجدداً', 'Try again')}</button></p>
                     : now?.piece && <Link className="hero-piece" to={`/piece/${now.piece.id}`} viewTransition onClick={() => throughGlass(hero.current)}><span>{name}</span> <Money amount={now.piece.price} /></Link>}
@@ -162,7 +162,7 @@ export function Hero() {
             ? <button className="solid" onClick={(event) => { passFocus(event, '.turn-pair .solid'); backToRow(); }}><RotateCw aria-hidden /> {t('ارجع إلى المنتجات', 'Back to the products')}</button>
             : (
               <span className="turn-pair">
-                <button className="round" onClick={() => turn(-1)} aria-label={t('القطعة السابقة', 'Previous piece')}><Back aria-hidden /></button>
+                <button className="round" onClick={() => turn(-1)} aria-label={t('المنتج السابق', 'Previous product')}><Back aria-hidden /></button>
                 <button className="solid" onClick={() => turn(1)}>{t('لُفّ المرآة', 'Turn the mirror')} <Forward aria-hidden /></button>
               </span>
             )}
@@ -173,7 +173,7 @@ export function Hero() {
         <p className="hero-small" role={look === 'refused' || look === 'missing' ? 'alert' : undefined}>
           {look === 'refused' ? t('المتصفح منع الكاميرا. اسمح بها من شريط العنوان ثم حاول.', 'The browser blocked the camera. Allow it from the address bar, then try again.')
             : look === 'missing' ? t('لا توجد كاميرا متاحة على هذا الجهاز.', 'No camera is available on this device.')
-              : <>{t('أرِها صورة قطعة تعجبك، وتريك أقرب ما في المتجر إليها.', 'Show it a photo of a piece you like, and it shows you the closest ones in the shop.')} <button className="link" onClick={trySample} disabled={search?.state === 'busy'}>{t('جرّب بهذه الصينية', 'Try it with this tray')}</button></>}
+              : <>{t('أرِها صورة منتج يعجبك، وتريك أقرب المنتجات إليه.', 'Show it a photo of a product you like, and it shows you the closest ones.')} <button className="link" onClick={trySample} disabled={search?.state === 'busy'}>{t('جرّب بهذه الصينية', 'Try it with this tray')}</button></>}
         </p>
       </div>
     </section>

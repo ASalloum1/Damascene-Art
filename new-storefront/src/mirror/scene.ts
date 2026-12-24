@@ -3,7 +3,7 @@ import { FRAGMENT, VERTEX } from './shaders';
 
 type Slot = { url: string; texture: WebGLTexture | null; fit: [number, number, number, number]; ready: boolean };
 export type Place = { x: number; y: number; height: number; roll: number };
-type Options = { night: boolean; lift: boolean; onDrawn?: () => void };
+type Options = { night: boolean; lift: boolean; onDrawn?: () => void; onFail: () => void };
 
 const LAYERS = 10;
 const TABLE = { roll: 37.7, pitch: -38.6, yaw: 0 }; // how it lies in the photo
@@ -50,7 +50,7 @@ export class MirrorScene {
     void this.load();
   }
 
-  private lost = (event: Event) => { event.preventDefault(); this.ready = false; };
+  private lost = (event: Event) => { event.preventDefault(); this.ready = false; this.options.onFail(); };
 
   private build() {
     const { gl } = this, program = gl.createProgram();
@@ -93,7 +93,7 @@ export class MirrorScene {
       if (this.dead) return;
       this.textures.face = this.upload(face); this.textures.data = this.upload(data, false); this.textures.shadow = this.upload(shadow, false);
       this.ready = true; this.startAt = performance.now() + 450; this.wake();
-    } catch (error) { console.error('MirrorScene.load', error); }
+    } catch (error) { console.error('MirrorScene.load', error); if (!this.dead) this.options.onFail(); }
   }
 
   /** Puts a picture at one place of the row that stands behind the visitor. */

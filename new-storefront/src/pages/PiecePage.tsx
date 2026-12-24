@@ -70,7 +70,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
       {viewer}
 
       {Show && <Show piece={piece} heading="h2" />}
-      {piece.id === 6 && <section className="film-band"><Film label={t('كاميرا تمرّ فوق رقعة الصدف، فيلمع مربع بعد آخر', 'A camera passes over the shell board, and one square after another lights up')} /><p>{t('الصدف لا يلمع كله معاً. حين تمرّ فوقه، تضيء كل قطعة وحدها.', 'Shell never shines all at once. As you pass over it, each piece lights up on its own.')}</p></section>}
+      {piece.id === 6 && <section className="film-band"><Film label={t('كاميرا تمرّ فوق رقعة الصدف، فيلمع مربع بعد آخر', 'A camera passes over the shell board, and one square after another lights up')} /><p>{t('الصدف لا يلمع كله معاً. حين تمرّ فوقه، تضيء كل صدفة وحدها.', 'Shell never shines all at once. As you pass over it, each bit of shell lights up on its own.')}</p></section>}
 
       {reviews && reviews.reviews.length > 0 && (
         <section className="reviews" id="reviews">
@@ -111,7 +111,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
       <div className="piece-gone">
         <p><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
         <p>{t('نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.', 'We can make one like it for you, and that can take up to a month.')}</p>
-        <Link className="solid" to={`/custom?product=${piece.id}`}>{t('اطلبه كقطعة على طلبك', 'Ask for it, made for you')}</Link>
+        <Link className="solid" to={`/custom?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link>
       </div>
     );
   }

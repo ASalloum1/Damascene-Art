@@ -37,7 +37,7 @@ export function MirrorStage({ at, pictureAt, camera, label, onTurn, onEnter, ref
     const node = canvas.current;
     let made: MirrorScene;
     try {
-      made = new MirrorScene(node, { night: document.documentElement.dataset.theme === 'dark', lift: true, onDrawn: () => node.toggleAttribute('data-drawn', true) });
+      made = new MirrorScene(node, { night: document.documentElement.dataset.theme === 'dark', lift: true, onDrawn: () => node.toggleAttribute('data-drawn', true), onFail: () => setRich(false) });
     } catch (error) {
       console.error('MirrorStage', error);
       queueMicrotask(() => setRich(false));

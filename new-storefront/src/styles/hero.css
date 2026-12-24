@@ -1,6 +1,6 @@
 .hero { position: relative; margin-block-start: -82px; min-block-size: max(100svh, 640px); overflow: clip; display: flex; align-items: center; padding: 110px var(--gutter) 48px; }
 @media (min-width: 901px) { .hero { max-block-size: 1080px; } }
-.hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, oklch(1 0 0 / 0.2), transparent 42%, oklch(0.2 0.06 20 / 0.2)); }
+.hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, oklch(1 0 0 / 0.2), transparent 42%, oklch(0.2 0.06 20 / 0.1)); }
 [data-theme='dark'] .hero::before { background: radial-gradient(60% 80% at 30% 30%, oklch(0.62 0.07 40 / 0.26), transparent 70%); }
 .mirror-canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; opacity: 0; transition: opacity 260ms ease; }
 .mirror-canvas[data-drawn] { opacity: 1; }
@@ -25,8 +25,7 @@
 .hero-note { font-size: 18px; font-weight: 600; }
 .hero-verbs { display: flex; flex-wrap: wrap; gap: 12px; }
 .turn-pair { display: inline-flex; gap: 8px; }
-.hero-small { max-inline-size: 50ch; font-size: 16px; }
-.hero-small .link { min-block-size: 28px; }
+.hero-small { max-inline-size: 50ch; font-size: 16px; color: var(--ink); }
 .hero-matches { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .hero-matches ul { display: flex; gap: 8px; }
 .hero-matches button { inline-size: 60px; block-size: 60px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1.5px var(--line); transition: box-shadow 160ms ease; }

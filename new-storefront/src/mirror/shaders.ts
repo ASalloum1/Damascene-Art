@@ -41,7 +41,7 @@ void main() {
   if (uPart == 0) {
     vec3 s = texture(uShadow, vUv).rgb; float far = clamp(uLift / (uSize * 170.0), 0.0, 1.0);
     float a = far < 0.35 ? mix(s.b, s.g, far / 0.35) : mix(s.g, s.r, (far - 0.35) / 0.65);
-    a *= mix(0.62, 0.46, far) * mix(1.0, 1.25, uNight);
+    a *= mix(0.62, 0.38, far) * mix(1.0, 1.25, uNight);
     color = vec4(uTint * a, a); return;
   }
   vec4 face = texture(uFace, vUv); vec3 data = texture(uData, vUv).rgb;

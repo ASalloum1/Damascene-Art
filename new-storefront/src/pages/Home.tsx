@@ -6,7 +6,6 @@ import { counted, PIECES } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Hero } from '../mirror/Hero';
-import { Film } from '../parts/Film';
 import { PieceCard } from '../parts/PieceCard';
 import { Board } from '../pieces/Board';
 import { Clutch } from '../pieces/Clutch';
@@ -15,7 +14,6 @@ import { Tray } from '../pieces/Tray';
 const SHOWN = [4, 3, 6]; // the pieces with a demonstration of their own
 
 export function Home() {
-  const { t } = useLang();
   const { data: pieces } = useLoad('pieces', shop.all);
   // The way through the glass must not wait for the code of the next page.
   useEffect(() => { const early = setTimeout(() => void import('./PiecePage'), 1800); return () => clearTimeout(early); }, []);
@@ -26,15 +24,7 @@ export function Home() {
       {clutch && <Clutch piece={clutch} />}
       <Shelf />
       {tray && <Tray piece={tray} />}
-      {board && (
-        <>
-          <Board piece={board} />
-          <section className="film-band">
-            <Film label={t('كاميرا تمرّ فوق رقعة الصدف، فيلمع مربع بعد آخر', 'A camera passes over the shell board, and one square after another lights up')} />
-            <p>{t('الصدف لا يلمع كله معاً. حين تمرّ فوقه، تضيء كل قطعة وحدها.', 'Shell never shines all at once. As you pass over it, each piece lights up on its own.')}</p>
-          </section>
-        </>
-      )}
+      {board && <Board piece={board} />}
       <Closing />
     </>
   );
@@ -67,8 +57,8 @@ function Closing() {
         <img src="/mirror/mirror-whole.webp" alt="" width={640} height={885} loading="lazy" />
         <div>
           <h2>{t('أعجبتك المرآة نفسها؟', 'Do you like the mirror itself?')}</h2>
-          <p>{t('ليست بين منتجات المتجر الآن. صِف لنا القطعة التي في بالك، وأرسل صورة لها، ونتفق معك على السعر.', 'It is not among the products now. Describe the piece you have in mind, send a photo of it, and we agree on the price with you.')}</p>
-          <Link className="solid" to="/custom">{t('اطلب قطعة لك', 'Ask for your own')}</Link>
+          <p>{t('ليست بين منتجات المتجر الآن. صِف لنا المنتج الذي في بالك، وأرسل صورة له، ونتفق معك على السعر.', 'It is not among the products now. Describe what you have in mind, send a photo of it, and we agree on the price with you.')}</p>
+          <Link className="solid" to="/custom">{t('طلب مخصص', 'Custom order')}</Link>
         </div>
       </div>
       {said && said.length > 0 && (

@@ -1,4 +1,5 @@
 .piece-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 20px; font-weight: 650; padding-block-start: 18px; border-block-start: 1px solid var(--line); }
+.piece-line a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .piece-line > span { font-size: 22px; }
 .piece-line s { font-size: 17px; font-weight: 500; color: var(--soft); }
 /* The clutch: the whole section is the evening it goes out in, so it stays dark in both themes. */

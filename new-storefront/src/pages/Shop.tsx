@@ -70,7 +70,7 @@ export function Shop() {
     <div className="shop">
       <header className="shop-head">
         <h1>{title}</h1>
-        <p aria-live="polite">{base.data ? (away && shown.length ? t(`${counted(shown.length, lang, PIECES, ['product', 'products'])}. يمكنك طلب مثلها كقطعة على طلبك.`, `${counted(shown.length, lang, PIECES, ['product', 'products'])}. You can ask for one like it, made for you.`) : counted(shown.length, lang, PIECES, ['product', 'products'])) : t('تصل المنتجات…', 'The products are on their way…')}</p>
+        <p aria-live="polite">{base.data ? (away && shown.length ? t(`${counted(shown.length, lang, PIECES, ['product', 'products'])}. يمكنك طلب مثلها كطلب مخصص.`, `${counted(shown.length, lang, PIECES, ['product', 'products'])}. You can ask for one like it as a custom order.`) : counted(shown.length, lang, PIECES, ['product', 'products'])) : t('تصل المنتجات…', 'The products are on their way…')}</p>
       </header>
 
       {!away && (

@@ -69,8 +69,8 @@ const useLinks = () => {
   const { t } = useLang();
   return [
     { to: '/shop', text: t('المتجر', 'Shop') },
-    { to: '/custom', text: t('قطعة على طلبك', 'Made for you') },
-    { to: '/your-room', text: t('القطعة في غرفتك', 'In your room') },
+    { to: '/custom', text: t('طلب مخصص', 'Custom order') },
+    { to: '/your-room', text: t('المنتج في غرفتك', 'In your room') },
     { to: '/branches', text: t('الفروع', 'Branches') },
   ];
 };
@@ -131,14 +131,14 @@ function Footer() {
   return (
     <footer className="foot">
       <div className="foot-in">
-        <div className="foot-brand"><Logo size={64} /><p><bdi lang="en" translate="no">Damascene Art</bdi></p><p>{t('قطع من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Pieces of wood, shell and glazed ceramic, made by hand in Syria.')}</p></div>
+        <div className="foot-brand"><Logo size={64} /><p><bdi lang="en" translate="no">Damascene Art</bdi></p><p>{t('منتجات من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Products of wood, shell and glazed ceramic, made by hand in Syria.')}</p></div>
         <nav aria-label={t('المنتجات', 'Products')}>
           <h2>{t('المنتجات', 'Products')}</h2>
           <ul>{categories?.map((one) => <li key={one.id}><Link to={`/shop?category=${one.id}`}>{nameOf(one, lang)}</Link></li>)}<li><Link to="/shop?sold-out=1">{t('منتجات غير متوفرة حالياً', 'Not available right now')}</Link></li></ul>
         </nav>
         <nav aria-label={t('المساعدة', 'Help')}>
           <h2>{t('المساعدة', 'Help')}</h2>
-          <ul><li><Link to="/contact">{t('تواصل معنا', 'Contact us')}</Link></li><li><Link to="/custom">{t('قطعة على طلبك', 'Made for you')}</Link></li><li><Link to="/care">{t('العناية بالقطع', 'Caring for a piece')}</Link></li></ul>
+          <ul><li><Link to="/contact">{t('تواصل معنا', 'Contact us')}</Link></li><li><Link to="/custom">{t('طلب مخصص', 'Custom order')}</Link></li><li><Link to="/care">{t('العناية بالمنتجات', 'Product care')}</Link></li></ul>
         </nav>
         <div>
           <h2>{t('الفروع', 'Branches')}</h2>
