@@ -494,14 +494,14 @@ function CorrectionDialog({ dialog, due, discountMax, form, formRef, edited, wro
       {dialog ? <form id="expense-vendor-correction" ref={formRef} data-edited={edited} className={styles.form} onSubmit={onSubmit} noValidate>
         {kind === 'payment' ? <>
           <InputField label={t('المبلغ المصحح', 'Corrected amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(dueWithoutPaymentHint(english, due))} />
-          <TextArea label={t('ملاحظة الدفعة المصححة', 'Corrected payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} />
+          <TextArea label={t('ملاحظة الدفعة المصححة', 'Corrected payment note')} autoGrow maxLength={10000} value={form.note || ''} onChange={set('note')} />
         </> : null}
         {kind === 'discount' ? <>
           <InputField label={t('المبلغ المصحح', 'Corrected amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(dueWithoutDiscountHint(english, due))} />
-          <TextArea label={t('سبب الحسم المصحح', 'Corrected discount reason')} rows={3} maxLength={10000} value={form.discount_reason || ''} onChange={set('discount_reason')} error={errorOf('discount_reason')} required />
+          <TextArea label={t('سبب الحسم المصحح', 'Corrected discount reason')} autoGrow maxLength={10000} value={form.discount_reason || ''} onChange={set('discount_reason')} error={errorOf('discount_reason')} required />
         </> : null}
-        {kind === 'note' ? <TextArea label={t('نص الملاحظة المصحح', 'Corrected note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required /> : null}
-        <TextArea name="reason" label={t('سبب التصحيح', 'Reason for correction')} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} error={errorOf('reason')} required />
+        {kind === 'note' ? <TextArea label={t('نص الملاحظة المصحح', 'Corrected note')} autoGrow maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required /> : null}
+        <TextArea name="reason" label={t('سبب التصحيح', 'Reason for correction')} autoGrow maxLength={10000} value={form.reason || ''} onChange={set('reason')} error={errorOf('reason')} required />
         <p className={styles.formHint}>{t('سيبقى تاريخ الإدخال أو الدفع الأصلي كما هو، وسيتضمن سجل التدقيق اسم الفاعل والسبب.', 'The original date stays the same. The audit log records your name and reason.')}</p>
         {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
       </form> : null}

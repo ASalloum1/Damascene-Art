@@ -608,6 +608,7 @@
 }
 .refund-popup-cause textarea {
   field-sizing: content;
+  align-content: safe center;
   resize: none;
   max-block-size: 40dvh;
   overflow-y: auto;

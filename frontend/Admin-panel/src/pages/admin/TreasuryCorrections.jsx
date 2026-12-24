@@ -120,7 +120,7 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
           : storeInsufficientMessage(copy, storeName, money(storeBalanceCents / 100), money(Math.abs(target.storeDelta) / 100))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
-          <textarea dir="auto" aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
+          <textarea className="growing-note" dir="auto" aria-label={copy.reverseReason} rows={1} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
         </label>
         {state.error ? <p className={styles.validation} role="alert">{state.error}</p> : null}
       </form> : null}

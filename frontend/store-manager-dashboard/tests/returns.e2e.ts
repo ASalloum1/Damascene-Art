@@ -1,6 +1,7 @@
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { unsavedForms } from '../../tests/support/unsavedText.mjs';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 import { credentials, expect } from 'e2e';
 import { browserApi, signInStaff } from './support/staffSignIn';
 
@@ -289,6 +290,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   await picker.getByLabel('ابحث عن المنتج بالاسم أو الرقم').fill('Stock Transfer Test Tray');
   await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
   await damageDialog.getByLabel('سبب التلف').selectOption({ value: 'handling_damage' });
+  expect.soft(await growingNoteProblems(browser, damageDialog.getByLabel('ملاحظة اختيارية'))).toEqual([]);
   await damageDialog.getByRole('button', 'تسجيل التالف وخصمه').tap();
   await expect(damageDialog).toHaveCount(0, { timeout: 10_000 });
   const damaged = main.getByRole('region', /^سجل التالف المشترك/).getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });

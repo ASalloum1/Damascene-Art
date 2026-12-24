@@ -25,3 +25,18 @@
   padding-block: .36em 0;
   line-height: 1;
 }
+
+/* A short note or reason: one line when empty, then as tall as its text, without a resize handle
+   (the owner, 2026-12-24). From 240px on it scrolls inside.
+   Give the textarea this class and rows={1}; padding, font and least height stay the page's.
+   Where the least height is more than one line needs, the line stands in the middle, as in an input.
+   `[rows]` makes the rule win over a page's `.field textarea`, whichever file comes first.
+   `field-sizing` ships in Chrome 123, Firefox 152 and Safari 26.2 (MDN browser-compat-data). */
+textarea.growing-note[rows] {
+  field-sizing: content;
+  align-content: safe center;
+  inline-size: 100%;
+  max-block-size: 240px;
+  overflow-y: auto;
+  resize: none;
+}

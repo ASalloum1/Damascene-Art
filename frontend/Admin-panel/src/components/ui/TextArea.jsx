@@ -1,12 +1,6 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId } from 'react';
 import styles from './TextArea.module.css';
 import { toLatinNum } from '../../utils/formatters.js';
-
-function fitText(el) {
-  el.style.height = 'auto';
-  const border = el.offsetHeight - el.clientHeight;
-  el.style.height = `${el.scrollHeight + border}px`;
-}
 
 /**
  * TextArea — multi-line text input with optional character counter
@@ -21,7 +15,7 @@ function fitText(el) {
  * @param {boolean} [required=false]
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
- * @param {boolean} [autoGrow=false] — starts at one line and grows with its text, no resize handle
+ * @param {boolean} [autoGrow=false] — starts at one line and grows with its text, no resize handle (`growing-note` in shared/base.css)
  * @param {string} [aria-describedby] — ids of text that describes the field
  */
 export default function TextArea({
@@ -43,25 +37,6 @@ export default function TextArea({
   const reactId = useId();
   const textareaId = id || reactId;
   const currentLength = value?.length || 0;
-  const textareaRef = useRef(null);
-
-  useLayoutEffect(() => {
-    if (autoGrow && textareaRef.current) fitText(textareaRef.current);
-  }, [autoGrow, value]);
-
-  useLayoutEffect(() => {
-    const el = textareaRef.current;
-    if (!autoGrow || !el) return;
-    // Refit wrapped text, ignoring height changes caused by fitText itself.
-    let width = el.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (el.clientWidth === width) return;
-      width = el.clientWidth;
-      fitText(el);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [autoGrow]);
 
   return (
     <div className={styles.fieldGroup}>
@@ -72,7 +47,6 @@ export default function TextArea({
         </label>
       ) : null}
       <textarea
-        ref={textareaRef}
         dir="auto"
         id={textareaId}
         name={name}
@@ -85,7 +59,7 @@ export default function TextArea({
         maxLength={maxLength}
         aria-invalid={!!error}
         aria-describedby={[error ? `${textareaId}-error` : hint ? `${textareaId}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined}
-        className={[styles.textarea, autoGrow ? styles.autoGrow : '', error ? styles.textareaError : '']
+        className={[styles.textarea, autoGrow ? 'growing-note' : '', error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
       />
