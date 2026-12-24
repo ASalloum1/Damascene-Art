@@ -23,7 +23,7 @@ test('the English dark home page keeps its navy and gold look and reads easily',
     window.scrollBy({ top: -160, behavior: 'instant' });
   });
   await agent.assert(
-    'The page is in English and dark: a deep navy page with gold accents, not pure black. The Selected products heading, the product names and their prices are light or gold and read easily, and the product cards stand apart from the page behind them without any white or cream card background.',
+    'An English page on a deep navy background, not pure black, with gold accents. The heading Selected products reads easily in light text. Four product cards stand below it. The upper part of each card is only a picture made for this test: coloured shapes, or one plain colour. The lower part of every card is dark blue, a little lighter than the page and never white or cream, and the product name and the price on it read easily in light or gold text.',
     { vision: 'only', timeout: 120_000 },
   );
 });
