@@ -10,6 +10,7 @@
     "test:unit": "node --test tests/formatters.test.mjs tests/category-helpers.test.mjs ../tests/request-category.test.mjs ../tests/review-moderation-digits.test.mjs ../tests/qr-label-pdf.test.mjs ../tests/western-digits.test.mjs",
     "preview": "vite preview",
     "test:e2e": "e2e run",
+    "test:e2e:part": "node ../e2e-part.mjs",
     "test:e2e:final": "node ../e2e-final.mjs",
     "test:reverb-lifecycle": "node --test ../tests/e2e-reverb-lifecycle.test.mjs"
   },

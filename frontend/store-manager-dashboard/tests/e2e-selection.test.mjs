@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { finalOutput } from '../../e2e-evidence.mjs';
+import { checkParts } from '../../e2e-parts.mjs';
 
 const app = path.resolve(import.meta.dirname, '..');
 
@@ -12,7 +13,7 @@ test('manager CI and laptop select disjoint tests with separate database paths',
   const root = mkdtempSync(path.join(tmpdir(), 'manager-selection-'));
   const cwd = path.join(root, 'manager');
   mkdirSync(cwd);
-  copyFileSync(path.join(app, '../e2e-evidence.mjs'), path.join(root, 'e2e-evidence.mjs'));
+  for (const file of ['e2e-evidence.mjs', 'e2e-parts.mjs', 'e2e-times.json']) copyFileSync(path.join(app, '..', file), path.join(root, file));
   for (const dir of ['scripts', 'tests', 'tests-live']) mkdirSync(path.join(cwd, dir));
   symlinkSync(path.join(app, 'node_modules'), path.join(cwd, 'node_modules'), 'dir');
   for (const file of ['package.json', 'scripts/e2e-isolated.js', 'e2e.live.config.ts']) {
@@ -42,13 +43,22 @@ test('manager CI and laptop select disjoint tests with separate database paths',
       test('untagged', async () => { throw Error('missing tag filter'); });
     `);
   }
-  const run = script => execFileSync('npm', ['run', script], {
-    cwd, env: { ...process.env, E2E_ISOLATED_OUTPUT: 'ci' }, encoding: 'utf8',
+  const run = (script, output = 'ci', ...args) => execFileSync('npm', ['run', script, '--', ...args], {
+    cwd, env: { ...process.env, E2E_ISOLATED_OUTPUT: output }, encoding: 'utf8',
   });
   run('test:e2e:ci');
   const ci = read('ci/coverage.json');
   assert.equal(ci.executedBusinessTests, 2);
   assert.equal(ci.runs.length, 2);
+  // CI runs the same groups in parts: each on one machine, with its own database.
+  const parts = [1, 2].map(part => {
+    run('test:e2e:ci', `ci-${part}`, '--part', `${part}/2`);
+    assert.equal(read(`ci-${part}/coverage.json`).status, 'passed');
+    return read('.e2e/part.json');
+  });
+  assert.deepEqual(parts.map(part => part.tests.length), [1, 1]);
+  assert.deepEqual(checkParts('manager', parts), []);
+  assert.notDeepEqual(checkParts('manager', [parts[0], { ...parts[1], tests: [] }]), []);
   run('test:e2e:final');
   const final = read(path.join(finalOutput, 'coverage.json'));
   assert.deepEqual(final.business.map(row => row.title.at(-1)), ['orders', 'finish orders', 'stock', 'finish stock']);

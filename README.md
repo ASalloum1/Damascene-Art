@@ -145,7 +145,8 @@ On Windows, run `py -3.12 ai-services/serve_all.py`. Each service needs its own 
 - `sandbox`: integration branch where features are merged.
 - Create a task branch from `sandbox` for every change and open the pull request against `sandbox`.
 - Release pull requests go from `sandbox` to `main`.
-- CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, a Python syntax check for the AI services, and the customer site's end-to-end tests (a separate `E2E (customer-guest)` job).
+- CI runs on every pull request to `sandbox` and `main`: lint, unit tests and build for the three frontends, the Laravel test suite, the AI services' tests, and each app's end-to-end tests.
+- Each end-to-end suite runs in parts on several machines, shared out by the time every test file takes ([`frontend/e2e-parts.mjs`](frontend/e2e-parts.mjs)). A new test file joins a part by itself. The required checks `E2E (<app>)` are green when every part succeeded and together they ran every test once. When the parts become uneven, refresh the times with the command in [`frontend/e2e-parts-check.mjs`](frontend/e2e-parts-check.mjs).
 - The pre-commit hook in `tools/git-hooks` runs CI's quick checks on the files a commit stages: ESLint for each frontend, Pint for the backend, a compile check for Python, and the dev-tools tests when `tools/dev/`, the PHP limits or a stack's scripts change. Enable it once per clone with `git config core.hooksPath tools/git-hooks`; `npm run doctor` warns until then.
 - The same [Git hooks setting](https://git-scm.com/docs/githooks#_description) enables the [live E2E pre-push check](#before-pushing-a-frontend-change).
 - Every feature needs its documentation updated alongside the code.
