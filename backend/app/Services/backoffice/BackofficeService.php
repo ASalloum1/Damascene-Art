@@ -973,9 +973,9 @@ class BackofficeService
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
      */
-    public function reviews(array $filters = [], ?Store $store = null): array
+    public function reviews(array $filters = []): array
     {
-        $reviews = $this->reviewItems($store)
+        $reviews = $this->reviewItems()
             ->when($filters['search'] ?? null, fn (Collection $collection, string $search) => $collection->filter(function (array $review) use ($search): bool {
                 $haystack = implode(' ', [$review['customer'], $review['product'], $review['text']]);
 
@@ -983,7 +983,6 @@ class BackofficeService
             }))
             ->when($filters['status'] ?? null, fn (Collection $collection, string $status) => $collection->filter(fn (array $review) => $review['status'] === ApiPresenter::normalizeReviewStatus($status)))
             ->when($filters['rating'] ?? null, fn (Collection $collection, $rating) => $collection->filter(fn (array $review) => (int) $review['rating'] === (int) $rating))
-            ->when($store, fn (Collection $collection) => $collection->map(fn (array $review): array => $this->withoutAnalysis($review)))
             ->values();
 
         return $reviews->all();
@@ -995,9 +994,9 @@ class BackofficeService
      * @param  array{status?: string, reason?: string|null}  $data
      * @return array<string, mixed>
      */
-    public function updateReviewStatus(string $source, int $reviewId, array $data, ?Store $store = null, ?User $actor = null): array
+    public function updateReviewStatus(string $source, int $reviewId, array $data, ?User $actor = null): array
     {
-        $review = $this->findReview($source, $reviewId, $store);
+        $review = $this->findReview($source, $reviewId);
         $status = ApiPresenter::normalizeReviewStatus((string) ($data['status'] ?? 'published'));
         $reason = $status === 'rejected' ? ($data['reason'] ?? null) : null;
 
@@ -1011,9 +1010,7 @@ class BackofficeService
             ReviewModerationEvent::record($review, $this->moderationAction($status), $actor?->id, $reason);
         });
 
-        $mapped = $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
-
-        return $store ? $this->withoutAnalysis($mapped) : $mapped;
+        return $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
     }
 
     /**
@@ -1703,19 +1700,14 @@ class BackofficeService
         return $message;
     }
 
-    private function reviewItems(?Store $store = null): Collection
+    private function reviewItems(): Collection
     {
         $productReviews = RateFeedbackProduct::query()
             ->with($this->reviewRelations('product'))
-            ->when($store, fn ($query) => $query->whereHas('product.stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->latest('id')
             ->get();
         $productLinks = $this->reviewLinks('product', $productReviews->modelKeys());
         $productReviews = $productReviews->map(fn (RateFeedbackProduct $review): array => $this->mapProductReview($review, $productLinks));
-
-        if ($store) {
-            return $productReviews;
-        }
 
         $generalReviews = RateFeedback::query()
             ->with($this->reviewRelations('customer'))
@@ -1840,19 +1832,6 @@ class BackofficeService
         ];
     }
 
-    /**
-     * A branch manager never sees emotion analysis (decision #94).
-     *
-     * @param  array<string, mixed>  $review
-     * @return array<string, mixed>
-     */
-    private function withoutAnalysis(array $review): array
-    {
-        unset($review['analysis']);
-
-        return $review;
-    }
-
     private function moderationAction(string $status): string
     {
         return match ($status) {
@@ -1872,15 +1851,15 @@ class BackofficeService
             : ['customer.user', 'moderator', 'publicReplier'];
     }
 
-    private function findReview(string $source, int $reviewId, ?Store $store = null): RateFeedback|RateFeedbackProduct
+    private function findReview(string $source, int $reviewId): RateFeedback|RateFeedbackProduct
     {
         $review = match ($source) {
-            'customer' => $store ? null : RateFeedback::query()->with($this->reviewRelations($source))->find($reviewId),
+            'customer' => RateFeedback::query()->with($this->reviewRelations($source))->find($reviewId),
             'product' => RateFeedbackProduct::query()->with($this->reviewRelations($source))->find($reviewId),
             default => null,
         };
 
-        if (! $review || ($store && ! $review->product?->stockBalances()->where('store_id', $store->id)->exists())) {
+        if (! $review) {
             throw new HttpException(404, 'Review not found.');
         }
 
@@ -1916,7 +1895,7 @@ class BackofficeService
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function topProducts(?Store $store = null): Collection
+    private function topProducts(): Collection
     {
         return Product::query()
             ->with(['category'])
@@ -1924,7 +1903,6 @@ class BackofficeService
                 'cart',
                 fn ($cart) => $cart->whereIn('status', ApiPresenter::orderStatusAliases(['refused'])),
             )], 'count')
-            ->when($store, fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->orderByDesc('sold_count')
             ->limit(10)
             ->get()
@@ -1940,16 +1918,16 @@ class BackofficeService
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function monthlyRevenue(Collection $orders, ?Store $store = null): array
+    private function monthlyRevenue(Collection $orders): array
     {
         $currentMonth = BusinessDay::today()->start->startOfMonth();
         $byMonth = $this->withoutRefused($orders)->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
 
         return collect(range(11, 0))
-            ->map(function (int $offset) use ($byMonth, $store, $currentMonth): array {
+            ->map(function (int $offset) use ($byMonth, $currentMonth): array {
                 $month = $currentMonth->subMonths($offset);
                 $total = $byMonth->get($month->format('Y-m'), collect())
-                    ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
+                    ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart)[1]);
 
                 return [
                     'month' => $month->format('Y-m'),
