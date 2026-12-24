@@ -135,6 +135,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [recipient, setRecipient] = useState({ first_name: '', last_name: '', phone: '' });
+  // The confirm button waits for the saved name and phone, or it would call the empty fields wrong.
+  const [profileSettled, setProfileSettled] = useState(false);
   const [orderNotes, setOrderNotes] = useState('');
   const [cartSummary, setCartSummary] = useState(null);
   const [quantityRefusal, setQuantityRefusal] = useState(null);
@@ -182,6 +184,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         if (err.name === 'AbortError') return;
         console.error('CheckoutPage: profile request failed', err);
       }
+      setProfileSettled(true);
     })();
     return () => controller.abort();
   }, [baseUrl, buildRequestInit]);
@@ -733,7 +736,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 full
                 onClick={handlePlaceOrder}
                 loading={isPlacingOrder}
-                disabled={summaryState !== 'ready' || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
+                disabled={summaryState !== 'ready' || !profileSettled || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
                 aria-describedby={showAddForm ? waitId : undefined}
               >
                 {isPlacingOrder
