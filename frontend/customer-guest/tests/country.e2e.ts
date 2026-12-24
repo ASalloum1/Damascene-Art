@@ -12,16 +12,22 @@ const expectSameSize = async (field, other) => {
   expect(Math.abs(a.height - b.height)).toBeLessThan(1.5);
 };
 
-test('country names are legible in the account and checkout forms', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+// One form per test: the model reads the test's name too, and looked for the other form in the picture.
+test('the country name is legible in the account address form', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/addresses');
   await main.getByRole('button', /^إضافة عنوان/).tap();
   await main.getByRole('combobox', 'البلد').selectOption('ألمانيا');
   await agent.assert(
-    'This screen shows only the account address form; the checkout form is judged in a later step. In the form headed عنوان جديد, the first field has the label البلد above it and shows ألمانيا at its right side. The name is fully legible, with no clipping or overlap.',
+    'In the form headed عنوان جديد, the first field has the label البلد above it and shows ألمانيا at its right side. The name is fully legible, with no clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
+});
+
+test('the country name is legible in the checkout address form', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
   // Show the form without changing the saved session's real cart.
   await browser.route('**/api/customers/cart-summary', route => route.fulfill({ json: { data: {
     items_count: 1, total: 42, product_carts: [{ id: 1, count: 1, current_unit_price: 42, current_sum_price: 42,
@@ -32,7 +38,7 @@ test('country names are legible in the account and checkout forms', { session: '
   await main.getByRole('combobox', 'البلد').selectOption('سوريا');
   await browser.evaluate(() => document.querySelector('select[name="country"]')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await agent.assert(
-    'This screen shows the checkout shipping form; the account form was judged in an earlier step. In the checkout shipping form the country dropdown shows سوريا clearly on the right, with its label البلد and a dropdown indicator. It is fully legible, without clipping or overlap.',
+    'In the new address form of the checkout, the country dropdown shows سوريا clearly on the right, with its label البلد and a dropdown indicator. It is fully legible, without clipping or overlap.',
     { vision: 'only', timeout: 120_000 },
   );
 });
