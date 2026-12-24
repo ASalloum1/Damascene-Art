@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SlidersHorizontal, X, ShoppingBag, AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { SlidersHorizontal, X, ShoppingBag, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
-import { ProductCard } from '../components/ProductCard.jsx';
+import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { categoryLabel, fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
 import {
   DEFAULT_SHOP_FILTERS,
@@ -174,18 +174,16 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   let results;
   if (status === 'loading') {
     results = (
-      <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading products' : 'جاري تحميل المنتجات'}>
-        <Skeleton variant="card" count={6} />
+      <div className={styles.productGrid} aria-busy="true" aria-label={english ? 'Loading products' : 'جارٍ تحميل المنتجات'}>
+        {Array.from({ length: PAGE_SIZE }, (_, index) => <ProductCardSkeleton key={index} />)}
       </div>
     );
   } else if (status === 'error') {
     results = (
-      <EmptyState
-        icon={AlertCircle}
-        title={english ? 'Unable to load products' : 'تعذّر تحميل المنتجات'}
-        description={english ? 'Please try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل'}
-        actionLabel={english ? 'Retry' : 'إعادة المحاولة'}
-        onAction={() => setReloadKey((key) => key + 1)}
+      <LoadErrorCard
+        title={english ? 'Could not load the products' : 'تعذّر تحميل المنتجات'}
+        description={english ? 'Try again in a moment.' : 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل'}
+        onRetry={() => setReloadKey((key) => key + 1)}
       />
     );
   } else if (soldOut && !hasActiveFilters && shown.length === 0) {
@@ -216,7 +214,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               <Prev size={16} />
             </button>
             {pages.map((number) => (
-              <button key={number} type="button" className={styles.pageBtn}
+              <button key={number} type="button" className={`${styles.pageBtn} centred-digits`}
                 aria-current={number === currentPage ? 'page' : undefined}
                 aria-label={`${english ? 'Page' : 'الصفحة'} ${number}`} onClick={() => setPage(number)}>
                 {formatCount(number)}
@@ -225,7 +223,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
             {pages.at(-1) !== pageCount && (
               <>
                 {pages.at(-1) < pageCount - 1 && <span aria-hidden="true">…</span>}
-                <button type="button" className={styles.pageBtn} onClick={() => setPage(pageCount)}
+                <button type="button" className={`${styles.pageBtn} centred-digits`} onClick={() => setPage(pageCount)}
                   aria-label={english ? 'Last page' : 'الصفحة الأخيرة'}>{pageCount}</button>
               </>
             )}
@@ -258,6 +256,8 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   return (
     <div className={`${styles.page} smart-surface`} dir={english ? 'ltr' : 'rtl'}
       lang={english ? 'en' : 'ar'} data-auth-theme={preferences.theme} data-shop="">
+      {/* The approved design shows no page title; a screen reader still needs one. */}
+      <h1 className="visually-hidden">{english ? 'Shop' : 'المتجر'}</h1>
       <div className={styles.layout}>
         <aside className={styles.sidebar} aria-label={filterTitle}>
           <h2 className={styles.sidebarHeading}><SlidersHorizontal size={16} />{filterTitle}</h2>

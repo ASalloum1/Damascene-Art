@@ -1,7 +1,7 @@
 import { formatPrice } from '../utils/currency.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
+import { Trash2, ImageIcon, ShoppingCart, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { cartQuantities } from '../utils/cartQuantities.js';
@@ -27,7 +27,7 @@ function CartLayout({ children }) {
   return (
     <div className="account-surface cart-surface" lang={lang} dir={dir} data-auth-theme={theme}>
       <div className={styles.page}>
-        <SectionHeader title={english ? 'Shopping cart' : 'سلة المشتريات'} />
+        <SectionHeader as="h1" title={english ? 'Shopping cart' : 'سلة المشتريات'} />
         {children}
       </div>
     </div>
@@ -40,20 +40,35 @@ function currentUnitPrice(item) {
   return Number(item.current_unit_price ?? item.product?.new_price ?? item.product?.old_price) || 0;
 }
 
-function ReduceSavedLine({ onReduce, english }) {
-  const [pending, setPending] = useState(false);
+/** Runs one save at a time: a second press before the answer does nothing, even in the same moment. */
+function useOneSave(save) {
+  const running = useRef(false);
+  const [saving, setSaving] = useState(false);
 
-  async function reduce() {
-    setPending(true);
+  async function run(...args) {
+    if (running.current) return;
+    running.current = true;
+    setSaving(true);
     try {
-      await onReduce();
+      await save(...args);
     } finally {
-      setPending(false);
+      running.current = false;
+      setSaving(false);
     }
   }
 
+  return [saving, run];
+}
+
+function LineQuantity({ onChange, ...props }) {
+  const [saving, change] = useOneSave(onChange);
+  return <QuantitySelector {...props} busy={saving} onChange={change} />;
+}
+
+function ReduceSavedLine({ onReduce, english }) {
+  const [saving, reduce] = useOneSave(onReduce);
   return (
-    <Button className={styles.reduce} variant="outline" size="sm" loading={pending} onClick={reduce}>
+    <Button className={styles.reduce} variant="outline" size="sm" loading={saving} onClick={reduce}>
       {english ? 'Reduce quantity by one' : 'خفّض الكمية بقطعة'}
     </Button>
   );
@@ -63,7 +78,6 @@ export function CartPage({ onNavigate, onCartChange }) {
   const { lang, english } = useAccountLanguage();
   const { baseUrl } = useApi();
   const [cartData, setCartData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [removed, setRemoved] = useState(false);
   const [quantityRefusal, setQuantityRefusal] = useState(null);
@@ -80,7 +94,6 @@ export function CartPage({ onNavigate, onCartChange }) {
     cartRequestRef.current?.abort();
     const controller = new AbortController();
     cartRequestRef.current = controller;
-    setIsLoading(true);
     setError(null);
 
     try {
@@ -95,17 +108,20 @@ export function CartPage({ onNavigate, onCartChange }) {
 
       const data = await readCustomerResponse(response);
       if (controller.signal.aborted) return;
-      setCartData(data.data);
+      setCartData(data.data ?? {});
     } catch (err) {
       if (controller.signal.aborted) return;
       setError(err);
     } finally {
-      if (!controller.signal.aborted) {
-        setIsLoading(false);
-        if (cartRequestRef.current === controller) cartRequestRef.current = null;
-      }
+      if (cartRequestRef.current === controller) cartRequestRef.current = null;
     }
   }, [baseUrl]);
+
+  /** The cart a change answered with is newer than one still being read. */
+  const showChangedCart = (cart) => {
+    cartRequestRef.current?.abort();
+    setCartData((prev) => ({ ...prev, cart, product_carts: cart.product_carts }));
+  };
 
   useEffect(() => {
     void fetchCart();
@@ -137,10 +153,10 @@ export function CartPage({ onNavigate, onCartChange }) {
         body: JSON.stringify({ product_cart_id: cartItemId }),
       });
       const { data } = await readCustomerResponse(response);
-      onCartChange?.();
+      onCartChange?.({ emptied: data.cart.product_carts.length === 0 });
 
       // The server rechecks combined quantities across every row for a product.
-      setCartData((prev) => ({ ...prev, cart: data.cart, product_carts: data.cart.product_carts }));
+      showChangedCart(data.cart);
     } catch (err) {
       const code = err.body?.code;
       const stockCode = code === 'sold_out' || code === 'insufficient_stock' ? code : null;
@@ -243,9 +259,9 @@ export function CartPage({ onNavigate, onCartChange }) {
 
       const data = await readCustomerResponse(response);
       setQuantityRefusal(null);
-      onCartChange?.();
+      onCartChange?.({ emptied: data.data.cart.product_carts.length === 0 });
 
-      setCartData((prev) => ({ ...prev, cart: data.data.cart, product_carts: data.data.cart.product_carts }));
+      showChangedCart(data.data.cart);
 
       setRemoved(true);
       setTimeout(() => setRemoved(false), 2000);
@@ -275,10 +291,11 @@ export function CartPage({ onNavigate, onCartChange }) {
   const productCounts = cartQuantities(lines);
   const totalItemsCount = lines.reduce((total, item) => total + item.count, 0);
 
-  if (isLoading) {
+  // Read again after a coupon or a refusal, the cart stays on the screen until the new one arrives.
+  if (!cartData && !error) {
     return (
       <CartLayout>
-        <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جاري تحميل السلة'}>
+        <div className={styles.loadingStack} aria-busy="true" aria-label={english ? 'Loading your cart' : 'جارٍ تحميل السلة'}>
           {[0, 1, 2].map((i) => (
             <div key={i} className={styles.skeletonRow}>
               <Skeleton variant="card" width="80px" height="80px" />
@@ -324,8 +341,8 @@ export function CartPage({ onNavigate, onCartChange }) {
   }) || [];
 
   let couponMessage = '';
-  if (couponNotice === 'required') couponMessage = english ? 'Enter a coupon code.' : 'برجاء إدخال كود الخصم';
-  else if (couponNotice === 'applied') couponMessage = english ? '✓ Coupon applied.' : '✓ تم تطبيق الكود بنجاح';
+  if (couponNotice === 'required') couponMessage = english ? 'Enter a coupon code.' : 'أدخل رمز الكوبون';
+  else if (couponNotice === 'applied') couponMessage = english ? '✓ Coupon applied.' : '✓ تم تطبيق الكوبون';
   else if (couponNotice) couponMessage = cartErrorMessage(couponNotice, 'applyCoupon', lang);
 
   return (
@@ -338,7 +355,7 @@ export function CartPage({ onNavigate, onCartChange }) {
             strokeWidth={1.5}
             aria-hidden="true"
           />
-          <p className={styles.emptyTitle}>{english ? 'Your cart is empty' : 'سلة المشتريات فارغة'}</p>
+          <p className={styles.emptyTitle}>{english ? 'Your cart is empty' : 'سلتك فارغة'}</p>
           <p className={styles.emptyDesc}>{english ? 'Explore our collection to find something for your cart.' : 'لم تُضف أي منتج بعد إلى سلتك. تصفّح مجموعتنا واختر ما يناسبك.'}</p>
           <p className={styles.emptyTotal}>{english ? 'Cart total' : 'إجمالي السلة'}: <bdi dir="ltr">{formatPrice(totals.total)}</bdi></p>
           <Button variant="primary" onClick={() => onNavigate?.('shop')}>
@@ -354,7 +371,7 @@ export function CartPage({ onNavigate, onCartChange }) {
               role="status"
               aria-live="polite"
             >
-              {english ? 'Product removed from your cart.' : 'تم حذف المنتج من السلة بنجاح'}
+              {english ? 'Product removed from your cart.' : 'أُزيل المنتج من السلة'}
             </div>
           )}
 
@@ -416,7 +433,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                         )}
                       </>
                     ) : (
-                      <QuantitySelector
+                      <LineQuantity
                         english={english}
                         value={quantity}
                         max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
@@ -429,7 +446,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                     <button
                       type="button"
                       className={styles.deleteBtn}
-                      aria-label={english ? 'Remove product' : 'حذف المنتج'}
+                      aria-label={english ? 'Remove product' : 'إزالة المنتج'}
                       onClick={() => requestDeleteItem(item.id)}
                     >
                       <Trash2 size={18} />
@@ -449,8 +466,8 @@ export function CartPage({ onNavigate, onCartChange }) {
             subtotal={formatPrice(totals.subtotal)}
             discount={totals.discount > 0 ? formatPrice(-totals.discount) : undefined}
             total={formatPrice(totals.total)}
-            actionLabel={english ? 'Proceed to checkout' : 'متابعة الشراء'}
-            actionIcon={ArrowRight}
+            actionLabel={english ? 'Proceed to checkout' : 'إتمام الطلب'}
+            actionIcon={english ? ArrowRight : ArrowLeft}
             onAction={() => onNavigate?.('checkout')}
             couponCode={couponCode}
             onCouponChange={setCouponCode}

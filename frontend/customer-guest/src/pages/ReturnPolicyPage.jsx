@@ -76,7 +76,7 @@ export function ReturnPolicyPage({ onNavigate }) {
   return (
     <StoreSurface>
       <div className={styles.container}>
-        <SectionHeader title={english ? 'Return Policy' : 'سياسة الإرجاع'} />
+        <SectionHeader as="h1" title={english ? 'Return Policy' : 'سياسة الإرجاع'} />
         <div className={styles.card}>
           <PolicySection
             icon={Ban}

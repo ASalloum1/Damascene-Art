@@ -25,7 +25,7 @@ test('the page after asking for a password link reads easily on a dark English p
   );
 });
 
-test('a waiting email stands clearly apart from the current one on an Arabic phone', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
+test('a new email that waits for its link is clear on an Arabic phone', { tags: ['live-model'], timeout: 180_000 }, async ({ app, agent, browser, screen }) => {
   const main = screen.getByRole('main');
   const email = `live.${run}@example.com`;
   await browser.setViewport({ width: 390, height: 844 });
@@ -37,7 +37,7 @@ test('a waiting email stands clearly apart from the current one on an Arabic pho
   const details = main.getByRole('region', 'المعلومات الشخصية');
   await details.getByRole('button', 'تعديل').tap();
   await details.getByLabel('البريد الإلكتروني').fill(`new.${run}@example.com`);
-  await details.getByRole('button', 'حفظ التغييرات').tap();
+  await details.getByRole('button', 'حفظ التعديل').tap();
   await expect(details.getByText('بانتظار التأكيد', { exact: true })).toBeVisible({ timeout: 10_000 });
   // Below the sticky header, with the whole row of the waiting email in one screenshot.
   await browser.evaluate(() => {

@@ -58,6 +58,19 @@ test('with no Jev key, stored results stay visible beside each review and the st
   expect(await browser.evaluate(() => [...document.querySelectorAll('main article dl dd[aria-hidden="true"]')].map((bar) => (
     Math.round((bar.firstElementChild.getBoundingClientRect().width / bar.getBoundingClientRect().width) * 100)
   )))).toEqual([91, 58]);
+  // Each row has one colour of its own: its face, its word and its bar. The small red flag beside the
+  // purple word is apart from it, so the live model is not asked about the icons.
+  const colours = await browser.evaluate(() => [...document.querySelectorAll('main article dl [data-tone]')].map((emotion) => {
+    const label = emotion.querySelector('dt')!;
+    return {
+      face: getComputedStyle(label.querySelector('svg')!).color,
+      word: getComputedStyle(label).color,
+      bar: getComputedStyle(emotion.querySelector('dd[aria-hidden="true"]')!.firstElementChild!).backgroundColor,
+    };
+  }));
+  expect(colours).toHaveLength(2);
+  for (const { face, word, bar } of colours) expect([face, bar]).toEqual([word, word]);
+  expect(colours[0].word).not.toBe(colours[1].word);
   await expect(card).toContainText('e2e-fixture-model');
   await expect(card).toContainText('تحتاج متابعة');
   // The analysis never decides: the review still awaits staff.
@@ -233,7 +246,7 @@ test('each emotion keeps its own colour in the queue and in the analysis card', 
     });
   })).toBe(true);
   await agent.assert(
-    'The open review panel has a card titled تحليل المشاعر between the review text and the decision card titled القرار. Inside it, the غضب row (its label, icon and bar) is red and the نفور row (its label, icon and bar) is purple. In the review queue, the row for "Elegant design with practical storage." shows a red غضب pill and a purple نفور pill, and the row for "Customers love the engraved details." shows a green سعادة pill.',
+    'The card titled تحليل المشاعر has two rows with bars. The word غضب is red and so is its bar, the word نفور is purple and so is its bar, so the two are easy to tell apart. In the list of reviews, "Elegant design with practical storage." has a red غضب pill and a purple نفور pill, and "Customers love the engraved details." has a green سعادة pill.',
     { vision: 'only', timeout: 120_000 },
   );
 });

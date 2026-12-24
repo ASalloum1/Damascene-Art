@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
 // customer has one completed order (3 × Mosaic Mirror, cash on delivery, standard
@@ -42,7 +43,7 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(seededOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
   await expect(seededOrder.getByText('Mosaic Mirror')).toBeVisible();
   // E2ECheckoutInventorySeeder adds the fees accepted with this older order.
-  await expect(seededOrder.getByText('$299.00')).toBeVisible();
+  await expect(seededOrder.getByText('$299', { exact: true })).toBeVisible();
   await expect(main.getByRole('heading', 'لا طلبات بعد')).toHaveCount(0);
   await expect(main.getByRole('button', /تتبّع الطلب/)).toHaveCount(0);
 
@@ -51,8 +52,8 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(main.getByRole('region', 'المنتجات').getByText('Mosaic Mirror')).toBeVisible();
   const receipt = main.getByRole('region', 'الملخص');
   await expect(receipt).toContainText(/الشحن\s*\$12\.50/);
-  await expect(receipt).toContainText(/التغليف\s*\$30\.00/);
-  await expect(receipt.getByText('$299.00')).toBeVisible();
+  await expect(receipt).toContainText(/التغليف\s*\$30(?![\d.])/);
+  await expect(receipt.getByText('$299', { exact: true })).toBeVisible();
   // The courier price shows in the receipt only; this older order's saved fee is already its shipping row.
   await expect(main.getByRole('region', 'التوصيل والدفع')).toBeVisible();
   await expect(main.getByText('$8.25')).toHaveCount(0);
@@ -63,7 +64,7 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(main.getByRole('region', 'Delivery and payment')).toBeVisible();
   await expect(main.getByText('$8.25')).toHaveCount(0);
   const summary = main.getByRole('region', 'Summary');
-  await expect(summary.getByText('$299.00')).toBeVisible();
+  await expect(summary.getByText('$299', { exact: true })).toBeVisible();
   await expect(summary.getByText('$12.50')).toBeVisible();
   await expect(summary.getByText('$8.25')).toHaveCount(0);
   await header.getByRole('radio', 'العربية').tap();
@@ -129,7 +130,7 @@ test('recorded dates stay on their own stage in both the current card and legacy
 // builds up to «المبلغ الكلي» as the final amount, is in the pixels. CI has no model, so it runs with
 // --exclude-tag live-model. The row texts and amounts stay locator checks in the store-manager
 // order-fulfillment test, which ships a real order.
-test('a shipped order shows the courier price as a note and ends its receipt on the grand total', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+test('the amounts of a shipped order with a courier price are easy to tell apart', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   const main = screen.getByRole('main');
   const order = {
     id: 72, order_number: 'ORD-COURIER', status: 'shipped', items_count: 2, products_count: 1,
@@ -152,7 +153,7 @@ test('a shipped order shows the courier price as a note and ends its receipt on 
   const card = main.getByRole('region', /^طلبات جارية/);
   await expect(card.getByText('$12.50 للمندوب عند الاستلام')).toBeVisible({ timeout: 10_000 });
   await agent.assert(
-    'In the current order card, the line "$12.50 للمندوب عند الاستلام" under the order amount $190.00 is set in visibly smaller, lighter grey text than $190.00, not in the same bold dark style or larger.',
+    'In the current order card, the line "$12.50 للمندوب عند الاستلام" under the order amount $190 is set in visibly smaller, lighter grey text than $190, not in the same bold dark style or larger.',
     { vision: true, timeout: 120_000 },
   );
 
@@ -161,7 +162,7 @@ test('a shipped order shows the courier price as a note and ends its receipt on 
   await expect(main.getByRole('region', 'التوصيل والدفع')).toContainText('سوريا');
   await expect(main.getByText('المبلغ الكلي')).toBeVisible();
   await agent.assert(
-    'The order summary lists «إجمالي الطلب» $190.00, then «الشحن (للمندوب)» $12.50, then «المبلغ الكلي» $202.50 as its last row, and «المبلغ الكلي» is emphasized as the final amount, at least as prominent as «إجمالي الطلب» and more than the courier shipping row.',
+    'The order summary lists «إجمالي الطلب» $190, then «الشحن (للمندوب)» $12.50, then «المبلغ الكلي» $202.50 as its last row, and «المبلغ الكلي» is emphasized as the final amount, at least as prominent as «إجمالي الطلب» and more than the courier shipping row.',
     { vision: true, timeout: 120_000 },
   );
 });
@@ -188,7 +189,7 @@ test('a refused return request shows Arabic copy, never the server English', { s
   // A refused submit is an operation error: the app's toast tells it (ADR 0034), and the
   // dialog stays open with no inline alert of its own.
   const open = 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.';
-  await expect(screen.getByRole('alert').filter({ hasText: open })).toBeVisible({ timeout: 10_000 });
+  await expect(toast(screen, open)).toBeVisible({ timeout: 10_000 });
   await expect(returns).toBeVisible();
   await expect(returns.getByRole('alert')).toHaveCount(0);
   await expect(main.getByText(open)).toHaveCount(0);
@@ -218,4 +219,67 @@ test('the return dialog validates selections and speaks of products, not pieces'
   await expect(returns.getByRole('alert')).toHaveCount(0);
   await returns.getByRole('button', 'إغلاق').tap();
   await expect(main.getByRole('button', RETURNS)).toBeFocused();
+});
+
+// #179: what the seeded customer cannot show.
+test('orders that fail to load say so in a card, in the page language, and load again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+  const list = '**/api/customers/orders';
+  const one = '**/api/customers/orders/*';
+  const down = { status: 500, json: { message: 'Internal error' } };
+  await browser.route(list, (route) => route.fulfill(down));
+  await browser.route(one, (route) => route.fulfill(down));
+  await app.open('/orders');
+  const card = main.getByRole('alert');
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(card).toContainText('Something went wrong on the server. Try again shortly.');
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
+  await browser.unroute(list);
+  await card.getByRole('button', 'إعادة المحاولة').tap();
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+
+  // The order's own page.
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.', { timeout: 10_000 });
+  await browser.unroute(one);
+  await card.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('heading', /^الطلب ORD-/)).toBeVisible({ timeout: 10_000 });
+  await expect(card).toHaveCount(0);
+});
+
+test('the return form words its messages in the language chosen after them', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const header = screen.getByRole('banner');
+  await app.open('/orders');
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+  await main.getByRole('button', RETURNS).tap();
+  const returns = screen.getByRole('dialog', RETURNS);
+  await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
+  await expect(returns.getByRole('alert')).toHaveText('اختر منتجًا واحدًا على الأقل لطلب الإرجاع.');
+  await returns.getByRole('button', 'إغلاق').tap();
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await browser.keyboard.press('Escape');
+  await main.getByRole('button', 'Optional return request').tap();
+  await expect(screen.getByRole('dialog', 'Optional return request').getByRole('alert')).toHaveText('Choose at least one product to return.');
+});
+
+test('one long word in an order stays inside the page on a phone', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const word = 'شارعطويلجدابدونفراغات'.repeat(3);
+  await browser.route('**/api/customers/orders/*', async (route) => {
+    const upstream = await route.fetch();
+    const body = await upstream.json();
+    body.data.order.shipping.street = word;
+    body.data.order.product_carts[0].product = { ...body.data.order.product_carts[0].product, name: word, english_name: word };
+    return route.fulfill({ status: 200, json: body });
+  });
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/orders');
+  await screen.getByRole('main').getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
+  await expect(screen.getByRole('main').getByRole('region', 'المنتجات').getByText(word)).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('main').getByRole('region', 'التوصيل والدفع')).toContainText(word);
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

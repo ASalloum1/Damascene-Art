@@ -48,7 +48,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
             'image.uploaded' => 'تعذّر رفع الصورة. تأكد أن حجمها لا يتجاوز الحدّ المسموح.',
             'image.mimes' => 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.',
             'image.mimetypes' => 'نوع الصورة غير مدعوم. الأنواع المدعومة: JPEG، PNG، WebP.',
-            'image.max' => 'حجم الصورة يتجاوز 10 ميجابايت.',
+            'image.max' => 'حجم الصورة يتجاوز 10 ميغابايت.',
             'prompt.required' => 'يرجى كتابة وصف التعديل المطلوب.',
             'prompt.string' => 'يرجى كتابة وصف التعديل المطلوب.',
             'prompt.max' => 'الوصف أطول من 1000 حرف.',

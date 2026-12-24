@@ -28,12 +28,14 @@ import {
   checkRequestStep,
   emptyCustomRequest,
   emptyWholesaleRequest,
+  errorTexts,
   focusFirstInvalid,
   newRequestLine,
   toRequestBody,
   useCatalogProducts,
   useRequestForm,
 } from './customOrder/requestLines.js';
+import { useStepHistory } from './customOrder/useStepHistory.js';
 import { FormAlert, FormSurface, PhotoPicker } from './customOrder/FormParts.jsx';
 import { RequestLinesEditor, ReviewLines } from './customOrder/RequestLines.jsx';
 import { WholesaleField } from './customOrder/WholesaleFields.jsx';
@@ -146,7 +148,7 @@ function ReviewSection({ title, onEdit, editLabel, t, children }) {
   return (
     <section className={own.reviewSection}>
       <div className={own.reviewHead}>
-        <h4 className={own.reviewTitle}>{title}</h4>
+        <h3 className={own.reviewTitle}>{title}</h3>
         <Button variant="ghost" size="sm" icon={Pencil} onClick={onEdit} ariaLabel={editLabel}>
           {t.edit}
         </Button>
@@ -177,9 +179,9 @@ function RequestSent({ t, request, onReset, onNavigate }) {
       <span className={styles.sentIcon}>
         <CheckCircle size={32} aria-hidden="true" />
       </span>
-      <h3 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>
+      <h2 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>
         {wholesale ? t.sentWholesaleTitle : t.sentCustomTitle}
-      </h3>
+      </h2>
       <dl className={own.sentFacts}>
         <div>
           <dt>{t.requestNumber}</dt>
@@ -224,7 +226,7 @@ export function CustomOrderPage({ onNavigate, params }) {
   });
   const wholesale = useRequestForm(emptyWholesaleRequest);
   const [fromScene, setFromScene] = useState(false);
-  const [send, setSend] = useState({ status: 'idle', sent: null, error: null });
+  const [send, setSend] = useState({ status: 'idle', sent: null });
   const formRef = useRef(null);
   const headingRef = useRef(null);
   // The send button takes the next button's place: a double click's second press
@@ -292,12 +294,44 @@ export function CustomOrderPage({ onNavigate, params }) {
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const NextIcon = english ? ArrowRight : ArrowLeft;
   const values = form.values;
-  const fieldProps = { t, english, values, errors: form.errors, onField: form.setField, disabled: sending };
+  const errors = errorTexts(form.errors, t, type);
+  const fieldProps = { t, english, values, errors, onField: form.setField, disabled: sending };
+
+  const showStep = (next) => {
+    setStep(next);
+    setSend({ status: 'idle', sent: null });
+    // What a step still misses is said on that step only.
+    form.setErrors({});
+    window.requestAnimationFrame(() => headingRef.current?.focus());
+  };
+
+  // The browser's Back and Forward move between the steps too (#179). The page stays mounted, so
+  // both keep what was typed.
+  const history = useStepHistory(step, (to) => {
+    if (send.status === 'sent') return to;
+    if (sending) return step;
+    // Forward asks for what «التالي» asks for, so no step is passed over unfinished.
+    for (let at = step; at < to; at += 1) {
+      if (!type) return step;
+      const found = checkRequestStep(values, STEP_CHECKS[type][at], type);
+      if (found.form) {
+        if (at !== step) showStep(at);
+        form.setErrors(found);
+        focusFirstInvalid(formRef.current);
+        return at;
+      }
+    }
+    showStep(to);
+    return to;
+  });
 
   const goTo = (next) => {
-    setStep(next);
-    setSend({ status: 'idle', sent: null, error: null });
-    window.requestAnimationFrame(() => headingRef.current?.focus());
+    if (next < step) {
+      history.back(step - next, next, () => showStep(next));
+      return;
+    }
+    history.push(next);
+    showStep(next);
   };
 
   const chooseType = (next) => {
@@ -308,12 +342,12 @@ export function CustomOrderPage({ onNavigate, params }) {
   // A send that failed is an operation error: a Toast that only informs (ADR 0034). The form keeps
   // its values, and «إرسال الطلب» sends again. The browser's or server's own text never shows.
   const sendFailed = (message = t.sendError) => {
-    setSend({ status: 'idle', sent: null, error: null });
+    setSend({ status: 'idle', sent: null });
     showToast({ message, type: 'error', dismissLabel: t.closeNotice, lang: english ? 'en' : 'ar' });
   };
 
   const sendRequest = async () => {
-    setSend({ status: 'sending', sent: null, error: null });
+    setSend({ status: 'sending', sent: null });
     try {
       const response = await customerFetch(`${baseUrl}${endpoints.specialOrders}`, {
         method: 'POST',
@@ -334,14 +368,16 @@ export function CustomOrderPage({ onNavigate, params }) {
         if (photoRefused) {
           sendFailed(t.photoError);
         } else if (response.status === 422) {
-          setSend({ status: 'invalid', sent: null, error: t.reviewFields });
+          setSend({ status: 'invalid', sent: null });
         } else {
           sendFailed();
         }
         return;
       }
       const payload = await response.json();
-      setSend({ status: 'sent', sent: payload.data.special_order, error: null });
+      setSend({ status: 'sent', sent: payload.data.special_order });
+      // Back leaves the page from here instead of opening the sent form again.
+      history.restart(0);
       setFromScene(false);
     } catch (error) {
       console.error('CustomOrderPage.sendRequest: the request could not be sent', { type, message: error?.message });
@@ -353,9 +389,9 @@ export function CustomOrderPage({ onNavigate, params }) {
     event.preventDefault();
     if (step === 0 || sending) return;
     if (step < lastStep) {
-      const errors = checkRequestStep(values, STEP_CHECKS[type][step], t, type);
-      form.setErrors(errors);
-      if (errors.form) focusFirstInvalid(formRef.current);
+      const found = checkRequestStep(values, STEP_CHECKS[type][step], type);
+      form.setErrors(found);
+      if (found.form) focusFirstInvalid(formRef.current);
       else goTo(step + 1);
       return;
     }
@@ -372,7 +408,8 @@ export function CustomOrderPage({ onNavigate, params }) {
     setFromScene(false);
     setType('');
     setStep(0);
-    setSend({ status: 'idle', sent: null, error: null });
+    setSend({ status: 'idle', sent: null });
+    history.restart(0);
   };
 
   const stepHeading = step === 0 ? t.typeQuestion : labels[step];
@@ -382,6 +419,7 @@ export function CustomOrderPage({ onNavigate, params }) {
     <FormSurface english={english} theme={preferences.theme}>
       <div className={styles.narrow}>
         <SectionHeader
+          as="h1"
           title={isWholesale ? t.wholesaleTitle : t.customTitle}
           subtitle={isWholesale ? t.wholesaleSubtitle : t.customSubtitle}
         />
@@ -398,14 +436,14 @@ export function CustomOrderPage({ onNavigate, params }) {
             >
               <StepIndicator t={t} labels={labels} step={step} />
               <div className={own.stepHead}>
-                <h3 ref={headingRef} tabIndex={-1} className={own.stepTitle}>
+                <h2 ref={headingRef} tabIndex={-1} className={own.stepTitle}>
                   <span className={styles.srOnly}>{`${t.stepOf(step + 1, labels.length)}: `}</span>
                   {stepHeading}
-                </h3>
+                </h2>
                 {step === lastStep ? <p className={styles.sectionHint}>{t.reviewIntro}</p> : null}
               </div>
 
-              {form.errors.form ? <FormAlert>{form.errors.form}</FormAlert> : null}
+              {errors.form ? <FormAlert>{errors.form}</FormAlert> : null}
 
               {step === 0 ? <TypeChoices t={t} value={type} onChoose={chooseType} goIcon={NextIcon} /> : null}
 
@@ -424,7 +462,7 @@ export function CustomOrderPage({ onNavigate, params }) {
                   t={t}
                   type={type}
                   lines={values.lines}
-                  errors={form.errors}
+                  errors={errors}
                   disabled={sending}
                   setLines={(update) => form.setField('lines', update)}
                   clearErrors={form.clearErrors}
@@ -463,7 +501,7 @@ export function CustomOrderPage({ onNavigate, params }) {
                     value={values.budget}
                     onChange={(event) => form.setField('budget', event.target.value)}
                     disabled={sending}
-                    error={form.errors.budget}
+                    error={errors.budget}
                   />
                   <PhotoPicker
                     t={t}
@@ -474,7 +512,7 @@ export function CustomOrderPage({ onNavigate, params }) {
                       setFromScene(false);
                     }}
                     disabled={sending}
-                    error={form.errors.photo}
+                    error={errors.photo}
                   />
                 </>
               ) : null}
@@ -519,7 +557,7 @@ export function CustomOrderPage({ onNavigate, params }) {
                 </div>
               ) : null}
 
-              {send.status === 'invalid' ? <FormAlert>{send.error}</FormAlert> : null}
+              {send.status === 'invalid' ? <FormAlert>{t.reviewFields}</FormAlert> : null}
 
               {step === 0 ? (
                 <p className={own.account}>

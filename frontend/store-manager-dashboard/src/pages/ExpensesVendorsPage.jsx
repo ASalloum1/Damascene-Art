@@ -595,7 +595,7 @@ function LedgerDialog({ dialog, form, due, needsReason, formRef, edited, formErr
           {dialog === 'invoice' ? <>
             <InputField label={t('اسم التاجر', 'Vendor name')} value={form.vendor_name || ''} onChange={set('vendor_name')} error={errorOf('vendor_name')} required maxLength={255} />
             <InputField label={t('إجمالي الفاتورة', 'Invoice total')} type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} error={errorOf('total_amount')} required />
-            <TextArea label={t('ملاحظة الاستلام', 'Receipt note')} rows={3} maxLength={10000} value={form.received_note || ''} onChange={set('received_note')} />
+            <TextArea label={t('ملاحظة الاستلام', 'Receipt note')} autoGrow maxLength={10000} value={form.received_note || ''} onChange={set('received_note')} />
             <p className={styles.formHint}>{t('سجّل الفاتورة عند استلام البضاعة، حتى لو لم تُدفع أي دفعة بعد.', 'Record the invoice when the goods arrive, even before any payment.')}</p>
           </> : null}
           {dialog === 'expense' ? <>
@@ -605,17 +605,17 @@ function LedgerDialog({ dialog, form, due, needsReason, formRef, edited, formErr
           </> : null}
           {dialog === 'payment' ? <>
             <InputField label={t('مبلغ الدفعة', 'Payment amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(stillDueHint(english, due))} />
-            <TextArea label={t('ملاحظة الدفعة', 'Payment note')} rows={3} maxLength={10000} value={form.note || ''} onChange={set('note')} error={needsReason ? errorOf('note') : undefined} required={needsReason} hint={needsReason ? isolateMoney(paymentReasonMessage(english, due)) : undefined} />
+            <TextArea label={t('ملاحظة الدفعة', 'Payment note')} autoGrow maxLength={10000} value={form.note || ''} onChange={set('note')} error={needsReason ? errorOf('note') : undefined} required={needsReason} hint={needsReason ? isolateMoney(paymentReasonMessage(english, due)) : undefined} />
             <p className={styles.formHint}>{t('تُسجّل الدفعة التي تتجاوز المستحق مع ذكر سببها، مثل إكرامية للتاجر. يظهر الرصيد المتبقي بحد أدنى صفر.', 'A payment above the amount due is recorded with its reason, such as a tip for the vendor. The remaining balance never shows below zero.')}</p>
           </> : null}
-          {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} rows={4} maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}
+          {dialog === 'note' ? <TextArea label={t('ملاحظة الفاتورة', 'Invoice note')} autoGrow maxLength={10000} value={form.body || ''} onChange={set('body')} error={errorOf('body')} required hint={t('يمكن تسجيل استلام جزء من البضاعة هنا دون أثر مالي.', 'You can note a partial delivery here. It changes no amounts.')} /> : null}
           {dialog === 'discount' ? <>
             <InputField label={t('مبلغ الحسم', 'Discount amount')} type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} error={errorOf('amount')} required hint={isolateMoney(stillDueHint(english, due))} />
-            <TextArea label={t('سبب الحسم', 'Discount reason')} rows={3} maxLength={10000} value={form.reason || ''} onChange={set('reason')} error={errorOf('reason')} required />
+            <TextArea label={t('سبب الحسم', 'Discount reason')} autoGrow maxLength={10000} value={form.reason || ''} onChange={set('reason')} error={errorOf('reason')} required />
             <p className={styles.formHint}>{t('الحسم يخفض الرصيد المستحق ولا يضيف خروجاً نقدياً.', 'A discount lowers the balance due and adds no cash out.')}</p>
           </> : null}
           {dialog === 'status' ? (
-            form.status === 'on_hold' ? <TextArea label={t('سبب التعليق', 'Hold reason')} rows={3} maxLength={10000} value={form.hold_reason || ''} onChange={set('hold_reason')} error={errorOf('hold_reason')} required />
+            form.status === 'on_hold' ? <TextArea label={t('سبب التعليق', 'Hold reason')} autoGrow maxLength={10000} value={form.hold_reason || ''} onChange={set('hold_reason')} error={errorOf('hold_reason')} required />
               : <p className={styles.formHint}>{form.status === 'closed' ? t('إغلاق الفاتورة قرار يدوي، ويمكن إعادة فتحها لاحقاً.', 'Closing an invoice is a manual decision. You can reopen it later.') : t('أعد فتح الفاتورة لمتابعة الدفعات أو الملاحظات أو الحسومات.', 'Reopen the invoice to add payments, notes or discounts.')}</p>
           ) : null}
           {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}

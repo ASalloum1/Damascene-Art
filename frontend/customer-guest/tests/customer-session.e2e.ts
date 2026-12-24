@@ -7,7 +7,7 @@ import { toast } from './support/toast.ts';
 async function expectStaffLoginToast(screen: Screen, message: string) {
   const notice = toast(screen, message);
   await expect(notice).toHaveText(message);
-  await expect(notice).toHaveAttribute('aria-live', 'polite');
+  await expect(notice).toHaveAttribute('role', 'alert');
   await expect(notice.getByRole('link')).toHaveCount(0);
   await expect(notice.getByRole('button')).toHaveCount(1);
   await expect(notice.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
@@ -30,7 +30,7 @@ test('staff login has its own panel and both public exits', async ({ app, browse
   await expect(screen.getByRole('contentinfo')).toBeVisible();
   await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toBeVisible();
   await app.open('/staff/login');
-  await screen.getByRole('link', 'دخول الزبائن').tap();
+  await screen.getByRole('link', 'دخول العملاء').tap();
   await expect(browser).toHaveURL('/login');
   await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
 });
@@ -149,8 +149,8 @@ test('staff login directs a customer to customer sign-in from the alert', async 
   await screen.getByLabel('كلمة المرور').fill(customer.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   const alert = screen.getByRole('main').getByRole('alert');
-  await expect(alert).toContainText('هذا الحساب مخصّص للزبائن.');
-  await alert.getByRole('link', 'دخول الزبائن').tap();
+  await expect(alert).toContainText('هذا الحساب مخصّص للعملاء.');
+  await alert.getByRole('link', 'دخول العملاء').tap();
   await expect(browser).toHaveURL('/login');
   await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
 });
@@ -235,7 +235,7 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
     };
   });
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('link', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
   await app.screenshot('customer-login-ar-light');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
@@ -253,12 +253,12 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Layla');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await main.getByRole('button', 'حفظ التعديل').tap();
   await expect(main.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible();
   await expect(header.getByRole('button', 'Layla قائمة الحساب')).toBeVisible();
   await editProfile.tap();
   await firstName.fill('Rama');
-  await main.getByRole('button', 'حفظ التغييرات').tap();
+  await main.getByRole('button', 'حفظ التعديل').tap();
   await expect(main.getByRole('region', 'المعلومات الشخصية').getByText('Rama')).toBeVisible();
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
   expect(await browser.evaluate(() => (window as typeof window & { customerAuthHeaders: string[] }).customerAuthHeaders.every((value) => value === ''))).toBe(true);
@@ -268,7 +268,7 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   await expect(browser).toHaveURL('/wishlist');
   await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible();
   await header.getByRole('button', 'Rama قائمة الحساب').tap();
-  await header.getByRole('button', 'حسابي').tap();
+  await header.getByRole('link', 'حسابي').tap();
   await expect(browser).toHaveURL('/account');
   await editProfile.tap();
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
@@ -348,7 +348,7 @@ test('customer session preferences persist through an outage and stay separate f
     await header.getByRole('radio', 'English').tap();
     await header.getByRole('radio', 'Light').tap();
     await browser.keyboard.press('Escape');
-    await expect(main.getByRole('status')).toContainText('Checking your session...');
+    await expect(main.getByRole('status')).toContainText('Checking your session…');
   } finally {
     releaseFirstCheck();
   }
@@ -435,7 +435,7 @@ test('a failed sign-out leaves the customer signed in and reports the error in a
   await browser.route('**/api/customers/logout', (route) => route.abort());
   await header.getByRole('button', 'Rama قائمة الحساب').tap();
   await header.getByRole('button', 'تسجيل الخروج').tap();
-  const notice = toast(screen, 'تعذّر تسجيل الخروج، حاول مرة أخرى.');
+  const notice = toast(screen, 'تعذّر تسجيل الخروج، أعد المحاولة.');
   await expect(notice).toBeVisible();
   await expect(notice.getByRole('button')).toHaveCount(1);
   await notice.getByRole('button', 'إغلاق الإشعار').tap();
@@ -486,7 +486,7 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
 
   async function signIn() {
     await header.getByRole('button', 'الدخول قائمة الحساب').tap();
-    await header.getByRole('button', 'تسجيل الدخول').tap();
+    await header.getByRole('link', 'تسجيل الدخول').tap();
     await main.getByLabel('البريد الإلكتروني').fill(customer.username);
     await main.getByLabel('كلمة المرور').fill(customer.password);
     await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -532,7 +532,7 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   expect((await mobileLogoutResponse).status).toBe(204);
   await header.getByRole('button', 'فتح القائمة').tap();
   const signedOutDrawer = screen.getByRole('dialog', 'القائمة');
-  await expect(signedOutDrawer.getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(signedOutDrawer.getByRole('link', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
   expect(logoutRequests).toBe(2);
   expect(await browser.evaluate(() => (window as typeof window & { customerLogoutCalls: number }).customerLogoutCalls)).toBe(2);
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
@@ -546,5 +546,5 @@ test('customer can sign out from desktop and mobile navigation', async ({ app, b
   })).toEqual({ customer: 401, staff: 200 });
   await browser.reload();
   await header.getByRole('button', 'فتح القائمة').tap();
-  await expect(screen.getByRole('dialog', 'القائمة').getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('dialog', 'القائمة').getByRole('link', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
 });

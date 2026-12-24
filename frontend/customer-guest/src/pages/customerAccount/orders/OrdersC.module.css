@@ -21,6 +21,13 @@
   letter-spacing: -0.01em;
 }
 
+/* «طلباتي» on a wide screen has the size of its sister pages; an order's number keeps the smaller one. */
+@media (min-width: 641px) {
+  .pageTitle {
+    font-size: var(--font-size-3xl);
+  }
+}
+
 .subtitle {
   margin: var(--space-2) 0 0;
   color: var(--color-stone);
@@ -48,8 +55,6 @@
 }
 
 .groupCount {
-  display: inline-grid;
-  place-items: center;
   min-inline-size: 24px;
   block-size: 24px;
   padding-inline: var(--space-2);
@@ -157,6 +162,11 @@
   display: none;
 }
 
+/* The review's status has the corners of the order's own status beside it. */
+.pastSlot span[data-status] {
+  border-radius: var(--radius-sm);
+}
+
 /* #250 round 4: no dashed line above the store rating, on delivered and returned orders alike. */
 .pastSlot > :global(.reviews-surface) {
   border-block-start: 0;
@@ -259,6 +269,11 @@
 
 .lineInfo {
   min-inline-size: 0;
+}
+
+.lineName,
+.facts dd {
+  overflow-wrap: anywhere;
 }
 
 .lineName {
@@ -373,7 +388,7 @@
   }
 }
 
-/* The shared EmptyState draws its icon in cream, which disappears on white and on dark. */
+/* The approved page draws the empty state's icon in the lighter gold. */
 .empty svg {
   color: var(--color-gold);
 }

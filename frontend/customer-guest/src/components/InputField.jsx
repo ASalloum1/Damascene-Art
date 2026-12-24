@@ -58,9 +58,6 @@ export function InputField({
   const hintId = `${fieldId}-hint`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
   const isPassword = type === 'password';
-  // Free text starts on the side of its language. A browser takes an empty "auto" field for English,
-  // so until something is typed the cursor and the placeholder follow the page (owner, 2026-12-23).
-  const textDir = dir === 'auto' && value === '' ? undefined : dir;
 
   return (
     <div className={styles.wrapper}>
@@ -74,10 +71,10 @@ export function InputField({
       <div className={styles.inputWrapper}>
         {textarea ? (
           <textarea
-            dir={textDir}
+            dir={dir}
             id={fieldId}
             name={name}
-            placeholder={placeholder}
+            placeholder={placeholder || ' '}
             rows={rows}
             className={[
               styles.field,
@@ -128,8 +125,8 @@ export function InputField({
             id={fieldId}
             name={name}
             type={isPassword && shown ? 'text' : type}
-            placeholder={placeholder}
-            dir={ALWAYS_LTR.has(type) ? 'ltr' : textDir}
+            placeholder={placeholder || ' '}
+            dir={ALWAYS_LTR.has(type) ? 'ltr' : dir}
             className={[
               styles.field,
               error ? styles.inputError : '',

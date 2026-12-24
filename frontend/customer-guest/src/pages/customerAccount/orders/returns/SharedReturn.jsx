@@ -44,6 +44,8 @@ export function SharedReturn({ rows, ...fields }) {
                   dir="auto"
                   name={`note-${id}`}
                   aria-label={copy.noteLabel(number)}
+                  // No hint here: the space makes an empty note start on the page's side (base.css).
+                  placeholder=" "
                   rows={1}
                   maxLength={1000}
                   value={unit.note || ''}

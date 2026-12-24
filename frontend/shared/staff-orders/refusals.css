@@ -161,6 +161,7 @@
    Firefox 152 and Safari 26.2 (MDN browser-compat-data); the 46px input height is the one line. */
 .refusal-form textarea {
   field-sizing: content;
+  align-content: safe center;
   resize: none;
   max-block-size: 40dvh;
   overflow-y: auto;
@@ -865,10 +866,6 @@
   background: var(--color-white);
   color: var(--color-navy);
   font-size: var(--od-fs-body);
-}
-.od-damage-modal-form textarea {
-  min-height: 76px;
-  resize: vertical;
 }
 .od-damage-modal-note {
   font-size: var(--od-fs-meta);

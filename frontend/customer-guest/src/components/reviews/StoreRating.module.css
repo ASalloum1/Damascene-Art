@@ -67,9 +67,7 @@
 }
 
 .note:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .error {
@@ -103,11 +101,6 @@
 
 .textButton:hover:not(:disabled) {
   color: var(--color-navy);
-}
-
-.textButton:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .textButton:disabled {
@@ -191,11 +184,6 @@
   color: var(--color-navy);
 }
 
-.toastClose:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 @media (max-width: 640px) {
   .toast {
     inset-inline: var(--space-3);
@@ -242,11 +230,6 @@
 
 .rowAction:hover {
   background: var(--color-gold-alpha-08);
-}
-
-.rowAction:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .rowRated {

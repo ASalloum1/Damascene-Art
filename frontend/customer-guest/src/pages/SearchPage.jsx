@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Search, SearchX, AlertCircle } from 'lucide-react';
+import { Search, SearchX } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
-import { ProductCard } from '../components/ProductCard.jsx';
+import { ProductCard, ProductCardSkeleton } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { Skeleton } from '../components/Skeleton.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { StoreSurface } from '../components/StoreSurface.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { formatCount, searchProducts } from '../api/catalogApi.js';
+import { countWords } from '../../../shared/countWords.mjs';
+import { searchProducts } from '../api/catalogApi.js';
 import { buildStorefrontUrl } from '../router/storefrontRoutes.js';
 import styles from './SearchPage.module.css';
 
@@ -17,12 +18,12 @@ const COPY = {
     placeholder: 'ابحث باسم المنتج أو التصنيف',
     label: 'ابحث عن منتج',
     submit: 'بحث',
-    results: (n) => `${n === 1 ? 'نتيجة واحدة' : n === 2 ? 'نتيجتان' : `${formatCount(n)} ${n <= 10 ? 'نتائج' : 'نتيجة'}`} للبحث عن`,
+    results: (n) => `${countWords('result', n)} للبحث عن`,
+    resultsTitle: 'نتائج البحث',
     hint: 'اكتب اسم منتج أو تصنيف ثم اضغط بحث',
     searching: 'جارٍ البحث',
     errorTitle: 'تعذّر البحث الآن',
-    errorText: 'حدث خطأ في الاتصال بالمتجر، حاول مرة أخرى بعد قليل',
-    retry: 'إعادة المحاولة',
+    errorText: 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل',
     emptyTitle: 'لا توجد نتائج',
     emptyText: (query) => <>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>,
     browse: 'تصفّح المتجر',
@@ -33,12 +34,12 @@ const COPY = {
     placeholder: 'Search by product or category name',
     label: 'Search for a product',
     submit: 'Search',
-    results: (n) => `${formatCount(n)} ${n === 1 ? 'result' : 'results'} for`,
+    results: (n) => `${countWords('result', n, 'en')} for`,
+    resultsTitle: 'Search results',
     hint: 'Type a product or category name, then select Search',
     searching: 'Searching',
     errorTitle: 'Search is unavailable right now',
-    errorText: 'We could not reach the store. Please try again in a moment.',
-    retry: 'Try again',
+    errorText: 'We could not reach the store. Try again in a moment.',
     emptyTitle: 'No results',
     emptyText: (query) => <>No products match “<bdi>{query}</bdi>”. Try another word or browse the shop.</>,
     browse: 'Browse the shop',
@@ -122,6 +123,9 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
           </form>
         </div>
 
+        {/* The heading level between the page's title and the product names. */}
+        {status === 'idle' ? null : <h2 className="visually-hidden">{t.resultsTitle}</h2>}
+
         {status === 'ready' && results.length > 0 ? (
           <p className={styles.resultsMeta} aria-live="polite">
             {t.results(results.length)}{' '}
@@ -133,15 +137,13 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
           <p className={styles.hint}>{t.hint}</p>
         ) : status === 'loading' ? (
           <div className={styles.grid} aria-busy="true" aria-label={t.searching}>
-            <Skeleton variant="card" count={6} />
+            {Array.from({ length: 8 }, (_, index) => <ProductCardSkeleton key={index} />)}
           </div>
         ) : status === 'error' ? (
-          <EmptyState
-            icon={AlertCircle}
+          <LoadErrorCard
             title={t.errorTitle}
             description={t.errorText}
-            actionLabel={t.retry}
-            onAction={() => setSubmitted((prev) => ({ ...prev, attempt: prev.attempt + 1 }))}
+            onRetry={() => setSubmitted((prev) => ({ ...prev, attempt: prev.attempt + 1 }))}
           />
         ) : results.length === 0 ? (
           <EmptyState

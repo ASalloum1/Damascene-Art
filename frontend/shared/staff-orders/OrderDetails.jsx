@@ -327,11 +327,12 @@ export function PieceActions({ piece, order, run, pending }) {
           <label className="od-field">
             {t('ملاحظة النقص (اختيارية)', 'Shortage note (optional)')}
             <textarea
+              className="growing-note"
               autoComplete="off"
               name="shortage"
               dir="auto"
               placeholder=" "
-              rows={2}
+              rows={1}
               maxLength={1000}
               value={note}
               onChange={(event) => setNote(event.target.value)}

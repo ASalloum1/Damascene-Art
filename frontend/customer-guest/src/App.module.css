@@ -20,8 +20,10 @@
   }
 }
 
+/* One screen at least, so the footer is not drawn under the header until the page's content arrives. */
 .content {
   flex: 1;
+  min-height: calc(100svh - var(--navbar-height));
   outline: none;
 }
 

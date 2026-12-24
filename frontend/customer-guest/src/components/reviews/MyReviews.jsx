@@ -3,10 +3,12 @@
 // status only its author sees, the reason when hidden, and the store's reply.
 // Data: GET /api/customers/reviews/mine.
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ImageIcon, PenLine, Receipt, ShoppingBag, Star } from 'lucide-react';
+import { ImageIcon, PenLine, Receipt, ShoppingBag, Star } from 'lucide-react';
 import { useApi } from '../../context/apiContext.js';
 import { fetchMyReviews } from '../../api/reviewsApi.js';
 import { Button } from '../Button.jsx';
+import { LoadErrorCard } from '../LoadErrorCard.jsx';
+import { PolicyLink } from '../PolicyLink.jsx';
 import { SectionHeader } from '../SectionHeader.jsx';
 import { Skeleton } from '../Skeleton.jsx';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
@@ -31,9 +33,8 @@ const COPY = {
   emptyAllBody: { ar: 'تظهر هنا تقييماتك للمنتجات التي استلمتها ولتجربتك مع المتجر.', en: 'Your reviews of products you received and of your experience with the store appear here.' },
   shop: { ar: 'تصفّح المتجر', en: 'Browse the shop' },
   orders: { ar: 'طلباتي', en: 'My orders' },
-  error: { ar: 'تعذّر تحميل تقييماتك', en: 'Your reviews could not be loaded' },
+  error: { ar: 'تعذّر تحميل تقييماتك', en: 'Could not load your reviews' },
   errorBody: { ar: 'تحقق من اتصالك ثم أعد المحاولة.', en: 'Check your connection, then try again.' },
-  retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   noText: { ar: 'تقييم بالنجوم دون تعليق.', en: 'Star rating with no comment.' },
   // A review can outlive its product or order (older rows): the API sends null.
   productGone: { ar: 'منتج لم يعد متاحاً', en: 'A product no longer available' },
@@ -65,7 +66,7 @@ export function MyReviewsSlot({ onNavigate }) {
 
   const actions = {
     editProduct: (review) => onNavigate?.('product', { productId: String(review.product.id) }, { hash: OWN_REVIEW_ID }),
-    viewOrder: (review) => onNavigate?.('my-orders', { orderId: review.order.id }),
+    navigate: onNavigate,
     shop: () => onNavigate?.('shop'),
     orders: () => onNavigate?.('my-orders'),
   };
@@ -79,12 +80,7 @@ export function MyReviewsSlot({ onNavigate }) {
     );
   } else if (result.status === 'error') {
     body = (
-      <div className={`${styles.panel} ${styles.errorPanel}`} role="alert">
-        <AlertCircle size={28} strokeWidth={1.6} aria-hidden="true" />
-        <p className={styles.emptyTitle}>{pick(english, COPY.error)}</p>
-        <p>{pick(english, COPY.errorBody)}</p>
-        <Button variant="outline" size="sm" onClick={retry}>{pick(english, COPY.retry)}</Button>
-      </div>
+      <LoadErrorCard title={pick(english, COPY.error)} description={pick(english, COPY.errorBody)} onRetry={retry} />
     );
   } else if (!result.data.product_reviews.length && !result.data.store_reviews.length) {
     body = (
@@ -104,7 +100,7 @@ export function MyReviewsSlot({ onNavigate }) {
 
   return (
     <div {...surfaceProps} className={`${surfaceProps.className} ${styles.page}`}>
-      <SectionHeader title={pick(english, COPY.title)} subtitle={pick(english, COPY.subtitle)} />
+      <SectionHeader as="h1" title={pick(english, COPY.title)} subtitle={pick(english, COPY.subtitle)} />
       {body}
     </div>
   );
@@ -189,7 +185,9 @@ function StoreReviewCard({ review, rules, english, actions }) {
       <ReviewBody review={review} rules={rules} english={english} />
       {review.order ? (
         <div className={styles.cardActions}>
-          <button type="button" className={styles.textLink} onClick={() => actions.viewOrder(review)}>{pick(english, COPY.viewOrder)}</button>
+          <PolicyLink page="my-orders" params={{ orderId: review.order.id }} onNavigate={actions.navigate} className={styles.textLink}>
+            {pick(english, COPY.viewOrder)}
+          </PolicyLink>
         </div>
       ) : null}
     </article>
@@ -203,7 +201,7 @@ function ReviewColumns({ data, english, actions }) {
         <h2 className={styles.groupTitle} id="my-product-reviews">
           <ShoppingBag size={18} strokeWidth={1.8} aria-hidden="true" />
           {pick(english, COPY.products)}
-          <span className={styles.count}>{formatNumber(english, data.product_reviews.length)}</span>
+          <span className={`${styles.count} centred-digits`}>{formatNumber(english, data.product_reviews.length)}</span>
         </h2>
         {data.product_reviews.length === 0 ? (
           <GroupEmpty english={english} kind="products" actions={actions} />
@@ -221,7 +219,7 @@ function ReviewColumns({ data, english, actions }) {
         <h2 className={styles.groupTitle} id="my-store-reviews">
           <Receipt size={18} strokeWidth={1.8} aria-hidden="true" />
           {pick(english, COPY.store)}
-          <span className={styles.count}>{formatNumber(english, data.store_reviews.length)}</span>
+          <span className={`${styles.count} centred-digits`}>{formatNumber(english, data.store_reviews.length)}</span>
         </h2>
         {data.store_reviews.length === 0 ? (
           <GroupEmpty english={english} kind="store" actions={actions} />

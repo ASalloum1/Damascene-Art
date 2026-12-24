@@ -14,7 +14,7 @@ async function expectSceneOnPhotoStep(screen, main, prompt: string, chosen: stri
   await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue(prompt);
   await pickProduct(screen, main, 1, 'أخرى');
   await next(main, 'الميزانية والصورة');
-  await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('تم استخدام الصورة من محرّر المشهد')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(chosen)).toBeVisible();
 }
 
@@ -28,7 +28,7 @@ test('the catalog popup aborts its read when the customer closes it', { session:
 
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   await browser.evaluate(() => {
     const audit = window as typeof window & { catalogReadLifecycle?: { requests: number; aborted: number } };
@@ -87,7 +87,7 @@ test('the catalog popup shows an error with retry instead of placeholder product
 
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await main.getByRole('button', 'اختيار من الكتالوج').tap();
 
   const failure = popup.getByRole('alert');
@@ -148,7 +148,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
   const initialCsrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await initialCsrfPrime;
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
 
@@ -170,7 +170,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   expect(firstDispatch.editorActionVisibleBeforeNavigation).toBe(true);
 
   const nextCsrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await nextCsrfPrime;
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(REFERENCE_IMAGE);
@@ -244,7 +244,7 @@ test('catalog preparation locks duplicate generation and aborts before POST when
     await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
     const csrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);
-    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
     await csrfPrime;
     await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
     await main.getByRole('button', 'اختيار من الكتالوج').tap();
@@ -313,7 +313,7 @@ test('leaving during scene generation aborts the client request and keeps the ne
     await app.open('/');
     await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
     const csrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);
-    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+    await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
     await csrfPrime;
     await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
     await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(REFERENCE_IMAGE);
@@ -339,7 +339,7 @@ test('a catalog product photo from the backend origin is read through the storef
   const main = screen.getByRole('main');
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
 
   await main.getByRole('button', 'اختيار من الكتالوج').tap();
@@ -360,7 +360,7 @@ test('a catalog product photo from the backend origin is read through the storef
 
   expect(generated.status).toBe(200);
   await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('تعذّر تحميل صورة المنتج المختار. حاول مرة أخرى.')).toHaveCount(0);
+  await expect(main.getByText('تعذّر تحميل صورة المنتج المختار. أعد المحاولة.')).toHaveCount(0);
 });
 
 // Path C through the backend and the e2e stack's scene-service stand-in, which answers with a JPEG.
@@ -370,7 +370,7 @@ test('a customer generates a scene through the service, downloads it as JPEG and
   await browser.setViewport({ width: 1280, height: 900 });
   await app.open('/');
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
 
   await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(REFERENCE_IMAGE);

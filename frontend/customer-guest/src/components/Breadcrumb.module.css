@@ -12,17 +12,22 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .link {
-  background: transparent;
-  border: none;
+  position: relative;
+  min-width: 0;
   color: var(--color-gold-dark);
-  cursor: pointer;
-  font-family: var(--font-arabic);
-  font-size: var(--font-size-sm);
-  padding: 0;
-  transition: text-decoration var(--transition-fast);
+  line-height: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A finger gets 40px of height and a little to each side; the words keep their size and place. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--space-3) * -1) calc(var(--space-2) * -1);
 }
 
 .link:hover {
@@ -41,6 +46,8 @@
 }
 
 .current {
+  min-width: 0;
   color: var(--color-navy);
   font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
 }

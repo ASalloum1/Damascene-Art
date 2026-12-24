@@ -46,7 +46,8 @@
   touch-action: pan-y pinch-zoom;
 }
 
-.openPhoto:focus-visible {
+/* Inside the photo, whose box clips what leaves it; the surface's own rule sets it outside. */
+.gallerySurface .openPhoto:focus-visible {
   outline-offset: -4px;
 }
 
@@ -195,12 +196,6 @@ main:has(> .page[data-auth-theme="dark"]) {
 
 .thumb:hover {
   border-color: var(--color-gold-light, var(--color-gold));
-}
-
-.thumb:focus-visible,
-.thumbActive:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .thumbActive {
@@ -462,4 +457,15 @@ main:has(> .page[data-auth-theme="dark"]) {
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   margin: 0;
+}
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+
+  .viewer .thumbnails {
+    inline-size: calc(100vw - 2 * var(--space-4));
+  }
 }

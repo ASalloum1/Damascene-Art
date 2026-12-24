@@ -1,5 +1,5 @@
 // Copy and small helpers for the «طلباتي» list and order pages (#250 C).
-import { formatNumber, orderStatus } from '../format.js';
+import { orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { countryName } from '../../../../../shared/countries.mjs';
 
@@ -27,7 +27,6 @@ export const ORDERS_COPY = {
     emptyText: 'حين تطلب من المتجر، تجد طلباتك هنا مع حالتها وتفاصيلها.',
     emptyAction: 'تصفّح المتجر',
     errorTitle: 'تعذّر تحميل طلباتك',
-    errorText: 'تحقّق من اتصالك ثم أعد المحاولة.',
     retry: 'إعادة المحاولة',
     detailErrorTitle: 'تعذّر تحميل تفاصيل الطلب',
     missingTitle: 'لم نجد هذا الطلب',
@@ -77,10 +76,9 @@ export const ORDERS_COPY = {
     emptyTitle: 'No orders yet',
     emptyText: 'When you order from the store, your orders appear here with their status and details.',
     emptyAction: 'Browse the shop',
-    errorTitle: 'Your orders could not be loaded',
-    errorText: 'Check your connection, then try again.',
+    errorTitle: 'Could not load your orders',
     retry: 'Try again',
-    detailErrorTitle: 'This order could not be loaded',
+    detailErrorTitle: 'Could not load this order',
     missingTitle: 'We could not find this order',
     missingText: 'It may have been removed or belong to another account.',
     loading: 'Loading orders…',
@@ -107,26 +105,6 @@ export const ORDERS_COPY = {
     invoiceOnItsWay: 'Your order invoice is on its way to',
   },
 };
-
-/** "1 product" / "3 products" (Arabic: منتج، منتجان، 3 منتجات، 11 منتجًا). */
-export function productCount(count, lang) {
-  const n = Number(count) || 0;
-  if (lang === 'en') return `${formatNumber(n, lang)} ${n === 1 ? 'product' : 'products'}`;
-  if (n === 1) return 'منتج واحد';
-  if (n === 2) return 'منتجان';
-  if (n >= 3 && n <= 10) return `${formatNumber(n, lang)} منتجات`;
-  return `${formatNumber(n, lang)} منتجًا`;
-}
-
-/** "1 order" / "5 orders" (Arabic: طلب، طلبان، 5 طلبات، 11 طلبًا). */
-export function orderCount(count, lang) {
-  const n = Number(count) || 0;
-  if (lang === 'en') return `${formatNumber(n, lang)} ${n === 1 ? 'order' : 'orders'}`;
-  if (n === 1) return 'طلب واحد';
-  if (n === 2) return 'طلبان';
-  if (n >= 3 && n <= 10) return `${formatNumber(n, lang)} طلبات`;
-  return `${formatNumber(n, lang)} طلبًا`;
-}
 
 export function statusOf(order, lang) {
   const status = orderStatus(order?.status);

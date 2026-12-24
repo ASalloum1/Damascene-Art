@@ -2,8 +2,7 @@
  * Damascene Art Customer — Global Styles
  */
 
-/* ─── Font Import ────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap');
+@import '../../../shared/base.css';
 @import '../../../shared/styles/selectLists.css';
 
 :root {
@@ -27,8 +26,10 @@
   padding: 0;
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
@@ -75,6 +76,16 @@ a:where(:hover) {
 /* ─── Buttons & Inputs ───────────────────────────────────────────── */
 button {
   font-family: var(--font-arabic);
+}
+
+/* An iPhone zooms the page into any field whose text is under 16px. `!important`, because every
+   field's own class sets its size. Desktop keeps the smaller text. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: var(--font-size-md) !important;
+  }
 }
 
 /* ─── Skip Link (Accessibility) ──────────────────────────────────── */
@@ -279,8 +290,8 @@ button {
 }
 
 .input-error:focus {
-  outline: none !important;
-  box-shadow: var(--glow-error) !important;
+  outline: 2px solid var(--color-error) !important;
+  outline-offset: 2px;
   border-color: var(--color-error) !important;
 }
 

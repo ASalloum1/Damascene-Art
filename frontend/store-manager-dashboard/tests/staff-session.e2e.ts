@@ -106,7 +106,7 @@ test('#179 a server error on a return to the window keeps the page, its text and
 test('online manager opens the online dashboard with a staff session', async ({ app, browser, screen }) => {
   const online = credentials.user('online');
   await app.open('/staff/login');
-  await expect(screen.getByRole('link', 'دخول الزبائن')).toBeVisible();
+  await expect(screen.getByRole('link', 'دخول العملاء')).toBeVisible();
   await screen.getByLabel('البريد الإلكتروني').fill(online.username);
   await screen.getByLabel('كلمة المرور').fill(online.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();

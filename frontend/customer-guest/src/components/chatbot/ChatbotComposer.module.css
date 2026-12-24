@@ -30,7 +30,8 @@
 
 .fieldWrap:focus-within {
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .fieldOver {
@@ -39,7 +40,7 @@
 
 .fieldOver:focus-within {
   border-color: var(--color-error);
-  box-shadow: var(--glow-error);
+  outline-color: var(--color-error);
 }
 
 .shake {
@@ -107,11 +108,6 @@
   transform: translateY(0);
 }
 
-.sendBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .sendBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -127,11 +123,6 @@
 .sendBtnStop:hover:not(:disabled) {
   background: var(--color-danger-fill);
   filter: brightness(0.95);
-}
-
-.sendBtnStop:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-error);
 }
 
 /* ── Meta row (hint + counter) ────────────────────────────────── */

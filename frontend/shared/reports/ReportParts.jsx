@@ -232,7 +232,7 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
       {withReason ? (
         <>
           <label htmlFor={`report-${kind}-${id}-reason`}>{t('سبب الحسم الموثّق', 'Documented reason')}</label>
-          <textarea dir="auto" placeholder=" " maxLength={1000} id={`report-${kind}-${id}-reason`} rows={2} required value={reason} disabled={busy} onChange={(event) => { keyRef.current = null; setReason(event.target.value); setError(null); }} />
+          <textarea className="growing-note" dir="auto" placeholder=" " maxLength={1000} id={`report-${kind}-${id}-reason`} rows={1} required value={reason} disabled={busy} onChange={(event) => { keyRef.current = null; setReason(event.target.value); setError(null); }} />
         </>
       ) : null}
       {hint && !message ? <small id={`report-${kind}-${id}-hint`}>{hint}</small> : null}

@@ -39,12 +39,6 @@
   text-decoration-color: currentColor;
 }
 
-.headerLink:focus-visible,
-.headerLinkQuiet:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 /* ── Reviews slot ─────────────────────────────────────── */
 .slot {
   margin-block-start: var(--space-12);
@@ -183,15 +177,6 @@
   color: var(--color-navy);
 }
 
-/* The list failed to load: the empty state's frame, as «تقييماتي» shows its error. */
-.listError > svg {
-  color: var(--color-error);
-}
-
-.listError > button {
-  margin-block-start: var(--space-2);
-}
-
 /* Summary figure (average + stars + count) */
 .figure {
   display: flex;
@@ -311,11 +296,6 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
-}
-
-.linkButton:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 @media (max-width: 900px) {

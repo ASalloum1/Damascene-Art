@@ -674,11 +674,12 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
         <label className={styles.field}>
           <span>{text.note}</span>
           <textarea
+            className="growing-note"
             dir="auto"
             placeholder=" "
             aria-label={text.note}
             maxLength={500}
-            rows={2}
+            rows={1}
             required={noteRequired}
             aria-describedby={noteRequired && !draft.note.trim() ? 'treasury-operation-note-hint' : undefined}
             value={draft.note}

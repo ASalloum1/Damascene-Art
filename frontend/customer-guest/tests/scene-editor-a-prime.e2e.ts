@@ -210,8 +210,37 @@ const SHAPES = [
   { name: 'wide', width: 1024, height: 576 },
 ] as const;
 
+/** The drawn scene, its frame, and the two buttons of the result. */
+function resultBoxes(browser: Browser) {
+  return browser.evaluate(() => {
+    const img = document.querySelector('img[alt="المشهد المُولَّد"]') as HTMLImageElement;
+    const box = img.getBoundingClientRect();
+    // The picture as drawn: object-fit: contain, centred, inside the img's box.
+    const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const width = img.naturalWidth * scale;
+    const height = img.naturalHeight * scale;
+    const picture = {
+      left: box.left + (box.width - width) / 2,
+      top: box.top + (box.height - height) / 2,
+      right: box.left + (box.width + width) / 2,
+      bottom: box.top + (box.height + height) / 2,
+    };
+    const frame = img.closest('[class*="resultImageWrap"]')!.getBoundingClientRect();
+    const rect = (label: string) => {
+      const r = [...document.querySelectorAll('main button')].find((b) => b.getAttribute('aria-label') === label || b.textContent?.trim() === label)!.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    };
+    return {
+      picture,
+      frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+      download: rect('تنزيل'),
+      use: rect('استخدم في طلب مخصص'),
+    };
+  });
+}
+
 for (const shape of SHAPES) {
-  test(`A′: a ${shape.name} scene keeps the preview size and its buttons lie on the picture`, { session: 'customer' }, async ({ app, browser, screen }) => {
+  test(`A′: a ${shape.name} scene keeps the preview size, and its buttons lie on it or under it on a phone`, { session: 'customer' }, async ({ app, browser, screen }) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${shape.width}" height="${shape.height}"><rect width="100%" height="100%" fill="#1d6b52"/></svg>`;
     await browser.route(/\/api\/customers\/scene\/customer-edit$/, async (route) => {
       await route.fulfill({ status: 200, json: { id: 94000 + shape.width, image_url: `/test-scene-${shape.name}.svg` } });
@@ -238,39 +267,60 @@ for (const shape of SHAPES) {
     const result = await layout(browser);
     expect(result.panel?.height).toBe(before.panel?.height);
 
-    const boxes = await browser.evaluate(() => {
-      const img = document.querySelector('img[alt="المشهد المُولَّد"]') as HTMLImageElement;
-      const box = img.getBoundingClientRect();
-      // The picture as drawn: object-fit: contain, centred, inside the img's box.
-      const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
-      const width = img.naturalWidth * scale;
-      const height = img.naturalHeight * scale;
-      const picture = {
-        left: box.left + (box.width - width) / 2,
-        top: box.top + (box.height - height) / 2,
-        right: box.left + (box.width + width) / 2,
-        bottom: box.top + (box.height + height) / 2,
-      };
-      const frame = img.closest('[class*="resultImageWrap"]')!.getBoundingClientRect();
-      const rect = (label: string) => {
-        const r = [...document.querySelectorAll('main button')].find((b) => b.getAttribute('aria-label') === label || b.textContent?.trim() === label)!.getBoundingClientRect();
-        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-      };
-      return {
-        picture,
-        frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
-        download: rect('تنزيل'),
-        use: rect('استخدم في طلب مخصص'),
-      };
-    });
+    const boxes = await resultBoxes(browser);
     const inside = (inner: { left: number; top: number; right: number; bottom: number }, outer: typeof inner) =>
       inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
     // The whole scene is visible: nothing cropped by the frame.
     expect(inside(boxes.picture, boxes.frame)).toBe(true);
     expect(inside(boxes.download, boxes.picture)).toBe(true);
     expect(inside(boxes.use, boxes.picture)).toBe(true);
+
+    // #179 (owner, 2026-12-23): on a phone a tall scene is narrower than its two buttons, so they
+    // stand in one row under it. A wide scene keeps them on the picture.
+    for (const width of [390, 320]) {
+      await browser.setViewport({ width, height: 844 });
+      const phone = await resultBoxes(browser);
+      expect(inside(phone.picture, phone.frame)).toBe(true);
+      if (shape.name === 'wide') {
+        expect(inside(phone.download, phone.picture) && inside(phone.use, phone.picture)).toBe(true);
+        continue;
+      }
+      expect(phone.download.top).toBe(phone.use.top);
+      expect(phone.use.top).toBeGreaterThanOrEqual(phone.picture.bottom);
+      expect(Math.min(phone.download.left, phone.use.left)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(phone.download.right, phone.use.right)).toBeLessThanOrEqual(width);
+    }
   });
 }
+
+// #179: 24px sides left the cards narrower than the other pages' on a phone, and a message shown before
+// the language is switched used to stay in the old language.
+test('A′: the page keeps 16px sides on a phone, and its error follows a language switch', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await browser.route(/\/api\/customers\/scene\/customer-edit$/, (route) => route.fulfill({ status: 503, json: { error_code: 'scene.unavailable' } }));
+  await app.open('/');
+  await openA(browser, app, 'light', 390, 844);
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'محرّر المشهد', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const card = () => browser.evaluate(() => {
+    const box = document.querySelector('section[aria-label="إعدادات التوليد"]')!.getBoundingClientRect();
+    return { start: Math.round(window.innerWidth - box.right), end: Math.round(box.left) };
+  });
+  expect(await card()).toEqual({ start: 16, end: 16 });
+  await browser.setViewport({ width: 481, height: 844 });
+  await expect.poll(card).toEqual({ start: 24, end: 24 });
+  await browser.setViewport({ width: 390, height: 844 });
+
+  await main.getByRole('button', /^اسحب صورة هنا أو انقر للاختيار/).setInputFiles(REFERENCE_IMAGE);
+  await main.getByLabel('وصف المشهد').fill('رف خشبي');
+  const generate = main.getByRole('button', 'توليد المشهد');
+  await expect(generate).toBeEnabled({ timeout: 10_000 });
+  await generate.tap();
+  await expect(main.getByText('خدمة توليد المشاهد غير متاحة حالياً. أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('banner').getByRole('button', 'فتح القائمة').tap();
+  await screen.getByRole('dialog', 'القائمة').getByRole('radio', 'English').tap();
+  await screen.getByRole('dialog', 'Menu').getByRole('button', 'Close menu').tap();
+  await expect(main.getByText('Scene generation is unavailable right now. Try again shortly.')).toBeVisible();
+});
 
 test('A′: a photo dropped on the photo box is picked', { session: 'customer' }, async ({ app, browser, screen }) => {
   await app.open('/');

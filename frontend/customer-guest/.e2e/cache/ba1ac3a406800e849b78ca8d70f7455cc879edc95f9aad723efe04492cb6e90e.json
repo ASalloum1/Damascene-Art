@@ -1,13 +1,13 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-18T01:14:12.250Z",
+  "createdAt": "2026-12-23T21:54:26.728Z",
   "payload": {
     "actions": [
       {
         "name": "tap",
-        "summary": "tap button \"Mosaic Mirror\" in \"ديكور يدوي\"",
+        "summary": "tap link \"Mosaic Mirror\" in \"ديكور يدوي\"",
         "target": {
-          "role": "button",
+          "role": "link",
           "name": "Mosaic Mirror",
           "within": "ديكور يدوي"
         }
@@ -29,16 +29,17 @@
       "provider": "chatgpt.responses",
       "model": "gpt-6-luna"
     },
-    "summary": "Opened Mosaic Mirror from the shop. The product details page is displayed at /products/1 with the Mosaic Mirror title and product information.",
+    "summary": "Opened the Mosaic Mirror product details page at /products/1; its title, availability, pricing, and product details are visible.",
     "startPath": "/shop?page=2",
     "endPath": "/products/1",
     "endAnchors": [
       {
-        "text": "متوفر"
+        "role": "image",
+        "name": "Mosaic Mirror، صورة 1",
+        "testId": "product-gallery-primary"
       },
       {
-        "role": "image",
-        "name": "5 من 5 نجوم"
+        "text": "متوفر"
       },
       {
         "text": "5.0"
@@ -52,28 +53,20 @@
         "name": "اكتب تقييمك"
       },
       {
+        "text": "سعر المنتج"
+      },
+      {
+        "text": "الكمية"
+      },
+      {
         "role": "button",
         "name": "تقليل الكمية"
-      },
-      {
-        "role": "button",
-        "name": "زيادة الكمية"
-      },
-      {
-        "text": "أضف للسلة"
       }
     ],
     "goneAnchors": [
       {
-        "role": "status",
-        "name": "عرض 10–11 من 11 منتج"
-      },
-      {
         "role": "heading",
         "name": "المتجر"
-      },
-      {
-        "text": "اكتشف كل منتجات الفن الدمشقي الأصيل"
       },
       {
         "role": "heading",
@@ -83,21 +76,26 @@
         "text": "التصنيف"
       },
       {
-        "role": "radio",
-        "name": "كل التصنيفات",
-        "states": [
-          "checked"
-        ]
-      },
-      {
         "text": "كل التصنيفات"
       },
       {
-        "role": "radio",
-        "name": "مجموعة موسمية"
+        "text": "نطاق السعر ($)"
+      },
+      {
+        "role": "spinbutton",
+        "name": "أدنى سعر",
+        "placeholder": "من"
+      },
+      {
+        "role": "spinbutton",
+        "name": "أعلى سعر",
+        "placeholder": "إلى"
+      },
+      {
+        "text": "التقييم"
       }
     ],
-    "endWaitMs": 12849,
+    "endWaitMs": 12972,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

@@ -25,7 +25,7 @@ test('a cart 401 returns to the same product after signing in again', async ({ a
   await signIn();
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
   await app.open('/shop');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   const heading = main.getByRole('heading', PRODUCT.name, { level: 1 });
   await expect(heading).toBeVisible();
   const path = await browser.evaluate(() => location.pathname);
@@ -183,7 +183,7 @@ test('one pending cart request adds the selected maximum once and resets immedia
   await app.open('/shop');
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('button', PRODUCT.name).tap(),
+    main.getByRole('link', PRODUCT.name).tap(),
   ]);
   const { id, max_quantity: count } = (await details.json()).data.product;
   const add = main.getByRole('button', 'Add to cart');
@@ -214,7 +214,7 @@ test('one pending cart request adds the selected maximum once and resets immedia
   await expectNoLimitHint(main);
   expect(posts).toEqual([{ product_id: id, count }]);
   await expect(main.getByRole('button', 'Decrease quantity')).toBeDisabled({ timeout: 500 });
-  await expect(screen.getByRole('banner').getByRole('button', `Cart: ${count} products`)).toHaveText(String(count));
+  await expect(screen.getByRole('banner').getByRole('link', `Cart: ${count} products`)).toHaveText(String(count));
   // Existing cart contents also count toward the cap. A refusal clears the previous success.
   await add.tap();
   await expect(main.getByRole('alert')).toContainText(`Already in your cart: ${count}.`);
@@ -261,7 +261,7 @@ test('order hints stay readable on product, cart and checkout in both themes', {
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
           const cart = document.querySelector('main .cart-surface');
-          const fields = cart ? [...cart.querySelectorAll('h2, aside h3, input, button, aside bdi')] : [];
+          const fields = cart ? [...cart.querySelectorAll('h1, aside h2, input, button, aside bdi')] : [];
           return [hint, ...hint.querySelectorAll('a'), ...(badge ? [badge] : []), ...fields].map((element) => {
             let surface = element;
             while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement!;
@@ -295,7 +295,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
     await addProductToCart(browser, PRODUCT.name);
     await app.open('/cart');
     await main.getByRole('button', 'تطبيق').tap();
-    await expect(main).toContainText('برجاء إدخال كود الخصم');
+    await expect(main).toContainText('أدخل رمز الكوبون');
     await header.getByRole('button', /قائمة الحساب/).tap();
     await header.getByRole('radio', 'English').tap();
     await header.getByRole('radio', 'Dark').tap();
@@ -306,7 +306,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
     await expect(main).toContainText('Enter a coupon code.');
     await expect(main).toContainText('Total products: 1');
     await expect(main.getByRole('complementary').getByText('Total', { exact: true })).toHaveCount(1);
-    await expect(main).toContainText('$42.00 ×1 = $42.00');
+    await expect(main).toContainText('$42 ×1 = $42');
     await main.getByLabel('Coupon code').fill('NOPE243');
     await main.getByRole('button', 'Apply').tap();
     await expect(main).toContainText('This coupon is invalid or unavailable for your account.');
@@ -320,7 +320,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
       const selector = root.querySelector('button[aria-label="Decrease quantity"]')!.parentElement!;
       const remove = root.querySelector('button[aria-label="Remove product"]')!;
       const lineTotal = [...root.querySelectorAll('span > bdi')]
-        .find(el => !el.closest('aside') && el.textContent === '$42.00')!.parentElement!;
+        .find(el => !el.closest('aside') && el.textContent === '$42')!.parentElement!;
       const centers = [selector, lineTotal, remove].map(el => {
         const { top, height } = el.getBoundingClientRect();
         return top + height / 2;
@@ -329,7 +329,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
         centerSpread: Math.max(...centers) - Math.min(...centers),
         fieldHeight: field.getBoundingClientRect().height,
         applyHeight: apply.getBoundingClientRect().height,
-        dir: getComputedStyle(root.querySelector('h2')!).direction,
+        dir: getComputedStyle(root.querySelector('h1')!).direction,
         copy: [root.textContent, ...labels].join(' '),
         money: [...root.querySelectorAll('bdi')].map(el => el.textContent!).filter(text => text.includes('$')),
         background: getComputedStyle(card).backgroundColor,
@@ -342,7 +342,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
     expect(cart.dir).toBe('ltr');
     expect(cart.copy).not.toMatch(/\p{Script=Arabic}|(?![0-9])\p{Decimal_Number}/u);
     expect(cart.money.length).toBeGreaterThanOrEqual(5);
-    for (const amount of cart.money) expect(amount).toMatch(/^\$[0-9]+\.[0-9]{2}(?: ×1 = \$42\.00)?$/);
+    for (const amount of cart.money) expect(amount).toMatch(/^\$[1-9][0-9]*(?: ×1 = \$42)?$/);
     expect(cart.background).toBe('rgb(37, 43, 74)');
     expect(cart.fieldText).toBe('rgb(231, 224, 211)');
     await main.getByRole('button', 'Remove product').tap();
@@ -350,7 +350,7 @@ test('the cart follows the header in English and dark mode', { session: 'custome
     await expect(dialog.getByRole('button', 'Close')).toBeVisible();
     await dialog.getByRole('button', 'Remove').tap();
     await expect(main).toContainText('Your cart is empty');
-    await expect(main).toContainText('Cart total: $0.00');
+    await expect(main).toContainText(/Cart total: \$0(?![\d.])/);
   } finally {
     await emptyCart(browser);
   }
@@ -361,7 +361,7 @@ test('the policy hint opens only the contact page without a reload', async ({ ap
   await app.open('/shop');
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('button', PRODUCT.name).tap(),
+    main.getByRole('link', PRODUCT.name).tap(),
   ]);
   const { max_quantity: limit, id } = (await details.json()).data.product;
   await expectNoLimitHint(main);
@@ -386,7 +386,7 @@ for (const language of ['ar', 'en']) {
       localStorage.setItem('damascene.auth.customer.theme.v1', lang === 'ar' ? 'light' : 'dark');
     }, language);
     await app.open('/shop');
-    await main.getByRole('button', PRODUCT.name).tap();
+    await main.getByRole('link', PRODUCT.name).tap();
     const add = main.getByRole('button', english ? 'Add to cart' : 'أضف للسلة');
     const increase = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
     for (const [status, code, field, ar, en] of [
@@ -444,7 +444,7 @@ for (const language of ['ar', 'en']) {
         await notice.getByRole('button', english ? 'Close' : 'إغلاق الإشعار').tap();
         await expect(notice).toHaveCount(0);
       }
-      await expect(main.getByText(/تم إضافة المنتج|Added to cart|internal/)).toHaveCount(0);
+      await expect(main.getByText(/أُضيف المنتج|Added to cart|internal/)).toHaveCount(0);
       await browser.unroute(ADD);
     }
     await expect(add).toHaveCount(0);
@@ -455,7 +455,7 @@ for (const language of ['ar', 'en']) {
 test('a product hidden while its page is open gives way to the 404 page after a refused add', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/shop');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   const add = main.getByRole('button', 'أضف للسلة');
   await expect(add).toBeEnabled();
   await browser.route(ADD, (route) => route.fulfill({ status: 404, json: { code: 'product_unavailable', message: 'internal failure' } }));
@@ -475,25 +475,25 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   await changeProductPrice(PRODUCT.name, 80);
 
   // The badge comes from GET /api/customers/cart-summary; the cart starts empty.
-  await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible();
+  await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible();
 
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  await main.getByRole('button', PRODUCT.name).tap();
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('group', 'سعر المنتج').getByText('$80', { exact: true })).toBeVisible();
 
   await main.getByRole('button', 'أضف للسلة').tap();
-  await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 60);
 
-  const cartButton = header.getByRole('button', 'السلة: منتج واحد');
+  const cartButton = header.getByRole('link', 'السلة: منتج واحد');
   await expect(cartButton).toBeVisible({ timeout: 10_000 });
   await expect(cartButton).toHaveText('1');
 
   await cartButton.tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('السعر: $60.00')).toBeVisible();
-  await expect(main.getByText('$60.00', { exact: true }).first()).toBeVisible();
+  await expect(main.getByText('السعر: $60', { exact: true })).toBeVisible();
+  await expect(main.getByText('$60', { exact: true }).first()).toBeVisible();
   const desktopLayout = await browser.evaluate(() => ({
     direction: getComputedStyle(document.documentElement).direction,
     viewportWidth: window.innerWidth,
@@ -504,19 +504,19 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   expect(desktopLayout.documentWidth).toBeLessThanOrEqual(desktopLayout.viewportWidth);
 
   // One cart row, and the summary's checkout button (with its icon) renders without crashing.
-  await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(1, { timeout: 10_000 });
+  await expect(main.getByRole('button', 'إزالة المنتج')).toHaveCount(1, { timeout: 10_000 });
   await expect(main.getByText(PRODUCT.name).first()).toBeVisible();
-  await expect(main.getByRole('button', 'متابعة الشراء')).toBeVisible();
+  await expect(main.getByRole('button', 'إتمام الطلب')).toBeVisible();
   await expect(cartButton).toHaveText('1');
 
-  await main.getByRole('button', 'حذف المنتج').tap();
+  await main.getByRole('button', 'إزالة المنتج').tap();
   const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
   await expect(removeDialog).toBeVisible();
   await expect(removeDialog.getByRole('heading', 'إزالة من السلة')).toBeVisible();
   await expect(removeDialog.getByText('إزالة هذا المنتج من السلة؟')).toBeVisible();
   await removeDialog.getByRole('button', 'إلغاء').tap();
   await expect(removeDialog).toHaveCount(0);
-  await main.getByRole('button', 'حذف المنتج').tap();
+  await main.getByRole('button', 'إزالة المنتج').tap();
   // The window's close X draws no box of its own: the customer app has no global button reset,
   // so the button must clear the browser's native background and border (owner, 2026-12-13).
   await expect(removeDialog.getByRole('button', 'إغلاق')).toBeVisible();
@@ -527,10 +527,10 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
     return `${style.backgroundColor} ${style.borderTopWidth}`;
   })).toBe('rgba(0, 0, 0, 0) 0px');
   await removeDialog.getByRole('button', 'إزالة').tap();
-  await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('إجمالي السلة: $0.00')).toBeVisible();
-  await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', 'متابعة الشراء')).toHaveCount(0);
+  await expect(main.getByText('سلتك فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('إجمالي السلة: $0', { exact: true })).toBeVisible();
+  await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'إتمام الطلب')).toHaveCount(0);
 });
 
 priceChangeTest('Arabic cart and price review fit on a phone', { session: 'customer' }, async ({ app, screen, browser, changeProductPrice }) => {
@@ -540,25 +540,25 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   const main = screen.getByRole('main');
   const navigateOnPhone = async (name: string) => {
     await header.getByRole('button', 'فتح القائمة').tap();
-    await screen.getByRole('dialog', 'القائمة').getByRole('button', name).tap();
+    await screen.getByRole('dialog', 'القائمة').getByRole('link', name).tap();
   };
 
   await app.open('/');
   await header.getByRole('button', 'فتح القائمة').tap();
   const signedInDrawer = screen.getByRole('dialog', 'القائمة');
-  await expect(signedInDrawer.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(signedInDrawer.getByRole('link', 'حسابي')).toBeVisible({ timeout: 10_000 });
   await signedInDrawer.getByRole('button', 'إغلاق القائمة').tap();
 
   await changeProductPrice(PRODUCT.name, 80);
   await navigateOnPhone('المتجر');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   await expect(main.getByRole('group', 'سعر المنتج').getByText('$80', { exact: true })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
-  await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 60);
 
-  await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
-  await expect(main.getByText('السعر: $60.00')).toBeVisible({ timeout: 10_000 });
+  await header.getByRole('link', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
+  await expect(main.getByText('السعر: $60', { exact: true })).toBeVisible({ timeout: 10_000 });
   const phoneCartLayout = await browser.evaluate(() => ({
     direction: getComputedStyle(document.documentElement).direction,
     viewportWidth: window.innerWidth,
@@ -574,23 +574,23 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   });
   expect(Math.min(...chatClearance)).toBeGreaterThan(0);
 
-  await main.getByRole('button', 'حذف المنتج').tap();
+  await main.getByRole('button', 'إزالة المنتج').tap();
   const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
   await expect(removeDialog).toBeVisible();
   await removeDialog.getByRole('button', 'إزالة').tap();
-  await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('إجمالي السلة: $0.00')).toBeVisible();
-  await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('سلتك فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('إجمالي السلة: $0', { exact: true })).toBeVisible();
+  await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
   await navigateOnPhone('المتجر');
-  await main.getByRole('button', PRODUCT.name).tap();
+  await main.getByRole('link', PRODUCT.name).tap();
   await main.getByRole('button', 'أضف للسلة').tap();
-  await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('✓ أُضيف المنتج إلى السلة')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 55);
 
-  await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
-  await expect(main.getByText('السعر: $55.00')).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await header.getByRole('link', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
+  await expect(main.getByText('السعر: $55', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'إتمام الطلب').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible({ timeout: 10_000 });
   const priceReviewCheckbox = main.getByRole('checkbox', 'أوافق على الأسعار المحدثة قبل تأكيد الطلب');
   await expect(priceReviewCheckbox).toBeVisible();
@@ -609,7 +609,7 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   await expect(main.getByRole('button', 'تأكيد الطلب')).toBeEnabled();
   await main.getByRole('button', 'تأكيد الطلب').tap();
   await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 });
 
 // #243: a synthetic cart for what seeded data cannot show. The line's stored
@@ -695,11 +695,11 @@ test('a cart line shows the current unit price, as the order summary does', { se
   const main = screen.getByRole('main');
 
   await app.open('/cart');
-  await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(1, { timeout: 10_000 });
+  await expect(main.getByRole('button', 'إزالة المنتج')).toHaveCount(1, { timeout: 10_000 });
   // The summary already quotes current_unit_price.
-  await expect(main.getByText('$60.00 ×1 = $60.00')).toBeVisible();
-  await expect(main.getByText('السعر: $60.00')).toBeVisible();
-  await expect(main.getByText('السعر: $80.00')).toHaveCount(0);
+  await expect(main.getByText('$60 ×1 = $60', { exact: true })).toBeVisible();
+  await expect(main.getByText('السعر: $60', { exact: true })).toBeVisible();
+  await expect(main.getByText('السعر: $80')).toHaveCount(0);
   await expect(main.getByText('صندوق خشبي', { exact: true })).toHaveCount(2);
   const header = screen.getByRole('banner');
   await header.getByRole('button', /قائمة الحساب/).tap();
@@ -731,9 +731,9 @@ test('a sold-out line shows no price in the cart or at checkout, and the order w
   await expect(teapots).toHaveCount(2);
   await expect(teapots.first()).toContainText('غير متوفر حالياً');
   await expect(main).not.toContainText('$35');
-  await expect(main.getByText('السعر: $60.00')).toBeVisible();
+  await expect(main.getByText('السعر: $60', { exact: true })).toBeVisible();
 
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await main.getByRole('button', 'إتمام الطلب').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
   await expect(teapots.first()).toContainText('غير متوفر حالياً', { timeout: 10_000 });
   await expect(order.getByRole('listitem').filter({ hasText: 'منتج غير متوفر' })).toHaveCount(1);
@@ -771,13 +771,13 @@ test('a cart line whose product is gone still renders', { session: 'customer' },
   const main = screen.getByRole('main');
 
   await app.open('/cart');
-  await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(2, { timeout: 10_000 });
+  await expect(main.getByRole('button', 'إزالة المنتج')).toHaveCount(2, { timeout: 10_000 });
   // Its own row and the order summary's.
   await expect(main.getByText('منتج غير متوفر')).toHaveCount(2);
-  await expect(main.getByText('السعر: $50.00')).toHaveCount(0);
+  await expect(main.getByText('السعر: $50')).toHaveCount(0);
 
   // Nobody can make a deleted product, so checkout only asks to remove it.
-  await main.getByRole('button', 'متابعة الشراء').tap();
+  await main.getByRole('button', 'إتمام الطلب').tap();
   await main.getByRole('checkbox', 'أوافق على الأسعار المحدثة قبل تأكيد الطلب').check();
   await main.getByRole('button', 'تأكيد الطلب').tap();
   const refusal = main.getByRole('alert').filter({ hasText: 'منتج غير متوفر' });
@@ -806,12 +806,12 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
   await addProductToCart(browser, PRODUCT.name);
   try {
     await app.open('/cart');
-    await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(1, { timeout: 10_000 });
+    await expect(main.getByRole('button', 'إزالة المنتج')).toHaveCount(1, { timeout: 10_000 });
 
     // A code this customer does not have: the server answers 404 «Coupon not found for your account.»
     await main.getByPlaceholder('كوبون الخصم').fill('NOPE243');
     await main.getByRole('button', 'تطبيق').tap();
-    await expect.soft(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
+    await expect.soft(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
     await expect.soft(main).not.toContainText('Coupon not found');
 
     // Round 2: an unknown code is about the field, so it stays under it; a server failure is a Toast.
@@ -819,7 +819,7 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     await main.getByRole('button', 'تطبيق').tap();
     await expect.soft(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
     await expect.soft(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
-    await expect.soft(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toHaveCount(0);
+    await expect.soft(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toHaveCount(0);
 
     // The line disappeared meanwhile (another tab removed it). Round 2: changing the
     // quantity and removing the line are operations, so their failures are Toasts and the
@@ -834,13 +834,13 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     await expect.soft(screen.getByText('Product cart row not found')).toHaveCount(0);
     await expect(toast(screen, gone)).toBeHidden({ timeout: 10_000 });
 
-    await main.getByRole('button', 'حذف المنتج').tap();
+    await main.getByRole('button', 'إزالة المنتج').tap();
     const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
     await removeDialog.getByRole('button', 'إزالة').tap();
     await expect.soft(toast(screen, gone)).toBeVisible({ timeout: 10_000 });
     await expect.soft(main.getByText(gone)).toHaveCount(0);
     await expect.soft(removeDialog).toBeHidden();
-    await expect.soft(main.getByRole('button', 'حذف المنتج')).toHaveCount(1);
+    await expect.soft(main.getByRole('button', 'إزالة المنتج')).toHaveCount(1);
     await expect.soft(screen.getByText('Product cart row not found')).toHaveCount(0);
 
     // Round 2: a cart that fails to load says so in a card with «إعادة المحاولة».
@@ -875,35 +875,35 @@ test('an applied coupon stays shown and can be removed', { session: 'customer' }
   await addProductToCart(browser, PRODUCT.name);
   try {
     await app.open('/cart');
-    await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(1, { timeout: 10_000 });
+    await expect(main.getByRole('button', 'إزالة المنتج')).toHaveCount(1, { timeout: 10_000 });
 
     // backend/database/seeders/CouponSeeder.php: 10% off for every customer.
     await main.getByPlaceholder('كوبون الخصم').fill('WELCOME10');
     await main.getByRole('button', 'تطبيق').tap();
-    await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByText('✓ تم تطبيق الكوبون')).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText('الخصم', { exact: true })).toBeVisible();
     const orderSummary = main.getByRole('complementary');
     await expect(orderSummary.getByText('الإجمالي', { exact: true })).toHaveCount(1);
     await expect(orderSummary).toContainText(/المجموع الفرعي[\s\S]+الخصم[\s\S]+الإجمالي/);
 
     // The success note goes after 2 s; the applied code stays.
-    await expect(main.getByText('✓ تم تطبيق الكود بنجاح')).toBeHidden({ timeout: 5_000 });
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible();
+    await expect(main.getByText('✓ تم تطبيق الكوبون')).toBeHidden({ timeout: 5_000 });
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible();
 
     // It comes from the server's cart, so it is still there when the cart opens again.
     await app.open('/cart');
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
 
     // Round 2: a failed removal is an operation error, a Toast; the code stays applied.
     await browser.route('**/api/customers/carts/remove-coupon', (route) => route.fulfill({ status: 500, json: { message: 'Unable to remove coupon right now.' } }));
-    await main.getByRole('button', 'إزالة كود الخصم WELCOME10').tap();
+    await main.getByRole('button', 'إزالة الكوبون WELCOME10').tap();
     await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible();
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible();
     await browser.unroute('**/api/customers/carts/remove-coupon');
 
-    await main.getByRole('button', 'إزالة كود الخصم WELCOME10').tap();
-    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toHaveCount(0, { timeout: 10_000 });
+    await main.getByRole('button', 'إزالة الكوبون WELCOME10').tap();
+    await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toHaveCount(0, { timeout: 10_000 });
     await expect(main.getByText('الخصم', { exact: true })).toHaveCount(0);
     await expect(main.getByPlaceholder('كوبون الخصم')).toBeVisible();
     const summary = await customerRequest(browser, '/api/customers/cart-summary');
@@ -912,4 +912,160 @@ test('an applied coupon stays shown and can be removed', { session: 'customer' }
   } finally {
     await emptyCart(browser);
   }
+});
+
+// #179: the cart with a stand-in summary, for what a fast server never shows.
+const counted = (count: number) => {
+  const summary = cartSummary([cartLine({ count, sum_price: 60 * count, current_sum_price: 60 * count, max_quantity: 5 })]);
+  return { ...summary, data: { ...summary.data, cart: { ...summary.data.cart, product_carts: summary.data.product_carts } } };
+};
+
+test('a quantity press waits for its answer before the next one', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const plus = main.getByRole('button', 'زيادة الكمية');
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: counted(2) }));
+  const sent: string[] = [];
+  let answer = Promise.withResolvers<{ status: number; json: unknown }>();
+  await browser.route(/\/api\/customers\/product-carts\/(plus|minus)-one$/, async (route) => {
+    sent.push(route.request.url.split('/').at(-1)!);
+    return route.fulfill(await answer.promise);
+  });
+  const field = () => browser.evaluate(() => {
+    const [minus, add] = ['تقليل الكمية', 'زيادة الكمية'].map((label) => document.querySelector<HTMLButtonElement>(`main button[aria-label="${label}"]`)!);
+    return {
+      busy: add.parentElement!.getAttribute('aria-busy'), waits: [minus, add].map((button) => button.getAttribute('aria-disabled')),
+      count: minus.nextElementSibling!.textContent, focused: document.activeElement === add,
+    };
+  });
+  await app.open('/cart');
+  await expect(plus).toBeVisible({ timeout: 10_000 });
+  await plus.focus();
+  // Two presses in the same moment, then one more on each button while the first is being saved.
+  await browser.evaluate(() => {
+    const add = document.querySelector<HTMLButtonElement>('main button[aria-label="زيادة الكمية"]')!;
+    add.click();
+    add.click();
+  });
+  await expect.poll(field).toEqual({ busy: 'true', waits: ['true', 'true'], count: '2', focused: true });
+  await browser.keyboard.press('Enter');
+  await browser.evaluate(() => document.querySelector<HTMLButtonElement>('main button[aria-label="تقليل الكمية"]')!.click());
+  answer.resolve({ status: 200, json: { data: counted(3).data } });
+  await expect.poll(field).toEqual({ busy: null, waits: [null, null], count: '3', focused: true });
+  expect(sent).toEqual(['plus-one']);
+
+  // A failure ends the wait too, and says so once.
+  answer = Promise.withResolvers();
+  await browser.keyboard.press('Enter');
+  await browser.keyboard.press('Enter');
+  answer.resolve({ status: 500, json: {} });
+  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(1);
+  await expect.poll(field).toEqual({ busy: null, waits: [null, null], count: '3', focused: true });
+  expect(sent).toEqual(['plus-one', 'plus-one']);
+});
+
+test('Enter in the coupon field applies the coupon once', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: counted(1) }));
+  const codes: string[] = [];
+  const held = Promise.withResolvers<void>();
+  await browser.route('**/api/customers/carts/apply-coupon', async (route) => {
+    codes.push(JSON.parse(route.request.postData!).code);
+    await held.promise;
+    return route.fulfill({ status: 404, json: { message: 'Coupon not found for your account.' } });
+  });
+  await app.open('/cart');
+  const coupon = main.getByPlaceholder('كوبون الخصم');
+  await expect(coupon).toBeVisible({ timeout: 10_000 });
+  await coupon.fill('NOPE179');
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => codes.length).toBe(1);
+  await browser.keyboard.press('Enter');
+  held.resolve();
+  await expect(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
+  await expect(coupon).toBeFocused();
+  await expect(browser).toHaveURL('/cart');
+  expect(codes).toEqual(['NOPE179']);
+
+  // «تطبيق» keeps the focus too.
+  const apply = main.getByRole('button', 'تطبيق');
+  await apply.focus();
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => codes.length).toBe(2);
+  await expect(main.getByText('الكوبون غير صالح أو غير متاح لحسابك.')).toBeVisible();
+  await expect(apply).toBeFocused();
+});
+
+test('the checkout arrow points forward in both languages, and an applied coupon has the red bin of a cart line', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const cart = counted(1);
+  Object.assign(cart.data, { discount: 6, total: 54 });
+  Object.assign(cart.data.cart, { coupon_name: 'WELCOME10', total_price_after_coupon: 54 });
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cart }));
+  const read = (checkout: string, coupon: string, line: string) => browser.evaluate((names: string[]) => {
+    const [next, bin, remove] = names.map((name) => [...document.querySelectorAll<HTMLElement>('main button')].find((button) => (button.ariaLabel ?? button.textContent) === name)!);
+    const look = (button: HTMLElement) => { const { width, height } = button.getBoundingClientRect(); return [width, height, getComputedStyle(button).color, button.textContent, button.querySelector('svg')!.getBoundingClientRect().width]; };
+    return { arrow: next.querySelector('svg')!.classList.toString().match(/arrow-(left|right)/)?.[1], bin: look(bin), line: look(remove) };
+  }, [checkout, coupon, line]);
+  await app.open('/cart');
+  await expect(main.getByText('الكوبون المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
+  const arabic = await read('إتمام الطلب', 'إزالة الكوبون WELCOME10', 'إزالة المنتج');
+  expect(arabic.arrow).toBe('left');
+  expect(arabic.bin).toEqual(arabic.line);
+  expect(arabic.line.slice(0, 2)).toEqual([34, 34]);
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Applied coupon: WELCOME10')).toBeVisible();
+  const english = await read('Proceed to checkout', 'Remove coupon WELCOME10', 'Remove product');
+  expect(english.arrow).toBe('right');
+  expect(english.bin).toEqual(english.line);
+});
+
+test('the header shows an empty cart after its last product goes, also when the server cannot count again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const header = screen.getByRole('banner');
+  await app.open('/');
+  await emptyCart(browser);
+  try {
+    await addProductToCart(browser, PRODUCT.name);
+    await app.open('/cart');
+    await expect(header.getByRole('link', 'السلة: منتج واحد')).toBeVisible({ timeout: 10_000 });
+    const remove = screen.getByRole('main').getByRole('button', 'إزالة المنتج');
+    await expect(remove).toBeEnabled();
+    await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 500, json: {} }));
+    await remove.tap();
+    await screen.getByRole('dialog', 'إزالة من السلة').getByRole('button', 'إزالة').tap();
+    await expect(header.getByRole('link', 'السلة فارغة')).toBeVisible();
+  } finally {
+    await emptyCart(browser);
+  }
+});
+
+test('the cart stays on the screen, and the focus on its button, while it is read again', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const plus = main.getByRole('button', 'زيادة الكمية');
+  let next = Promise.resolve();
+  let reads = 0;
+  await browser.route(CART_SUMMARY, async (route) => {
+    reads += 1;
+    await next;
+    return route.fulfill({ status: 200, json: counted(2) });
+  });
+  await browser.route('**/api/customers/product-carts/plus-one', (route) => route.fulfill({ status: 409, json: { code: 'insufficient_stock' } }));
+  await app.open('/cart');
+  await expect(plus).toBeVisible({ timeout: 10_000 });
+  await plus.focus();
+  const held = Promise.withResolvers<void>();
+  next = held.promise;
+  const before = reads;
+  await browser.keyboard.press('Enter');
+  await expect.poll(() => reads).toBeGreaterThan(before);
+  try {
+    await expect(main.getByText(PRODUCT.name, { exact: true }).first()).toBeVisible();
+    await expect(plus).toBeFocused();
+  } finally {
+    held.resolve();
+  }
+  await expect(main.getByRole('alert')).toContainText('الكمية المطلوبة غير متوفرة حالياً');
+  await expect(plus).toBeFocused();
+  await expect(plus).toBeEnabled();
 });

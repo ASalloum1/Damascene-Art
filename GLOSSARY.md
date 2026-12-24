@@ -34,6 +34,11 @@ _Avoid_: Related products, recommendations
 
 ## Ordering
 
+**Customer**
+
+A person who browses or buys, on the site or in a branch. The Arabic interface, emails and the assistant say العميل.
+_Avoid_: الزبون
+
 **Cart**
 
 A customer's selection of products and quantities for a potential order. Items in a cart remain available to other customers.
@@ -227,7 +232,7 @@ _Avoid_: Audit trail
 
 **Home testimonials**
 
-The home page section «آراء زبائننا» ("What our customers say") that shows the newest public **Store ratings** with text, whatever their stars. It is the only public place for store ratings.
+The home page section «آراء عملائنا» ("What our customers say") that shows the newest public **Store ratings** with text, whatever their stars. It is the only public place for store ratings.
 _Avoid_: أصداء الرضا (the section's former title), featured reviews
 
 ## Inventory

@@ -10,7 +10,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* safe: when the window is lower than the greeting, it scrolls from its first line. */
+  justify-content: safe center;
   text-align: center;
   padding: var(--space-6) var(--space-5);
   gap: var(--space-3);
@@ -29,6 +30,7 @@
 }
 
 .medallion {
+  flex: none;
   width: 56px;
   height: 56px;
   border-radius: var(--radius-full);
@@ -112,8 +114,6 @@
 }
 
 .chip:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
   border-color: var(--color-focus);
 }
 

@@ -1155,12 +1155,13 @@ function BranchReturns({ catalog }) {
               <label className="od-field" htmlFor="damage-note">
                 <span>{t('ملاحظة اختيارية', 'Optional note')}</span>
                 <textarea
+                  className="growing-note"
                   dir="auto"
                   placeholder=" "
                   id="damage-note"
                   name="damageNote"
                   autoComplete="off"
-                  rows={2}
+                  rows={1}
                   maxLength={1000}
                   value={damageNote}
                   onChange={(event) => setDamageNote(event.target.value)}

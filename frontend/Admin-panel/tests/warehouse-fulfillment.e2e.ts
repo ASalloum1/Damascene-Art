@@ -1,6 +1,7 @@
 import { openFromRail } from './support/navigation.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 
 function deferred() {
   let resolve!: () => void;
@@ -29,6 +30,9 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   await task.getByLabel('نص الرسالة').fill('الحصة جاهزة للنقل');
   await task.getByRole('button', 'إرسال').tap();
   await expect(task.getByText('الحصة جاهزة للنقل')).toBeVisible();
+  await task.getByRole('button', 'تبليغ نقص').tap();
+  expect.soft(await growingNoteProblems(browser, task.getByLabel('ملاحظة النقص (اختيارية)'))).toEqual([]);
+  await task.getByRole('button', 'تراجع').tap();
   await task.getByRole('button', 'تأكيد التسليم للنقل').tap();
   await expect(task.getByText('بانتظار تأكيد استلام الأونلاين')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);

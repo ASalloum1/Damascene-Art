@@ -449,7 +449,6 @@
 .treasurySummary small { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
 
 .form { display: grid; gap: var(--space-4); }
-.correction textarea { resize: none; }
 .correction[data-staff-modal="dark"] label span { color: var(--color-gold-light); }
 .correction :is(input, select, textarea, button):focus-visible {
   outline: 2px solid currentColor;

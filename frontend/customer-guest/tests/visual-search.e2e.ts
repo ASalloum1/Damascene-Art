@@ -65,12 +65,12 @@ test('an Arabic customer finds one card per product and opens the matching produ
 
   // Design C (#255): the closest product stands beside the photo in «الأقرب إلى صورتك», and
   // the other close products follow as rows in «منتجات قريبة أخرى».
-  const results = main.getByRole('region', 'نتائج البحث البصري');
+  const results = main.getByRole('region', 'نتائج البحث بالصورة');
   const others = main.getByRole('region', /^منتجات قريبة أخرى/);
-  await expect(results.getByRole('button', /^عرض المنتج: /)).toHaveCount(1);
-  await expect(others.getByRole('button', /^عرض المنتج: /)).toHaveCount(2);
-  await expect(main.getByRole('button', /^عرض المنتج: /)).toHaveCount(3);
-  await expect(main.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
+  await expect(results.getByRole('link', /^عرض المنتج: /)).toHaveCount(1);
+  await expect(others.getByRole('link', /^عرض المنتج: /)).toHaveCount(2);
+  await expect(main.getByRole('link', /^عرض المنتج: /)).toHaveCount(3);
+  await expect(main.getByRole('link', 'عرض المنتج: Copper Tray', { exact: false })).toHaveCount(1);
   await expect(results.getByText('97%', { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="نسبة التطابق 97 بالمئة"]').length)).toBe(1);
   await expect(results.getByText(`$${body.results[0].product.price}`)).toBeVisible();
@@ -78,23 +78,25 @@ test('an Arabic customer finds one card per product and opens the matching produ
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
 
   const firstName = body.results[0].product.name;
-  await results.getByRole('button', `عرض المنتج: ${firstName}`).tap();
+  const best = results.getByRole('link', `عرض المنتج: ${firstName}`, { exact: false });
+  await expect(best).toHaveAttribute('href', `/products/${body.results[0].product.id}`);
+  await best.tap();
   await expect(main.getByRole('heading', firstName, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL(new RegExp(`/products/${body.results[0].product.id}$`));
 });
 
 // What a locator cannot judge about the same results: which product looks like the main one.
-// The seeded photos are plain gold, so the judgment speaks of boxes. The test above checks which
-// box is the closest product: the model mixes up the two small labels.
-test('the closest product stands out from the other close ones', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+// The seeded photos are plain gold, so the title and the judgment speak of boxes. The test above checks
+// which box is the closest product: the model mixes up the two small labels.
+test('the photo search results show two large boxes above a list with small ones', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   // High enough for the two frames and the rows under them to show in one picture.
   await browser.setViewport({ width: 1440, height: 1400 });
   await openVisualSearch({ app, browser }, 'ar', 'light');
   const main = screen.getByRole('main');
   await main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(MATCHING_PHOTO);
-  await expect(main.getByRole('button', /^عرض المنتج: /)).toHaveCount(3);
+  await expect(main.getByRole('link', /^عرض المنتج: /)).toHaveCount(3);
   await agent.assert(
-    'Two equally large boxes stand side by side at the top of the page, and one of them holds a strip with a product name and a price. Under them is a list of rows, and the box in each row is much smaller than the two above.',
+    'Two equally large gold boxes stand side by side at the top of the page, and one of them holds a white strip with a product name and a price. Under them is a list of rows, and the gold box in each row is much smaller than the two large ones.',
     { vision: 'only', timeout: 120_000 },
   );
 });
@@ -130,7 +132,7 @@ test('the heading counts every match, not just the page on screen', async ({ app
   await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
   // The last page holds three results; the count must not follow it.
   await main.getByRole('button', 'الصفحة 3').tap();
-  await expect(others.getByRole('button', 'عرض المنتج: Match 23')).toBeVisible();
+  await expect(others.getByRole('link', 'عرض المنتج: Match 23', { exact: false })).toBeVisible();
   await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
 });
 
@@ -164,7 +166,7 @@ test('a stopped service shows the unavailable state with the text-search fallbac
   expect((await searchResponse.json()).code).toBe('visual_search_unavailable');
 
   const alert = main.getByRole('alert');
-  await expect(alert.getByRole('heading', 'خدمة البحث البصري غير متاحة حالياً')).toBeVisible();
+  await expect(alert.getByRole('heading', 'خدمة البحث بالصورة غير متاحة حالياً')).toBeVisible();
   await expect(alert.getByRole('button', 'إعادة المحاولة')).toBeVisible();
   await alert.getByRole('button', 'ابحث عن منتجاتنا بالاسم').tap();
   await expect(browser).toHaveURL(/\/search/);
@@ -191,7 +193,7 @@ test('unsupported and oversized photos get a clear message and a way to choose a
   // Over 10 MB is refused before uploading, with the same copy the server's 413 maps to.
   await dropZone.setInputFiles(TOO_LARGE_PHOTO);
   await expect(main.getByRole('alert').getByRole('heading', 'تعذّر إكمال البحث')).toBeVisible();
-  await expect(main.getByRole('alert').getByText('حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.')).toBeVisible();
+  await expect(main.getByRole('alert').getByText('حجم الصورة أكبر من 10 ميغابايت. اختر صورة أصغر.')).toBeVisible();
   await main.getByRole('alert').getByRole('button', 'اختيار صورة أخرى').tap();
   await expect(dropZone).toBeVisible();
 });
@@ -215,9 +217,9 @@ test('an English customer on a dark phone screen gets every visual-search state 
 
   const dropZone = main.getByRole('button', 'Photo upload area. Click to choose a photo or drag one from your device');
   await dropZone.setInputFiles(MATCHING_PHOTO);
-  const results = main.getByRole('region', 'Visual search results');
-  await expect(results.getByRole('button', /^View product: /)).toHaveCount(1);
-  await expect(main.getByRole('region', /^Other close products/).getByRole('button', /^View product: /)).toHaveCount(2);
+  const results = main.getByRole('region', 'Photo search results');
+  await expect(results.getByRole('link', /^View product: /)).toHaveCount(1);
+  await expect(main.getByRole('region', /^Other close products/).getByRole('link', /^View product: /)).toHaveCount(2);
   await expect(results.getByText('97%', { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="97 percent match"]').length)).toBe(1);
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
@@ -233,7 +235,7 @@ test('an English customer on a dark phone screen gets every visual-search state 
   await expect(main.getByRole('button', 'Search our products by name')).toBeVisible();
 
   await searchAgain({ browser, main }, UNAVAILABLE_PHOTO);
-  await expect(main.getByRole('alert').getByRole('heading', 'Visual search is unavailable right now')).toBeVisible();
+  await expect(main.getByRole('alert').getByRole('heading', 'Search by photo is unavailable right now')).toBeVisible();
 
   await searchAgain({ browser, main }, TOO_LARGE_PHOTO);
   await expect(main.getByRole('alert').getByRole('heading', 'The search could not finish')).toBeVisible();

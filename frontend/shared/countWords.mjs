@@ -1,4 +1,4 @@
-// Counted nouns on the staff screens, in both languages (#179).
+// Counted nouns in the three apps, in both languages (#179).
 import { formatNum } from './dailyWorkbenchHelpers.mjs';
 
 // Arabic forms follow the standard plural categories (CLDR), which start again at each hundred:
@@ -8,11 +8,14 @@ const WORDS = {
   item: { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بنداً', other: 'بند', en: ['item', 'items'] },
   openItem: { one: 'بند واحد مفتوح', two: 'بندان مفتوحان', few: 'بنود مفتوحة', many: 'بنداً مفتوحاً', other: 'بند مفتوح', en: ['open item', 'open items'] },
   product: { one: 'منتج واحد', two: 'منتجان', few: 'منتجات', many: 'منتجاً', other: 'منتج', en: ['product', 'products'] },
+  savedProduct: { one: 'منتج واحد محفوظ', two: 'منتجان محفوظان', few: 'منتجات محفوظة', many: 'منتجاً محفوظاً', other: 'منتج محفوظ', en: ['saved product', 'saved products'] },
+  similarProduct: { one: 'منتج واحد مشابه', two: 'منتجان مشابهان', few: 'منتجات مشابهة', many: 'منتجاً مشابهاً', other: 'منتج مشابه', en: ['similar product', 'similar products'] },
   piece: { one: 'قطعة واحدة', two: 'قطعتان', few: 'قطع', many: 'قطعة', other: 'قطعة', en: ['piece', 'pieces'] },
   selectedPiece: { one: 'قطعة واحدة مختارة', two: 'قطعتان مختارتان', few: 'قطع مختارة', many: 'قطعة مختارة', other: 'قطعة مختارة', en: ['selected piece', 'selected pieces'] },
   rejectedPiece: { one: 'قطعة واحدة مرفوضة', two: 'قطعتان مرفوضتان', few: 'قطع مرفوضة', many: 'قطعة مرفوضة', other: 'قطعة مرفوضة', en: ['rejected piece', 'rejected pieces'] },
   promisedPiece: { one: 'قطعة واحدة موعودة', two: 'قطعتان موعودتان', few: 'قطع موعودة', many: 'قطعة موعودة', other: 'قطعة موعودة', en: ['promised piece', 'promised pieces'] },
   parcel: { one: 'طرد واحد', two: 'طردان', few: 'طرود', many: 'طرداً', other: 'طرد', en: ['parcel', 'parcels'] },
+  order: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً', other: 'طلب', en: ['order', 'orders'] },
   request: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً', other: 'طلب', en: ['request', 'requests'] },
   draft: { one: 'مسودة واحدة', two: 'مسودتان', few: 'مسودات', many: 'مسودة', other: 'مسودة', en: ['draft', 'drafts'] },
   invoice: { one: 'فاتورة واحدة', two: 'فاتورتان', few: 'فواتير', many: 'فاتورة', other: 'فاتورة', en: ['invoice', 'invoices'] },
@@ -21,8 +24,11 @@ const WORDS = {
   photo: { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة', en: ['photo', 'photos'] },
   star: { one: 'نجمة واحدة', two: 'نجمتان', few: 'نجوم', many: 'نجمة', other: 'نجمة', en: ['star', 'stars'] },
   branch: { one: 'فرع واحد', two: 'فرعان', few: 'فروع', many: 'فرعاً', other: 'فرع', en: ['branch', 'branches'] },
+  address: { one: 'عنوان واحد', two: 'عنوانان', few: 'عناوين', many: 'عنواناً', other: 'عنوان', en: ['address', 'addresses'] },
+  result: { one: 'نتيجة واحدة', two: 'نتيجتان', few: 'نتائج', many: 'نتيجة', other: 'نتيجة', en: ['result', 'results'] },
   account: { one: 'حساب واحد', two: 'حسابان', few: 'حسابات', many: 'حساباً', other: 'حساب', en: ['account', 'accounts'] },
   unreadMessage: { one: 'رسالة واحدة لم تُقرأ', two: 'رسالتان لم تُقرآ', few: 'رسائل لم تُقرأ', many: 'رسالة لم تُقرأ', other: 'رسالة لم تُقرأ', en: ['unread message', 'unread messages'] },
+  review: { one: 'تقييم واحد', two: 'تقييمان', few: 'تقييمات', many: 'تقييماً', other: 'تقييم', en: ['review', 'reviews'] },
   reviewToDecide: { one: 'تقييم واحد ينتظر قراراً', two: 'تقييمان ينتظران قراراً', few: 'تقييمات تنتظر قراراً', many: 'تقييماً ينتظر قراراً', other: 'تقييم ينتظر قراراً', en: ['review needs a decision', 'reviews need a decision'] },
   connectedPhone: { one: 'هاتف واحد متصل', two: 'هاتفان متصلان', few: 'هواتف متصلة', many: 'هاتفاً متصلاً', other: 'هاتف متصل', en: ['phone connected', 'phones connected'] },
   second: { one: 'ثانية واحدة', two: 'ثانيتان', few: 'ثوانٍ', many: 'ثانية', other: 'ثانية', en: ['second', 'seconds'] },

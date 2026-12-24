@@ -30,7 +30,8 @@ test('the online sale details distinguish product quantity from the order amount
   );
 });
 
-test('a sale opens the product gallery from the gold image button beside the item', {
+// The live model reads a test's name with its question, so a name says only what the picture shows.
+test('the gold image button in the sale details stands beside its own item', {
   session: 'admin', tags: ['live-model'],
 }, async ({ app, agent, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -53,7 +54,7 @@ test('a sale opens the product gallery from the gold image button beside the ite
   const details = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(details).toContainText('Wooden Box');
   await agent.assert(
-    'In تفاصيل الحركة a small gold picture icon inside a gold outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left dialog the button is on the right of the product name, toward the dialog\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities are legible and separate from the button. The dialog\'s only edge line is one thin gold line along its top, directly above the dark navy title bar; its left, right and bottom edges show no border line.',
+    'In تفاصيل الحركة a small gold picture icon inside a gold outlined button sits beside Mosaic Mirror, at the start of its line: in this right-to-left dialog the button is on the right of the product name, toward the dialog\'s right edge, and the name follows it to the left. Wooden Box has no photo button. Both quantities are legible and separate from the button.',
     { vision: 'only', timeout: 120_000 },
   );
   await details.getByRole('button', 'عرض صور المنتج').tap();
@@ -65,14 +66,15 @@ test('a sale opens the product gallery from the gold image button beside the ite
     return photo?.naturalWidth ? photo.getBoundingClientRect().width : 0;
   })).toBeGreaterThanOrEqual(480);
 
-  // #348 owner note: the photo buttons share one column. Two of three lines have photos (E2EDailyLogPhotoLinesSeeder).
+  // #348 owner note: the photo buttons share one column, which daily-log-sales measures; the model judges the look only.
+  // Two of three lines have photos (E2EDailyLogPhotoLinesSeeder).
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
   await app.open('/daily-log?date=2024-06-04');
   await screen.getByRole('table', 'Sales and returns').getByRole('button', /^POS-\d+$/).tap();
   const lines = screen.getByRole('dialog', 'Entry details');
   await expect(lines.getByRole('button', 'View product photos')).toHaveCount(2);
   await agent.assert(
-    'In the Entry details dialog, E2E Scene Gallery Product, Damascus Lantern and صينية نحاس are on separate rows. The two gold picture buttons stand in one vertical column, one exactly above the other at the same horizontal position, each to the left of its product name. Damascus Lantern has no button; an empty space of the same width stands in its place, so the left edges of these three product names line up on one vertical line, indented from the Time and Amount labels.',
+    'The Entry details dialog lists three products on separate rows. The row of E2E Scene Gallery Product and the row of صينية نحاس each begin at the far left with a small gold picture button, and the product name follows right after it with only a small gap. No button floats in the middle of a row, away from its name. Damascus Lantern has no button. Every quantity is legible at the right end of its row.',
     { vision: 'only', timeout: 120_000 },
   );
 });

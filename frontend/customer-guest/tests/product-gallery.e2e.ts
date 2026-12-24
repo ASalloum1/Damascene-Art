@@ -52,7 +52,7 @@ priceChangeTest('purchase C uses the discounted unit price, order limit and a fr
       await expectLimitHint(main, english ? `Need more than ${max}? Contact us` : `تحتاج أكثر من ${max} قطع؟ تواصل معنا`);
       await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
       await expect(main.getByRole('region', english ? 'Customer reviews' : 'تقييمات العملاء')).toBeVisible();
-      await main.getByRole('region', english ? 'Similar products' : 'منتجات مشابهة').getByRole('button', 'Damascus Lantern').tap();
+      await main.getByRole('region', english ? 'Similar products' : 'منتجات مشابهة').getByRole('link', 'Damascus Lantern').tap();
       await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
       await expectNoLimitHint(main);
       await expect(decrease).toBeDisabled();
@@ -143,10 +143,11 @@ test('a customer sees the gallery primary first in both languages and themes', {
   await app.open('/?gallery-preferences=english-dark');
 
   // Header B follows the interface language (#253), so its English navigation names are English.
-  await header.getByRole('navigation', 'Main navigation').getByRole('button', 'Shop').tap();
-  const productCard = main.getByRole('list', 'Products').getByRole('button', 'Copper Tray');
+  await header.getByRole('navigation', 'Main navigation').getByRole('link', 'Shop').tap();
+  const productCard = main.getByRole('list', 'Products').getByRole('article').filter({ hasText: 'Copper Tray' });
   await expect(productCard).toBeVisible({ timeout: 10_000 });
-  const legacyCardImage = await productCard.getByRole('img', 'Copper Tray').getAttribute('src');
+  const legacyCardImage = await browser.evaluate(() => [...document.querySelectorAll('main article')]
+    .find((card) => card.textContent?.includes('Copper Tray'))?.querySelector('img')?.getAttribute('src') ?? null);
   const [detailsResponse] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
     productCard.tap(),
@@ -198,8 +199,8 @@ test('a customer sees the gallery primary first in both languages and themes', {
     localStorage.setItem('damascene.auth.customer.theme.v1', 'light');
   });
   await app.open('/?gallery-preferences=arabic-light');
-  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  const arabicProductCard = main.getByRole('list', 'المنتجات').getByRole('button', 'Copper Tray');
+  await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('link', 'المتجر').tap();
+  const arabicProductCard = main.getByRole('list', 'المنتجات').getByRole('link', 'Copper Tray');
   const [arabicDetailsResponse] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
     arabicProductCard.tap(),
@@ -377,9 +378,9 @@ test('a guest can retry failed details and a missing product opens the 404 page'
   } finally {
     held.resolve();
   }
-  await expect(screen.getByRole('heading', 'Unable to load product')).toBeVisible();
+  await expect(screen.getByRole('heading', 'Could not load the product')).toBeVisible();
   await browser.unroute(DETAILS);
-  await screen.getByRole('button', 'Retry').tap();
+  await screen.getByRole('button', 'Try again').tap();
   await expect(screen.getByRole('button', 'Enlarge Copper Tray, photo 1')).toBeVisible();
   // A staff session finds the inactive category fixture without signing in the visitor.
   const staff = createStaffJar(app.baseUrl);
@@ -419,9 +420,9 @@ test('returning before similar product details arrive resets the selection and i
       return body;
     };
   });
-  await main.getByRole('region', 'منتجات مشابهة').getByRole('button', 'Damascus Lantern').tap();
+  await main.getByRole('region', 'منتجات مشابهة').getByRole('link', 'Damascus Lantern').tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.detailsReady)).toBe('true');
-  await expect(browser.locator('main [aria-busy="true"][aria-label="جاري تحميل المنتج"]')).toBeVisible();
+  await expect(browser.locator('main [aria-busy="true"][aria-label="جارٍ تحميل المنتج"]')).toBeVisible();
   await expect(gallery).toHaveCount(0);
   await browser.back();
   const first = gallery.getByRole('img', 'Copper Tray، صورة 1');
@@ -451,7 +452,7 @@ test('an in-stock product shows availability without a shipping time in either l
   await main.getByRole('button', 'بحث').tap();
   const [details] = await Promise.all([
     browser.waitForResponse('**/api/customers/products/details'),
-    main.getByRole('button', 'Mosaic Mirror').tap(),
+    main.getByRole('link', 'Mosaic Mirror').tap(),
   ]);
   expect(details.status).toBe(200);
   const product = (await details.json()).data.product;

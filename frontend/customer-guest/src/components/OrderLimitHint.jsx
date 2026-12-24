@@ -1,3 +1,4 @@
+import { countWords } from '../../../shared/countWords.mjs';
 import { PolicyLink } from './PolicyLink.jsx';
 import { cartCopy } from '../utils/cartCopy.js';
 import { cartQuantities } from '../utils/cartQuantities.js';
@@ -65,10 +66,8 @@ export function SoldOutRefusal({ productIds, cartLines, english, onNavigate }) {
 function PieceCount({ limit, english, question = false }) {
   if (english && limit === 1) return 'one piece';
   if (english && question) return <bdi dir="ltr">{limit}</bdi>;
-  if (!english && limit === 1) return question ? 'قطعة' : 'قطعة واحدة';
-  if (!english && limit === 2) return question ? 'قطعتين' : 'قطعتان';
-  const unit = english ? 'pieces' : (limit <= 10 ? 'قطع' : 'قطعة');
-  return <><bdi dir="ltr">{limit}</bdi> {unit}</>;
+  if (!english && question && limit === 1) return 'قطعة';
+  return countWords('piece', limit, english ? 'en' : 'ar', { afterPreposition: question });
 }
 
 export function OrderLimitExceeded({ limit, english }) {

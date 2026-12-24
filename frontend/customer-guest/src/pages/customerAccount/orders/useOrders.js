@@ -23,7 +23,7 @@ export async function loadOrders({ baseUrl, buildRequestInit }, signal) {
   );
 }
 
-/** @returns {{ status: 'loading' | 'error' | 'ready', orders: object[], reload: () => void }} */
+/** @returns {{ status: 'loading' | 'error' | 'ready', error?: Error, orders: object[], reload: () => void }} */
 export function useOrders() {
   const { baseUrl, buildRequestInit } = useApi();
   const [state, setState] = useState({ status: 'loading', orders: [] });
@@ -38,7 +38,7 @@ export function useOrders() {
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('useOrders: orders request failed', { status: err?.status });
-        setState({ status: 'error', error: customerErrorMessage(err), orders: [] });
+        setState({ status: 'error', error: err, orders: [] });
       });
     return () => controller.abort();
   }, [baseUrl, buildRequestInit, attempt]);
@@ -54,7 +54,7 @@ export function useOrders() {
 /**
  * One order, its optional return request (POST /orders/:id/return-requests), and its invoice sent
  * again by email (POST /orders/:id/invoice).
- * @returns {{ status: 'loading' | 'error' | 'missing' | 'ready', order: object | null, reload: () => void,
+ * @returns {{ status: 'loading' | 'error' | 'missing' | 'ready', error?: Error, order: object | null, reload: () => void,
  *   sendInvoice: () => Promise<{ ok: boolean, email?: string, message?: string }>,
  *   submitReturn: (items: object[]) => Promise<{ ok: boolean, request?: object, message?: string }> }}
  */
@@ -84,7 +84,7 @@ export function useOrder(orderId) {
     } catch (err) {
       if (controller.signal.aborted) return;
       console.error('useOrder.reload: order request failed', { orderId, status: err?.status });
-      setState({ status: 'error', error: customerErrorMessage(err), order: null });
+      setState({ status: 'error', error: err, order: null });
     }
   }, [baseUrl, buildRequestInit, orderId]);
 
@@ -129,14 +129,14 @@ export function stepDates(order) {
 const RESEND_INVOICE_COPY = {
   byCode: {
     invoice_resend_limit: {
-      ar: 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. حاول مرة أخرى غداً.',
+      ar: 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. أعد المحاولة غداً.',
       en: 'You have reached today’s limit for sending the invoice of this order again. Try again tomorrow.',
     },
     order_cancelled: { ar: 'أُلغي هذا الطلب، فلا تُرسل فاتورته.', en: 'This order was cancelled, so its invoice is not sent.' },
   },
   byStatus: {
     404: { ar: 'لم نجد هذا الطلب في حسابك.', en: 'We could not find this order in your account.' },
-    '5xx': { ar: 'تعذّر إرسال الفاتورة. حاول مرة أخرى بعد قليل.', en: 'The invoice could not be sent. Try again shortly.' },
+    '5xx': { ar: 'تعذّر إرسال الفاتورة. أعد المحاولة بعد قليل.', en: 'The invoice could not be sent. Try again shortly.' },
   },
 };
 
@@ -185,7 +185,7 @@ const RETURN_REQUEST_COPY = {
     409: { ar: 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.', en: 'This order already has an open return request. Refresh the page to follow it.' },
     422: { ar: 'تعذّر قبول أحد المنتجات المختارة، حدّث الصفحة وأعد الاختيار.', en: 'A selected product could not be accepted. Refresh the page and choose again.' },
   },
-  fallback: { ar: 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.', en: 'The request could not be sent. Refresh the page and try again.' },
+  fallback: { ar: 'تعذّر إرسال الطلب. حدّث الصفحة ثم أعد المحاولة.', en: 'The request could not be sent. Refresh the page and try again.' },
 };
 
 export async function submitReturnRequest({ baseUrl, buildRequestInit }, orderId, items) {

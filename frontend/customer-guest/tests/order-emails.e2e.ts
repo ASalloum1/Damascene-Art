@@ -149,7 +149,7 @@ test('a customer asks for the invoice of an order again, as often as a day allow
 
   const [refused] = await Promise.all([browser.waitForResponse(RESEND), again.tap()]);
   expect(refused.status).toBe(429);
-  const limit = toast(screen, 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. حاول مرة أخرى غداً.');
+  const limit = toast(screen, 'بلغت الحد اليومي لإعادة إرسال فاتورة هذا الطلب. أعد المحاولة غداً.');
   await expect(limit).toBeVisible();
   // Toasts only inform: the X is their only button.
   await expect(limit.getByRole('button')).toHaveCount(1);

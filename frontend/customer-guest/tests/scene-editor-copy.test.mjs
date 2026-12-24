@@ -18,7 +18,7 @@ test('scene errors follow the language and never show server text in English', (
   assert.match(describeSceneError(serverArabic, false), /غير متاحة/);
   assert.match(describeSceneError(serverArabic, true), /unavailable/);
   assert.match(describeSceneError({ status: 429, errorCode: 'rate_limited' }, true), /Too many/);
-  assert.match(describeSceneError({ status: 422, errorCode: 'validation', message_text: 'حجم الصورة يتجاوز 10 ميجابايت.' }, true), /photo/);
+  assert.match(describeSceneError({ status: 422, errorCode: 'validation', message_text: 'حجم الصورة يتجاوز 10 ميغابايت.' }, true), /photo/);
 });
 
 test('every copy string uses 0-9 digits in both languages', () => {

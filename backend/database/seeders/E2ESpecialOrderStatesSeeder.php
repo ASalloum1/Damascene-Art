@@ -59,7 +59,7 @@ class E2ESpecialOrderStatesSeeder extends Seeder
             'status' => 'closed',
             'decided_at' => now()->subDays(2),
             'decided_by' => $adminId,
-            'decision_reason' => 'كان الزبون يستفسر فقط، ولم يطلب المتابعة.',
+            'decision_reason' => 'كان العميل يستفسر فقط، ولم يطلب المتابعة.',
         ], [['product' => null, 'quantity' => 1, 'description' => 'صندوق خشبي محفور للهدايا']]);
 
         $this->request($customer, 2, [

@@ -91,10 +91,3 @@
   color: var(--color-red);
   font-weight: var(--font-weight-medium);
 }
-
-/* Opt-in (autoGrow): one line high at rest, grows with its text up to a cap, then scrolls. */
-.autoGrow {
-  resize: none;
-  max-block-size: 240px;
-  overflow-y: auto;
-}

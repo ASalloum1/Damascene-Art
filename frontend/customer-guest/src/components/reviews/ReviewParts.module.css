@@ -66,11 +66,6 @@
   transform: scale(1.08);
 }
 
-.pickerStar:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .pickerStar:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -139,11 +134,6 @@ button.distRow:disabled {
   opacity: 0.55;
 }
 
-button.distRow:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .distributionCompact .distRow {
   padding-block: 2px;
   gap: var(--space-2);
@@ -210,6 +200,7 @@ button.distRow:focus-visible {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-cream-dark);
+  overflow-wrap: anywhere;
 }
 
 .replyHead {
@@ -271,11 +262,6 @@ button.distRow:focus-visible {
   background: var(--color-gold-alpha-08);
 }
 
-.replyToggle:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .chevron,
 .chevronOpen {
   transition: transform var(--transition-fast);
@@ -332,6 +318,7 @@ button.distRow:focus-visible {
   padding: var(--space-5);
   box-shadow: var(--shadow-xs);
   transition: background-color var(--transition-fast);
+  overflow-wrap: anywhere;
 }
 
 .reviewCard:hover {
@@ -409,9 +396,7 @@ button.distRow:focus-visible {
 }
 
 .textarea:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .textarea:disabled {

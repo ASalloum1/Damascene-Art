@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 import { discardTyped } from '../../tests/support/unsavedText.mjs';
 import { signInCustomer } from './support/customerApi.ts';
 import { staffXsrfToken } from './support/staffSignIn';
@@ -164,6 +165,7 @@ test('the admin rejects one request, closes another and cancels a third from the
   await openIn('ar', { app, browser }, `/special-requests?request=${rejectId}`);
   await band.getByRole('button', 'رفض الطلب').tap({ timeout: 15_000 });
   await expect(dialog.getByRole('heading', 'رفض الطلب')).toBeVisible();
+  expect.soft(await growingNoteProblems(browser, dialog.getByLabel(/^سبب الرفض \(اختياري\)/))).toEqual([]);
   await dialog.getByLabel(/^سبب الرفض \(اختياري\)/).fill('لا نصنع هذا النوع من المنتجات');
   await dialog.getByRole('button', 'رفض الطلب').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });

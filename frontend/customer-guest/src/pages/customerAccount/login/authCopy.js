@@ -2,9 +2,9 @@
 
 const REQUIRED_FOR = {
   ar: {
-    cart: 'لعرض سلة التسوق',
+    cart: 'لعرض سلتك',
     wishlist: 'لعرض قائمة المفضلة',
-    checkout: 'لإتمام عملية الشراء',
+    checkout: 'لإتمام طلبك',
     account: 'للوصول إلى حسابك',
     addresses: 'لإدارة عناوينك',
     'my-orders': 'لعرض طلباتك',
@@ -35,7 +35,6 @@ export function requiredForHint(requiredFor, lang) {
 
 export const AUTH_COPY = {
   ar: {
-    brand: 'الفن الدمشقي',
     loginLine: 'حسابك يحفظ طلباتك وتتبّعها، والمنتجات التي أحببتها، وعناوين التوصيل.',
     registerLine: 'أنشئ حسابك لتتابع طلباتك، وتحفظ المنتجات التي تحبها، وتختار عنوان التوصيل بسهولة.',
     keeps: ['طلباتك وتتبّعها', 'المفضلة', 'عناوين التوصيل'],
@@ -49,7 +48,7 @@ export const AUTH_COPY = {
       remember: 'تذكرني',
       rememberHint: 'يبقى دخولك 30 يوماً على هذا الجهاز.',
       submit: 'تسجيل الدخول',
-      submitting: 'جارٍ تسجيل الدخول...',
+      submitting: 'جارٍ تسجيل الدخول…',
       forgotPassword: 'نسيت كلمة المرور؟',
       noAccount: 'ليس لديك حساب؟',
       register: 'سجّل الآن',
@@ -61,8 +60,8 @@ export const AUTH_COPY = {
         wrong_portal: 'هذا الحساب مخصّص لمدخل المدراء.',
         disabled: 'هذا الحساب معطّل.',
         not_activated: 'حسابك لم يُفعّل بعد.',
-        failed: 'تعذّر تسجيل الدخول، حاول مرة أخرى.',
-        network: 'تعذّر الاتصال بالخادم، حاول مرة أخرى.',
+        failed: 'تعذّر تسجيل الدخول، أعد المحاولة.',
+        network: 'تعذّر الاتصال بالخادم، أعد المحاولة.',
       },
       fieldRequired: 'هذا الحقل مطلوب',
     },
@@ -79,13 +78,13 @@ export const AUTH_COPY = {
       confirm: 'تأكيد كلمة المرور',
       placeholders: { firstName: 'أحمد', lastName: 'الشامي' },
       submit: 'إنشاء الحساب',
-      submitting: 'جارٍ إنشاء الحساب...',
+      submitting: 'جارٍ إنشاء الحساب…',
       haveAccount: 'لديك حساب؟',
       login: 'سجّل الدخول',
       errors: {
         fields: 'راجع الحقول المظللة ثم أعد المحاولة.',
         rate_limited: 'محاولات كثيرة لإنشاء حساب، انتظر بضع دقائق ثم أعد المحاولة.',
-        failed: 'تعذّر إنشاء الحساب، راجع بياناتك وحاول مرة أخرى.',
+        failed: 'تعذّر إنشاء الحساب، راجع بياناتك ثم أعد المحاولة.',
       },
       field: {
         required: 'هذا الحقل مطلوب',
@@ -99,7 +98,6 @@ export const AUTH_COPY = {
     },
   },
   en: {
-    brand: 'Damascene Art',
     loginLine: 'Your account keeps your orders and their tracking, the products you love, and your delivery addresses.',
     registerLine: 'Create an account to follow your orders, keep the products you love, and choose a delivery address with ease.',
     keeps: ['Orders and tracking', 'Wishlist', 'Delivery addresses'],
@@ -113,7 +111,7 @@ export const AUTH_COPY = {
       remember: 'Remember me',
       rememberHint: 'Stay signed in on this device for 30 days.',
       submit: 'Sign in',
-      submitting: 'Signing in...',
+      submitting: 'Signing in…',
       forgotPassword: 'Forgot your password?',
       noAccount: 'No account yet?',
       register: 'Register',
@@ -125,8 +123,8 @@ export const AUTH_COPY = {
         wrong_portal: 'This account belongs to the staff portal.',
         disabled: 'This account is disabled.',
         not_activated: 'Your account is not activated yet.',
-        failed: 'Unable to sign in. Please try again.',
-        network: 'Unable to connect. Please try again.',
+        failed: 'Could not sign in. Try again.',
+        network: 'Could not reach the server. Try again.',
       },
       fieldRequired: 'This field is required',
     },
@@ -143,13 +141,13 @@ export const AUTH_COPY = {
       confirm: 'Confirm password',
       placeholders: { firstName: 'Ahmad', lastName: 'Al-Shami' },
       submit: 'Create account',
-      submitting: 'Creating account...',
+      submitting: 'Creating account…',
       haveAccount: 'Already have an account?',
       login: 'Sign in',
       errors: {
         fields: 'Check the highlighted fields and try again.',
         rate_limited: 'Too many attempts to create an account. Wait a few minutes and try again.',
-        failed: 'Unable to create the account. Check your details and try again.',
+        failed: 'Could not create the account. Check your details and try again.',
       },
       field: {
         required: 'This field is required',

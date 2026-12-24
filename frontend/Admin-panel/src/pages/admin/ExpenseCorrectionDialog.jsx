@@ -111,7 +111,7 @@ export default function ExpenseCorrectionDialog({ expense, parcel, categories, o
         <InputField ref={amountRef} name="amount" autoComplete="off" label={en ? 'Corrected amount' : 'المبلغ المصحح'}
           type={courier ? 'text' : 'number'} min={courier ? undefined : '0.01'} step={courier ? undefined : '0.01'}
           inputMode="decimal" dir="ltr" value={form.amount} onChange={change} required disabled={saving} error={errors.amount && isolateMoney(errors.amount)} />
-        <TextArea name="reason" label={en ? 'Reason for correction' : 'سبب التصحيح'} rows={3} maxLength={10000} value={form.reason} onChange={change} required disabled={saving} error={errors.reason} />
+        <TextArea name="reason" label={en ? 'Reason for correction' : 'سبب التصحيح'} autoGrow maxLength={10000} value={form.reason} onChange={change} required disabled={saving} error={errors.reason} />
         <p className={styles.formHint}>{courier
           ? (en ? 'Enter 0 to void the expense and reverse the treasury debit. A new expense is dated today.' : 'أدخل 0 لإلغاء المصروف وعكس الخصم من الخزينة. يُسجّل المصروف الجديد بتاريخ اليوم.')
           : (en ? 'The original payment date stays the same. The audit log records your name and reason.' : 'سيبقى تاريخ الإدخال أو الدفع الأصلي كما هو، وسيتضمن سجل التدقيق اسم الفاعل والسبب.')}</p>

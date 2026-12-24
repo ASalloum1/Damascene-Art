@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAccountLanguage } from '../pages/customerAccount/format.js';
+import { PageLink } from './PageLink.jsx';
 import styles from './Breadcrumb.module.css';
 
 export function Breadcrumb({ items = [], onNavigate }) {
@@ -13,15 +14,11 @@ export function Breadcrumb({ items = [], onNavigate }) {
         return (
           <span key={item.pageId ?? item.label} className={styles.item}>
             {!isLast ? (
-              <button
-                type="button"
-                className={styles.link}
-                onClick={() => onNavigate?.(item.pageId, item.params)}
-              >
+              <PageLink page={item.pageId} params={item.params} onNavigate={onNavigate} className={styles.link}>
                 {item.isolate ? <bdi>{item.label}</bdi> : item.label}
-              </button>
+              </PageLink>
             ) : (
-              <span className={styles.current}>{item.isolate ? <bdi>{item.label}</bdi> : item.label}</span>
+              <span className={styles.current} aria-current="page">{item.isolate ? <bdi>{item.label}</bdi> : item.label}</span>
             )}
 
             {!isLast ? (

@@ -2,17 +2,14 @@
 // approved prototype block (#244 design C, `/orders?variant=C` at 59788eac). Arabic first,
 // English when the customer chose it; 0-9 digits in both (#57). Customer copy says
 // «المنتجات», never «القطع», and uses no em dashes.
+import { countWords } from '../../../../shared/countWords.mjs';
 
 const COPY = {
   ar: {
     blockTitle: 'الطلبات المخصصة وطلبات الجملة',
     empty: 'لم ترسل طلباً مخصصاً أو طلب جملة بعد.',
-    loadError: 'تعذّر تحميل طلباتك المخصصة وطلبات الجملة. حدّث الصفحة وحاول مرة أخرى.',
-    products: (count) => {
-      if (count === 1) return 'منتج واحد';
-      if (count === 2) return 'منتجان';
-      return count >= 3 && count <= 10 ? `${count} منتجات` : `${count} منتجاً`;
-    },
+    loadError: 'تعذّر تحميل طلباتك المخصصة وطلبات الجملة. حدّث الصفحة ثم أعد المحاولة.',
+    products: (count) => countWords('product', count),
     agreedPriceInline: 'السعر المتفق عليه:',
 
     // After the decision (owner, 12 Dec 2026; prototype round 3 at 98790447): the rejection
@@ -42,8 +39,8 @@ const COPY = {
   en: {
     blockTitle: 'Custom orders and wholesale requests',
     empty: 'You have not sent a custom order or wholesale request yet.',
-    loadError: 'Your custom orders and wholesale requests could not be loaded. Refresh the page and try again.',
-    products: (count) => (count === 1 ? '1 product' : `${count} products`),
+    loadError: 'Could not load your custom orders and wholesale requests. Refresh the page and try again.',
+    products: (count) => countWords('product', count, 'en'),
     agreedPriceInline: 'Agreed price:',
 
     rejectedReason: 'Reason:',

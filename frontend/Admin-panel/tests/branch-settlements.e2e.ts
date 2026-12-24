@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 
 test('admin documents a missing settlement amount and sees the branch available balance update', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -60,6 +61,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(detail).toContainText(/استُلم \u2066?\$0\u2069? بعد العدّ/);
 
   await detail.getByLabel('نقص لن يصل').fill('20');
+  expect.soft(await growingNoteProblems(browser, detail.getByLabel('سبب الحسم الموثّق'))).toEqual([]);
   await detail.getByLabel('سبب الحسم الموثّق').fill('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   const failedReleaseResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements\/\d+\/shortfall-release(?:\?|$)/);
   await detail.getByRole('button', 'تحرير النقص').tap();

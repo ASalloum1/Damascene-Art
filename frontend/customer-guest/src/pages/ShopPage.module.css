@@ -148,9 +148,7 @@
 }
 
 .priceInput:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .sortSelect {
@@ -174,9 +172,7 @@
 }
 
 .sortSelect:focus-visible {
-  outline: none;
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
 }
 
 .sheetClose {
@@ -192,11 +188,6 @@
 
 .sheetClose:hover {
   background: var(--color-cream-dark);
-}
-
-.sheetClose:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
 }
 
 .productGrid {
@@ -266,11 +257,6 @@
   box-shadow: var(--shadow-xs);
 }
 
-.pageBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
 .pageBtn[aria-current] {
   background: var(--color-gold);
   color: var(--color-ink);
@@ -336,6 +322,8 @@ main:has(.page[data-auth-theme='dark']) {
   color: var(--color-navy);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .filters {
@@ -393,10 +381,6 @@ main:has(.page[data-auth-theme='dark']) {
   color: inherit;
   border: 1px solid var(--color-field-border);
   border-radius: var(--radius-sm);
-}
-
-.find input:placeholder-shown {
-  direction: inherit;
 }
 
 .find input::placeholder,
@@ -553,8 +537,13 @@ body:has(.bottomSheet[open]) {
 }
 
 @media (max-width: 1024px) {
-  .sectionTitle {
-    display: none;
+  /* Off the screen here, but still the heading above the product names for a screen reader. */
+  .sectionTitle:not([data-sold-out]) {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
   }
 
   .bottomSheet {
@@ -652,10 +641,6 @@ body:has(.bottomSheet[open]) {
 }
 
 /* The sold-out section (#375) */
-.sectionTitle[data-sold-out] {
-  display: block;
-}
-
 @media (max-width: 1024px) {
   .sectionTitle[data-sold-out] {
     order: -1;
@@ -685,4 +670,49 @@ body:has(.bottomSheet[open]) {
   font-size: var(--font-size-sm);
   color: var(--color-navy-light);
   max-inline-size: 65ch;
+}
+
+/* A finger needs more room than the compact panel gives a mouse. */
+@media (pointer: coarse) {
+  .bottomSheet {
+    --choice-row: 40px;
+  }
+
+  .bottomSheet .choiceRow {
+    min-block-size: var(--choice-row);
+  }
+
+  .bottomSheet .categories,
+  .bottomSheet .picker .ratingChoices {
+    /* Five rows, four gaps and the two half-gap insets, as above. */
+    max-block-size: calc(5 * var(--choice-row) + 5 * var(--space-2));
+  }
+
+  .bottomSheet :is(.priceInput, .find input, .clearFilters, .viewResults) {
+    block-size: 44px;
+  }
+
+  .bottomSheet :is(.filterTrigger, .sectionButton) {
+    min-block-size: 44px;
+  }
+}
+
+/* On a phone the controls above the products and the sheet's X fit a finger too. */
+@media (max-width: 640px) {
+  .mobileFilterBtn,
+  .sortSelect {
+    block-size: 44px;
+  }
+
+  .sheetClose {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
+/* The narrow phone margin of the whole site. */
+@media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
 }

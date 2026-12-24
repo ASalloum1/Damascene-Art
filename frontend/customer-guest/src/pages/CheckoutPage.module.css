@@ -1,24 +1,41 @@
 .page {
-  max-width: 900px;
+  max-width: 1000px;
   margin-inline: auto;
   padding-inline: var(--space-6);
   padding-block: var(--space-8);
 }
 
+/* In the page's order: the form's cards, the order summary, the payment with the confirm button. */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--space-6);
+  /* A summary taller than the form's cards leaves its extra height under the payment. */
+  grid-template-rows: auto 1fr;
+  column-gap: var(--space-6);
   align-items: flex-start;
+}
+
+.grid > aside {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 @media (max-width: 768px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     row-gap: var(--space-5);
   }
 
-  .grid section:last-child {
+  /* The card stands between the others here, so it may not stay at the top and cover the payment. */
+  .grid > aside {
+    grid-area: auto;
+    position: static;
+  }
+
+  .grid > aside,
+  .details > :last-child,
+  .payment {
     margin-block-end: 0;
   }
 }
@@ -28,7 +45,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.page aside h3 {
+.page aside h2 {
   margin-block-end: var(--space-5);
 }
 
@@ -40,7 +57,8 @@
   font-size: var(--font-size-sm);
 }
 
-.products {
+/* `ul`: stronger than the receipt's own `.lines`, whichever file the build puts last. */
+ul.products {
   margin-block-end: var(--space-4);
   overflow-wrap: anywhere;
 }
@@ -93,6 +111,11 @@
   opacity: 1;
 }
 
+/* A long word in the chosen address breaks inside the list. */
+.card select {
+  overflow-wrap: anywhere;
+}
+
 /* ── 2-col form grid ─────────────────────────────────── */
 .twoCol {
   display: grid;
@@ -131,10 +154,10 @@
   border-color: var(--color-gold-light);
 }
 
-.radioCard:focus-within {
+.radioCard:has(input:focus-visible) {
   border-color: var(--color-focus);
-  box-shadow: var(--glow-gold);
-  outline: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* Selected state — modern :has() with .radioCardChecked JSX fallback */
@@ -248,6 +271,12 @@
   line-height: 1.6;
 }
 
+/* Why the button above it waits. */
+.confirmWait {
+  composes: quoteStatus;
+  text-align: center;
+}
+
 .stockConflict {
   margin-block: var(--space-4);
   padding: var(--space-4);
@@ -257,7 +286,7 @@
   background: var(--color-error-bg);
 }
 
-.stockConflict h4 {
+.stockConflict h3 {
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-base);
 }
@@ -281,6 +310,10 @@
 }
 
 @media (max-width: 480px) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+
   .stockActions {
     align-items: stretch;
     flex-direction: column;

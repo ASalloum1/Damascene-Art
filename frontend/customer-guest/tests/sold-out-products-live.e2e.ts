@@ -5,11 +5,11 @@ import { addProductToCart, emptyCart } from './support/customer-api.ts';
 // #375: what a locator cannot judge about products that are «غير متوفر حالياً».
 const TEAPOT = 'E2E Sold Out Teapot';
 
-test('the sold-out section and page read as an offer to make the product, not as a purchase', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+test('a sold-out product reads as an offer to make it, not as a purchase', { tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   const main = screen.getByRole('main');
   await app.open('/shop?sold_out=1');
-  const card = main.getByRole('button', `${TEAPOT} (غير متوفر)`);
+  const card = main.getByRole('article').filter({ hasText: TEAPOT });
   await expect(card).toBeVisible();
   // The model misses a hidden badge and text that overlaps here, so both are checked without it.
   await expect(card.getByText('غير متوفر', { exact: true })).toBeVisible();
@@ -31,7 +31,7 @@ test('the sold-out section and page read as an offer to make the product, not as
   );
 });
 
-test('a sold-out line stands apart in the English dark cart, and checkout says what to do about it', { tags: ['live-model'], session: 'customer' }, async ({ app, browser, screen, agent }) => {
+test('a sold-out product stands apart on an English dark page', { tags: ['live-model'], session: 'customer' }, async ({ app, browser, screen, agent }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await emptyCart(browser);

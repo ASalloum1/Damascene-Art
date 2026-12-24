@@ -39,8 +39,7 @@ function ToastItem({ id, message, type = 'info', duration, sticky = false, dismi
       ]
         .filter(Boolean)
         .join(' ')}
-      role="alert"
-      aria-live="polite"
+      role={type === 'error' || type === 'warning' ? 'alert' : 'status'}
       lang={lang}
       dir={lang ? (lang === 'ar' ? 'rtl' : 'ltr') : undefined}
       style={{ '--toast-duration': `${duration}ms` }}
@@ -111,9 +110,10 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={contextValue}>
       {children}
+      {/* Always on the page: a screen reader announces only what is added to a live region it already knows. */}
       {container ? (
         createPortal(
-          <div className={styles.container} aria-label={toasts.at(-1)?.lang === 'en' ? 'Notifications' : 'الإشعارات'}>
+          <div className={styles.container} role="region" aria-live="polite" aria-label={(toasts.at(-1)?.lang ?? pageLanguage()) === 'en' ? 'Notifications' : 'الإشعارات'}>
             {toasts.map(renderToast)}
           </div>,
           container

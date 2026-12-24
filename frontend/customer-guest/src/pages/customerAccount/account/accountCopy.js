@@ -1,4 +1,5 @@
 // «حسابي» wording for the #250 variants B and C, in Arabic and English.
+import { countWords } from '../../../../../shared/countWords.mjs';
 import { MIN_PASSWORD_LENGTH } from './useAccountData.js';
 
 export const ACCOUNT_COPY = {
@@ -7,12 +8,6 @@ export const ACCOUNT_COPY = {
     greeting: (name) => (name ? `مرحباً، ${name}` : 'مرحباً بك'),
     shortcutsLabel: 'أقسام الحساب',
     shortcuts: { orders: 'طلباتي', wishlist: 'المفضلة', reviews: 'تقييماتي', addresses: 'عناويني' },
-    countsLine: {
-      orders: (n) => (n === 1 ? 'طلب واحد' : n === 2 ? 'طلبان' : `${n} طلبات`),
-      wishlist: (n) => `${n} في المفضلة`,
-      reviews: (n) => (n === 1 ? 'تقييم واحد' : n === 2 ? 'تقييمان' : `${n} تقييمات`),
-      addresses: (n) => (n === 1 ? 'عنوان واحد' : n === 2 ? 'عنوانان' : `${n} عناوين`),
-    },
     countUnavailable: 'غير متاح',
     photo: {
       change: 'تغيير الصورة',
@@ -30,7 +25,7 @@ export const ACCOUNT_COPY = {
     recentOrders: 'آخر الطلبات',
     allOrders: 'كل الطلبات',
     ordersLoading: 'جارٍ تحميل الطلبات',
-    ordersError: 'تعذّر تحميل آخر الطلبات.',
+    ordersError: 'تعذّر تحميل آخر الطلبات',
     retry: 'إعادة المحاولة',
     ordersEmpty: 'لا توجد طلبات بعد.',
     ordersEmptyHint: 'حين تطلب منتجاً من المتجر يظهر هنا مع حالته.',
@@ -40,16 +35,16 @@ export const ACCOUNT_COPY = {
     orderDate: 'التاريخ',
     orderTotal: 'الإجمالي',
     orderStatus: 'الحالة',
-    items: (n) => (n === 1 ? 'منتج واحد' : n === 2 ? 'منتجان' : `${n} منتجات`),
+    items: (n) => countWords('product', n),
     latestOrder: 'آخر طلب',
     activeOrder: 'طلب قيد التنفيذ',
     otherOrders: 'طلبات أخرى',
     endedOrder: 'انتهى هذا الطلب بهذه الحالة.',
     profile: 'المعلومات الشخصية',
-    profileLoadError: 'تعذّر تحميل معلوماتك الشخصية.',
+    profileLoadError: 'تعذّر تحميل معلوماتك الشخصية',
     edit: 'تعديل',
     cancel: 'إلغاء',
-    save: 'حفظ التغييرات',
+    save: 'حفظ التعديل',
     notSet: 'غير مضاف',
     fields: {
       first_name: 'الاسم الأول',
@@ -95,12 +90,12 @@ export const ACCOUNT_COPY = {
     status: {
       checkFields: 'راجع الحقول المظللة ثم أعد المحاولة.',
       saved: 'تم حفظ معلوماتك الشخصية.',
-      sessionExpired: 'انتهت جلستك، سجّل الدخول من جديد.',
+      sessionExpired: 'انتهت الجلسة، سجّل الدخول من جديد.',
       savedEmailWaiting: 'تم حفظ معلوماتك الشخصية. بريدك الجديد بانتظار التأكيد.',
-      network: 'تعذّر الاتصال بالخادم، حاول مرة أخرى.',
+      network: 'تعذّر الاتصال بالخادم، أعد المحاولة.',
       changed: 'تم تغيير كلمة المرور.',
       notChanged: 'لم تتغير كلمة المرور، راجع الحقول المظللة.',
-      failed: 'تعذّر تغيير كلمة المرور، حاول مرة أخرى.',
+      failed: 'تعذّر تغيير كلمة المرور، أعد المحاولة.',
     },
   },
   en: {
@@ -108,12 +103,6 @@ export const ACCOUNT_COPY = {
     greeting: (name) => (name ? `Welcome, ${name}` : 'Welcome'),
     shortcutsLabel: 'Account sections',
     shortcuts: { orders: 'My orders', wishlist: 'Wishlist', reviews: 'My reviews', addresses: 'My addresses' },
-    countsLine: {
-      orders: (n) => (n === 1 ? '1 order' : `${n} orders`),
-      wishlist: (n) => `${n} in wishlist`,
-      reviews: (n) => (n === 1 ? '1 review' : `${n} reviews`),
-      addresses: (n) => (n === 1 ? '1 address' : `${n} addresses`),
-    },
     countUnavailable: 'unavailable',
     photo: {
       change: 'Change photo',
@@ -131,7 +120,7 @@ export const ACCOUNT_COPY = {
     recentOrders: 'Recent orders',
     allOrders: 'All orders',
     ordersLoading: 'Loading orders',
-    ordersError: 'Recent orders could not be loaded.',
+    ordersError: 'Could not load your recent orders',
     retry: 'Try again',
     ordersEmpty: 'No orders yet.',
     ordersEmptyHint: 'When you order a product from the shop, it appears here with its status.',
@@ -141,13 +130,13 @@ export const ACCOUNT_COPY = {
     orderDate: 'Date',
     orderTotal: 'Total',
     orderStatus: 'Status',
-    items: (n) => (n === 1 ? '1 product' : `${n} products`),
+    items: (n) => countWords('product', n, 'en'),
     latestOrder: 'Latest order',
     activeOrder: 'Order in progress',
     otherOrders: 'Other orders',
     endedOrder: 'This order ended with this status.',
     profile: 'Personal details',
-    profileLoadError: 'Your details could not be loaded.',
+    profileLoadError: 'Could not load your details',
     edit: 'Edit',
     cancel: 'Cancel',
     save: 'Save changes',
