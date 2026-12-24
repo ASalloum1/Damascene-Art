@@ -5,6 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { list } from 'e2e/runner';
 import { finalOutput, passingAttempt } from '../../e2e-evidence.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,6 +15,7 @@ const live = args[0] === '--live';
 const planOnly = args.at(-1) === '--plan';
 assert.deepEqual(args, [...(live ? ['--live'] : []), ...(planOnly ? ['--plan'] : [])], 'use --plan to inspect the selection');
 const selection = live ? ['--config', 'e2e.live.config.ts', '--tag', 'live-model'] : ['--exclude-tag', 'live-model'];
+const listOptions = live ? { config: 'e2e.live.config.ts', tags: ['live-model'] } : { excludeTags: ['live-model'] };
 const runId = randomUUID();
 const finalRun = live && !planOnly;
 const output = path.resolve(appDir, finalRun ? finalOutput : process.env.E2E_ISOLATED_OUTPUT || `.e2e/ci-isolated/${runId}`);
@@ -21,12 +23,15 @@ if (!finalRun) assert.ok(!existsSync(output), `refusing to replace existing run 
 mkdirSync(output, { recursive: true });
 const save = (name, value) => writeFileSync(path.join(output, name), `${JSON.stringify(value, null, 2)}\n`);
 if (finalRun) save('coverage.json', { status: 'running' });
-function collect(selectors = []) {
-  const result = spawnSync(process.execPath, [cli, 'list', ...selectors, ...selection, '--reporter', 'json'], { cwd: appDir, encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout).pairs;
+// What `e2e list` prints for these selectors, without a new process for each group.
+async function collect([file, flag, pattern] = []) {
+  const { pairs } = await list({
+    cwd: appDir, ...listOptions, passWithNoTests: Boolean(live && !file), ...(file && { files: [file] }),
+    ...(flag && { [flag === '--grep' ? 'grep' : 'grepInvert']: [new RegExp(pattern)] }),
+  });
+  return pairs.filter(pair => pair.disposition !== 'filtered');
 }
-const inventory = collect(live ? ['--pass-with-no-tests'] : []);
+const inventory = await collect();
 save('inventory.json', inventory);
 const business = inventory.filter(pair => pair.kind === 'test');
 if (live && !business.length) {
@@ -52,7 +57,7 @@ if (revocationFile) groups.push({ selectors: [revocationFile, '--grep', escapedT
 const planned = new Map();
 for (const [index, group] of groups.entries()) {
   group.name = `${String(index + 1).padStart(2, '0')}-${path.basename(group.selectors[0], '.e2e.ts')}`;
-  group.expected = collect(group.selectors).filter(pair => pair.kind === 'test');
+  group.expected = (await collect(group.selectors)).filter(pair => pair.kind === 'test');
   assert.ok(group.expected.length > 0, `empty invocation: ${group.name}`);
   for (const pair of group.expected) {
     assert.equal(pair.disposition, 'run');
