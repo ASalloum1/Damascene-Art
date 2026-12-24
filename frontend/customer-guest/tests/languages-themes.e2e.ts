@@ -55,7 +55,7 @@ async function expectPagesToRead({ app, browser, screen }, pages: typeof VISITOR
     for (const viewport of [DESKTOP, PHONE]) {
       await browser.setViewport(viewport);
       const look = await browser.evaluate(readPageLook);
-      problems.push(...lookProblems(look, { language, theme, where: `${address} at ${viewport.width}px`, path: address.split('?')[0], emptyFields: false }));
+      problems.push(...lookProblems(look, { language, theme, where: `${address} at ${viewport.width}px`, path: address.split('?')[0] }));
     }
   }
   expect(problems.join('\n')).toBe('');

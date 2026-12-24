@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 
 // Ticket #116: variance adjustment and movement reversal on Treasury Management.
 // A stateful API double keeps balances, counts, adjustments and reversals consistent so the
@@ -283,6 +284,7 @@ test('admin closes a counted surplus with a reasoned adjustment and withdraws th
   const reverseDialog = screen.getByRole('dialog');
   await expect(reverseDialog.getByTestId('reversal-store-effect')).toHaveText('−$20 ($0 → −$20)');
   await expect(reverseDialog.getByRole('alert')).toContainText('تعذّر العكس: رصيد Damascus branch ($0) غير كافٍ لخصم $20');
+  expect.soft(await growingNoteProblems(browser, reverseDialog.getByLabel('سبب القيد العكسي (إلزامي)'))).toEqual([]);
   await reverseDialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Surplus was a miscount');
   await expect(reverseDialog.getByRole('button', 'تثبيت القيد العكسي لـ VA-00000001')).toBeDisabled();
   await reverseDialog.getByRole('button', 'إلغاء').tap();

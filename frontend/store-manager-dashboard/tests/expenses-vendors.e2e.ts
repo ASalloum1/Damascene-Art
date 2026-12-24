@@ -2,6 +2,7 @@ import { staffXsrfToken } from './support/staffSignIn.ts';
 import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 
 async function expectRtlViewport(browser, width: number) {
   const viewport = await browser.evaluate(() => ({
@@ -259,6 +260,29 @@ for (const role of ['store-manager', 'online-manager'] as const) {
     await expect(dialog.getByText('المتبقي للتاجر: $0')).toBeVisible();
     await amount.fill('5');
     await expect(dialog.getByText('لم يبقَ للتاجر مبلغ مستحق على الفاتورة. اكتب سبب الدفعة.')).toBeVisible();
+  });
+}
+
+// The owner, 2026-12-24: a note starts as one line and grows with its text, without a handle.
+for (const [role, width] of [['store-manager', 1440], ['online-manager', 390]] as const) {
+  test(`the notes of the expenses page start as one line and grow (${role})`, { session: role }, async ({ app, browser, screen }) => {
+    const main = screen.getByRole('main');
+    const dialog = screen.getByRole('dialog');
+    await browser.setViewport({ width, height: 900 });
+    await openPage(app, main);
+    await recordInvoice(main, screen, `تاجر الملاحظات ${role} ${Date.now()}`, '70');
+    for (const [button, note] of [
+      ['فاتورة تاجر جديدة', 'ملاحظة الاستلام'],
+      ['تسجيل دفعة', 'ملاحظة الدفعة'],
+      ['تسجيل حسم', 'سبب الحسم'],
+      ['إضافة ملاحظة', 'ملاحظة الفاتورة'],
+      ['تعليق الفاتورة', 'سبب التعليق'],
+    ]) {
+      await main.getByRole('button', button).tap();
+      expect.soft({ note, problems: await growingNoteProblems(browser, dialog.getByLabel(note)) }).toEqual({ note, problems: [] });
+      await dialog.getByRole('button', 'إلغاء').tap();
+      await expect(dialog).toHaveCount(0);
+    }
   });
 }
 

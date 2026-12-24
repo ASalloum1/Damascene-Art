@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 import { signedMoney } from '../../tests/support/signedMoney.mjs';
 
 test('admin records counted cash before withdrawing and can record a zero count without a transfer', { session: 'admin', tags: ['treasury'] }, async ({ app, browser, screen }) => {
@@ -212,6 +213,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await dialog.getByLabel('فئة الصرف').selectOption({ value: 'other' });
   await dialog.getByLabel('المبلغ').fill('10');
   await expect(dialog.getByRole('button', 'تأكيد الصرف')).toBeDisabled();
+  expect.soft(await growingNoteProblems(browser, dialog.getByLabel('ملاحظة الصرف (اختيارية، إلزامية لفئة أخرى)'))).toEqual([]);
   await dialog.getByLabel('ملاحظة الصرف (اختيارية، إلزامية لفئة أخرى)').fill('Replacement part');
   await dialog.getByRole('button', 'تأكيد الصرف').tap();
   await expect(main.getByText('تم تسجيل الصرف من خزينة الإدارة.', { exact: true })).toBeVisible();

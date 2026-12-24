@@ -15,6 +15,7 @@ import { toLatinNum } from '../../utils/formatters.js';
  * @param {boolean} [required=false]
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
+ * @param {boolean} [autoGrow=false] — starts at one line and grows with its text, no resize handle (`growing-note` in shared/base.css)
  * @param {string} [aria-describedby] — ids of text that describes the field
  */
 export default function TextArea({
@@ -30,6 +31,7 @@ export default function TextArea({
   disabled = false,
   id,
   name,
+  autoGrow = false,
   'aria-describedby': describedBy,
 }) {
   const reactId = useId();
@@ -51,17 +53,18 @@ export default function TextArea({
         placeholder={placeholder || ' '}
         value={value}
         onChange={onChange}
-        rows={rows}
+        rows={autoGrow ? 1 : rows}
         disabled={disabled}
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
         aria-describedby={[error ? `${textareaId}-error` : hint ? `${textareaId}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined}
-        className={[styles.textarea, error ? styles.textareaError : '']
+        className={[styles.textarea, autoGrow ? 'growing-note' : '', error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
       />
-      <div className={styles.footer}>
+      {/* A one-line growing field keeps no empty footer row under it. */}
+      {autoGrow && !error && !hint && !maxLength ? null : <div className={styles.footer}>
         {error ? (
           <span id={`${textareaId}-error`} className={styles.errorMsg} role="alert">
             {error}
@@ -83,7 +86,7 @@ export default function TextArea({
             {toLatinNum(currentLength)}/{toLatinNum(maxLength)}
           </span>
         ) : null}
-      </div>
+      </div>}
     </div>
   );
 }

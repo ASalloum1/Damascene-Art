@@ -243,6 +243,37 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(main.getByText(total, { exact: true })).toHaveCount(2);
 });
 
+// Pressed before the profile was in, the button called the empty name and phone wrong, and the messages stayed
+// under the fields when the profile filled them (first GitHub run of #398).
+test('the order waits for the saved name and phone, and still goes on when they cannot load', { session: 'customer' }, async ({ app, screen, browser }) => {
+  const main = screen.getByRole('main');
+  const confirm = main.getByRole('button', 'تأكيد الطلب');
+  await app.open('/');
+  await emptyCart(browser);
+  await addProductToCart(browser, PRODUCT.name);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await browser.route('**/api/customers/profile', async (route) => { await held; await route.continue(); });
+  await app.open('/checkout');
+  await expect(main.getByRole('complementary')).toContainText(PRODUCT.name);
+  await expect(main.getByRole('combobox', 'عنوان التوصيل')).not.toHaveValue('');
+  await expect(main.getByLabel('الاسم الأول')).toHaveValue('');
+  await expect(confirm).toBeDisabled();
+  release();
+  await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama');
+  await expect(confirm).toBeEnabled();
+  await browser.unroute('**/api/customers/profile');
+
+  // Without the profile the customer types the three fields.
+  await browser.route('**/api/customers/profile', (route) => route.fulfill({ status: 500, json: { message: 'Server error.' } }));
+  await app.open('/checkout');
+  await expect(confirm).toBeEnabled({ timeout: 10_000 });
+  await confirm.tap();
+  await expect(main.getByText('يرجى إدخال الاسم الأول')).toBeVisible();
+  await browser.unroute('**/api/customers/profile');
+  await emptyCart(browser);
+});
+
 test('checkout reports every product over its limit and offers help once per product', { session: 'customer' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
   await app.open('/');

@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { growingNoteProblems } from '../../tests/support/growingNote.mjs';
 
 async function expectRtlViewport(browser, width: number) {
   const viewport = await browser.evaluate(() => ({
@@ -41,8 +42,12 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   const paymentDialog = screen.getByRole('dialog');
   await expect(paymentDialog.getByText('المتبقي للتاجر من دون هذه الدفعة: $1,000,000')).toBeVisible();
   await paymentDialog.getByLabel('المبلغ المصحح').fill('250000');
-  await paymentDialog.getByLabel('ملاحظة الدفعة المصححة').fill('E2E payment corrected');
-  await paymentDialog.getByLabel('سبب التصحيح').fill('E2E payment amount verified');
+  const paymentNote = paymentDialog.getByLabel('ملاحظة الدفعة المصححة');
+  const paymentReason = paymentDialog.getByLabel('سبب التصحيح');
+  expect.soft(await growingNoteProblems(browser, paymentNote)).toEqual([]);
+  expect.soft(await growingNoteProblems(browser, paymentReason)).toEqual([]);
+  await paymentNote.fill('E2E payment corrected');
+  await paymentReason.fill('E2E payment amount verified');
   await paymentDialog.getByRole('button', 'حفظ التصحيح').tap();
   const correctedPaymentEntry = main.getByRole('listitem').filter({ hasText: 'E2E payment amount verified' });
   await expect(correctedPaymentEntry).toBeVisible({ timeout: 10_000 });
@@ -53,6 +58,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   const noteEntry = main.getByRole('listitem').filter({ hasText: 'E2E note before correction' });
   await noteEntry.getByRole('button', 'تصحيح ملاحظة').tap();
   const noteDialog = screen.getByRole('dialog');
+  expect.soft(await growingNoteProblems(browser, noteDialog.getByLabel('نص الملاحظة المصحح'))).toEqual([]);
   await noteDialog.getByLabel('نص الملاحظة المصحح').fill('E2E note corrected');
   await noteDialog.getByLabel('سبب التصحيح').fill('E2E delivery count verified');
   await noteDialog.getByRole('button', 'حفظ التصحيح').tap();
@@ -70,6 +76,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   await expenseDialog.getByLabel('وصف المصروف المصحح').fill('E2E packing corrected');
   await expenseDialog.getByLabel('التصنيف').selectOption({ value: 'misc' });
   await expenseDialog.getByLabel('المبلغ المصحح').fill('80000');
+  expect.soft(await growingNoteProblems(browser, expenseDialog.getByLabel('سبب التصحيح'))).toEqual([]);
   await expenseDialog.getByLabel('سبب التصحيح').fill('E2E receipt checked');
   await expenseDialog.getByRole('button', 'حفظ التصحيح').tap();
   const correctedExpenseRow = main.getByRole('row').filter({ hasText: 'E2E packing corrected' });
@@ -132,6 +139,7 @@ test('an admin corrects a vendor discount', { session: 'admin' }, async ({ app, 
   await expect(amount).toHaveValue('50000');
   await expect(dialog.getByText('المتبقي للتاجر من دون هذا الحسم: $500,000')).toBeVisible();
   await amount.fill('500000.01');
+  expect.soft(await growingNoteProblems(browser, dialog.getByLabel('سبب الحسم المصحح'))).toEqual([]);
   await dialog.getByLabel('سبب الحسم المصحح').fill('E2E discount corrected');
   await dialog.getByLabel('سبب التصحيح').fill('E2E two pieces, not three');
   await save.tap();

@@ -14,6 +14,8 @@ test('the English dark home page keeps its navy and gold look and reads easily',
   await app.open('/');
   const heading = screen.getByRole('main').getByRole('heading', 'Selected products', { exact: true });
   await expect(heading).toBeVisible();
+  // The heading stands there while its cards still load.
+  await expect.poll(() => browser.evaluate(() => document.querySelectorAll('main [aria-busy="true"]').length)).toBe(0);
   // Below the sticky header, so the heading and its cards are in one screenshot.
   await browser.evaluate(() => {
     [...document.querySelectorAll('main h2')].find((title) => title.textContent?.trim() === 'Selected products')
