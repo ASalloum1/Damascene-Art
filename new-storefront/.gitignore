@@ -1,0 +1,20 @@
+# The repository is public: photos, the logo, films and builds never enter it.
+# They live in ~/.local/share/damascene-art/redesign-from-zero-2/ and Vite reads them from there.
+node_modules/
+dist/
+public/
+.vite/
+*.log
+*.local
+.env*
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.avif
+*.gif
+*.svgz
+*.mp4
+*.webm
+*.mov
+*.psd
