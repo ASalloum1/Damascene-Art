@@ -27,7 +27,7 @@ export function SignIn() {
     try {
       await signIn(email, password, data.get('remember') === 'on');
       const later = addLater.take();
-      if (later) { await add(later.product, later.count).catch((problem) => console.error('SignIn.addLater', problem)); void go('/cart', { replace: true }); return; }
+      if (later) { const refused = await add(later.product, later.count).then(() => null, (problem) => (problem instanceof ApiError && problem.code) || 'failed'); void go('/cart', { replace: true, state: refused ? { refused } : null }); return; }
       void go(from, { replace: true });
     } catch (problem) {
       setBusy(false);

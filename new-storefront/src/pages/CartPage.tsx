@@ -1,6 +1,6 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { ApiError } from '../lib/api';
 import { counted, PIECES } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
@@ -15,6 +15,7 @@ export function CartPage() {
   const [gone, setGone] = useState<{ product: number; count: number; name: string } | null>(null);
   const [returning, setReturning] = useState(false);
   const putBack = async () => { if (!gone) return; setReturning(true); await add(gone.product, gone.count).then(() => setGone(null), (error) => console.error('CartPage.putBack', error)); setReturning(false); };
+  const refused = (useLocation().state as { refused?: string } | null)?.refused; // what the guest chose before signing in did not fit
   const lines = cart?.product_carts ?? [];
   // The server keeps a row for each time a product was added. The customer sees one line for each product.
   const groups = [...Map.groupBy(lines, (line) => line.product_id).values()];
@@ -23,6 +24,7 @@ export function CartPage() {
   return (
     <div className="cart">
       <h1>{t('سلتك', 'Your cart')}</h1>
+      {refused && <p className="cart-gone" role="alert">{refused === 'cart_quantity_limit' ? t('لم نضف المنتج الذي اخترته: وصلت إلى أقصى كمية منه في الطلب الواحد.', 'The product you chose was not added: you already have the most of it that one order allows.') : refused === 'insufficient_stock' || refused === 'sold_out' || refused === 'product_unavailable' ? t('لم نضف المنتج الذي اخترته: هذه الكمية غير متوفرة الآن.', 'The product you chose was not added: that quantity is not available now.') : t('لم نضف المنتج الذي اخترته. افتح صفحته وحاول مجدداً.', 'The product you chose was not added. Open its page and try again.')}</p>}
       <p className="cart-gone" role="status">{gone && <>{t('أُزيل من سلتك:', 'Removed from your cart:')} <bdi>{gone.name}</bdi>. <button className="link" onClick={putBack} disabled={returning}>{t('أعده', 'Put it back')}</button></>}</p>
       {state === 'asking' || (state === 'in' && !cart && !cartFailed) ? <p className="notice" aria-busy="true">{t('تصل سلتك…', 'Your cart is on its way…')}</p>
         : state === 'guest' ? (

@@ -43,6 +43,7 @@
 .pot { inline-size: 14cqw; aspect-ratio: 1; inset-inline-start: calc(var(--wx) * 1%); inset-block-start: calc(var(--wy) * 1%); margin: -7cqw 0 0 -7cqw; }
 .tray-words { position: absolute; inset-block: 0; left: 0; inline-size: 36%; padding: 40px 0 40px var(--gutter); display: grid; align-content: center; gap: 16px; }
 [dir='rtl'] .tray-words { padding-inline: 0 var(--gutter); }
+[dir='rtl'] .tray-words :is(h2, h3) { padding-inline-start: 0.2em; } /* the arm of this kaf reaches past its line */
 .tray-words h2, .tray-words h3, .board-words h2, .board-words h3 { font-size: clamp(42px, 5.2vw, 84px); }
 .tray-words > p:first-of-type, .board-words > p:first-of-type { font-size: 19px; max-inline-size: 34ch; }
 :is(.clutch-words, .tray-words, .board-words) > :is(h2, h3) { margin-block-end: 10px; }

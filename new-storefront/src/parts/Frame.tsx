@@ -119,7 +119,7 @@ export function Frame() {
       </header>
       <main id="main" tabIndex={-1}><Outlet /></main>
       <Footer />
-      <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : place.key)} />
+      <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname} ${place.key}`)} />
     </>
   );
 }
