@@ -21,8 +21,20 @@ test('saved photo deletion visually distinguishes the destructive action', { ses
   await expect(popup).toContainText('حذف الصورة 2 من المعرض نهائياً؟');
   await expect(first.getByRole('group', /^تأكيد حذف الصورة/)).toHaveCount(0);
   await expect(popup.getByRole('button', 'إلغاء')).toBeFocused();
+  // The model missed a delete button without its red and a confirm moved over the upload area: measure both.
+  const look = await browser.evaluate(() => {
+    const confirm = [...document.querySelectorAll('[role="group"]')].find((group) => group.textContent?.includes('من المعرض نهائياً'))!;
+    const colour = (label: string) => getComputedStyle([...confirm.querySelectorAll('button')].find((button) => button.textContent?.trim() === label)!).color;
+    const [inner, card] = [confirm, confirm.closest('article')!].map((element) => element.getBoundingClientRect());
+    return {
+      remove: colour('حذف'),
+      cancel: colour('إلغاء'),
+      insideItsCard: inner.left >= card.left && inner.right <= card.right && inner.top >= card.top && inner.bottom <= card.bottom,
+    };
+  });
+  expect(look).toEqual({ remove: 'rgb(179, 38, 30)', cancel: 'rgb(26, 31, 58)', insideItsCard: true });
   await agent.assert(
-    'Inside the editor, a deletion warning covers the lower part of a single photo card. The other photo card and the upload area stay visible and in place beside it. The warning\'s destructive delete button has a trash icon and stands out clearly from the neutral cancel button.',
+    'In the upper part of the editor, a red question asks whether to delete photo 2. Under it are two buttons: حذف in red with a trash icon, and إلغاء in a neutral look. The question and both buttons are easy to read, and none of them lies over the text or the buttons of another box.',
     { vision: 'only', timeout: 120_000 },
   );
 });
