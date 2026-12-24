@@ -38,4 +38,5 @@
 .foot div > ul > li:not(:has(a)) { padding-block: 9px; line-height: 1.5; }
 .foot li strong { display: block; }
 @media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: 19px; gap: 8px; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } .tools .icon { min-inline-size: 44px; } }
+@media (max-width: 370px) { .top .brand { font-size: 16px; gap: 6px; } .brand img { inline-size: 38px; block-size: 38px; } }
 @media (max-width: 900px) { .foot-in { grid-template-columns: 1fr 1fr; } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }

@@ -21,7 +21,7 @@ export function CartPage() {
   const blocked = lines.some((line) => !line.in_stock || !line.quantity_available || !line.customer_visible);
 
   return (
-    <div className="cart ground">
+    <div className="cart">
       <h1>{t('سلتك', 'Your cart')}</h1>
       <p className="cart-gone" role="status">{gone && <>{t('أُزيل من سلتك:', 'Removed from your cart:')} <bdi>{gone.name}</bdi>. <button className="link" onClick={putBack} disabled={returning}>{t('أعده', 'Put it back')}</button></>}</p>
       {state === 'asking' || (state === 'in' && !cart && !cartFailed) ? <p className="notice" aria-busy="true">{t('تصل سلتك…', 'Your cart is on its way…')}</p>

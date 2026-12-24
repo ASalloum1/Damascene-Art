@@ -22,7 +22,7 @@ export function NotBuilt() {
   const page = PAGES[pathname];
   useTitle(page ? t(page[0], page[1]) : t('لا توجد صفحة هنا', 'No page here'));
   return (
-    <div className="plain ground">
+    <div className="plain">
       <h1>{page ? t(page[0], page[1]) : t('لا توجد صفحة هنا', 'No page here')}</h1>
       <p>{page ? t(page[2], page[3]) : t('الرابط غير صحيح، أو أن الصفحة نُقلت.', 'The link is wrong, or the page has moved.')}</p>
       {page && <p>{t('هذه الصفحة ليست جزءاً من هذا النموذج بعد.', 'This page is not part of this prototype yet.')}</p>}

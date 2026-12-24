@@ -7,12 +7,12 @@
 .mirror-slot { --roll: -15; --tall: min(116svh, 1240px, 88vw); position: absolute; block-size: var(--tall); inline-size: calc(var(--tall) * 0.7231); inset-block-start: 3.2svh; inset-inline-end: calc(31vw - var(--tall) * 0.3615); cursor: pointer; touch-action: pan-y; user-select: none; clip-path: circle(31% at 50% 31%); }
 .mirror-slot:active { cursor: grabbing; }
 :lang(en) .mirror-slot { --roll: 15; }
-.mirror-still { position: absolute; inset: 0; transform: rotate(calc(var(--roll) * 1deg)); transform-origin: 50% 30.77%; }
+.mirror-still { position: absolute; inset: 0; transform: rotate(calc(var(--roll) * -1deg)); transform-origin: 50% 30.77%; }
 .mirror-slot:has(.mirror-still) { clip-path: none; }
 .mirror-still-frame { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; filter: drop-shadow(26px 46px 34px oklch(0.2 0.06 20 / 0.5)); }
 .mirror-still-glass { position: absolute; inline-size: 52.4%; aspect-ratio: 1; inset-inline-start: 23.8%; inset-block-start: 11.9%; border-radius: 50%; overflow: hidden; background: oklch(0.7 0.03 250); }
-.mirror-still-glass > * { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transform: rotate(calc(var(--roll) * -1deg)) scale(1.25); transition: opacity 200ms ease; }
-.mirror-still-glass > video { transform: rotate(calc(var(--roll) * -1deg)) scale(-1.25, 1.25); }
+.mirror-still-glass > * { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transform: rotate(calc(var(--roll) * 1deg)) scale(1.25); transition: opacity 200ms ease; }
+.mirror-still-glass > video { transform: rotate(calc(var(--roll) * 1deg)) scale(-1.25, 1.25); }
 @starting-style { .mirror-still-glass > img { opacity: 0; } }
 .hero-words { position: relative; inline-size: min(100%, 640px); display: grid; gap: 16px; justify-items: start; pointer-events: none; }
 .hero-words > * { pointer-events: auto; }

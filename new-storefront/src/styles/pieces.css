@@ -45,6 +45,7 @@
 [dir='rtl'] .tray-words { padding-inline: 0 var(--gutter); }
 .tray-words h2, .tray-words h3, .board-words h2, .board-words h3 { font-size: clamp(42px, 5.2vw, 84px); }
 .tray-words > p:first-of-type, .board-words > p:first-of-type { font-size: 19px; max-inline-size: 34ch; }
+:is(.clutch-words, .tray-words, .board-words) > :is(h2, h3) { margin-block-end: 10px; }
 .tray-verbs, .board-verbs { display: flex; flex-wrap: wrap; gap: 10px; }
 .tray-said, .board-said { min-block-size: 30px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-weight: 600; font-size: 18px; }
 .tray button:disabled, .board button:disabled { opacity: 0.45; cursor: default; }

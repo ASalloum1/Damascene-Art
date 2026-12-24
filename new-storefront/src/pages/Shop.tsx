@@ -5,7 +5,7 @@ import { shop, type Piece } from '../lib/api';
 import { counted, PIECES } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
-import { surfaceStyle, useSurface } from '../lib/surface';
+import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
 import { PieceCard } from '../parts/PieceCard';
 
@@ -36,12 +36,13 @@ export function Shop() {
   const found = useLoad(asked && !away ? `find:${asked}` : null, () => shop.find(asked));
   const field = useRef<HTMLInputElement>(null);
 
-  const set = (changes: Record<string, string | null>) => setQuery((now) => {
-    const next = new URLSearchParams(now);
+  // The address itself is the truth: a search that arrives a moment later must not undo a filter chosen meanwhile.
+  const set = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(location.search);
     next.delete('find');
     for (const [key, value] of Object.entries(changes)) if (value) next.set(key, value); else next.delete(key);
-    return next;
-  }, { replace: true, preventScrollReset: true });
+    setQuery(next, { replace: true, preventScrollReset: true });
+  };
 
   const wantsField = query.get('find') === '1';
   useEffect(() => { if (wantsField) field.current?.focus(); }, [wantsField]);
@@ -60,12 +61,13 @@ export function Shop() {
   }, [base.data, category, budget, sort]);
   const chosen = categories?.find((one) => one.id === category);
   const surface = useSurface(category ? shown[0]?.images[0] : undefined);
+  usePageSurface(surface);
   const title = away ? t('غير متوفرة حالياً', 'Not available right now') : chosen ? nameOf(chosen, lang) : t('المتجر', 'The shop');
   const narrowed = Boolean(category || budget || words);
   useTitle(title);
 
   return (
-    <div className="shop ground" style={surfaceStyle(surface)}>
+    <div className="shop">
       <header className="shop-head">
         <h1>{title}</h1>
         <p aria-live="polite">{base.data ? (away && shown.length ? t(`${counted(shown.length, lang, PIECES, ['product', 'products'])}. يمكنك طلب مثلها كقطعة على طلبك.`, `${counted(shown.length, lang, PIECES, ['product', 'products'])}. You can ask for one like it, made for you.`) : counted(shown.length, lang, PIECES, ['product', 'products'])) : t('تصل المنتجات…', 'The products are on their way…')}</p>
@@ -79,7 +81,7 @@ export function Shop() {
           </nav>
           <div className="shop-find">
             <label className="find"><Search aria-hidden /><span className="sr">{t('ابحث باسم المنتج', 'Search by product name')}</span>
-              <input ref={field} type="search" dir="auto" enterKeyHint="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={t('ابحث باسم المنتج…', 'Search by product name…')} />
+              <input ref={field} type="search" dir={typed ? 'auto' : undefined} enterKeyHint="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={t('ابحث باسم المنتج…', 'Search by product name…')} />
               {typed && <button onClick={() => { setTyped(''); field.current?.focus(); }} aria-label={t('امسح البحث', 'Clear the search')}><X aria-hidden /></button>}
             </label>
             <button className="quiet" aria-expanded={tools} aria-controls="narrow" onClick={() => setTools((open) => !open)}><SlidersHorizontal aria-hidden /> {t('السعر والترتيب', 'Price and order')}</button>

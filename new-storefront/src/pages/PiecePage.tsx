@@ -7,7 +7,7 @@ import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
 import { addLater, useSession } from '../lib/session';
-import { surfaceStyle, useSurface } from '../lib/surface';
+import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
 import { Film } from '../parts/Film';
 import { PieceCard } from '../parts/PieceCard';
@@ -27,18 +27,18 @@ export function PiecePage() {
   useLoad(Number.isInteger(id) ? `similar:${id}` : null, () => shop.similar(id));
   useLoad(Number.isInteger(id) ? `reviews:${id}` : null, () => shop.reviews(id));
   const piece = full.data ?? known;
-  const surface = useSurface(piece?.images[0]);
+  usePageSurface(useSurface(piece?.images[0]));
   useTitle(piece ? nameOf(piece, lang) : t('منتج', 'Product'));
 
   if (!piece) {
     return full.failed || !Number.isInteger(id)
-      ? <div className="plain ground"><h1>{t('لم نجد هذا المنتج', 'This product was not found')}</h1><p>{t('ربما أُزيل من المتجر، أو أن الرابط غير صحيح.', 'It may have left the shop, or the link is wrong.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'To the shop')}</Link></div>
-      : <div className="piece ground piece-wait" aria-busy="true"><h1 className="sr">{t('يصل المنتج…', 'The product is on its way…')}</h1></div>;
+      ? <div className="plain"><h1>{t('لم نجد هذا المنتج', 'This product was not found')}</h1><p>{t('ربما أُزيل من المتجر، أو أن الرابط غير صحيح.', 'It may have left the shop, or the link is wrong.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'To the shop')}</Link></div>
+      : <div className="piece piece-wait" aria-busy="true"><h1 className="sr">{t('يصل المنتج…', 'The product is on its way…')}</h1><div className="piece-top" aria-hidden="true"><span className="piece-main wait-block" /><div className="piece-buy"><span className="wait-line" /><span className="wait-line" /><span className="wait-line" /></div></div></div>;
   }
-  return <Page key={piece.id} piece={piece} whole={Boolean(full.data)} surface={surfaceStyle(surface)} />;
+  return <Page key={piece.id} piece={piece} whole={Boolean(full.data)} />;
 }
 
-function Page({ piece, whole, surface }: { piece: Piece; whole: boolean; surface: ReturnType<typeof surfaceStyle> }) {
+function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   const { t, lang } = useLang();
   const name = nameOf(piece, lang);
   const [viewer, openPicture] = usePictures(piece.images, name);
@@ -48,7 +48,7 @@ function Page({ piece, whole, surface }: { piece: Piece; whole: boolean; surface
   const { data: reviews } = useLoad(`reviews:${piece.id}`, () => shop.reviews(piece.id));
 
   return (
-    <div className="piece ground" style={surface}>
+    <div className="piece" data-gone={!piece.in_stock || undefined}>
       <div className="piece-top">
         <button className="piece-main" onClick={() => openPicture(0)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>{first && <img src={first} alt={name} width={1120} height={1400} fetchPriority="high" style={{ viewTransitionName: 'piece-photo' }} />}</button>
         <div className="piece-buy">

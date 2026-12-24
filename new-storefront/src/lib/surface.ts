@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 
 // Every piece colours its page from the surface it lies on in its own photo: hue and chroma come from the picture's
 // rim, and the theme keeps the lightness, so the text contrast never depends on the photo.
@@ -62,4 +62,16 @@ export function useSurface(address: string | undefined) {
   }, [address]);
   if (!address) return null;
   return known.get(address) ?? (found?.address === address ? found.surface : null);
+}
+
+/** The whole page, its header and its footer lie on this surface while the page is open. */
+export function usePageSurface(surface: Surface | null) {
+  const h = surface?.h, c = surface?.c;
+  useLayoutEffect(() => {
+    if (h === undefined || c === undefined) return;
+    const { style } = document.body;
+    style.setProperty('--h', String(h));
+    style.setProperty('--c', String(c));
+    return () => { style.removeProperty('--h'); style.removeProperty('--c'); };
+  }, [h, c]);
 }

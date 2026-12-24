@@ -40,7 +40,7 @@ export function SignIn() {
   };
   if (state === 'in' && !busy) return <Navigate to={from} replace />;
   return (
-    <div className="sign ground">
+    <div className="sign">
       <form ref={form} onSubmit={send} noValidate>
         <h1>{t('أهلاً بك', 'Welcome')}</h1>
         <p>{t('سجّل الدخول لتضيف إلى سلتك وتتابع طلباتك.', 'Sign in to add to your cart and follow your orders.')}</p>

@@ -86,6 +86,7 @@ export function Hero() {
   const show = async (file: File) => {
     if (camera) stopLooking();
     setLook('off');
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { asked.current += 1; setSearch({ state: 'failed', matches: [], note: t('اختر صورة بصيغة JPEG أو PNG أو WebP.', 'Choose a JPEG, PNG or WebP photo.') }); return; }
     const turnNumber = (asked.current += 1);
     const place = at + 1;
     setGuests((map) => new Map(map).set(place, { url: URL.createObjectURL(file), piece: null }));

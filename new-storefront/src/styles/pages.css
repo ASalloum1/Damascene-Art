@@ -14,7 +14,6 @@
 @media (hover: hover) and (pointer: fine) { .card:hover .card-picture img { transform: scale(1.045); } .card:hover .card-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; } }
 
 /* The shop */
-.shop, .cart, .plain, .sign, .piece { margin-block-start: -82px; padding-block-start: 82px; }
 .shop { padding-inline: var(--gutter); padding-block-end: 96px; }
 .shop-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; padding-block: 56px 24px; }
 .shop-head h1 { font-size: clamp(52px, 8vw, 124px); }
@@ -67,9 +66,17 @@
 
 /* One piece */
 .piece-wait { min-block-size: 90svh; }
+.wait-block { display: block; block-size: min(calc(100svh - 82px), 1080px); background: var(--raised); }
+.wait-line { block-size: 56px; border-radius: 8px; background: var(--raised); }
+.wait-line:nth-child(2) { inline-size: 70%; }
+.wait-line:nth-child(3) { inline-size: 40%; }
+@media (max-width: 900px) { .wait-block { block-size: auto; aspect-ratio: 1 / 1.12; } }
 .piece-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: start; }
 .piece-main { order: 2; cursor: zoom-in; inline-size: 100%; }
 .piece-main img { inline-size: 100%; block-size: min(calc(100svh - 82px), 1080px); min-block-size: 560px; object-fit: cover; object-position: 50% 62%; }
+/* A piece that is not for sale keeps to the size of a card. */
+.piece[data-gone] .piece-main { justify-self: center; inline-size: min(82%, 400px); padding-block: 36px 48px; }
+.piece[data-gone] .piece-main img { block-size: auto; min-block-size: 0; aspect-ratio: 4 / 5; border-radius: 6px; }
 .piece-buy { position: sticky; inset-block-start: 0; display: grid; gap: 14px; padding: 36px clamp(24px, 4vw, 72px) 48px var(--gutter); }
 [dir='rtl'] .piece-buy { padding-inline: var(--gutter) clamp(24px, 4vw, 72px); }
 .piece-kind { justify-self: start; display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
@@ -93,7 +100,7 @@
 .piece-more[data-count='3'] { grid-template-columns: repeat(3, 1fr); }
 .piece-more button { inline-size: 100%; block-size: 100%; cursor: zoom-in; overflow: hidden; }
 .piece-more img { inline-size: 100%; block-size: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-.piece-more[data-count='1'] img { aspect-ratio: 16 / 9; }
+.piece-more[data-count='1'] img { aspect-ratio: 16 / 10; object-position: 50% 65%; }
 .reviews, .similar { display: grid; gap: 30px; padding: clamp(64px, 7vw, 104px) var(--gutter) 0; }
 .reviews ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px clamp(24px, 4vw, 64px); }
 .reviews li { display: grid; align-content: start; gap: 8px; padding-block-start: 16px; border-block-start: 1.5px solid var(--ink); font-size: 18px; }
