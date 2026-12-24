@@ -76,15 +76,3 @@ export function relativeTime(dateStr) {
     return '—';
   }
 }
-
-/**
- * Truncates text to maxLength characters with ellipsis
- * @param {string} text
- * @param {number} maxLength
- * @returns {string}
- */
-export function truncateText(text, maxLength = 50) {
-  if (!text) return '';
-  if (text.length <= maxLength) return text;
-  return text.substring(0, maxLength).trimEnd() + '...';
-}

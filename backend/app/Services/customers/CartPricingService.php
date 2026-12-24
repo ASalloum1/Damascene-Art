@@ -103,19 +103,6 @@ class CartPricingService
         }
     }
 
-    public function syncCartTotals(Cart $cart, Customer $customer, float $totalPriceBeforeCoupon): Cart
-    {
-        $totalPriceBeforeCoupon = round(max(0, $totalPriceBeforeCoupon), 2);
-        $coupon = $this->findStoredCouponForCustomer($customer, $cart->coupon_name);
-
-        $cart->forceFill([
-            'total_price_before_coupon' => $totalPriceBeforeCoupon,
-            'total_price_after_coupon' => $this->calculateDiscountedTotalFromCoupon($totalPriceBeforeCoupon, $coupon),
-        ])->save();
-
-        return $cart;
-    }
-
     public function applyCouponToCart(Cart $cart, Coupon|SpecialCoupon $coupon): Cart
     {
         $totalPriceBeforeCoupon = (float) ($cart->total_price_before_coupon ?? 0);

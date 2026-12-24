@@ -400,26 +400,6 @@ class PortalController extends Controller
         }, 'Order status updated successfully.', 'Unable to update order status right now.');
     }
 
-    public function reviews(Request $request): JsonResponse
-    {
-        return $this->respond($request, fn (Store $store): array => [
-            'reviews' => $this->backofficeService->reviews($request->query(), $store),
-        ], 'Reviews retrieved successfully.', 'Unable to retrieve reviews right now.');
-    }
-
-    public function updateReviewStatus(Request $request, string $source, int $review): JsonResponse
-    {
-        return $this->respond($request, function (Store $store) use ($request, $source, $review): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-            ]);
-
-            return [
-                'review' => $this->backofficeService->updateReviewStatus($source, $review, $data, $store),
-            ];
-        }, 'Review updated successfully.', 'Unable to update review right now.');
-    }
-
     public function messages(Request $request): JsonResponse
     {
         return response()->json([

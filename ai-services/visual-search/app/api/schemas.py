@@ -4,20 +4,11 @@ Pydantic schemas for API request and response bodies.
 These define the JSON shape of every endpoint, with automatic validation
 and OpenAPI documentation.
 """
-from typing import List, Optional
+from typing import List
 from pydantic import BaseModel, Field
 
 
 # === Index management ===
-
-class IndexAddRequest(BaseModel):
-    """Form fields for POST /index/add (image is sent separately as multipart)."""
-    item_id: int = Field(
-        ...,
-        description="Integer identifier (typically product_image_id from DB).",
-        examples=[42],
-    )
-
 
 class IndexAddResponse(BaseModel):
     """Response for POST /index/add."""
@@ -68,11 +59,3 @@ class SearchResponse(BaseModel):
     min_score: float = Field(
         ..., description="Similarity threshold applied to this response's hits."
     )
-
-
-# === Errors ===
-
-class ErrorResponse(BaseModel):
-    """Standard error envelope."""
-    detail: str
-    error_code: Optional[str] = None

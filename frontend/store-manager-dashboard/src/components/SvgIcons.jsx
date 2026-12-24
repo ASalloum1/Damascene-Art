@@ -4,7 +4,6 @@
  * Usage: <Icon name="dashboard" size={20} />
  */
 
-import React from 'react';
 import { 
   LayoutDashboard, 
   Package, 
