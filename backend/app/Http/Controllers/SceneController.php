@@ -34,6 +34,9 @@ class SceneController extends Controller
 {
     public const UNAVAILABLE_MESSAGE = SceneGenerationService::UNAVAILABLE_MESSAGE;
 
+    /** Body of the 429 from the scene rate limiters (AppServiceProvider). */
+    public const RATE_LIMITED_MESSAGE = 'كثرة المحاولات. حاول مرة أخرى بعد قليل.';
+
     /** ADR 0011: the approval is saved; only the copy to the public gallery must be retried. */
     public const PUBLICATION_PENDING_MESSAGE = 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.';
 

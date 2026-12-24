@@ -81,7 +81,6 @@ export const storeApi = {
   dashboard: (token, signal) => apiFetch(`${BASE}/dashboard`, { token, signal }),
   dailyLog: (token, query, signal) => apiFetch(`${BASE}/daily-log`, { query, token, signal }),
   messages: (token, signal) => apiFetch(`${BASE}/messages`, { token, signal }),
-  updateMessageStatus: (token, kind, messageId, body) => apiFetch(`${BASE}/messages/${kind}/${messageId}/status`, { method: 'POST', body, token }),
   financialReport: (token, query, signal) => apiFetch(`${BASE}/reports/financial`, { query, token, signal }),
   treasuryReport: (token, query, signal) => apiFetch(`${BASE}/treasury`, { query, token, signal }),
   recordTreasuryCount: (token, body) => apiFetch(`${BASE}/treasury/counts`, { method: 'POST', body, token }),
@@ -156,7 +155,6 @@ export const onlineManagerApi = {
   updateCoupon: (token, audience, couponId, body) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'PUT', body, token }),
   deleteCoupon: (token, audience, couponId) => apiFetch(`${ONLINE_BASE}/coupons/${audience}/${couponId}`, { method: 'DELETE', token }),
   messages: (token, signal) => apiFetch(`${ONLINE_BASE}/messages`, { token, signal }),
-  updateMessageStatus: (token, kind, messageId, body) => apiFetch(`${ONLINE_BASE}/messages/${kind}/${messageId}/status`, { method: 'POST', body, token }),
   expensesVendors: (token, signal) => apiFetch(`${ONLINE_BASE}/expenses-vendors`, { token, signal }),
   createExpense: (token, body) => apiFetch(`${ONLINE_BASE}/expenses`, { method: 'POST', body, token }),
   createVendorInvoice: (token, body) => apiFetch(`${ONLINE_BASE}/vendor-invoices`, { method: 'POST', body, token }),
@@ -247,17 +245,3 @@ export const onlineManagerApi = {
       token,
     }),
 };
-
-// Field messages from a 422 response, first message per field:
-// { name: 'The name field is required.' }. Empty for any other error.
-export function validationErrors(error) {
-  if (error?.status !== 422) return {};
-  const errors = error.body?.errors;
-  if (!errors || typeof errors !== 'object') return {};
-  return Object.fromEntries(
-    Object.entries(errors).map(([field, messages]) => [
-      field,
-      Array.isArray(messages) ? messages[0] : String(messages),
-    ]),
-  );
-}

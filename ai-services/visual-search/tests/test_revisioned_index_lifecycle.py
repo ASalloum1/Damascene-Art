@@ -154,7 +154,6 @@ def test_manifest_keeps_index_and_tombstones_in_one_snapshot(tmp_path):
 
 
 def test_failed_manifest_publication_restores_last_committed_generation(tmp_path, monkeypatch):
-    index_path = tmp_path / "index.faiss"
     service = make_service(tmp_path)
     service.add_image(b"committed", item_id=22, revision=1)
     real_replace = __import__("os").replace
@@ -329,7 +328,7 @@ def test_search_route_can_return_every_image_hit_for_customer_product_grouping()
                 "device": "cpu",
             })()
 
-    png = base64_bytes = (
+    png = (
         b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
         b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\x0bIDATx\x9cc\x00\x02\x00\x00\x05\x00\x01"
         b"\xa5\xf6E\x40\x00\x00\x00\x00IEND\xaeB`\x82"

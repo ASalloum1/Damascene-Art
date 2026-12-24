@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\PortalSessionManager;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\SceneController;
 use App\Queue\PatientDatabaseConnector;
 use App\Services\Auth\AccountEmailLimit;
 use App\Services\reviews\JevReviewEmotionAnalyser;
@@ -192,10 +193,7 @@ class AppServiceProvider extends ServiceProvider
     private function sceneLimits(Request $request, string $perMinuteKey, int $perMinute, string $perDayKey, int $perDay): array
     {
         $key = (string) ($request->user()?->id ?? $request->ip());
-        $tooMany = fn (Request $request, array $headers) => response()->json([
-            'error_code' => 'rate_limited',
-            'message' => 'كثرة المحاولات. حاول مرة أخرى بعد قليل.',
-        ], 429, $headers);
+        $tooMany = $this->tooMany(SceneController::RATE_LIMITED_MESSAGE);
 
         return [
             Limit::perMinute((int) config('services.scene.'.$perMinuteKey, $perMinute))

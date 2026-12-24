@@ -61,38 +61,6 @@ class BackofficeService
         private readonly OrderRefusalService $orderRefusals,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function dashboard(?Store $store = null): array
-    {
-        $orders = $this->orderQuery($store)->get();
-        $productsQuery = Product::query()
-            ->with('category');
-        $products = $productsQuery->get();
-        $customersCount = Customer::query()->count();
-        $today = BusinessDay::today();
-        $recentRefusals = $store ? [] : NoDefectRefusalCounts::forCustomers($orders->take(10)->pluck('customer_id'));
-
-        return [
-            'summary' => [
-                'total_sales' => round($orders->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]), 2),
-                'new_orders_today' => $orders->filter(fn (Cart $cart) => $this->orderDay($cart)?->date() === $today->date())->count(),
-                'active_products' => $products->filter(fn (Product $product) => ApiPresenter::normalizeProductStatus($product->status) === 'active')->count(),
-                'new_customers' => Customer::query()
-                    ->where('created_at', '>=', now()->subWeek())
-                    ->count(),
-            ],
-            'recent_orders' => $orders
-                ->take(10)
-                ->map(fn (Cart $cart): array => $this->mapOrder($cart, $store, $recentRefusals))
-                ->values()
-                ->all(),
-            'top_products' => $this->topProducts($store)->take(5)->all(),
-            'sales_last_7_days' => $this->salesLastDays(7, $today, $store),
-        ];
-    }
-
     private function orderDay(Cart $cart): ?BusinessDay
     {
         $at = $cart->placed_at ?? $cart->created_at;
@@ -1252,91 +1220,6 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    public function inventory(Store $store): array
-    {
-        $products = Product::query()
-            ->with(['category', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
-            ->latest('id')
-            ->get();
-        $quantityFor = fn (Product $product): int => (int) ($product->stockBalances->first()?->quantity ?? 0);
-
-        return [
-            'summary' => [
-                'total_products' => $products->count(),
-                'low_stock_count' => $products->filter(fn (Product $product) => $quantityFor($product) > 0 && $quantityFor($product) <= 5)->count(),
-                'out_of_stock_count' => $products->filter(fn (Product $product) => $quantityFor($product) === 0)->count(),
-            ],
-            'alerts' => $products
-                ->filter(fn (Product $product) => $quantityFor($product) <= 5)
-                ->map(fn (Product $product): array => [
-                    'product_id' => $product->id,
-                    'product_name' => $product->name,
-                    'category' => $product->category?->name,
-                    'current_quantity' => $quantityFor($product),
-                    'minimum_quantity' => 5,
-                    'status' => $quantityFor($product) === 0 ? 'out_of_stock' : 'low_stock',
-                    'status_label' => $quantityFor($product) === 0 ? 'نفد' : 'منخفض',
-                ])
-                ->values()
-                ->all(),
-            'movements' => ProductCart::query()
-                ->with('product.category')
-                ->whereHas('product.stockBalances', fn ($query) => $query->where('store_id', $store->id))
-                ->latest('id')
-                ->limit(20)
-                ->get()
-                ->map(fn (ProductCart $productCart): array => [
-                    'date' => $productCart->created_at,
-                    'product' => $productCart->product?->name,
-                    'type' => 'sale',
-                    'type_label' => 'خروج (بيع)',
-                    'quantity' => -1 * (int) $productCart->count,
-                    'by' => 'النظام',
-                ])
-                ->values()
-                ->all(),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function reports(Store $store): array
-    {
-        $orders = $this->orderQuery($store)->get();
-        $products = Product::query()
-            ->with('category')
-            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
-            ->get();
-
-        return [
-            'monthly_revenue' => $this->monthlyRevenue($orders, $store),
-            'category_sales' => $products
-                ->groupBy(fn (Product $product) => $product->category?->name ?? 'غير مصنف')
-                ->map(function (Collection $group): array {
-                    $soldCount = $group->sum(fn (Product $product) => (int) $product->productCarts()->sum('count'));
-
-                    return [
-                        'category' => $group->first()?->category?->name ?? 'غير مصنف',
-                        'sold_count' => $soldCount,
-                    ];
-                })
-                ->values()
-                ->all(),
-            'performance' => [
-                'monthly_revenue' => round($orders->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]), 2),
-                'average_order_value' => round((float) $orders->map(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1])->avg(), 2),
-                'return_rate' => $orders->isEmpty() ? 0 : round(($orders->filter(fn (Cart $cart) => ApiPresenter::normalizeOrderStatus($cart->status) === 'returned')->count() / max(1, $orders->count())) * 100, 2),
-                'customer_satisfaction' => round((float) RateFeedbackProduct::query()
-                    ->whereHas('product.stockBalances', fn ($query) => $query->where('store_id', $store->id))
-                    ->avg('rate'), 2),
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     public function profile(User $user): array
     {
         $user->loadMissing(['admin', 'customer', 'storeManager.store']);
@@ -2052,31 +1935,6 @@ class BackofficeService
                 'sold_count' => (int) ($product->sold_count ?? 0),
                 'rating' => (float) ($product->average_rate ?? 0),
             ]);
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function salesLastDays(int $days, BusinessDay $today, ?Store $store = null): array
-    {
-        $orders = $this->placedSince($this->orderQuery($store), $today->start->subDays($days - 1)->utc())
-            ->get()
-            ->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->date());
-
-        return collect(range($days - 1, 0))
-            ->map(function (int $offset) use ($orders, $store, $today): array {
-                $day = $today->start->subDays($offset);
-                $total = $orders->get($day->toDateString(), collect())
-                    ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
-
-                return [
-                    'date' => $day->toDateString(),
-                    'day_label' => $day->translatedFormat('D'),
-                    'total' => round($total, 2),
-                ];
-            })
-            ->values()
-            ->all();
     }
 
     /**

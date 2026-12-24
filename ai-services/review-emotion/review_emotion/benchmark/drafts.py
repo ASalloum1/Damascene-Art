@@ -12,7 +12,6 @@ text), shuffled so languages, sources and generators are mixed.
 from __future__ import annotations
 
 import argparse
-import json
 import random
 import re
 import unicodedata

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Boxes, ClipboardList, ExternalLink, Eye, Package, Pencil, Plus, QrCode, RefreshCw, Search, Store, Truck } from 'lucide-react';
+import { Boxes, ClipboardList, Eye, Package, Pencil, Plus, QrCode, Search, Truck } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from '../../../shared/ProductQrLabels.jsx';
 import { useLabelQueue } from '../../../shared/useLabelQueue.js';
@@ -14,9 +14,7 @@ import { draftChanged } from '../../../shared/draftChanged.mjs';
 import { productFieldErrors } from '../../../shared/productFieldErrors.js';
 import { catalogFilters, requestFilters } from '../../../shared/productFilters.mjs';
 import { useUnsavedChanges } from '../../../shared/unsavedChanges.js';
-import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
-import ActionMenu from '../components/ui/ActionMenu.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import ProposalGalleryEditor from '../../../shared/ProposalGalleryEditor.jsx';

@@ -30,7 +30,6 @@ Stop with Ctrl+C — all subprocesses are terminated on shutdown.
 from __future__ import annotations
 
 import argparse
-import asyncio
 import os
 import signal
 import subprocess

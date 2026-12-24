@@ -31,7 +31,6 @@ export const ENDPOINTS = {
   profile: '/api/admin/profile',
   dashboard: '/api/admin/dashboard',
   dailyLog: '/api/admin/daily-log',
-  analytics: '/api/admin/analytics',
   financialReport: '/api/admin/reports/financial',
   treasury: '/api/admin/treasury',
   managementTreasury: '/api/admin/treasury/management',
@@ -94,8 +93,6 @@ export const ENDPOINTS = {
   adminCategories: '/api/admin/categories',
   adminCategory: (categoryId) => `/api/admin/categories/${categoryId}`,
   adminCategoriesReorder: '/api/admin/categories/reorder',
-  // The customer category listing (public).
-  categories: '/api/customers/categories',
 };
 
 function buildUrl(path, query) {
@@ -237,11 +234,6 @@ export function correctCourierPayment(refusalId, fields) {
   return request(ENDPOINTS.courierPayment(refusalId), { method: 'PATCH', body: fields });
 }
 
-/** GET /api/admin/analytics → { monthly_revenue, orders_by_status, top_products, recent_activities } */
-export function fetchAnalytics(options) {
-  return request(ENDPOINTS.analytics, options);
-}
-
 /** GET /api/admin/reports/financial → channel sales, refunds, settlements, receivables and expenses. */
 export function fetchFinancialReport({ from, to, store_id, signal }) {
   return request(ENDPOINTS.financialReport, { query: { from, to, store_id }, signal });
@@ -307,11 +299,6 @@ export function fetchTreasuryCount(countId, options) {
 /** GET /api/admin/products → { products } */
 export function fetchProducts(options) {
   return request(ENDPOINTS.products, options);
-}
-
-/** POST /api/admin/products → { product } */
-export function createProduct(fields) {
-  return request(ENDPOINTS.products, { method: 'POST', body: fields });
 }
 
 /** PUT /api/admin/products/{id} → { product } */
@@ -715,11 +702,6 @@ export function serverFieldErrors(error, fieldMap, messages = {}) {
       || (pageLanguage() === 'en' ? 'This value is not accepted. Review it.' : 'القيمة غير مقبولة، راجعها');
   }
   return mapped;
-}
-
-/** GET /api/customers/categories → { categories } (public route) */
-export function fetchCategories(options) {
-  return request(ENDPOINTS.categories, { ...options, auth: false });
 }
 
 /** GET /api/admin/categories → { categories, uncategorized_count, uncategorized_preview_products, total_products_count } */
