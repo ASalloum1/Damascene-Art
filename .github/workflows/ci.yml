@@ -263,13 +263,13 @@ jobs:
         run: python -m pytest -q
 
   # The browser tests, one job per app, each split over several machines. To change how many,
-  # edit that job's `part` list; GitHub runs 20 jobs at a time and this workflow has 19 before
-  # the results. frontend/e2e-parts.mjs shares the test files out by the time they take, new
+  # edit that job's `part` list. GitHub runs 20 jobs at a time, and the 11 parts with the 9 jobs
+  # above are 20. frontend/e2e-parts.mjs shares the test files out by the time they take, new
   # files included. The required checks are the e2e-result jobs below.
   #
-  # The time limits: a part takes 10 to 13 minutes (December 2026), and GitHub's machines
-  # differ by up to 1.6 times on the same code. Tighter limits stopped runs before with
-  # nothing failing (#369, #387, #398).
+  # The time limits: a part takes 6 to 13 minutes (December 2026). GitHub's machines differ, and
+  # the same test file took 5 minutes on one and 11 on another. Tighter limits stopped runs before
+  # with nothing failing (#369, #387, #398).
 
   # The customer site against a seeded backend.
   e2e:
@@ -435,7 +435,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: frontend/store-manager-dashboard
