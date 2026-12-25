@@ -1,0 +1,36 @@
+import { countWords } from '@shared/countWords.mjs';
+
+export const SEARCH = {
+  ar: {
+    title: 'البحث في المتجر',
+    placeholder: 'ابحث باسم المنتج أو التصنيف',
+    label: 'ابحث عن منتج',
+    submit: 'بحث',
+    results: (n: number) => `${countWords('result', n)} للبحث عن`,
+    resultsTitle: 'نتائج البحث',
+    hint: 'اكتب اسم منتج أو تصنيف ثم اضغط بحث',
+    searching: 'جارٍ البحث',
+    errorTitle: 'تعذّر البحث الآن',
+    errorText: 'حدث خطأ في الاتصال بالمتجر، أعد المحاولة بعد قليل',
+    emptyTitle: 'لا توجد نتائج',
+    emptyText: (query: string) => <>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>,
+    browse: 'تصفّح المتجر',
+    quote: ['«', '»'],
+  },
+  en: {
+    title: 'Search the store',
+    placeholder: 'Search by product or category name',
+    label: 'Search for a product',
+    submit: 'Search',
+    results: (n: number) => `${countWords('result', n, 'en')} for`,
+    resultsTitle: 'Search results',
+    hint: 'Type a product or category name, then select Search',
+    searching: 'Searching',
+    errorTitle: 'Search is unavailable right now',
+    errorText: 'We could not reach the store. Try again in a moment.',
+    emptyTitle: 'No results',
+    emptyText: (query: string) => <>No products match “<bdi>{query}</bdi>”. Try another word or browse the shop.</>,
+    browse: 'Browse the shop',
+    quote: ['“', '”'],
+  },
+};
