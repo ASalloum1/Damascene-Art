@@ -1,16 +1,19 @@
 import { Link } from 'react-router';
 import { useNoQuestions } from '../account/storeRating';
 import { useLang } from '../lib/lang';
+import { usePageSurface } from '../lib/surface';
 import { Help } from '../parts/Help';
 import { useReading } from '../reading/useReading';
 import { READING } from '../reading/words/pages';
 import { RETURNS } from '../reading/words/returns';
 import '../styles/read.css';
+import { ROSE } from './walls';
 
 /** Who comes here holds the product in the hand. What decides is read in five seconds, in the policy's own words; the whole text follows. */
 export function ReturnPolicy() {
   const { t } = useLang(), { title, texts } = useReading(READING.returns, RETURNS);
   useNoQuestions();
+  usePageSurface(ROSE);
   const named = (id: string) => texts.find((one) => one.id === id)!.title;
   return (
     <div className="easy rd">
