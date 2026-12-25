@@ -33,7 +33,8 @@
 .eg-says svg { flex: none; inline-size: 24px; block-size: 24px; }
 .eg-says[data-next] { block-size: 0; pointer-events: none; }
 .eg-says[data-next] p::after { content: ''; position: absolute; inset-block-end: 0; inset-inline-start: 0; inline-size: 30%; block-size: 4px; background: currentColor; animation: eg-run 1.5s ease-in-out infinite alternate; }
-@keyframes eg-run { from { inset-inline-start: 0; } to { inset-inline-start: 70%; } }
+[dir='rtl'] .eg-says { --way: -1; }
+@keyframes eg-run { to { transform: translateX(calc(var(--way, 1) * 233%)); } }
 :root:has([data-page='offline']) .eg-says:not([data-next]) { display: none; } /* the page says it itself */
 @media (prefers-reduced-motion: reduce) { .eg-ink { animation: none; color: var(--ink); background: none; } .eg-says[data-next] p::after { display: none; } }
 @media print { .eg-says { display: none; } }

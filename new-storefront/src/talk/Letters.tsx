@@ -18,7 +18,7 @@ function One({ letter, look }: { letter: Letter; look: (index: number) => void }
       <div>
         <h3>{letter.who} <time dateTime={letter.at.iso}>{letter.at.text}</time></h3>
         {letter.text && <p dir="auto">{letter.text}</p>}
-        {letter.photos.map(({ index, address }) => <button key={index} type="button" className="tk-photo" onClick={() => look(index)}><img src={address} alt="" /><span>{t('كبّر الصورة', 'Enlarge the photo')}</span></button>)}
+        {letter.photos.map(({ index, address }) => <button key={index} type="button" className="tk-photo" onClick={() => look(index)}><img src={address} alt="" width={320} height={320} loading="lazy" /><span>{t('كبّر الصورة', 'Enlarge the photo')}</span></button>)}
       </div>
     </article>
   );

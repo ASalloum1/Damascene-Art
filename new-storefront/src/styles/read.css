@@ -67,6 +67,7 @@
 
 /* On paper: every text, also what is closed on the screen, and nothing of the site around it. */
 @media print {
+  .rd-asks svg { display: none !important; }
   body:has(.rd) :is(.top, .foot, .help, .skip, .toasts), .rd-other, .rd-facts .solid, .rd-head p { display: none !important; }
   body:has(.rd) { background: none; color: #000; }
   .rd-asks li, .rd-asks li:not([data-open]) h2.rd-ask { inline-size: 100%; color: inherit; border: 0; break-inside: avoid; }

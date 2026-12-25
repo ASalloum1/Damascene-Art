@@ -63,6 +63,7 @@
 /* One conversation */
 .tk-one, .tk-new:not([data-first]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; max-inline-size: 1326px; margin-inline: var(--gutter); padding-block: 20px 8px; }
 .tk-back { justify-self: start; }
+.tk :is(h1, h2):focus-visible { outline: none; } /* where the reading goes on: it takes no key, so it needs no ring */
 .tk-one > header { display: grid; justify-items: start; gap: 6px; }
 .tk-one h1, .tk-new h1 { font-size: min(clamp(2.75rem, 6vw, 5.5rem), 14vw); overflow-wrap: anywhere; }
 :lang(ar) :is(.tk-one, .tk-new) h1 { padding-block-start: 0.16em; }
@@ -79,7 +80,8 @@
 .tk-letter time { margin-inline-start: 8px; font-size: 1rem; font-weight: 500; color: var(--soft); }
 .tk-letter p { justify-self: stretch; font-size: 1.1875rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
 .tk-photo { display: grid; gap: 4px; text-align: start; text-decoration: underline; text-underline-offset: 0.28em; min-block-size: 48px; }
-.tk-photo img { max-inline-size: min(100%, 320px); max-block-size: 320px; inline-size: auto; block-size: auto; min-block-size: 90px; border: 8px solid oklch(0.985 0.006 78); box-shadow: 0 8px 14px -6px oklch(0.2 0.05 30 / 0.5); }
+.tk-photo { inline-size: min(100%, 320px); }
+.tk-photo img { inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: cover; background: var(--raised); border: 8px solid oklch(0.985 0.006 78); box-shadow: 0 8px 14px -6px oklch(0.2 0.05 30 / 0.5); }
 .tk-place { justify-self: end; display: grid; align-items: center; inline-size: min(94%, 640px); min-block-size: 120px; padding: 20px clamp(18px, 2.2vw, 32px); font-weight: 600; }
 .tk-answer { display: grid; justify-items: start; gap: 14px; inline-size: min(100%, 640px); padding-block: 14px 20px; }
 .tk-answer .field { justify-self: stretch; }
