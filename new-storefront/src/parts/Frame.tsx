@@ -19,15 +19,16 @@ function Logo({ size }: { size: 48 | 64 }) {
   return <img src={`/logo/${kind}-${size}@1x.png`} srcSet={[1, 2, 3].map((x) => `/logo/${kind}-${size}@${x}x.png ${x}x`).join(', ')} width={Math.round(size * 1.1)} height={Math.round(size * 1.1)} alt="" />;
 }
 
-function Controls() {
-  const { t, lang, swap } = useLang();
+function Theme() {
+  const { t } = useLang();
   const dark = useDark();
-  return (
-    <>
-      <button className="icon" onClick={swapTheme} aria-label={dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}</button>
-      <button className="icon word" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'} aria-label={lang === 'ar' ? 'English' : 'العربية'}>{lang === 'ar' ? 'EN' : 'ع'}</button>
-    </>
-  );
+  return <button className="icon" onClick={swapTheme} aria-label={dark ? t('الوضع الفاتح', 'Light theme') : t('الوضع الداكن', 'Dark theme')}>{dark ? <Sun aria-hidden /> : <Moon aria-hidden />}</button>;
+}
+
+/** The other language, in its own letters. It stays in sight on every screen. */
+function Language() {
+  const { lang, swap } = useLang();
+  return <button className="icon word" onClick={swap} lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? <><span aria-hidden="true">EN</span><span className="sr">English</span></> : <><span aria-hidden="true">ع</span><span className="sr">العربية</span></>}</button>;
 }
 
 /** The customer's own photo. Without one, or when it does not load, the icon stays. */
@@ -100,10 +101,10 @@ function PhoneMenu() {
   };
   return (
     <>
-      <button className="icon menu-open" onClick={() => dialog.current?.showModal()} aria-label={t('القائمة', 'Menu')} aria-haspopup="dialog"><Menu aria-hidden /></button>
+      <button className="icon menu-open" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog"><Menu aria-hidden /> <span>{t('القائمة', 'Menu')}</span></button>
       <dialog ref={dialog} className="menu" aria-label={t('القائمة', 'Menu')} onClick={(event) => { if (event.target === dialog.current) close(); }}>
         <div className="menu-in">
-          <div className="menu-top"><Controls /><button className="icon" onClick={close} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></div>
+          <div className="menu-top"><Theme /><button className="icon word" onClick={close}><X aria-hidden /> {t('إغلاق', 'Close')}</button></div>
           <form className="find" role="search" onSubmit={find}><Search aria-hidden /><label className="sr" htmlFor="menu-find">{t('ابحث في المنتجات', 'Search products')}</label><input id="menu-find" name="q" type="search" enterKeyHint="search" placeholder={t('ابحث في المنتجات', 'Search products')} /></form>
           <nav aria-label={t('أقسام الموقع', 'Site')}>
             {links.map((link) => <Link key={link.to} className="menu-big" to={link.to} onClick={close}>{link.text}</Link>)}
@@ -144,7 +145,8 @@ export function Frame() {
         <nav className="wide-only" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}</nav>
         <div className="tools">
           <Link className="icon wide-only" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
-          <span className="wide-only tools-pair"><Controls /></span>
+          <span className="wide-only"><Theme /></span>
+          <Language />
           <Account />
           <CartLink />
           <PhoneMenu />
