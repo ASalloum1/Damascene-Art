@@ -20,12 +20,12 @@ export function stillOf(branches: Branch[]) {
 }
 const at = (x: number, y: number) => ({ '--x': x, '--y': y }) as CSSProperties;
 
-type Props = { still: NonNullable<ReturnType<typeof stillOf>>; chosen: number | null; onChoose: (id: number) => void; onBroken: () => void };
+type Props = { still: NonNullable<ReturnType<typeof stillOf>>; chosen: number | null; onChoose: (id: number) => void; onHere: () => void; onBroken: () => void };
 /**
  * The map before the map: a picture of it, framed the way MapLibre will frame it (56 px around the branches, never nearer than its zoom 15), with the same signs on the same
  * places. So the live map can take its place without a jump, and where that one never comes this one stays.
  */
-export function Still({ still, chosen, onChoose, onBroken }: Props) {
+export function Still({ still, chosen, onChoose, onHere, onBroken }: Props) {
   const { t, lang } = useLang(), dark = useDark(), signs = useRef<HTMLDivElement>(null);
   const file = (shape: string) => `/map/branches-${lang}-${dark ? 'dark' : 'light'}-${shape}.webp`;
   // Whoever stands on a sign with the keyboard stands on the same sign of the live map afterwards.
@@ -42,7 +42,7 @@ export function Still({ still, chosen, onChoose, onBroken }: Props) {
       <div className="vs-still" style={frame}>
         <picture>
           <source media="(max-width: 480px)" srcSet={file('small')} width={1300} height={1005} />
-          <img src={file('wide')} width={2400} height={790} alt={t('خريطة دمشق', 'Map of Damascus')} fetchPriority="high" decoding="sync" draggable={false} style={at(still.x, still.y)} onError={onBroken} />
+          <img src={file('wide')} width={2400} height={790} alt={t('خريطة دمشق', 'Map of Damascus')} fetchPriority="high" decoding="sync" draggable={false} style={at(still.x, still.y)} onLoad={onHere} onError={onBroken} />
         </picture>
       </div>
       <div ref={signs} className="vs-signs" style={frame}>

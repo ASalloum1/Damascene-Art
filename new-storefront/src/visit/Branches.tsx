@@ -12,6 +12,7 @@ import '../styles/visit.css';
 
 // Two tones of one approved photo, the box on the roof at dusk (scene-rooftop): the evening on the wall, and the lamp that stands before it.
 const EVENING = { h: 256, c: 0.037, x: 0.5, y: 0.5 }, LAMP = { h: 66, c: 0.074, x: 0.5, y: 0.5 };
+const NONE: Branch[] = [];
 const at = ({ number, half }: Hour) => `${number}\u00a0${half}`;
 
 /** One branch, said the way a person says it: its name, whether it is open, and its day in one sentence. While it is open its light is on. */
@@ -46,7 +47,8 @@ export function Branches() {
   const { state, retry, all, chosen, choose, place } = useBranches();
   useNoQuestions();
   usePageSurface(EVENING);
-  const [broken, setBroken] = useState(false), still = useMemo(() => stillOf(all), [all]);
+  // On a weak connection the picture comes first: the live map, which weighs far more, is asked for only when the picture is here or cannot come.
+  const [picture, setPicture] = useState<'coming' | 'here' | 'broken'>('coming'), still = useMemo(() => stillOf(all), [all]);
   const open = all.filter((one) => one.open), lead = chosen ?? open[0] ?? all[0];
   return (
     <div className="easy vs">
@@ -61,8 +63,8 @@ export function Branches() {
       {state === 'ready' && all.length === 0 && <div className="vs-alone"><p>{words.none}</p></div>}
       {(all.length > 0 || state === 'loading') && (
         <section className="vs-wall" aria-label={t('الفروع على الخريطة', 'The branches on the map')}>
-          <BranchMap className="vs-map" branches={all} chosen={chosen?.id ?? null} onChoose={choose} waiting={<p><span className="carved">{words.mapLoading}</span></p>}
-            still={still && !broken && <Still still={still} chosen={chosen?.id ?? null} onChoose={choose} onBroken={() => setBroken(true)} />} />
+          <BranchMap className="vs-map" branches={still && picture === 'coming' ? NONE : all} chosen={chosen?.id ?? null} onChoose={choose} waiting={<p><span className="carved">{words.mapLoading}</span></p>}
+            still={still && picture !== 'broken' && <Still still={still} chosen={chosen?.id ?? null} onChoose={choose} onHere={() => setPicture('here')} onBroken={() => setPicture('broken')} />} />
           {state === 'loading' && <p className="sr" role="status">{words.mapLoading}</p>}
           <p className="vs-fingers">{words.mapFingers}</p>
         </section>
