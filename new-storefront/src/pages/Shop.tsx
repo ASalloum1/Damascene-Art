@@ -12,13 +12,13 @@ import { KindMenu } from '../parts/KindMenu';
 import { PieceCard } from '../parts/PieceCard';
 
 const SORTS = [
-  { id: 'shop', ar: 'ترتيب المتجر', en: 'Shop order' },
-  { id: 'cheap', ar: 'الأقل سعراً', en: 'Lowest price' },
-  { id: 'dear', ar: 'الأعلى سعراً', en: 'Highest price' },
-  { id: 'rated', ar: 'الأعلى تقييماً', en: 'Best rated' },
+  { id: 'newest', ar: 'الأحدث', en: 'Newest' },
+  { id: 'price-asc', ar: 'الأقل سعراً', en: 'Lowest price' },
+  { id: 'price-desc', ar: 'الأعلى سعراً', en: 'Highest price' },
+  { id: 'rating', ar: 'الأعلى تقييماً', en: 'Best rated' },
 ];
 const order: Record<string, (a: Piece, b: Piece) => number> = {
-  cheap: (a, b) => a.price - b.price, dear: (a, b) => b.price - a.price, rated: (a, b) => (b.rate ?? 0) - (a.rate ?? 0),
+  'price-asc': (a, b) => a.price - b.price, 'price-desc': (a, b) => b.price - a.price, rating: (a, b) => (b.rate ?? 0) - (a.rate ?? 0),
 };
 
 function withEnglish(found: Piece[], all: Piece[], words: string) {
@@ -29,8 +29,8 @@ function withEnglish(found: Piece[], all: Piece[], words: string) {
 /** From and to, as the customer types them. The empty fields show the lowest and the highest price there is. */
 function PriceRange({ from, to, pieces, onChange }: { from: string; to: string; pieces: Piece[]; onChange: (changes: Record<string, string | null>) => void }) {
   const { t } = useLang();
-  const [low, setLow] = useAddressField(from, (value) => onChange({ from: value || null }), 450);
-  const [high, setHigh] = useAddressField(to, (value) => onChange({ to: value || null }), 450);
+  const [low, setLow] = useAddressField(from, (value) => onChange({ min_price: value || null }), 450);
+  const [high, setHigh] = useAddressField(to, (value) => onChange({ max_price: value || null }), 450);
   const prices = pieces.map((piece) => piece.price);
   const crossed = Boolean(low && high) && Number(high) < Number(low);
   const field = (value: string, change: (value: string) => void, hint: number) => (
@@ -48,10 +48,10 @@ function PriceRange({ from, to, pieces, onChange }: { from: string; to: string; 
 export function Shop() {
   const { t, lang } = useLang();
   const [query, setQuery] = useSearchParams();
-  const category = Number(query.get('category')) || null, from = query.get('from') ?? '', to = query.get('to') ?? '', sort = query.get('sort') ?? 'shop', away = query.get('sold-out') === '1', words = query.get('q') ?? '';
+  const category = Number(query.get('category')) || null, from = query.get('min_price') ?? '', to = query.get('max_price') ?? '', sort = query.get('sort') ?? 'newest', away = query.get('sold_out') === '1', words = query.get('q') ?? '';
   const { data: categories } = useLoad('categories', shop.categories);
   const everything = useLoad(away ? 'sold-out' : 'pieces', away ? shop.soldOut : shop.all);
-  const [tools, setTools] = useState(Boolean(from || to) || sort !== 'shop');
+  const [tools, setTools] = useState(Boolean(from || to) || sort !== 'newest');
   const asked = useDeferredValue(words.trim());
   const found = useLoad(asked && !away ? `find:${asked}` : null, () => shop.find(asked));
   const field = useRef<HTMLInputElement>(null);
@@ -105,7 +105,7 @@ export function Shop() {
             <div className="narrow" id="narrow">
               <PriceRange from={from} to={to} pieces={inKind} onChange={set} />
               <fieldset><legend>{t('الترتيب', 'Order')}</legend>
-                {SORTS.map((one) => <button key={one.id} aria-pressed={sort === one.id} onClick={() => set({ sort: one.id === 'shop' ? null : one.id })}>{t(one.ar, one.en)}</button>)}
+                {SORTS.map((one) => <button key={one.id} aria-pressed={sort === one.id} onClick={() => set({ sort: one.id === 'newest' ? null : one.id })}>{t(one.ar, one.en)}</button>)}
               </fieldset>
             </div>
           )}
@@ -116,7 +116,7 @@ export function Shop() {
         : base.data && !shown.length ? (
           <div className="notice">
             <p>{words ? t(`لا يوجد منتج باسم «${words}» هنا.`, `No product called “${words}” here.`) : t('لا توجد منتجات بهذا الاختيار.', 'No products match this choice.')}</p>
-            {narrowed && <button className="solid" onClick={() => set({ category: null, from: null, to: null, q: null })}>{t('اعرض كل المنتجات', 'Show all products')}</button>}
+            {narrowed && <button className="solid" onClick={() => set({ category: null, min_price: null, max_price: null, q: null })}>{t('اعرض كل المنتجات', 'Show all products')}</button>}
           </div>
         ) : <ul className="grid">{shown.map((piece, i) => <li key={piece.id}><PieceCard piece={piece} eager={i < 4} /></li>)}{!base.data && Array.from({ length: 8 }, (_, i) => <li key={i} className="card-wait" aria-hidden="true" />)}</ul>}
     </div>

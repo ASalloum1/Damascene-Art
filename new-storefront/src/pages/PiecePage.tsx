@@ -6,7 +6,7 @@ import { counted, REVIEWS } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
-import { addLater, useSession } from '../lib/session';
+import { useSession } from '../lib/session';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
 import { PieceCard } from '../parts/PieceCard';
@@ -98,13 +98,14 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
       <div className="piece-gone">
         <p><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
         <p>{t('نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.', 'We can make one like it for you, and that can take up to a month.')}</p>
-        <Link className="solid" to={`/custom?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link>
+        <Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link>
       </div>
     );
   }
   const put = async () => {
     setRefusal(null);
-    if (state !== 'in') { addLater.keep(piece.id, count); void go('/sign-in', { state: { from: `/piece/${piece.id}` } }); return; }
+    const signIn = () => void go('/login', { state: { from: `/products/${piece.id}`, add: { product: piece.id, count } } });
+    if (state !== 'in') { signIn(); return; }
     setStep('busy');
     try {
       await add(piece.id, count);
@@ -112,7 +113,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
     } catch (error) {
       setStep('ready');
       const code = error instanceof ApiError ? error.code : null, body = error instanceof ApiError ? error.body : {};
-      if (error instanceof ApiError && error.status === 401) { addLater.keep(piece.id, count); void go('/sign-in', { state: { from: `/piece/${piece.id}` } }); return; }
+      if (error instanceof ApiError && error.status === 401) { signIn(); return; }
       setRefusal(code === 'cart_quantity_limit' ? { text: t(`أقصى كمية في الطلب الواحد ${body.max_quantity}، وفي سلتك منه ${body.cart_count}.`, `The most in one order is ${body.max_quantity}, and your cart has ${body.cart_count}.`), contact: true }
         : code === 'insufficient_stock' ? { text: t('هذه الكمية غير متوفرة الآن. اختر كمية أقل أو', 'That quantity is not available now. Choose fewer, or'), contact: true }
           : code === 'sold_out' || code === 'product_unavailable' ? { text: t('لم يعد هذا المنتج متوفراً.', 'This product is no longer available.'), contact: false }

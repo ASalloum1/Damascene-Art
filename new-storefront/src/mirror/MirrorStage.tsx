@@ -5,7 +5,7 @@ import { MirrorScene } from './scene';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canDraw = () => {
-  try { return Boolean(document.createElement('canvas').getContext('webgl2')); } catch { return false; }
+  try { return Boolean(document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })); } catch { return false; }
 };
 const GLASS = 400 / 1300; // where the middle of the glass sits in the picture of the mirror
 

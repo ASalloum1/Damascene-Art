@@ -124,7 +124,7 @@ export function Hero() {
   const backToRow = () => { asked.current += 1; setSearch(null); setGuests(new Map()); setAt((index) => index + 1); };
 
   const go = useNavigate();
-  const enter = () => { if (!now?.piece || camera) return; throughGlass(hero.current); void go(`/piece/${now.piece.id}`, { viewTransition: true }); };
+  const enter = () => { if (!now?.piece || camera) return; throughGlass(hero.current); void go(`/products/${now.piece.id}`, { viewTransition: true }); };
 
   const name = now?.piece ? nameOf(now.piece, lang) : null;
   const [Back, Forward] = dir === 'rtl' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
@@ -143,7 +143,7 @@ export function Hero() {
               : search?.state === 'none' ? <p className="hero-note">{t('لا يوجد منتج يشبه هذه الصورة. جرّب صورة أوضح للمنتج وحده.', 'No product looks like this photo. Try a clearer one of the product alone.')}</p>
                 : search?.state === 'failed' ? <p className="hero-note">{search.note}</p>
                   : failed ? <p className="hero-note">{t('لم تصل المنتجات من الخادم.', 'The products did not arrive from the server.')} <button className="link" onClick={retry}>{t('حاول مجدداً', 'Try again')}</button></p>
-                    : now?.piece && <Link className="hero-piece" to={`/piece/${now.piece.id}`} viewTransition onClick={() => throughGlass(hero.current)}><span>{name}</span> <Money amount={now.piece.price} /></Link>}
+                    : now?.piece && <Link className="hero-piece" to={`/products/${now.piece.id}`} viewTransition onClick={() => throughGlass(hero.current)}><span>{name}</span> <Money amount={now.piece.price} /></Link>}
         </div>
 
         {search?.state === 'done' && !camera && (

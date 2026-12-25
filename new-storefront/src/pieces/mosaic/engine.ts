@@ -70,7 +70,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
 
 export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, options: { calm: boolean; side: 1 | -1; shadow: [number, number, number] }): Mosaic | null {
-  const context = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' })
+  const context = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true })
   if (!context) return null
   const gl = context
   const { data } = assets

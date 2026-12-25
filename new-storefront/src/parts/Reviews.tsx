@@ -3,6 +3,7 @@ import { shop, type Review } from '../lib/api';
 import { counted, REVIEWS, STARS } from '../lib/count';
 import { useLang } from '../lib/lang';
 import { reload, useLoad } from '../lib/load';
+import { useStack } from '../lib/stack';
 import { OwnReview } from './OwnReview';
 import { ReviewBars } from './ReviewBars';
 import { Stars, StoreReply } from './Stars';
@@ -15,10 +16,11 @@ const BARS_FROM = 5;
 export function ReviewSheets({ reviews, total = reviews.length }: { reviews: Review[]; total?: number }) {
   const { t, lang } = useLang();
   const [all, setAll] = useState(false);
+  const list = useStack<HTMLUListElement>();
   const day = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus' });
   return (
     <div className="sheets">
-      <ul>
+      <ul ref={list}>
         {(all ? reviews : reviews.slice(0, FIRST)).map((one, i) => (
           <li key={`${one.author}${one.submitted_at}${i}`} className="sheet">
             <Stars value={one.rating} />

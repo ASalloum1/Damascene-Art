@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router';
 import { ApiError, shop, type MyReview, type ReviewRules } from '../lib/api';
 import { counted, STARS } from '../lib/count';
 import { useLang } from '../lib/lang';
-import { reload, useLoad } from '../lib/load';
+import { mine as ofMine, reload, useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
 import { Stars, StoreReply } from './Stars';
 
@@ -26,7 +26,7 @@ export function OwnReview({ product, onSent }: { product: number; onSent: () => 
   const [open, setOpen] = useState<'write' | 'edit' | null>(asked ? 'write' : null);
   const [sent, setSent] = useState<MyReview | null>(null);
   const [refused, setRefused] = useState(false);
-  const own = useLoad(user ? `mine:${user.id}:${product}` : null, () => shop.myReview(product));
+  const own = useLoad(user && ofMine(`review:${product}`), () => shop.myReview(product), 0);
   const area = useRef<HTMLDivElement>(null);
   useEffect(() => { if (asked) area.current?.scrollIntoView({ block: 'center', behavior: 'instant' }); }, [asked]);
 
@@ -43,13 +43,13 @@ export function OwnReview({ product, onSent }: { product: number; onSent: () => 
       <div className="sheet" role="group" aria-labelledby="own-title" tabIndex={-1}>
         <h3 id="own-title">{mine ? t('تقييمك', 'Your review') : t('اكتب رأيك', 'Write your review')}</h3>
         {state === 'asking' || (user && !own.data && !own.failed) ? <p role="status">{t('لحظة…', 'One moment…')}</p>
-          : !user ? <><p>{t('سجّل دخولك لتقيّم هذا المنتج إن كنت استلمته.', 'Sign in to review this product if you have received it.')}</p><Link className="solid" to="/sign-in" state={{ from: `/piece/${product}#your-review` }}>{t('تسجيل الدخول', 'Sign in')}</Link></>
+          : !user ? <><p>{t('سجّل دخولك لتقيّم هذا المنتج إن كنت استلمته.', 'Sign in to review this product if you have received it.')}</p><Link className="solid" to="/login" state={{ from: `/products/${product}#your-review` }}>{t('تسجيل الدخول', 'Sign in')}</Link></>
             : !own.data ? <p role="alert">{t('تعذّر تحميل تقييمك.', 'Could not load your review.')} <button className="link" onClick={own.retry}>{t('إعادة المحاولة', 'Try again')}</button></p>
               : mine && open !== 'edit' ? <Mine review={mine} rules={own.data.rules} fresh={mine === sent} onEdit={() => show('edit')} />
                 : !own.data.eligible || refused ? <p>{t('يمكنك تقييم هذا المنتج بعد استلام طلب يحتويه.', 'You can review this product once you receive an order that includes it.')}</p>
                   : <Form key={user.id} product={product} kept={`${user.id}:${product}`} mine={mine} rules={own.data.rules} onClose={() => show(null)}
                       onRefused={(status) => { if (status === 403) setRefused(true); else void refresh(); }}
-                      onSent={(review) => { setSent(review); show(null); reload(`mine:${user.id}:${product}`); onSent(); }} />}
+                      onSent={(review) => { setSent(review); show(null); reload(ofMine(`review:${product}`)!); onSent(); }} />}
       </div>
     </div>
   );

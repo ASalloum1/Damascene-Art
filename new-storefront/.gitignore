@@ -19,3 +19,5 @@ public/
 *.mov
 *.psd
 *.bin
+# Google's own logo for its button: the same file the current site already has in this repository.
+!src/sign-in/google-g.png

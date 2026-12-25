@@ -1,79 +1,77 @@
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, ApiError, photo } from './api';
+import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { api, photo } from './api';
+import { clearCustomer, confirmCustomer, customerSession, notifyCustomerChange, onCustomerSession, watchCustomerSession, type Customer, type Session } from './customer';
+import { takeGooglePicture } from './google-picture';
+import { freshen, mine, put, reload, useLoad } from './load';
+import { disconnectRealtime } from './realtime';
 
-export type User = { id: number; first_name: string; last_name: string };
+export type User = Customer;
 export type Line = {
   id: number; product_id: number; count: number; current_unit_price: number; current_sum_price: number; in_stock: boolean; quantity_available: boolean;
   max_quantity: number; customer_visible: boolean; product: { id: number; name: string; english_name: string | null; image: string | null; images?: string[] };
 };
 export type Cart = { items_count: number; subtotal: number; discount: number; total: number; product_carts: Line[] };
+/** What a public page needs to know. A customer stays `in` while the server is asked again; Private.tsx reads `status`. */
 type State = 'asking' | 'guest' | 'in';
 type Value = {
-  state: State; user: User | null; cart: Cart | null; cartFailed: boolean;
-  signIn: (email: string, password: string, remember: boolean) => Promise<void>; signOut: () => Promise<void>;
-  refresh: () => Promise<void>; add: (product: number, count: number) => Promise<void>;
+  state: State; status: Session['status']; user: User | null; cart: Cart | null; cartFailed: boolean; signingOut: boolean;
+  /** After any way of signing in: the server has already answered with this customer. */
+  enter: (user: User) => void; signOut: () => Promise<void>;
+  /** `emptied`: the cart is known to be empty now, so the old number goes even if the server cannot count again. */
+  refresh: (options?: { emptied?: boolean }) => Promise<void>; add: (product: number, count: number) => Promise<void>;
   change: (line: Line, by: 1 | -1) => Promise<void>; remove: (line: Line) => Promise<void>;
 };
 const Context = createContext<Value | null>(null);
-const LATER = 'z2-add-after-sign-in';
 
 export const linePicture = (line: Line) => { const from = line.product.images?.[0] ?? line.product.image; return from ? photo(from) : null; };
 
+const askCart = () => api<{ data: Cart }>('/customers/cart-summary', { passive: true }).then((answer) => answer.data);
+
 /** Who is signed in, and what is in the cart. The cookie is the credential; nothing about it is stored here. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State>('asking');
-  const [user, setUser] = useState<User | null>(null);
-  const [cart, setCart] = useState<Cart | null>(null);
-  const [cartFailed, setCartFailed] = useState(false);
-  const signedAs = useRef<number | null>(null);
+  const session = useSyncExternalStore(onCustomerSession, customerSession);
+  const { user, status, generation } = session, id = user?.id ?? null;
+  const [signingOut, setSigningOut] = useState(false);
+  useEffect(watchCustomerSession, []);
 
-  const refresh = useCallback(async () => {
-    try {
-      setCart((await api<{ data: Cart }>('/customers/cart-summary')).data);
-      setCartFailed(false);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) { signedAs.current = null; setUser(null); setCart(null); setState('guest'); } else setCartFailed(true);
-    }
+  // The number stays while the server is asked again who is signed in. Each time it has answered, the cart is asked for again.
+  const key = id === null ? null : `my:${id}:cart`;
+  const { data: cart = null, failed: cartFailed } = useLoad(key, askCart);
+  useEffect(() => { if (key && status === 'ready') freshen(key); }, [key, status, generation]);
+  const refresh = useCallback(async ({ emptied = false } = {}) => {
+    const now = mine('cart');
+    if (!now) return;
+    if (emptied) put<Cart>(now, () => ({ items_count: 0, subtotal: 0, discount: 0, total: 0, product_carts: [] }));
+    await reload(now);
   }, []);
 
-  const enter = useCallback(async (next: User) => {
-    if (signedAs.current !== next.id) setCart(null);
-    signedAs.current = next.id;
-    setUser(next);
-    setState('in');
-    await refresh();
-  }, [refresh]);
-
-  // On the first visit, and again when the customer comes back to the tab, the server says who is signed in.
+  // The page that sign-in opened loads its own data first.
+  const pictureWaits = status === 'ready' && Boolean(user?.google_picture_waiting);
   useEffect(() => {
-    const ask = () => api<{ data: { user: User } }>('/customers/me').then((answer) => enter(answer.data.user), (error) => {
-      if (error instanceof ApiError && error.status === 401) { signedAs.current = null; setUser(null); setCart(null); }
-      setState((was) => (error instanceof ApiError && error.status === 401) || was === 'asking' ? 'guest' : was);
-    });
-    void ask();
-    const back = () => { if (!document.hidden) void ask(); };
-    document.addEventListener('visibilitychange', back);
-    return () => document.removeEventListener('visibilitychange', back);
-  }, [enter]);
+    if (!pictureWaits) return;
+    const later = setTimeout(takeGooglePicture, 1000);
+    return () => clearTimeout(later);
+  }, [pictureWaits]);
 
-  const add = useCallback(async (product: number, count: number) => {
-    await api('/customers/product-carts', { method: 'POST', body: { product_id: product, count } });
-    await refresh();
-  }, [refresh]);
-
-  const value = useMemo<Value>(() => ({
-    state, user, cart, cartFailed, refresh, add,
-    signIn: async (email, password, remember) => {
-      const answer = await api<{ data: { user: User } }>('/customers/login', { method: 'POST', body: { email, password, remember } });
-      await enter(answer.data.user);
-    },
-    signOut: async () => {
-      await api('/customers/logout', { method: 'POST' });
-      signedAs.current = null; setUser(null); setCart(null); setState('guest');
-    },
-    change: async (line, by) => { await api(`/customers/product-carts/${by === 1 ? 'plus' : 'minus'}-one`, { method: 'POST', body: { product_cart_id: line.id } }); await refresh(); },
-    remove: async (line) => { await api('/customers/product-carts/delete', { method: 'POST', body: { product_cart_id: line.id } }); await refresh(); },
-  }), [state, user, cart, cartFailed, refresh, add, enter]);
+  const value = useMemo<Value>(() => {
+    const write = async (path: string, body: unknown) => { await api(path, { method: 'POST', body }); await refresh(); };
+    return {
+      state: user ? 'in' : status === 'checking' ? 'asking' : 'guest', status, user, cart, cartFailed, signingOut, refresh,
+      enter: (next) => { confirmCustomer(next); notifyCustomerChange(); },
+      signOut: async () => {
+        setSigningOut(true);
+        try {
+          await api('/customers/logout', { method: 'POST' });
+          disconnectRealtime();
+          clearCustomer();
+          notifyCustomerChange();
+        } finally { setSigningOut(false); }
+      },
+      add: (product, count) => write('/customers/product-carts', { product_id: product, count }),
+      change: (line, by) => write(`/customers/product-carts/${by === 1 ? 'plus' : 'minus'}-one`, { product_cart_id: line.id }),
+      remove: (line) => write('/customers/product-carts/delete', { product_cart_id: line.id }),
+    };
+  }, [user, status, cart, cartFailed, signingOut, refresh]);
   return <Context value={value}>{children}</Context>;
 }
 
@@ -82,11 +80,3 @@ export function useSession() {
   if (!value) throw new Error('useSession needs SessionProvider');
   return value;
 }
-
-/** A guest's "add to cart" waits here while they sign in, for this tab only. */
-export const addLater = {
-  keep: (product: number, count: number) => { try { sessionStorage.setItem(LATER, JSON.stringify({ product, count })); } catch { /* it is only a convenience */ } },
-  take: (): { product: number; count: number } | null => {
-    try { const kept = sessionStorage.getItem(LATER); sessionStorage.removeItem(LATER); return kept ? JSON.parse(kept) : null; } catch { return null; }
-  },
-};

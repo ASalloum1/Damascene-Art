@@ -15,10 +15,10 @@ export const PieceCard = memo(function PieceCard({ piece, eager = false }: { pie
   const [first, second] = piece.images;
   const [reached, setReached] = useState(false);
   const surface = useSurface(first);
-  const opening = useViewTransitionState(`/piece/${piece.id}`); // its photo becomes the photo of its page
+  const opening = useViewTransitionState(`/products/${piece.id}`); // its photo becomes the photo of its page
   const focus = surface ? `${Math.round(surface.x * 100)}% ${Math.round(surface.y * 100)}%` : undefined;
   return (
-    <Link className="card ground" to={`/piece/${piece.id}`} viewTransition onPointerEnter={() => setReached(true)} onFocus={() => setReached(true)} style={surfaceStyle(surface)} data-ready={surface ? true : undefined}>
+    <Link className="card ground" to={`/products/${piece.id}`} viewTransition onPointerEnter={() => setReached(true)} onFocus={() => setReached(true)} style={surfaceStyle(surface)} data-ready={surface ? true : undefined}>
       <span className="card-picture" style={opening ? { viewTransitionName: 'piece-photo' } : undefined}>
         {first && <img src={first} alt="" width={1120} height={1400} loading={eager ? 'eager' : 'lazy'} style={{ objectPosition: focus }} />}
         {!first && <span className="no-picture">{t('لا توجد صورة بعد', 'No picture yet')}</span>}

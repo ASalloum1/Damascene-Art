@@ -1,23 +1,49 @@
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router';
 import { LangProvider } from './lib/lang';
 import { SessionProvider } from './lib/session';
 import { Home } from './pages/Home';
 import { Frame } from './parts/Frame';
+import { GuestOnly, Private } from './parts/Private';
+import { ToastProvider } from './parts/Toasts';
+
+const OldOrder = () => <Navigate to={`/orders/${useParams().id}`} replace />;
 
 // The first screen is in the first file. Every other page arrives when it is asked for.
 const router = createBrowserRouter([
+  { path: '/staff/login', HydrateFallback: () => null, lazy: async () => ({ Component: (await import('./pages/StaffLogin')).StaffLogin }) },
   {
     element: <Frame />,
     HydrateFallback: () => null,
     children: [
       { path: '/', element: <Home /> },
       { path: '/shop', lazy: async () => ({ Component: (await import('./pages/Shop')).Shop }) },
-      { path: '/piece/:id', lazy: async () => ({ Component: (await import('./pages/PiecePage')).PiecePage }) },
-      { path: '/cart', lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }) },
-      { path: '/sign-in', lazy: async () => ({ Component: (await import('./pages/SignIn')).SignIn }) },
-      { path: '*', lazy: async () => ({ Component: (await import('./pages/NotBuilt')).NotBuilt }) },
+      { path: '/products/:id', lazy: async () => ({ Component: (await import('./pages/PiecePage')).PiecePage }) },
+
+      { path: '/login/google', lazy: async () => ({ Component: (await import('./sign-in/GoogleReturn')).GoogleReturn }) },
+      { path: '/check-email', lazy: async () => ({ Component: (await import('./sign-in/CheckEmail')).CheckEmail }) },
+      { path: '/activate', lazy: async () => ({ Component: (await import('./sign-in/Activate')).Activate }) },
+      { path: '/forgot-password', lazy: async () => ({ Component: (await import('./sign-in/ForgotPassword')).ForgotPassword }) },
+      { path: '/reset-password', lazy: async () => ({ Component: (await import('./sign-in/ResetPassword')).ResetPassword }) },
+      { path: '/confirm-email', lazy: async () => ({ Component: (await import('./sign-in/ConfirmEmail')).ConfirmEmail }) },
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: '/login', lazy: async () => ({ Component: (await import('./sign-in/Login')).Login }) },
+          { path: '/register', lazy: async () => ({ Component: (await import('./sign-in/Register')).Register }) },
+        ],
+      },
+      {
+        element: <Private />,
+        children: [
+          { path: '/cart', lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }) },
+        ],
+      },
+      // Addresses of pages that were here before.
+      { path: '/tracking', element: <Navigate to="/orders" replace /> },
+      { path: '/tracking/:id', element: <OldOrder /> },
+      { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFound')).NotFound }) },
     ],
   },
 ]);
 
-export const App = () => <LangProvider><SessionProvider><RouterProvider router={router} /></SessionProvider></LangProvider>;
+export const App = () => <LangProvider><ToastProvider><SessionProvider><RouterProvider router={router} /></SessionProvider></ToastProvider></LangProvider>;

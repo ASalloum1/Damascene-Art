@@ -37,7 +37,7 @@ export class MirrorScene {
   private later: (() => void)[] = []; // pictures that wait until the lift is over, so it never drops a frame for them
 
   constructor(private canvas: HTMLCanvasElement, private options: Options) {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
     if (!gl) throw new Error('mirror: no WebGL2');
     this.gl = gl;
     this.night = this.nightGoal = options.night ? 1 : 0;

@@ -1,11 +1,13 @@
-import { LogOut, Menu, Moon, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
-import { useRef } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
-import { shop } from '../lib/api';
+import { LogOut, Mail, Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
+import { photo, shop } from '../lib/api';
+import { STORE_CONTACT } from '../lib/contact';
 import { useDropDown } from '../lib/dropdown';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
+import { useSignOut } from '../lib/sign-out';
 import { swapTheme, useDark } from '../lib/theme';
 
 function Logo({ size }: { size: 48 | 64 }) {
@@ -25,20 +27,31 @@ function Controls() {
   );
 }
 
+/** The customer's own photo. Without one, or when it does not load, the icon stays. */
+function Face({ url }: { url: string | null | undefined }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  if (!url || broken === url) return <User aria-hidden />;
+  return <img className="face" src={photo(url)} alt="" width={30} height={30} onError={() => setBroken(url)} />;
+}
+
 function Account() {
   const { t } = useLang();
-  const { state, user, signOut } = useSession();
-  const { pathname } = useLocation();
+  const { state, user, signingOut } = useSession();
+  const { pathname, search } = useLocation();
   const { box, open, setOpen } = useDropDown<HTMLDivElement>();
-  if (state !== 'in' || !user) return <Link className="icon" to="/sign-in" state={{ from: pathname }} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden /></Link>;
+  const signOut = useSignOut();
+  if (state !== 'in' || !user) return <Link className="icon" to="/login" state={{ from: `${pathname}${search}` }} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden /></Link>;
+  const close = () => setOpen(false);
   return (
     <div className="account" ref={box}>
-      <button className="icon named" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((was) => !was)}><User aria-hidden /><span className="sr">{t('حسابي:', 'My account:')}</span> <bdi>{user.first_name}</bdi></button>
+      <button className="icon named" aria-expanded={open} aria-controls="account-menu" onClick={() => setOpen((was) => !was)}><Face url={user.profile_photo_url} /><span className="sr">{t('حسابي:', 'My account:')}</span> <bdi>{user.first_name}</bdi></button>
       {open && (
-        <div className="account-menu">
-          <Link to="/account" onClick={() => setOpen(false)}>{t('حسابي', 'My account')}</Link>
-          <Link to="/orders" onClick={() => setOpen(false)}>{t('طلباتي', 'My orders')}</Link>
-          <button onClick={() => { setOpen(false); void signOut(); }}><LogOut aria-hidden /> {t('تسجيل الخروج', 'Sign out')}</button>
+        <div className="account-menu" id="account-menu">
+          <Link to="/account" onClick={close}>{t('حسابي', 'My account')}</Link>
+          <Link to="/orders" onClick={close}>{t('طلباتي', 'My orders')}</Link>
+          <Link to="/wishlist" onClick={close}>{t('المفضلة', 'Wishlist')}</Link>
+          <Link to="/addresses" onClick={close}>{t('عناويني', 'My addresses')}</Link>
+          <button onClick={() => { close(); void signOut(); }} disabled={signingOut}><LogOut aria-hidden /> {signingOut ? t('جارٍ تسجيل الخروج…', 'Signing out…') : t('تسجيل الخروج', 'Sign out')}</button>
         </div>
       )}
     </div>
@@ -60,29 +73,39 @@ const useLinks = () => {
   const { t } = useLang();
   return [
     { to: '/shop', text: t('المتجر', 'Shop') },
-    { to: '/custom', text: t('طلب مخصص', 'Custom order') },
-    { to: '/your-room', text: t('المنتج في غرفتك', 'In your room') },
+    { to: '/custom-order', text: t('طلب مخصص', 'Custom order') },
+    { to: '/scene-editor', text: t('المنتج في غرفتك', 'In your room') },
     { to: '/branches', text: t('الفروع', 'Branches') },
+    { to: '/about', text: t('من نحن', 'About us') },
+    { to: '/contact', text: t('تواصل معنا', 'Contact us') },
   ];
 };
 
 function PhoneMenu() {
   const { t, lang } = useLang();
   const links = useLinks();
+  const go = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const { data: categories } = useLoad('categories', shop.categories);
   const { state } = useSession();
   const close = () => dialog.current?.close();
+  const find = (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const words = String(new FormData(event.currentTarget).get('q')).trim();
+    close();
+    void go(words ? `/search?q=${encodeURIComponent(words)}` : '/search');
+  };
   return (
     <>
       <button className="icon phone-only" onClick={() => dialog.current?.showModal()} aria-label={t('القائمة', 'Menu')} aria-haspopup="dialog"><Menu aria-hidden /></button>
       <dialog ref={dialog} className="menu" aria-label={t('القائمة', 'Menu')} onClick={(event) => { if (event.target === dialog.current) close(); }}>
         <div className="menu-in">
           <div className="menu-top"><Controls /><button className="icon" onClick={close} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></div>
-          <nav>
+          <form className="find" role="search" onSubmit={find}><Search aria-hidden /><label className="sr" htmlFor="menu-find">{t('ابحث في المنتجات', 'Search products')}</label><input id="menu-find" name="q" type="search" enterKeyHint="search" placeholder={t('ابحث في المنتجات', 'Search products')} /></form>
+          <nav aria-label={t('أقسام الموقع', 'Site')}>
             {links.map((link) => <Link key={link.to} className="menu-big" to={link.to} onClick={close}>{link.text}</Link>)}
             <div className="menu-kinds">{categories?.map((one) => <Link key={one.id} to={`/shop?category=${one.id}`} onClick={close}>{nameOf(one, lang)}</Link>)}</div>
-            {state !== 'in' && <Link className="solid" to="/sign-in" onClick={close}>{t('تسجيل الدخول', 'Sign in')}</Link>}
+            {state !== 'in' && <div className="menu-in-out"><Link className="solid" to="/login" onClick={close}>{t('تسجيل الدخول', 'Sign in')}</Link> <Link className="outline" to="/register" onClick={close}>{t('إنشاء حساب', 'Create account')}</Link></div>}
           </nav>
         </div>
       </dialog>
@@ -90,25 +113,36 @@ function PhoneMenu() {
   );
 }
 
+/** Without scrolling: a plain focus moves the page. */
+const focusMain = () => document.getElementById('main')?.focus({ preventScroll: true });
+
 export function Frame() {
   const { t } = useLang();
   const links = useLinks();
   const { pathname } = useLocation();
+  // Another page starts at its beginning for the keyboard and a screen reader too, unless something on it has asked for the focus.
+  const last = useRef(pathname);
+  useEffect(() => {
+    if (last.current === pathname) return;
+    last.current = pathname;
+    if (!document.getElementById('main')?.contains(document.activeElement)) focusMain();
+  }, [pathname]);
   return (
     <>
-      <a className="skip" href="#main">{t('إلى المحتوى', 'Skip to content')}</a>
+      {/* The address stays the page's own: the part after # of an emailed link is its token. */}
+      <a className="skip" href="#main" onClick={(event) => { event.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); focusMain(); }}>{t('انتقل إلى المحتوى', 'Skip to content')}</a>
       <header className="top" data-home={pathname === '/' || undefined}>
         <Link className="brand" to="/" aria-label="Damascene Art"><Logo size={48} /><span lang="en" dir="ltr" translate="no">Damascene Art</span></Link>
         <nav className="wide-only" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}</nav>
         <div className="tools">
-          <Link className="icon wide-only" to="/shop?find=1" aria-label={t('ابحث في المتجر', 'Search the shop')}><Search aria-hidden /></Link>
+          <Link className="icon wide-only" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
           <span className="wide-only tools-pair"><Controls /></span>
           <Account />
           <CartLink />
           <PhoneMenu />
         </div>
       </header>
-      <main id="main" tabIndex={-1}><Outlet /></main>
+      <main id="main" tabIndex={-1} aria-label={t('محتوى الصفحة', 'Page content')}><Outlet /></main>
       <Footer />
       <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname} ${place.key}`)} />
     </>
@@ -117,25 +151,38 @@ export function Frame() {
 
 function Footer() {
   const { t, lang } = useLang();
-  const { data: branches } = useLoad('branches', shop.branches);
   const { data: categories } = useLoad('categories', shop.categories);
+  const { email, phone, whatsapp } = STORE_CONTACT;
   return (
     <footer className="foot">
       <div className="foot-in">
         <div className="foot-brand"><Logo size={64} /><p><bdi lang="en" translate="no">Damascene Art</bdi></p><p>{t('منتجات من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Products of wood, shell and glazed ceramic, made by hand in Syria.')}</p></div>
         <nav aria-label={t('المنتجات', 'Products')}>
           <h2>{t('المنتجات', 'Products')}</h2>
-          <ul data-many={(categories?.length ?? 0) > 7 || undefined}>{categories?.map((one) => <li key={one.id}><Link to={`/shop?category=${one.id}`}>{nameOf(one, lang)}</Link></li>)}<li><Link to="/shop?sold-out=1">{t('منتجات غير متوفرة حالياً', 'Not available right now')}</Link></li></ul>
+          <ul data-many={(categories?.length ?? 0) > 7 || undefined}>{categories?.map((one) => <li key={one.id}><Link to={`/shop?category=${one.id}`}>{nameOf(one, lang)}</Link></li>)}<li><Link to="/shop?sold_out=1">{t('منتجات غير متوفرة حالياً', 'Not available right now')}</Link></li></ul>
         </nav>
         <nav aria-label={t('المساعدة', 'Help')}>
           <h2>{t('المساعدة', 'Help')}</h2>
-          <ul><li><Link to="/contact">{t('تواصل معنا', 'Contact us')}</Link></li><li><Link to="/custom">{t('طلب مخصص', 'Custom order')}</Link></li><li><Link to="/care">{t('العناية بالمنتجات', 'Product care')}</Link></li></ul>
+          <ul>
+            <li><Link to="/faq">{t('الأسئلة الشائعة', 'FAQ')}</Link></li>
+            <li><Link to="/return-policy">{t('سياسة الإرجاع', 'Return Policy')}</Link></li>
+            <li><Link to="/privacy">{t('الخصوصية', 'Privacy Policy')}</Link></li>
+            <li><Link to="/custom-order">{t('طلب مخصص', 'Custom order')}</Link></li>
+            <li><Link to="/about">{t('من نحن', 'About us')}</Link></li>
+          </ul>
         </nav>
-        <div>
-          <h2>{t('الفروع', 'Branches')}</h2>
-          <ul>{branches?.slice(0, 4).map((one) => <li key={one.id}><strong>{nameOf(one, lang)}</strong> <span>{(lang === 'en' && one.english_address) || one.address}</span></li>)}</ul>
-        </div>
+        <nav aria-label={t('تواصل معنا', 'Contact us')}>
+          <h2>{t('تواصل معنا', 'Contact us')}</h2>
+          <ul className="foot-lines">
+            <li><a href={email.href}><Mail aria-hidden /> <bdi dir="ltr">{email.text}</bdi></a></li>
+            <li><a href={phone.href}><Phone aria-hidden /> <span className="sr">{t('هاتف:', 'Phone:')}</span> <bdi dir="ltr">{phone.text}</bdi></a></li>
+            <li><a href={whatsapp.href} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> <span className="sr">{t('واتساب:', 'WhatsApp:')}</span> <bdi dir="ltr">{whatsapp.text}</bdi></a></li>
+            <li><Link to="/contact">{t('اكتب لنا رسالة', 'Write to us')}</Link></li>
+            <li><Link to="/branches">{t('فروعنا', 'Our branches')}</Link></li>
+          </ul>
+        </nav>
       </div>
+      <p className="foot-end">© <bdi>{new Date().getFullYear()}</bdi> <bdi lang="en" translate="no">Damascene Art</bdi>{t('، جميع الحقوق محفوظة', ', all rights reserved')}</p>
     </footer>
   );
 }

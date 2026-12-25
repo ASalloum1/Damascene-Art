@@ -1,0 +1,58 @@
+import { useLocation } from 'react-router';
+
+// Where sign-in leads back to. It travels in the state of the history entry, so a reload keeps it and no link can set it.
+// A guest's "add to cart" goes with it: it is done after sign-in, and forgotten when they go elsewhere instead.
+export type WayBack = { from?: string; add?: { product: number; count: number } };
+/** A page of this site, or null: never an address somewhere else. */
+export function safePlace(place: unknown): string | null {
+  if (typeof place !== 'string' || !place.startsWith('/')) return null;
+  try { const url = new URL(place, location.origin); return url.origin === location.origin ? `${url.pathname}${url.search}${url.hash}` : null; } catch { return null; }
+}
+
+function safeWay(way: unknown): WayBack {
+  const { from, add } = (way ?? {}) as { from?: unknown; add?: { product?: unknown; count?: unknown } }, place = safePlace(from), product = Number(add?.product), count = Number(add?.count);
+  return { ...(place && { from: place }), ...(product > 0 && count > 0 && { add: { product, count } }) };
+}
+
+/** The page that asked for sign-in, for the pages on the way there: give `state` to every link between those pages. `to` is where the customer goes once signed in. */
+export function useWayBack() {
+  const state = safeWay(useLocation().state);
+  return { ...state, state, to: state.add ? '/cart' : state.from ?? '/account' };
+}
+
+// What Google adds to the address of /login/google when it sends the customer back (ADR 0057). It is taken out before
+// the site starts, so the one-time code is never in the address bar while the page works, nor in the history, nor in
+// the Referer header of the page's own requests.
+const RETURN_PATH = /^\/login\/google\/*$/;
+const PAGE_BEFORE = 'damascene.google.page-before.v1';
+export type GoogleAnswer = { state: string; code: string } | { problem: string };
+let answer: GoogleAnswer | null = null;
+
+/** Before leaving for Google: a new document opens on the way back, so the state of the history entry is gone by then. */
+export function rememberPageBeforeGoogle(way: WayBack) {
+  try { sessionStorage.setItem(PAGE_BEFORE, JSON.stringify(way)); } catch { /* without storage the customer comes back to the account page */ }
+}
+
+function pageBeforeGoogle() {
+  try {
+    const page: unknown = JSON.parse(sessionStorage.getItem(PAGE_BEFORE) ?? 'null');
+    sessionStorage.removeItem(PAGE_BEFORE);
+    return safeWay(page);
+  } catch { return {}; }
+}
+
+export function captureGoogleReturn() {
+  const { pathname, search } = location;
+  if (!RETURN_PATH.test(pathname) || !search) return;
+  const query = new URLSearchParams(search), state = query.get('state'), code = query.get('code'), error = query.get('error');
+  // https://datatracker.ietf.org/doc/html/rfc6749#section-4.1.2.1
+  answer = error ? { problem: error === 'access_denied' ? 'cancelled' : 'google_unavailable' } : state && code ? { state, code } : null;
+  history.replaceState({ usr: pageBeforeGoogle(), key: 'default' }, '', '/login/google'); // `usr` is where React Router keeps a page's state
+}
+
+/** Google's answer, or null when this visit brought none. It is given once. */
+export function takeGoogleReturn() {
+  const taken = answer;
+  answer = null;
+  return taken;
+}

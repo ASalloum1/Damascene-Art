@@ -119,7 +119,7 @@ export class ShellScene {
   onFrame?: (seconds: number) => boolean;
 
   constructor(private canvas: HTMLCanvasElement, private data: BoxData, photo: TexImageSource, carved: TexImageSource) {
-    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+    const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
     if (!gl) throw new Error('no WebGL2');
     this.gl = gl;
     this.count = data.pieces.length;

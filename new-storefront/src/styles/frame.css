@@ -10,6 +10,7 @@
 .icon svg { inline-size: 22px; block-size: 22px; }
 .icon.word { font-weight: 700; font-size: 16px; }
 .icon.named { padding-inline: 12px; font-weight: 600; }
+.face { inline-size: 30px; block-size: 30px; border-radius: 50%; object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { .icon:hover { background: color-mix(in oklab, var(--ink) 12%, transparent); } }
 .cart-link b { position: absolute; inset-block-start: 3px; inset-inline-end: 1px; min-inline-size: 20px; block-size: 20px; padding-inline: 5px; border-radius: 10px; background: var(--fill); color: var(--on-fill); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; animation: arrive 260ms var(--ease-out); }
 @keyframes arrive { from { transform: scale(0.94); opacity: 0; } }
@@ -26,8 +27,11 @@
 .menu-top { display: flex; align-items: center; gap: 4px; }
 .menu-top > :last-child { margin-inline-start: auto; }
 .menu nav { display: flex; flex-direction: column; margin-block-start: auto; }
-.menu-big { font: 700 clamp(34px, 11vw, 48px)/1.45 var(--display); text-decoration: none; }
+/* Six links and the categories fit a small phone without scrolling far. */
+.menu-big { font: 700 clamp(28px, 8.6vw, 40px)/1.5 var(--display); text-decoration: none; }
 .menu-kinds { display: flex; flex-wrap: wrap; gap: 0 22px; margin-block: 22px 26px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
+.menu .find { flex: none; max-inline-size: none; margin-block: 18px 10px; }
+.menu-in-out { display: flex; flex-wrap: wrap; gap: 10px; }
 .menu-kinds a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
 .foot { position: relative; padding: 72px var(--gutter) 56px; border-block-start: 1px solid var(--line); }
 .foot-in { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.6fr; gap: 36px clamp(24px, 4vw, 72px); font-size: 16px; }
@@ -37,8 +41,10 @@
 .foot ul[data-many] { columns: 2; column-gap: 24px; }
 .foot ul[data-many] li { break-inside: avoid; }
 .foot li a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: none; }
-.foot div > ul > li:not(:has(a)) { padding-block: 9px; line-height: 1.5; }
-.foot li strong { display: block; }
+.foot-lines a { gap: 10px; }
+.foot-end { margin-block-start: 44px; padding-block-start: 18px; border-block-start: 1px solid var(--line); font-size: 15px; color: var(--soft); }
 @media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: 19px; gap: 8px; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } .tools .icon { min-inline-size: 44px; } }
+/* Between the phone menu and a wide window, what the footer has too stays there. */
+@media (max-width: 1240px) { .top nav a:is([href='/about'], [href='/contact']) { display: none; } }
 @media (max-width: 370px) { .top .brand { font-size: 16px; gap: 6px; } .brand img { inline-size: 38px; block-size: 38px; } }
 @media (max-width: 900px) { .foot-in { grid-template-columns: 1fr 1fr; } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }

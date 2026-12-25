@@ -1,0 +1,22 @@
+/* What the shared staff sign-in form expects of its page: the palette, the font, its scale and a plain reset. */
+@import '../../../frontend/shared/palette.css';
+@import '../../../frontend/shared/base.css';
+@import '../../../frontend/shared/styles/selectLists.css';
+
+:root {
+  --font-arabic: 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700; --font-weight-black: 800;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+  --radius-sm: 6px; --radius-md: 10px; --shadow-lg: 0 12px 40px var(--color-black-alpha-15);
+  --select-light-surface: var(--color-white); --select-light-border: var(--color-cream-deep); --select-light-text: var(--color-ink); --select-light-accent: var(--color-gold-dark);
+  --select-dark-surface: var(--color-navy-light); --select-dark-border: var(--color-navy-mid); --select-dark-text: var(--color-cream); --select-dark-accent: var(--color-gold-light); --select-shadow: var(--shadow-lg);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--color-cream); color: var(--color-navy-light); font: 15px/1.6 var(--font-arabic); -webkit-font-smoothing: antialiased; }
+button, input, select { font-family: inherit; }
+a { color: var(--color-gold-dark); text-decoration: none; }
+img, svg { display: block; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+@media (pointer: coarse) { input, select { font-size: 16px !important; } } /* an iPhone zooms into a smaller field */
+.staff-notice { position: fixed; z-index: 10; inset-block-start: 20px; inset-inline: 16px; display: flex; align-items: center; gap: 12px; inline-size: fit-content; max-inline-size: 460px; margin-inline: auto; padding: 12px 18px; border-radius: 12px; background: var(--color-ink); color: var(--color-ivory); font-weight: 600; box-shadow: var(--shadow-lg); }
+.staff-notice button { inline-size: 44px; block-size: 44px; margin-block: -10px; margin-inline-end: -12px; border: 0; background: none; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }

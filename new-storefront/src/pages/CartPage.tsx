@@ -28,7 +28,7 @@ export function CartPage() {
       <p className="cart-gone" role="status">{gone && <>{t('أُزيل من سلتك:', 'Removed from your cart:')} <bdi>{gone.name}</bdi>. <button className="link" onClick={putBack} disabled={returning}>{t('أعده', 'Put it back')}</button></>}</p>
       {state === 'asking' || (state === 'in' && !cart && !cartFailed) ? <p className="notice" aria-busy="true">{t('تصل سلتك…', 'Your cart is on its way…')}</p>
         : state === 'guest' ? (
-          <div className="notice"><p>{t('سجّل الدخول لترى سلتك وتضيف إليها.', 'Sign in to see your cart and add to it.')}</p><Link className="solid" to="/sign-in" state={{ from: '/cart' }}>{t('تسجيل الدخول', 'Sign in')}</Link></div>
+          <div className="notice"><p>{t('سجّل الدخول لترى سلتك وتضيف إليها.', 'Sign in to see your cart and add to it.')}</p><Link className="solid" to="/login" state={{ from: '/cart' }}>{t('تسجيل الدخول', 'Sign in')}</Link></div>
         ) : cartFailed && !cart ? <p className="notice" role="alert">{t('لم تصل سلتك من الخادم.', 'Your cart did not arrive from the server.')} <button className="link" onClick={() => void refresh()}>{t('حاول مجدداً', 'Try again')}</button></p>
           : !lines.length ? (
             <div className="notice"><p>{t('سلتك فارغة.', 'Your cart is empty.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'To the shop')}</Link></div>
@@ -70,9 +70,9 @@ function CartLine({ rows, onGone }: { rows: Line[]; onGone: (gone: { product: nu
   const problem = !line.customer_visible || !line.in_stock ? t('غير متوفر حالياً. أزله لتكمل الطلب.', 'Not available right now. Remove it to go on.') : !line.quantity_available ? t('هذه الكمية غير متوفرة. اختر كمية أقل.', 'That quantity is not available. Choose fewer.') : null;
   return (
     <li className="line" data-problem={problem ? true : undefined} aria-busy={busy || undefined}>
-      <Link className="line-picture" to={`/piece/${line.product_id}`} tabIndex={-1} aria-hidden="true">{picture && <img src={picture} alt="" width={112} height={140} loading="lazy" />}</Link>
+      <Link className="line-picture" to={`/products/${line.product_id}`} tabIndex={-1} aria-hidden="true">{picture && <img src={picture} alt="" width={112} height={140} loading="lazy" />}</Link>
       <div className="line-words">
-        <Link to={`/piece/${line.product_id}`}><bdi>{name}</bdi></Link>
+        <Link to={`/products/${line.product_id}`}><bdi>{name}</bdi></Link>
         {line.in_stock && count > 1 && <p className="fine"><Money amount={line.current_unit_price} /> {t('للواحد', 'each')}</p>}
         <p aria-live="polite" className="line-note">{problem ?? note}</p>
       </div>

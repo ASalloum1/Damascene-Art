@@ -75,7 +75,7 @@ function Closing() {
       <div>
         <h2>{t('أعجبتك المرآة نفسها؟', 'Do you like the mirror itself?')}</h2>
         <p>{t('ليست بين منتجات المتجر الآن. صِف لنا المنتج الذي في بالك، وأرسل صورة له، ونتفق معك على السعر.', 'It is not among the products now. Describe what you have in mind, send a photo of it, and we agree on the price with you.')}</p>
-        <Link className="solid" to="/custom">{t('طلب مخصص', 'Custom order')}</Link>
+        <Link className="solid" to="/custom-order">{t('طلب مخصص', 'Custom order')}</Link>
       </div>
     </section>
   );

@@ -81,6 +81,7 @@
 .said-head p { font-size: 20px; }
 .sheets { display: grid; gap: 28px; justify-items: start; }
 .sheets ul { inline-size: 100%; display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: clamp(14px, 1.7vw, 28px); }
+.sheets .stacked { grid-auto-rows: 4px; grid-auto-flow: dense; row-gap: 0; } /* lib/stack.ts */
 .sheet { --paper: oklch(0.985 0.006 78); --star: oklch(0.6 0.13 66); display: grid; grid-template-rows: auto 1fr; gap: 16px; max-inline-size: 760px; padding: clamp(24px, 2.4vw, 36px); border-radius: 6px; background: var(--paper); box-shadow: 0 14px 26px -18px oklch(0.25 0.05 40 / 0.5); }
 [data-theme='dark'] .sheet { --paper: var(--raised); --star: oklch(0.83 0.13 80); }
 .stars { display: inline-flex; gap: 4px; color: var(--star, currentColor); }
@@ -217,23 +218,9 @@
 .bill dl > div { display: flex; justify-content: space-between; gap: 16px; }
 .bill-total { padding-block-start: 12px; border-block-start: 1px solid var(--line); font-size: 26px; font-weight: 700; }
 
-/* Sign in, and the pages that are not built */
-.sign, .plain { min-block-size: 92svh; padding-inline: var(--gutter); }
-.sign { display: grid; place-items: center; padding-block-end: 64px; }
-.sign form { display: grid; gap: 18px; inline-size: min(100%, 440px); padding-block-start: 32px; }
-.sign h1, .plain h1 { font-size: clamp(52px, 8vw, 112px); }
-.sign label:not(.tick) { display: grid; gap: 6px; font-weight: 650; }
-.sign input:not([type='checkbox']) { inline-size: 100%; min-block-size: 54px; padding-inline: 16px; border: 0; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 500; }
-.sign input[aria-invalid] { box-shadow: inset 0 0 0 2px var(--ink); }
-.password { position: relative; display: block; }
-.password input { padding-inline-end: 56px !important; }
-.password button { position: absolute; right: 4px; top: 4px; inline-size: 46px; block-size: 46px; display: grid; place-items: center; }
-.tick { display: flex; align-items: center; gap: 12px; min-block-size: 44px; }
-.tick input { inline-size: 22px; block-size: 22px; accent-color: var(--fill); }
-.sign-error { padding: 12px 16px; border-radius: 10px; background: var(--fill); color: var(--on-fill); font-weight: 600; }
-.sign-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-.sign-links a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
-.plain { display: grid; align-content: center; justify-items: start; gap: 16px; font-size: 20px; }
+/* A page that is not there */
+.plain { display: grid; align-content: center; justify-items: start; gap: 16px; min-block-size: 80svh; padding: 0 var(--gutter) 64px; font-size: 20px; }
+.plain h1 { font-size: clamp(52px, 8vw, 112px); }
 .plain p { max-inline-size: 46ch; }
 .plain-links { display: flex; flex-wrap: wrap; gap: 12px; padding-block-start: 14px; }
 

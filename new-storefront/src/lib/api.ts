@@ -1,26 +1,21 @@
-// Same-origin requests through the proxy, with the customer cookie session (decisions/0014).
-export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string | null, message: string, readonly body: Record<string, unknown>) { super(message); }
-}
+import { ApiError } from './answer';
+import { customerFetch } from './customer';
+export { ApiError };
 
-const cookie = (name: string) => {
-  const hit = document.cookie.split('; ').find((part) => part.startsWith(`${name}=`));
-  return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
+type Options = {
+  method?: string; body?: unknown; form?: FormData; signal?: AbortSignal;
+  /** A request that needs no signed-in customer: its 401 says something about the request, not about the session. */
+  guest?: boolean;
+  /** A request the page makes by itself. It does not keep the session awake. */
+  passive?: boolean;
 };
-const newToken = () => fetch('/sanctum/customers/csrf-cookie', { headers: { Accept: 'application/json' } });
 
-type Options = { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal };
-
-export async function api<T>(path: string, { method = 'GET', body, form, signal }: Options = {}): Promise<T> {
-  const send = () => {
-    const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': document.documentElement.lang };
-    if (method !== 'GET') headers['X-XSRF-TOKEN'] = cookie('XSRF-CUSTOMER') ?? '';
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
-    return fetch(`/api${path}`, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)), signal });
-  };
-  if (method !== 'GET' && !cookie('XSRF-CUSTOMER')) await newToken();
-  let answer = await send();
-  if (answer.status === 419) { await newToken(); answer = await send(); }
+/** Asks the server's API and gives its answer, or throws an ApiError (answer.ts words it). */
+export async function api<T>(path: string, { method = 'GET', body, form, signal, guest, passive }: Options = {}): Promise<T> {
+  const headers: Record<string, string> = { 'Accept-Language': document.documentElement.lang };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (passive) headers['X-Portal-Activity'] = 'passive';
+  const answer = await customerFetch(`/api${path}`, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)), signal }, { purpose: guest ? 'guest' : 'protected' });
   const data = await answer.json().catch(() => ({}));
   if (!answer.ok) throw new ApiError(answer.status, data.code ?? data.error_code ?? null, data.message ?? answer.statusText, data);
   return data as T;
