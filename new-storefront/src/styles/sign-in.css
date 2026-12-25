@@ -15,7 +15,7 @@
 .auth .solid, .auth .outline { inline-size: 100%; }
 .auth-link { display: grid; gap: 12px; }
 .auth-ways { display: grid; gap: 0; justify-items: start; }
-.auth-ways a, .auth-ways .link { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 650; }
+.auth-ways a, .auth-ways .link { display: inline-flex; align-items: center; min-block-size: 48px; font-weight: 650; }
 .google { display: grid; gap: 14px; }
 .google-or { display: flex; align-items: center; gap: 14px; color: var(--soft); font-weight: 600; }
 .google-or::before, .google-or::after { content: ''; flex: 1; block-size: 1px; background: var(--line); }

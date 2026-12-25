@@ -35,7 +35,7 @@
 .ab-made h2 { font-size: clamp(1.6875rem, 2.7vw, 2.625rem); }
 .ab-verbs { font: 700 clamp(min(2.3125rem, 11vw), 4.5vw, 4.625rem)/1.72 var(--display); }
 :lang(en) .ab-verbs { font-size: clamp(min(2.0625rem, 9vw), 3.7vw, 3.875rem); line-height: 1.42; }
-.ab-verbs button { font: inherit; position: relative; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.32em; border-radius: 6px; }
+.ab-verbs button { font: inherit; position: relative; padding-inline: 1px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.32em; border-radius: 6px; }
 .ab-verbs > span > span { white-space: nowrap; }
 /* The pressed word is lit like the box. */
 .ab-verbs button::before { content: ''; position: absolute; z-index: -1; inset: -0.3em -0.55em -0.35em; background: radial-gradient(closest-side, oklch(0.95 0.05 82 / 0.95) 30%, oklch(0.93 0.05 80 / 0)); opacity: 0; transition: opacity 320ms ease; pointer-events: none; }

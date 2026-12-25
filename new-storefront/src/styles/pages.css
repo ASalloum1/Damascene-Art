@@ -40,21 +40,21 @@
 .shop-find { display: flex; flex-wrap: wrap; gap: 12px; }
 .find { position: relative; flex: 1 1 260px; max-inline-size: 440px; display: flex; align-items: center; }
 .find > svg { position: absolute; inset-inline-start: 16px; pointer-events: none; }
-.find input { inline-size: 100%; min-block-size: 48px; padding-inline: 46px; border: 0; border-radius: 24px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+.find input { inline-size: 100%; min-block-size: 48px; padding-inline: 46px 52px; border: 0; border-radius: 24px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
 .find input::-webkit-search-cancel-button { display: none; }
 .find input::placeholder { color: var(--soft); opacity: 1; }
-.find button { position: absolute; inset-inline-end: 4px; inline-size: 40px; block-size: 44px; display: grid; place-items: center; }
+.find button { position: absolute; inset-inline-end: 4px; inline-size: 48px; block-size: 48px; display: grid; place-items: center; }
 .shop-find .quiet { min-block-size: 48px; }
 .narrow { display: flex; flex-wrap: wrap; gap: 16px 48px; }
 .narrow fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.narrow legend { float: inline-start; padding: 0; margin-inline-end: 8px; min-block-size: 44px; display: flex; align-items: center; font-weight: 700; }
+.narrow legend { float: inline-start; padding: 0; margin-inline-end: 8px; min-block-size: 48px; display: flex; align-items: center; font-weight: 700; }
 .price-range label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; margin-inline-end: 8px; }
 .amount { display: inline-flex; align-items: center; gap: 2px; min-block-size: 48px; padding-inline: 16px 6px; border-radius: 24px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; }
 .amount:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
 .amount input { inline-size: 82px; min-block-size: 48px; padding: 0; border: 0; background: none; outline: none; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
 .amount input::placeholder { color: var(--soft); opacity: 1; font-weight: 500; }
 .price-range p { align-self: center; }
-.narrow button { min-block-size: 44px; padding-inline: 18px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); font-size: 1rem; }
+.narrow button { min-block-size: 48px; padding-inline: 18px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); font-size: 1rem; }
 .narrow button svg { inline-size: 16px; block-size: 16px; fill: currentColor; vertical-align: -2px; }
 .narrow button[aria-pressed='true'] { background: var(--fill); color: var(--on-fill); box-shadow: none; }
 
@@ -116,11 +116,11 @@
 .piece[data-gone] .piece-main { inline-size: min(70vw, 400px); block-size: min(87.5vw, 500px); }
 .piece-buy { position: sticky; inset-block-start: 0; display: grid; gap: 14px; padding: 36px clamp(24px, 4vw, 72px) 48px var(--gutter); }
 [dir='rtl'] .piece-buy { padding-inline: var(--gutter) clamp(24px, 4vw, 72px); }
-.piece-kind { justify-self: start; display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
+.piece-kind { justify-self: start; display: inline-flex; align-items: center; min-block-size: 48px; font-weight: 600; }
 .piece-buy h1 { font-size: clamp(2.625rem, 5.2vw, 5.25rem); margin-block-end: 6px; overflow-wrap: anywhere; }
 .piece-buy h1[data-long] { font-size: clamp(2rem, 3.2vw, 3.125rem); line-height: 1.4; }
 :lang(en) .piece-buy h1[data-long] { line-height: 1.15; }
-.piece-rate { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-block-size: 44px; font-weight: 600; text-decoration: none; }
+.piece-rate { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-block-size: 48px; font-weight: 600; text-decoration: none; }
 .piece-rate svg { fill: currentColor; inline-size: 18px; block-size: 18px; }
 .piece-rate span { text-decoration: underline; text-underline-offset: 0.28em; }
 .buy { display: grid; gap: 14px; padding-block: 6px 10px; }
@@ -152,7 +152,7 @@
 
 /* The stars breakdown (ReviewBars.tsx) */
 .bars { inline-size: min(100%, 340px); margin-block: 8px; }
-.bars button { display: grid; grid-template-columns: 1ch 16px minmax(0, 1fr) 3ch; align-items: center; gap: 8px; inline-size: 100%; min-block-size: 44px; border-radius: 8px; font-size: 1.0625rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.bars button { display: grid; grid-template-columns: 1ch 16px minmax(0, 1fr) 3ch; align-items: center; gap: 8px; inline-size: 100%; min-block-size: 48px; border-radius: 8px; font-size: 1.0625rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
 .bars svg { inline-size: 16px; block-size: 16px; fill: currentColor; }
 .bars i { block-size: 6px; border-radius: 3px; background: linear-gradient(var(--ink) 0 0) var(--start, left) / calc(var(--share) * 100%) 100% no-repeat var(--line); transition: block-size 160ms ease; }
 [dir='rtl'] .bars i { --start: right; }
@@ -183,7 +183,7 @@
 .line-picture { aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; }
 .line-picture img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .line-words { display: grid; align-content: start; gap: 4px; }
-.line-words > a { padding-block: 7px; margin-block: -7px; font-size: 1.25rem; font-weight: 650; line-height: 1.5; }
+.line-words > a { padding-block: 9px; margin-block: -9px; font-size: 1.25rem; font-weight: 650; line-height: 1.5; }
 .line-note:empty { display: none; }
 .line-end { display: grid; justify-items: end; align-content: space-between; gap: 12px; }
 .line-end strong { font-size: 1.375rem; }
@@ -191,7 +191,7 @@
 .line-remove { display: inline-flex; align-items: center; gap: 8px; min-block-size: 48px; min-inline-size: 48px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; }
 .line-remove:hover { text-decoration-thickness: 2px; }
 .line-gone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 18px; border-block-start: 1px solid var(--line); font-size: 1.125rem; }
-.line-tools .stepper { min-block-size: 46px; grid-template-columns: 44px 30px 44px; }
+.line-tools .stepper { min-block-size: 48px; grid-template-columns: 48px 30px 48px; }
 .bill { position: sticky; inset-block-start: 24px; display: grid; gap: 18px; padding: 28px; border-radius: 10px; background: var(--raised); }
 .bill dl { display: grid; gap: 10px; font-size: 1.125rem; }
 .bill dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }

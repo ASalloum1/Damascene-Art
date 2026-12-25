@@ -1,5 +1,5 @@
 .top { position: relative; z-index: 20; display: flex; align-items: center; gap: clamp(16px, 3vw, 48px); padding: 14px var(--gutter); }
-.brand { min-block-size: 44px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 1.5625rem/1 var(--display); white-space: nowrap; }
+.brand { min-block-size: 48px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 1.5625rem/1 var(--display); white-space: nowrap; }
 .brand img { inline-size: 53px; block-size: 53px; }
 .brand, .tools { flex: none; }
 .top nav { display: flex; gap: clamp(14px, 1.5vw, 32px); }
@@ -7,7 +7,7 @@
 .top nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.5em; }
 .tools { margin-inline-start: auto; display: flex; align-items: center; gap: 2px; }
 .tools-pair { display: inline-flex; gap: 2px; }
-.icon { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 46px; min-block-size: 46px; border-radius: 23px; text-decoration: none; transition: transform 160ms var(--ease-out), background-color 200ms ease; }
+.icon { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 48px; min-block-size: 48px; border-radius: 24px; text-decoration: none; transition: transform 160ms var(--ease-out), background-color 200ms ease; }
 .icon svg { inline-size: 22px; block-size: 22px; }
 .icon.word { font-weight: 700; font-size: 1rem; }
 .icon.named { padding-inline: 12px; font-weight: 600; } .icon.named bdi { max-inline-size: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -19,7 +19,7 @@
 .account-menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; min-inline-size: 210px; padding: 8px; background: var(--raised); border-radius: 14px; box-shadow: 0 18px 40px -16px oklch(0.15 0.04 20 / 0.55); transform-origin: top right; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
 [dir='rtl'] .account-menu { transform-origin: top left; }
 @starting-style { .account-menu { opacity: 0; transform: scale(0.96); } }
-.account-menu > * { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 46px; padding-inline: 14px; border-radius: 9px; text-decoration: none; text-align: start; font-weight: 600; }
+.account-menu > * { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 48px; padding-inline: 14px; border-radius: 9px; text-decoration: none; text-align: start; font-weight: 600; }
 .account-menu > :is(:hover, :focus-visible) { background: color-mix(in oklab, var(--ink) 10%, transparent); }
 .menu { position: fixed; inset: 0; margin: 0; inline-size: 100%; block-size: 100dvh; max-inline-size: none; max-block-size: none; border: 0; padding: 0; background: var(--ground); color: var(--ink); overscroll-behavior: contain; transition: transform 320ms var(--ease-drawer), overlay 320ms allow-discrete, display 320ms allow-discrete; transform: translateY(-100%); }
 .menu[open] { transform: none; }
@@ -33,7 +33,7 @@
 .menu-kinds { display: flex; flex-wrap: wrap; gap: 0 22px; margin-block: 22px 26px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
 .menu .find { flex: none; max-inline-size: none; margin-block: 18px 10px; }
 .menu-in-out { display: flex; flex-wrap: wrap; gap: 10px; }
-.menu-kinds a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
+.menu-kinds a { display: inline-flex; align-items: center; min-block-size: 48px; font-weight: 600; }
 .menu-help { display: grid; gap: 10px; margin-block-end: 26px; }
 .menu-help .outline { justify-content: flex-start; white-space: normal; text-align: start; }
 @media (min-width: 601px) { .menu-help { display: flex; flex-wrap: wrap; } }
@@ -44,10 +44,10 @@
 .foot-brand p:nth-of-type(2) { max-inline-size: 30ch; }
 .foot ul[data-many] { columns: 2; column-gap: 24px; }
 .foot ul[data-many] li { break-inside: avoid; }
-.foot li :is(a, button) { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; text-decoration: none; }
+.foot li :is(a, button) { display: inline-flex; align-items: center; min-block-size: 48px; min-inline-size: 48px; text-decoration: none; }
 .foot-lines :is(a, button) { gap: 10px; overflow-wrap: anywhere; } .foot-lines :is(a, button) bdi { min-inline-size: 0; } .foot-in > * { min-inline-size: 0; }
 .foot-end { margin-block-start: 44px; padding-block-start: 18px; border-block-start: 1px solid var(--line); font-size: 0.9375rem; color: var(--soft); }
-@media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: min(1.1875rem, 5vw); gap: 8px; min-inline-size: 0; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } .tools .icon { min-inline-size: 44px; } }
+@media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: min(1.1875rem, 5vw); gap: 8px; min-inline-size: 0; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } }
 /* On a phone the word itself is the button: it says more than three lines, in the same room. The shop's name takes two lines for it, and every target is 48 wide. */
 .menu-open { padding-inline: 10px; font-weight: 700; font-size: 1.0625rem; }
 @media (max-width: 480px) {
