@@ -50,7 +50,6 @@ const router = createBrowserRouter([
           { path: '/confirmation', lazy: async () => ({ Component: (await import('./orders/Confirmation')).Confirmation }) },
           { path: '/wishlist', lazy: async () => ({ Component: (await import('./account/Wishlist')).Wishlist }) },
           { path: '/reviews', lazy: async () => ({ Component: (await import('./account/MyReviews')).MyReviews }) },
-          { path: '/scene-editor', lazy: async () => ({ Component: (await import('./room/SceneEditor')).SceneEditor }) },
         ],
       },
       // These say themselves why a guest has to sign in.
@@ -61,6 +60,7 @@ const router = createBrowserRouter([
         children: [undefined, ':id'].map((path) => ({ ...(path ? { path } : { index: true as const }), lazy: async () => ({ Component: (await import('./my-orders/MyOrders')).MyOrders }) })),
       },
       { path: '/custom-order', lazy: async () => ({ Component: (await import('./wish/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./wish/CustomOrder')).CustomOrder }) }] },
+      { path: '/scene-editor', lazy: async () => ({ Component: (await import('./in-room/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./in-room/InRoom')).InRoom }) }] },
       // Addresses of pages that were here before.
       { path: '/tracking', element: <Navigate to="/orders" replace /> },
       { path: '/tracking/:id', element: <OldOrder /> },

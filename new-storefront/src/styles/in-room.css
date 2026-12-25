@@ -1,0 +1,74 @@
+/* A product in the customer's own place (src/in-room): the question, what it needs, the picture that answers it. */
+.rm { padding: clamp(8px, 2svh, 24px) var(--gutter) clamp(40px, 6vw, 88px); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 4vw, 56px); }
+/* The question keeps its room while it fills, so that nothing under it moves: its letters become smaller. */
+.rm-ask { container-type: size; block-size: clamp(12rem, 32svh, 24rem); display: grid; align-content: end; }
+.rm-ask h1 { font-size: clamp(1.5rem, calc(min(56cqi, 205cqb) / var(--root)), min(12cqi, 46cqb)); line-height: 1.32; overflow-wrap: anywhere; text-wrap: balance; }
+:lang(en) .rm-ask h1 { line-height: 1.12; font-size: clamp(1.5rem, calc(min(45cqi, 175cqb) / var(--root)), min(10cqi, 34cqb)); }
+.rm-ask .carved { padding-block: 0.12em; }
+.rm-lead { font-size: 1.25rem; line-height: 1.7; max-inline-size: 34ch; }
+.rm-ways { display: flex; flex-wrap: wrap; gap: 12px; }
+.rm-make { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: clamp(32px, 7vw, 120px); align-items: start; }
+.rm-from { display: grid; gap: 18px; min-inline-size: 0; }
+.rm-from[data-full] { grid-template-columns: minmax(9rem, 17rem) minmax(0, 1fr); gap: 18px clamp(18px, 2vw, 32px); align-items: end; }
+.rm-from[data-full] > .field-error { grid-column: 1 / -1; }
+.rm-from[data-over] { outline: 3px solid var(--ink); outline-offset: 10px; }
+.rm-from .relief { border-radius: 4px; overflow: clip; }
+.rm-from-words { display: grid; gap: 18px; min-inline-size: 0; }
+.rm-from-words strong { font-size: 1.375rem; line-height: 1.5; overflow-wrap: anywhere; }
+.rm-from-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.rm-where { display: grid; gap: 22px; min-inline-size: 0; }
+.rm-where .field > label { font: 700 clamp(1.75rem, 2.4vw, 2.375rem)/1.4 var(--display); }
+.rm-where textarea { font-size: 1.25rem; min-block-size: 7.5rem; }
+.rm-places { display: grid; gap: 10px; }
+.rm-places ul { display: flex; flex-wrap: wrap; gap: 10px; }
+.rm-places .quiet { min-block-size: 3rem; font-weight: 550; }
+.rm-places [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.rm-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.rm-go .solid, .rm-go .outline { min-inline-size: min(13rem, 100%); min-block-size: 3.75rem; border-radius: 2rem; font-size: 1.25rem; }
+.rm-go p { flex: 1 1 15rem; }
+
+/* The answer. Nothing stands here before there is one. */
+.rm-answer { display: grid; gap: 14px; scroll-margin-block: 20px; }
+.rm-answer:not([data-is]):not(:has(.rm-news:not(:empty))) { display: contents; }
+.rm-news { font-size: 1.375rem; font-weight: 650; }
+.rm-coming { inline-size: min(100%, 74svh * 4 / 3); overflow: clip; border-radius: 4px; }
+.rm-coming::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, oklch(1 0 0 / 0.28) 50%, transparent 65%); transform: translateX(-100%); animation: rm-light 2.8s var(--ease-in-out) infinite; }
+@keyframes rm-light { to { transform: translateX(100%); } }
+.rm-answer figure { display: grid; grid-template-columns: fit-content(64%) minmax(16rem, 1fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
+.rm-answer figure > img { inline-size: auto; block-size: auto; max-block-size: 82svh; max-inline-size: 100%; border-radius: 4px; animation: rm-wipe 1000ms var(--ease-in-out); }
+@keyframes rm-wipe { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+:lang(en) .rm-answer figure > img { animation-name: rm-wipe-en; }
+@keyframes rm-wipe-en { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.rm-answer figcaption { display: grid; gap: 22px; justify-items: start; }
+.rm-answer blockquote { margin: 0; inline-size: 100%; font-size: 1.3125rem; line-height: 1.7; overflow-wrap: anywhere; }
+.rm-true { color: var(--soft); max-inline-size: 44ch; }
+.rm-last { display: grid; gap: 18px; padding-block-start: clamp(8px, 2vw, 24px); }
+.rm-last h2 { font-size: clamp(1.875rem, 3vw, 2.75rem); }
+.rm-last ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 26rem)); gap: 26px clamp(16px, 2.4vw, 36px); align-items: start; }
+.rm-last button { display: grid; gap: 10px; inline-size: 100%; text-align: start; justify-items: start; line-height: 1.6; }
+.rm-last img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; }
+.rm-last button > span { inline-size: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.rm-last small { font-size: 1rem; font-weight: 650; }
+.rm-last [aria-pressed='true'] img { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.rm-guest { grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr); column-gap: clamp(32px, 7vw, 120px); }
+.rm-guest .rm-ask { grid-column: 1; }
+.rm-guest-words { display: grid; gap: 20px; font-size: 1.125rem; align-content: start; }
+.rm-guest-piece { grid-column: 2; grid-row: 1 / 3; border-radius: 4px; overflow: clip; max-block-size: 82svh; }
+
+@media (max-width: 900px) {
+  .rm { gap: 26px; }
+  .rm-ask { block-size: clamp(11rem, 27svh, 16rem); }
+  .rm-ask h1 { font-size: clamp(1.5rem, calc(min(90cqi, 160cqb) / var(--root)), min(17cqi, 38cqb)); }
+  :lang(en) .rm-ask h1 { font-size: clamp(1.5rem, calc(min(72cqi, 140cqb) / var(--root)), min(14cqi, 32cqb)); }
+  .rm-make { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+  .rm-from:not([data-full]) .rm-ways > * { flex: 1 1 100%; }
+  .rm-from[data-full] { grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); align-items: start; }
+  .rm-go > button { flex: 1 1 100%; }
+  .rm-answer figure { grid-template-columns: minmax(0, 1fr); }
+  .rm-answer figure > img { inline-size: calc(100% + 2 * var(--gutter)); max-inline-size: none; margin-inline: calc(-1 * var(--gutter)); border-radius: 0; }
+  .rm-answer .rm-ways > * { flex: 1 1 100%; }
+  .rm-guest { grid-template-columns: minmax(0, 1fr); }
+  .rm-guest-piece { grid-column: 1; grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .rm-coming::after { display: none; } .rm-answer figure > img { animation: none; } }

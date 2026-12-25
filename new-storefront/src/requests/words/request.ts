@@ -27,7 +27,7 @@ export const REQUEST_COPY = {
     photoLabel: 'صورة مرجعية',
     removePhoto: 'إزالة الصورة',
     photoError: 'لم تُقبل الصورة المرجعية: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت',
-    fromScene: 'تم استخدام الصورة من محرّر المشهد',
+    fromScene: 'أضفنا الصورة التي صنعتها للمنتج في غرفتك',
 
     orgName: 'اسم الجهة',
     orgNamePlaceholder: 'مثلاً: فندق الياسمين',
@@ -161,7 +161,7 @@ export const REQUEST_COPY = {
     photoLabel: 'Reference photo',
     removePhoto: 'Remove photo',
     photoError: 'The reference photo was not accepted: it must be JPG, PNG or WEBP and no larger than 10 MB',
-    fromScene: 'The photo from the scene editor is attached',
+    fromScene: 'The picture you made of the product in your room is attached',
 
     orgName: 'Organization name',
     orgNamePlaceholder: 'For example: Jasmine Hotel',
