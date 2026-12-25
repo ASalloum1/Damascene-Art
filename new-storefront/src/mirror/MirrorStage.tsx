@@ -4,9 +4,6 @@ import { useDark } from '../lib/theme';
 import { MirrorScene } from './scene';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canDraw = () => {
-  try { return Boolean(document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })); } catch { return false; }
-};
 const GLASS = 400 / 1300; // where the middle of the glass sits in the picture of the mirror
 
 export type StageHandle = { scene: MirrorScene | null };
@@ -24,7 +21,7 @@ type Props = {
 export function MirrorStage({ at, pictureAt, camera, label, onTurn, onEnter, ref }: Props) {
   const { dir } = useLang();
   const dark = useDark();
-  const [rich, setRich] = useState(() => !reduced() && canDraw());
+  const [rich, setRich] = useState(() => !reduced());
   const canvas = useRef<HTMLCanvasElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);

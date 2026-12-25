@@ -1,4 +1,5 @@
-import { createPicture, createProgram, loadPicture, pixelRatio } from './gl'
+import { firstPixels, linkPrograms, nextFrame, type Linked } from '../../lib/programs'
+import { createPicture, loadPicture, pixelRatio } from './gl'
 import * as shaders from './shaders'
 import { multiply, pointOnPlane, rotationX, rotationZ, translation, type Mat4 } from './matrix'
 
@@ -69,7 +70,8 @@ const easeInOut = (t: number) => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 /
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
 
-export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, options: { calm: boolean; side: 1 | -1; shadow: [number, number, number] }): Mosaic | null {
+/** Makes the scene step by step, one piece of work per frame, so that the page never stops for it. */
+export async function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, options: { calm: boolean; side: 1 | -1; shadow: [number, number, number] }): Promise<Mosaic | null> {
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true })
   if (!context) return null
   const gl = context
@@ -90,12 +92,14 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
     return { array, count: values.length / stride }
   }
 
-  const programs = {
-    ground: createProgram(gl, shaders.groundVertex, shaders.groundFragment),
-    box: createProgram(gl, shaders.boxVertex, shaders.boxFragment),
-    rod: createProgram(gl, shaders.rodVertex, shaders.rodFragment),
-    column: createProgram(gl, shaders.columnVertex, shaders.columnFragment),
-  }
+  // Asked first: an answer from the graphics card waits for everything that was sent before the question.
+  const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic')
+  const programs = await linkPrograms(gl, {
+    ground: [shaders.groundVertex, shaders.groundFragment],
+    box: [shaders.boxVertex, shaders.boxFragment],
+    rod: [shaders.rodVertex, shaders.rodFragment],
+    column: [shaders.columnVertex, shaders.columnFragment],
+  })
 
   // ---- rods ----
   const count = data.sizes.length
@@ -128,6 +132,8 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
     }
     return geometry(new Float32Array(values), [2, 2, 2, 3])
   })()
+
+  await nextFrame()
 
   // ---- box: the lid and the three sides that the photograph shows ----
   const lidUv = (x: number, y: number) => {
@@ -164,7 +170,9 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
   })()
 
   // ---- textures ----
-  createPicture(gl, 0, assets.photo)
+  await nextFrame()
+  createPicture(gl, 0, assets.photo, anisotropy)
+  await nextFrame()
 
   const rows = Math.ceil(count / 64)
   const heights = new Float32Array(64 * rows * 2)
@@ -197,6 +205,7 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
         }
     }
   }
+  await nextFrame()
   const field = new Uint8Array(FIELD * FIELD)
   const fieldTexture = gl.createTexture()
   gl.activeTexture(gl.TEXTURE2)
@@ -204,6 +213,11 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, FIELD, FIELD)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  await firstPixels(gl, [[programs.ground, groundMesh.array], [programs.box, sideMesh.array], [programs.rod, rodMesh.array], [programs.column, columnMesh.array]])
+  if (gl.isContextLost()) return null
 
   // ---- state ----
   const height = new Float32Array(count)
@@ -275,8 +289,6 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.enable(gl.BLEND)
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
 
     for (let id = 0; id < count; id++) heights[id * 2] = height[id]
     gl.activeTexture(gl.TEXTURE1)
@@ -290,7 +302,7 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
     gl.activeTexture(gl.TEXTURE2)
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, FIELD, FIELD, gl.RED, gl.UNSIGNED_BYTE, field)
 
-    const bind = ({ program, at }: ReturnType<typeof createProgram>) => {
+    const bind = ({ program, at }: Linked) => {
       gl.useProgram(program)
       gl.uniformMatrix4fv(at('uCamera'), false, view)
       gl.uniform1i(at('uPhoto'), 0)
@@ -374,8 +386,9 @@ export function createMosaic(canvas: HTMLCanvasElement, assets: MosaicAssets, op
     width = Math.max(1, box.width)
     tall = Math.max(1, box.height)
     const ratio = pixelRatio(width)
-    canvas.width = Math.round(width * ratio)
-    canvas.height = Math.round(tall * ratio)
+    const across = Math.round(width * ratio), down = Math.round(tall * ratio)
+    // A new size makes the browser build the whole sheet again, so the same size is not set twice.
+    if (canvas.width !== across || canvas.height !== down) { canvas.width = across; canvas.height = down }
     wake()
   }
   const observer = new ResizeObserver(resize)

@@ -1,3 +1,4 @@
+import { firstPixels, linkPrograms, nextFrame, oneAtATime, type Linked } from '../lib/programs';
 import { surfaceOf } from '../lib/surface';
 import { FRAGMENT, VERTEX } from './shaders';
 
@@ -22,8 +23,7 @@ function turn(pitch: number, yaw: number, roll: number) {
 
 export class MirrorScene {
   private gl: WebGL2RenderingContext;
-  private program!: WebGLProgram;
-  private uniforms = new Map<string, WebGLUniformLocation | null>();
+  private linked!: Linked;
   private textures: Record<'face' | 'data' | 'shadow' | 'empty' | 'live', WebGLTexture | null> = { face: null, data: null, shadow: null, empty: null, live: null };
   private slots = new Map<number, Slot>();
   private place: Place = { x: 0, y: 0, height: 800, roll: 0 };
@@ -42,7 +42,7 @@ export class MirrorScene {
     this.gl = gl;
     this.night = this.nightGoal = options.night ? 1 : 0;
     this.held = options.lift ? 0 : 1;
-    this.build();
+    this.textures.empty = this.upload(new ImageData(new Uint8ClampedArray([120, 122, 128, 255]), 1, 1), false);
     this.seen = new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; this.wake(); });
     this.seen.observe(canvas);
     document.addEventListener('visibilitychange', this.wake);
@@ -52,29 +52,17 @@ export class MirrorScene {
 
   private lost = (event: Event) => { event.preventDefault(); this.ready = false; this.options.onFail(); };
 
-  private build() {
-    const { gl } = this, program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source); gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(`mirror shader: ${gl.getShaderInfoLog(shader)}`);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`mirror program: ${gl.getProgramInfoLog(program)}`);
-    gl.useProgram(program); this.program = program;
+  private build(linked: Linked) {
+    const { gl } = this;
+    gl.useProgram(linked.program); this.linked = linked;
     const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    ['uFace', 'uData', 'uShadow', 'uLeft', 'uMid', 'uRight', 'uLiveView'].forEach((name, unit) => gl.uniform1i(this.at(name), unit));
-    this.textures.empty = this.upload(new ImageData(new Uint8ClampedArray([120, 122, 128, 255]), 1, 1), false);
+    ['uFace', 'uData', 'uShadow', 'uLeft', 'uMid', 'uRight', 'uLiveView'].forEach((name, unit) => gl.uniform1i(linked.at(name), unit));
   }
 
-  private at(name: string) {
-    if (!this.uniforms.has(name)) this.uniforms.set(name, this.gl.getUniformLocation(this.program, name));
-    return this.uniforms.get(name)!;
-  }
+  private at(name: string) { return this.linked.at(name); }
 
   private upload(source: TexImageSource, mip = true, nearest = false) {
     const { gl } = this, texture = gl.createTexture();
@@ -89,10 +77,16 @@ export class MirrorScene {
 
   private async load() {
     try {
-      const [face, data, shadow] = await Promise.all(['mirror', 'mirror-data', 'mirror-shadow'].map((name) => bitmap(`/mirror/${name}.webp`)));
-      if (this.dead) return;
-      this.textures.face = this.upload(face); this.textures.data = this.upload(data, false); this.textures.shadow = this.upload(shadow, false);
-      this.ready = true; this.startAt = performance.now() + 450; this.wake();
+      const [{ mirror }, face, data, shadow] = await Promise.all([linkPrograms(this.gl, { mirror: [VERTEX, FRAGMENT] }), ...['mirror', 'mirror-data', 'mirror-shadow'].map((name) => bitmap(`/mirror/${name}.webp`))]);
+      await oneAtATime(async () => {
+        if (this.dead) return;
+        this.build(mirror);
+        this.textures.face = this.upload(face); this.textures.data = this.upload(data, false); this.textures.shadow = this.upload(shadow, false);
+        await nextFrame();
+        if (!this.dead) await firstPixels(this.gl, [[mirror, null]]);
+        if (this.dead) return;
+        this.ready = true; this.startAt = performance.now() + 450; this.wake();
+      });
     } catch (error) { console.error('MirrorScene.load', error); if (!this.dead) this.options.onFail(); }
   }
 
@@ -174,7 +168,7 @@ export class MirrorScene {
     const pitch = mix(TABLE.pitch, -lean.y * 8), yaw = mix(TABLE.yaw, lean.x * 11 + swing) + Math.sin(up * Math.PI) * 16 * Math.sign(place.roll || 1);
     const roll = mix(TABLE.roll, place.roll + lean.x * 1.6);
     const lift = size * (12 + 150 * up + Math.sin(clamp(up, 0, 1) * Math.PI) * 90);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.program);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(this.linked.program);
     const f = (name: string, value: number) => gl.uniform1f(this.at(name), value), i = (name: string, value: number) => gl.uniform1i(this.at(name), value);
     gl.uniform2f(this.at('uView'), w, h); gl.uniform2f(this.at('uAt'), place.x - w / 2, h / 2 - place.y);
     gl.uniformMatrix3fv(this.at('uTurn'), false, turn(pitch, yaw, roll));
@@ -199,6 +193,6 @@ export class MirrorScene {
     this.dead = true; cancelAnimationFrame(this.frame); this.seen.disconnect();
     document.removeEventListener('visibilitychange', this.wake); this.canvas.removeEventListener('webglcontextlost', this.lost);
     for (const slot of this.slots.values()) if (slot.texture) this.gl.deleteTexture(slot.texture);
-    Object.values(this.textures).forEach((texture) => texture && this.gl.deleteTexture(texture)); this.gl.deleteProgram(this.program);
+    Object.values(this.textures).forEach((texture) => texture && this.gl.deleteTexture(texture)); if (this.linked) this.gl.deleteProgram(this.linked.program);
   }
 }

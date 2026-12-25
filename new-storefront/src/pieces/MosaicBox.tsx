@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Poi
 import type { Piece } from '../lib/api'
 import { useLang } from '../lib/lang'
 import { calm, whenNear, whenSeen } from '../lib/near'
+import { oneAtATime } from '../lib/programs'
 import { useDark } from '../lib/theme'
 import { PieceLine } from '../parts/PieceLine'
 import type { Mosaic, Placement } from './mosaic/engine'
@@ -75,14 +76,14 @@ export function MosaicBox({ piece }: { piece: Piece }) {
 
     void import('./mosaic/engine').then(async ({ createMosaic, loadMosaic }) => {
       const assets = await loadMosaic('/mosaic-box')
-      if (stopped) return
-      stage.current!.append(canvas)
-      const made = createMosaic(canvas, assets, {
+      const made = await oneAtATime(async () => (stopped ? null : createMosaic(canvas, assets, {
         calm: calm(),
         side: lang === 'ar' ? -1 : 1,
         shadow: dark ? [0.03, 0.015, 0.012] : [0.13, 0.08, 0.055],
-      })
-      if (!made) { canvas.remove(); return }
+      })))
+      if (!made) return
+      if (stopped) { made.destroy(); return }
+      stage.current!.append(canvas)
       mosaic.current = made
       made.place(placement.current!)
       setLive(true)

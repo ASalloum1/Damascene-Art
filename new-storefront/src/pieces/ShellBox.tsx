@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { Piece } from '../lib/api';
 import { useLang } from '../lib/lang';
 import { calm, whenNear, whenSeen } from '../lib/near';
+import { nextFrame, oneAtATime } from '../lib/programs';
 import { useDark } from '../lib/theme';
 import { PieceLine } from '../parts/PieceLine';
 import type { BoxData, Shade, ShellScene } from './shell/engine';
@@ -45,8 +46,9 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
     sheet.addEventListener('webglcontextlost', lost);
     const start = async () => {
       const [{ ShellScene, seatsInWord }, data, photo, carved] = await Promise.all([import('./shell/engine'), fetch('/shell-box/pieces.json').then((r) => r.json() as Promise<BoxData>), load('/shell-box/box.webp'), load('/shell-box/box-carved.webp'), document.fonts.load(FACE.font(100), 'صدف Shell')]);
-      if (gone) return;
-      const made = new ShellScene(sheet, data, photo, carved);
+      const made = await oneAtATime(async () => (gone ? null : ShellScene.open(sheet, data, photo, carved)));
+      if (!made) return;
+      if (gone) { made.destroy(); return; }
       scene.current = made;
       made.setShade(shadeOf(document.documentElement.dataset.theme === 'dark'));
       measure.current = () => {
@@ -74,6 +76,8 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
         if (wait.current >= (move.wait ?? 0)) { moves.current.shift(); wait.current = 0; }
         return moves.current.length > 0;
       };
+      await nextFrame();
+      if (gone || !scene.current) return;
       measure.current();
       setReady(true);
       let settle = 0, first = true;

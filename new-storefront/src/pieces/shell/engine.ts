@@ -1,6 +1,7 @@
 // The signature scene: the real shell pieces of one real box, cut out of its approved photo.
 // They sit in the wood, leave it to write a word on the page, and go back, each to its own place.
 // Plain WebGL2, two draw calls per frame. When every piece is home the canvas shows the untouched photo.
+import { firstPixels, linkPrograms, nextFrame, type Linked } from '../../lib/programs';
 
 export type Piece = { c: [number, number]; area: number; angle: number; v: number[]; t: number[] };
 export type BoxData = { width: number; height: number; heart: [number, number]; pieces: Piece[] };
@@ -86,25 +87,8 @@ void main() { vec4 whole = texture(uPhotoTex, vUv), carved = texture(uCarved, vU
 
 const CAMERA = 1500;
 
-function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
-  const made = gl.createProgram()!;
-  for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
-    gl.attachShader(made, shader);
-  }
-  gl.linkProgram(made);
-  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made) ?? 'link');
-  const names = Array.from({ length: gl.getProgramParameter(made, gl.ACTIVE_UNIFORMS) }, (_, i) => gl.getActiveUniform(made, i)!.name);
-  return { made, at: Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(made, name)])) };
-}
-
 export class ShellScene {
   t = 1;
-  private gl: WebGL2RenderingContext;
-  private pieces; private box;
   private count: number;
   private pieceVao; private boxVao;
   private frontCount = 0; private allCount = 0;
@@ -118,13 +102,23 @@ export class ShellScene {
   private textures: WebGLTexture[] = [];
   onFrame?: (seconds: number) => boolean;
 
-  constructor(private canvas: HTMLCanvasElement, private data: BoxData, photo: TexImageSource, carved: TexImageSource) {
+  /** Makes the scene step by step, one piece of work per frame, so that the page never stops for it. */
+  static async open(canvas: HTMLCanvasElement, data: BoxData, photo: TexImageSource, carved: TexImageSource) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
     if (!gl) throw new Error('no WebGL2');
-    this.gl = gl;
+    const { pieces, box } = await linkPrograms(gl, { pieces: [vertex, fragment], box: [boxVertex, boxFragment] });
+    const made = new ShellScene(canvas, gl, pieces, box, data);
+    await nextFrame();
+    made.hang(0, photo);
+    await nextFrame();
+    made.hang(1, carved);
+    await firstPixels(gl, [[box, made.boxVao], [pieces, made.pieceVao]]);
+    if (gl.isContextLost()) throw new Error('the graphics were taken back');
+    return made;
+  }
+
+  private constructor(private canvas: HTMLCanvasElement, private gl: WebGL2RenderingContext, private pieces: Linked, private box: Linked, private data: BoxData) {
     this.count = data.pieces.length;
-    this.pieces = program(gl, vertex, fragment);
-    this.box = program(gl, boxVertex, boxFragment);
     this.live = data.pieces.map(() => ({ x: 0, y: 0, z: 0, r: 0, vz: 0, vr: 0, vx: 0, vy: 0 }));
 
     const numbers: number[] = [], front: number[] = [], rest: number[] = [];
@@ -162,17 +156,6 @@ export class ShellScene {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    [photo, carved].forEach((source, unit) => {
-      const texture = gl.createTexture()!;
-      this.textures.push(texture);
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
-    });
     this.seats = new Float32Array(this.count * 5 * 4);
     this.seatTexture = gl.createTexture()!;
     this.textures.push(this.seatTexture);
@@ -187,6 +170,19 @@ export class ShellScene {
     });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  /** Uploads one of the two photos: the whole box, and the same box with empty carvings. */
+  private hang(unit: 0 | 1, source: TexImageSource) {
+    const { gl } = this, texture = gl.createTexture()!;
+    this.textures.push(texture);
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
   }
 
   private write(row: number, id: number, a: number, b: number, c: number, d: number) {
@@ -261,34 +257,34 @@ export class ShellScene {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(this.box.made);
+    gl.useProgram(this.box.program);
     gl.bindVertexArray(this.boxVao);
-    gl.uniform2f(this.box.at.uView, view.width, view.height);
-    gl.uniform2f(this.box.at.uPhoto, this.data.width, this.data.height);
-    gl.uniform3f(this.box.at.uBox, this.place.x, this.place.y, this.place.scale);
-    gl.uniform1i(this.box.at.uPhotoTex, 0);
-    gl.uniform1i(this.box.at.uCarved, 1);
-    gl.uniform1f(this.box.at.uWhole, this.whole);
+    gl.uniform2f(this.box.at('uView'), view.width, view.height);
+    gl.uniform2f(this.box.at('uPhoto'), this.data.width, this.data.height);
+    gl.uniform3f(this.box.at('uBox'), this.place.x, this.place.y, this.place.scale);
+    gl.uniform1i(this.box.at('uPhotoTex'), 0);
+    gl.uniform1i(this.box.at('uCarved'), 1);
+    gl.uniform1f(this.box.at('uWhole'), this.whole);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (this.whole >= 1) return;
     gl.activeTexture(gl.TEXTURE2);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, this.count, 5, 0, gl.RGBA, gl.FLOAT, this.seats);
-    const { made, at } = this.pieces;
-    gl.useProgram(made);
+    const { program, at } = this.pieces;
+    gl.useProgram(program);
     gl.bindVertexArray(this.pieceVao);
-    gl.uniform2f(at.uView, view.width, view.height);
-    gl.uniform2f(at.uPhoto, this.data.width, this.data.height);
-    gl.uniform1f(at.uCamera, CAMERA);
-    gl.uniform1f(at.uT, this.t);
-    gl.uniform1f(at.uTime, time);
-    gl.uniform2f(at.uLight, this.light.x, this.light.y);
-    gl.uniform4f(at.uShade, ...this.shade);
-    gl.uniform1i(at.uPhotoTex, 0);
-    gl.uniform1i(at.uSeats, 2);
-    gl.uniform1f(at.uShadow, 1);
+    gl.uniform2f(at('uView'), view.width, view.height);
+    gl.uniform2f(at('uPhoto'), this.data.width, this.data.height);
+    gl.uniform1f(at('uCamera'), CAMERA);
+    gl.uniform1f(at('uT'), this.t);
+    gl.uniform1f(at('uTime'), time);
+    gl.uniform2f(at('uLight'), this.light.x, this.light.y);
+    gl.uniform4f(at('uShade'), ...this.shade);
+    gl.uniform1i(at('uPhotoTex'), 0);
+    gl.uniform1i(at('uSeats'), 2);
+    gl.uniform1f(at('uShadow'), 1);
     gl.drawElements(gl.TRIANGLES, this.frontCount, gl.UNSIGNED_INT, 0);
     gl.enable(gl.DEPTH_TEST);
-    gl.uniform1f(at.uShadow, 0);
+    gl.uniform1f(at('uShadow'), 0);
     gl.drawElements(gl.TRIANGLES, this.allCount, gl.UNSIGNED_INT, 0);
   }
 
