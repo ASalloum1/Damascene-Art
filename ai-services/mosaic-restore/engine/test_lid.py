@@ -33,6 +33,13 @@ class Corners(unittest.TestCase):
                 for order in (turned, turned[::-1]):
                     self.assertEqual(lid.from_corners(SHAPE, order), expected)
 
+    def test_corners_touched_in_no_order(self):
+        for points, order in ((QUAD, (0, 2, 1, 3)), (OCTAGON, (0, 4, 1, 5, 2, 6, 3, 7))):
+            self.assertEqual(
+                lid.from_corners(SHAPE, [points[i] for i in order]),
+                lid.from_corners(SHAPE, points),
+            )
+
     def test_number_of_sides(self):
         self.assertEqual(lid.from_corners(SHAPE, QUAD)["side_count"], 4)
         self.assertEqual(lid.from_corners(SHAPE, OCTAGON)["side_count"], 8)
