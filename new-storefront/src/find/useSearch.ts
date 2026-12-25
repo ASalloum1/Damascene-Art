@@ -5,6 +5,7 @@ import { shop } from '../lib/api';
 import { useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { useTitle } from '../lib/title';
+import { fits } from './matching';
 import { SEARCH } from './words/search';
 
 /** Searching the shop by words. It searches when the customer sends them. The address keeps them (`?q=`), without an entry in the history for each search. Sets the browser's title. */
@@ -27,7 +28,11 @@ export function useSearch() {
   const input = useRef<HTMLInputElement>(null);
   // The page opened empty is ready to type in, also when a link of the site empties it.
   useEffect(() => { if (!asked) input.current?.focus({ preventScroll: true }); }, [asked, key]);
-  const { data: found, failed, error, retry } = useLoad(asked ? `search:${asked}` : null, () => shop.find(asked), 0);
+  const { data: answer, failed, error, retry } = useLoad(asked ? `search:${asked}` : null, () => shop.find(asked), 0);
+  // What the server's comparison misses (matching.ts) comes after its own answer.
+  const { data: pieces, failed: noPieces } = useLoad(asked ? 'pieces' : null, shop.all);
+  const more = answer && (pieces ?? []).filter((piece) => fits(piece, asked) && !answer.some(({ id }) => id === piece.id));
+  const found = answer && more && (answer.length || pieces || noPieces) ? [...answer, ...more] : undefined;
   useTitle(words.title);
 
   const send = (next: string) => {
