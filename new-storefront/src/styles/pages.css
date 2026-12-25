@@ -55,6 +55,7 @@
 .amount input::placeholder { color: var(--soft); opacity: 1; font-weight: 500; }
 .price-range p { align-self: center; }
 .narrow button { min-block-size: 44px; padding-inline: 18px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); font-size: 16px; }
+.narrow button svg { inline-size: 16px; block-size: 16px; fill: currentColor; vertical-align: -2px; }
 .narrow button[aria-pressed='true'] { background: var(--fill); color: var(--on-fill); box-shadow: none; }
 
 /* Home: the shelf and the end */

@@ -1,14 +1,17 @@
 import { Minus, Plus, ShoppingBag, Star } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, shop, type Piece } from '../lib/api';
+import { errorText } from '../lib/answer';
 import { counted, REVIEWS } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
-import { useLoad } from '../lib/load';
+import { put, reload, useLoad } from '../lib/load';
 import { Money } from '../lib/money';
 import { useSession } from '../lib/session';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
+import { contactPlace, LimitHint, StockRefusal } from '../orders/limits';
+import { CART_ERRORS } from '../orders/words';
 import { PieceCard } from '../parts/PieceCard';
 import { usePictures } from '../parts/Pictures';
 import { ProductReviews } from '../parts/Reviews';
@@ -21,12 +24,15 @@ export function PiecePage() {
   const full = useLoad(Number.isInteger(id) ? `piece:${id}` : null, () => shop.piece(id));
   useLoad(Number.isInteger(id) ? `similar:${id}` : null, () => shop.similar(id));
   useLoad(Number.isInteger(id) ? `reviews:${id}` : null, () => shop.reviews(id));
-  const piece = full.data ?? known;
+  // Hidden products answer 404, and a number that no product has is refused as a field.
+  const gone = !Number.isInteger(id) || (full.error instanceof ApiError && [404, 422].includes(full.error.status));
+  const piece = gone ? undefined : full.data ?? known;
   usePageSurface(useSurface(piece?.images[0]));
   useTitle(piece ? nameOf(piece, lang) : t('منتج', 'Product'));
 
   if (!piece) {
-    return full.failed || !Number.isInteger(id)
+    if (full.failed && !gone) return <div className="plain"><h1>{t('تعذّر تحميل المنتج', 'Could not load the product')}</h1><p role="alert">{errorText(full.error, lang)}</p><button className="solid" onClick={full.retry}>{t('إعادة المحاولة', 'Try again')}</button></div>;
+    return gone
       ? <div className="plain"><h1>{t('لم نجد هذا المنتج', 'This product was not found')}</h1><p>{t('ربما أُزيل من المتجر، أو أن الرابط غير صحيح.', 'It may have left the shop, or the link is wrong.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'To the shop')}</Link></div>
       : <div className="piece piece-wait" aria-busy="true"><h1 className="sr">{t('يصل المنتج…', 'The product is on its way…')}</h1><div className="piece-top" aria-hidden="true"><div className="piece-pictures"><span className="piece-main wait-block" /></div><div className="piece-buy"><span className="wait-line" /><span className="wait-line" /><span className="wait-line" /></div></div></div>;
   }
@@ -85,59 +91,68 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
 }
 
 function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
-  const { t } = useLang();
-  const { state, add } = useSession();
+  const { t, lang } = useLang();
+  const { state, add: addToCart } = useSession();
   const go = useNavigate();
   const [count, setCount] = useState(1);
   const [step, setStep] = useState<'ready' | 'busy' | 'added'>('ready');
-  const [refusal, setRefusal] = useState<{ text: string; contact: boolean } | null>(null);
+  const [refusal, setRefusal] = useState<unknown>(null);
   const most = piece.max_quantity;
+  // It sold out while the customer was adding it: the focus moves from the button that is gone to the news.
+  const news = useRef<HTMLParagraphElement>(null), [soldOut, setSoldOut] = useState(false);
+  useEffect(() => { if (soldOut) news.current?.focus(); }, [soldOut]);
 
   if (!piece.in_stock) {
     return (
       <div className="piece-gone">
-        <p><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
+        <p ref={news} tabIndex={-1}><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
         <p>{t('نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.', 'We can make one like it for you, and that can take up to a month.')}</p>
         <Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link>
       </div>
     );
   }
-  const put = async () => {
+  const change = (part: Partial<Piece>) => { put<Piece>(`piece:${piece.id}`, (now) => ({ ...now, ...part })); put<Piece[]>('pieces', (all) => all.map((one) => (one.id === piece.id ? { ...one, ...part } : one))); };
+  const add = async () => {
     setRefusal(null);
     const signIn = () => void go('/login', { state: { from: `/products/${piece.id}`, add: { product: piece.id, count } } });
     if (state !== 'in') { signIn(); return; }
     setStep('busy');
     try {
-      await add(piece.id, count);
-      setStep('added');
+      await addToCart(piece.id, count);
+      setStep('added'); setCount(1);
+      return;
     } catch (error) {
       setStep('ready');
-      const code = error instanceof ApiError ? error.code : null, body = error instanceof ApiError ? error.body : {};
-      if (error instanceof ApiError && error.status === 401) { signIn(); return; }
-      setRefusal(code === 'cart_quantity_limit' ? { text: t(`أقصى كمية في الطلب الواحد ${body.max_quantity}، وفي سلتك منه ${body.cart_count}.`, `The most in one order is ${body.max_quantity}, and your cart has ${body.cart_count}.`), contact: true }
-        : code === 'insufficient_stock' ? { text: t('هذه الكمية غير متوفرة الآن. اختر كمية أقل أو', 'That quantity is not available now. Choose fewer, or'), contact: true }
-          : code === 'sold_out' || code === 'product_unavailable' ? { text: t('لم يعد هذا المنتج متوفراً.', 'This product is no longer available.'), contact: false }
-            : { text: t('لم يُضف المنتج. تحقق من الاتصال ثم حاول مجدداً.', 'The product was not added. Check your connection, then try again.'), contact: false });
+      const { code, status, body } = error instanceof ApiError ? error : { code: null, status: 0, body: {} };
+      if (status === 401) { signIn(); return; }
+      setRefusal(error);
+      if (code === 'sold_out') { change({ in_stock: false }); setSoldOut(true); }
+      if (code === 'product_unavailable') void reload(`piece:${piece.id}`); // the store hid it: the page says so
+      if (code === 'cart_quantity_limit' && Number.isInteger(body.max_quantity)) { const limit = body.max_quantity as number; change({ max_quantity: limit }); setCount((now) => Math.min(now, limit)); }
     }
   };
+  const choose = (next: number) => { setCount(next); setStep('ready'); setRefusal(null); };
+  const { code, body } = refusal instanceof ApiError ? refusal : { code: null, body: {} };
   return (
     <div className="buy">
       <p className="buy-price"><Money amount={piece.price} />{piece.was && <s aria-label={t('السعر السابق', 'Price before')}><Money amount={piece.was} /></s>}</p>
       <div className="buy-row">
         {whole && most > 1 && (
           <div className="stepper" role="group" aria-label={t('الكمية', 'Quantity')}>
-            <button onClick={() => { setCount((n) => Math.max(1, n - 1)); setStep('ready'); }} disabled={count === 1} aria-label={t('أقل', 'Fewer')}><Minus aria-hidden /></button>
+            <button onClick={() => choose(Math.max(1, count - 1))} disabled={count === 1} aria-label={t('أقل', 'Fewer')}><Minus aria-hidden /></button>
             <output aria-live="polite">{count}</output>
-            <button onClick={() => { setCount((n) => Math.min(most, n + 1)); setStep('ready'); }} disabled={count === most} aria-label={t('أكثر', 'More')}><Plus aria-hidden /></button>
+            <button onClick={() => choose(Math.min(most, count + 1))} disabled={count === most} aria-label={t('أكثر', 'More')}><Plus aria-hidden /></button>
           </div>
         )}
-        <button className="solid buy-add" onClick={put} disabled={step === 'busy'}><ShoppingBag aria-hidden /> {step === 'busy' ? t('تُضاف…', 'Adding…') : t('أضف إلى السلة', 'Add to cart')}</button>
+        <button className="solid buy-add" onClick={add} disabled={step === 'busy'}><ShoppingBag aria-hidden /> {step === 'busy' ? t('تُضاف…', 'Adding…') : t('أضف إلى السلة', 'Add to cart')}</button>
       </div>
       <p className="buy-said" aria-live="polite">
-        {refusal ? <>{refusal.text} {refusal.contact && <Link to="/contact">{t('تواصل معنا', 'contact us')}</Link>}</>
-          : step === 'added' ? <>{t('صار في سلتك.', 'It is in your cart.')} <Link to="/cart">{t('افتح السلة', 'Open the cart')}</Link></>
-            : count === most && most > 1 ? <>{t(`تحتاج أكثر من ${most}؟`, `Need more than ${most}?`)} <Link to="/contact">{t('تواصل معنا', 'Contact us')}</Link></>
-              : t('الدفع عند الاستلام.', 'You pay when it arrives.')}
+        {code === 'cart_quantity_limit' ? <>{t(`أقصى كمية في الطلب الواحد ${body.max_quantity}، وفي سلتك منه ${body.cart_count}.`, `The most in one order is ${body.max_quantity}, and your cart has ${body.cart_count}.`)} <Link to={contactPlace(piece.id)}>{t('تواصل معنا', 'Contact us')}</Link></>
+          : code === 'insufficient_stock' ? <StockRefusal product={piece.id} />
+            : refusal ? errorText(refusal, lang, CART_ERRORS.add)
+              : step === 'added' ? <>{t('صار في سلتك.', 'It is in your cart.')} <Link to="/cart">{t('افتح السلة', 'Open the cart')}</Link></>
+                : count > 1 ? <>{t('مجموع المنتجات', 'Subtotal')}: <strong><Money amount={Math.round(piece.price * 100) * count / 100} /></strong>{count === most && <>. <LimitHint product={piece.id} limit={most} /></>}</>
+                  : t('الدفع عند الاستلام.', 'You pay when it arrives.')}
       </p>
     </div>
   );

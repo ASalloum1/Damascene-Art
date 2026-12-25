@@ -24,7 +24,7 @@ export async function api<T>(path: string, { method = 'GET', body, form, signal,
 export type Category = { id: number; name: string; english_name: string | null; products_count?: number };
 export type Piece = {
   id: number; name: string; english_name: string | null; details: string | null; images: string[];
-  price: number; was: number | null; in_stock: boolean; rate: number | null; max_quantity: number; category: Category | null;
+  price: number; was: number | null; in_stock: boolean; rate: number | null; max_quantity: number; category: Category | null; created_at: string;
 };
 type RawPiece = Omit<Piece, 'price' | 'was' | 'rate' | 'max_quantity' | 'images'> & {
   image: string | null; images?: string[]; price?: number; old_price: number | string | null; new_price: number | string | null; average_rate: number | string | null; max_quantity?: number;
@@ -39,7 +39,7 @@ export function toPiece(raw: RawPiece): Piece {
   return {
     id: raw.id, name: raw.name, english_name: raw.english_name, details: raw.details, images: images.map(photo),
     price: now > 0 ? now : old, was: now > 0 && now < old ? old : null, in_stock: raw.in_stock,
-    rate: Number(raw.average_rate) || null, max_quantity: raw.max_quantity ?? 1, category: raw.category,
+    rate: Number(raw.average_rate) || null, max_quantity: raw.max_quantity ?? 1, category: raw.category, created_at: raw.created_at,
   };
 }
 
@@ -48,7 +48,9 @@ export const shop = {
   all: () => api<{ data: { products: RawPiece[] } }>('/customers/search').then(pieces),
   soldOut: () => api<{ data: { products: RawPiece[] } }>('/customers/search?sold_out=1').then(pieces),
   find: (q: string) => api<{ data: { products: RawPiece[] } }>(`/customers/search?q=${encodeURIComponent(q)}`).then(pieces),
+  /** The categories that have something in stock, or something sold out. */
   categories: () => api<{ data: { categories: Category[] } }>('/customers/categories').then((a) => a.data.categories),
+  soldOutCategories: () => api<{ data: { categories: Category[] } }>('/customers/categories?sold_out=1').then((a) => a.data.categories),
   piece: (id: number) => api<{ data: { product: RawPiece } }>('/customers/products/details', { method: 'POST', body: { product_id: id } }).then((a) => toPiece(a.data.product)),
   similar: (id: number) => api<{ data: { products: RawPiece[] } }>(`/customers/products/${id}/similar`).then(pieces),
   reviews: (id: number, stars?: number) => api<{ data: Reviews }>(`/customers/products/${id}/reviews${stars ? `?rating=${stars}` : ''}`).then((a) => a.data),

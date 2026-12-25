@@ -52,6 +52,7 @@ export const CART_CODES = {
 } satisfies ErrorWords['byCode'];
 export const CART_ERRORS = {
   load: { byCode: CART_CODES, fallback: ['تعذّر تحميل السلة.', 'Could not load your cart.'] },
+  add: { byCode: CART_CODES, byField: { count: ['اختر كمية صالحة.', 'Choose a valid quantity.'], product_id: gone }, fallback: ['لم يُضف المنتج. تحقق من الاتصال ثم حاول مجدداً.', 'The product was not added. Check your connection, then try again.'] },
   quantity: { byCode: CART_CODES, byField: { product_cart_id: lineGone }, byStatus: { 404: lineGone }, fallback: ['تعذّر تغيير الكمية.', 'Could not change the quantity.'] },
   remove: { byCode: CART_CODES, byField: { id: lineGone }, byStatus: { 404: lineGone }, fallback: ['تعذّرت إزالة المنتج من السلة.', 'Could not remove the product from your cart.'] },
   applyCoupon: {
