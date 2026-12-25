@@ -9,6 +9,7 @@ the job folder. `--probe` loads the engine and prints its version and build.
 import json
 import os
 import sys
+import time
 import traceback
 from pathlib import Path
 
@@ -18,14 +19,23 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 import active
 
-# A finger or a mask made from a smaller preview misses the outermost damaged pixels.
-WIDEN = 4
+# How many pixels the painted damage grows before the work starts. A mask painted on a
+# phone-sized preview misses the outermost damaged pixels. The engine can also miss a
+# pattern at one width and find it at another, so the rest are second tries.
+WIDTHS = (4, 2, 8)
+# No second try after this many seconds, so that a job ends within the time limit.
+LAST_TRY = 150
 # The engine refuses more than 64 separate marks.
 MAX_MARKS = 60
 
 CODES = {"area_limit": "damage_too_large", "uncertain_area": "damage_too_large"}
 # No usable lid: marked corners may help, unless they were already given.
 NO_LID = ("geometry", "outside_lid")
+# Nothing found to copy from. Another width may help.
+TRY_AGAIN = ("no_match", "boundary", "partial")
+# The engine may leave damaged pixels grey. It is safe to close slits up to about twice
+# this many pixels wide from both sides. Anything wider is a visible hole, not a result.
+MAX_GAP = 3
 
 
 class Refused(Exception):
@@ -34,8 +44,8 @@ class Refused(Exception):
         self.reason, self.code, self.share = reason, code, share
 
 
-def widen(mask):
-    size = 2 * WIDEN + 1
+def widen(mask, width):
+    size = 2 * width + 1
     wide = cv.dilate(np.uint8(mask), cv.getStructuringElement(cv.MORPH_ELLIPSE, (size, size)))
     count, labels, stats, _ = cv.connectedComponentsWithStats(wide)
     if count - 1 <= MAX_MARKS:
@@ -63,11 +73,27 @@ def read(job):
 
 
 def restore(photo, mask, corners, work):
+    """The first complete result, or the reason why there is none."""
+    start = time.monotonic()
+    refusal = None
+    for width in WIDTHS:
+        folder = work / f"width-{width}"
+        folder.mkdir()
+        try:
+            return attempt(photo, widen(mask, width), corners, folder)
+        except Refused as no:
+            refusal = refusal or no
+            if no.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
+                break
+    raise refusal
+
+
+def attempt(photo, mask, corners, work):
     """The restored photo and what the engine says about it."""
     import lid
 
     try:
-        job = lid.prepare(photo, widen(mask), corners)
+        job = lid.prepare(photo, mask, corners)
     except lid.Refused as no:
         raise Refused(no.reason, share=no.share)
     # The engine takes damage as pure black paint in a lossless picture.
@@ -83,6 +109,13 @@ def restore(photo, mask, corners, work):
     if report["code"]:
         raise Refused(report["code"], share=job.share)
     result = cv.imread(str(dest / "restored.png"))
+    gaps = job.mask & (cv.imread(str(dest / "unresolved_final.png"), 0) > 0)
+    if gaps.any():
+        # Zeros around the picture, so that a gap on its edge has a depth too.
+        depth = cv.distanceTransform(np.uint8(np.pad(gaps, 1)), cv.DIST_L2, 5)
+        if depth.max() > MAX_GAP:
+            raise Refused("partial", share=job.share)
+        result = cv.inpaint(result, np.uint8(gaps) * 255, 3, cv.INPAINT_TELEA)
     out = photo.copy()
     out[job.mask] = result[job.mask]
     return out, dict(detail=report["status"], coverage=report["coverage"], damage_share=job.share)

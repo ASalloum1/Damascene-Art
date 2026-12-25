@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,6 +65,9 @@ class Worker(unittest.TestCase):
         self.job = Path(folder.name)
 
     def run_job(self, engine, mask, corners=None, image=None):
+        # Every job has its own folder, so clear what an earlier one in this test left.
+        shutil.rmtree(self.job / "tmp", ignore_errors=True)
+        (self.job / "restored.png").unlink(missing_ok=True)
         ok, data = cv.imencode(".png", photo() if image is None else image)
         (self.job / "photo").write_bytes(data.tobytes())
         cv.imwrite(str(self.job / "mask.png"), mask)
@@ -118,7 +122,7 @@ class Worker(unittest.TestCase):
         mask[350, 110:490:20] = mask[370, 110:490:20] = 255
         mask[120, 110:490:20] = mask[140, 110:490:20] = 255
         engine = Engine()
-        with patch.object(worker, "WIDEN", 1):
+        with patch.object(worker, "WIDTHS", (1,)):
             answer = self.run_job(engine, mask, FLAT)
         self.assertEqual(answer["code"], "ready")
         self.assertLessEqual(cv.connectedComponents(np.uint8(engine.mask))[0] - 1, 64)
@@ -148,6 +152,53 @@ class Worker(unittest.TestCase):
                     Engine(code=reason), small, corners if marked else None
                 )
                 self.assertEqual((answer["code"], answer["detail"]), (code, reason))
+
+    def test_nothing_found_tries_another_width(self):
+        # The engine can miss a pattern at one mask width and find it at the next.
+        masks = []
+
+        def moody(action, image, mask, dest, **options):
+            masks.append(int((cv.imread(str(mask), 0) > 0).sum()))
+            engine = Engine(code="no_match") if len(masks) == 1 else Engine()
+            return engine(action, image, mask, dest, **options)
+
+        answer = self.run_job(moody, box(200, 200, 260, 250), FLAT)
+        self.assertEqual(answer["code"], "ready")
+        self.assertEqual(len(masks), 2)
+        self.assertNotEqual(*masks)
+        self.assertGreater(min(masks), 60 * 50)
+
+    def test_thin_gaps_are_closed(self):
+        gaps = box(200, 200, 260, 202) | box(230, 210, 231, 240)
+        answer = self.run_job(Engine(gaps, status="partial", coverage=0.95), box(200, 200, 260, 250), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("ready", "partial"))
+        out = cv.imread(str(self.job / "restored.png"))
+        # The gap takes the colours beside it. No grey pixel is left.
+        self.assertFalse((out[gaps > 0] == 127).all(1).any())
+        self.assertLess(np.abs(out[210:240, 230] - np.array([10.0, 200, 30])).max(), 12)
+
+    def test_a_grey_hole_is_never_ready(self):
+        hole = box(220, 210, 240, 230)
+        answer = self.run_job(Engine(hole, status="partial", coverage=0.9), box(200, 200, 260, 250), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "partial"))
+
+    def test_a_hole_at_one_width_and_none_at_the_next(self):
+        answers = [Engine(box(220, 210, 240, 230), status="partial", coverage=0.9), Engine()]
+        answer = self.run_job(
+            lambda *a, **k: answers.pop(0)(*a, **k), box(200, 200, 260, 250), FLAT
+        )
+        self.assertEqual((answer["code"], answer["detail"]), ("ready", "complete"))
+
+    def test_no_second_try_when_it_cannot_help(self):
+        for reason in ("geometry", "quality", "area_limit"):
+            calls = []
+
+            def refuse(*args, **options):
+                calls.append(1)
+                return dict(status="x", code=reason)
+
+            self.run_job(refuse, box(200, 200, 260, 250), FLAT)
+            self.assertEqual(len(calls), 1, reason)
 
     def test_large_damage_stops_before_the_engine(self):
         engine = Engine()
