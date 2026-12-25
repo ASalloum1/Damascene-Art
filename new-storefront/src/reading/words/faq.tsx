@@ -5,10 +5,10 @@ import { customOrderTerms, outsideSyria } from './policy';
 export const FAQ: Part[] = [
   {
     id: 'handmade',
-    title: { ar: 'هل المنتجات مصنوعة يدوياً بالكامل؟', en: 'Are the products entirely handmade?' },
+    title: { ar: 'هل المنتجات مصنوعة يدوياً؟', en: 'Are the products handmade?' },
     text: {
-      ar: 'نعم، جميع منتجاتنا مصنوعة يدوياً بالكامل بأيدي حرفيين سوريين متخصصين. كل منتج فريد ومميز.',
-      en: 'Yes, skilled Syrian artisans make all our products by hand. Each product is unique.',
+      ar: 'نعم، منتجاتنا مصنوعة يدوياً بأيدي حرفيين سوريين متخصصين. كل منتج فريد ومميز.',
+      en: 'Yes, skilled Syrian artisans make our products by hand. Each product is unique.',
     },
   },
   {

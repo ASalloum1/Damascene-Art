@@ -2,29 +2,38 @@
 .rd h1 { font-size: clamp(min(2.75rem, 13vw), 5.6vw, 5.25rem); outline: none; overflow-wrap: anywhere; }
 :lang(ar) .rd h1 { padding-block-end: 0.18em; }
 /* `:is` with the page's own places: the heading of the help below keeps the look it has everywhere. */
-:is(.rd-asks, .rd-parts, .rd-privacy) h2 { font: 700 1.5rem/1.5 var(--text); letter-spacing: 0; text-wrap: balance; }
+:is(.rd-asks, .rd-parts, .rd-privacy) h2 { font: 700 1.5rem/1.45 var(--text); letter-spacing: 0; text-wrap: balance; }
 .rd-head { display: grid; gap: 6px; padding: clamp(14px, 2vw, 32px) var(--gutter) clamp(14px, 1.6vw, 24px); }
 .rd-head p { font-size: 1.1875rem; }
 .rd :is(section, li):focus { outline: none; } /* where a link inside the page leads: it takes no key, so it needs no ring */
 
-/* Questions, and the answer beside the one that was asked. */
+/* Questions, and the answer to the one that was asked, in the light of a window. */
 .rd-asks { padding: 0 var(--gutter) clamp(28px, 4vw, 64px); }
-.rd-asks h2.rd-ask { font-size: clamp(1.4375rem, 2.25vw, 2.125rem); line-height: 1.45; }
-.rd-asks svg { display: none; }
+.rd-asks h2.rd-ask { font-size: clamp(1.4375rem, 2.6vw, 2.5rem); line-height: 1.4; }
 .rd-asks button { inline-size: 100%; min-block-size: 3.25rem; padding-block: 10px; font: inherit; color: inherit; text-align: start; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); text-underline-offset: 0.34em; }
 .rd-asks [data-open] button { text-decoration-thickness: 3px; text-decoration-color: currentColor; }
-.rd-answer { display: none; padding-block: 4px 22px; font-size: 1.1875rem; line-height: 1.9; max-inline-size: 60ch; }
-[data-open] > .rd-answer { display: block; animation: rd-say 260ms var(--ease-out); }
+.rd-answer { display: none; }
+[data-open] > .rd-answer { display: block; }
+.rd-answer > div { position: relative; isolation: isolate; display: grid; justify-items: start; align-content: center; gap: clamp(18px, 1.8vw, 28px); padding: 22px 0 34px; font-size: 1.3125rem; line-height: 1.8; animation: rd-say 320ms var(--ease-out); }
+.rd-answer p { max-inline-size: 54ch; }
+/* The light: a leaning, soft edge, and the shadow of the bars of the window. */
+.rd-answer > div::before { --light: oklch(from var(--raised) min(0.95, calc(l * 1.085)) c h); --bar: color-mix(in oklab, var(--ground) 38%, var(--light)); content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--gutter)) 8px; background: linear-gradient(90deg, #0000 calc(50% - 7px), var(--bar) 50%, #0000 calc(50% + 7px)), linear-gradient(#0000 calc(38% - 7px), var(--bar) 38%, #0000 calc(38% + 7px)), var(--light); filter: blur(7px); transform: skewY(-2.5deg); }
+[dir='rtl'] .rd-answer > div::before { transform: skewY(2.5deg); }
 @keyframes rd-say { from { opacity: 0; } }
 @media (hover: hover) and (pointer: fine) { .rd-asks button:hover { text-decoration-color: currentColor; } }
 @media (min-width: 62em) {
-  .rd-asks { min-block-size: 36rem; }
-  .rd-asks li { position: relative; inline-size: 47%; }
+  .rd-asks svg { display: none; }
+  .rd-asks { position: relative; min-block-size: 40rem; }
+  .rd-asks li { inline-size: 46%; scroll-margin-block-start: 42svh; } /* opened by its address, a question leaves the room above it to the answer */
   .rd-asks li:not([data-open]) h2.rd-ask { color: var(--soft); font-weight: 600; }
-  .rd-answer { position: absolute; inset-block-start: 0; inset-inline-start: calc(100% + 5vw); inline-size: calc((100vw - 2 * var(--gutter)) * 0.53 - 5vw); padding-block: 8px 0; font-size: clamp(1.25rem, 1.75vw, 1.6875rem); line-height: 1.85; }
-  .rd-asks li:nth-last-child(-n + 2) .rd-answer { inset-block: auto 0; }
+  /* The answers share one place, which stays on the screen while the questions are read. */
+  .rd-answer { position: absolute; inset-block: 0 clamp(28px, 4vw, 64px); inset-inline-end: var(--gutter); inline-size: calc((100% - 2 * var(--gutter)) * 0.47); }
+  .rd-answer > div { position: sticky; inset-block-start: 104px; min-block-size: min(30rem, 62svh); padding: 44px clamp(28px, 3.4vw, 60px); font-size: clamp(1.3125rem, 2vw, 1.9375rem); line-height: 1.75; }
+  .rd-answer > div::before { inset: 0; transform: skewY(-4deg) skewX(3deg); }
+  [dir='rtl'] .rd-answer > div::before { transform: skewY(4deg) skewX(-3deg); }
 }
 
+/* The two promises of the shop, its return policy and its privacy, lie on the rose of the hand mirror: one column to read, with its headings beside it. */
 /* The return policy: how long, where, in what condition. The number is the page. */
 .rd-short { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: clamp(8px, 1.4vw, 22px) clamp(28px, 6vw, 110px); padding: clamp(14px, 2vw, 32px) var(--gutter) clamp(32px, 4.4vw, 72px); }
 .rd-short h1 { grid-column: 1 / -1; }
@@ -43,7 +52,8 @@
 .rd-other .link { margin: 0; }
 .rd-parts { display: grid; gap: clamp(30px, 3.4vw, 54px); padding: clamp(24px, 4vw, 64px) var(--gutter); }
 .rd-parts section { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 6px clamp(28px, 6vw, 110px); scroll-margin-block-start: 24px; }
-.rd-parts p { font-size: 1.25rem; line-height: 1.95; max-inline-size: 62ch; }
+.rd-parts h2 { font-size: clamp(1.5rem, 2vw, 1.875rem); }
+.rd-parts p { font-size: clamp(1.25rem, 1.5vw, 1.4375rem); line-height: 1.9; max-inline-size: 60ch; }
 
 /* Privacy. */
 .rd-privacy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(36px, 5vw, 80px) clamp(32px, 7vw, 130px); padding: clamp(10px, 2vw, 28px) var(--gutter) clamp(28px, 4vw, 64px); }
@@ -53,7 +63,7 @@
 :lang(en) .rd-privacy #protection p { line-height: 1.2; max-inline-size: 18ch; }
 
 @media (max-width: 61.99em) {
-  .rd-asks li { border-block-end: 1px solid var(--line); }
+  .rd-asks li:not([data-open]) { border-block-end: 1px solid var(--line); }
   .rd-asks button { display: flex; align-items: center; justify-content: space-between; gap: 14px; text-decoration: none; padding-block: 13px; }
   .rd-asks svg { display: block; inline-size: 22px; block-size: 22px; transition: rotate 200ms ease; }
   .rd-asks [data-open] svg { rotate: 180deg; }
@@ -72,6 +82,8 @@
   body:has(.rd) { background: none; color: #000; }
   .rd-asks li, .rd-asks li:not([data-open]) h2.rd-ask { inline-size: 100%; color: inherit; border: 0; break-inside: avoid; }
   .rd-asks button { text-decoration: none; }
-  .rd-asks li > .rd-answer { display: block; position: static; inline-size: auto; font-size: 12pt; animation: none; }
+  .rd-asks li > .rd-answer { display: block; position: static; inline-size: auto; }
+  .rd-answer > div { position: static; min-block-size: 0; padding: 4pt 0 10pt; font-size: 12pt; animation: none; }
+  .rd-answer > div::before, .rd-answer .outline { display: none; }
   .rd section { break-inside: avoid; }
 }
