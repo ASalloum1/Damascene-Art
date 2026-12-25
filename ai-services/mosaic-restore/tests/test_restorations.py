@@ -43,6 +43,20 @@ def test_the_reason_the_worker_gives_is_passed_on_and_there_is_no_picture(servic
     assert (answer.status_code, answer.json()["code"]) == (409, code)
 
 
+@pytest.mark.parametrize("report", [
+    pytest.param({"code": "ready", "detail": "complete", "coverage": 1.0, "damage_share": 0.031, "width": 64, "height": 48}, id="restored"),
+    pytest.param({"code": "ready", "detail": "partial", "coverage": 0.9, "damage_share": None, "width": 64, "height": 48}, id="partly"),
+    pytest.param({"code": "image_unsuitable", "detail": "invalid_image", "coverage": None, "damage_share": None, "width": None, "height": None}, id="no-photo"),
+    pytest.param({"code": "error", "detail": "processing", "coverage": None, "damage_share": None, "width": 64, "height": 48}, id="crashed"),
+    # Damage over the whole lid: the engine divides two warped areas, which rounds to either side of 1.
+    pytest.param({"code": "damage_too_large", "detail": "area_limit", "coverage": None, "damage_share": 1.0000001, "width": 64, "height": 48}, id="whole-lid"),
+])
+def test_every_kind_of_answer_the_worker_writes_arrives_whole(service, report):
+    service.scenario(report=report)
+    body = service.finished(service.started())
+    assert {name: body[name] for name in report} == report
+
+
 def test_nobody_is_asked_for_corners_twice(service):
     service.scenario(report={"code": "corners_not_found", "detail": "geometry"})
     body = service.finished(service.started(corners=CORNERS))

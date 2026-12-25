@@ -53,7 +53,7 @@ class Report(BaseModel):
     code: Literal["ready", "corners_not_found", "damage_too_large", "image_unsuitable", "error"]
     detail: str | None = None
     coverage: float | None = Field(None, ge=0, le=1)
-    damage_share: float | None = Field(None, ge=0, le=1)
+    damage_share: float | None = Field(None, ge=0)
     width: int | None = None
     height: int | None = None
 
