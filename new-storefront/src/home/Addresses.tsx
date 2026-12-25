@@ -1,16 +1,13 @@
-import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { countries } from '../account/addressField';
-import { useAddressBook, useAddressDeletion, useAddressEditor, type SavedAddress } from '../account/useAddressBook';
+import { useAddressBook, useAddressDeletion, useAddressEditor } from '../account/useAddressBook';
 import { useSettle } from '../account/useSettle';
-import { ADDRESS_FIELD_WORDS, ADDRESSES_COPY } from '../account/words/addresses';
+import { ADDRESSES_COPY } from '../account/words/addresses';
 import { KEPT_WORDS } from '../account/words/guest';
 import { useLang } from '../lib/lang';
 import { Dialog } from '../parts/Dialog';
-import { Field, Select, Words } from '../parts/Field';
 import { Help } from '../parts/Help';
 import { Failed } from '../parts/States';
-import '../styles/addresses-paper.css';
+import { Label, LabelFields } from './Paper';
 
 type Book = ReturnType<typeof useAddressBook>;
 
@@ -54,39 +51,16 @@ export function Addresses() {
   );
 }
 
-/** How small the city must be written, so that its longest word stays on the label. */
-const rootOf = (city: string) => Math.max(5, city.length * 0.62, ...city.split(/\s+/).map((word) => word.length)).toFixed(1);
-const Paper = ({ city, children }: { city: string; children: ReactNode }) => <div className="ad-paper" style={{ '--root': rootOf(city) } as CSSProperties}>{children}</div>;
-
-function Label({ of }: { of: SavedAddress }) {
-  const { lang } = useLang();
-  return (
-    <Paper city={of.city}>
-      <p className="ad-city"><bdi>{of.city}</bdi></p>
-      <p className="ad-street"><bdi>{of.street}</bdi></p>
-      <p className="ad-far"><span>{of.country}</span><span>{ADDRESSES_COPY[lang].zip} <b><bdi dir="ltr">{of.postalCode}</bdi></b></span></p>
-    </Paper>
-  );
-}
-
-/** The same label while it is written: what is typed stands there at once as the courier will read it. */
+/** The same label while it is written. */
 function Editor({ of }: { of: NonNullable<Book['editor']> }) {
   const { t, lang } = useLang();
-  const { form, country, field, ...editor } = useAddressEditor(of), words = ADDRESSES_COPY[lang], { value: countryNow, label: countryName, ...rest } = country;
-  // An example inside a field would look like something already written.
-  const given = (name: 'city' | 'street' | 'zip_code') => { const { placeholder, ...props } = field(name); return { ...props, hint: t(`مثلاً: ${placeholder}`, `For example: ${placeholder}`) }; };
-  const { value: street, error: streetWrong, hint: streetHint, label: streetName, onChange: writeStreet, readOnly } = given('street');
+  const { form, country, field, ...editor } = useAddressEditor(of), words = ADDRESSES_COPY[lang];
   return (
     <form ref={form} className="ad-form" onSubmit={editor.save} onKeyDown={editor.onKeyDown} noValidate aria-label={editor.title}>
-      <Paper city={field('city').value}>
+      <LabelFields country={country} field={field}>
         <h2>{editor.isNew ? words.newAddress : t('تعديل العنوان', 'Edit the address')}</h2>
         {editor.kept && <p>{KEPT_WORDS[lang]}</p>}
-        <Select {...rest} label={countryName} value={countryNow} className="ad-in-country"><option value="" disabled>{ADDRESS_FIELD_WORDS[lang].chooseCountry}</option>{countries(lang).map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}</Select>
-        <Field {...given('city')} className="ad-in-city" />
-        {/* A long street stays in sight. It is one line for the courier, so Enter saves, as in the other fields. */}
-        <Words name="street" autoComplete="street-address" label={streetName} hint={streetHint} error={streetWrong} value={street} readOnly={readOnly} required rows={1} className="ad-in-street" onChange={(event) => writeStreet({ target: { value: event.target.value.replace(/\s*\n\s*/g, ' ') } })} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-        <Field {...given('zip_code')} className="ad-in-code" />
-      </Paper>
+      </LabelFields>
       <div className="ad-do"><button className="solid" aria-disabled={editor.busy || undefined}>{editor.busy ? words.saving : editor.isNew ? words.save : words.saveEdit}</button><button type="button" className="outline" onClick={editor.cancel} aria-disabled={editor.busy || undefined}>{t('إلغاء', 'Cancel')}</button></div>
     </form>
   );
