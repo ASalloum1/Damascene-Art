@@ -24,7 +24,7 @@ const router = createBrowserRouter([
       { path: '/categories/:id', lazy: async () => ({ Component: (await import('./find/Categories')).Categories }) },
       { path: '/contact', lazy: async () => ({ Component: (await import('./contact/Contact')).Contact }) },
       { path: '/about', lazy: async () => ({ Component: (await import('./about/About')).About }) },
-      { path: '/branches', lazy: async () => ({ Component: (await import('./reading/Branches')).Branches }) },
+      { path: '/branches', lazy: async () => ({ Component: (await import('./visit/Branches')).Branches }) },
       { path: '/faq', lazy: async () => ({ Component: (await import('./reading/Faq')).Faq }) },
       { path: '/privacy', lazy: async () => ({ Component: (await import('./reading/Privacy')).Privacy }) },
       { path: '/return-policy', lazy: async () => ({ Component: (await import('./reading/ReturnPolicy')).ReturnPolicy }) },
@@ -48,14 +48,14 @@ const router = createBrowserRouter([
           { path: '/cart', lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }) },
           { path: '/checkout', lazy: async () => ({ Component: (await import('./orders/Checkout')).Checkout }) },
           { path: '/confirmation', lazy: async () => ({ Component: (await import('./orders/Confirmation')).Confirmation }) },
-          { path: '/account', lazy: async () => ({ Component: (await import('./account/Account')).Account }) },
           { path: '/addresses', lazy: async () => ({ Component: (await import('./account/Addresses')).Addresses }) },
           { path: '/wishlist', lazy: async () => ({ Component: (await import('./account/Wishlist')).Wishlist }) },
           { path: '/reviews', lazy: async () => ({ Component: (await import('./account/MyReviews')).MyReviews }) },
           { path: '/scene-editor', lazy: async () => ({ Component: (await import('./room/SceneEditor')).SceneEditor }) },
         ],
       },
-      // These two say themselves why a guest has to sign in.
+      // These say themselves why a guest has to sign in.
+      { path: '/account', lazy: async () => ({ Component: (await import('./home/Gate')).AccountGate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./home/Account')).Account }) }] },
       {
         path: '/orders', lazy: async () => ({ Component: (await import('./my-orders/Gate')).Gate }),
         children: [undefined, ':id'].map((path) => ({ ...(path ? { path } : { index: true as const }), lazy: async () => ({ Component: (await import('./my-orders/MyOrders')).MyOrders }) })),

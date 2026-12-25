@@ -15,6 +15,8 @@ type Raw = {
   opens: string; closes: string; off: number[]; open: boolean;
 };
 type Line = { text: string; href: string };
+/** One end of the working day as a sign on a door says it: 10 صباحاً, 9:30 مساءً. The minutes stand only where there are any. */
+export type Hour = { number: string; half: string };
 export type Branch = {
   id: number;
   /** From 1, in the server's order. The map marks the branch with the same number. */
@@ -27,6 +29,7 @@ export type Branch = {
   open: boolean;
   /** «من 10:00 ص إلى 10:00 م», and the days off or that there are none, both in words. */
   hours: string; days: string;
+  opens: Hour; closes: Hour;
   mobile: Line | null; landline: Line | null;
   /** Google Maps with the way there, in a window of its own. */
   directions: string;
@@ -48,6 +51,10 @@ export const branchAddress = (id: number) => `/branches?branch=${id}`;
 
 const load = () => api<{ branches: Raw[] }>('/customers/branches', { guest: true }).then((answer) => answer.branches);
 const clock = (time: string, lang: Lang) => timeOf(`2026-07-01T${time}:00+03:00`, lang); // a summer day: Damascus is three hours ahead then on every device
+function sign(time: string, lang: Lang): Hour {
+  const [hour, minute] = time.split(':').map(Number), { morning, noon, evening, night } = BRANCHES[lang].halves;
+  return { number: `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}`, half: hour === 0 ? night : hour < 12 ? morning : hour === 12 ? noon : evening };
+}
 const call = (number: string | null): Line | null => (number ? { text: number, href: `tel:${number.replace(/\s/g, '')}` } : null);
 
 function worded(raw: Raw, number: number, lang: Lang): Branch {
@@ -55,6 +62,7 @@ function worded(raw: Raw, number: number, lang: Lang): Branch {
   return {
     id: raw.id, number, name: own(raw.name, raw.english_name) ?? '', address: own(raw.address, raw.english_address), description: own(raw.description, raw.english_description), open: raw.open,
     hours: words.fromTo(clock(raw.opens, lang), clock(raw.closes, lang)), days: raw.off.length ? words.daysOff(raw.off.map((day) => words.days[day]).join(words.and)) : words.everyDay,
+    opens: sign(raw.opens, lang), closes: sign(raw.closes, lang),
     mobile: call(raw.phone), landline: call(raw.landline), directions: `https://www.google.com/maps/dir/?api=1&destination=${raw.lat}%2C${raw.lng}`, lat: raw.lat, lng: raw.lng,
   };
 }
