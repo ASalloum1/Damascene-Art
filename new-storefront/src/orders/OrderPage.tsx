@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Ban } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useCallback, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useStoreRatingLink } from '../account/storeRating';
 import { errorText } from '../lib/answer';
 import { counted, PIECES } from '../lib/count';
 import { dayOf } from '../lib/date';
@@ -17,6 +18,10 @@ import { INVOICE_ERRORS, SHIPPING } from './words';
 export function OrderPage({ id }: { id: number }) {
   const { t, lang } = useLang();
   const { data: order, failed, missing, error, retry } = useOrder(id);
+  // The email after a delivery opens the order with the question about the store.
+  const [query] = useSearchParams(), go = useNavigate();
+  const leaveLink = useCallback(() => void go(`/orders/${id}`, { replace: true, preventScrollReset: true }), [go, id]);
+  useStoreRatingLink({ asked: query.get('rate') === 'store', order: order ?? null, onClosed: leaveLink });
   const Back = lang === 'ar' ? ArrowRight : ArrowLeft;
   const back = t('العودة إلى الطلبات', 'Back to orders');
   return (

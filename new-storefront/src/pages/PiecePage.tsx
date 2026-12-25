@@ -1,6 +1,7 @@
 import { Minus, Plus, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { Heart } from '../account/Heart';
 import { ApiError, shop, type Piece } from '../lib/api';
 import { errorText } from '../lib/answer';
 import { counted, REVIEWS } from '../lib/count';
@@ -12,7 +13,7 @@ import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
 import { contactPlace, LimitHint, StockRefusal } from '../orders/limits';
 import { CART_ERRORS } from '../orders/words';
-import { PieceCard } from '../parts/PieceCard';
+import { PieceItem } from '../parts/PieceCard';
 import { usePictures } from '../parts/Pictures';
 import { ProductReviews } from '../parts/Reviews';
 import { scenesOf } from '../pieces/scenes';
@@ -64,7 +65,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
           )}
         </div>
         <div className="piece-buy">
-          {piece.category && <Link className="piece-kind" to={`/shop?category=${piece.category.id}`}>{nameOf(piece.category, lang)}</Link>}
+          {piece.category && <Link className="piece-kind" to={`/categories/${piece.category.id}`}>{nameOf(piece.category, lang)}</Link>}
           <h1 dir="auto" data-long={name.length > 34 || undefined}>{name}</h1>
           {reviews && reviews.summary.count > 0 && reviews.summary.average !== null && (
             <a className="piece-rate" href="#reviews"><Star aria-hidden /> <bdi>{reviews.summary.average}</bdi> {t('من 5', 'out of 5')} <span>({counted(reviews.summary.count, lang, REVIEWS, ['review', 'reviews'])})</span></a>
@@ -83,7 +84,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
       {similar && similar.length > 0 && (
         <section className="similar">
           <h2>{t('منتجات مشابهة', 'Similar products')}</h2>
-          <ul className="grid">{similar.map((one) => <li key={one.id}><PieceCard piece={one} /></li>)}</ul>
+          <ul className="grid">{similar.map((one) => <PieceItem key={one.id} piece={one} />)}</ul>
         </section>
       )}
     </div>
@@ -107,7 +108,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
       <div className="piece-gone">
         <p ref={news} tabIndex={-1}><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
         <p>{t('نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.', 'We can make one like it for you, and that can take up to a month.')}</p>
-        <Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link>
+        <div className="buy-row"><Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link><Heart piece={piece} className="buy-heart" /></div>
       </div>
     );
   }
@@ -145,6 +146,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
           </div>
         )}
         <button className="solid buy-add" onClick={add} disabled={step === 'busy'}><ShoppingBag aria-hidden /> {step === 'busy' ? t('تُضاف…', 'Adding…') : t('أضف إلى السلة', 'Add to cart')}</button>
+        <Heart piece={piece} className="buy-heart" />
       </div>
       <p className="buy-said" aria-live="polite">
         {code === 'cart_quantity_limit' ? <>{t(`أقصى كمية في الطلب الواحد ${body.max_quantity}، وفي سلتك منه ${body.cart_count}.`, `The most in one order is ${body.max_quantity}, and your cart has ${body.cart_count}.`)} <Link to={contactPlace(piece.id)}>{t('تواصل معنا', 'Contact us')}</Link></>

@@ -2,7 +2,7 @@
 .brand { min-block-size: 44px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 25px/1 var(--display); white-space: nowrap; }
 .brand img { inline-size: 53px; block-size: 53px; }
 .top nav { display: flex; gap: clamp(14px, 2vw, 32px); }
-.top nav a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: none; font-weight: 600; }
+.top nav a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .top nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.5em; }
 .tools { margin-inline-start: auto; display: flex; align-items: center; gap: 2px; }
 .tools-pair { display: inline-flex; gap: 2px; }
@@ -46,5 +46,6 @@
 @media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: 19px; gap: 8px; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } .tools .icon { min-inline-size: 44px; } }
 /* Between the phone menu and a wide window, what the footer has too stays there. */
 @media (max-width: 1240px) { .top nav a:is([href='/about'], [href='/contact']) { display: none; } }
+@media (max-width: 1080px) { .top nav a[href='/branches'] { display: none; } }
 @media (max-width: 370px) { .top .brand { font-size: 16px; gap: 6px; } .brand img { inline-size: 38px; block-size: 38px; } }
 @media (max-width: 900px) { .foot-in { grid-template-columns: 1fr 1fr; } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }

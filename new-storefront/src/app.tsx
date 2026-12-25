@@ -40,6 +40,10 @@ const router = createBrowserRouter([
           { path: '/confirmation', lazy: async () => ({ Component: (await import('./orders/Confirmation')).Confirmation }) },
           { path: '/orders', lazy: async () => ({ Component: (await import('./orders/Orders')).Orders }) },
           { path: '/orders/:id', lazy: async () => ({ Component: (await import('./orders/Orders')).Orders }) },
+          { path: '/account', lazy: async () => ({ Component: (await import('./account/Account')).Account }) },
+          { path: '/addresses', lazy: async () => ({ Component: (await import('./account/Addresses')).Addresses }) },
+          { path: '/wishlist', lazy: async () => ({ Component: (await import('./account/Wishlist')).Wishlist }) },
+          { path: '/reviews', lazy: async () => ({ Component: (await import('./account/MyReviews')).MyReviews }) },
         ],
       },
       // Addresses of pages that were here before.

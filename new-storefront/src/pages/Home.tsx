@@ -6,7 +6,7 @@ import { useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Hero } from '../mirror/Hero';
 import { KindMenu } from '../parts/KindMenu';
-import { PieceCard } from '../parts/PieceCard';
+import { PieceItem } from '../parts/PieceCard';
 import { ReviewSheets } from '../parts/Reviews';
 import { Scene, shownInScene } from '../pieces/scenes';
 
@@ -44,7 +44,7 @@ function Shelf() {
         <h2 id="shelf">{t('على الرفّ الآن', 'On the shelf now')}</h2>
         <KindMenu categories={categories!} total={pieces!.length} to={(id) => (id ? `/shop?category=${id}` : '/shop')} />
       </div>
-      <ul className="grid">{shelf.map((piece) => <li key={piece.id}><PieceCard piece={piece} /></li>)}</ul>
+      <ul className="grid">{shelf.map((piece) => <PieceItem key={piece.id} piece={piece} />)}</ul>
       <Link className="outline" to="/shop">{t(`اعرض كل المتجر: ${counted(pieces!.length, lang, PIECES, ['product', 'products'])}`, `See the whole shop: ${pieces!.length} products`)}</Link>
     </section>
   );

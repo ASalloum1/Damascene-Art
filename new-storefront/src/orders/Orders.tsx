@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
+import { StoreRatingRow } from '../account/StoreRating';
 import { errorText } from '../lib/answer';
 import { counted, ORDERS, PIECES } from '../lib/count';
 import { dayOf } from '../lib/date';
@@ -99,6 +100,7 @@ function PastOrder({ order }: { order: Order }) {
         <p className="order-number"><bdi dir="ltr">{order.order_number}</bdi> <StatusBadge order={order} /></p>
         <Names order={order} />
         <p className="fine">{delivered ? t('تاريخ التسليم', 'Delivered') : t('تاريخ الطلب', 'Ordered')}: {dayOf(day, lang)} · {counted(order.items_count, lang, PIECES, ['product', 'products'])}</p>
+        <StoreRatingRow order={order} />
       </div>
       <div className="order-end"><Amount order={order} /><Open order={order} /></div>
     </li>

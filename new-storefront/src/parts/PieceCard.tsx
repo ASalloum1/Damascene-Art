@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { Link, useViewTransitionState } from 'react-router';
+import { Heart } from '../account/Heart';
 import type { Piece } from '../lib/api';
 import { nameOf, useLang } from '../lib/lang';
 import { Money } from '../lib/money';
@@ -31,3 +32,6 @@ export const PieceCard = memo(function PieceCard({ piece, eager = false }: { pie
     </Link>
   );
 });
+
+/** A card in a list, with the heart beside its link: one control never stands inside another. */
+export const PieceItem = ({ piece, eager }: { piece: Piece; eager?: boolean }) => <li className="card-item"><PieceCard piece={piece} eager={eager} /><Heart piece={piece} /></li>;

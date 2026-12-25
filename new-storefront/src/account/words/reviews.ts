@@ -1,0 +1,25 @@
+// «تقييماتي» wording of the current site: [Arabic, English].
+export const MY_REVIEWS = {
+  title: ['تقييماتي', 'My reviews'],
+  subtitle: ['تقييماتك للمنتجات وللمتجر، وأين وصل كل منها', 'Your reviews of products and of the store, and where each one stands'],
+  products: ['تقييمات المنتجات', 'Product reviews'],
+  store: ['تقييماتي للمتجر', 'Store ratings'],
+  order: ['الطلب', 'Order'],
+  editProduct: ['تعديل التقييم', 'Edit review'],
+  viewOrder: ['عرض الطلب', 'View order'],
+  noProducts: ['لم تقيّم أي منتج بعد', 'You have not reviewed a product yet'],
+  noProductsBody: ['بعد استلام طلبك يمكنك تقييم كل منتج فيه من صفحته.', 'Once an order arrives, you can review each product in it from its page.'],
+  noStore: ['لم تقيّم المتجر بعد', 'You have not rated the store yet'],
+  noStoreBody: ['نسألك عن تجربتك بعد تسليم كل طلب، ويمكنك التقييم من «طلباتي».', 'We ask about your experience after each delivery; you can also rate from My orders.'],
+  emptyAll: ['لا تقييمات بعد', 'No reviews yet'],
+  emptyAllBody: ['تظهر هنا تقييماتك للمنتجات التي استلمتها ولتجربتك مع المتجر.', 'Your reviews of products you received and of your experience with the store appear here.'],
+  shop: ['تصفّح المتجر', 'Browse the shop'],
+  orders: ['طلباتي', 'My orders'],
+  error: ['تعذّر تحميل تقييماتك', 'Could not load your reviews'],
+  errorBody: ['تحقق من اتصالك ثم أعد المحاولة.', 'Check your connection, then try again.'],
+  noText: ['تقييم بالنجوم دون تعليق.', 'Star rating with no comment.'],
+  // A review can outlive its product or order (older rows): the API sends null.
+  productGone: ['منتج لم يعد متاحاً', 'A product no longer available'],
+  noOrder: ['تقييمك للمتجر', 'Your store rating'],
+  reply: ['ردّ {store}', 'Reply from {store}'],
+} satisfies Record<string, [ar: string, en: string]>;

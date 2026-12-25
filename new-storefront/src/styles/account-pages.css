@@ -1,0 +1,2 @@
+/* What the customer's own pages share. */
+.acct-page .page-line strong { font-weight: 650; color: var(--ink); white-space: nowrap; }

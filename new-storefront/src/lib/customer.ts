@@ -4,6 +4,10 @@
 export type Customer = {
   id: number; first_name: string; last_name: string; email?: string; phone?: string | null;
   profile_photo_url?: string | null; google_picture_waiting?: boolean;
+  /** False for an account that came with Google and has no password of its own yet. */
+  has_password?: boolean;
+  /** Names the private channel that this customer's messages arrive on. */
+  broadcast_channel_key?: string;
 };
 /** `generation` moves on whenever another answer about who is signed in arrives, so an older request can tell that it is late. */
 export type Session = { user: Customer | null; status: 'checking' | 'ready' | 'unavailable'; generation: number };

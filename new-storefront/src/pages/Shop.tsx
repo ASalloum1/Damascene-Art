@@ -9,7 +9,7 @@ import { useLoad } from '../lib/load';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
 import { KindMenu } from '../parts/KindMenu';
-import { PieceCard } from '../parts/PieceCard';
+import { PieceItem } from '../parts/PieceCard';
 
 const SORTS = [
   { id: 'newest', ar: 'الأحدث', en: 'Newest' },
@@ -134,7 +134,7 @@ export function Shop() {
             <p>{away && !narrowed ? t('كل منتجات المتجر متوفرة الآن.', 'Every product in the shop is available now.') : words && !away ? t(`لا يوجد منتج باسم «${words}» هنا.`, `No product called “${words}” here.`) : t('لا توجد منتجات بهذا الاختيار.', 'No products match this choice.')}</p>
             {narrowed && <button className="solid" onClick={() => set({ category: null, min_rating: null, min_price: null, max_price: null, q: null })}>{t('اعرض كل المنتجات', 'Show all products')}</button>}
           </div>
-        ) : <ul className="grid">{shown.map((piece, i) => <li key={piece.id}><PieceCard piece={piece} eager={i < 4} /></li>)}{!base.data && Array.from({ length: 8 }, (_, i) => <li key={i} className="card-wait" aria-hidden="true" />)}</ul>}
+        ) : <ul className="grid">{shown.map((piece, i) => <PieceItem key={piece.id} piece={piece} eager={i < 4} />)}{!base.data && Array.from({ length: 8 }, (_, i) => <li key={i} className="card-wait" aria-hidden="true" />)}</ul>}
     </div>
   );
 }

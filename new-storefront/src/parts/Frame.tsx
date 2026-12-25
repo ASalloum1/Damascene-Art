@@ -1,6 +1,7 @@
 import { LogOut, Mail, Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
+import { StoreRating } from '../account/StoreRating';
 import { Assistant } from '../assistant/Assistant';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
@@ -145,6 +146,7 @@ export function Frame() {
       </header>
       <main id="main" tabIndex={-1} aria-label={t('محتوى الصفحة', 'Page content')}><Outlet /></main>
       <Footer />
+      <StoreRating />
       <Assistant />
       <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname} ${place.key}`)} />
     </>
