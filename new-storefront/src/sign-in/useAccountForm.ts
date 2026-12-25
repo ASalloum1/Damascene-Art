@@ -42,6 +42,8 @@ type Options = {
   onRefused?: (error: ApiError) => boolean;
   /** What was typed before. */
   start?: Values;
+  /** For a form in steps: this field is about to take the focus, so its step has to be open. */
+  onWrong?: (field: AccountField) => void;
 };
 /** For the <form>: `submit` on it, `accountField` for each of its fields. While `busy`, a second submit does nothing. */
 export type AccountForm = {
@@ -50,9 +52,11 @@ export type AccountForm = {
   failure: unknown;
   change: (field: AccountField) => (event: ChangeEvent<HTMLInputElement>) => void;
   submit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>;
+  /** For a form in steps: whether these fields are right. If one is not, it says so and takes the focus. */
+  ready: (form: HTMLFormElement, some: readonly AccountField[]) => boolean;
 };
 /** A form that signs a customer up or takes a new password, by the server's own rules. After a refusal the first wrong field takes the focus. */
-export function useAccountForm(fields: readonly AccountField[], { send, onSaved, onRefused, start }: Options): AccountForm {
+export function useAccountForm(fields: readonly AccountField[], { send, onSaved, onRefused, start, onWrong }: Options): AccountForm {
   const [values, setValues] = useState<Values>(() => Object.fromEntries(fields.map((field) => [field, start?.[field] ?? ''])));
   const [troubles, setTroubles] = useState<Troubles>({});
   const [failure, setFailure] = useState<unknown>(null);
@@ -62,6 +66,7 @@ export function useAccountForm(fields: readonly AccountField[], { send, onSaved,
   const show = (form: HTMLFormElement, found: Troubles) => {
     setTroubles(found);
     const order = fields.filter((field) => found[field]), first = order.find((field) => found[field] === 'required') ?? order[0];
+    if (first) onWrong?.(first);
     if (first) requestAnimationFrame(() => (form.elements.namedItem(first) as HTMLElement | null)?.focus());
     return Boolean(first);
   };
@@ -87,7 +92,8 @@ export function useAccountForm(fields: readonly AccountField[], { send, onSaved,
     }
     setBusy(false);
   };
-  return { values, troubles, failure, busy, change, submit };
+  const ready = (form: HTMLFormElement, some: readonly AccountField[]) => { setFailure(null); return !show(form, check(Object.fromEntries(some.map((field) => [field, values[field] ?? ''])))); };
+  return { values, troubles, failure, busy, change, submit, ready };
 }
 
 const KIND: Record<AccountField, { label: 'firstName' | 'lastName' | 'email' | 'phone' | 'password' | 'confirm'; type?: string; autoComplete: string; placeholder?: string }> = {

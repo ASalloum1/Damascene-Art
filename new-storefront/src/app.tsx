@@ -29,17 +29,17 @@ const router = createBrowserRouter([
       { path: '/privacy', lazy: async () => ({ Component: (await import('./reading/Privacy')).Privacy }) },
       { path: '/return-policy', lazy: async () => ({ Component: (await import('./reading/ReturnPolicy')).ReturnPolicy }) },
 
-      { path: '/login/google', lazy: async () => ({ Component: (await import('./sign-in/GoogleReturn')).GoogleReturn }) },
-      { path: '/check-email', lazy: async () => ({ Component: (await import('./sign-in/CheckEmail')).CheckEmail }) },
-      { path: '/activate', lazy: async () => ({ Component: (await import('./sign-in/Activate')).Activate }) },
-      { path: '/forgot-password', lazy: async () => ({ Component: (await import('./sign-in/ForgotPassword')).ForgotPassword }) },
-      { path: '/reset-password', lazy: async () => ({ Component: (await import('./sign-in/ResetPassword')).ResetPassword }) },
-      { path: '/confirm-email', lazy: async () => ({ Component: (await import('./sign-in/ConfirmEmail')).ConfirmEmail }) },
+      { path: '/login/google', lazy: async () => ({ Component: (await import('./enter/GoogleReturn')).GoogleReturn }) },
+      { path: '/check-email', lazy: async () => ({ Component: (await import('./enter/CheckEmail')).CheckEmail }) },
+      { path: '/activate', lazy: async () => ({ Component: (await import('./enter/Activate')).Activate }) },
+      { path: '/forgot-password', lazy: async () => ({ Component: (await import('./enter/ForgotPassword')).ForgotPassword }) },
+      { path: '/reset-password', lazy: async () => ({ Component: (await import('./enter/ResetPassword')).ResetPassword }) },
+      { path: '/confirm-email', lazy: async () => ({ Component: (await import('./enter/ConfirmEmail')).ConfirmEmail }) },
       {
         element: <GuestOnly />,
         children: [
           { path: '/login', lazy: async () => ({ Component: (await import('./sign-in/Login')).Login }) },
-          { path: '/register', lazy: async () => ({ Component: (await import('./sign-in/Register')).Register }) },
+          { path: '/register', lazy: async () => ({ Component: (await import('./enter/Register')).Register }) },
         ],
       },
       {

@@ -5,10 +5,12 @@ type Props = {
   title: ReactNode; lines?: ReactNode[]; children?: ReactNode;
   /** Says the head aloud when it changes, for a page that answers by itself. */
   live?: boolean; head?: Ref<HTMLHeadingElement>;
+  /** What hangs beside the words instead of the mirror. */
+  beside?: ReactNode;
 };
 
 /** Every page on the way into an account: the words and the form, beside the mirror of the home page. */
-export function AuthPage({ title, lines, children, live, head }: Props) {
+export function AuthPage({ title, lines, children, live, head, beside }: Props) {
   return (
     <div className="auth">
       <div className="auth-in">
@@ -18,7 +20,7 @@ export function AuthPage({ title, lines, children, live, head }: Props) {
         </div>
         {children}
       </div>
-      <div className="auth-mirror" aria-hidden="true"><img src="/mirror/mirror-whole.webp" alt="" width={640} height={885} /></div>
+      {beside ?? <div className="auth-mirror" aria-hidden="true"><img src="/mirror/mirror-whole.webp" alt="" width={640} height={885} /></div>}
     </div>
   );
 }
