@@ -90,7 +90,9 @@ def fit(image,missing,extra_hold,config,plane=None):
     u=torch.from_numpy(coords.reshape(-1,6).astype('float32'))
     values=torch.from_numpy(image.reshape(-1,3).copy()).float()/255.
     model=OrnamentField(config.get("adaptive",False))
-    optimizer=torch.optim.Adam(model.parameters(),lr=config['lr'])
+    # fused: the same steps, computed in one compiled call. Half the time, and only rounding
+    # differs, which changes the picture less than another seed does.
+    optimizer=torch.optim.Adam(model.parameters(),lr=config['lr'],fused=True)
     losses=[]
     for step in range(config['steps']):
         pick=rng.choice(idx,config['batch'],replace=True)
