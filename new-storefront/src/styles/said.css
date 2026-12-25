@@ -73,6 +73,7 @@
 .sd-own { inline-size: 100%; max-inline-size: 680px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; margin-block-start: 22px; padding-block-start: 22px; border-block-start: 1px solid var(--ink); container-type: inline-size; }
 .sd-own h3 { font-size: 1.875rem; padding-block-end: 0.1em; }
 .sd-own .sd-said { inline-size: 100%; }
+.sd-own .sd-state { margin-block-end: 18px; }
 .sd-own .sd-said:focus-visible { outline-offset: 10px; }
 .sd-own .sd-words { font-size: clamp(1.25rem, calc((44cqi + 3.4rem) / var(--root)), 2.25rem); }
 .sd-own .sd-form { inline-size: 100%; }

@@ -1,5 +1,5 @@
 /* The addresses: labels lying on the table where parcels are packed. One is written on the label itself. The checkout writes on the same label. */
-/* The table is the walnut under the tray in the shop's own photo (assets/wood.py), and has that photo's hue. */
+/* Both come from the shop's approved photos: the grain is the walnut around the tray seen from above (assets/wood.py), the hue the warm ground of the tray in the courtyard. */
 body:has(.ad) { --l: 0.752; --h: 61; --c: 0.07; --ink-h: 39; --tile: url('/surface/wood.webp'); background-size: 970px 688px; }
 
 /* Two sides of the table. The title begins one of them, and every label takes the next free place on its own side. */
