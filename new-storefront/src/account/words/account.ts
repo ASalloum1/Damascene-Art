@@ -5,8 +5,8 @@ export const ACCOUNT_COPY = {
   ar: {
     title: 'حسابي',
     ownPagesLabel: 'أقسام الحساب',
-    ownPages: { orders: 'طلباتي', wishlist: 'المفضلة', reviews: 'تقييماتي', addresses: 'عناويني' },
-    noneYet: { orders: 'لا طلبات بعد', wishlist: 'لا منتجات محفوظة بعد', reviews: 'لا تقييمات بعد', addresses: 'لا عناوين بعد' },
+    ownPages: { orders: 'طلباتي', wishlist: 'المفضلة', reviews: 'تقييماتي', addresses: 'عناويني', messages: 'رسائلي' },
+    noneYet: { orders: 'لا طلبات بعد', wishlist: 'لا منتجات محفوظة بعد', reviews: 'لا تقييمات بعد', addresses: 'لا عناوين بعد', messages: 'لا رسائل جديدة' },
     countUnavailable: 'غير متاح',
     photo: {
       change: 'تغيير الصورة',
@@ -88,8 +88,8 @@ export const ACCOUNT_COPY = {
   en: {
     title: 'My account',
     ownPagesLabel: 'Account sections',
-    ownPages: { orders: 'My orders', wishlist: 'Wishlist', reviews: 'My reviews', addresses: 'My addresses' },
-    noneYet: { orders: 'No orders yet', wishlist: 'No saved products yet', reviews: 'No reviews yet', addresses: 'No addresses yet' },
+    ownPages: { orders: 'My orders', wishlist: 'Wishlist', reviews: 'My reviews', addresses: 'My addresses', messages: 'My messages' },
+    noneYet: { orders: 'No orders yet', wishlist: 'No saved products yet', reviews: 'No reviews yet', addresses: 'No addresses yet', messages: 'No new messages' },
     countUnavailable: 'unavailable',
     photo: {
       change: 'Change photo',
