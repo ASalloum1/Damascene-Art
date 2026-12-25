@@ -1,0 +1,205 @@
+"""The worker's contract with the service, seen from its job folder. Laptop only."""
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+import cv2 as cv
+import numpy as np
+import active
+
+WORKER = active.ROOT.parent / "app/worker.py"
+spec = importlib.util.spec_from_file_location("mosaic_worker", WORKER)
+worker = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(worker)
+
+FLAT = [[100, 100], [500, 100], [500, 400], [100, 400]]
+
+
+def photo():
+    y, x = np.indices((480, 640))
+    tiles = np.uint8(60 + 120 * ((x // 14 + y // 14) % 2))
+    return np.stack([tiles, tiles, np.uint8(tiles * 0.8)], 2)
+
+
+def box(x0, y0, x1, y1):
+    m = np.zeros((480, 640), "uint8")
+    m[y0:y1, x0:x1] = 255
+    return m
+
+
+class Engine:
+    """Stands in for the restoration itself: fills the mask that it is given."""
+
+    def __init__(self, gaps=None, **report):
+        self.gaps, self.report = gaps, report
+
+    def __call__(self, action, image, mask, dest, **options):
+        self.options = options
+        self.image, self.mask = cv.imread(str(image)), cv.imread(str(mask), 0) > 0
+        report = dict(status="complete", code=None, coverage=1.0, version=active.VERSION)
+        report.update(self.report)
+        if report["code"] is None:
+            out = self.image.copy()
+            out[self.mask] = (10, 200, 30)
+            missing = np.zeros_like(self.mask)
+            if self.gaps is not None:
+                missing = self.mask & (self.gaps > 0)
+                out[missing] = 127
+            dest.mkdir(parents=True)
+            cv.imwrite(str(dest / "restored.png"), out)
+            cv.imwrite(str(dest / "unresolved_final.png"), np.uint8(missing) * 255)
+        return report
+
+
+class Worker(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.job = Path(folder.name)
+
+    def run_job(self, engine, mask, corners=None, image=None):
+        ok, data = cv.imencode(".png", photo() if image is None else image)
+        (self.job / "photo").write_bytes(data.tobytes())
+        cv.imwrite(str(self.job / "mask.png"), mask)
+        if corners:
+            (self.job / "corners.json").write_text(json.dumps(corners))
+        with patch.object(worker.active, "run", side_effect=engine):
+            worker.main([str(self.job)])
+        answer = json.loads((self.job / "response.json").read_text())
+        self.assertEqual(
+            set(answer),
+            {"code", "detail", "coverage", "damage_share", "width", "height", "version", "build"},
+        )
+        self.assertEqual((answer["version"], answer["build"]), (active.VERSION, active.BUILD))
+        self.assertEqual((self.job / "restored.png").exists(), answer["code"] == "ready")
+        return answer
+
+    def test_ready(self):
+        engine = Engine()
+        answer = self.run_job(engine, box(200, 200, 260, 250), FLAT)
+        self.assertEqual(answer["code"], "ready")
+        self.assertEqual((answer["width"], answer["height"], answer["coverage"]), (640, 480, 1.0))
+        self.assertAlmostEqual(answer["damage_share"], 0.03, delta=0.01)
+        out = cv.imread(str(self.job / "restored.png"))
+        changed = np.any(out != photo(), 2)
+        self.assertTrue(changed[200:250, 200:260].all())
+        # The damage grows by a few pixels, and the rest of the photo stays as it was.
+        self.assertTrue(changed[197:253, 197:263].any(1).all())
+        changed[190:260, 190:270] = False
+        self.assertFalse(changed.any())
+        # The engine sees the damage as pure black paint, and nothing else painted.
+        self.assertTrue((engine.image[engine.mask] == 0).all())
+        self.assertTrue((engine.image[~engine.mask] == photo()[~engine.mask]).all())
+        self.assertTrue(engine.options["synthetic"] and engine.options["painted"])
+
+    def test_black_in_the_photo_is_not_damage(self):
+        image = photo()
+        image[300:340, 300:340] = 0
+        engine = Engine()
+        self.run_job(engine, box(200, 200, 260, 250), FLAT, image)
+        self.assertFalse(engine.mask[295:345, 295:345].any())
+
+    def test_stroke_over_the_rim_changes_only_the_lid(self):
+        answer = self.run_job(Engine(), box(60, 200, 140, 260), FLAT)
+        self.assertEqual(answer["code"], "ready")
+        out = cv.imread(str(self.job / "restored.png"))
+        self.assertTrue((out[:, :100] == photo()[:, :100]).all())
+        self.assertTrue(np.any(out != photo(), 2)[205:255, 104:138].all())
+
+    def test_stray_specks_beside_a_stroke(self):
+        # The engine accepts 64 separate marks at most.
+        mask = box(200, 200, 400, 300)
+        mask[350, 110:490:20] = mask[370, 110:490:20] = 255
+        mask[120, 110:490:20] = mask[140, 110:490:20] = 255
+        engine = Engine()
+        with patch.object(worker, "WIDEN", 1):
+            answer = self.run_job(engine, mask, FLAT)
+        self.assertEqual(answer["code"], "ready")
+        self.assertLessEqual(cv.connectedComponents(np.uint8(engine.mask))[0] - 1, 64)
+        self.assertTrue(engine.mask[200:300, 200:400].all())
+
+    def test_cloud_of_dots(self):
+        mask = np.zeros((480, 640), "uint8")
+        mask[120:380:20, 120:480:20] = 255
+        answer = self.run_job(Engine(), mask, FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "too_many_marks"))
+
+    def test_codes(self):
+        small, corners = box(200, 200, 260, 250), FLAT
+        for reason, marked, code in (
+            ("geometry", False, "corners_not_found"),
+            ("geometry", True, "image_unsuitable"),
+            ("area_limit", True, "damage_too_large"),
+            ("uncertain_area", True, "damage_too_large"),
+            ("quality", True, "image_unsuitable"),
+            ("boundary", True, "image_unsuitable"),
+            ("no_match", True, "image_unsuitable"),
+            ("no_match", False, "image_unsuitable"),
+        ):
+            with self.subTest(reason=reason, marked=marked):
+                (self.job / "corners.json").unlink(missing_ok=True)
+                answer = self.run_job(
+                    Engine(code=reason), small, corners if marked else None
+                )
+                self.assertEqual((answer["code"], answer["detail"]), (code, reason))
+
+    def test_large_damage_stops_before_the_engine(self):
+        engine = Engine()
+        answer = self.run_job(engine, box(100, 100, 300, 375), FLAT)
+        self.assertEqual(answer["code"], "damage_too_large")
+        self.assertAlmostEqual(answer["damage_share"], 0.46, delta=0.02)
+        self.assertFalse(hasattr(engine, "mask"))
+
+    def test_damage_beside_the_lid(self):
+        answer = self.run_job(Engine(), box(5, 200, 120, 260), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "outside_lid"))
+
+    def test_unusable_corners(self):
+        answer = self.run_job(Engine(), box(200, 200, 260, 250), [[1, 1], [9, 1], [9, 2], [1, 2]])
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "corners"))
+
+    def test_failures_still_answer(self):
+        answer = self.run_job(Engine(), box(0, 0, 0, 0), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("error", "missing_mask"))
+        answer = self.run_job(Engine(), np.zeros((10, 10), "uint8"), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("error", "invalid_mask"))
+
+        def broken(*args, **options):
+            raise ValueError("Invalid coverage")
+
+        answer = self.run_job(broken, box(200, 200, 260, 250), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("error", "processing"))
+
+        def mixed(*args, **options):
+            raise active.ReleaseError("Release mismatch")
+
+        answer = self.run_job(mixed, box(200, 200, 260, 250), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("error", "engine_mismatch"))
+
+    def test_unreadable_photo(self):
+        (self.job / "photo").write_bytes(b"not a picture")
+        cv.imwrite(str(self.job / "mask.png"), box(1, 1, 9, 9))
+        worker.main([str(self.job)])
+        answer = json.loads((self.job / "response.json").read_text())
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "invalid_image"))
+
+    def test_probe(self):
+        out = subprocess.run(
+            [sys.executable, "-I", "-B", str(WORKER), "--probe"],
+            capture_output=True, text=True, check=True, cwd=self.job,
+        )
+        self.assertEqual(json.loads(out.stdout), active.identity())
+
+    def test_working_copies_stay_in_the_job(self):
+        self.run_job(Engine(), box(200, 200, 260, 250), FLAT)
+        self.assertIn(self.job.resolve(), Path(os.environ["MOSAIC_RESULTS"]).resolve().parents)
+
+
+if __name__ == "__main__":
+    unittest.main()

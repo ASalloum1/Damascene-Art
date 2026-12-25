@@ -1,0 +1,130 @@
+"""One restoration in its own process: `python -I -B app/worker.py <jobdir>`.
+
+The job folder holds `photo`, `mask.png` and optionally `corners.json`. The answer is
+`response.json` and, when the code is `ready`, `restored.png`. Whoever starts the
+worker sets TMPDIR and the thread limits, stops it when it takes too long, and deletes
+the job folder. `--probe` loads the engine and prints its version and build.
+"""
+
+import json
+import os
+import sys
+import traceback
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
+import active
+
+# A finger or a mask made from a smaller preview misses the outermost damaged pixels.
+WIDEN = 4
+# The engine refuses more than 64 separate marks.
+MAX_MARKS = 60
+
+CODES = {"area_limit": "damage_too_large", "uncertain_area": "damage_too_large"}
+# No usable lid: marked corners may help, unless they were already given.
+NO_LID = ("geometry", "outside_lid")
+
+
+class Refused(Exception):
+    def __init__(self, reason, code=None, share=None):
+        super().__init__(reason)
+        self.reason, self.code, self.share = reason, code, share
+
+
+def widen(mask):
+    size = 2 * WIDEN + 1
+    wide = cv.dilate(np.uint8(mask), cv.getStructuringElement(cv.MORPH_ELLIPSE, (size, size)))
+    count, labels, stats, _ = cv.connectedComponentsWithStats(wide)
+    if count - 1 <= MAX_MARKS:
+        return wide > 0
+    # Stray specks beside the strokes may go. A cloud of dots is not a painted damage.
+    order = np.argsort(-stats[1:, cv.CC_STAT_AREA]) + 1
+    kept = np.isin(labels, order[:MAX_MARKS])
+    if kept.sum() < 0.98 * wide.sum():
+        raise Refused("too_many_marks", "image_unsuitable")
+    return kept
+
+
+def read(job):
+    photo = cv.imread(str(job / "photo"))
+    if photo is None:
+        raise Refused("invalid_image", "image_unsuitable")
+    mask = cv.imread(str(job / "mask.png"), cv.IMREAD_GRAYSCALE)
+    if mask is None or mask.shape != photo.shape[:2]:
+        raise Refused("invalid_mask", "error")
+    mask = mask >= 128
+    if not mask.any():
+        raise Refused("missing_mask", "error")
+    marked = job / "corners.json"
+    return photo, mask, json.loads(marked.read_text()) if marked.exists() else None
+
+
+def restore(photo, mask, corners, work):
+    """The restored photo and what the engine says about it."""
+    import lid
+
+    try:
+        job = lid.prepare(photo, widen(mask), corners)
+    except lid.Refused as no:
+        raise Refused(no.reason, share=no.share)
+    # The engine takes damage as pure black paint in a lossless picture.
+    painted = photo.copy()
+    painted[job.mask] = 0
+    files = work / "painted.png", work / "damage.png"
+    for path, picture in zip(files, (painted, np.uint8(job.mask) * 255)):
+        if not cv.imwrite(str(path), picture):
+            raise OSError("Cannot write " + path.name)
+    dest = work / "result"
+    with lid.known(job.face):
+        report = active.run("restore", *files, dest, synthetic=True, painted=True)
+    if report["code"]:
+        raise Refused(report["code"], share=job.share)
+    result = cv.imread(str(dest / "restored.png"))
+    out = photo.copy()
+    out[job.mask] = result[job.mask]
+    return out, dict(detail=report["status"], coverage=report["coverage"], damage_share=job.share)
+
+
+def process(job):
+    cv.setNumThreads(2)
+    work = job / "tmp"
+    work.mkdir(exist_ok=True)
+    os.environ["MOSAIC_RESULTS"] = str(work / "results")
+    answer = dict(
+        code="ready", detail=None, coverage=None, damage_share=None, width=None, height=None
+    )
+    corners = None
+    try:
+        active.load()
+        photo, mask, corners = read(job)
+        answer.update(width=photo.shape[1], height=photo.shape[0])
+        out, facts = restore(photo, mask, corners, work)
+        answer.update(facts)
+        if not cv.imwrite(str(job / "restored.png"), out):
+            raise OSError("Cannot write the result")
+    except Refused as no:
+        code = no.code or CODES.get(no.reason, "image_unsuitable")
+        if no.reason in NO_LID and corners is None:
+            code = "corners_not_found"
+        answer.update(code=code, detail=no.reason, damage_share=no.share)
+    except Exception as err:
+        traceback.print_exc()
+        mixed = isinstance(err, active.ReleaseError)
+        answer.update(code="error", detail="engine_mismatch" if mixed else "processing")
+    return dict(answer, **active.identity())
+
+
+def main(arguments):
+    if arguments == ["--probe"]:
+        active.load()
+        print(json.dumps(active.identity()))
+        return
+    job = Path(arguments[0]).resolve()
+    (job / "response.json").write_text(json.dumps(process(job)))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
