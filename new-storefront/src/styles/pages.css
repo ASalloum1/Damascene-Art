@@ -234,7 +234,7 @@
   .narrow { gap: 8px; }
   .narrow legend { float: none; }
   .film video { block-size: 118vw; }
-  .film-band > p { position: static; order: -1; padding: 36px var(--gutter) 24px; max-inline-size: none; font-size: 25px; }
+  .film-band > p { position: relative; inset: auto; order: -1; padding: 36px var(--gutter) 24px; max-inline-size: none; font-size: 25px; }
   .film::before { display: none; }
   .closing { grid-template-columns: 1fr; }
   .closing img { block-size: 104vw; margin-block: -70px -50px; }

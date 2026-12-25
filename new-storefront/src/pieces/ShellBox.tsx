@@ -123,7 +123,7 @@ export function ShellBox({ piece }: { piece: Piece }) {
   const letters = t('صدف', 'Shell');
   return (
     <section className="shell-scene ground" ref={hero} aria-labelledby="shell-title">
-      <div className="shell-word" ref={word} data-word={letters} aria-hidden="true">{letters}<i /></div>
+      <div className="shell-room"><div className="shell-word" ref={word} data-word={letters} aria-hidden="true">{letters}<i /></div></div>
       <div className="shell-box">
         <img className="cast" src="/shell-box/shadow.webp" alt="" loading="lazy" />
         <img className="box" ref={box} src="/shell-box/box.webp" width="900" height="740" loading="lazy" alt={t('صندوق من خشب داكن، على غطائه وردة وأغصان من الصدف الأبيض', 'A dark wooden box with a flower and branches of white shell on its lid')} />

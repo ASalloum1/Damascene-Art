@@ -24,6 +24,10 @@ body { margin: 0; min-height: 100dvh; font: 450 17px/1.75 var(--text); overflow-
 :where(ul) { list-style: none; }
 h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.18; text-wrap: balance; }
 :lang(en) :is(h1, h2, h3) { line-height: 1.05; letter-spacing: -0.01em; }
+/* Safari draws a text that stands over a live scene in a layer as big as its lines, and the letters of Aref Ruqaa reach outside them.
+   An empty box around the text makes that layer big enough. It takes no room and no clicks. */
+:where(h1, h2, h3, .brand, .menu-big, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p) { position: relative; }
+:is(h1, h2, h3, .brand, .menu-big, .foot-brand p:nth-of-type(1), .auth legend, .film-band > p)::before { content: ''; position: absolute; inset: -0.6em 0; pointer-events: none; }
 p { text-wrap: pretty; }
 img, video, canvas { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
