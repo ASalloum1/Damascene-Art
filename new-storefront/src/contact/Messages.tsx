@@ -1,46 +1,30 @@
-import { useEffect, useRef } from 'react';
-import { timeOf } from '../lib/date';
+import type { Ref } from 'react';
 import { useLang } from '../lib/lang';
 import { hideBroken } from '../lib/picture';
 import { usePictures } from '../parts/Pictures';
-import { groupDay, readable, type Message } from './support';
+import type { useConversation } from './useConversation';
 import { CONTACT_COPY } from './words/contact';
 
 /** The messages of a conversation, the newest at the end and in view. */
-export function Messages({ messages, name }: { messages: Message[]; name: string }) {
+export function Messages({ box, days, photos, name }: { box: Ref<HTMLDivElement>; name: string } & Pick<ReturnType<typeof useConversation>, 'days' | 'photos'>) {
   const { lang } = useLang();
-  const words = CONTACT_COPY[lang], box = useRef<HTMLDivElement>(null);
-  const photos = messages.flatMap(({ attachments }) => attachments.map(({ url }) => url));
+  const words = CONTACT_COPY[lang];
   const [viewer, open] = usePictures(photos, words.imageMessage);
-  const seen = useRef(false);
-  useEffect(() => {
-    const log = box.current, thread = log?.parentElement;
-    if (!log || !thread) return;
-    // On a phone the messages have no box of their own: the page itself goes to the reply under them.
-    if (getComputedStyle(log).overflowY !== 'auto') thread.scrollIntoView({ block: 'end', behavior: 'instant' });
-    else {
-      log.scrollTop = log.scrollHeight;
-      // Opened: the reply comes into view too. Later messages leave the page where it is.
-      if (!seen.current) thread.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    }
-    seen.current = true;
-  }, [messages.length]);
-  const days = messages.map(({ created_at: at }) => groupDay(at, lang));
   return (
     <>
       <div ref={box} className="ct-log" role="log" aria-label={name} tabIndex={0}>
-        {messages.map(({ id, sender_role: sender, body, created_at: at, attachments }, index) => (
+        {days.map(({ day, messages }) => messages.map(({ id, by, who, text, at, photos: own }, index) => (
           <div key={id} className="ct-turn">
-            {days[index] !== days[index - 1] && <p className="ct-day">{days[index]}</p>}
-            <div className="ct-message" data-own={sender === 'customer' || undefined}>
-              <p className="ct-from">{sender === 'customer' ? words.you : words.supportTeam} <time dateTime={at}>{timeOf(at, lang)}</time></p>
+            {index === 0 && <p className="ct-day">{day}</p>}
+            <div className="ct-message" data-own={by === 'customer' || undefined}>
+              <p className="ct-from">{who} <time dateTime={at.iso}>{at.text}</time></p>
               <div className="ct-said">
-                {body && <p dir="auto">{readable(body)}</p>}
-                {attachments.map(({ id: photo, url }) => <button key={photo} type="button" className="ct-photo" onClick={() => open(photos.indexOf(url))} aria-label={words.imageMessage}><img src={url} alt="" width={220} height={220} loading="lazy" onError={hideBroken} /></button>)}
+                {text && <p dir="auto">{text}</p>}
+                {own.map(({ index: photo, address }) => <button key={photo} type="button" className="ct-photo" onClick={() => open(photo)} aria-label={words.imageMessage}><img src={address} alt="" width={220} height={220} loading="lazy" onError={hideBroken} /></button>)}
               </div>
             </div>
           </div>
-        ))}
+        )))}
       </div>
       {viewer}
     </>

@@ -1,54 +1,34 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { lazy, Suspense } from 'react';
-import { errorText } from '../lib/answer';
+import type { Ref } from 'react';
 import { useLang } from '../lib/lang';
 import { Waiting } from '../parts/States';
-import type { Heard } from './Live';
+import { ListenToOne } from './Listen';
 import { Messages } from './Messages';
-import { About, Missing, Status } from './Parts';
+import { Missing } from './Parts';
 import { Reply } from './Reply';
-import { readable, stampOf, type Conversation } from './support';
-import { useThread } from './useThread';
+import type { Support } from './useContact';
+import { useConversation, useNewestInSight } from './useConversation';
 import { CONTACT_COPY } from './words/contact';
-import { SUPPORT_ERRORS } from './words/errors';
 
-const LiveThread = lazy(() => import('./Live').then((live) => ({ default: live.LiveThread })));
-
-type Props = {
-  conversation: Conversation; turn: number;
-  /** It was opened by the message that the customer has just sent. */
-  sent: boolean;
-  /** The customer's private channel, once the live connection is there. */
-  channel: string | null;
-  onConversation: (conversation: Conversation) => void; onRead: (id: number, unread: number) => void;
-  /** Asks for the list again. */
-  onChanged: () => void; onMissed: () => void; onBack: () => void;
-};
+type Props = { open: NonNullable<Support['open']>; heading: Ref<HTMLHeadingElement>; onBack: (() => void) | null };
 /** One conversation with the Support Team: what was said, and the reply. */
-export function Thread({ conversation, turn, sent, channel, onConversation, onRead, onChanged, onMissed, onBack }: Props) {
+export function Thread({ open, heading, onBack }: Props) {
   const { lang } = useLang();
-  const words = CONTACT_COPY[lang], { id, linked_record: record } = conversation;
-  const { messages, failed, error, retry, add, markRead } = useThread({ id, turn, onConversation, onRead });
-  const hear = ({ message, status }: Heard) => {
-    if (!message || message.conversation_id !== id) return;
-    add(message);
-    onConversation({ ...conversation, status: status ?? conversation.status, last_message: message, last_message_at: message.created_at });
-    if (message.sender_role === 'support_team') markRead(message.id);
-    onChanged();
-  };
+  const words = CONTACT_COPY[lang], thread = useConversation(open), { name, status, about, lastActive } = thread;
+  const { messages, reply } = useNewestInSight(thread.count);
   return (
     <section className="ct-thread" aria-labelledby="ct-thread">
-      <BackToList onBack={onBack} />
+      {onBack && <BackToList onBack={onBack} />}
       <header>
-        <h2 id="ct-thread" tabIndex={-1}><bdi>{readable(conversation.subject)}</bdi></h2>
-        <p className="ct-about"><Status of={conversation.status} />{record && <About record={record} />}<span>{words.started}: <time dateTime={conversation.last_message_at ?? undefined}>{stampOf(conversation.last_message_at, lang)}</time></span></p>
+        <h2 id="ct-thread" ref={heading} tabIndex={-1}><bdi>{name}</bdi></h2>
+        <p className="ct-about"><span>{status}</span>{about && <span>{about}</span>}{lastActive && <span>{words.started}: <time dateTime={lastActive.iso}>{lastActive.text}</time></span>}</p>
       </header>
-      {sent && <p className="ct-sent" role="status">{words.sent}</p>}
-      {failed && <Missing title={words.threadError} why={errorText(error, lang, SUPPORT_ERRORS.thread)} onRetry={retry} />}
-      {messages ? <Messages messages={messages} name={conversation.subject} /> : !failed && <Waiting text={words.loadingThread} rows={2} />}
+      {thread.justSent && <p className="ct-sent" role="status">{thread.justSent}</p>}
+      {thread.problem && <Missing title={thread.problem} why={thread.why} onRetry={thread.retry} />}
+      {thread.state === 'ready' ? <Messages box={messages} days={thread.days} photos={thread.photos} name={name} /> : thread.state === 'loading' && <Waiting text={words.loadingThread} rows={2} />}
       <p className="fine">{words.teamNote}</p>
-      <Reply conversation={id} closed={conversation.status === 'closed'} onSent={(message, changed) => { add(message); onConversation(changed); onChanged(); }} />
-      {channel && <Suspense fallback={null}><LiveThread channel={channel} conversation={id} onMessage={hear} onMissed={onMissed} /></Suspense>}
+      <Reply form={reply} replying={thread.replying} />
+      <ListenToOne {...thread.listening} />
     </section>
   );
 }

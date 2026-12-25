@@ -22,12 +22,14 @@ export type Conversation = {
   id: number; subject: string; status: 'open' | 'closed'; linked_record: LinkedRecord | null;
   last_message_at: string | null; last_message: Message | null; unread_count: number;
 };
+/** What the live connection brings for one conversation. */
+export type Heard = { message?: Message; status?: Conversation['status'] };
 export type List = { conversations: Conversation[]; total_unread_count: number };
 
 const PLACE = '/customers/support-conversations';
 const inside = <T>(answer: { data: T }) => answer.data;
 export const support = {
-  list: (signal: AbortSignal) => api<{ data: List }>(PLACE, { signal }).then(inside),
+  list: (signal?: AbortSignal) => api<{ data: List }>(PLACE, { signal }).then(inside),
   records: () => api<{ data: Records }>(`${PLACE}/linkables`).then(inside),
   thread: (id: number, signal: AbortSignal) => api<{ data: { conversation: Conversation; messages: Message[] } }>(`${PLACE}/${id}`, { signal }).then(inside),
   read: (id: number, last: number) => api<{ data: { total_unread_count: number } }>(`${PLACE}/${id}/read`, { method: 'POST', body: { last_read_message_id: last } }).then(inside),
@@ -47,9 +49,12 @@ function content(fields: Record<string, string | number>, photo: File | null) {
 
 /** A sentence in both languages, kept as it is, so that it follows a change of language. */
 export type Said = [ar: string, en: string];
-export const said = (key: keyof typeof CONTACT_COPY.ar): Said => [CONTACT_COPY.ar[key], CONTACT_COPY.en[key]];
+type Plain = { [Key in keyof typeof CONTACT_COPY.ar]: (typeof CONTACT_COPY.ar)[Key] extends string ? Key : never }[keyof typeof CONTACT_COPY.ar];
+export const said = (key: Plain): Said => [CONTACT_COPY.ar[key], CONTACT_COPY.en[key]];
 export const refusal = (error: unknown, words: ErrorWords): Said => [errorText(error, 'ar', words), errorText(error, 'en', words)];
 
+/** The most characters that the server takes (StoreContactUsRequest, SupportConversationRules). */
+export const SUBJECT_MAX = 255, MESSAGE_MAX = 5000, REPLY_MAX = 5000;
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024; // the server's rule for `image`, max:5120
 export const photoTrouble = (file: File | null): Said | undefined => {
   if (!file) return undefined;
@@ -81,6 +86,14 @@ const RECORD: Record<LinkedRecord['type'], Said> = {
   product_review: ['تقييمك للمنتج', 'Your review of'], store_rating: ['تقييمك لخدمة المتجر', 'Your rating of our service'],
 };
 export const recordName = ({ type, order_type }: LinkedRecord): Said => (type === 'special_order' && order_type === 'wholesale' ? ['طلب جملة', 'Wholesale request'] : RECORD[type] ?? RECORD.special_order);
+
+/** «طلب #18». A rating of the shop has no number that a customer would know. */
+export const aboutText = (record: LinkedRecord, lang: Lang) => {
+  const name = recordName(record)[lang === 'ar' ? 0 : 1];
+  if (record.type === 'store_rating' || !record.reference) return name;
+  const reference = toLatinDigits(record.reference);
+  return `${name} ${record.type === 'product_review' ? '\u2068' : '\u2066'}${reference}\u2069`;
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY).toISOString();
