@@ -12,6 +12,7 @@ const REQUIRED_FOR = {
     'my-reviews': 'لعرض تقييماتك',
     product: 'لتقييم المنتج',
     custom: 'لطلب منتج مخصّص',
+    scene: 'لتصنع مشهداً لمنتج',
   },
   en: {
     cart: 'to see your cart',
@@ -23,12 +24,13 @@ const REQUIRED_FOR = {
     'my-reviews': 'to see your reviews',
     product: 'to review this product',
     custom: 'to request a custom product',
+    scene: 'to create a scene with a product',
   },
 };
 
 /** The page of the address, by its first part. */
 const PAGES: Record<string, keyof typeof REQUIRED_FOR.ar> = {
-  cart: 'cart', wishlist: 'wishlist', checkout: 'checkout', account: 'account', addresses: 'addresses', orders: 'my-orders', reviews: 'my-reviews', products: 'product', 'custom-order': 'custom',
+  cart: 'cart', wishlist: 'wishlist', checkout: 'checkout', account: 'account', addresses: 'addresses', orders: 'my-orders', reviews: 'my-reviews', products: 'product', 'custom-order': 'custom', 'scene-editor': 'scene',
 };
 /** "Sign in to see your orders." for the page that sent the visitor here, or null. */
 export function requiredForHint(from: string | null, lang: Lang) {

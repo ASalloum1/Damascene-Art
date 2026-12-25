@@ -1,10 +1,12 @@
 import { useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { ApiError } from '../lib/api';
+import type { Lang } from '../lib/lang';
+import { AUTH_COPY } from './words/auth';
 
 export type AccountField = 'first_name' | 'last_name' | 'email' | 'phone' | 'password' | 'password_confirmation';
-/** What is wrong with a field, worded by fieldWords() in AccountField.tsx. */
+/** What is wrong with a field, worded by accountField(). */
 export type FieldTrouble = 'required' | 'email' | 'emailTooLong' | 'short' | 'mismatch' | 'tooLong' | 'invalid';
-type Values = Partial<Record<AccountField, string>>;
+export type Values = Partial<Record<AccountField, string>>;
 type Troubles = Partial<Record<AccountField, FieldTrouble>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -38,10 +40,20 @@ type Options = {
   send: (values: Values) => Promise<unknown>; onSaved: (values: Values) => void | Promise<void>;
   /** Gives true for an answer that is no error of the form. */
   onRefused?: (error: ApiError) => boolean;
+  /** What was typed before. */
+  start?: Values;
 };
-/** A form that signs a customer up or takes a new password, by the server's own rules. `failure` is 'fields' when a field says what is wrong. */
-export function useAccountForm(fields: readonly AccountField[], { send, onSaved, onRefused }: Options) {
-  const [values, setValues] = useState<Values>(() => Object.fromEntries(fields.map((field) => [field, ''])));
+/** For the <form>: `submit` on it, `accountField` for each of its fields. While `busy`, a second submit does nothing. */
+export type AccountForm = {
+  values: Values; troubles: Troubles; busy: boolean;
+  /** 'fields' when a field says what is wrong, or the failed request. */
+  failure: unknown;
+  change: (field: AccountField) => (event: ChangeEvent<HTMLInputElement>) => void;
+  submit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>;
+};
+/** A form that signs a customer up or takes a new password, by the server's own rules. After a refusal the first wrong field takes the focus. */
+export function useAccountForm(fields: readonly AccountField[], { send, onSaved, onRefused, start }: Options): AccountForm {
+  const [values, setValues] = useState<Values>(() => Object.fromEntries(fields.map((field) => [field, start?.[field] ?? ''])));
   const [troubles, setTroubles] = useState<Troubles>({});
   const [failure, setFailure] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -60,6 +72,7 @@ export function useAccountForm(fields: readonly AccountField[], { send, onSaved,
   };
   const submit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     setFailure(null);
     if (show(form, check(values))) { setFailure('fields'); return; }
@@ -75,4 +88,15 @@ export function useAccountForm(fields: readonly AccountField[], { send, onSaved,
     setBusy(false);
   };
   return { values, troubles, failure, busy, change, submit };
+}
+
+const KIND: Record<AccountField, { label: 'firstName' | 'lastName' | 'email' | 'phone' | 'password' | 'confirm'; type?: string; autoComplete: string; placeholder?: string }> = {
+  first_name: { label: 'firstName', autoComplete: 'given-name' }, last_name: { label: 'lastName', autoComplete: 'family-name' },
+  email: { label: 'email', type: 'email', autoComplete: 'email', placeholder: 'email@example.com' }, phone: { label: 'phone', type: 'tel', autoComplete: 'tel', placeholder: '0987654321' },
+  password: { label: 'password', type: 'password', autoComplete: 'new-password' }, password_confirmation: { label: 'confirm', type: 'password', autoComplete: 'new-password' },
+};
+/** Everything one field needs, as <Field> of parts/Field.tsx takes it: its name, its rule, what is wrong with it, its value. */
+export function accountField(form: AccountForm, name: AccountField, lang: Lang) {
+  const words = AUTH_COPY[lang].register, { label, ...kind } = KIND[name], trouble = form.troubles[name];
+  return { ...kind, name, label: words[label], hint: name === 'password' ? words.passwordHint : undefined, error: trouble && words.field[trouble], value: form.values[name] ?? '', onChange: form.change(name), readOnly: form.busy, required: true };
 }
