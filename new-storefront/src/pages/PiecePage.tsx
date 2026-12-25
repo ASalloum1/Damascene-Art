@@ -1,5 +1,5 @@
 import { Minus, Plus, ShoppingBag, Star } from 'lucide-react';
-import { useState, type ComponentType } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, shop, type Piece } from '../lib/api';
 import { counted, REVIEWS } from '../lib/count';
@@ -9,15 +9,10 @@ import { Money } from '../lib/money';
 import { addLater, useSession } from '../lib/session';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
-import { Film } from '../parts/Film';
 import { PieceCard } from '../parts/PieceCard';
 import { usePictures } from '../parts/Pictures';
-import { Board } from '../pieces/Board';
-import { Clutch } from '../pieces/Clutch';
-import { Tray } from '../pieces/Tray';
-
-// The pieces that can show more than a photo does. The others keep to their photos.
-const SHOWS: Record<number, ComponentType<{ piece: Piece; heading?: 'h2' | 'h3' }>> = { 3: Tray, 4: Clutch, 6: Board };
+import { ProductReviews } from '../parts/Reviews';
+import { scenesOf } from '../pieces/scenes';
 
 export function PiecePage() {
   const id = Number(useParams().id);
@@ -42,18 +37,30 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   const { t, lang } = useLang();
   const name = nameOf(piece, lang);
   const [viewer, openPicture] = usePictures(piece.images, name);
-  const [first, ...rest] = piece.images;
-  const Show = SHOWS[piece.id];
+  const [at, setAt] = useState(0);
+  const shown = piece.images[at];
+  const focus = useSurface(shown);
   const { data: similar } = useLoad(`similar:${piece.id}`, () => shop.similar(piece.id));
   const { data: reviews } = useLoad(`reviews:${piece.id}`, () => shop.reviews(piece.id));
 
   return (
     <div className="piece" data-gone={!piece.in_stock || undefined}>
       <div className="piece-top">
-        <button className="piece-main" onClick={() => openPicture(0)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>{first && <img src={first} alt={name} width={1120} height={1400} fetchPriority="high" style={{ viewTransitionName: 'piece-photo' }} />}</button>
+        <div className="piece-pictures">
+          {shown ? (
+            <button className="piece-main" onClick={() => openPicture(at)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>
+              <img key={shown} src={shown} alt={name} width={1120} height={1400} fetchPriority="high" style={{ viewTransitionName: 'piece-photo', objectPosition: focus ? `${Math.round(focus.x * 100)}% ${Math.round(focus.y * 100)}%` : undefined }} />
+            </button>
+          ) : <span className="piece-main piece-no-picture">{t('لا توجد صورة لهذا المنتج بعد', 'No picture of this product yet')}</span>}
+          {piece.images.length > 1 && (
+            <ul className="piece-thumbs">
+              {piece.images.map((url, i) => <li key={url}><button aria-pressed={i === at} onClick={() => setAt(i)} aria-label={t(`الصورة ${i + 1} من ${piece.images.length}`, `Picture ${i + 1} of ${piece.images.length}`)}><img src={url} alt="" width={80} height={80} /></button></li>)}
+            </ul>
+          )}
+        </div>
         <div className="piece-buy">
           {piece.category && <Link className="piece-kind" to={`/shop?category=${piece.category.id}`}>{nameOf(piece.category, lang)}</Link>}
-          <h1 dir="auto">{name}</h1>
+          <h1 dir="auto" data-long={name.length > 34 || undefined}>{name}</h1>
           {reviews && reviews.summary.count > 0 && reviews.summary.average !== null && (
             <a className="piece-rate" href="#reviews"><Star aria-hidden /> <bdi>{reviews.summary.average}</bdi> {t('من 5', 'out of 5')} <span>({counted(reviews.summary.count, lang, REVIEWS, ['review', 'reviews'])})</span></a>
           )}
@@ -62,30 +69,11 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
         </div>
       </div>
 
-      {rest.length > 0 && (
-        <ul className="piece-more" data-count={Math.min(rest.length, 4)}>
-          {rest.map((url, i) => <li key={url}><button onClick={() => openPicture(i + 1)} aria-label={t(`كبّر الصورة ${i + 2}`, `Enlarge picture ${i + 2}`)}><img src={url} alt="" width={1120} height={1400} loading="lazy" /></button></li>)}
-        </ul>
-      )}
       {viewer}
 
-      {Show && <Show piece={piece} heading="h2" />}
-      {piece.id === 6 && <section className="film-band"><Film label={t('كاميرا تمرّ فوق رقعة الصدف، فيلمع مربع بعد آخر', 'A camera passes over the shell board, and one square after another lights up')} /><p>{t('الصدف لا يلمع كله معاً. حين تمرّ فوقه، تضيء كل صدفة وحدها.', 'Shell never shines all at once. As you pass over it, each bit of shell lights up on its own.')}</p></section>}
+      {scenesOf(piece.id).map(({ name: scene, View }) => <View key={scene} piece={piece} />)}
 
-      {reviews && reviews.reviews.length > 0 && (
-        <section className="reviews" id="reviews">
-          <h2>{t('آراء من اشتروها', 'From those who bought it')}</h2>
-          <ul>
-            {reviews.reviews.filter((one) => one.text).map((one) => (
-              <li key={one.author + one.submitted_at}>
-                <p><span className="review-stars" role="img" aria-label={t(`${one.rating} من 5`, `${one.rating} out of 5`)}>{Array.from({ length: 5 }, (_, i) => <Star key={i} aria-hidden data-on={i < one.rating || undefined} />)}</span></p>
-                <p dir="auto">{one.text}</p>
-                <p className="fine"><bdi>{one.author}</bdi></p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {reviews && <ProductReviews reviews={reviews} />}
 
       {similar && similar.length > 0 && (
         <section className="similar">

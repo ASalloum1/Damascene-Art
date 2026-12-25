@@ -15,7 +15,7 @@ const pin = (square: Square) => {
 const outline = (square: Square) => corners(square).map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 const clip = (square: Square) => `polygon(${corners(square, 0).map(({ x, y }) => `${((x / SIZE.w) * 100).toFixed(2)}% ${((y / SIZE.h) * 100).toFixed(2)}%`).join(',')})`;
 
-export function Board({ piece, heading: H = 'h2' }: { piece: Piece; heading?: 'h2' | 'h3' }) {
+export function Board({ piece }: { piece: Piece }) {
   const { t, lang } = useLang();
   const [past, setPast] = useState<Game[]>([START]);
   const [wrong, setWrong] = useState(false);
@@ -51,7 +51,7 @@ export function Board({ piece, heading: H = 'h2' }: { piece: Piece; heading?: 'h
         ))}
       </div>
       <div className="board-words">
-        <H>{t('هل ألعب عليها فعلاً؟', 'Can I really play on it?')}</H>
+        <h2>{t('هل ألعب عليها فعلاً؟', 'Can I really play on it?')}</h2>
         <p>{t('جرّب. حجرك الفاتح يقفز فوق حجر ملاصق إلى المربع الفارغ خلفه، ويأخذه. خذها كلها.', 'Try it. Your light stone jumps over a neighbour into the empty square behind it, and takes it. Take them all.')}</p>
         <p className="board-said" aria-live="polite">
           {won ? t('أخذتها كلها. اللعبة لك.', 'You took them all. The game is yours.')

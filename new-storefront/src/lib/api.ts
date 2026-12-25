@@ -57,8 +57,9 @@ export const shop = {
   piece: (id: number) => api<{ data: { product: RawPiece } }>('/customers/products/details', { method: 'POST', body: { product_id: id } }).then((a) => toPiece(a.data.product)),
   similar: (id: number) => api<{ data: { products: RawPiece[] } }>(`/customers/products/${id}/similar`).then(pieces),
   reviews: (id: number) => api<{ data: Reviews }>(`/customers/products/${id}/reviews`).then((a) => a.data),
+  storeReviews: () => api<{ data: { reviews: Review[] } }>('/customers/store-feedback/highlights').then((a) => a.data.reviews),
   branches: () => api<{ branches: Branch[] }>('/customers/branches').then((a) => a.branches),
 };
-export type Review = { author: string; rating: number; text: string | null; submitted_at: string; reply: { text?: string } | string | null };
+export type Review = { author: string | null; rating: number; text: string | null; submitted_at: string | null; reply: { text?: string } | string | null };
 export type Reviews = { summary: { average: number | null; count: number }; reviews: Review[] };
 export type Branch = { id: number; name: string; english_name: string | null; address: string | null; english_address: string | null; phone: string | null };

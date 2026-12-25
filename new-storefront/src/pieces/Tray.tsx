@@ -16,7 +16,7 @@ const spot = (tall: number[]) => {
   return { '--x': tall[0], '--y': tall[1], '--dx': POT[0] - tall[0], '--dy': POT[1] - tall[1], '--wx': wide[0], '--wy': wide[1], '--wdx': potWide[0] - wide[0], '--wdy': potWide[1] - wide[1] } as CSSProperties;
 };
 
-export function Tray({ piece, heading: H = 'h2' }: { piece: Piece; heading?: 'h2' | 'h3' }) {
+export function Tray({ piece }: { piece: Piece }) {
   const { t, lang } = useLang();
   const [cups, setCups] = useState<number[]>([]);
   const full = cups.length === PLACES.length;
@@ -36,7 +36,7 @@ export function Tray({ piece, heading: H = 'h2' }: { piece: Piece; heading?: 'h2
         <button className="pot" style={spot(POT)} onClick={serve} disabled={full} tabIndex={-1} aria-hidden="true" />
       </div>
       <div className="tray-words">
-        <H>{t('كم فنجاناً تحمل؟', 'How many cups will it carry?')}</H>
+        <h2>{t('كم فنجاناً تحمل؟', 'How many cups will it carry?')}</h2>
         <p>{t('صُبّ القهوة، ويأخذ كل فنجان مكانه على الصينية.', 'Pour the coffee, and each cup takes its place on the tray.')}</p>
         <div className="tray-verbs">
           <button className="solid" onClick={serve} disabled={full}><Coffee aria-hidden /> {t('صُبّ فنجاناً', 'Pour a cup')}</button>
