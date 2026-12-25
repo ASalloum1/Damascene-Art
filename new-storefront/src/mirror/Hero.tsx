@@ -101,7 +101,7 @@ export function Hero() {
       if (asked.current !== turnNumber) return;
       const matches = answer.results.flatMap(({ product }) => {
         const known = all?.find((piece) => piece.id === product.id);
-        return known ? [known] : product.in_stock ? [{ id: product.id, name: product.name, english_name: null, details: null, images: [photo(product.thumbnail_url)], price: product.price, was: null, in_stock: true, rate: null, max_quantity: 1, category: null }] : [];
+        return known ? [known] : product.in_stock ? [{ id: product.id, name: product.name, english_name: null, details: null, images: [photo(product.thumbnail_url)], price: product.price, was: null, in_stock: true, rate: null, max_quantity: 1, category: null, created_at: '' }] : [];
       }).slice(0, 5);
       setSearch({ state: matches.length ? 'done' : 'none', matches });
       if (matches.length) reveal(matches[0], place + 1);
