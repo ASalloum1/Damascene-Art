@@ -2,7 +2,7 @@
 .rd h1 { font-size: clamp(min(2.75rem, 13vw), 5.6vw, 5.25rem); outline: none; overflow-wrap: anywhere; }
 :lang(ar) .rd h1 { padding-block-end: 0.18em; }
 /* `:is` with the page's own places: the heading of the help below keeps the look it has everywhere. */
-:is(.rd-asks, .rd-parts, .rd-privacy) h2 { font: 700 1.5rem/1.45 var(--text); letter-spacing: 0; text-wrap: balance; }
+:is(.rd-asks, .rd-parts) h2 { font: 700 1.5rem/1.45 var(--text); letter-spacing: 0; text-wrap: balance; }
 .rd-head { display: grid; gap: 6px; padding: clamp(14px, 2vw, 32px) var(--gutter) clamp(14px, 1.6vw, 24px); }
 .rd-head p { font-size: 1.1875rem; }
 .rd :is(section, li):focus { outline: none; } /* where a link inside the page leads: it takes no key, so it needs no ring */
@@ -55,20 +55,13 @@
 .rd-parts h2 { font-size: clamp(1.5rem, 2vw, 1.875rem); }
 .rd-parts p { font-size: clamp(1.25rem, 1.5vw, 1.4375rem); line-height: 1.9; max-inline-size: 60ch; }
 
-/* Privacy. */
-.rd-privacy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(36px, 5vw, 80px) clamp(32px, 7vw, 130px); padding: clamp(10px, 2vw, 28px) var(--gutter) clamp(28px, 4vw, 64px); }
-.rd-privacy h2.rd-name { font-size: 1.1875rem; margin-block-end: 6px; }
-.rd-privacy p { font-size: 1.25rem; line-height: 1.95; max-inline-size: 54ch; }
-.rd-privacy #protection p { font: 700 clamp(min(2rem, 11vw), 4.1vw, 4rem)/1.5 var(--display); max-inline-size: 15ch; text-wrap: balance; }
-:lang(en) .rd-privacy #protection p { line-height: 1.2; max-inline-size: 18ch; }
-
 @media (max-width: 61.99em) {
   .rd-asks li:not([data-open]) { border-block-end: 1px solid var(--line); }
   .rd-asks button { display: flex; align-items: center; justify-content: space-between; gap: 14px; text-decoration: none; padding-block: 13px; }
   .rd-asks svg { display: block; inline-size: 22px; block-size: 22px; transition: rotate 200ms ease; }
   .rd-asks [data-open] svg { rotate: 180deg; }
   .rd-asks [data-open] button { text-decoration: none; }
-  .rd-short, .rd-parts section, .rd-privacy { grid-template-columns: minmax(0, 1fr); }
+  .rd-short, .rd-parts section { grid-template-columns: minmax(0, 1fr); }
   .rd-days { font-size: min(48vw, 20rem); }
   .rd-facts { inline-size: 100%; }
   .rd-other, .rd-other ul { display: grid; }
