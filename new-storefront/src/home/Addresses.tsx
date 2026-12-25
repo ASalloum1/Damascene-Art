@@ -11,7 +11,7 @@ import { Label, LabelFields } from './Paper';
 
 type Book = ReturnType<typeof useAddressBook>;
 
-/** The addresses as the courier reads them: a label on a parcel. One is written on the label itself. */
+/** The addresses as the courier reads them: labels of parcels, lying on the table. One is written on the label itself. */
 export function Addresses() {
   const { t, lang } = useLang();
   const { addControl, editControl, deleteControl, ...book } = useAddressBook(), words = ADDRESSES_COPY[lang];
@@ -27,23 +27,21 @@ export function Addresses() {
           {!adding && !empty && book.state !== 'loading' && add}
           <Link className="link" to="/account">{t('إلى حسابي', 'To my account')}</Link>
         </header>
-        <div className="ad-all">
-          {book.state === 'loading' && <p role="status" aria-busy="true">{words.loading}…</p>}
-          {book.state === 'failed' && <Failed onRetry={book.retry}><strong>{words.loadError}.</strong> {book.problem}</Failed>}
-          {empty && <div className="ad-place"><h2>{words.emptyTitle}</h2><p>{words.emptyText}</p>{add}</div>}
-          <ul ref={labels}>
-            {adding && book.editor && <li key="new"><Editor of={book.editor} /></li>}
-            {book.addresses.map((one) => (
-              <li key={one.id} data-leaving={book.leaving === one.id || undefined}>
-                {book.editing === one.id && book.editor ? <Editor of={book.editor} /> : <><Label of={one} />
-                  <div className="ad-do">
-                    <button type="button" className="outline" ref={editControl(one.id)} onClick={() => book.edit(one.id)} aria-label={`${t('تعديل العنوان', 'Edit the address')}: ${one.name}`} aria-disabled={book.busy || undefined}>{t('تعديل العنوان', 'Edit the address')}</button>
-                    <button type="button" className="link" ref={deleteControl(one.id)} onClick={() => book.askToDelete(one.id)} aria-label={`${words.delete}: ${one.name}`} aria-disabled={book.busy || undefined}>{words.delete}</button>
-                  </div></>}
-              </li>
-            ))}
-          </ul>
-        </div>
+        {book.state === 'loading' && <p className="ad-says" role="status" aria-busy="true">{words.loading}…</p>}
+        {book.state === 'failed' && <div className="ad-says"><Failed onRetry={book.retry}><strong>{words.loadError}.</strong> {book.problem}</Failed></div>}
+        {empty && <div className="ad-place"><h2>{words.emptyTitle}</h2><p>{words.emptyText}</p>{add}</div>}
+        <ul ref={labels}>
+          {adding && book.editor && <li key="new"><Editor of={book.editor} /></li>}
+          {book.addresses.map((one) => (
+            <li key={one.id} data-leaving={book.leaving === one.id || undefined}>
+              {book.editing === one.id && book.editor ? <Editor of={book.editor} /> : <><Label of={one} />
+                <div className="ad-do">
+                  <button type="button" className="outline" ref={editControl(one.id)} onClick={() => book.edit(one.id)} aria-label={`${t('تعديل العنوان', 'Edit the address')}: ${one.name}`} aria-disabled={book.busy || undefined}>{t('تعديل العنوان', 'Edit the address')}</button>
+                  <button type="button" className="link" ref={deleteControl(one.id)} onClick={() => book.askToDelete(one.id)} aria-label={`${words.delete}: ${one.name}`} aria-disabled={book.busy || undefined}>{words.delete}</button>
+                </div></>}
+            </li>
+          ))}
+        </ul>
       </div>
       {book.question && <Question of={book.question} />}
       <Help />
