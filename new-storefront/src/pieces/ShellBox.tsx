@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link } from 'react-router';
 import type { Piece } from '../lib/api';
 import { useLang } from '../lib/lang';
-import { calm, whenSeen } from '../lib/near';
+import { calm, whenNear, whenSeen } from '../lib/near';
 import { useDark } from '../lib/theme';
 import { PieceLine } from '../parts/PieceLine';
 import type { BoxData, ShellScene } from './shell/engine';
@@ -91,7 +91,7 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
       if (!calm()) opening = whenSeen(box.current!, () => play(OPENING), { share: 0.6 });
     };
     // It is not the first section here, so it loads when the page comes near it and opens when it is seen.
-    const near = whenSeen(section, () => { start().catch((error: unknown) => console.error('ShellStage: the live box did not start, its photo stays', error)); }, { margin: '900px 0px' });
+    const near = whenNear(section, () => { start().catch((error: unknown) => console.error('ShellStage: the live box did not start, its photo stays', error)); });
     return () => { gone = true; near(); opening?.(); sheet.removeEventListener('webglcontextlost', lost); watch?.disconnect(); resize?.disconnect(); section.removeEventListener('pointermove', hand); scene.current?.destroy(); scene.current = null; };
   }, [hero, word, box]);
 

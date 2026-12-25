@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { Piece } from '../lib/api'
 import { useLang } from '../lib/lang'
-import { calm, whenSeen } from '../lib/near'
+import { calm, whenNear, whenSeen } from '../lib/near'
 import { useDark } from '../lib/theme'
 import { PieceLine } from '../parts/PieceLine'
 import type { Mosaic, Placement } from './mosaic/engine'
@@ -62,7 +62,7 @@ export function MosaicBox({ piece }: { piece: Piece }) {
   }, [lang])
 
   // It is not the first section here, so it loads when the page comes near it.
-  useEffect(() => whenSeen(section.current!, () => setNear(true), { margin: '900px 0px' }), [])
+  useEffect(() => whenNear(section.current!, () => setNear(true)), [])
 
   useEffect(() => {
     if (!near) return
