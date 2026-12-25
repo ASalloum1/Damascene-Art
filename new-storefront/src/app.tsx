@@ -5,7 +5,7 @@ import { LangProvider } from './lib/lang';
 import { SessionProvider } from './lib/session';
 import { Home } from './pages/Home';
 import { Frame } from './parts/Frame';
-import { GuestOnly, Private } from './parts/Private';
+import { GuestOnly } from './parts/Private';
 import { ToastProvider } from './parts/Toasts';
 
 const OldOrder = () => <Navigate to={`/orders/${useParams().id}`} replace />;
@@ -46,13 +46,8 @@ const router = createBrowserRouter([
           { path: '/register', lazy: async () => ({ Component: (await import('./enter/Register')).Register }) },
         ],
       },
-      {
-        element: <Private />,
-        children: [
-          { path: '/cart', lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }) },
-        ],
-      },
       // These say themselves why a guest has to sign in.
+      { path: '/cart', lazy: async () => ({ Component: (await import('./pages/CartGate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }) }] },
       { path: '/account', lazy: async () => ({ Component: (await import('./home/Gate')).AccountGate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./home/Account')).Account }) }] },
       { path: '/addresses', lazy: async () => ({ Component: (await import('./home/Gate')).AddressesGate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./home/Addresses')).Addresses }) }] },
       { path: '/wishlist', lazy: async () => ({ Component: (await import('./saved/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./saved/Saved')).Saved }) }] },

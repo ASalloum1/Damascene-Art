@@ -31,6 +31,7 @@ export function Now({ orders, requests }: { orders: Parameters<typeof useLatestO
         {next && <p>{t('الخطوة التالية: ', 'Next step: ')}<strong>{next}</strong></p>}
         {!going && <p>{arrived ? t('وصلك آخر طلب في ', 'Your last order arrived on ') : t('آخر طلب: ', 'Your last order: ')}{!arrived && <>{first.status.text}{t('، ', ', ')}</>}<time dateTime={first.day}>{shortDay(first.day, lang)}</time></p>}
         <div className="hm-do">{!going && shop}<Link className={going ? 'solid' : 'outline'} to={first.to} aria-label={`${open} ${first.number}`}>{going ? open : t('افتح آخر طلب', 'Open the last order')}</Link></div>
+        {problem && <Failed onRetry={retry}><strong>{words.ordersError}.</strong> {problem}</Failed>}
         {others > 0 && <Link className="link" to="/orders">{t('وعندك ', '')}{counted(others, lang, ORDERS_LEFT, ['more order has not arrived yet', 'more orders have not arrived yet'])}</Link>}
       </div>
       {seen !== undefined && shown && <Relief key={first.key} src={shown.picture} words={shown.wish || shown.name} alt={shown.name} shown={going ? shareOf(stages) : arrived ? 1 : 0} ratio={0.8} eager className="hm-now-piece" />}
