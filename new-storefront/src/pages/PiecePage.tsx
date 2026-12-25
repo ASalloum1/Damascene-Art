@@ -110,7 +110,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
       <div className="piece-gone">
         <p ref={news} tabIndex={-1}><strong>{t('غير متوفر حالياً', 'Not available right now')}</strong></p>
         <p>{t('نصنع لك مثله حسب الطلب، وقد يستغرق ذلك حتى شهر.', 'We can make one like it for you, and that can take up to a month.')}</p>
-        <div className="buy-row"><Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link><Heart piece={piece} className="buy-heart" /></div>
+        <div className="buy-row"><Link className="solid" to={`/custom-order?product=${piece.id}`}>{t('اطلبه كطلب مخصص', 'Ask for it as a custom order')}</Link><Heart piece={piece} className="buy-heart" word /></div>
       </div>
     );
   }
@@ -148,7 +148,7 @@ function Buy({ piece, whole }: { piece: Piece; whole: boolean }) {
           </div>
         )}
         <button className="solid buy-add" onClick={add} disabled={step === 'busy'}><ShoppingBag aria-hidden /> {step === 'busy' ? t('تُضاف…', 'Adding…') : t('أضف إلى السلة', 'Add to cart')}</button>
-        <Heart piece={piece} className="buy-heart" />
+        <Heart piece={piece} className="buy-heart" word />
       </div>
       <p className="buy-said" aria-live="polite">
         {code === 'cart_quantity_limit' ? <>{t(`أقصى كمية في الطلب الواحد ${body.max_quantity}، وفي سلتك منه ${body.cart_count}.`, `The most in one order is ${body.max_quantity}, and your cart has ${body.cart_count}.`)} <Link to={contactPlace(piece.id)}>{t('تواصل معنا', 'Contact us')}</Link></>
