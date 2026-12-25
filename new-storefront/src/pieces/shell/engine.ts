@@ -303,13 +303,6 @@ export function random(id: number, salt: number) {
   return s - Math.floor(s);
 }
 
-/** How close to a circle a piece is, 0 to 1. */
-function roundness({ v, area }: Piece) {
-  let edge = 0;
-  for (let i = 0; i < v.length; i += 2) { const j = (i + 2) % v.length; edge += Math.hypot(v[j] - v[i], v[j + 1] - v[i + 1]); }
-  return (4 * Math.PI * area) / (edge * edge);
-}
-
 /** The separate shapes of the word, largest first, each as a list of x, y points. A dot is a small one. */
 function shapesOf(mask: Uint8ClampedArray, width: number, height: number) {
   const seen = new Uint8Array(width * height), shapes: number[][] = [];
@@ -328,48 +321,44 @@ function shapesOf(mask: Uint8ClampedArray, width: number, height: number) {
   return shapes.sort((a, b) => b.length - a.length);
 }
 
+/** The petals of the flower on the lid that make the dot of the word: two wide ones up and down, two slender ones beside them. */
+const PETALS = { top: 37, bottom: 62, right: 55, left: 56 };
+
 /**
- * The piece that fills a dot, and how it lies there. The reed pen leaves a slanted diamond, not a circle: a round piece
- * stands over its sides and leaves its corners empty. So a dot takes one full piece whose whole edge stays inside the
- * carving, turned and moved to cover the most of it. In this box that is an almond petal of the flower on the lid.
+ * The dot of the word, in the cells of its canvas. The reed pen leaves a slanted diamond, not a circle, so a small flower
+ * fills it: each petal lies from the middle to one corner.
  */
-function pieceInDot(dot: number[], mask: Uint8ClampedArray, width: number, height: number, pieces: Piece[], spare: { id: number; area: number; round: number }[]) {
-  const middle = { x: 0, y: 0 }, size = dot.length / 2;
-  for (let i = 0; i < dot.length; i += 2) { middle.x += dot[i] / size; middle.y += dot[i + 1] / size; }
-  // how much of a point is carved: 0 to 255, read between the four cells around it
-  const carved = (x: number, y: number) => {
-    const l = Math.floor(x), t = Math.floor(y), a = x - l, b = y - t;
-    if (l < 0 || t < 0 || l + 1 >= width || t + 1 >= height) return 0;
-    const at = (t * width + l) * 4 + 3, below = at + width * 4;
-    return (mask[at] * (1 - a) + mask[at + 4] * a) * (1 - b) + (mask[below] * (1 - a) + mask[below + 4] * a) * b;
+function flowerInDot(dot: number[], pieces: Piece[]) {
+  const size = dot.length / 2;
+  let x = 0, y = 0, xx = 0, yy = 0, xy = 0;
+  for (let i = 0; i < dot.length; i += 2) { x += dot[i] / size; y += dot[i + 1] / size; }
+  for (let i = 0; i < dot.length; i += 2) { const dx = dot[i] - x, dy = dot[i + 1] - y; xx += (dx * dx) / size; yy += (dy * dy) / size; xy += (dx * dy) / size; }
+  // the straight-sided shape with the same spread: half its length and half its width, and from them its corners
+  const lean = 0.5 * Math.atan2(2 * xy, xx - yy), even = (xx + yy) / 2, more = Math.hypot((xx - yy) / 2, xy), c = Math.cos(lean), s = Math.sin(lean);
+  const long = Math.sqrt(3 * (even + more)), wide = Math.sqrt(3 * (even - more));
+  const corners = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => ({ x: c * long * a - s * wide * b, y: s * long * a + c * wide * b })).sort((a, b) => a.y - b.y);
+  const [left, right] = corners.slice(1, 3).sort((a, b) => a.x - b.x);
+  const petal = (id: number, corner: { x: number; y: number }) => {
+    const { v, angle } = pieces[id], along: number[] = [], across: number[] = [];
+    for (let i = 0; i < v.length; i += 2) { along.push(v[i] * Math.cos(angle) + v[i + 1] * Math.sin(angle)); across.push(v[i + 1] * Math.cos(angle) - v[i] * Math.sin(angle)); }
+    const ends = [Math.min(...along), Math.max(...along)], sides = [Math.min(...across), Math.max(...across)];
+    const reach = Math.hypot(corner.x, corner.y), scale = (reach * 0.9) / (ends[1] - ends[0]), ux = corner.x / reach, uy = corner.y / reach;
+    const off = ((ends[0] + ends[1]) / 2) * scale, aside = ((sides[0] + sides[1]) / 2) * scale; // from the piece's own middle to the middle of its outline
+    return { id, scale, turn: Math.atan2(uy, ux) - angle, x: x + corner.x / 2 - (ux * off - uy * aside), y: y + corner.y / 2 - (uy * off + ux * aside) };
   };
-  const full = spare.filter((one) => one.round > 0.9 && one.area > 400); // no thin leaf, and none so small that its photo blurs
-  let best = { id: (full[0] ?? spare[0]).id, x: middle.x, y: middle.y, scale: 0, turn: 0, cover: 0 };
-  for (const { id, area } of full) {
-    const { v } = pieces[id], edge: number[] = [];
-    for (let i = 0; i < v.length; i += 2) { const j = (i + 2) % v.length; for (const k of [0, 0.5]) edge.push(v[i] + (v[j] - v[i]) * k, v[i + 1] + (v[j + 1] - v[i + 1]) * k); }
-    for (let step = 0; step < 72; step++) {
-      const turn = (step * Math.PI) / 36, c = Math.cos(turn), s = Math.sin(turn);
-      const fits = (x: number, y: number, scale: number) => { for (let i = 0; i < edge.length; i += 2) if (carved(x + (edge[i] * c - edge[i + 1] * s) * scale, y + (edge[i] * s + edge[i + 1] * c) * scale) < 128) return false; return true; };
-      for (let dx = -2; dx <= 2; dx += 0.5) for (let dy = -2; dy <= 2; dy += 0.5) {
-        const x = middle.x + dx, y = middle.y + dy;
-        let scale = Math.sqrt(best.cover / area) * 1.01 || 0.01;
-        while (fits(x, y, scale)) { best = { id, x, y, scale, turn, cover: scale * scale * area }; scale *= 1.01; }
-      }
-    }
-  }
-  return best;
+  return [petal(PETALS.top, corners[0]), petal(PETALS.bottom, corners[3]), petal(PETALS.right, right), petal(PETALS.left, left)];
 }
 
-/** Share the letters' surface between the pieces: one even cell each, and the piece lies along its cell. A dot gets one piece of its own. */
+/** Share the letters' surface between the pieces: one even cell each, and the piece lies along its cell. A dot gets a flower. */
 export function seatsInWord(mask: Uint8ClampedArray, width: number, height: number, unit: number, left: number, top: number, pieces: Piece[]): Seat[] {
   const shapes = shapesOf(mask, width, height), whole = shapes.reduce((sum, shape) => sum + shape.length, 0), seats: Seat[] = new Array(pieces.length);
-  const spare = pieces.map((piece, id) => ({ id, area: piece.area, round: roundness(piece) })), inside: number[] = [];
+  const spare = pieces.map((piece, id) => ({ id, area: piece.area })), inside: number[] = [];
   for (const shape of shapes) {
     if (shape.length > whole * 0.09) { for (const n of shape) inside.push(n); continue; }
-    const { id, x, y, scale, turn } = pieceInDot(shape, mask, width, height, pieces, spare);
-    spare.splice(spare.findIndex((one) => one.id === id), 1);
-    seats[id] = { x: left + (x + 0.5) * unit, y: top + (y + 0.5) * unit, scale: scale * unit, turn, still: 1 };
+    for (const { id, x, y, scale, turn } of flowerInDot(shape, pieces)) {
+      spare.splice(spare.findIndex((one) => one.id === id), 1);
+      seats[id] = { x: left + (x + 0.5) * unit, y: top + (y + 0.5) * unit, scale: scale * unit, turn, still: 1 };
+    }
   }
   const total = inside.length / 2, count = spare.length, cx = new Float32Array(count), cy = new Float32Array(count);
   for (let i = 0; i < count; i++) { const pick = Math.floor(((i + random(i, 9)) / count) * total) % total; cx[i] = inside[pick * 2]; cy[i] = inside[pick * 2 + 1]; }
