@@ -4,7 +4,10 @@
 import { signalGroup } from '../process-tree.mjs';
 import { partRunning, readState } from '../state.mjs';
 
-export const AI_PARTS = ['chatbot', 'visual-search', 'scene-generation'];
+export const AI_PARTS = ['chatbot', 'visual-search', 'scene-generation', 'mosaic-restore'];
+
+// The parts of the recorded run with their health addresses, those it left out marked as skipped.
+export const startedParts = (stateDir) => readState(stateDir)?.parts ?? [];
 
 function runningPart(stateDir, name) {
   const job = readState(stateDir)?.jobs?.find((candidate) => candidate.name === name);

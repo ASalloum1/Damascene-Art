@@ -19,7 +19,7 @@ import { runDoctor } from './doctor.mjs';
 import { formatFindings, hasFailure, hasProblem } from './findings.mjs';
 import { formatHealth, waitForHealth } from './health.mjs';
 import { createLayout, displayPath } from './layout.mjs';
-import { buildParts, healthOf, jobsOf, portsOf } from './parts.mjs';
+import { buildParts, healthOf, jobsOf, leaveOutUnready, portsOf } from './parts.mjs';
 import { isTreeRunning } from './process-tree.mjs';
 import { redactStreams, secretValues } from './redact.mjs';
 import { syncSecrets } from './secrets.mjs';
@@ -98,8 +98,9 @@ async function dev(layout, { ai = true, mode = 'unified' }) {
     return 1;
   }
 
-  const parts = buildParts(layout, { ai, mode });
-  const findings = [...preflight(layout, { ai }), ...(await checkPorts(portsOf(parts)))];
+  const { findings: checked, leftOut } = leaveOutUnready(layout, preflight(layout, { ai }));
+  const parts = buildParts(layout, { ai, mode, leftOut });
+  const findings = [...checked, ...(await checkPorts(portsOf(parts)))];
   formatFindings(findings.filter((finding) => finding.level !== 'ok'));
   if (hasFailure(findings)) {
     console.error('\n✗ npm run dev started nothing. Fix the problems above and run it again; npm run doctor repeats these checks.');

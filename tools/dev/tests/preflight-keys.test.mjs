@@ -16,10 +16,12 @@ const healthyFiles = () => ({
     `CHATBOT_API_KEY=${SENTINELS.chatbot}`,
     `SCENE_SERVICE_API_KEY=${SENTINELS.scene}`,
     `VISUAL_SEARCH_API_KEY=${SENTINELS.visualSearch}`,
+    `MOSAIC_SERVICE_API_KEY=${SENTINELS.mosaic}`,
   ].join('\n'),
   'ai-services/damascene-chatbot/.env': `LLM_API_KEY=${SENTINELS.llm}\nAPI_KEY=${SENTINELS.chatbot}\n`,
   'ai-services/scene-generation/.env': `GEMINI_API_KEY=${SENTINELS.gemini}\nSCENE_SERVICE_API_KEY=${SENTINELS.scene}\n`,
   'ai-services/visual-search/.env': `VISUAL_SEARCH_API_KEY=${SENTINELS.visualSearch}\n`,
+  'ai-services/mosaic-restore/.env': `MOSAIC_SERVICE_API_KEY=${SENTINELS.mosaic}\n`,
 });
 
 function run(files, options = { ai: true }) {
@@ -60,6 +62,21 @@ test('a template placeholder counts as missing', () => {
   assert.ok(!text.includes('your-google-ai-studio-key-here'));
 });
 
+for (const [name, content] of [['a missing', undefined], ['an empty', 'MOSAIC_SERVICE_API_KEY=\n'], ['a template', 'MOSAIC_SERVICE_API_KEY=change-me-shared-secret\n']]) {
+  test(`${name} mosaic-restore key is named with its file and the fix`, () => {
+    const files = healthyFiles();
+    files['ai-services/mosaic-restore/.env'] = content;
+    const { findings, text } = run(files);
+
+    assert.equal(problems(findings).length, 1);
+    assert.equal(problems(findings)[0].part, 'mosaic-restore');
+    assert.equal(problems(findings)[0].level, 'fail');
+    assert.match(text, content === undefined ? /ai-services\/mosaic-restore\/\.env not found/ : /MOSAIC_SERVICE_API_KEY.* ai-services\/mosaic-restore\/\.env/);
+    assert.match(text, /fix: npm run secrets:sync/);
+    assertNoSentinel(assert, text);
+  });
+}
+
 test('a mismatched pair names both keys and files and points to secrets:sync', () => {
   const files = healthyFiles();
   files['ai-services/damascene-chatbot/.env'] = `LLM_API_KEY=${SENTINELS.llm}\nAPI_KEY=${SENTINELS.stale}\n`;
@@ -80,6 +97,7 @@ test('after secrets:sync no pair is reported as mismatched', () => {
     `CHATBOT_API_KEY=${SENTINELS.chatbot}`,
     `SCENE_SERVICE_API_KEY=${SENTINELS.scene}`,
     `VISUAL_SEARCH_API_KEY=${SENTINELS.visualSearch}`,
+    `MOSAIC_SERVICE_API_KEY=${SENTINELS.mosaic}`,
   ].join('\n'));
   assert.equal(problems(checkKeys(fx.layout, { ai: true })).length, 2);
 
@@ -111,6 +129,7 @@ test('--no-ai skips the AI service keys', () => {
   const files = healthyFiles();
   delete files['ai-services/damascene-chatbot/.env'];
   delete files['ai-services/scene-generation/.env'];
+  delete files['ai-services/mosaic-restore/.env'];
   const { findings } = run(files, { ai: false });
   assert.deepEqual(problems(findings), []);
 });
