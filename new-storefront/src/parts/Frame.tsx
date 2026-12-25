@@ -158,7 +158,7 @@ export function Frame() {
       <StoreAsks />
       <Footer />
       <Assistant />
-      <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname} ${place.key}`)} />
+      <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname}${place.hash} ${place.key}`)} />
     </>
   );
 }
