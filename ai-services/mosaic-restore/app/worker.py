@@ -37,6 +37,9 @@ TRY_AGAIN = ("no_match", "boundary", "partial")
 # The engine may leave damaged pixels grey. It is safe to close slits up to about twice
 # this many pixels wide from both sides. Anything wider is a visible hole, not a result.
 MAX_GAP = 4
+# From this share of the lid on, a hole says that too much of the pattern is missing. Below
+# it, that this photo does not show the pattern well enough.
+LARGE = 0.10
 
 
 class Refused(Exception):
@@ -143,6 +146,8 @@ def process(job):
         code = no.code or CODES.get(no.reason, "image_unsuitable")
         if no.reason in NO_LID and corners is None:
             code = "corners_not_found"
+        if no.reason == "partial" and no.share and no.share > LARGE:
+            code = "damage_too_large"
         answer.update(code=code, detail=no.reason, damage_share=no.share)
     except Exception as err:
         traceback.print_exc()

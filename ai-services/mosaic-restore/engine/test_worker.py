@@ -189,6 +189,12 @@ class Worker(unittest.TestCase):
         answer = self.run_job(Engine(hole, status="partial", coverage=0.9), box(200, 200, 260, 250), FLAT)
         self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "partial"))
 
+    def test_a_hole_in_large_damage_is_about_the_damage(self):
+        # Another photo of the same box would not help.
+        hole = box(220, 210, 240, 230)
+        answer = self.run_job(Engine(hole, status="partial", coverage=0.9), box(150, 150, 350, 250), FLAT)
+        self.assertEqual((answer["code"], answer["detail"]), ("damage_too_large", "partial"))
+
     def test_a_hole_at_one_width_and_none_at_the_next(self):
         answers = [Engine(box(220, 210, 240, 230), status="partial", coverage=0.9), Engine()]
         answer = self.run_job(
