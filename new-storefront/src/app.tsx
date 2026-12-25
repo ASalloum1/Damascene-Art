@@ -50,8 +50,6 @@ const router = createBrowserRouter([
         element: <Private />,
         children: [
           { path: '/cart', lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }) },
-          { path: '/checkout', lazy: async () => ({ Component: (await import('./orders/Checkout')).Checkout }) },
-          { path: '/confirmation', lazy: async () => ({ Component: (await import('./orders/Confirmation')).Confirmation }) },
         ],
       },
       // These say themselves why a guest has to sign in.
@@ -59,6 +57,8 @@ const router = createBrowserRouter([
       { path: '/addresses', lazy: async () => ({ Component: (await import('./home/Gate')).AddressesGate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./home/Addresses')).Addresses }) }] },
       { path: '/wishlist', lazy: async () => ({ Component: (await import('./saved/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./saved/Saved')).Saved }) }] },
       { path: '/reviews', lazy: async () => ({ Component: (await import('./said/Gate')).Gate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./said/MyReviews')).MyReviews }) }] },
+      { path: '/checkout', lazy: async () => ({ Component: (await import('./buy/Gate')).CheckoutGate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./buy/Checkout')).Checkout }) }] },
+      { path: '/confirmation', lazy: async () => ({ Component: (await import('./buy/Gate')).PlacedGate }), children: [{ index: true, lazy: async () => ({ Component: (await import('./buy/Placed')).Placed }) }] },
       {
         path: '/orders', lazy: async () => ({ Component: (await import('./my-orders/Gate')).Gate }),
         children: [undefined, ':id'].map((path) => ({ ...(path ? { path } : { index: true as const }), lazy: async () => ({ Component: (await import('./my-orders/MyOrders')).MyOrders }) })),

@@ -25,6 +25,8 @@ type Person = Record<PersonField, string>;
 type Part = PersonField | 'note' | 'address';
 /** What is typed and not ordered yet. `person` holds only what was typed over the saved name and phone. */
 type Draft = { person: Partial<Person>; note: string; chosen: number | 'new' | null; address: AddressForm | null };
+/** What has to be changed before the order can be placed. `person`: the name, the phone or the note. */
+export type Refused = 'address' | 'person' | null;
 const DRAFT = 'checkout';
 const KIND = {
   first_name: { autoComplete: 'given-name' }, last_name: { autoComplete: 'family-name' }, phone: { autoComplete: 'tel', type: 'tel', placeholder: '+963 XXX XXX XXX' },
@@ -37,8 +39,11 @@ const newAddress = (): AddressForm => ({ ...EMPTY_ADDRESS, country: suggestedCou
 /** What stands in the way as a whole. Worded while rendering, so that it follows the page's language. */
 type Trouble = { kind: 'unsavedAddress' | 'address' | 'prices' | 'empty' } | { kind: 'error'; error: unknown } | null;
 
-/** Who gets the order, where it goes, what is in it, and confirming it. Sets the browser's title. For a signed-in customer. */
-export function useCheckout() {
+/**
+ * Who gets the order, where it goes, what is in it, and confirming it. Sets the browser's title. For a signed-in customer.
+ * `leave` runs once the order is placed, before /confirmation opens: a page in steps takes their entries out of the history there, so Back leads to the cart.
+ */
+export function useCheckout(leave?: () => Promise<void>) {
   const { lang } = useLang();
   const words = CHECKOUT[lang], troubles = CHECKOUT_TROUBLES[lang], shipping = SHIPPING[lang];
   useTitle(words.title);
@@ -108,40 +113,42 @@ export function useCheckout() {
     }
   };
 
-  const refused = async (error: unknown) => {
-    if (!(error instanceof ApiError)) { setTrouble({ kind: 'error', error }); setUnanswered(true); await refresh(); return; }
+  const refused = async (error: unknown): Promise<Refused> => {
+    if (!(error instanceof ApiError)) { setTrouble({ kind: 'error', error }); setUnanswered(true); await refresh(); return null; }
     const { body, status, code } = error, data = (body.data ?? {}) as { over_limit_items?: Extract<Refusal, { limits: unknown }>['limits']; unavailable_items?: Extract<Refusal, { items: unknown }>['items'] };
-    if (status === 422 && code === 'cart_quantity_limit') { setRefusal({ limits: data.over_limit_items ?? [] }); return; }
+    if (status === 422 && code === 'cart_quantity_limit') { setRefusal({ limits: data.over_limit_items ?? [] }); return null; }
     if (status === 422 && body.errors) {
       const fields = Object.keys(body.errors), found = Object.fromEntries(fields.flatMap((field) => (field in KIND || field === 'note' ? [[field, true]] : ADDRESS_PARTS.has(field) ? [['address', true]] : []))) as typeof wrong;
       setWrong(found);
       if (found.address) { focus('address'); addresses.retry(); } // it may be deleted on another device
       if (Object.keys(found).some((part) => part !== 'address')) focusFirstInvalid(form);
       if (fields.includes('payment_method') || !Object.keys(found).length) setTrouble({ kind: 'error', error });
-      return;
+      return found.address ? 'address' : Object.keys(found).length ? 'person' : null;
     }
-    if (error.message === PRICES_CHANGED) { setChanged(true); setAcceptedPrices(null); setTrouble({ kind: 'prices' }); await refresh(); return; }
-    if (status === 409 && Array.isArray(data.unavailable_items)) { setRefusal({ items: once(data.unavailable_items) }); await refresh(); return; }
-    if (EMPTY_CART.has(error.message)) { setTrouble({ kind: 'empty' }); await refresh(); return; }
+    if (error.message === PRICES_CHANGED) { setChanged(true); setAcceptedPrices(null); setTrouble({ kind: 'prices' }); await refresh(); return null; }
+    if (status === 409 && Array.isArray(data.unavailable_items)) { setRefusal({ items: once(data.unavailable_items) }); await refresh(); return null; }
+    if (EMPTY_CART.has(error.message)) { setTrouble({ kind: 'empty' }); await refresh(); return null; }
     setTrouble({ kind: 'error', error });
+    return null;
   };
 
-  const confirm = async () => {
-    if (confirming || saving || !ready || !cart) return;
+  const confirm = async (): Promise<Refused> => {
+    if (confirming || saving || !ready || !cart) return null;
     const missing = PERSON_FIELDS.filter((field) => !person[field].trim());
     setWrong(Object.fromEntries(missing.map((field) => [field, true])));
     setTrouble(null); setRefusal(null);
     if (!address) {
       setTrouble({ kind: 'unsavedAddress' });
       if (!entry.check() || missing.length) focusFirstInvalid(form); else focus('save');
-      return;
+      return 'address';
     }
-    if (missing.length) { focusFirstInvalid(form); return; }
+    if (missing.length) { focusFirstInvalid(form); return 'person'; }
     // A sold-out product shows no price. If it came back in stock meanwhile, the server would accept and charge it, so
     // the customer goes back to the cart first.
     const gone = soldOutIn(lines);
-    if (gone.length) { setRefusal({ items: gone }); return; }
-    if (review && !accepted) { setTrouble({ kind: 'prices' }); focus('accept'); return; }
+    if (gone.length) { setRefusal({ items: gone }); return null; }
+    if (review && !accepted) { setTrouble({ kind: 'prices' }); focus('accept'); return null; }
+    let part: Refused;
     setConfirming(true);
     try {
       const { data: { order } } = await api<{ data: { order: Order } }>('/customers/checkout', { method: 'POST', body: {
@@ -150,13 +157,15 @@ export function useCheckout() {
       } });
       placed.current = true;
       forgetDraft(DRAFT);
+      await leave?.();
       await go('/confirmation', { replace: true, state: { order } });
-      return;
+      return null;
     } catch (error) {
       console.error('useCheckout.confirm: the order was not placed', { status: error instanceof ApiError ? error.status : 0 });
-      await refused(error);
+      part = await refused(error);
     }
     setConfirming(false);
+    return part;
   };
 
   return {
@@ -228,7 +237,7 @@ export function useCheckout() {
     first: writing && !trouble ? troubles.unsavedAddress : null,
     /** Everything needed is loaded. Until then `confirm` does nothing: mark its control `aria-disabled`. */
     ready,
-    /** Places the order and opens /confirmation. When something is missing, it says what, and the focus goes there. */
+    /** Places the order and opens /confirmation. When something is missing, it says what, and the focus goes there. Gives the part that is wrong, for a page that has to open it first. */
     confirm, confirming, confirmLabel: confirming ? words.confirming : words.confirm,
   };
 }

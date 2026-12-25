@@ -1,0 +1,88 @@
+/* Ordering what is in the cart. The title, the lines and the bill are those of the cart (pages.css). */
+.by > h1 { padding-block-end: max(20px, 0.16em); }
+.by-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.by-steps > li { padding-block: clamp(20px, 2.2vw, 32px); border-block-start: 1px solid var(--line); }
+.by-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: start; }
+.by-step > :is(.field, fieldset, .ad-form, .lines, .trouble) { inline-size: 100%; }
+.by-step h2 { font-size: clamp(2rem, 3.6vw, 3.375rem); line-height: 1.35; scroll-margin-block-start: 20px; }
+:lang(en) .by-step h2 { line-height: 1.12; }
+.by-step h2:focus { outline: none; }
+.by-step .field { max-inline-size: 560px; }
+.by-step .ad-form .field { max-inline-size: none; }
+.by-ahead { display: block; text-align: start; }
+.by-ahead .carved { font: 700 clamp(1.625rem, 2.6vw, 2.375rem)/1.5 var(--display); }
+/* What is answered stands as a sentence. */
+.by-done { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 28px; }
+.by-done > p { font-size: clamp(1.25rem, 1.7vw, 1.5625rem); line-height: 1.55; overflow-wrap: anywhere; }
+.by-done strong { font-weight: 700; }
+.by-note { display: block; font-weight: 500; font-size: 0.9em; }
+.by-name { font-size: 1.25rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* Where it goes: the chosen address lies on the paper of the parcel. Nothing moves when another one is chosen. */
+.by-places { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.by-place { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 14px 20px; border-radius: 3px; cursor: pointer; color: var(--ink); }
+.by-place input { inline-size: 1.625rem; block-size: 1.625rem; margin: 0; accent-color: var(--fill); }
+.by-place > span { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.by-place strong { font: 700 1.875rem/1.45 var(--display); }
+.by-place > span > span { font-size: 1.125rem; font-weight: 550; line-height: 1.5; }
+.by-place small { font-size: 1.0625rem; }
+.by-place:has(:checked) { --paper: oklch(0.985 0.006 78); --ink: oklch(0.245 0.055 14); --fill: oklch(0.285 0.07 14); color-scheme: light; background: var(--paper); box-shadow: 0 16px 24px -14px oklch(0.2 0.05 30 / 0.42); }
+[data-theme='dark'] .by-place:has(:checked) { --paper: oklch(0.9 0.02 78); }
+.by-place:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.by-place input:focus-visible { outline: none; }
+/* It stands under the words of the addresses, not under their buttons. */
+.by-more { justify-self: start; margin-inline-start: calc(38px + 1.625rem); }
+@media (hover: hover) { .by-place:not(:has(:checked)):hover { box-shadow: inset 0 0 0 1.5px var(--line); } }
+
+/* The bill */
+.by-bill { font-size: 1.0625rem; }
+.by-rest { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.by-sum { display: none; }
+/* On a computer the bill beside it says the same. */
+.by-far { display: none; }
+.by-prices { display: grid; gap: 4px; padding: 14px 16px; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.by-bill .trouble > div { display: grid; gap: 8px; min-inline-size: 0; overflow-wrap: anywhere; }
+.by-bill .trouble li { font-weight: 650; }
+.by-reach { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; }
+.by-reach span { flex-basis: 100%; }
+
+@media (max-width: 900px) {
+  .by > h1 { padding-block: 12px 0.32em; }
+  .by .cart-in { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .by-bill:not([data-last]) { position: static; order: -1; gap: 0; padding: 0; }
+  .by-bill:not([data-last]) .by-rest { display: none; padding: 4px 18px 18px; }
+  .by-bill[data-open] .by-rest { display: grid; }
+  .by-bill[data-last] { position: static; }
+  .by-down { background: var(--raised); border-radius: 10px; order: -1; }
+  .by-far { display: block; font-weight: 600; }
+  .by-sum { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 18px; inline-size: 100%; min-block-size: 56px; padding: 10px 18px; font-size: 1.125rem; text-align: start; }
+  .by-sum strong { font-size: 1.375rem; margin-inline-start: 6px; }
+  .by-sum > span:last-child { display: inline-flex; align-items: center; gap: 6px; font-size: 1.0625rem; text-decoration: underline; text-underline-offset: 0.28em; }
+  .by-sum svg { transition: transform 200ms var(--ease-out); }
+  .by-sum[aria-expanded='true'] svg { transform: rotate(180deg); }
+  .by-done { grid-template-columns: minmax(0, 1fr); }
+  .by-done .link { justify-self: start; margin-block: 0; text-align: start; }
+  .by-place { padding: 12px 14px; gap: 14px; }
+  .by-more { margin-inline-start: calc(28px + 1.625rem); }
+}
+
+/* After ordering */
+.by-number { display: inline-block; }
+.by-number bdi { white-space: nowrap; }
+.by-placed .mo-road h1 { font-size: min(clamp(3.5rem, min(8vw, 15svh), 8.75rem), 18vw); }
+:lang(en) .by-placed .mo-road h1 { font-size: min(clamp(3rem, min(6vw, 12svh), 6.5rem), 14vw); }
+.by-placed h1:focus { outline: none; }
+.by-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.by-after { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: clamp(20px, 3vw, 40px) clamp(32px, 6vw, 96px); padding: clamp(40px, 6vw, 96px) var(--gutter) clamp(20px, 3vw, 40px); }
+.by-after h2 { grid-column: 1 / -1; font-size: clamp(1.875rem, 3.2vw, 3rem); padding-block-end: 0.1em; }
+.by-after ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+.by-after li p:first-child { inline-size: fit-content; font: 700 clamp(1.75rem, 2.8vw, 2.625rem)/1.5 var(--display); }
+.by-after li p:last-child { max-inline-size: 48ch; font-size: 1.1875rem; }
+.by-after dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+.by-after dt { font-size: 1.0625rem; font-weight: 600; }
+.by-after dd { font-size: clamp(1.25rem, 1.7vw, 1.5rem); font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+.by-after .by-letter { max-inline-size: 40ch; font-size: 1.1875rem; font-weight: 500; }
+.by-letter bdi { display: inline-block; }
+.by-after dd small { display: block; font-size: 1.0625rem; font-weight: 450; }
+.by-after dd .money { font-size: 1.35em; }
+@media (max-width: 900px) { .by-after { grid-template-columns: minmax(0, 1fr); } }
