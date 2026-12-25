@@ -88,6 +88,8 @@ export function useVisualSearch() {
     said: searching ? (slow ? words.slow : words.searching) : closest ? `${words.bestMatch}: ${closest.name}. ${words.count(total)}` : status === 'results' ? `${words.noMatchTitle}. ${words.noMatchHint}` : '',
     /** Two hidden `<input type="file" {...}>`: one for the photos of the device, one that opens the camera of a phone (a computer shows its files). */
     device, camera, fileInput: { type: 'file' as const, accept: PHOTO_TYPES, hidden: true, onChange: take }, cameraInput: { capture: 'environment' as const },
+    /** Searches with this photo, which the customer did not choose from the device. */
+    searchWith: search,
     chooseFromDevice: () => device.current?.click(), takePhoto: () => camera.current?.click(),
     /** For the place where a photo can be dropped, and whether one is over it now. Only one more way: there is always a control too. */
     dropPlace: {
