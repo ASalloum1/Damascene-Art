@@ -6,6 +6,7 @@ import { useOrderRating } from '../account/storeRating';
 import { calendarDay, dayOf } from '../lib/date';
 import { useLang } from '../lib/lang';
 import { Money } from '../lib/money';
+import { photoProps } from '../lib/picture';
 import { usePageSurface, useSurface } from '../lib/surface';
 import type { OrderFacts } from '../orders/orderFacts';
 import type { Order as Ordered } from '../orders/orders';
@@ -107,7 +108,7 @@ export function OneRequest({ request }: { request: CustomerRequest }) {
       <div className="mo-rest">
         <Paper label={facts.name}>
           <header><p>{facts.kindText} <bdi dir="ltr">#{facts.id}</bdi></p><time dateTime={facts.sentOn}>{dayOf(facts.sentOn, lang)}</time></header>
-          <ul className="mo-bought">{facts.products.map((one) => <li key={one.position}><div>{one.picture && <img src={one.picture} alt="" width={112} height={140} loading="lazy" />}<span>{one.name && <bdi>{one.name}</bdi>}{one.wish && <em dir="auto">{one.wish}</em>}</span><bdi dir="ltr">× {one.quantity}</bdi></div></li>)}</ul>
+          <ul className="mo-bought">{facts.products.map((one) => <li key={one.position}><div>{one.picture && <img {...photoProps(one.picture, '64px')} alt="" width={112} height={140} loading="lazy" />}<span>{one.name && <bdi>{one.name}</bdi>}{one.wish && <em dir="auto">{one.wish}</em>}</span><bdi dir="ltr">× {one.quantity}</bdi></div></li>)}</ul>
           <dl>
             {facts.budget && <div><dt>{facts.budget.perUnit ? t('ميزانيتك لكل منتج', 'Your budget for each') : t('ميزانيتك', 'Your budget')}</dt><dd><Money amount={facts.budget.amount} /></dd></div>}
             {facts.agreedPrice !== null && <div className="mo-total"><dt>{t('السعر المتفق عليه', 'The agreed price')}</dt><dd><Money amount={facts.agreedPrice} /></dd></div>}

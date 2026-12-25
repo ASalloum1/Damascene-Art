@@ -105,7 +105,7 @@ function Past({ of }: { of: Item[] }) {
           const [first] = one.pieces, whole = one.status.key === 'completed';
           return (
             <li key={one.key}><Link to={one.to}>
-              <Relief src={first?.picture} shown={whole ? 1 : 0} words={first?.wish || first?.name} />
+              <Relief small src={first?.picture} shown={whole ? 1 : 0} words={first?.wish || first?.name} />
               <strong><bdi>{one.kind ?? first?.name}</bdi></strong>
               <span>{one.status.text}{t('، ', ', ')}<time dateTime={one.day}>{shortDay(one.day, lang)}</time></span>{one.pieces.length > 1 && <span>{t('في الطلب ', '')}{counted(one.units, lang, PIECES, ['product', 'products'])}{t('', ' in this order')}</span>}{one.amount !== null && <Money amount={one.amount} />}
             </Link></li>

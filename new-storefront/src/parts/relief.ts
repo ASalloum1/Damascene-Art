@@ -1,6 +1,8 @@
+import { decoded } from '../lib/picture';
+
 // A carving of a product, worked out from its own photo: the light and the shadow that its edges would have in the plaster.
 // Nothing is drawn or invented. The result is transparent where the wall stays flat.
-export type Carving = { src: string; ratio: number; dark: boolean };
+export type Carving = { src: string; ratio: number; dark: boolean; wide: 480 | 960 };
 const WIDE = 600;
 const done = new Map<string, Promise<HTMLCanvasElement>>();
 let last: Promise<unknown> = Promise.resolve();
@@ -22,10 +24,8 @@ function blur(from: Float32Array, w: number, h: number, r: number) {
   return to;
 }
 
-async function carve({ src, ratio, dark }: Carving) {
-  const photo = new Image();
-  photo.src = src;
-  await photo.decode();
+async function carve({ src, ratio, dark, wide }: Carving) {
+  const photo = await decoded(src, wide);
   await new Promise((go) => { if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 400 }); else setTimeout(go, 30); });
   const w = WIDE, h = Math.round(WIDE / ratio), canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;

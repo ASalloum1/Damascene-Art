@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type PointerEvent, type Ref } from 'react';
 import { useLang } from '../lib/lang';
+import { photoProps } from '../lib/picture';
 import { useDark } from '../lib/theme';
 import { MirrorScene } from './scene';
 
@@ -128,7 +129,7 @@ export function MirrorStage({ at, pictureAt, camera, label, onTurn, onEnter, ref
         {rich ? <video ref={video} muted playsInline hidden /> : (
           <div className="mirror-still">
             <span className="mirror-still-glass">
-              {picture && !camera && <img key={picture} src={picture} alt="" />}
+              {picture && !camera && <img key={picture} {...photoProps(picture, '(max-width: 900px) 80vw, 44vw')} alt="" />}
               <video ref={video} muted playsInline hidden={!camera} />
             </span>
             <img className="mirror-still-frame" src="/mirror/mirror.webp" alt="" width={940} height={1300} />

@@ -1,4 +1,5 @@
 import { firstPixels, linkPrograms, nextFrame, oneAtATime, type Linked } from '../lib/programs';
+import { photoAt } from '../lib/picture';
 import { surfaceOf } from '../lib/surface';
 import { FRAGMENT, VERTEX } from './shaders';
 
@@ -11,7 +12,9 @@ const TABLE = { roll: 37.7, pitch: -38.6, yaw: 0 }; // how it lies in the photo
 const rad = Math.PI / 180;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const bitmap = async (url: string, width?: number) => {
-  const answer = await fetch(url);
+  const small = photoAt(url, 960); // the glass is never wider
+  let answer = await fetch(small);
+  if (!answer.ok && small !== url) answer = await fetch(url);
   if (!answer.ok) throw new Error(`mirror: ${url} answered ${answer.status}`);
   return createImageBitmap(await answer.blob(), width ? { resizeWidth: width, resizeQuality: 'high', premultiplyAlpha: 'none' } : { premultiplyAlpha: 'none' });
 };

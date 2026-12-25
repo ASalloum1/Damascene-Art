@@ -8,6 +8,7 @@ import { counted, REVIEWS } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
 import { put, reload, useLoad } from '../lib/load';
 import { Money } from '../lib/money';
+import { photoProps } from '../lib/picture';
 import { useSession } from '../lib/session';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
@@ -55,12 +56,12 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
         <div className="piece-pictures">
           {shown ? (
             <button className="piece-main" onClick={() => openPicture(at)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>
-              <img key={shown} src={shown} alt={name} fetchPriority="high" style={{ viewTransitionName: 'piece-photo' }} />
+              <img key={shown} {...photoProps(shown, '(max-width: 900px) 100vw, 44vw')} alt={name} fetchPriority="high" style={{ viewTransitionName: 'piece-photo' }} />
             </button>
           ) : <span className="piece-main piece-no-picture">{t('لا توجد صورة لهذا المنتج بعد', 'No picture of this product yet')}</span>}
           {piece.images.length > 1 && (
             <ul className="piece-thumbs">
-              {piece.images.map((url, i) => <li key={url}><button aria-pressed={i === at} onClick={() => setAt(i)} aria-label={t(`الصورة ${i + 1} من ${piece.images.length}`, `Picture ${i + 1} of ${piece.images.length}`)}><img src={url} alt="" width={80} height={80} /></button></li>)}
+              {piece.images.map((url, i) => <li key={url}><button aria-pressed={i === at} onClick={() => setAt(i)} aria-label={t(`الصورة ${i + 1} من ${piece.images.length}`, `Picture ${i + 1} of ${piece.images.length}`)}><img {...photoProps(url, '80px')} alt="" width={80} height={80} /></button></li>)}
             </ul>
           )}
         </div>

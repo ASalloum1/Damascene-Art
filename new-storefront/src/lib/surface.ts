@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { decoded } from './picture';
 
 // Every piece colours its page from the surface it lies on in its own photo: hue and chroma come from the picture's
 // rim, and the theme keeps the lightness, so the text contrast never depends on the photo.
@@ -19,9 +20,7 @@ export function surfaceOf(address: string): Promise<Surface> {
   const pending = waiting.get(address);
   if (pending) return pending;
   const work = (async () => {
-    const image = new Image();
-    image.src = address;
-    await image.decode();
+    const image = await decoded(address, 96);
     const w = 48, h = 60, canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     const ink = canvas.getContext('2d', { willReadFrequently: true })!;

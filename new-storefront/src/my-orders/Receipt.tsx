@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { dayOf } from '../lib/date';
 import { useLang } from '../lib/lang';
 import { Money } from '../lib/money';
-import { hideBroken } from '../lib/picture';
+import { hideBroken, photoProps } from '../lib/picture';
 import type { OrderFacts } from '../orders/orderFacts';
 import { useInvoice } from '../orders/useInvoice';
 
@@ -22,7 +22,7 @@ export function Receipt({ facts }: { facts: OrderFacts }) {
     <Paper label={t('إيصال الطلب', 'Receipt')}>
       <header><p><bdi dir="ltr">{facts.number}</bdi></p><time dateTime={facts.placedOn}>{dayOf(facts.placedOn, lang)}</time></header>
       <ul className="mo-bought">{facts.products.map((one) => {
-        const inside = <>{one.picture && <img src={one.picture} alt="" width={112} height={140} loading="lazy" onError={hideBroken} />}<span><bdi>{one.name}</bdi>
+        const inside = <>{one.picture && <img {...photoProps(one.picture, '64px', hideBroken)} alt="" width={112} height={140} loading="lazy" />}<span><bdi>{one.name}</bdi>
           {one.quantity > 1 && <small><bdi dir="ltr">{one.quantity} × <Money amount={one.each} /></bdi></small>}{one.returned > 0 && <small>{t(`أُرجع منها ${one.returned}`, `${one.returned} returned`)}</small>}</span><Money amount={one.sum} /></>;
         return <li key={one.id}>{one.productId ? <Link to={`/products/${one.productId}`}>{inside}</Link> : <div>{inside}</div>}</li>;
       })}</ul>
