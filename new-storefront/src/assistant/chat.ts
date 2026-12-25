@@ -13,7 +13,7 @@ type State = {
   status: 'idle' | 'sending' | 'writing' | 'error' | 'down';
 };
 
-const SESSION = 'damascene.chatbot.session_id', TRANSCRIPT = 'damascene.chatbot.transcript';
+const SESSION = 'damascene.chatbot.session_id', TRANSCRIPT = 'damascene.chatbot.transcript', DRAFT = 'damascene.chatbot.draft';
 const KEPT = 50, KEPT_FOR = 7 * 24 * 60 * 60 * 1000, HISTORY = 20, PATIENCE = 60_000, WRITING = { letter: 12, most: 1500 }, FAILURES = 3;
 export const MOST = 500;
 
@@ -48,16 +48,23 @@ function letters(words: string) {
   try { return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(words), (one) => one.segment); } catch { return Array.from(words); }
 }
 
-let state: State = { messages: transcript(read(TRANSCRIPT)), draft: '', offline: !navigator.onLine, status: 'idle' };
+/** A question whose page was left before its answer came can be sent again. */
+const unanswered = (messages: Message[]) => messages.map((one) => (one.role === 'assistant' && !one.content && !one.error ? { ...one, content: STORED.network, error: { kind: 'network' as const, message: STORED.network } } : one));
+const typed = () => { try { return sessionStorage.getItem(DRAFT) ?? ''; } catch { return ''; } };
+
+let state: State = { messages: unanswered(transcript(read(TRANSCRIPT))), draft: typed(), offline: !navigator.onLine, status: 'idle' };
 let session = read(SESSION) || newId();
 write(SESSION, session);
 
+/** The question on its way, or the answer being written. */
+let current: { id: string; request: AbortController; answer: string | null; frame: number } | null = null;
 const listeners = new Set<() => void>();
 let kept: string | null = null, keeping = 0;
 function keep() {
   clearTimeout(keeping);
   keeping = 0;
-  const now = JSON.stringify(state.messages.slice(-KEPT));
+  // An answer is kept whole, also while it is still being written out.
+  const now = JSON.stringify(state.messages.slice(-KEPT).map((one) => (current?.answer && one.id === current.id ? { ...one, content: current.answer } : one)));
   if (now === kept) return;
   kept = now;
   write(TRANSCRIPT, now);
@@ -79,8 +86,6 @@ addEventListener('storage', ({ key, newValue }) => {
   if (key === SESSION && newValue) session = newValue;
 });
 
-/** The question on its way, or the answer being written. */
-let current: { id: string; request: AbortController; answer: string | null; frame: number } | null = null;
 let failures = 0;
 
 /** Stops the question, or shows the answer that is being written at once. */
@@ -136,13 +141,17 @@ async function ask(words: string) {
   }
 }
 
-export const setDraft = (draft: string) => change({ draft });
+/** What is typed stays in this tab, also when the page is loaded again. */
+export function setDraft(draft: string) {
+  try { if (draft) sessionStorage.setItem(DRAFT, draft); else sessionStorage.removeItem(DRAFT); } catch { /* it stays as long as the page */ }
+  change({ draft });
+}
 
 /** Sends the draft, or one of the suggested questions. */
 export function send(suggested?: string) {
   const words = (suggested ?? state.draft).trim();
   if (!words || words.length > MOST || state.offline) return;
-  if (suggested === undefined) change({ draft: '' });
+  if (suggested === undefined) setDraft('');
   void ask(words);
 }
 

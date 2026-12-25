@@ -1,4 +1,4 @@
-// The part of Markdown that the assistant writes: headings, bold, lists and links. It becomes a plain tree that Message.tsx
+// The part of Markdown that the assistant writes: headings, bold, lists and links. It becomes a plain tree that Said.tsx
 // draws with React, so nothing in an answer is ever read as HTML, and a link keeps only http(s) addresses.
 // Markers without an end (an answer still being written, a stray "**") are dropped instead of shown.
 import { formatAmount } from '@shared/staffCurrency.mjs';
