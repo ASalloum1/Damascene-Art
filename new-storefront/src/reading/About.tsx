@@ -1,4 +1,4 @@
 import { Print } from './Print';
-import { ABOUT } from './words/about';
+import { ABOUT, ABOUT_NAMES } from './words/about';
 
-export const About = () => <Print tab={{ ar: 'من نحن', en: 'About Us' }} title={{ ar: 'رحلتنا', en: 'Our story' }} line={{ ar: 'عبق دمشق وأصالة حِرَفها', en: 'The craft traditions of Damascus' }} parts={ABOUT} />;
+export const About = () => <Print tab={ABOUT_NAMES.link} title={ABOUT_NAMES.title} line={ABOUT_NAMES.intro} parts={ABOUT} />;

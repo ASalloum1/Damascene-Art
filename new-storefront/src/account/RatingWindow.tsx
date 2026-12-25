@@ -6,7 +6,7 @@ import { Field } from '../parts/Field';
 import { Stars } from '../parts/Stars';
 import { ReviewState } from './ReviewState';
 import { StarPick } from './StarPick';
-import { closeThanks, putOff, sendRating, wasReceived, type RateableOrder, type Rating } from './storeRating';
+import { closeThanks, putOff, sendRating, askedFrom, wasReceived, type RateableOrder, type Rating } from './storeRating';
 
 type Props = { order: RateableOrder; opened: boolean; rated: (Rating & { seen?: boolean }) | null; most?: number; hidden: boolean };
 
@@ -24,12 +24,12 @@ export function RatingWindow({ order, opened, rated, most, hidden }: Props) {
   const { t } = useLang();
   const box = useRef<HTMLElement>(null);
   const review = rated ? null : order.store_review, nothing = Boolean(review) || (!rated && !wasReceived(order));
-  // The orders page opened it: the keyboard goes on here, and back to the pressed button afterwards.
+  // A button opened it: the keyboard goes on here, and back to that button afterwards.
   useEffect(() => {
-    const opener = document.activeElement;
-    if (!opened || !opener?.matches('.rate-row button')) return;
+    const asker = opened ? askedFrom() : null;
+    if (!asker) return;
     box.current?.focus();
-    return () => { if (opener.isConnected && (document.activeElement === document.body || !document.activeElement)) (opener as HTMLElement).focus(); };
+    return () => { if (asker.isConnected && (document.activeElement === document.body || !document.activeElement)) asker.focus(); };
   }, [opened]);
   const close = () => (rated ? closeThanks(order.id) : putOff(order.id, opened));
 

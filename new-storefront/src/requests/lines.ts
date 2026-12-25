@@ -1,5 +1,7 @@
 import { toLatinDigits } from '@shared/toLatinDigits.mjs';
+import type { KeyboardEvent } from 'react';
 import { api, toPiece, type Piece } from '../lib/api';
+import { amountTyped } from '../lib/field';
 
 // The product lines that a custom order and a wholesale request share, and the checks of each step. The rules are the
 // server's (StoreSpecialOrderRequest).
@@ -22,6 +24,10 @@ const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_LINES = 20;
 export const MAX_QUANTITY = 99999;
 export const TEXT_MAX = 2000;
+/** The most characters that a field takes. */
+export const FIELD_MAX = { orgName: 120, phone: 30, city: 80, notes: TEXT_MAX };
+/** From here on the customer sees how much of a long text is used. */
+export const nearlyFull = (text: string) => text.length > TEXT_MAX * 0.8;
 /** A wholesale request needs at least 2 of each product (SpecialOrder::WHOLESALE_MIN_PER_PRODUCT). */
 export const minPerProduct = (kind: RequestKind) => (kind === 'wholesale' ? 2 : 1);
 
@@ -43,6 +49,13 @@ export function askedLines(query: URLSearchParams): RequestLine[] {
 export const requestProducts = () => api<{ data: { products?: Parameters<typeof toPiece>[0][] } }>('/customers/products').then(({ data }) => (data.products ?? []).filter((one) => one.id).map(toPiece));
 
 export const quantityTyped = (text: string) => toLatinDigits(text).replace(/\D/g, '').slice(0, 5);
+/** What a field keeps of what was typed: a budget is an amount of 8 characters at most, and a phone has digits 0-9. */
+export const fieldTyped = <F extends keyof RequestForm>(field: F, value: RequestForm[F]): RequestForm[F] => {
+  if (typeof value !== 'string') return value;
+  return (field === 'budget' ? amountTyped(value).slice(0, 8) : field === 'phone' ? toLatinDigits(value) : value) as RequestForm[F];
+};
+/** For a field that stands inside the form without being its last word: Enter must not send the step. */
+export const enterStays = (event: KeyboardEvent) => { if (event.key === 'Enter') event.preventDefault(); };
 export const totalOf = (lines: RequestLine[]) => lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
 
 /** The earliest delivery the server accepts: tomorrow, by the customer's own calendar. */

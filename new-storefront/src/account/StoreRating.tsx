@@ -7,7 +7,8 @@ import { useSession } from '../lib/session';
 import { Stars } from '../parts/Stars';
 import '../styles/store-rating.css';
 import { ReviewState } from './ReviewState';
-import { askAbout, useRatingOf, useRatingWindow, wasReceived, type RateableOrder } from './storeRating';
+import { useOrderRating, useRatingWindow, type RateableOrder } from './storeRating';
+import { RATE } from './words/rate';
 
 const RatingWindow = lazy(() => import('./RatingWindow').then((module) => ({ default: module.RatingWindow })));
 // It never interrupts an order in progress, and stays off product pages, where it would cover the review form, and off
@@ -26,13 +27,13 @@ export function StoreRating() {
 
 /** Under a received order: the rating it was given, or the button that asks for one. */
 export function StoreRatingRow({ order }: { order: RateableOrder }) {
-  const { t } = useLang();
-  const rating = useRatingOf(order);
-  if (!wasReceived(order)) return null;
+  const { lang } = useLang();
+  const { received, rating, ask } = useOrderRating(order), words = RATE[lang];
+  if (!received) return null;
   return (
     <div className="rate-row">
-      {rating ? <p><span>{t('تقييمك للمتجر', 'Your store rating')}</span> <Stars value={rating.rating} /> <ReviewState status={rating.status} /></p>
-        : <button type="button" className="quiet" onClick={() => askAbout(order)}><Star aria-hidden /> {t('قيّم تعاملك مع المتجر', 'Rate the store')}</button>}
+      {rating ? <p><span>{words.yours}</span> <Stars value={rating.rating} /> <ReviewState status={rating.status} /></p>
+        : <button type="button" className="quiet" onClick={ask}><Star aria-hidden /> {words.ask}</button>}
     </div>
   );
 }

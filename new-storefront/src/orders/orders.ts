@@ -5,16 +5,32 @@ import { mine, put, useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
 import { ORDER_STATUS, type OrderStatus } from './words';
 
-export type OrderProduct = { name?: string | null; english_name?: string | null; image?: string | null; product_id?: number; id?: number };
+/** The product as it was when it was ordered. Many have no English name, and the picture can be gone from the server. */
+export type OrderProduct = { name?: string | null; english_name?: string | null; image?: string | null; product_id?: number; id?: number; category?: { id: number; name: string } | null };
 /** `returned_ordinals`: the units a branch accepted back (#297). They stay in the order and are never offered for return again. */
 export type OrderLine = { id: number; product_id: number | null; product_name?: string | null; count: number; sum_price: number; product: OrderProduct | null; returned_ordinals?: number[] };
-export type ReturnRequest = { reference_code: string; status: string; items?: { id: number; unit_ordinal: number; status: string; product?: { name: string } | null }[] };
-export type ReturnWindow = { ends_on: string | null; open: boolean };
+/** `status` is `open` or `closed`; an item's is `requested`, `promised`, `received`, `retained` or `rejected`. */
+export type ReturnRequest = {
+  id?: number; reference_code: string; status: string; submitted_at?: string | null; closed_at?: string | null;
+  items?: { id: number; product_cart_id?: number; unit_ordinal: number; status: string; reason?: string; note?: string | null; product?: { name: string; image?: string | null } | null }[];
+};
+/** `ends_on` is the last day (YYYY-MM-DD) by the store's calendar. Only a delivered order inside Syria has a window. */
+export type ReturnWindow = { ends_on: string | null; ends_at?: string | null; open: boolean };
 export type Order = {
-  id: number; order_number: string; status: OrderStatus; placed_at: string | null; created_at: string; delivered_at: string | null;
-  payment_method: string; payment_method_label: string; payment_method_label_en: string; items_count: number; subtotal: number; discount: number; shipping_cost: number; wrapping_cost: number; total_price: number;
-  customer?: { email?: string } | null; is_domestic?: boolean; store_review?: { rating: number; status: string } | null;
-  shipping: { street: string | null; city: string | null; country: string | null; agreed_shipping_price: number | string | null; pay_courier_separately: boolean } | null;
+  id: number; order_number: string; status: OrderStatus; placed_at: string | null; created_at: string; updated_at?: string; shipped_at?: string | null; delivered_at: string | null;
+  payment_method: string; payment_method_label: string; payment_method_label_en: string;
+  /** `items_count` counts the units, `products_count` the different products. */
+  items_count: number; products_count?: number;
+  /** `subtotal` is before the discount and `total_price` after it. `shipping_cost` and `wrapping_cost` are above 0 only on an older order, and are inside its total. */
+  subtotal: number; discount: number; shipping_cost: number; wrapping_cost: number; total_price: number; coupon_name?: string | null;
+  note?: string | null; secondary_phone?: string | null; customer?: { email?: string; first_name?: string; last_name?: string; phone?: string | null } | null;
+  /** False only when the address is outside Syria; true without an address. */
+  is_domestic?: boolean; store_review?: { rating: number; status: string } | null;
+  shipping: {
+    street: string | null; city: string | null; country: string | null; zip_code?: string | null; recipient_name?: string | null; recipient_phone?: string | null;
+    agreed_shipping_price: number | string | null; pay_courier_separately: boolean;
+  } | null;
+  /** A step that is reached can still have no date. `return_request` comes only with one order, not with all of them. */
   product_carts: OrderLine[]; tracking_steps?: { key: string; date: string | null }[]; return_request?: ReturnRequest | null; return_window?: ReturnWindow | null;
 };
 
@@ -46,7 +62,7 @@ export const courierPrice = (order: Order) => (order.shipping?.pay_courier_separ
 type Orders = { data: { orders: Order[] } };
 export function useOrders() {
   return useLoad(useSession().user ? mine('orders') : null, () => api<Orders>('/customers/orders').then((answer) => {
-    if (!Array.isArray(answer.data?.orders)) throw new Error('Missing order list');
+    if (!Array.isArray(answer.data?.orders)) throw new Error('Missing orders');
     return answer.data.orders.toSorted((a, b) => Date.parse(orderDay(b)) - Date.parse(orderDay(a)));
   }), 0);
 }

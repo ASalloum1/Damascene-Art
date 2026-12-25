@@ -8,7 +8,7 @@ export function Steps({ labels, step, said }: { labels: string[]; step: number; 
   const { lang } = useLang();
   const words = REQUEST_COPY[lang];
   return (
-    <nav className="rq-steps" aria-label={words.stepsLabel}>
+    <nav className="rq-steps" aria-label={words.stepsName}>
       <p className="phone-only" aria-hidden="true">{words.stepOf(step + 1, labels.length)}</p>
       <ol>
         {labels.map((label, index) => (

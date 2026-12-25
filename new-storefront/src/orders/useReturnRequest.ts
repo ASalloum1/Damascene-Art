@@ -1,0 +1,92 @@
+import { focusFirstInvalid } from '@shared/focusFirstInvalid.mjs';
+import { useRef, useState, type RefObject, type SyntheticEvent } from 'react';
+import { errorText } from '../lib/answer';
+import { calendarDay } from '../lib/date';
+import { useLang } from '../lib/lang';
+import { useToast } from '../lib/toast';
+import { askForReturn, productName, productPicture, windowEnded, type Order } from './orders';
+import { RETURN, RETURN_ERRORS } from './words';
+
+type Said = { chosen: boolean; reason: string; note: string };
+const EMPTY: Said = { chosen: false, reason: '', note: '' };
+export const RETURN_NOTE_MAX = 1000;
+
+/** One unit that can be asked for. `number` is its place among the `of` units of the same product, from 1. */
+export type ReturnUnit = Said & { id: string; name: string; picture: string | null; price: number; number: number; of: number; reasonMissing: boolean };
+export type AskedReturn = { reference: string; open: boolean; text: string; units: { id: number; name: string | null; number: number; status: string; text: string }[] };
+
+export type ReturnRequesting = {
+  /** The request that was sent last, open or closed. */
+  asked: AskedReturn | null;
+  /** The customer may ask now: delivered inside Syria, the days are not over, and no request is open. */
+  offered: boolean;
+  /** Said once the days are over. */
+  ended: string | null;
+  /** The last day a request is possible, in words, while it still is. */
+  lastDay: string | null;
+  /** The form. Closing it keeps what was chosen and typed until the page is left; sending empties it. */
+  open: boolean; start: () => void; close: () => void;
+  units: ReturnUnit[]; change: (id: string, part: Partial<Said>) => void;
+  /** After a first try to send: nothing is chosen. */
+  noneChosen: boolean;
+  /** While it is sent, nothing in the form may be changed and it may not be closed. */
+  busy: boolean; send: (event: SyntheticEvent) => Promise<void>;
+  /** On the <form>. A missing reason is found there by `aria-invalid`. */
+  form: RefObject<HTMLFormElement | null>;
+  /** On the control that chooses the first unit: it takes the focus when nothing is chosen. */
+  first: RefObject<HTMLInputElement | null>;
+  /** On what stays when the form goes away, with `tabIndex={-1}`: it takes the focus after sending. */
+  place: RefObject<HTMLElement | null>;
+};
+
+/** Asks a branch to look at delivered products (#297). A returned order shows only what was asked. */
+export function useReturnRequest(order: Order): ReturnRequesting {
+  const { lang } = useLang();
+  const words = RETURN[lang], say = useToast();
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const [checked, setChecked] = useState(false); // after the first try, what is missing is marked
+  const [said, setSaid] = useState<Record<string, Said>>({});
+  const form = useRef<HTMLFormElement>(null), first = useRef<HTMLInputElement>(null), place = useRef<HTMLElement>(null);
+  const request = order.return_request, until = order.status === 'completed' ? order.return_window : null;
+
+  // A unit that a branch accepted back is not offered again (#297).
+  const units = order.product_carts.flatMap((line) => Array.from({ length: line.count }, (_, at) => at + 1).filter((number) => !line.returned_ordinals?.includes(number)).map((number) => {
+    const id = `${line.id}:${number}`, own = said[id] ?? EMPTY;
+    return { ...own, id, line: line.id, name: productName(line, lang), picture: productPicture(line), price: line.sum_price / line.count, number, of: line.count, reasonMissing: checked && own.chosen && !own.reason };
+  }));
+  const chosen = units.filter((unit) => unit.chosen);
+  const start = () => { setChecked(false); setOpen(true); }, close = () => { if (!busy) setOpen(false); };
+  const done = (text: string, kind: 'done' | 'error') => { setOpen(false); setBusy(false); say({ kind, text, lasts: 8000 }); requestAnimationFrame(() => place.current?.focus()); };
+
+  const send = async (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setChecked(true);
+    if (!chosen.length) { first.current?.focus(); return; }
+    if (chosen.some((unit) => !unit.reason)) { focusFirstInvalid(form); return; }
+    setBusy(true);
+    try {
+      const { reference_code: code } = await askForReturn(order.id, chosen.map(({ line, number, reason, note }) => ({ product_cart_id: line, unit_ordinal: number, reason, note: note.trim() || null })));
+      setSaid({});
+      done(words.sent(code), 'done');
+    } catch (error) {
+      console.error('ReturnRequest.send: the return request was not sent', { order: order.id });
+      const ended = windowEnded(error);
+      if (ended) { done(words.ended(calendarDay(ended, lang)), 'error'); return; }
+      say({ kind: 'error', text: errorText(error, lang, RETURN_ERRORS) });
+      setBusy(false);
+    }
+  };
+
+  return {
+    asked: request ? {
+      reference: request.reference_code, open: request.status === 'open', text: request.status === 'open' ? words.open : words.last,
+      units: (request.items ?? []).map((item) => ({ id: item.id, name: item.product?.name ?? null, number: item.unit_ordinal, status: item.status, text: words.itemStatus[item.status] ?? words.itemStatus.pending })),
+    } : null,
+    offered: request?.status !== 'open' && Boolean(until?.open),
+    ended: until?.open === false && until.ends_on ? words.ended(calendarDay(until.ends_on, lang)) : null,
+    lastDay: until?.open && until.ends_on ? calendarDay(until.ends_on, lang) : null,
+    open, start, close, units, change: (id, part) => setSaid((now) => ({ ...now, [id]: { ...(now[id] ?? EMPTY), ...part } })),
+    noneChosen: checked && !chosen.length, busy, send, form, first, place,
+  };
+}

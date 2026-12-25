@@ -52,9 +52,16 @@ export function useRatingWindow() {
 }
 
 const change = ({ id, order_number, status, store_review }: RateableOrder): Asked => ({ id, order_number, status, store_review });
-/** Opens the window for an order of the orders page. */
-export const askAbout = (order: RateableOrder) => update({ prompt: change(order) });
+let asker: HTMLElement | null = null;
+/** The button that opened the window: the keyboard goes back to it afterwards. Null when an email or the site itself did. */
+export const askedFrom = () => asker;
+/** Opens the window for an order, from a button that the customer pressed. */
+export function askAbout(order: RateableOrder) {
+  asker = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
+  update({ prompt: change(order) });
+}
 export function closeWindow() {
+  asker = null;
   // Closing the window of an email also means: do not ask about this order by yourself later.
   if (state.prompt?.fromEmail) { dismiss(state.prompt.id); update({ emailLink: 'closed' }); }
   update({ prompt: null });
@@ -77,6 +84,12 @@ export async function sendRating(order: number, rating: number, text: string) {
 /** The rating of an order: the one sent on this visit, or the one that came with the order. */
 export const useRatingOf = (order: RateableOrder) => useRatingState().rated[order.id] ?? order.store_review ?? null;
 
+/** A received order (delivered or returned) has a rating of the store's service, or can be given one. `ask` belongs on a <button>. */
+export function useOrderRating(order: RateableOrder): { received: boolean; rating: Rating | null; ask: () => void } {
+  const rating = useRatingOf(order);
+  return { received: wasReceived(order), rating, ask: () => askAbout(order) };
+}
+
 /**
  * Opens the rating window for the order an email asks about (/orders/12?rate=store), whichever order the site would ask
  * about by itself. `order` is null until it has loaded. `onClosed` runs once the customer has closed the window, to take
@@ -90,7 +103,7 @@ export function useStoreRatingLink({ asked, order, onClosed }: { asked: boolean;
     if (!ready || closed) return;
     const next = order && { ...change(order), fromEmail: true };
     // An order read again without a change is a new object, and must not start this over.
-    if (state.emailLink !== 'open' || JSON.stringify(next) !== JSON.stringify(state.prompt)) update({ emailLink: 'open', prompt: next });
+    if (state.emailLink !== 'open' || JSON.stringify(next) !== JSON.stringify(state.prompt)) { asker = null; update({ emailLink: 'open', prompt: next }); }
   }, [ready, closed, order]);
   useEffect(() => { if (closed) onClosed(); }, [closed, onClosed]);
 }

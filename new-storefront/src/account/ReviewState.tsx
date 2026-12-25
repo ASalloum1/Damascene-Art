@@ -2,12 +2,9 @@ import { CircleCheck, Clock3, EyeOff } from 'lucide-react';
 import type { MyReview, ReviewRules } from '../lib/api';
 import { useLang } from '../lib/lang';
 import '../styles/review-state.css';
+import { RATE } from './words/rate';
 
-const STATES = {
-  published: { Icon: CircleCheck, words: ['منشور', 'Published'] },
-  pending: { Icon: Clock3, words: ['بانتظار المراجعة', 'Waiting for review'] },
-  hidden: { Icon: EyeOff, words: ['مخفي', 'Hidden'] },
-} satisfies Record<MyReview['status'], { Icon: typeof EyeOff; words: [string, string] }>;
+const ICONS = { published: CircleCheck, pending: Clock3, hidden: EyeOff } satisfies Record<MyReview['status'], typeof EyeOff>;
 const REASONS: Record<string, [ar: string, en: string]> = {
   abuse: ['إساءة', 'Abusive language'], personal_data: ['بيانات شخصية', 'Personal data'], off_topic: ['خارج الموضوع', 'Off-topic'],
   spam: ['إعلان أو رسائل مزعجة', 'Ads or spam'], fake: ['تقييم مزيف', 'Fake review'],
@@ -15,9 +12,9 @@ const REASONS: Record<string, [ar: string, en: string]> = {
 
 /** Where a customer's own review stands. Only they see it. A state this page does not know is not published yet. */
 export function ReviewState({ status }: { status: string }) {
-  const { t } = useLang();
-  const { Icon, words: [ar, en] } = STATES[status as MyReview['status']] ?? STATES.pending;
-  return <span className="review-state" data-status={status}><Icon aria-hidden /> {t(ar, en)}</span>;
+  const { lang } = useLang();
+  const Icon = ICONS[status as MyReview['status']] ?? ICONS.pending, { states } = RATE[lang];
+  return <span className="review-state" data-status={status}><Icon aria-hidden /> {states[status] ?? states.pending}</span>;
 }
 
 /** What happens next with a review that nobody else sees yet, or any more. */

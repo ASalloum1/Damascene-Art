@@ -1,0 +1,217 @@
+import { focusFirstInvalid } from '@shared/focusFirstInvalid.mjs';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefCallback, type RefObject, type SyntheticEvent } from 'react';
+import { useLocation } from 'react-router';
+import { ApiError, shop } from '../lib/api';
+import { refusedField } from '../lib/answer';
+import { useLang } from '../lib/lang';
+import { useSession } from '../lib/session';
+import { useTitle } from '../lib/title';
+import { useToast } from '../lib/toast';
+import { askedLines, checkStep, emptyForm, fieldTyped, LAST_STEP, newLine, sendRequest, troubleOf, type RequestForm, type RequestKind, type RequestLine, type SentRequest, type Troubles } from './lines';
+import { troubleText } from './names';
+import { forgetScene, pictureFile, sceneHandedOver, type Scene } from './scene';
+import { focusPlace, useRequestProducts, type RequestProducts } from './useRequestProducts';
+import { useStepHistory } from './useStepHistory';
+import { REQUEST_COPY } from './words/request';
+
+/** Each kind has its own form, so changing the kind and back keeps what was typed in both. */
+type Draft = { kind: RequestKind | ''; custom: RequestForm; wholesale: RequestForm; fromScene: boolean };
+/** What each customer typed and did not send, until this tab is closed: another page and back does not lose it. */
+const drafts = new Map<number, Draft>();
+
+function begin(customer: number, search: string): { draft: Draft; scene: Scene | null; step: number } {
+  const query = new URLSearchParams(search), wholesale = query.get('type') === 'wholesale';
+  const kept = drafts.get(customer) ?? { kind: '' as const, custom: emptyForm('custom'), wholesale: emptyForm('wholesale'), fromScene: false };
+  const asked = wholesale ? [] : askedLines(query);
+  // A scene left from an earlier visit has nothing to do with products that were asked for.
+  const scene = asked.length ? null : sceneHandedOver();
+  if (!asked.length && !scene) return { draft: { ...kept, kind: wholesale ? 'wholesale' : kept.kind }, scene, step: wholesale ? 1 : 0 };
+  const lines = asked.length ? asked : [newLine('custom', { description: scene!.prompt })];
+  return { draft: { ...kept, kind: 'custom', custom: { ...emptyForm('custom'), lines }, fromScene: false }, scene, step: 1 };
+}
+
+/**
+ * Who asks, and for what. An address with another search is another request, so mount `useCustomOrder` anew for it:
+ *   const { customer, search } = useRequestAddress();
+ *   return customer !== null && <Request key={search} customer={customer} search={search} />;
+ */
+export function useRequestAddress(): { customer: number | null; search: string } {
+  const { search } = useLocation();
+  return { customer: useSession().user?.id ?? null, search };
+}
+
+export type CustomOrdering = {
+  /** The request that was just sent: from then on there is no form, only this. `startAgain` opens an empty one. */
+  sent: SentRequest | null; startAgain: () => void;
+  /**
+   * 0 the kind of request, 1 its products, 2 the budget and the photo (and, for wholesale, the organization and the
+   * delivery), 3 everything said, to check and send. Each step is an entry of the browser's history.
+   */
+  step: number;
+  /** What each of the four is called, for the chosen kind, and the name or the question of the step that is open. */
+  stepNames: string[]; stepTitle: string;
+  /** To an earlier step, or one on. To go on with a check, submit the form. */
+  goTo: (step: number) => void;
+  /** '' until the customer chooses. */
+  kind: RequestKind | ''; wholesale: boolean;
+  /** For the <button> of a kind. A press goes on to the products, also on the kind that is chosen already; an arrow key moves the focus to the other one. */
+  kindButton: (kind: RequestKind) => { type: 'button'; ref: RefCallback<HTMLButtonElement>; 'aria-pressed': boolean; onClick: () => void; onKeyDown: (event: KeyboardEvent) => void };
+  /** Everything typed for this kind. */
+  form: RequestForm;
+  products: RequestProducts;
+  /** Sold-out products that the address asks for and that did not come. Without `askAgain` they are no longer in the shop. */
+  missing: { count: number; askAgain: (() => void) | null } | null;
+  /** Keeps what was typed or chosen, and takes away what was said to be wrong with it. */
+  set: <F extends keyof RequestForm>(field: F, value: RequestForm[F]) => void;
+  setCustomization: (value: string, on: boolean) => void;
+  /** What is wrong with a field, once the customer has tried to go on. */
+  problem: (field: keyof RequestForm) => string | undefined;
+  /** One sentence for the whole step, or for the server's refusal. */
+  trouble: string | null;
+  /** The photo came from the scene editor. */
+  photoFromScene: boolean;
+  /** While it is sent, nothing may be changed. */
+  busy: boolean;
+  /** For the <form> that holds the step and the buttons. Its submit button goes on, or sends at the last step. */
+  formProps: { ref: RefObject<HTMLFormElement | null>; noValidate: true; onSubmit: (event: SyntheticEvent) => void; onClickCapture: (event: MouseEvent) => void };
+  /** For the heading of the open step, and of what is said after sending, with `tabIndex={-1}`: it takes the focus each time. */
+  title: RefObject<HTMLHeadingElement | null>;
+};
+
+/** Writing a custom order or a wholesale request: `?type=wholesale`, or `?product=42,7&quantity=3,1` for products that are sold out. */
+export function useCustomOrder(customer: number, search: string): CustomOrdering {
+  const { lang } = useLang();
+  const words = REQUEST_COPY[lang];
+  const say = useToast();
+  const [start] = useState(() => begin(customer, search));
+  const [draft, setDraft] = useState(start.draft);
+  const [step, setStep] = useState(start.step);
+  const [troubles, setTroubles] = useState<Troubles>({});
+  const [sending, setSending] = useState<'no' | 'busy' | 'refused'>('no');
+  const [sent, setSent] = useState<SentRequest | null>(null);
+  const form = useRef<HTMLFormElement>(null), title = useRef<HTMLHeadingElement>(null), clicks = useRef(0);
+  const places = useRef(new Map<string, HTMLElement>()), kinds = useRef<Partial<Record<RequestKind, HTMLButtonElement>>>({});
+  const { kind } = draft, wholesale = kind === 'wholesale', values = wholesale ? draft.wholesale : draft.custom;
+  useTitle(wholesale ? words.wholesaleTitle : words.customTitle);
+  useEffect(() => { if (!sent) drafts.set(customer, draft); }, [customer, draft, sent]);
+  useEffect(forgetScene, []);
+  useEffect(() => { if (sent) title.current?.focus({ preventScroll: true }); }, [sent]);
+
+  const setForm = useCallback((of: RequestKind, change: (form: RequestForm) => RequestForm) => setDraft((now) => ({ ...now, [of]: change(now[of]) })), []);
+  const settle = useCallback((fields: string[]) => setTroubles((now) => (fields.some((field) => now[field]) ? Object.fromEntries(Object.entries(now).filter(([field]) => !fields.includes(field))) : now)), []);
+  // A change also takes away the sentence about the whole step, until the step is checked again.
+  const [checked, setChecked] = useState(false);
+  const setLines = (change: (lines: RequestLine[]) => RequestLine[], ...settled: string[]) => { setForm(kind || 'custom', (now) => ({ ...now, lines: change(now.lines) })); settle(settled); setChecked(false); };
+  const { cancelChoice, ...products } = useRequestProducts({ kind: kind || 'custom', lines: values.lines, troubles, places, onLines: setLines });
+
+  // The scene's picture becomes the photo, unless the customer has chosen one by then.
+  useEffect(() => {
+    if (!start.scene) return;
+    const leaving = new AbortController();
+    pictureFile(start.scene.url, leaving.signal, 'scene-reference').then((file) => {
+      if (file && !leaving.signal.aborted) setDraft((now) => (now.custom.photo ? now : { ...now, custom: { ...now.custom, photo: file }, fromScene: true }));
+    }, (error: unknown) => { if (!leaving.signal.aborted) console.error('CustomOrder: the picture of the scene did not arrive', error); });
+    return () => leaving.abort();
+  }, [start]);
+
+  const load = useCallback((lines: RequestLine[], left?: AbortSignal) => lines.forEach(({ key, asked }) => {
+    if (!asked) return;
+    // By now the customer may have chosen something on this line, or taken it off, or chosen this product on another line: a product has one line.
+    const update = (fields: Partial<RequestLine>) => setForm('custom', (now) => ({
+      ...now, lines: fields.product && now.lines.some((line) => line.key !== key && line.product?.id === fields.product!.id)
+        ? now.lines.filter((line) => line.key !== key || line.choice) : now.lines.map((line) => (line.key === key && !line.choice ? { ...line, ...fields } : line)),
+    }));
+    shop.piece(asked.id).then((product) => { if (!left?.aborted) { update({ choice: 'product', product }); settle([`${key}.product`]); } }, (error: unknown) => {
+      if (left?.aborted) return;
+      const status = error instanceof ApiError ? error.status : 0;
+      console.error('CustomOrder.load: a sold-out product did not arrive', { product: asked.id, status });
+      update({ asked: { ...asked, status: status === 404 || status === 422 ? 'gone' : 'failed' } }); // a hidden product, or one that no longer exists
+    });
+  }), [setForm, settle]);
+  useEffect(() => {
+    const leaving = new AbortController();
+    load(start.draft.custom.lines.filter((line) => !line.choice && line.asked?.status === 'loading'), leaving.signal);
+    return () => leaving.abort();
+  }, [start, load]);
+  const absent = draft.custom.lines.filter((line) => !line.choice && line.asked && line.asked.status !== 'loading'), again = absent.filter((line) => line.asked!.status === 'failed');
+  const askAgain = () => {
+    focusPlace(places, again[0].key, 'product'); // the pressed button goes away
+    setLines((lines) => lines.map((line) => (line.asked?.status === 'failed' ? { ...line, asked: { ...line.asked, status: 'loading' } } : line)));
+    load(again);
+  };
+
+  const show = (next: number) => {
+    setStep(next); setSending('no'); setTroubles({}); setChecked(false); cancelChoice(); // what a step still misses is said on that step only
+    requestAnimationFrame(() => title.current?.focus());
+  };
+  const refuse = (found: Troubles) => { setTroubles(found); setChecked(true); focusFirstInvalid(form); };
+  const history = useStepHistory(step, (to) => {
+    if (sent) return to;
+    if (sending === 'busy') return step;
+    // Forward asks for what "Next" asks for, so no step is passed over unfinished.
+    for (let at = step; at < to; at += 1) {
+      if (!kind) return step;
+      const found = checkStep(values, kind, at);
+      if (troubleOf(found)) { if (at !== step) show(at); refuse(found); return at; }
+    }
+    show(to);
+    return to;
+  });
+  const goTo = (next: number) => {
+    if (next < step) { history.back(step - next, next, () => show(next)); return; }
+    history.push(next);
+    show(next);
+  };
+
+  const send = async (of: RequestKind) => {
+    setSending('busy');
+    try {
+      const request = await sendRequest(values, of);
+      drafts.delete(customer);
+      setSent(request);
+      history.restart(0, () => requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }))); // Back leaves the page from here instead of opening the sent form again
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0, photo = refusedField(error, ['photo']) !== null;
+      console.error('CustomOrder.send: the request was not sent', { kind: of, status });
+      setSending(status === 422 && !photo ? 'refused' : 'no');
+      if (status !== 422 || photo) say({ text: photo ? words.photoError : words.sendError, kind: 'error' });
+    }
+  };
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    const second = clicks.current > 1; // the send button takes the place of "Next": the second press of a double click must not send
+    clicks.current = 0;
+    if (!kind || step === 0 || sending === 'busy') return;
+    if (step === LAST_STEP) { if (!second) void send(kind); return; }
+    const found = checkStep(values, kind, step);
+    if (troubleOf(found)) refuse(found);
+    else goTo(step + 1);
+  };
+  const startAgain = () => {
+    setDraft({ kind: '', custom: emptyForm('custom'), wholesale: emptyForm('wholesale'), fromScene: false });
+    setSent(null); setStep(0); setSending('no'); setTroubles({});
+    history.restart(0);
+    requestAnimationFrame(() => title.current?.focus());
+  };
+
+  const set: CustomOrdering['set'] = (field, value) => {
+    if (!kind) return;
+    setForm(kind, (now) => ({ ...now, [field]: fieldTyped(field, value) }));
+    if (field === 'photo') setDraft((now) => ({ ...now, fromScene: false }));
+    settle([field, ...(field === 'customizations' ? ['notes'] : [])]); setChecked(false);
+  };
+  const stepNames = wholesale ? [words.stepKind, words.stepWholesaleItems, words.stepWholesaleDetails, words.stepReview] : [words.stepKind, words.stepCustomProduct, words.stepCustomBudget, words.stepReview];
+  const found = checked ? troubleOf(troubles) : sending === 'refused' ? 'reviewFields' : null;
+  return {
+    sent, startAgain, step, stepNames, stepTitle: step === 0 ? words.kindQuestion : stepNames[step], goTo, kind, wholesale, form: values, products,
+    kindButton: (one) => ({
+      type: 'button', 'aria-pressed': kind === one, onClick: () => { setDraft((now) => ({ ...now, kind: one })); goTo(1); },
+      ref: (element) => { if (element) kinds.current[one] = element; },
+      onKeyDown: (event) => { if (!event.key.startsWith('Arrow')) return; event.preventDefault(); kinds.current[one === 'custom' ? 'wholesale' : 'custom']?.focus(); },
+    }),
+    missing: step === 1 && kind === 'custom' && absent.length ? { count: absent.length, askAgain: again.length ? askAgain : null } : null,
+    set, setCustomization: (value, on) => set('customizations', on ? [...values.customizations, value] : values.customizations.filter((one) => one !== value)),
+    problem: (field) => troubleText(troubles[field], kind || 'custom', lang), trouble: found && words[found], photoFromScene: !wholesale && draft.fromScene, busy: sending === 'busy',
+    formProps: { ref: form, noValidate: true, onSubmit: submit, onClickCapture: (event) => { clicks.current = event.detail; } }, title,
+  };
+}

@@ -1,6 +1,14 @@
-import type { Part } from './part';
+import type { Both, Part } from './part';
 import { outsideSyria } from './policy';
 
+/** What the page is called in the browser and by the links to it, its own title, and one line about it. */
+export const ABOUT_NAMES: Record<'link' | 'title' | 'intro', Both<string>> = {
+  link: { ar: 'من نحن', en: 'About Us' },
+  title: { ar: 'رحلتنا', en: 'Our story' },
+  intro: { ar: 'عبق دمشق وأصالة حِرَفها', en: 'The craft traditions of Damascus' },
+};
+
+/** What the store says about itself. A link can end in #beginning, #aims or #outside-syria. */
 export const ABOUT: Part[] = [
   {
     id: 'beginning',
