@@ -5,6 +5,7 @@ import cv2 as cv
 import numpy as np
 import lid
 from inlay.limit import assess
+from engine2110.edges import recover
 
 SHAPE = (480, 640)
 QUAD = [[120, 90], [520, 80], [560, 400], [90, 410]]
@@ -82,6 +83,19 @@ class Rim(unittest.TestCase):
         self.assertFalse(cut[:, :90].any())
         # Nothing that matters is lost: the lid starts near x = 104 here.
         self.assertTrue(cut[210:250, 112:200].all())
+
+    def test_the_engine_may_widen_a_cut_stroke(self):
+        # It takes a dark line beside a square mark as leftover paint and adds it.
+        flat = [[100, 100], [500, 100], [500, 400], [100, 400]]
+        image = np.full((*SHAPE, 3), 236, "uint8")
+        image[100:401, 100:501] = photo()[100:401, 100:501]
+        image[:, 501] = 40
+        face = lid.from_corners(SHAPE, flat)
+        damage = lid.cut(box(440, 200, 560, 260), face)
+        image[damage] = 0
+        wider, _ = recover(image, damage)
+        with lid.known(face):
+            self.assertEqual(assess(image, wider, synthetic=True)[0]["status"], "eligible")
 
     def test_damage_mostly_beside_the_lid(self):
         face = lid.from_corners(SHAPE, QUAD)
