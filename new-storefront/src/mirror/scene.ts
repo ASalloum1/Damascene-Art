@@ -181,7 +181,7 @@ export class MirrorScene {
     gl.uniformMatrix3fv(this.at('uSwing'), false, turn(mix(pitch, -lean.y * 1.5), lean.x * 1.1 + swing * 0.12, roll));
     f('uSize', size); f('uEye', eye); f('uLift', lift); f('uThick', size * 34); f('uNight', this.night); f('uLive', this.live); f('uLiveAspect', this.liveAspect);
     f('uSky', 1 - clamp((up - 0.35) / 0.5, 0, 1)); f('uShine', clamp(Math.abs(yaw) / 14 + Math.abs(pitch) / 14, 0, 1)); i('uLayers', 1); gl.uniform2f(this.at('uCast'), 0.42, -0.62);
-    gl.uniform3f(this.at('uTint'), 0.13 * (1 - this.night), 0.03 * (1 - this.night), 0.035 * (1 - this.night));
+    gl.uniform3f(this.at('uTint'), 0.11 * (1 - this.night), 0.065 * (1 - this.night), 0.045 * (1 - this.night));
     const middle = Math.round(this.pan); f('uFrac', this.pan - middle); f('uRush', clamp(this.panSpeed * 0.035, -0.2, 0.2));
     const bind = (unit: number, texture: WebGLTexture | null) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texture ?? this.textures.empty); };
     bind(0, this.textures.face); bind(1, this.textures.data); bind(2, this.textures.shadow);

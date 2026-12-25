@@ -50,7 +50,9 @@ export function surfaceOf(address: string): Promise<Surface> {
   return work;
 }
 
-export const surfaceStyle = (surface: Surface | null) => (surface ? ({ '--h': surface.h, '--c': surface.c } as CSSProperties) : undefined);
+// The wall of the shop is pearl white. A ground taken from a photo is a middle tone, and its ink leans to its own hue.
+const tokens = (h: number, c: number) => ({ '--h': h, '--c': c, '--l': 0.752, '--ink-h': h - 22, '--tile': "url('/surface/plaster.webp')" });
+export const surfaceStyle = (surface: Surface | null) => (surface ? (tokens(surface.h, surface.c) as CSSProperties) : undefined);
 
 export function useSurface(address: string | undefined) {
   const [found, setFound] = useState<{ address: string; surface: Surface } | null>(null);
@@ -69,9 +71,8 @@ export function usePageSurface(surface: Surface | null) {
   const h = surface?.h, c = surface?.c;
   useLayoutEffect(() => {
     if (h === undefined || c === undefined) return;
-    const { style } = document.body;
-    style.setProperty('--h', String(h));
-    style.setProperty('--c', String(c));
-    return () => { style.removeProperty('--h'); style.removeProperty('--c'); };
+    const { style } = document.body, all = Object.entries(tokens(h, c));
+    for (const [name, value] of all) style.setProperty(name, String(value));
+    return () => { for (const [name] of all) style.removeProperty(name); };
   }, [h, c]);
 }
