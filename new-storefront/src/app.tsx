@@ -55,6 +55,7 @@ const router = createBrowserRouter([
           { path: '/wishlist', lazy: async () => ({ Component: (await import('./account/Wishlist')).Wishlist }) },
           { path: '/reviews', lazy: async () => ({ Component: (await import('./account/MyReviews')).MyReviews }) },
           { path: '/custom-order', lazy: async () => ({ Component: (await import('./requests/CustomOrder')).CustomOrder }) },
+          { path: '/scene-editor', lazy: async () => ({ Component: (await import('./room/SceneEditor')).SceneEditor }) },
         ],
       },
       // Addresses of pages that were here before.
