@@ -5,6 +5,7 @@
 .room-ask h1 { font-size: clamp(44px, 5.2vw, 78px); }
 :lang(ar) .room-ask h1 { padding-block-end: 0.14em; }
 .room-ask header p { margin-block-start: 8px; font-size: 18px; color: var(--soft); max-inline-size: 46ch; }
+:lang(en) .room-ask header p { margin-block-start: 16px; }
 
 .room-photo { flex: 1; display: grid; grid-template-rows: minmax(184px, 1fr) auto; gap: 10px; }
 .room-photo > .outline { inline-size: 100%; }
