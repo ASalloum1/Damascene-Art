@@ -33,7 +33,7 @@ function Account() {
   if (state !== 'in' || !user) return <Link className="icon" to="/sign-in" state={{ from: pathname }} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden /></Link>;
   return (
     <div className="account" ref={box}>
-      <button className="icon named" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((was) => !was)}><User aria-hidden /><bdi>{user.first_name}</bdi></button>
+      <button className="icon named" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((was) => !was)}><User aria-hidden /><span className="sr">{t('حسابي:', 'My account:')}</span> <bdi>{user.first_name}</bdi></button>
       {open && (
         <div className="account-menu">
           <Link to="/account" onClick={() => setOpen(false)}>{t('حسابي', 'My account')}</Link>
