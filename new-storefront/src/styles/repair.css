@@ -54,17 +54,17 @@
 .rp-foot .field-error { max-inline-size: 52ch; }
 .rp-foot .link { margin-block: 0; text-align: start; }
 
-/* Painting. The finger paints, and the photo stays visible under it. */
+/* Painting. The finger paints, and the photo stays visible under it. The hand shows it twice, then rests at the end of its stroke until the first touch. */
 .rp-paint { touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .rp-paint:focus-visible { outline-offset: 3px; }
-.rp-paint .rp-pic-in { inset: auto; transition: inline-size 300ms var(--ease-in-out), block-size 300ms var(--ease-in-out), left 300ms var(--ease-in-out), top 300ms var(--ease-in-out); }
+.rp-paint .rp-pic-in { transform-origin: 0 0; transition-duration: 300ms; }
 .rp-paint canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; color: #fffaf0; opacity: 0.74; filter: drop-shadow(0 0 1px oklch(0.2 0.05 30)) drop-shadow(0 0 1px oklch(0.2 0.05 30)); }
 .rp-show { position: absolute; left: 34%; top: 58%; inline-size: 32%; block-size: 44px; pointer-events: none; }
-.rp-show i { position: absolute; inset: 0; border-radius: 22px; background: #fffaf0; opacity: 0.74; transform-origin: left; animation: rp-stroke 2.6s var(--ease-in-out) infinite; }
-.rp-show svg { position: absolute; left: 0; top: 14px; inline-size: 52px; block-size: 52px; stroke-width: 1.5; color: #1d0b0b; fill: #fffaf0; animation: rp-finger 2.6s var(--ease-in-out) infinite; }
+.rp-show i { position: absolute; inset: 0; border-radius: 22px; background: #fffaf0; opacity: 0.74; transform-origin: left; animation: rp-stroke 2.4s var(--ease-in-out) 2; }
+.rp-show svg { position: absolute; left: 0; top: 14px; inline-size: 52px; block-size: 52px; stroke-width: 1.5; color: #1d0b0b; fill: #fffaf0; animation: rp-finger 2.4s var(--ease-in-out) 2; translate: calc(min(100vw, 40rem) * 0.26) 0; }
 @keyframes rp-stroke { from { clip-path: inset(0 100% 0 0 round 22px); } 60%, 90% { clip-path: inset(0 0 0 0 round 22px); opacity: 0.74; } to { clip-path: inset(0 0 0 0 round 22px); opacity: 0; } }
 @keyframes rp-finger { from { translate: 0 0; } 60%, to { translate: calc(min(100vw, 40rem) * 0.26) 0; } }
-@media (prefers-reduced-motion: reduce) { .rp-show i { opacity: 0.74 !important; } .rp-show svg { translate: 60px 0; } .rp-pic-in { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rp-pic-in { transition: none !important; } }
 .rp-tools { display: flex; flex-wrap: wrap; gap: 10px; }
 .rp-tools .outline { padding-inline: 18px; }
 .rp-tools [aria-disabled] { cursor: default; opacity: 0.5; }

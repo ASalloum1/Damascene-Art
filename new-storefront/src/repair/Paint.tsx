@@ -58,7 +58,7 @@ export function Paint({ url, ratio, strokes, onChange, field }: { url: string; r
   return (
     <>
       <div ref={field} className="rp-paint rp-pic" style={{ '--ratio': ratio } as object} data-first={!touched || undefined} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-        <div ref={inner} className="rp-pic-in" style={{ inlineSize: `${by * 100}%`, blockSize: `${by * 100}%`, left: `${left}%`, top: `${top}%` }}><img src={url} alt={t('صورة صندوقك', 'The photo of your box')} draggable={false} /><canvas ref={canvas} aria-hidden="true" /></div>
+        <div ref={inner} className="rp-pic-in" style={{ transform: `translate(${left}%, ${top}%) scale(${by})` }}><img src={url} alt={t('صورة صندوقك', 'The photo of your box')} draggable={false} /><canvas ref={canvas} aria-hidden="true" /></div>
         {!touched && <span className="rp-show" aria-hidden="true"><i /><Hand /></span>}
       </div>
       <div className="rp-tools">
