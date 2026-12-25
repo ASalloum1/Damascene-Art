@@ -1,0 +1,135 @@
+"""Which face is the lid, and which part of a hand-painted damage lies on it.
+
+The engine takes damage only inside one confirmed face: a single damaged pixel
+outside makes it answer "unknown". A finger paints over the rim, so the damage is
+cut to the lid here, before the engine starts.
+"""
+
+from collections import namedtuple
+from contextlib import contextmanager
+import cv2 as cv
+import numpy as np
+from inlay.limit import assess
+from auto_face import _known_lid, _lid_session, detect, ordered, polygon, rectify
+from face_v2.detector import detect as rescue
+
+# The engine may widen a round or square damage by up to 2 pixels.
+MARGIN = 2
+
+# mask: the damage on the lid. share: its part of the lid. face: set when the
+# engine must use this lid, None when its own search already agrees.
+Job = namedtuple("Job", "mask share face")
+
+
+class Refused(Exception):
+    def __init__(self, reason, share=None):
+        super().__init__(reason)
+        self.reason = reason
+        self.share = share
+
+
+def from_corners(shape, points):
+    p = np.asarray(points, np.float64)
+    if p.shape not in ((4, 2), (8, 2)) or not np.isfinite(p).all():
+        raise ValueError("Expected 4 or 8 corners")
+    x, y = (p - p.mean(0)).T
+    p = np.clip(p[np.argsort(np.arctan2(y, x))], 0, np.array(shape[::-1]) - 1)
+    p = ordered(p)
+    sides = np.linalg.norm(np.roll(p, -1, axis=0) - p, axis=1)
+    fit = None
+    if (
+        cv.isContourConvex(p)
+        and sides.min() >= 8
+        and cv.contourArea(p) >= 0.01 * np.prod(shape)
+    ):
+        fit = rectify(p)
+    if fit is None:
+        raise ValueError("Corners do not outline a lid")
+    H, size, error = fit
+    return dict(
+        status="detected",
+        whole_box_eligibility="unknown",
+        method="marked_corners",
+        candidates=1,
+        corners=p.tolist(),
+        side_count=len(p),
+        image_size=list(shape[::-1]),
+        mask_outside_face=0,
+        rectified_size=list(size),
+        image_to_face=H.tolist(),
+        face_to_image=np.linalg.inv(H).tolist(),
+        fit_error_fraction=error,
+        edge_support=[1.0] * len(p),
+        visible_fraction=[1.0] * len(p),
+        ranking_score=1.0,
+    )
+
+
+@contextmanager
+def known(face):
+    token = _known_lid.set(face)
+    try:
+        yield
+    finally:
+        _known_lid.reset(token)
+
+
+def on_lid(mask, face):
+    return mask & polygon(mask.shape, np.float32(face["corners"]))
+
+
+def cut(mask, face):
+    inside = np.uint8(polygon(mask.shape, np.float32(face["corners"])))
+    size = 2 * MARGIN + 1
+    return mask & (cv.erode(inside, np.ones((size, size), "uint8")) > 0)
+
+
+def find(photo, mask):
+    """The engine's own search, in the order that its gate uses."""
+    safe = photo.copy()
+    safe[mask] = 127
+    token = _lid_session.set({})
+    try:
+        face = detect(safe, mask)
+        if face["status"] != "detected":
+            face, _ = rescue(safe, mask, face)
+    finally:
+        _lid_session.reset(token)
+    if face["status"] == "detected":
+        return dict(face, image_size=list(mask.shape[::-1]))
+
+
+def look_again(photo, mask):
+    """The search gives up when more than a few percent of the damage lies beside the
+    lid, or when the damage hides too much of its outline. The outline is still in
+    the photo, so hide a single point of the damage and search once more."""
+    depth = cv.distanceTransform(np.uint8(mask), cv.DIST_L2, 3)
+    point = np.zeros_like(mask)
+    point[np.unravel_index(depth.argmax(), depth.shape)] = True
+    return find(photo, point)
+
+
+def prepare(photo, mask, corners=None):
+    agreed = False
+    if corners is None:
+        face = find(photo, mask)
+        agreed = bool(face) and not (mask & ~on_lid(mask, face)).any()
+        face = face or look_again(photo, mask)
+        if face is None:
+            return Job(mask, None, None)
+    else:
+        try:
+            face = from_corners(mask.shape, corners)
+        except ValueError:
+            raise Refused("corners")
+    if on_lid(mask, face).sum() < 0.5 * mask.sum():
+        raise Refused("outside_lid")
+    if agreed:
+        face = None
+    damage = mask if face is None else cut(mask, face)
+    with known(face):
+        area, _ = assess(photo, damage, synthetic=True)
+    share = area.get("estimated_face_fraction")
+    if share is not None and area["status"] != "eligible":
+        raise Refused("area_limit", share)
+    return Job(damage, share, face)
