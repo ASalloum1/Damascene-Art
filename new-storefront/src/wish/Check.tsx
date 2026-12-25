@@ -33,7 +33,7 @@ export function Check({ order: { form, kind, products, stepNames, last, goTo, bu
       </section>
       {who.length > 0 && <section className="wr-who">{list(who)}{edit(2)}</section>}
       <section className="wr-rest">
-        <div className="wr-sum"><h2>{words.budget}</h2>{budget?.amount ? <p><strong><bdi dir="ltr">{money(budget.amount)}</bdi></strong>{budget.text && <span>{budget.text}</span>}</p> : <p>{words.notProvided}</p>}</div>
+        <div className="wr-sum"><h2>{words.budget}</h2>{budget?.amount ? <p><strong style={{ '--digits': money(budget.amount).length } as CSSProperties}><bdi dir="ltr">{money(budget.amount)}</bdi></strong>{budget.text && <span>{budget.text}</span>}</p> : <p>{words.notProvided}</p>}</div>
         {notes.length > 0 && list(notes)}
         <div className="wr-sent-photo"><h2>{words.photoLabel}</h2>{photo ? <><Relief src={photo} shown={0.5} words={form.photo?.name} /><p><bdi>{form.photo?.name}</bdi></p></> : <p>{words.notProvided}</p>}</div>
         {edit(last - 1)}

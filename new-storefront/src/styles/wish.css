@@ -36,8 +36,8 @@ textarea.wr-slab { display: block; inline-size: 100%; min-block-size: var(--slab
 :lang(en) textarea.wr-slab { line-height: 1.32; }
 .wr-slab, .wr-slab input { --floor: 0.4; color: oklch(from var(--ground) calc(l * var(--floor)) calc(c * 1.3) h); text-shadow: 0.014em 0.022em 0 oklch(from var(--ground) min(1, calc(l * 1.14)) c h); caret-color: var(--ink); }
 [data-theme='dark'] :is(.wr-slab, .wr-slab input) { --floor: 3.3; text-shadow: 0.012em 0.02em 0 oklch(from var(--ground) calc(l * 0.3) c h); }
-.wr-slab::placeholder, .wr-slab input::placeholder { color: oklch(from var(--ground) calc(l * 0.49) calc(c * 1.2) h); opacity: 1; }
-[data-theme='dark'] :is(.wr-slab, .wr-slab input)::placeholder { color: oklch(from var(--ground) calc(l * 2.65) c h); }
+/* An empty slab says only that it is empty, in small plain letters: nobody may take an example for something already written. */
+:is(.wr-slab, .wr-slab input)::placeholder { font: 500 1.25rem/1.6 var(--text); letter-spacing: 0; text-shadow: none; color: var(--soft); opacity: 1; }
 :is(.wr-slab, .wr-niche):is([aria-invalid='true'], :has([aria-invalid='true'])) { box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 2.5px var(--bad); }
 
 .wr-from { display: grid; justify-items: start; gap: 14px; }
@@ -91,20 +91,21 @@ textarea.wr-slab[data-long] { font: 550 1.375rem/1.7 var(--text); }
 
 /* Before it is sent */
 .wr-check { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 72px); padding-inline: var(--gutter); align-items: start; }
-.wr-said { grid-row: 1 / span 2; container-type: inline-size; display: grid; justify-items: start; gap: 18px; }
-.wr-said ul { inline-size: 100%; display: grid; gap: clamp(28px, 3vw, 48px); }
-.wr-said li[data-own] { display: grid; grid-template-columns: minmax(130px, 42%) 1fr; gap: clamp(16px, 2.4vw, 36px); align-items: center; }
+.wr-said { grid-row: 1 / span 2; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 18px; }
+.wr-said ul { inline-size: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(28px, 3vw, 48px); }
+.wr-said li[data-own] { display: grid; grid-template-columns: minmax(130px, 42%) minmax(0, 1fr); gap: clamp(16px, 2.4vw, 36px); align-items: center; }
 .wr-said li > div:last-child { min-inline-size: 0; }
 .wr-said h2 { font-size: clamp(1.625rem, 3vw, 3rem); padding-block-end: 0.12em; }
 .wr-said .carved { font: 700 clamp(1.625rem, calc(96cqi / var(--root)), 12cqi)/1.5 var(--display); white-space: pre-line; overflow-wrap: anywhere; }
 .wr-said li[data-own] .carved { font-size: clamp(1.5rem, calc(62cqi / var(--root)), 7cqi); }
 .wr-said li p:last-child { font-size: 1.1875rem; }
-:is(.wr-rest, .wr-who) { display: grid; justify-items: start; gap: 26px; }
+:is(.wr-rest, .wr-who) { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 26px; }
 .wr-plain { font-size: 1.25rem; font-weight: 550; white-space: pre-line; overflow-wrap: anywhere; }
 :is(.wr-rest h2, .wr-check dt) { font: 650 1.125rem/1.5 var(--text); letter-spacing: 0; color: var(--soft); }
-.wr-sum strong { font-size: clamp(4rem, 8vw, 8.25rem); line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
+.wr-rest { container-type: inline-size; }
+.wr-sum strong { font-size: min(clamp(4rem, 8vw, 8.25rem), calc(158cqi / var(--digits))); line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
 .wr-sum span { display: block; font-size: 1.1875rem; }
-.wr-check dl { display: grid; gap: 14px; }
+.wr-check dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .wr-check dd { font-size: 1.3125rem; font-weight: 600; overflow-wrap: anywhere; }
 .wr-sent-photo { inline-size: min(100%, 280px); }
 .wr-sent-photo .relief { margin-block: 8px; }

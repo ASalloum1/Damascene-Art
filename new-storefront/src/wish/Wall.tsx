@@ -16,7 +16,7 @@ export function Wall({ products, wholesale, busy, missing }: { products: CustomO
   return (
     <>
       {missing && <div className="trouble wr-trouble" role="alert"><p><strong>{words.productsFailed(missing.count)}</strong> {words.productsFailedHint}</p>{missing.askAgain && <button type="button" className="outline" onClick={missing.askAgain}>{words.tryAgain}</button>}</div>}
-      {all.map((one, i) => <div key={one.id} className="wr-place">{removed?.number === i + 1 && gone}<Slab one={one} alone={all.length === 1} wholesale={wholesale} busy={busy} /></div>)}
+      {all.map((one, i) => <div key={one.id} className="wr-place">{removed?.number === i + 1 && gone}<Slab one={one} alone={all.length === 1} wholesale={wholesale} busy={busy} awaited={missing !== null} /></div>)}
       {removed && removed.number > all.length && gone}
       <div className="wr-more">
         {products.canAdd && <button type="button" className="outline" onClick={products.add} disabled={busy}><Plus aria-hidden /> {words.addLine}</button>}
@@ -26,29 +26,32 @@ export function Wall({ products, wholesale, busy, missing }: { products: CustomO
   );
 }
 
-function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy }: { one: RequestProduct; alone: boolean; wholesale: boolean; busy: boolean }) {
+/** `awaited`: a product that a link asked for has not arrived. */
+function Slab({ one: { control, wishField, ...one }, alone, wholesale, busy, awaited }: { one: RequestProduct; alone: boolean; wholesale: boolean; busy: boolean; awaited: boolean }) {
   const { t, lang } = useLang();
   const words = REQUEST_COPY[lang], id = useId(), own = one.choice === 'product' && one.product;
   const wish = own ? (wholesale ? words.lineNoteWholesale : t('ماذا نغيّر فيه؟', 'What should be different?')) : wholesale ? t('أو صِف ما تحتاجه', 'Or describe what you need') : words.lineDescribeCustom;
-  const example = own && wholesale ? words.lineNoteWholesalePlaceholder : own ? words.lineDescribeCustomPlaceholder : words.lineDescribeOtherPlaceholder;
+  // Nothing asked for yet: a custom order begins with the words, a wholesale request with a product of the shop. That one says what is missing.
+  const empty = one.problems.product && t('اكتب ما تريده، أو اختر منتجاً من المتجر.', 'Write what you want, or choose a product from the shop.');
+  const wordsFirst = !wholesale && !own && !one.arriving && !awaited, wishProblem = one.problems.wish ?? (wordsFirst ? empty : undefined), productProblem = wordsFirst ? undefined : empty;
   const write = (
     <div className="wr-write" key="write">
       <label htmlFor={`${id}-wish`}>{wish}{!one.wishRequired && (own || wholesale) && <small> {t('(اختياري)', '(optional)')}</small>}</label>
       <p className="field-hint" id={`${id}-wish-hint`}>{own && wholesale ? words.lineNoteWholesalePlaceholder : t('مثلاً: النوع، المقاس، الألوان، النقشة، وأين ستستخدمه.', 'For example: the type, size, colors, pattern, and where you will use it.')}</p>
-      <textarea ref={wishField} id={`${id}-wish`} className="wr-slab" value={one.wish} maxLength={TEXT_MAX} placeholder={example} rows={1} dir={one.wish ? 'auto' : undefined} data-long={isLong(one.wish) || undefined} style={{ '--root': sizeOf(one.wish || example) } as CSSProperties}
-        onChange={(event) => one.typeWish(event.target.value)} aria-invalid={one.problems.wish ? true : undefined} aria-describedby={`${id}-wish-hint${one.problems.wish ? ` ${id}-wish-error` : ''}`} />
+      <textarea ref={(field) => { wishField(field); if (wordsFirst) control(field); }} id={`${id}-wish`} className="wr-slab" value={one.wish} maxLength={TEXT_MAX} placeholder={t('اكتب هنا', 'Write here')} rows={1} dir={one.wish ? 'auto' : undefined} data-long={isLong(one.wish) || undefined} style={{ '--root': sizeOf(one.wish || words.lineDescribeOtherPlaceholder) } as CSSProperties}
+        onChange={(event) => one.typeWish(event.target.value)} aria-invalid={wishProblem ? true : undefined} aria-describedby={`${id}-wish-hint${wishProblem ? ` ${id}-wish-error` : ''}`} />
       {one.wishNearlyFull && <small className="field-count"><bdi dir="ltr">{one.wish.length} / {TEXT_MAX}</bdi></small>}
-      {one.problems.wish && <p className="field-error" id={`${id}-wish-error`}>{one.problems.wish}</p>}
+      {wishProblem && <p className="field-error" id={`${id}-wish-error`}>{wishProblem}</p>}
     </div>
   );
   const from = (
     <div className="wr-from" key="from">
-      <button ref={control} type="button" className="wr-niche" onClick={one.choose} aria-invalid={one.problems.product ? true : undefined} aria-describedby={one.problems.product && `${id}-from-error`} data-own={own ? true : undefined}>
+      <button ref={wordsFirst ? undefined : control} type="button" className="wr-niche" onClick={one.choose} aria-invalid={productProblem ? true : undefined} aria-describedby={productProblem && `${id}-from-error`} data-own={own ? true : undefined}>
         {own ? <><Relief src={own.images[0]} words={one.name} eager /><span className="wr-niche-name"><bdi>{one.name}</bdi> <u>{t('غيّر المنتج', 'Change the product')}</u></span></>
           : <span className="wr-niche-ask">{one.arriving ? words.lineProductLoading : <>{wholesale ? t('اختر منتجاً من المتجر', 'Choose a product from the shop') : t('أو اختر من المتجر منتجاً يشبهه', 'Or choose a product like it from the shop')}<Plus aria-hidden /></>}</span>}
       </button>
       {own && <button type="button" className="link" onClick={one.describe}>{t('لا أريد هذا المنتج، أصف ما أريد', 'Not this product, I describe what I want')}</button>}
-      {one.problems.product && <p className="field-error" id={`${id}-from-error`}>{t('اكتب ما تريده، أو اختر منتجاً من المتجر.', 'Write what you want, or choose a product from the shop.')}</p>}
+      {productProblem && <p className="field-error" id={`${id}-from-error`}>{productProblem}</p>}
       <div className="wr-count">
         <label htmlFor={`${id}-count`}>{words.lineQuantity}</label>
         <span dir="ltr"><button type="button" className="round" onClick={one.less} disabled={!one.canLess || busy} aria-label={words.decrease}><Minus aria-hidden /></button>
