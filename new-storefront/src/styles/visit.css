@@ -1,55 +1,65 @@
-/* The branches. A branch stands between the hour it opens and the hour it closes, and the two numbers are the size of a sign on a shop's door. */
-.vs-head { display: grid; gap: 4px; padding: clamp(14px, 2vw, 32px) var(--gutter) clamp(16px, 2vw, 32px); }
+/* The branches. The city lies on the evening wall of the page with the branches named on it, and below each branch says its day in one sentence. The band of a branch that is open is lit. */
+.vs-head { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: end; gap: 4px clamp(24px, 4vw, 72px); padding: clamp(14px, 2vw, 28px) var(--gutter) 12px; }
 .vs-head h1 { font-size: clamp(min(2.75rem, 14vw), 5.6vw, 5.25rem); }
 :lang(ar) .vs-head h1 { padding-block-end: 0.18em; }
-.vs-head p { font-size: 1.1875rem; max-inline-size: 60ch; }
-.vs-sum { font-weight: 700; }
-.vs-gate { --end: min(23vw, 340px); display: grid; grid-template-columns: var(--end) minmax(0, 1fr) var(--end); gap: clamp(20px, 5.5vw, 96px); align-items: center; padding: clamp(24px, 3vw, 48px) var(--gutter); scroll-margin-block: 24px; transition: background-color 320ms ease; }
-.vs-gate[data-chosen] { background-color: color-mix(in oklab, var(--raised) 62%, transparent); }
-.vs-end { display: grid; justify-items: center; line-height: 1; }
-.vs-end b { font: 700 calc(var(--end) * 0.92)/1 var(--text); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.045em; color: var(--fill); padding: 0.08em 0.07em; margin: -0.14em -0.07em -0.2em; } /* the padding keeps the carved edges of a number whole */
-.vs-end[data-long] b { margin-block-end: 0; font-size: calc(var(--end) * 0.42); line-height: 1.5; }
-.vs-end b.carved { color: transparent; }
-.vs-end span { font: 700 clamp(1.625rem, 2.5vw, 2.375rem)/1.35 var(--display); margin-block-start: -0.12em; }
-.vs-branch { display: grid; justify-items: start; gap: 8px; font-size: 1.125rem; }
-.vs-branch h2 { font-size: clamp(min(2rem, 12vw), 3.6vw, 3.375rem); overflow-wrap: anywhere; }
-:lang(ar) .vs-branch h2 { padding-block-end: 0.16em; }
-.vs-now { font-size: 1.375rem; font-weight: 750; }
-.vs-now[data-open] { color: var(--leaf); }
-.vs-door { white-space: pre-line; color: var(--soft); margin-block-start: -8px; }
-.vs-branch > :is(.solid, .outline) { margin-block-start: 12px; }
-.vs-calls { display: flex; flex-wrap: wrap; gap: 0 28px; }
-.vs-hole { inline-size: calc(var(--end) * 0.9); block-size: calc(var(--end) * 0.7); border-radius: 10px; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.3); }
+.vs-head > div { padding-block-end: clamp(6px, 1.3vw, 20px); font-size: 1.125rem; }
+.vs-sum { padding-block-end: 0.15em; font-size: 1.3125rem; line-height: 1.45; font-weight: 700; }
+
+/* The map has no frame. It takes the colour of the wall and ends in it, above and below. */
+.vs-map { --color-white: var(--raised); --color-text-secondary: var(--ink); --color-navy-deep: var(--fill); --color-ivory: var(--on-fill); --color-gold: var(--on-fill); --color-focus: var(--ink); --font-arabic: var(--text); --dark-surface: var(--raised); --dark-muted: var(--ink); position: relative; block-size: clamp(400px, 64svh, 720px); }
+.vs-map > p { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px var(--gutter); text-align: center; font-size: 1.1875rem; font-weight: 600; }
+/* While it is on its way, only its place is carved in the wall. */
+.vs-map > p .carved { padding: 0.55em 0.2em 0.4em; font: 700 min(2.25rem, 9vw)/1.5 var(--display); }
+/* Without the map its place closes: the names and the ways below are everything. */
+.vs-map[data-state='failed'] { block-size: auto; }
+.vs-map[data-state='failed'] > p { position: static; place-content: start; padding-block: 0 8px; text-align: start; }
+/* The signs at the upper end reach a little over the map. (No clip-path or filter here: the map would lose the wall it blends with.) */
+.vs-map { padding-block-start: 20px; overflow: clip; } .vs-map .maplibregl-map { overflow: visible; }
+.vs-map .maplibregl-canvas { mix-blend-mode: hard-light; filter: grayscale(1) brightness(0.528) contrast(3.6); opacity: 0.78; mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent); }
+[data-theme='dark'] .vs-map .maplibregl-canvas { mix-blend-mode: screen; filter: grayscale(1) brightness(1.25); opacity: 1; }
+/* One finger belongs to the page (reading/BranchMap.tsx keeps it from the map). MapLibre takes it away with a rule of four classes. */
+.vs-map :is(.maplibregl-canvas-container, .maplibregl-canvas, [data-branch]) { touch-action: pan-x pan-y !important; }
+.vs-fingers { display: none; padding: 0 var(--gutter) 8px; }
+@media (any-pointer: coarse) { .vs-map[data-state='ready'] + .vs-fingers { display: block; } }
+/* A branch on the map is a sign with its name; its foot stands on the place itself. The sign of a branch that is open is lit. */
+.vs-map.vs-map button[data-branch] { --sign: var(--fill); translate: 0 -8px; inline-size: max-content; block-size: auto; min-block-size: 48px; max-inline-size: 13rem; padding: 5px 16px; border: 0; border-radius: 8px; font-size: 0; background: var(--sign); color: var(--on-fill); box-shadow: 0 10px 18px -8px oklch(0.15 0.04 250 / 0.6); }
+.vs-map.vs-map button[data-branch][data-open] { --sign: oklch(0.86 0.09 78); color: oklch(0.245 0.055 44); }
+.vs-map.vs-map button[data-branch]::before { content: attr(aria-label); font: 700 1.125rem/1.25 var(--text); }
+.vs-map.vs-map button[data-branch]::after { content: ''; position: absolute; inset-block-start: 100%; left: 50%; transform: translateX(-50%); inline-size: 20px; block-size: 8px; margin-block-start: -0.5px; border: 0; background: var(--sign); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.vs-map.vs-map button[data-branch]:hover::before { text-decoration: underline; text-underline-offset: 0.28em; }
+.vs-map.vs-map button[data-branch][aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Everything to press on it stands where the lines begin, clear of the margin where they end. */
+.vs-map.vs-map :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { inset: auto auto 6px var(--gutter); }
+[dir='rtl'] .vs-map.vs-map :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) { inset-inline: auto; left: auto; right: var(--gutter); }
+.vs-map.vs-map :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-top-right) { bottom: 38px; }
+.vs-map.vs-map .maplibregl-ctrl.maplibregl-ctrl { float: none; margin: 0; }
+.vs-map.vs-map .maplibregl-ctrl-group { background: var(--raised); box-shadow: 0 0 0 1px var(--line); border-radius: 8px; overflow: clip; display: flex; }
+.vs-map.vs-map .maplibregl-ctrl-group button { inline-size: 48px; block-size: 48px; border: 0; }
+[data-theme='dark'] .vs-map .maplibregl-ctrl-icon { filter: invert(1); }
+
+.vs-one { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 clamp(24px, 5vw, 88px); padding: clamp(30px, 4vw, 64px) var(--gutter) clamp(34px, 4.4vw, 70px); scroll-margin-block: 88px 16px; font-size: 1.1875rem; }
+.vs-one[data-chosen]:not(.ground) { background-color: color-mix(in oklab, var(--raised) 60%, transparent); }
+.vs-name, .vs-day { grid-column: 1 / -1; }
+.vs-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 clamp(16px, 2vw, 32px); }
+.vs-name h2 { min-inline-size: 0; font-size: clamp(min(2rem, 11vw), 3.2vw, 3rem); overflow-wrap: anywhere; }
+:lang(ar) .vs-name h2 { padding-block-end: 0.16em; }
+.vs-name p { font-size: 1.375rem; font-weight: 750; }
+.vs-day { padding-block: 0.06em 0.3em; font: 750 clamp(min(2.375rem, 11vw), 5.7vw, 5.5rem)/1.3 var(--text); font-variant-numeric: lining-nums; letter-spacing: -0.012em; }
+.vs-day span { display: inline-block; }
+.vs-spot { display: grid; gap: 4px; align-content: start; max-inline-size: 46ch; }
+.vs-door { white-space: pre-line; color: var(--soft); }
+.vs-go { display: grid; justify-items: start; align-content: start; gap: 14px; }
+.vs-go ul { display: grid; gap: 4px; }
 .vs-alone { display: grid; justify-items: start; gap: 16px; padding: 24px var(--gutter) 56px; font-size: 1.1875rem; }
 .vs-alone > p:first-child { font-size: 1.5rem; font-weight: 700; }
-
-/* The map lies in the wall like a drawing in the plaster: it takes the wall's colour and has no frame. Only its names stand out. */
-.vs-where { padding: clamp(40px, 6vw, 88px) 0 24px; }
-.vs-where h2 { padding-inline: var(--gutter); padding-block-end: 0.5em; font-size: clamp(min(1.75rem, 10vw), 3vw, 2.75rem); }
-.vs-map { --color-white: var(--raised); --color-text-secondary: var(--ink); --color-navy-deep: var(--fill); --color-ivory: var(--on-fill); --color-gold: var(--on-fill); --color-focus: var(--ink); --font-arabic: var(--text); --dark-surface: var(--raised); --dark-muted: var(--ink); position: relative; block-size: min(66svh, 620px); }
-.vs-map > p { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px var(--gutter); text-align: center; font-weight: 600; }
-/* Without the map its place closes: the names and the ways above are everything. */
-.vs-map[data-state='failed'] { block-size: auto; }
-.vs-map[data-state='failed'] > p { position: static; place-content: start; padding-block: 0; text-align: start; }
-.vs-map .maplibregl-canvas { mix-blend-mode: multiply; filter: grayscale(1) contrast(1.25) sepia(0.28); mask-image: linear-gradient(transparent, #000 14%, #000 84%, transparent); }
-[data-theme='dark'] .vs-map .maplibregl-canvas { mix-blend-mode: screen; filter: grayscale(1) sepia(0.35) brightness(1.25); }
-.vs-map.vs-map button[data-branch] { inline-size: max-content; block-size: auto; min-block-size: 48px; max-inline-size: 13rem; padding: 6px 18px; border: 0; border-radius: 24px; font-size: 0; box-shadow: none; }
-.vs-map.vs-map button[data-branch]::before { content: attr(aria-label); font: 700 1.0625rem/1.25 var(--text); }
-.vs-map.vs-map button[data-branch]:is(:hover, [aria-pressed='true']) { box-shadow: inset 0 0 0 2px var(--fill); }
-.vs-map.vs-map .maplibregl-ctrl-group { background: var(--raised); box-shadow: 0 0 0 1px var(--line); border-radius: 24px; overflow: clip; }
-.vs-map.vs-map .maplibregl-ctrl-group button { inline-size: 48px; block-size: 48px; }
-[data-theme='dark'] .vs-map .maplibregl-ctrl-icon { filter: invert(1); }
 @media (max-width: 760px) {
-  .vs-head { padding-block: 14px 8px; }
-  /* The name, then its hours from edge to edge, then everything else about it. */
-  .vs-gate { --end: min(39vw, 230px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 0; padding-block: 30px 36px; }
-  .vs-branch { display: contents; font-size: 1.125rem; }
-  .vs-gate > * { order: 1; } .vs-branch > * { grid-column: 1 / -1; order: 2; justify-self: start; }
-  .vs-branch > h2 { order: 0; }
-  .vs-end { justify-items: start; margin-block: 2px 4px; }
-  .vs-end b { margin-block-start: -0.04em; }
-  .vs-end:last-child { justify-items: end; }
-  .vs-branch > :is(.solid, .outline) { justify-self: stretch; }
-  .vs-map:not([data-state="failed"]) { block-size: 60svh; }
-  .vs-map.vs-map button[data-branch] { max-inline-size: 6.6rem; padding-inline: 10px; }
+  .vs-head { grid-template-columns: minmax(0, 1fr); padding-block: 10px 4px; }
+  .vs-head > div { padding: 0; }
+  .vs-map:not([data-state='failed']) { block-size: clamp(300px, 46svh, 460px); }
+  .vs-map.vs-map button[data-branch] { max-inline-size: min(5.9rem, 24vw); padding-inline: 8px; }
+  .vs-map.vs-map button[data-branch]::before { font-size: min(1.0625rem, 4.4vw); }
+  .vs-one { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 28px 36px; }
+  .vs-day { line-height: 1.24; }
+  .vs-go { margin-block-start: 18px; justify-items: stretch; }
 }
+@media (max-width: 345px) { .vs-map.vs-map :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-top-right) { bottom: 62px; } } /* the credit takes two lines there */
