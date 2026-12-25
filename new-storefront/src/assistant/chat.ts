@@ -1,0 +1,166 @@
+// The conversation with the assistant. It lives outside React, so an answer keeps coming while the window is closed.
+// The conversation stays in this browser for 7 days, under the keys the shop has always used, and all open tabs show the same one.
+import { useSyncExternalStore } from 'react';
+import { api } from '../lib/api';
+import { ApiError } from '../lib/answer';
+import { calm } from '../lib/near';
+
+export type Trouble = 'too_long' | 'rate_limited' | 'server' | 'network';
+export type Message = { id: string; role: 'user' | 'assistant' | 'system'; content: string; createdAt: number; error: { kind: Trouble; message: string } | null };
+type State = {
+  messages: Message[]; draft: string; offline: boolean;
+  /** `down`: three attempts in a row reached no assistant (decisions/0025). */
+  status: 'idle' | 'sending' | 'writing' | 'error' | 'down';
+};
+
+const SESSION = 'damascene.chatbot.session_id', TRANSCRIPT = 'damascene.chatbot.transcript';
+const KEPT = 50, KEPT_FOR = 7 * 24 * 60 * 60 * 1000, HISTORY = 20, PATIENCE = 60_000, WRITING = { letter: 12, most: 1500 }, FAILURES = 3;
+export const MOST = 500;
+
+/** Stored with a failed answer; the page words the failure itself, in the language it is shown in. */
+const STORED: Record<Trouble, string> = {
+  too_long: 'الرسالة غير صالحة',
+  rate_limited: 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة.',
+  server: 'تعذّر الوصول إلى المساعد. أعد المحاولة.',
+  network: 'يبدو أنك غير متصل بالإنترنت. أعد المحاولة.',
+};
+
+const newId = () => globalThis.crypto?.randomUUID?.() ?? `m-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
+const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* the conversation still works, it is only not kept */ } };
+
+function transcript(stored: string | null): Message[] {
+  try {
+    const list: unknown = JSON.parse(stored ?? '[]'), oldest = Date.now() - KEPT_FOR;
+    if (!Array.isArray(list)) return [];
+    return (list as (Partial<Message> | null)[]).filter((one): one is Message => typeof one?.id === 'string' && typeof one.role === 'string' && typeof one.content === 'string' && typeof one.createdAt === 'number' && one.createdAt >= oldest).slice(-KEPT);
+  } catch { return []; }
+}
+
+/** What went wrong. Only the service and the way to it count as a failure of the assistant. */
+function troubleOf(error: unknown): Trouble {
+  const status = error instanceof ApiError ? error.status : 0;
+  return status === 422 ? 'too_long' : status === 429 ? 'rate_limited' : status >= 500 ? 'server' : 'network';
+}
+
+/** Letters as a reader sees them, so an answer that is being written never stops in the middle of one. */
+function letters(words: string) {
+  try { return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(words), (one) => one.segment); } catch { return Array.from(words); }
+}
+
+let state: State = { messages: transcript(read(TRANSCRIPT)), draft: '', offline: !navigator.onLine, status: 'idle' };
+let session = read(SESSION) || newId();
+write(SESSION, session);
+
+const listeners = new Set<() => void>();
+let kept: string | null = null, keeping = 0;
+function keep() {
+  clearTimeout(keeping);
+  keeping = 0;
+  const now = JSON.stringify(state.messages.slice(-KEPT));
+  if (now === kept) return;
+  kept = now;
+  write(TRANSCRIPT, now);
+}
+function change(next: Partial<State>) {
+  const moved = next.messages !== undefined && next.messages !== state.messages;
+  state = { ...state, ...next };
+  // The letters of an answer come one by one; the storage hears about it a few times a second.
+  if (moved) { clearTimeout(keeping); keeping = window.setTimeout(keep, 250); }
+  listeners.forEach((listener) => listener());
+}
+const edit = (id: string, fields: Partial<Message>) => change({ messages: state.messages.map((one) => (one.id === id ? { ...one, ...fields } : one)) });
+
+addEventListener('pagehide', () => { if (keeping) keep(); });
+addEventListener('online', () => change({ offline: false }));
+addEventListener('offline', () => change({ offline: true }));
+addEventListener('storage', ({ key, newValue }) => {
+  if (key === TRANSCRIPT && newValue !== kept) { kept = newValue; change({ messages: transcript(newValue) }); clearTimeout(keeping); keeping = 0; }
+  if (key === SESSION && newValue) session = newValue;
+});
+
+/** The question on its way, or the answer being written. */
+let current: { id: string; request: AbortController; answer: string | null; frame: number } | null = null;
+let failures = 0;
+
+/** Stops the question, or shows the answer that is being written at once. */
+export function stop() {
+  const was = current;
+  if (!was) return;
+  current = null;
+  cancelAnimationFrame(was.frame);
+  was.request.abort();
+  if (was.answer === null) change({ messages: state.messages.filter((one) => one.id !== was.id), status: 'idle' });
+  else { edit(was.id, { content: was.answer }); change({ status: 'idle' }); }
+}
+
+function writeOut(mine: NonNullable<typeof current>, answer: string) {
+  mine.answer = answer;
+  const all = letters(answer), each = Math.max(1, Math.min(WRITING.letter, Math.floor(WRITING.most / Math.max(1, all.length)))), start = performance.now();
+  const end = () => { current = null; edit(mine.id, { content: answer }); change({ status: 'idle' }); };
+  if (calm() || !all.length) { end(); return; }
+  change({ status: 'writing' });
+  const step = () => {
+    const past = performance.now() - start, count = Math.floor(past / each) + 1;
+    if (count >= all.length || past >= WRITING.most) { end(); return; }
+    edit(mine.id, { content: all.slice(0, count).join('') });
+    mine.frame = requestAnimationFrame(step);
+  };
+  mine.frame = requestAnimationFrame(step);
+}
+
+async function ask(words: string) {
+  stop();
+  const history = state.messages.filter((one) => one.role !== 'system' && !one.error && one.content).slice(-HISTORY).map(({ role, content }) => ({ role, content }));
+  const now = Date.now(), answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null };
+  const mine = { id: answer.id, request: new AbortController(), answer: null, frame: 0 };
+  current = mine;
+  change({ messages: [...state.messages, { id: newId(), role: 'user', content: words, createdAt: now, error: null }, answer], status: 'sending' });
+  let late = false;
+  const patience = setTimeout(() => { late = true; mine.request.abort(); }, PATIENCE);
+  try {
+    const { response, session_id } = await api<{ response?: string; session_id?: string }>('/chat', { method: 'POST', body: { message: words, session_id: session, conversation_history: history }, signal: mine.request.signal, guest: true });
+    if (current !== mine) return;
+    failures = 0;
+    if (session_id && session_id !== session) { session = session_id; write(SESSION, session); }
+    writeOut(mine, response ?? '');
+  } catch (error) {
+    if (current !== mine) return; // stopped by the customer
+    current = null;
+    const kind = late ? 'server' : troubleOf(error);
+    if (kind === 'server' || kind === 'network') failures += 1;
+    edit(mine.id, { role: kind === 'too_long' ? 'system' : 'assistant', content: STORED[kind], error: { kind, message: STORED[kind] } });
+    change({ status: failures >= FAILURES && kind !== 'too_long' && kind !== 'rate_limited' ? 'down' : 'error' });
+  } finally {
+    clearTimeout(patience);
+  }
+}
+
+export const setDraft = (draft: string) => change({ draft });
+
+/** Sends the draft, or one of the suggested questions. */
+export function send(suggested?: string) {
+  const words = (suggested ?? state.draft).trim();
+  if (!words || words.length > MOST || state.offline) return;
+  if (suggested === undefined) change({ draft: '' });
+  void ask(words);
+}
+
+/** Sends a message again that got no answer: it leaves its place with the failure and goes to the end. */
+export function resend(id: string) {
+  const { messages, offline } = state, at = messages.findIndex((one) => one.id === id), asked = messages[at];
+  if (asked?.role !== 'user' || !messages[at + 1]?.error || offline) return;
+  change({ messages: [...messages.slice(0, at), ...messages.slice(at + 2)] });
+  void ask(asked.content);
+}
+
+export function clear() {
+  stop();
+  failures = 0;
+  session = newId();
+  write(SESSION, session);
+  change({ messages: [], status: 'idle' });
+}
+
+const listen = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+export const useChat = () => useSyncExternalStore(listen, () => state);
