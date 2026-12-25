@@ -1,3 +1,4 @@
+// The kinds of products in the shop.
 export const CATEGORY = {
   ar: {
     category: 'التصنيف',
@@ -11,6 +12,8 @@ export const CATEGORY = {
     emptyTitle: 'لا توجد منتجات في هذا التصنيف',
     emptyText: 'لم تُضف منتجات إلى هذا التصنيف بعد، تصفّح بقية المتجر',
     shop: 'تصفّح المتجر',
+    retry: 'إعادة المحاولة',
+    missing: 'الصفحة غير موجودة (404)',
   },
   en: {
     category: 'Category',
@@ -24,5 +27,7 @@ export const CATEGORY = {
     emptyTitle: 'No products in this category',
     emptyText: 'Nothing has been added here yet. Browse the rest of the shop.',
     shop: 'Browse the shop',
+    retry: 'Try again',
+    missing: 'Page Not Found (404)',
   },
 };

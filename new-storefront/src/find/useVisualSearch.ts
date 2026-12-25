@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent } from 'react';
+import { photo as pictureAddress, shop } from '../lib/api';
+import { nameOf, useLang } from '../lib/lang';
+import { useLoad } from '../lib/load';
+import { useTitle } from '../lib/title';
+import { useToast } from '../lib/toast';
+import { PHOTO_TYPES, usePhotoSearch, useSlow, type Match } from './usePhotoSearch';
+import { PHOTO } from './words/photo';
+
+/** A search takes 7 seconds or less on our own hardware (NFR-P02). Past this the page says that it is still looking. */
+const SLOW = 6000;
+
+/** A product that looks like the customer's photo. */
+export type FoundProduct = {
+  key: string; id: number; name: string; kind: string | null; to: string; picture: string | null; price: number; inStock: boolean;
+  /** 50 to 100, or null: under one half it says nothing. */
+  percent: number | null;
+  /** Its place among all matches, from 1: the closest. */
+  place: number;
+  /** For the link to `to`. The shop learns which match was opened, also in a new tab. */
+  link: { onClick: () => void; onAuxClick: (event: MouseEvent) => void };
+};
+
+/** Searching the shop by a photo. Everybody may, without signing in. Sets the browser's title. */
+export function useVisualSearch() {
+  const { lang } = useLang();
+  const words = PHOTO[lang];
+  const say = useToast();
+  const { state: { status, photo, results, pages, trouble, best }, search, retry, turnTo, startAgain, opened } = usePhotoSearch();
+  const idle = status === 'idle', searching = status === 'searching', slow = useSlow(searching, SLOW);
+  const [over, setOver] = useState(false);
+  const device = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null);
+  const startPlace = useRef<HTMLButtonElement>(null), answerPlace = useRef<HTMLHeadingElement>(null), othersPlace = useRef<HTMLHeadingElement>(null);
+  useTitle(words.title);
+
+  // The search sends a product's Arabic name only. Its English name is with the shop's products.
+  const english = lang === 'en' && results.length > 0;
+  const { data: pieces } = useLoad(english ? 'pieces' : null, shop.all);
+  const { data: soldOut } = useLoad(english && results.some(({ product }) => !product.in_stock) ? 'sold-out' : null, shop.soldOut);
+  const found = (match: Match): FoundProduct => {
+    const { product, similarity_score: score } = match, address = match.matched_image_url ?? product.thumbnail_url;
+    return {
+      key: `${product.id}-${match.product_image_id}`, id: product.id, to: `/products/${product.id}`, price: product.price, inStock: product.in_stock, place: match.rank,
+      name: (english && [...(pieces ?? []), ...(soldOut ?? [])].find(({ id }) => id === product.id)?.english_name) || product.name, kind: product.category && nameOf(product.category, lang),
+      picture: address ? pictureAddress(address) : null, percent: Number.isFinite(score) && score >= 0.5 ? Math.round(score * 100) : null,
+      link: { onClick: () => opened(match), onAuxClick: (event) => { if (event.button === 1) opened(match); } },
+    };
+  };
+
+  // The control that was pressed leaves with its state, so the focus goes to what took its place.
+  const before = useRef(idle);
+  useEffect(() => {
+    if (before.current === idle) return;
+    before.current = idle;
+    (idle ? startPlace : answerPlace).current?.focus();
+  }, [idle]);
+  // Another page of matches is read from its beginning.
+  const turned = useRef(false);
+  useEffect(() => {
+    if (searching || !turned.current) return;
+    turned.current = false;
+    othersPlace.current?.focus({ preventScroll: true });
+    othersPlace.current?.scrollIntoView();
+  }, [searching]);
+
+  const take = (event: ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) search(file); };
+  const closest = best && found(best), total = pages?.total_results ?? results.length;
+  const failed = status === 'error' || status === 'unavailable';
+  return {
+    /** `none`: it looked and found nothing that is close. */
+    state: status === 'results' ? (best ? 'found' as const : 'none' as const) : failed ? 'failed' as const : status, searching,
+    /** The address of the customer's own photo. It never leaves this browser except for the search, and is not kept by the shop. */
+    photo,
+    /** What could not be done, in two sentences, and what helps: the same photo again (`retry`), another photo, or the search by words, which works without this service. */
+    problem: !failed ? null : status === 'unavailable'
+      ? { title: words.unavailableTitle, text: words.unavailableHint, helps: { retry: true, another: false, words: true } }
+      : { title: trouble === 'rate_limited' ? words.limitTitle : words.errorTitle, text: words.errors[trouble ?? 'generic'], helps: { retry: trouble === 'rate_limited' || trouble === 'generic', another: trouble !== 'rate_limited', words: true } },
+    /** The closest product, and the ones after it. While another page of them is read, both stay. */
+    closest, others: results.filter((match) => match !== best).map(found),
+    /** «7 منتجات مشابهة»: all matches, on every page. */
+    count: total ? words.count(total) : '',
+    /** Null when everything fits on one page of ten. */
+    pages: pages && pages.total_pages > 1 ? { page: pages.page, total: pages.total_pages } : null,
+    turnTo: (page: number) => { turned.current = true; turnTo(page); },
+    /** It takes longer than usual: say `words.slow`. */
+    slow,
+    /** For a polite status that is always on the page. */
+    said: searching ? (slow ? words.slow : words.searching) : closest ? `${words.bestMatch}: ${closest.name}. ${words.count(total)}` : status === 'results' ? `${words.noMatchTitle}. ${words.noMatchHint}` : '',
+    /** Two hidden `<input type="file" {...}>`: one for the photos of the device, one that opens the camera of a phone (a computer shows its files). */
+    device, camera, fileInput: { type: 'file' as const, accept: PHOTO_TYPES, hidden: true, onChange: take }, cameraInput: { capture: 'environment' as const },
+    chooseFromDevice: () => device.current?.click(), takePhoto: () => camera.current?.click(),
+    /** For the place where a photo can be dropped, and whether one is over it now. Only one more way: there is always a control too. */
+    dropPlace: {
+      onDragOver: (event: DragEvent) => { event.preventDefault(); setOver(true); },
+      onDragLeave: (event: DragEvent) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); },
+      onDrop: (event: DragEvent) => { event.preventDefault(); setOver(false); const file = event.dataTransfer.files[0]; if (file) search(file); },
+    },
+    over,
+    retry,
+    /** Takes the photo away and starts from the beginning. While it is still searching, it stops the search and a toast says so. */
+    startAgain: () => { startAgain(); if (searching) say({ text: words.cancelled, kind: 'info', lasts: 2500 }); },
+    /** Where the focus goes: `startPlace` is the control that chooses a photo, the other two are headings with `tabIndex={-1}`: of the answer, and of the matches after the closest. */
+    startPlace, answerPlace, othersPlace,
+  };
+}

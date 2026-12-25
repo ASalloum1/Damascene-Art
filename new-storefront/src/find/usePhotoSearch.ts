@@ -1,7 +1,8 @@
 import { MAX_AI_PHOTO_BYTES } from '@shared/aiPhoto.mjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigationType } from 'react-router';
 import { api, ApiError, type Category } from '../lib/api';
-import { customerFetch } from '../lib/customer';
+import { customerFetch, customerSession } from '../lib/customer';
 
 export type Match = {
   product: { id: number; name: string; price: number; in_stock: boolean; thumbnail_url: string | null; category: Category | null };
@@ -15,7 +16,7 @@ export type PhotoSearch = {
   /** The customer's photo, as an address that lives as long as this visit to the page. */
   photo: string | null;
   results: Match[]; pages: Pages | null; trouble: Trouble | null;
-  /** The closest of all. It stays beside the photo while the list goes from page to page. */
+  /** The closest of all, also while another page of matches is read. */
   best: Match | null;
 };
 
@@ -35,19 +36,36 @@ function troubleOf(error: unknown): Trouble {
   return error.status === 429 ? 'rate_limited' : 'generic';
 }
 
+type Now = { file: File | null; photo: string | null; query: number | null; request: AbortController | null };
+const NOTHING: Now = { file: null, photo: null, query: null, request: null };
+/** The search of the last visit, for the customer who opened a match and comes Back. A reload, or somebody else signing in, ends it. */
+let left: { who: number | null; state: PhotoSearch; now: Now } | null = null;
+const who = () => customerSession().user?.id ?? null;
+
 /** The search by a photo. A newer photo, another page, leaving and starting again all stop the request that is on its way. */
 export function usePhotoSearch() {
-  const [state, setState] = useState(IDLE);
-  const now = useRef<{ file: File | null; photo: string | null; query: number | null; request: AbortController | null }>({ file: null, photo: null, query: null, request: null });
+  const back = useNavigationType() === 'POP';
+  const [start] = useState(() => (back && left && left.who === who() ? left : null));
+  const [state, setState] = useState(start?.state ?? IDLE);
+  const now = useRef<Now>(start?.now ?? { ...NOTHING }), shown = useRef(state);
+  useEffect(() => { shown.current = state; }, [state]);
 
   const forget = useCallback(() => {
     const here = now.current;
     here.request?.abort();
     here.request = null; // an answer that still comes finds that nobody waits for it
     if (here.photo) URL.revokeObjectURL(here.photo);
-    now.current = { file: null, photo: null, query: null, request: null };
+    now.current = { ...NOTHING };
   }, []);
-  useEffect(() => forget, [forget]);
+  useEffect(() => {
+    if (left?.now.photo && left.now !== now.current) URL.revokeObjectURL(left.now.photo);
+    left = null;
+    return () => {
+      now.current.request?.abort();
+      now.current.request = null;
+      left = now.current.file ? { who: who(), state: shown.current, now: now.current } : null;
+    };
+  }, []);
   const startAgain = useCallback(() => { forget(); setState(IDLE); }, [forget]);
 
   const ask = useCallback(async (page: number) => {
@@ -55,9 +73,6 @@ export function usePhotoSearch() {
     if (!here.file) return;
     here.request?.abort();
     const end = (end: Partial<PhotoSearch>) => { here.query = null; here.request = null; setState({ ...IDLE, photo: here.photo, ...end }); };
-    const trouble = wrongWith(here.file);
-    if (trouble) { end({ status: 'error', trouble }); return; }
-
     const request = new AbortController();
     here.request = request;
     const form = new FormData();
@@ -82,14 +97,25 @@ export function usePhotoSearch() {
     forget();
     now.current.file = file;
     now.current.photo = URL.createObjectURL(file);
-    setState({ ...IDLE, status: 'searching', photo: now.current.photo });
-    void ask(1);
+    const trouble = wrongWith(file);
+    setState({ ...IDLE, status: trouble ? 'error' : 'searching', trouble, photo: now.current.photo });
+    if (!trouble) void ask(1);
   }, [ask, forget]);
+  /** The same photo again, for a trouble that can pass. */
   const retry = useCallback(() => {
+    if (now.current.file && wrongWith(now.current.file)) return;
     setState({ ...IDLE, status: 'searching', photo: now.current.photo });
     void ask(1);
   }, [ask]);
   const turnTo = useCallback((page: number) => { setState((was) => ({ ...was, status: 'searching' })); void ask(page); }, [ask]);
+
+  // It was still searching when the customer left.
+  const waits = start?.state.status === 'searching' ? start.state.pages?.page ?? 1 : null;
+  useEffect(() => {
+    if (!waits) return;
+    const soon = setTimeout(() => void ask(waits));
+    return () => clearTimeout(soon);
+  }, [ask, waits]);
 
   /** Tells the shop which match was opened. It outlives the page (keepalive), and nobody waits for it or hears of its failure. */
   const opened = useCallback((match: Match) => {
