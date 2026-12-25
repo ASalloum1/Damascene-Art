@@ -36,7 +36,7 @@ export function useConversation({ covers }: { covers: boolean }) {
   useNotice(offline ? words.state.offline : null, 'info', null);
 
   // New words are followed as long as the reader is at the end; who has gone back to read is left alone.
-  useLayoutEffect(() => { const here = thread.current; if (here && atEnd.current) here.scrollTop = here.scrollHeight; });
+  useLayoutEffect(() => { const here = thread.current; if (here && atEnd.current && messages.length) here.scrollTop = here.scrollHeight; });
 
   const said: Said[] = messages.flatMap((one, i) => (one.error || (one.role === 'assistant' && !one.content) ? [] : [{
     id: one.id, by: one.role === 'user' ? 'customer' as const : one.role === 'system' ? 'shop' as const : 'assistant' as const, text: one.content, writing: one.id === writing,

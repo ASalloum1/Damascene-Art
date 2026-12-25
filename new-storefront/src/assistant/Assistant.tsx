@@ -3,7 +3,7 @@ import { useAssistant } from './useAssistant';
 import { OPENER } from './useConversation';
 import '../styles/assistant.css';
 
-const load = () => import('./Chat').then(({ Chat }) => Chat);
+const load = () => import('./Window').then((all) => all.Window);
 
 /** The button of the assistant on every page, and its window. */
 export function Assistant() {

@@ -1,5 +1,4 @@
-/* The assistant: a mother-of-pearl button on every page, and the window it opens beside itself. The window covers a phone and a tablet.
-   The button and the window stand on the right in both languages, and so do the customer's own messages. */
+/* The assistant: a mother-of-pearl button in the margin of every page, and the piece of wall that slides in from there. Both stand on the right in both languages. */
 .ask-button {
   /* It keeps to the empty margin of the page, so it never lies over a word or a button. Where the margin is too narrow, the menu and the footer have it in words. */
   --pearl: min(60px, calc(var(--gutter) - 4px));
@@ -12,72 +11,78 @@
 @media (max-width: 1240px) { .ask-button { display: none; } }
 @keyframes ask-greet { from { opacity: 0.55; transform: none; } to { opacity: 0; transform: scale(1.55); } }
 
-.chat {
-  position: fixed; z-index: 50; right: max(20px, env(safe-area-inset-right)); bottom: 92px; inline-size: 420px; block-size: min(660px, 100svh - 92px - 94px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
-  border-radius: 22px 22px 6px 22px; overflow: hidden; background: var(--raised); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 34px 70px -22px oklch(0.14 0.04 20 / 0.6); transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-out); transform-origin: 100% 100%;
-}
-@starting-style { .chat { opacity: 0; transform: translateY(14px) scale(0.98); } }
-.chat-behind { position: fixed; z-index: 49; inset: 0; background: oklch(0.16 0.04 20 / 0.55); }
-.chat-head { display: flex; align-items: flex-start; gap: 2px; padding: 16px 20px 12px; padding-inline-end: 10px; border-block-end: 1px solid var(--line); }
-.chat-head > div { flex: 1; min-inline-size: 0; }
-.chat-head h2 { font-size: 1.8125rem; }
-.chat-head p { font-size: 0.9375rem; line-height: 1.5; color: var(--soft); margin-block-start: 8px; }
-.chat-head .icon:disabled { opacity: 0.4; cursor: default; }
+.as { --wall: color-mix(in oklab, var(--raised) 55%, var(--ground)); --side: clamp(18px, 5cqi, 34px);
+  position: fixed; z-index: 40; right: 0; top: var(--from, 0px); inline-size: min(100vw, 35rem); block-size: var(--seen, 100dvh); container-type: size; color: var(--ink); overscroll-behavior: contain;
+  display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); transition: transform 420ms var(--ease-drawer); }
+@starting-style { .as { transform: translateX(104%); } }
+.as-behind { position: fixed; inset: 0; z-index: 39; background: oklch(0.15 0.03 25 / 0.5); transition: opacity 300ms ease; }
+@starting-style { .as-behind { opacity: 0; } }
+/* The wall itself, with the cut edge of the shop where it meets the page. */
+.as-wall { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(-6px 0 14px oklch(0.15 0.04 25 / 0.42)); }
+.as-wall::before { content: ''; position: absolute; inset: 0 0 0 -16px; background: var(--tile) 0 0 / 984px 563px var(--wall); background-blend-mode: soft-light; mask: conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg) left / 100% 32px repeat-y; }
+@media (max-width: 35rem) { .as-wall::before { inset: 0; mask: none; } }
 
-.chat-list { overflow-y: auto; overscroll-behavior: contain; padding: 18px; display: grid; align-content: start; gap: 12px; font-size: 1.0625rem; line-height: 1.7; outline: none; scrollbar-width: thin; }
-.chat-welcome { padding: 26px 20px 12px; gap: 0; align-content: safe center; }
-.chat-welcome h3 { font-size: 2.125rem; margin-block-end: 18px; }
-.chat-welcome ul { margin-block-start: 22px; border-block-start: 1px solid var(--line); }
-.chat-welcome li { border-block-end: 1px solid var(--line); }
-.chat-welcome button { inline-size: 100%; min-block-size: 52px; padding: 10px 2px; text-align: start; font-weight: 650; line-height: 1.5; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.28em; text-decoration-thickness: 1px; transition: text-decoration-color 160ms ease; }
-.chat-welcome li:last-child { border: 0; }
+.as-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(14px, env(safe-area-inset-top)) var(--side) 10px; }
+.as-head h2 { font-size: min(1.625rem, 8cqi); white-space: nowrap; }
+.as-head .quiet { min-block-size: 48px; }
+.as-thread { overflow-y: auto; overscroll-behavior: contain; padding: 6px var(--side) 28px; outline-offset: -4px; scrollbar-width: thin; }
+.as-thread:focus:not(:focus-visible) { outline: none; }
 
-.say { direction: ltr; display: flex; justify-content: flex-start; }
-.say[data-mine] { justify-content: flex-end; }
-.say-words { text-align: start; display: block; max-inline-size: min(86%, 34em); padding: 10px 16px; border-radius: 18px; border-bottom-left-radius: 4px; background: var(--ground); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; }
-.say[data-mine] .say-words { border-radius: 18px; border-bottom-right-radius: 4px; background: var(--fill); color: var(--on-fill); box-shadow: none; font-weight: 550; white-space: pre-wrap; }
-.say-words > * + * { margin-block-start: 8px; }
-.say-words :is(h3, h4) { font: 700 1.125rem/1.55 var(--text); letter-spacing: 0; }
-.say-words :is(ul, ol) { list-style: disc; padding-inline-start: 22px; }
-.say-words ol { list-style: decimal; }
-.say-words li + li { margin-block-start: 4px; }
-.say-words code { font-size: 0.92em; padding: 1px 5px; border-radius: 5px; background: var(--raised); }
-.say-again { max-inline-size: 86%; text-align: start; display: grid; justify-items: end; gap: 6px; }
-.say[data-mine] .say-again .say-words { max-inline-size: none; background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--bad); }
-.say-lost { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; font-weight: 650; color: var(--bad); }
-:lang(ar) .say-lost { direction: rtl; }
-.say-lost svg { inline-size: 17px; block-size: 17px; }
-.say-dots { display: flex; align-items: center; gap: 6px; min-block-size: 44px; }
-.say-dots i { inline-size: 8px; block-size: 8px; border-radius: 50%; margin: 0; background: var(--ink); opacity: 0.35; animation: say-dot 1.2s ease-in-out infinite; }
-.say-dots i:nth-child(2) { animation-delay: 160ms; }
-.say-dots i:nth-child(3) { animation-delay: 320ms; }
-@keyframes say-dot { 0%, 70%, 100% { opacity: 0.3; transform: none; } 35% { opacity: 1; transform: translateY(-4px); } }
-.chat-slow { display: flex; gap: 10px; font-size: 1rem; line-height: 1.6; color: var(--soft); }
-.chat-slow svg { margin-block-start: 3px; }
+/* Nothing asked yet: the questions themselves are what one sees. */
+.as-fresh { display: grid; gap: 18px; font-size: 1.125rem; }
+.as-fresh h3 { font: 700 1.125rem/1.6 var(--text); letter-spacing: 0; margin-block-start: 6px; }
+.as-fresh ul { margin-block: -12px 6px; }
+.as-fresh li + li { border-block-start: 1px solid var(--line); }
+.as-fresh li button { display: block; inline-size: 100%; padding-block: 14px 12px; min-block-size: 3.5rem; text-align: start; font: 700 clamp(1.5rem, 7.4cqi, 2.125rem)/1.45 var(--display); text-wrap: balance; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.26em; }
+:lang(en) .as-fresh li button { line-height: 1.2; }
+@media (hover: hover) and (pointer: fine) { .as-fresh li button:hover { text-decoration-thickness: 3px; } }
+.as-person { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
+.as-person p { inline-size: 100%; font-weight: 600; }
+.as-person .link { margin: 0; }
+.as-person bdi { white-space: nowrap; }
 
-.chat-write { padding: 12px 14px 10px; border-block-start: 1px solid var(--line); }
-.chat-field { display: flex; align-items: flex-end; gap: 6px; padding: 5px; border-radius: 28px; background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--edge); }
-.chat-field:focus-within { box-shadow: inset 0 0 0 2.5px var(--ink); }
-.chat-field[data-over] { box-shadow: inset 0 0 0 2.5px var(--bad); }
-.chat-field textarea { flex: 1; min-inline-size: 0; block-size: 44px; field-sizing: content; min-block-size: 44px; max-block-size: calc(5lh + 16px); padding: 8px 14px; border: 0; background: none; resize: none; outline: none; font-size: 1.0625rem; line-height: 28px; }
-@supports (field-sizing: content) { .chat-field textarea { block-size: auto; } }
-@supports not (field-sizing: content) { .chat-field textarea { block-size: 72px; } }
-.chat-field textarea::placeholder { color: var(--soft); opacity: 1; }
-.chat-field .round { inline-size: 44px; block-size: 44px; min-block-size: 0; padding: 0; flex: none; background: var(--fill); color: var(--on-fill); box-shadow: none; }
-.chat-field .round:disabled { opacity: 0.45; cursor: default; }
-[dir='rtl'] .chat-field .round svg { transform: scaleX(-1); }
-.chat-under { display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px 0; font-size: 0.875rem; line-height: 1.6; color: var(--soft); }
-.chat-under [data-warn] { color: var(--bad); font-weight: 700; }
+/* The question is carved while it waits. With its answer it has its ink. */
+.as-question { display: grid; gap: 10px; justify-items: start; }
+.as-question > p { font: 700 clamp(1.5rem, 7.4cqi, 2.125rem)/1.45 var(--display); text-wrap: balance; white-space: pre-line; overflow-wrap: anywhere; inline-size: 100%; transition: color 800ms ease; }
+:lang(en) .as-question > p { line-height: 1.2; }
+.as-question > p:dir(ltr) { line-height: 1.2; }
+.as-question[data-long] > p { font: 650 1.25rem/1.65 var(--text); text-wrap: pretty; }
+.as-question[data-asking] > p { color: oklch(from var(--wall) calc(l * 0.45) calc(c * 1.6) h); text-shadow: 0.014em 0.022em 0 oklch(from var(--wall) min(1, calc(l * 1.14)) c h); }
+[data-theme='dark'] .as-question[data-asking] > p { color: oklch(from var(--wall) calc(l * 2.75) c h); text-shadow: 0.012em 0.02em 0 oklch(from var(--wall) calc(l * 0.3) c h); }
+.as-answer + .as-question, .as-question + .as-question { margin-block-start: 40px; }
+.as-answer { margin-block-start: 10px; font-size: 1.125rem; line-height: 1.85; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; }
+.as-answer :is(h3, h4) { font: 700 1.1875rem/1.6 var(--text); letter-spacing: 0; margin-block-start: 4px; }
+.as-answer :is(ul, ol) { display: grid; gap: 6px; padding-inline-start: 1.4em; }
+.as-answer ul { list-style: disc; }
+.as-answer a { font-weight: 650; }
+.as-answer code { font-family: inherit; font-weight: 650; }
+.as-shop { color: var(--soft); }
+.as-wait { margin-block-start: 12px; font-weight: 600; }
+.as-wait::after { content: ''; display: block; block-size: 12px; margin-block-start: 12px; background: var(--ink); mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 24px 12px repeat-x; animation: as-cut 1.8s var(--ease-in-out) infinite; }
+@keyframes as-cut { from { clip-path: inset(0 0 0 100%); } 55% { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
+.as:dir(ltr) .as-wait::after { animation-direction: reverse; }
+.as-clear { margin-block-start: 30px; }
+.as-thread > .as-person { margin-block-start: 28px; }
 
-@media (max-width: 1023px) { .chat { bottom: 20px; block-size: min(660px, 100svh - 40px); } }
-@media (max-width: 767px) {
-  .chat { inset: var(--from, 0px) 0 auto; inline-size: auto; block-size: var(--seen, 100dvh); border-radius: 0; box-shadow: none; }
-  @starting-style { .chat { transform: translateY(32px); } }
-  .chat-under { justify-content: flex-end; }
-  .chat-under > span { display: none; }
-  .chat-write { padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px)); }
-}
-/* On a wide screen the window has the right side, so the messages of the page move to the left. */
-@media (min-width: 768px) { body:has(.chat) .toasts { margin: 0; inset: 88px auto auto 24px; inline-size: min(100vw - 500px, 440px); } }
-@media (prefers-reduced-motion: reduce) { .ask-button[data-fresh]::after, .say-dots i { animation: none; } .say-dots i { opacity: 0.7; } .chat, .ask-button { transition: none; } }
-@media print { .ask-button, .chat { display: none; } }
+/* The place to write: carved, like everything that is still missing. */
+.as-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px 12px; padding: 12px var(--side) max(16px, env(safe-area-inset-bottom)); border-block-start: 1px solid var(--line); }
+.as-ask label { grid-column: 1 / -1; font-weight: 650; }
+.as-ask textarea { field-sizing: content; resize: none; inline-size: 100%; min-block-size: 3.5rem; max-block-size: min(9.5rem, 30cqb); padding: 0.75rem 16px; border: 0; border-radius: 10px; font: 500 1.125rem/1.75 var(--text); appearance: none;
+  background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), inset 0 0 0 1px oklch(0.25 0.05 30 / 0.55), 0 1.5px 0 oklch(from var(--ground) min(1, calc(l * 1.1)) c h); }
+[data-theme='dark'] .as-ask textarea { background-color: oklch(from var(--ground) calc(l * 0.8) c h); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.4), 0 1.5px 0 oklch(from var(--ground) calc(l * 1.6) c h); }
+.as-ask textarea[aria-invalid] { box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.3), inset 0 0 0 2px var(--bad); }
+.as-ask :is(.solid, .outline) { min-block-size: 3.5rem; }
+.as-ask .solid[aria-disabled] { cursor: pointer; opacity: 1; }
+.as-ask > p { grid-column: 1 / -1; font-size: 1rem; }
+.as-ask > p:empty { display: none; }
+.as-bad { color: var(--bad); font-weight: 600; }
+/* The keyboard of a phone, or very large letters: the conversation keeps its room. */
+@container (max-height: 26rem) { .as-ask label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } .as-head { padding-block: 6px 4px; } .as-ask { padding-block: 8px; } }
+@container (max-width: 17rem) { .as-ask { grid-template-columns: minmax(0, 1fr); } }
+
+/* A message of the site takes its own room on a phone: it never lies over the conversation. */
+@media (max-width: 767px) { body:has(.toast) .as-thread { margin-block-start: 5.75rem; } }
+@media (min-width: 768px) { body:has(.as) .toasts { margin: 0; inset: 88px auto auto 24px; inline-size: min(100vw - 37rem - 48px, 440px); } }
+@media (min-width: 768px) and (max-width: 1000px) { body:has(.as) .toasts { inset: 88px auto auto 50%; translate: -50% 0; inline-size: 440px; } }
+@media (prefers-reduced-motion: reduce) { .ask-button[data-fresh]::after { animation: none; } .as-wait::after { animation: none; } .as { transition: none; } }
+@media print { .ask-button, .as, .as-behind { display: none; } }
