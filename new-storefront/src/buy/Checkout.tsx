@@ -14,6 +14,7 @@ import { Failed } from '../parts/States';
 import { useStepHistory } from '../requests/useStepHistory';
 import '../styles/buy.css';
 import '../styles/orders.css';
+import '../styles/relief.css'; // .carved
 import { Bill, Confirm } from './Bill';
 import { Lines } from './Lines';
 import { Where } from './Where';
