@@ -56,10 +56,16 @@ export const shop = {
   categories: () => api<{ data: { categories: Category[] } }>('/customers/categories').then((a) => a.data.categories),
   piece: (id: number) => api<{ data: { product: RawPiece } }>('/customers/products/details', { method: 'POST', body: { product_id: id } }).then((a) => toPiece(a.data.product)),
   similar: (id: number) => api<{ data: { products: RawPiece[] } }>(`/customers/products/${id}/similar`).then(pieces),
-  reviews: (id: number) => api<{ data: Reviews }>(`/customers/products/${id}/reviews`).then((a) => a.data),
+  reviews: (id: number, stars?: number) => api<{ data: Reviews }>(`/customers/products/${id}/reviews${stars ? `?rating=${stars}` : ''}`).then((a) => a.data),
+  myReview: (id: number) => api<{ data: { eligible: boolean; review: MyReview | null; rules: ReviewRules } }>(`/customers/products/${id}/reviews/mine`).then((a) => a.data),
+  sendReview: (id: number, rating: number, text: string) => api<{ data: { review: MyReview } }>(`/customers/products/${id}/reviews`, { method: 'POST', body: { rating, text } }).then((a) => a.data.review),
   storeReviews: () => api<{ data: { reviews: Review[] } }>('/customers/store-feedback/highlights').then((a) => a.data.reviews),
   branches: () => api<{ branches: Branch[] }>('/customers/branches').then((a) => a.branches),
 };
 export type Review = { author: string | null; rating: number; text: string | null; submitted_at: string | null; reply: { text?: string } | string | null };
-export type Reviews = { summary: { average: number | null; count: number }; reviews: Review[] };
+/** The newest 50 reviews, and a summary of all of them: `distribution` counts them by their stars. */
+export type Reviews = { summary: { average: number | null; count: number; distribution: Record<string, number> }; reviews: Review[] };
+/** A customer's own review, with the status only they see. */
+export type MyReview = Omit<Review, 'author'> & { status: 'published' | 'pending' | 'hidden'; hidden_reason: string | null };
+export type ReviewRules = { product_text_max: number; decision_hours: number; auto_publish_days: number };
 export type Branch = { id: number; name: string; english_name: string | null; address: string | null; english_address: string | null; phone: string | null };

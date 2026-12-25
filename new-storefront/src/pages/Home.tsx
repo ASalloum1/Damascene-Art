@@ -54,14 +54,15 @@ function Shelf() {
 function Said() {
   const { t } = useLang();
   const { data: said } = useLoad('said', shop.storeReviews);
-  if (!said?.some((one) => one.text?.trim())) return null;
+  const written = said?.filter((one) => one.text?.trim());
+  if (!written?.length) return null;
   return (
     <section className="said" aria-labelledby="said">
       <div className="said-head">
         <h2 id="said">{t('آراء عملائنا', 'What our customers say')}</h2>
         <p>{t('عن خدمتنا: التواصل والتغليف والتوصيل.', 'About our service: contact, packing and delivery.')}</p>
       </div>
-      <ReviewSheets reviews={said} />
+      <ReviewSheets reviews={written} />
     </section>
   );
 }

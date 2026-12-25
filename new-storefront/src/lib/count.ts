@@ -10,3 +10,4 @@ export const CUPS = { one: 'فنجان واحد', two: 'فنجانان', few: '�
 export const PIECES = { one: 'منتج واحد', two: 'منتجان', few: 'منتجات', many: 'منتجاً' };
 export const STONES = { one: 'حجر واحد', two: 'حجران', few: 'أحجار', many: 'حجراً' };
 export const REVIEWS = { one: 'تقييم واحد', two: 'تقييمان', few: 'تقييمات', many: 'تقييماً' };
+export const STARS = { one: 'نجمة واحدة', two: 'نجمتان', few: 'نجوم', many: 'نجمة' };

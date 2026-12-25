@@ -72,7 +72,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
 
       {scenesOf(piece.id).map(({ name: scene, View }) => <View key={scene} piece={piece} />)}
 
-      {reviews && <ProductReviews reviews={reviews} />}
+      <ProductReviews product={piece.id} />
 
       {similar && similar.length > 0 && (
         <section className="similar">
