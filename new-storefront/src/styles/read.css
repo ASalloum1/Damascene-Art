@@ -73,7 +73,7 @@
   .rd-asks svg { display: none !important; }
   body:has(.rd) :is(.top, .foot, .help, .skip, .toasts), .rd-other, .rd-facts .solid, .rd-head p { display: none !important; }
   body:has(.rd) { background: none; color: #000; }
-  .rd-asks li, .rd-asks li:not([data-open]) h2.rd-ask { inline-size: 100%; color: inherit; border: 0; break-inside: avoid; }
+  .rd-asks li, .rd-asks li:not([data-open]), .rd-asks li:not([data-open]) h2.rd-ask { inline-size: 100%; color: inherit; border: 0; break-inside: avoid; }
   .rd-asks button { text-decoration: none; }
   .rd-asks li > .rd-answer { display: block; position: static; inline-size: auto; }
   .rd-answer > div { position: static; min-block-size: 0; padding: 4pt 0 10pt; font-size: 12pt; animation: none; }
