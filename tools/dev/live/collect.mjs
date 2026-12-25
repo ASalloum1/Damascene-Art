@@ -49,12 +49,13 @@ function laravelDefaults(file) {
 // launcher passes on and which wins over .env in Laravel and pydantic), else its .env, else the
 // default in its code. Only names in SETTING_NAMES are read.
 function partSettings(layout, env) {
-  const { chatbot, visualSearch, scene } = layout.services;
+  const { chatbot, visualSearch, scene, mosaic } = layout.services;
   const sources = {
     backend: [layout.backend.envFile, () => laravelDefaults(path.join(layout.backend.dir, 'config/services.php'))],
     chatbot: [chatbot.envFile, () => codeDefaults(chatbot)],
     'visual-search': [visualSearch.envFile, () => codeDefaults(visualSearch)],
     'scene-generation': [scene.envFile, () => codeDefaults(scene)],
+    'mosaic-restore': [mosaic.envFile, () => codeDefaults(mosaic)],
   };
   return Object.fromEntries(Object.entries(SETTING_NAMES).map(([part, names]) => {
     const [envFile, defaults] = sources[part];

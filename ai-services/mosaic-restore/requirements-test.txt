@@ -1,0 +1,6 @@
+# The API tests run the service with a stand-in for the engine's worker, so they need no torch,
+# OpenCV, NumPy or SciPy. Install this file alone:
+#   pip install -r requirements-test.txt && python -m pytest
+-r requirements-api.txt
+httpx==0.28.1
+pytest==8.3.4
