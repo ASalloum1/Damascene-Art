@@ -19,6 +19,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 import active
 
+# Lengths below are in pixels of a photo this long. They grow with a longer one.
+SIDE = 1120
 # How many pixels the painted damage grows before the work starts. A mask painted on a
 # phone-sized preview misses the outermost damaged pixels. The engine can also miss a
 # pattern at one width and find it at another, so the rest are second tries. The wider one
@@ -46,6 +48,10 @@ class Refused(Exception):
     def __init__(self, reason, code=None, share=None):
         super().__init__(reason)
         self.reason, self.code, self.share = reason, code, share
+
+
+def scaled(length, shape):
+    return round(length * max(1, max(shape[:2]) / SIDE))
 
 
 def widen(mask, width):
@@ -84,7 +90,7 @@ def restore(photo, mask, corners, work):
         folder = work / f"width-{width}"
         folder.mkdir()
         try:
-            return attempt(photo, widen(mask, width), corners, folder)
+            return attempt(photo, widen(mask, scaled(width, mask.shape)), corners, folder)
         except Refused as no:
             refusal = refusal or no
             if refusal.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
@@ -117,7 +123,7 @@ def attempt(photo, mask, corners, work):
     if gaps.any():
         # Zeros around the picture, so that a gap on its edge has a depth too.
         depth = cv.distanceTransform(np.uint8(np.pad(gaps, 1)), cv.DIST_L2, 5)
-        if depth.max() > MAX_GAP:
+        if depth.max() > scaled(MAX_GAP, photo.shape):
             raise Refused("partial", share=job.share)
         result = cv.inpaint(result, np.uint8(gaps) * 255, 3, cv.INPAINT_TELEA)
     out = photo.copy()

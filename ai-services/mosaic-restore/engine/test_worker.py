@@ -177,6 +177,20 @@ class Worker(unittest.TestCase):
         self.assertFalse((out[gaps > 0] == 127).all(1).any())
         self.assertLess(np.abs(out[210:240, 230] - np.array([10.0, 200, 30])).max(), 12)
 
+    def test_a_larger_photo_gets_a_wider_margin(self):
+        # One pixel of the small preview that the customer paints on covers more of it.
+        grown = []
+        for scale in (1, 3.5):
+            size = int(640 * scale), int(480 * scale)
+            big = cv.resize(photo(), size, interpolation=cv.INTER_NEAREST)
+            mask = cv.resize(box(200, 200, 260, 250), size, interpolation=cv.INTER_NEAREST)
+            corners = [[int(x * scale), int(y * scale)] for x, y in FLAT]
+            engine = Engine()
+            self.assertEqual(self.run_job(engine, mask, corners, big)["code"], "ready")
+            grown.append(int(mask.argmax(1).max() - engine.mask.argmax(1)[engine.mask.any(1)].min()))
+        # 640 px keeps the smallest margin, 4 px; 2240 px is twice the 1120 px it is set for.
+        self.assertEqual(grown, [4, 8])
+
     def test_a_slit_along_the_rim_is_closed_and_a_wider_one_is_not(self):
         # Seven pixels is what a good result left on a real box, beside the rim.
         for width, code in ((7, "ready"), (11, "image_unsuitable")):
