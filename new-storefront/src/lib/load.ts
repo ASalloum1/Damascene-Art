@@ -33,6 +33,13 @@ export function freshen(key: string) {
   if (entry && !entry.busy) { void start(key, entry.loader); tell(); }
 }
 
+/** Asks again for everything whose last question failed. */
+export function retryFailed() {
+  const asked = [...store].filter(([, { error, busy }]) => error !== undefined && !busy);
+  for (const [key, { loader }] of asked) void start(key, loader);
+  if (asked.length) tell();
+}
+
 /** Changes an answer that is here without asking, when a write has just returned the new one. */
 export function put<T>(key: string, change: (data: T) => T) {
   const entry = store.get(key) as Entry<T> | undefined;

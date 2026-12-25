@@ -10,7 +10,11 @@ export type Customer = {
   broadcast_channel_key?: string;
 };
 /** `generation` moves on whenever another answer about who is signed in arrives, so an older request can tell that it is late. */
-export type Session = { user: Customer | null; status: 'checking' | 'ready' | 'unavailable'; generation: number };
+export type Session = {
+  user: Customer | null; status: 'checking' | 'ready' | 'unavailable'; generation: number;
+  /** Somebody was signed in here, and the server says that this is over: not after signing out on this page. */
+  ended: boolean;
+};
 /** `guest` may be sent by anybody; `session` asks who is signed in; every other request belongs to the signed-in customer. */
 type Purpose = 'guest' | 'session' | 'protected';
 
@@ -18,11 +22,11 @@ const CHANNEL = 'damascene-customer-session';
 const CHANNEL_KEY = 'damascene-customer-session-event';
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-let session: Session = { user: null, status: 'checking', generation: 0 };
+let session: Session = { user: null, status: 'checking', generation: 0, ended: false };
 const listeners = new Set<() => void>();
 
-function publish(user: Customer | null, status: Session['status'], next = false) {
-  session = { user, status, generation: session.generation + (next ? 1 : 0) };
+function publish(user: Customer | null, status: Session['status'], next = false, ended = session.ended) {
+  session = { user, status, generation: session.generation + (next ? 1 : 0), ended: !user && ended };
   listeners.forEach((listener) => listener());
 }
 
@@ -31,7 +35,8 @@ export const onCustomerSession = (listener: () => void) => { listeners.add(liste
 export const confirmCustomer = (user: Customer) => publish(user, 'ready', true);
 /** Changes fields of the signed-in customer this tab shows, without a session check. */
 export const updateCustomer = (fields: Partial<Customer>) => { if (session.user) publish({ ...session.user, ...fields }, session.status); };
-export const clearCustomer = () => publish(null, 'ready', true);
+export const clearCustomer = () => publish(null, 'ready', true, false);
+const endSession = () => publish(null, 'ready', true, session.ended || session.user !== null);
 
 /** Tells the other tabs of this browser to ask again who is signed in. */
 export function notifyCustomerChange() {
@@ -125,7 +130,7 @@ export async function customerFetch(path: string, init: RequestInit = {}, { purp
   const { generation } = session;
   const response = await request(path, init, purpose);
   if (response.status === 401 && session.generation === generation && purpose === 'protected') {
-    clearCustomer();
+    endSession();
     notifyCustomerChange();
   }
   return response;
@@ -148,7 +153,7 @@ export function checkCustomerSession() {
   checking = customerFetch('/api/customers/me', {}, { purpose: 'session' })
     .then(async (response) => {
       if (!current()) return;
-      if (response.status === 401) publish(null, 'ready', true);
+      if (response.status === 401) endSession();
       else if (response.ok) {
         const { user } = (await response.json()).data;
         if (current()) publish(user, 'ready', true);
