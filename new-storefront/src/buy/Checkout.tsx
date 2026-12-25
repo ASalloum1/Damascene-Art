@@ -108,7 +108,7 @@ function Steps({ person, note, address, kept, facts, terms, button, rewindRef, c
               <h2 ref={head} tabIndex={-1}>{t('من يستلم الطلب؟', 'Who receives the order?')}</h2>
               {person.state === 'failed' && <p>{t('لم نستطع تحميل اسمك ورقم هاتفك، اكتبهما هنا.', 'We could not load your name and phone number. Type them here.')}</p>}
               {kept && <p>{KEPT_WORDS[lang]}</p>}
-              {[firstName, lastName, phone].map(({ placeholder, ...one }) => <Field key={one.name} {...one} error={one.error || (missed && !one.value.trim() ? CHECKOUT_TROUBLES[lang][one.name as (typeof PERSON_FIELDS)[number]] : undefined)} hint={placeholder && t('يتصل بك المندوب على هذا الرقم.', 'The courier calls you on this number.')} />)}
+              {[firstName, lastName, phone].map(({ placeholder, ...one }) => <Field key={one.name} {...one} error={one.error || (missed && !one.value.trim() ? CHECKOUT_TROUBLES[lang][one.name as (typeof PERSON_FIELDS)[number]] : undefined)} hint={placeholder && (terms.abroad ? t('نتواصل معك على هذا الرقم.', 'We contact you on this number.') : t('يتصل بك المندوب على هذا الرقم.', 'The courier calls you on this number.'))} />)}
               <Words {...noteField} hint={noteExample} rows={3} />
               <button className="solid">{t('تابع إلى مراجعة الطلب', 'Continue to the review')}</button>
             </form>
