@@ -1,0 +1,119 @@
+/* Contact: two sides that answer each other. WhatsApp comes in from the side where reading starts, the phone from the other one,
+   and in a conversation the customer and the store keep the same two sides. */
+.tk-head { display: grid; gap: 24px 48px; padding: clamp(20px, 3vw, 44px) 0 clamp(18px, 2.4vw, 34px); padding-inline-start: var(--gutter); align-items: end; }
+.tk-head > div:first-child { padding-inline-end: var(--gutter); }
+.tk-head h1 { font-size: min(clamp(3.25rem, 8vw, 7.5rem), 17vw); }
+:lang(ar) :is(.tk-head, .tk-one, .tk-new) :is(h1, h2) { padding-block-end: 0.12em; }
+.tk-head > div:first-child { display: grid; gap: 10px; }
+:lang(ar) .tk-head > div:first-child { gap: 0; }
+.tk-head p { max-inline-size: 46ch; font-size: 1.1875rem; }
+
+/* A number as large as the wall allows. The shape is cut like the inlay of the shop, on the side that looks at the other number. */
+.tk-lines { display: grid; gap: clamp(12px, 1.4vw, 20px); }
+.tk-way { --cut: clamp(12px, 1.6vw, 24px); position: relative; isolation: isolate; justify-self: start; display: grid; gap: 2px; inline-size: min(100% - 20px, 74rem); padding: clamp(16px, 1.8vw, 26px) calc(var(--cut) + 18px) clamp(12px, 1.4vw, 20px) var(--gutter); padding-inline: var(--gutter) calc(var(--cut) + 14px); color: var(--on-fill); text-decoration: none; filter: drop-shadow(0 10px 12px oklch(0.2 0.05 30 / 0.3)); }
+.tk-way::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--fill); clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 8.33%, 100% 16.66%, calc(100% - var(--cut)) 25%, 100% 33.33%, calc(100% - var(--cut)) 41.66%, 100% 50%, calc(100% - var(--cut)) 58.33%, 100% 66.66%, calc(100% - var(--cut)) 75%, 100% 83.33%, calc(100% - var(--cut)) 91.66%, 100% 100%, 0 100%); transition: background-color 160ms ease; }
+.tk-way[data-other] { justify-self: end; padding-inline: calc(var(--cut) + 14px) var(--gutter); color: var(--ink); }
+.tk-way[data-other]::before { background: var(--raised); }
+[dir='rtl'] .tk-way:not([data-other])::before, [dir='ltr'] .tk-way[data-other]::before { transform: scaleX(-1); }
+.tk-do { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 1.25rem; text-decoration: underline; text-underline-offset: 0.28em; text-decoration-thickness: 1px; }
+.tk-do svg { flex: none; inline-size: 26px; block-size: 26px; }
+.tk-digits { justify-self: start; white-space: nowrap; font: 700 min(7.5vw, 8rem)/1.16 var(--display); font-variant-numeric: lining-nums; }
+.tk-way:focus-visible { outline-offset: -8px; outline-color: currentColor; }
+@media (hover: hover) and (pointer: fine) { .tk-way:hover::before { background: color-mix(in oklab, var(--fill) 86%, var(--ground)); } .tk-way[data-other]:hover::before { background: color-mix(in oklab, var(--raised) 60%, var(--ground)); } .tk-way:hover .tk-do { text-decoration-thickness: 3px; } }
+
+/* Paper is only what the store wrote. */
+.tk :is(.tk-arrived > div, .tk-letter[data-by='support_team'] > div) { --paper: oklch(0.985 0.006 78); --ink: oklch(0.245 0.055 14); --soft: oklch(0.36 0.04 20); --ground: var(--paper); background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px oklch(0.2 0.05 30 / 0.3), 0 16px 22px -10px oklch(0.2 0.05 30 / 0.42); color-scheme: light; }
+[data-theme='dark'] .tk :is(.tk-arrived > div, .tk-letter[data-by='support_team'] > div) { --paper: oklch(0.9 0.02 78); }
+.tk-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.tk-arrived > div { display: grid; justify-items: start; gap: 10px; padding: 20px var(--gutter) 22px clamp(18px, 2vw, 32px); padding-inline: clamp(18px, 2vw, 32px) var(--gutter); }
+.tk-arrived p { max-inline-size: 52ch; font-size: 1.0625rem; }
+.tk-arrived strong { font-size: 1.25rem; }
+
+/* Writing here */
+.tk-here { display: grid; gap: 28px clamp(32px, 5vw, 88px); padding: clamp(40px, 5vw, 76px) var(--gutter) 0; }
+.tk-here > header { display: grid; align-content: start; justify-items: start; gap: 12px; }
+.tk :is(.tk-here, .tk-other, .tk-new[data-first]) h2 { font: 700 clamp(1.75rem, 2.8vw, 2.5rem)/1.25 var(--text); letter-spacing: -0.01em; }
+.tk-here p, .tk-new header p { max-inline-size: 56ch; }
+.tk-ledger { display: grid; }
+.tk-ledger li + li { border-block-start: 1px solid var(--line); }
+.tk-ledger button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; inline-size: 100%; min-block-size: 4.5rem; padding-block: 16px; text-align: start; align-items: baseline; }
+.tk-ledger strong { font-size: 1.25rem; font-weight: 600; line-height: 1.45; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em; overflow-wrap: anywhere; }
+.tk-ledger .tk-cut { -webkit-line-clamp: 1; color: var(--soft); }
+.tk-ledger [data-unread] :is(strong, .tk-turn) { font-weight: 750; }
+.tk-ledger [data-unread] .tk-turn { color: var(--leaf); }
+.tk-turn { font-weight: 600; }
+
+.tk-say { display: grid; justify-items: start; gap: 10px; max-inline-size: 62ch; }
+.tk-say strong { font-size: 1.25rem; }
+.tk .field textarea { min-block-size: 9.5rem; }
+.tk-both { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.tk-note { max-inline-size: 60ch; font-weight: 650; }
+.tk :is(.tk-place, .tk-coming > i) { border-radius: 6px; background: var(--tile) 0 0 / 984px 563px oklch(from var(--ground) calc(l * 0.95) calc(c * 1.1) h); background-blend-mode: soft-light; box-shadow: inset 0 3px 7px oklch(0.2 0.05 30 / 0.42), 0 1.5px 0 oklch(from var(--ground) min(1, calc(l * 1.08)) c h); }
+[data-theme='dark'] .tk :is(.tk-place, .tk-coming > i) { background-color: oklch(from var(--ground) calc(l * 0.8) c h); box-shadow: inset 0 3px 8px oklch(0.05 0.02 20 / 0.8), inset 0 0 0 1px oklch(0.945 0.014 60 / 0.2); }
+.tk-coming { display: grid; gap: 14px; }
+.tk-coming > i { block-size: 76px; }
+.tk-coming[data-letters] > i { inline-size: min(100%, 560px); block-size: 130px; }
+.tk-coming[data-letters] > i:last-child { justify-self: end; }
+
+.tk-other { padding: clamp(48px, 6vw, 88px) var(--gutter) clamp(64px, 7vw, 104px); }
+.tk-other ul { display: grid; margin-block-start: 14px; }
+.tk-other :is(li > *, bdi) { min-inline-size: 0; overflow-wrap: anywhere; }
+.tk-other li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-block: 10px; }
+
+/* One conversation */
+.tk-one, .tk-new:not([data-first]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; max-inline-size: 1326px; margin-inline: var(--gutter); padding-block: 20px 8px; }
+.tk-back { justify-self: start; }
+.tk-one > header { display: grid; justify-items: start; gap: 6px; }
+.tk-one h1, .tk-new h1 { font-size: min(clamp(2.75rem, 6vw, 5.5rem), 14vw); overflow-wrap: anywhere; }
+:lang(ar) :is(.tk-one, .tk-new) h1 { padding-block-start: 0.16em; }
+.tk-one h1[data-long] { font: 700 clamp(1.5rem, 2.6vw, 2.25rem)/1.5 var(--text); max-inline-size: 44ch; }
+.tk-letters { display: grid; gap: 30px; }
+.tk-letters:empty { display: none; }
+.tk-letters > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.tk .tk-letters h2 { justify-self: center; font: 650 1.0625rem/1.5 var(--text); letter-spacing: 0; padding: 0; color: var(--soft); }
+.tk-letter { justify-self: start; inline-size: min(94%, 640px); }
+.tk-letter > div { display: grid; justify-items: start; gap: 8px; }
+.tk-letter[data-by='support_team'] { justify-self: end; }
+.tk-letter[data-by='support_team'] > div { padding: clamp(18px, 2vw, 28px) clamp(18px, 2.2vw, 32px) clamp(22px, 2.4vw, 34px); border-radius: 3px; }
+.tk .tk-letter h3 { font: 750 1.1875rem/1.5 var(--text); letter-spacing: 0; }
+.tk-letter time { margin-inline-start: 8px; font-size: 1rem; font-weight: 500; color: var(--soft); }
+.tk-letter p { justify-self: stretch; font-size: 1.1875rem; line-height: 1.75; white-space: pre-line; overflow-wrap: anywhere; }
+.tk-photo { display: grid; gap: 4px; text-align: start; text-decoration: underline; text-underline-offset: 0.28em; min-block-size: 48px; }
+.tk-photo img { max-inline-size: min(100%, 320px); max-block-size: 320px; inline-size: auto; block-size: auto; min-block-size: 90px; border: 8px solid oklch(0.985 0.006 78); box-shadow: 0 8px 14px -6px oklch(0.2 0.05 30 / 0.5); }
+.tk-place { justify-self: end; display: grid; align-items: center; inline-size: min(94%, 640px); min-block-size: 120px; padding: 20px clamp(18px, 2.2vw, 32px); font-weight: 600; }
+.tk-answer { display: grid; justify-items: start; gap: 14px; inline-size: min(100%, 640px); padding-block: 14px 20px; }
+.tk-answer .field { justify-self: stretch; }
+.tk-answer label { font-size: 1.1875rem; }
+.tk-mine { display: grid; justify-items: start; gap: 4px; }
+.tk-mine img { max-inline-size: min(100%, 220px); max-block-size: 220px; border: 6px solid var(--raised); }
+.tk-end { padding-block-start: 10px; border-block-start: 1px solid var(--line); }
+
+/* The first letter */
+.tk-new header { display: grid; align-content: start; justify-items: start; gap: 10px; }
+.tk-new[data-first] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px clamp(32px, 5vw, 88px); padding: clamp(40px, 5vw, 76px) var(--gutter) 0; }
+.tk-new form { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 24px; inline-size: min(100%, 640px); }
+.tk-new form > .field { justify-self: stretch; }
+.tk-kinds { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.tk-kinds legend { padding: 0; font-weight: 650; }
+.tk-kinds label { display: flex; align-items: center; gap: 10px; min-block-size: 3rem; cursor: pointer; }
+.tk-kinds input { flex: none; inline-size: 1.5rem; block-size: 1.5rem; margin: 0; accent-color: var(--fill); }
+.tk-attach { display: grid; justify-items: start; gap: 10px; }
+
+@media (max-width: 760px) {
+  .tk-digits { justify-self: start; font-size: min(18.4vw, 7rem); line-height: 1.02; }
+  .tk-digits span { display: block; }
+  .tk-arrived > div { margin-inline-start: 20px; }
+}
+@media (min-width: 901px) {
+  .tk-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .tk-arrived { inline-size: min(44vw, 620px); }
+  .tk-here { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
+  .tk-new[data-first] { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); }
+  .tk-ledger button { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) minmax(0, 13rem); column-gap: 28px; }
+  .tk-ledger .tk-cut { grid-column: 1; grid-row: 2; }
+  .tk-ledger .tk-facts { grid-column: 2; grid-row: 1; }
+  .tk-ledger .tk-turn { grid-column: 3; grid-row: 1; }
+  .tk-new:not([data-first]) { grid-template-columns: minmax(0, 640px) minmax(0, 1fr); column-gap: clamp(40px, 7vw, 120px); }
+  .tk-new:not([data-first]) > header { grid-column: 1 / -1; }
+  .tk-new .tk-place { align-self: start; justify-self: stretch; inline-size: auto; min-block-size: 320px; align-content: center; }
+}
