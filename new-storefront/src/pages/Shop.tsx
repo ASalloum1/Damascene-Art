@@ -3,17 +3,13 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { shop, type Piece } from '../lib/api';
 import { counted, PIECES } from '../lib/count';
+import { amountTyped, useAddressField } from '../lib/field';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
 import { PieceCard } from '../parts/PieceCard';
 
-const BUDGETS = [
-  { id: 'under-100', from: 0, to: 100, ar: 'حتى $100', en: 'Up to $100' },
-  { id: '100-200', from: 100, to: 200, ar: 'من $100 إلى $200', en: '$100 to $200' },
-  { id: 'over-200', from: 200, to: Infinity, ar: 'فوق $200', en: 'Over $200' },
-];
 const SORTS = [
   { id: 'shop', ar: 'ترتيب المتجر', en: 'Shop order' },
   { id: 'cheap', ar: 'الأقل سعراً', en: 'Lowest price' },
@@ -24,14 +20,37 @@ const order: Record<string, (a: Piece, b: Piece) => number> = {
   cheap: (a, b) => a.price - b.price, dear: (a, b) => b.price - a.price, rated: (a, b) => (b.rate ?? 0) - (a.rate ?? 0),
 };
 
+function withEnglish(found: Piece[], all: Piece[], words: string) {
+  const wanted = words.toLowerCase(), has = new Set(found.map((piece) => piece.id));
+  return [...found, ...all.filter((piece) => !has.has(piece.id) && [piece.english_name, piece.category?.english_name].some((name) => name?.toLowerCase().includes(wanted)))];
+}
+
+/** From and to, as the customer types them. The empty fields show the lowest and the highest price there is. */
+function PriceRange({ from, to, pieces, onChange }: { from: string; to: string; pieces: Piece[]; onChange: (changes: Record<string, string | null>) => void }) {
+  const { t } = useLang();
+  const [low, setLow] = useAddressField(from, (value) => onChange({ from: value || null }), 450);
+  const [high, setHigh] = useAddressField(to, (value) => onChange({ to: value || null }), 450);
+  const prices = pieces.map((piece) => piece.price);
+  const crossed = Boolean(low && high) && Number(high) < Number(low);
+  const field = (value: string, change: (value: string) => void, hint: number) => (
+    <span className="amount" dir="ltr">$<input type="text" inputMode="decimal" autoComplete="off" value={value} placeholder={prices.length ? String(hint) : ''} aria-describedby={crossed ? 'crossed' : undefined} onChange={(event) => change(amountTyped(event.target.value))} /></span>
+  );
+  return (
+    <fieldset className="price-range"><legend>{t('السعر', 'Price')}</legend>
+      <label>{t('من', 'From')} {field(low, setLow, Math.floor(Math.min(...prices)))}</label>
+      <label>{t('إلى', 'To')} {field(high, setHigh, Math.ceil(Math.max(...prices)))}</label>
+      <p id="crossed" role="status">{crossed ? t('السعر الثاني أقل من الأول.', 'The second price is lower than the first.') : ''}</p>
+    </fieldset>
+  );
+}
+
 export function Shop() {
   const { t, lang } = useLang();
   const [query, setQuery] = useSearchParams();
-  const category = Number(query.get('category')) || null, budget = BUDGETS.find((one) => one.id === query.get('budget')), sort = query.get('sort') ?? 'shop', away = query.get('sold-out') === '1', words = query.get('q') ?? '';
+  const category = Number(query.get('category')) || null, from = query.get('from') ?? '', to = query.get('to') ?? '', sort = query.get('sort') ?? 'shop', away = query.get('sold-out') === '1', words = query.get('q') ?? '';
   const { data: categories } = useLoad('categories', shop.categories);
   const everything = useLoad(away ? 'sold-out' : 'pieces', away ? shop.soldOut : shop.all);
-  const [typed, setTyped] = useState(words);
-  const [tools, setTools] = useState(Boolean(budget) || sort !== 'shop');
+  const [tools, setTools] = useState(Boolean(from || to) || sort !== 'shop');
   const asked = useDeferredValue(words.trim());
   const found = useLoad(asked && !away ? `find:${asked}` : null, () => shop.find(asked));
   const field = useRef<HTMLInputElement>(null);
@@ -44,33 +63,30 @@ export function Shop() {
     setQuery(next, { replace: true, preventScrollReset: true });
   };
 
+  const [typed, setTyped] = useAddressField(words, (value) => set({ q: value || null }), 280);
   const wantsField = query.get('find') === '1';
   useEffect(() => { if (wantsField) field.current?.focus(); }, [wantsField]);
-  // The address follows the typing a moment later, so Back returns to the same results.
-  useEffect(() => {
-    if (typed.trim() === words) return;
-    const wait = setTimeout(() => set({ q: typed.trim() || null }), 280);
-    return () => clearTimeout(wait);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typed]);
 
-  const base = asked && !away ? found : everything;
+  // The server finds Arabic names. English names are in the list that is already here.
+  const base = asked && !away ? { ...found, data: found.data && withEnglish(found.data, everything.data ?? [], asked) } : everything;
+  const inKind = useMemo(() => (base.data ?? []).filter((piece) => !category || piece.category?.id === category), [base.data, category]);
+  const least = Number(from) || 0, most = to && Number(to) >= least ? Number(to) : Infinity;
   const shown = useMemo(() => {
-    const list = (base.data ?? []).filter((piece) => (!category || piece.category?.id === category) && (!budget || (piece.price >= budget.from && piece.price < budget.to)));
+    const list = away ? inKind : inKind.filter((piece) => piece.price >= least && piece.price <= most);
     return order[sort] ? [...list].sort(order[sort]) : list;
-  }, [base.data, category, budget, sort]);
+  }, [inKind, away, least, most, sort]);
   const chosen = categories?.find((one) => one.id === category);
   const surface = useSurface(category ? shown[0]?.images[0] : undefined);
   usePageSurface(surface);
   const title = away ? t('غير متوفرة حالياً', 'Not available right now') : chosen ? nameOf(chosen, lang) : t('المتجر', 'The shop');
-  const narrowed = Boolean(category || budget || words);
+  const narrowed = Boolean(category || from || to || words);
   useTitle(title);
 
   return (
     <div className="shop">
       <header className="shop-head">
         <h1>{title}</h1>
-        <p aria-live="polite">{base.data ? (away && shown.length ? t(`${counted(shown.length, lang, PIECES, ['product', 'products'])}. يمكنك طلب مثلها كطلب مخصص.`, `${counted(shown.length, lang, PIECES, ['product', 'products'])}. You can ask for one like it as a custom order.`) : counted(shown.length, lang, PIECES, ['product', 'products'])) : t('تصل المنتجات…', 'The products are on their way…')}</p>
+        <p aria-live="polite">{base.data ? shown.length === 0 ? '' : (away && shown.length ? t(`${counted(shown.length, lang, PIECES, ['product', 'products'])}. يمكنك طلب مثلها كطلب مخصص.`, `${counted(shown.length, lang, PIECES, ['product', 'products'])}. You can ask for one like it as a custom order.`) : counted(shown.length, lang, PIECES, ['product', 'products'])) : t('تصل المنتجات…', 'The products are on their way…')}</p>
       </header>
 
       {!away && (
@@ -88,9 +104,7 @@ export function Shop() {
           </div>
           {tools && (
             <div className="narrow" id="narrow">
-              <fieldset><legend>{t('السعر', 'Price')}</legend>
-                {BUDGETS.map((one) => <button key={one.id} aria-pressed={budget?.id === one.id} onClick={() => set({ budget: budget?.id === one.id ? null : one.id })}>{t(one.ar, one.en)}</button>)}
-              </fieldset>
+              <PriceRange from={from} to={to} pieces={inKind} onChange={set} />
               <fieldset><legend>{t('الترتيب', 'Order')}</legend>
                 {SORTS.map((one) => <button key={one.id} aria-pressed={sort === one.id} onClick={() => set({ sort: one.id === 'shop' ? null : one.id })}>{t(one.ar, one.en)}</button>)}
               </fieldset>
@@ -103,9 +117,9 @@ export function Shop() {
         : base.data && !shown.length ? (
           <div className="notice">
             <p>{words ? t(`لا يوجد منتج باسم «${words}» هنا.`, `No product called “${words}” here.`) : t('لا توجد منتجات بهذا الاختيار.', 'No products match this choice.')}</p>
-            {narrowed && <button className="solid" onClick={() => { setTyped(''); set({ category: null, budget: null, q: null }); }}>{t('اعرض كل المنتجات', 'Show all products')}</button>}
+            {narrowed && <button className="solid" onClick={() => set({ category: null, from: null, to: null, q: null })}>{t('اعرض كل المنتجات', 'Show all products')}</button>}
           </div>
-        ) : <ul className="grid">{shown.map((piece, i) => <li key={piece.id}><PieceCard piece={piece} eager={i < 3} /></li>)}{!base.data && Array.from({ length: 6 }, (_, i) => <li key={i} className="card-wait" aria-hidden="true" />)}</ul>}
+        ) : <ul className="grid">{shown.map((piece, i) => <li key={piece.id}><PieceCard piece={piece} eager={i < 4} /></li>)}{!base.data && Array.from({ length: 8 }, (_, i) => <li key={i} className="card-wait" aria-hidden="true" />)}</ul>}
     </div>
   );
 }

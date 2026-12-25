@@ -34,6 +34,8 @@
 .foot h2 { font-size: 23px; margin-block-end: 8px; }
 .foot-brand p:nth-of-type(1) { font: 700 29px/1.3 var(--display); margin-block: 12px 6px; }
 .foot-brand p:nth-of-type(2) { max-inline-size: 30ch; }
+.foot ul[data-many] { columns: 2; column-gap: 24px; }
+.foot ul[data-many] li { break-inside: avoid; }
 .foot li a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: none; }
 .foot div > ul > li:not(:has(a)) { padding-block: 9px; line-height: 1.5; }
 .foot li strong { display: block; }

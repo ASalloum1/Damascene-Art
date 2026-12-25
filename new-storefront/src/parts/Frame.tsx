@@ -134,7 +134,7 @@ function Footer() {
         <div className="foot-brand"><Logo size={64} /><p><bdi lang="en" translate="no">Damascene Art</bdi></p><p>{t('منتجات من الخشب والصدف والقيشاني، صُنعت باليد في سوريا.', 'Products of wood, shell and glazed ceramic, made by hand in Syria.')}</p></div>
         <nav aria-label={t('المنتجات', 'Products')}>
           <h2>{t('المنتجات', 'Products')}</h2>
-          <ul>{categories?.map((one) => <li key={one.id}><Link to={`/shop?category=${one.id}`}>{nameOf(one, lang)}</Link></li>)}<li><Link to="/shop?sold-out=1">{t('منتجات غير متوفرة حالياً', 'Not available right now')}</Link></li></ul>
+          <ul data-many={(categories?.length ?? 0) > 7 || undefined}>{categories?.map((one) => <li key={one.id}><Link to={`/shop?category=${one.id}`}>{nameOf(one, lang)}</Link></li>)}<li><Link to="/shop?sold-out=1">{t('منتجات غير متوفرة حالياً', 'Not available right now')}</Link></li></ul>
         </nav>
         <nav aria-label={t('المساعدة', 'Help')}>
           <h2>{t('المساعدة', 'Help')}</h2>

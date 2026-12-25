@@ -5,15 +5,23 @@ import { nameOf, useLang } from '../lib/lang';
 import { Money } from '../lib/money';
 import { surfaceStyle, useSurface } from '../lib/surface';
 
-/** A piece on its own surface: the card takes its colour from the table the piece was photographed on. */
+// A finger cannot hover, so a phone does not fetch the second pictures. A mouse fetches one when it reaches the card.
+const hovers = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/** A piece on its own surface: the card takes its colour from the table the piece was photographed on. Its second picture comes in behind a cut edge. */
 export const PieceCard = memo(function PieceCard({ piece, eager = false }: { piece: Piece; eager?: boolean }) {
   const { t, lang } = useLang();
-  const surface = useSurface(piece.images[0]);
+  const [first, second] = piece.images;
+  const surface = useSurface(first);
   const opening = useViewTransitionState(`/piece/${piece.id}`); // its photo becomes the photo of its page
   const focus = surface ? `${Math.round(surface.x * 100)}% ${Math.round(surface.y * 100)}%` : undefined;
   return (
     <Link className="card ground" to={`/piece/${piece.id}`} viewTransition style={surfaceStyle(surface)} data-ready={surface ? true : undefined}>
-      <span className="card-picture" style={opening ? { viewTransitionName: 'piece-photo' } : undefined}>{piece.images[0] && <img src={piece.images[0]} alt="" width={1120} height={1400} loading={eager ? 'eager' : 'lazy'} style={{ objectPosition: focus }} />}</span>
+      <span className="card-picture" style={opening ? { viewTransitionName: 'piece-photo' } : undefined}>
+        {first && <img src={first} alt="" width={1120} height={1400} loading={eager ? 'eager' : 'lazy'} style={{ objectPosition: focus }} />}
+        {!first && <span className="no-picture">{t('لا توجد صورة بعد', 'No picture yet')}</span>}
+        {hovers && second && <img className="next" src={second} alt="" width={1120} height={1400} loading="lazy" onLoad={(event) => { event.currentTarget.dataset.here = ''; }} />}
+      </span>
       <span className="card-name">{nameOf(piece, lang)}</span>
       <span className="card-price">
         {piece.in_stock ? <><Money amount={piece.price} />{piece.was && <s aria-label={t('السعر السابق', 'Price before')}><Money amount={piece.was} /></s>}</> : t('غير متوفر حالياً', 'Not available right now')}
