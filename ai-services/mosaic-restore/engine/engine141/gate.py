@@ -4,7 +4,7 @@ import tempfile, json
 from pathlib import Path
 import cv2 as cv, numpy as np
 from engine138 import gate as old
-from engine136.core import ROOT, sha, load, verify, write_image
+from engine136.core import RESULTS, sha, load, verify, write_image
 from engine139.gate import assess as previous
 from engine139.context import forced_plane
 from engine140.transfer import transfer
@@ -152,8 +152,8 @@ def restore(
         "unresolved_final.png": np.uint8(left) * 255,
         "revised.png": np.uint8(code >= 10) * 255,
     }
-    (ROOT / "results").mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=ROOT / "results") as tmp:
+    RESULTS.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=RESULTS) as tmp:
         d = Path(tmp) / "final"
         d.mkdir()
         for name, value in products.items():
@@ -161,4 +161,4 @@ def restore(
             r["artifacts"][name] = sha(d / name)
         r["restored_sha256"] = r["artifacts"]["restored.png"]
         (d / "report.json").write_text(json.dumps(r, indent=2, allow_nan=False))
-        return d.rename(ROOT / "results" / ("v141-" + Path(tmp).name)), r
+        return d.rename(RESULTS / ("v141-" + Path(tmp).name)), r

@@ -13,7 +13,7 @@ from engine210.pipeline import (
     load,
     verify,
     write_image,
-    ROOT,
+    RESULTS,
 )
 from .regional import choose
 
@@ -140,8 +140,8 @@ def publish(image, mask, baseline, dest, *, physical=None, synthetic=False, keep
 
 def restore(image, mask, dest, physical=None, synthetic=False, keep=False):
     require(not dest.exists(), "Choose a new destination")
-    (ROOT / "results").mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=ROOT / "results") as tmp:
+    RESULTS.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=RESULTS) as tmp:
         z = Path(tmp) / "baseline"
         r = prev.restore(image, mask, z, physical, synthetic, True)
         if "restored_sha256" not in r:

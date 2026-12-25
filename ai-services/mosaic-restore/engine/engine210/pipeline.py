@@ -4,7 +4,7 @@ from pathlib import Path
 import json, tempfile, shutil
 import cv2 as cv, numpy as np
 from engine145 import gate
-from engine136.core import ROOT, load, sha, write_image, verify
+from engine136.core import RESULTS, ROOT, load, sha, write_image, verify
 from engine200.assisted import base, dump
 from engine200.geometry import require
 from .search import shortlist, quality, accept, load_core
@@ -213,6 +213,6 @@ def restore(image, mask, dest, physical=None, synthetic=False, keep=False):
     )
     if keep:
         shutil.move(str(path), str(dest / "baseline_145"))
-    elif path.parent == ROOT / "results" and path.name.startswith("v145-"):
+    elif path.parent == RESULTS and path.name.startswith("v145-"):
         shutil.rmtree(path)
     return report

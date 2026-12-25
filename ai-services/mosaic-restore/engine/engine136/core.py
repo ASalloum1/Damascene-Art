@@ -2,13 +2,17 @@
 
 from importlib import import_module
 from pathlib import Path
-import tempfile, json, time, shutil
+import os, tempfile, json, time, shutil
 import cv2 as cv
 import numpy as np
 from local import ROOT, load, write_image, sha, verify, export_center
 from face_v2.pipeline import record
 from inlay.pipeline import preflight
 from guard_light import guarded
+
+# Working copies of the photo. The service points this at the job's own folder, so
+# that a job which is killed leaves nothing behind.
+RESULTS = Path(os.environ.get("MOSAIC_RESULTS") or ROOT / "results").resolve()
 
 # The old entry points run these same functions in a tree of subprocesses.
 # Paths inside scratch retain the layout required by geometric provenance checks.
@@ -167,7 +171,7 @@ def restore(image, mask_file, *, physical=None, synthetic=False, keep=False):
         return None, area
     if min(mask.shape) < 96:
         raise ValueError("Minimum side is 96 pixels")
-    results = ROOT / "results"
+    results = RESULTS
     results.mkdir(exist_ok=True)
     trace = []
     with tempfile.TemporaryDirectory(dir=results) as tmp:
