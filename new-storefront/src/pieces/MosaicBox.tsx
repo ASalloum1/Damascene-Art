@@ -22,6 +22,7 @@ function layOut(width: number, screen: number, wordsEnd: number, gap: number): L
     const middle = wordsEnd + 20 + 428 * scale
     return { placement: { scale, x: across - 560 * scale, y: middle - LID.middle * scale, pitch: 0.42, slices: 'row' }, height: middle + 620 * scale }
   }
+  // The Arabic letters of this site are small for their size, so the title is larger; its gap keeps the lid in its place.
   const top = wordsEnd + width * gap
   const scale = Math.max(0.62, Math.min((width * 0.64) / LID.width, (screen - top - 24) / (LID.bottom - LID.top)))
   return { placement: { scale, x: across - 560 * scale, y: top - LID.top * scale, pitch: 0, slices: 'beside' }, height: top + (FOOT - LID.top + 120) * scale }
@@ -45,7 +46,7 @@ export function MosaicBox({ piece }: { piece: Piece }) {
   useLayoutEffect(() => {
     const place = () => {
       const from = section.current!.getBoundingClientRect()
-      const layout = layOut(from.width, window.innerHeight, title.current!.getBoundingClientRect().bottom - from.top, lang === 'ar' ? -0.012 : 0.012)
+      const layout = layOut(from.width, window.innerHeight, title.current!.getBoundingClientRect().bottom - from.top, lang === 'ar' ? -0.033 : 0.012)
       const { scale, x, y } = layout.placement
       section.current!.style.setProperty('--stage', `${Math.round(layout.height)}px`)
       still.current!.style.width = `${PHOTO.width * scale}px`
