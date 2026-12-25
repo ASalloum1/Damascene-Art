@@ -59,12 +59,13 @@
   .tools .menu-open { padding-inline: 5px 2px; }
   .menu-open svg { display: none; }
 }
-/* Where the row has no room for every link, the menu has them all. Only the row's own links go: the menu is inside the header too. */
-@media (min-width: 1341px) { .menu-open { display: none; } }
-@media (max-width: 1340px) { .top > nav a:is([href='/about'], [href='/contact']) { display: none; } }
-@media (max-width: 1250px) { .top { gap: 16px; } .top > nav a[href='/branches'], .tools-theme { display: none; } }
-@media (max-width: 1080px) { .top > nav a[href='/scene-editor'] { display: none; } }
-@media (max-width: 960px) { .icon.named bdi { display: none; } }
+/* Where the row has no room for every link, the menu has them all. Only the row's own links go: the menu is inside the header too. The widths are in em: they follow the letters that somebody has made larger in the browser. */
+@media (min-width: 83.8125em) { .menu-open { display: none; } }
+@media (max-width: 83.75em) { .top > nav a:is([href='/about'], [href='/contact']) { display: none; } }
+@media (max-width: 78.125em) { .top { gap: 16px; } .top > nav a[href='/branches'], .tools-theme { display: none; } }
+@media (max-width: 67.5em) { .top > nav a[href='/scene-editor'] { display: none; } }
+@media (max-width: 60em) { .icon.named bdi { display: none; } }
+@media (max-width: 48em) { .top > nav { display: none; } }
 @media (max-width: 380px) { .top, [dir='rtl'] .top { padding-inline: 7px; gap: 5px; } .top .brand { gap: 5px; font-size: min(1.0625rem, 4.5vw); } .brand img { inline-size: 42px; block-size: 42px; } }
 @media (max-width: 352px) { .top .brand span { display: none; } }
 @media (max-width: 900px) { .foot-in { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }
