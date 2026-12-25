@@ -1,5 +1,4 @@
 // What the page of the scenes says: a product in a place the customer describes.
-import { ApiError, refusedField } from '../lib/answer';
 import type { Lang } from '../lib/lang';
 
 const AR = {
@@ -107,7 +106,7 @@ const EN: SceneWords = {
 };
 export const SCENE: Record<Lang, SceneWords> = { ar: AR, en: EN };
 
-/** Why a scene could not be made, by the server's code or its status. */
+/** Why a scene could not be made (`sceneError` in scenes.ts picks one). */
 export const SCENE_ERRORS: Record<string, [ar: string, en: string]> = {
   unauthenticated: ['انتهت الجلسة، سجّل الدخول من جديد.', 'Your session has ended. Sign in again.'],
   forbidden_actor: ['هذه الميزة متاحة لحسابات العملاء فقط.', 'This feature is for customer accounts only.'],
@@ -119,14 +118,3 @@ export const SCENE_ERRORS: Record<string, [ar: string, en: string]> = {
   validation: ['يرجى مراجعة الصورة والوصف، ثم إعادة المحاولة.', 'Check the photo and the description, then try again.'],
   unknown: ['تعذّر إنشاء المشهد. أعد المحاولة.', 'The scene could not be created. Try again.'],
 };
-const BY_STATUS: Record<number, string> = { 401: 'unauthenticated', 403: 'forbidden_actor', 413: 'payload_too_large', 422: 'validation', 429: 'rate_limited' };
-
-export function sceneError(error: unknown, lang: Lang): string {
-  const says = (name: string) => (SCENE_ERRORS[name] ?? SCENE_ERRORS.unknown)[lang === 'ar' ? 0 : 1];
-  if (!(error instanceof ApiError)) return says('unknown');
-  const code = error.code && error.code in SCENE_ERRORS ? error.code : BY_STATUS[error.status] ?? 'unknown';
-  // Both limits, 5 a minute and 30 a day, answer with the same code. Only the time to wait tells them apart.
-  if (code === 'rate_limited') return says((error.wait ?? 0) > 3600 ? 'today_used_up' : code);
-  const field = refusedField(error, ['image', 'prompt', 'source_product_id']);
-  return field === 'image' ? says('photo_refused') : field === 'prompt' ? SCENE[lang].descriptionMissing : field ? SCENE[lang].productGone : says(code);
-}

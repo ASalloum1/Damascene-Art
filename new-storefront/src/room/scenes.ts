@@ -1,6 +1,9 @@
 import { MAX_AI_PHOTO_BYTES } from '@shared/aiPhoto.mjs';
+import { ApiError, refusedField } from '../lib/answer';
 import { api, photo, toPiece, type Piece } from '../lib/api';
 import { customerKeepalive } from '../lib/customer';
+import type { Lang } from '../lib/lang';
+import { SCENE, SCENE_ERRORS } from './words';
 
 /** A scene the server made for this customer. `address` is signed, so its query stays. */
 export type Scene = { id: number; address: string; prompt: string };
@@ -64,4 +67,17 @@ export async function saveScene({ id, address }: Scene) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(file), 1500);
+}
+
+const BY_STATUS: Record<number, string> = { 401: 'unauthenticated', 403: 'forbidden_actor', 413: 'payload_too_large', 422: 'validation', 429: 'rate_limited' };
+
+/** Why a scene could not be made, in the customer's language. */
+export function sceneError(error: unknown, lang: Lang): string {
+  const says = (name: string) => (SCENE_ERRORS[name] ?? SCENE_ERRORS.unknown)[lang === 'ar' ? 0 : 1];
+  if (!(error instanceof ApiError)) return says('unknown');
+  const code = error.code && error.code in SCENE_ERRORS ? error.code : BY_STATUS[error.status] ?? 'unknown';
+  // Both limits, 5 a minute and 30 a day, answer with the same code. Only the time to wait tells them apart.
+  if (code === 'rate_limited') return says((error.wait ?? 0) > 3600 ? 'today_used_up' : code);
+  const field = refusedField(error, ['image', 'prompt', 'source_product_id']);
+  return field === 'image' ? says('photo_refused') : field === 'prompt' ? SCENE[lang].descriptionMissing : field ? SCENE[lang].productGone : says(code);
 }

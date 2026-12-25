@@ -9,8 +9,8 @@ import { useSession } from '../lib/session';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
 import { handOverScene } from '../requests/scene';
-import { lastScenes, lengthOf, makeScene, markUsed, MOST, PHOTO_TYPES, photoProblem, pieceImage, saveScene, type Scene, type Source } from './scenes';
-import { SCENE, sceneError } from './words';
+import { lastScenes, lengthOf, makeScene, markUsed, MOST, PHOTO_TYPES, photoProblem, pieceImage, saveScene, sceneError, type Scene, type Source } from './scenes';
+import { SCENE } from './words';
 
 /** Seconds between two scenes. */
 const PAUSE = 5;
