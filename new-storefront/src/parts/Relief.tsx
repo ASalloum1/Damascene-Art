@@ -36,7 +36,7 @@ export function Relief({ src, alt = '', words, shown = 0, ratio = 0.8, eager = f
   return (
     <div ref={box} className={`relief ${className}`} data-is={is} data-whole={shown >= 1 || undefined} style={{ '--ratio': ratio, '--shown': Math.min(1, Math.max(0, shown)) } as CSSProperties} role={alt && is !== 'gone' ? 'img' : undefined} aria-label={is !== 'gone' && alt ? alt : undefined}>
       {is !== 'gone' && <canvas ref={canvas} aria-hidden="true" />}
-      {src && is !== 'gone' && <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} />}
+      {src && is !== 'gone' && <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} onError={() => setState({ src, is: 'gone' })} />}
       {is === 'gone' && words && <p className="relief-words" style={{ '--root': rootOf(words) } as CSSProperties}><span className="carved" dir="auto">{words}</span></p>}
       {children}
     </div>

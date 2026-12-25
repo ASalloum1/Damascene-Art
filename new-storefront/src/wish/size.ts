@@ -5,3 +5,5 @@ export function sizeOf(text: string) {
   const much = text.length + (text.match(/\n/g)?.length ?? 0) * 12;
   return Math.sqrt(STEPS.find((most) => much <= most) ?? 2400).toFixed(2);
 }
+/** From here on the letters of the shop would be too small to read well: a long wish stands in the letters of the text. */
+export const isLong = (text: string) => text.length > 120;

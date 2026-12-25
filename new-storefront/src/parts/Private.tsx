@@ -6,10 +6,11 @@ import { useLang } from '../lib/lang';
 import { useWayBack } from '../lib/places';
 import { useSession } from '../lib/session';
 
-/** The pages of a signed-in customer. Anybody else goes to sign in first, and comes back here. */
-export function Private() {
+/** The pages of a signed-in customer. Anybody else goes to sign in first, and comes back here. `guest` is shown instead where a page says itself why. */
+export function Private({ guest }: { guest?: ReactNode }) {
   const { user, status } = useSession();
   const { pathname, search, hash } = useLocation();
+  if (!user && guest && status === 'ready') return guest;
   if (!user) return status === 'ready' ? <Navigate to="/login" replace state={{ from: `${pathname}${search}${hash}` }} /> : <SessionNotice />;
   return (
     <>

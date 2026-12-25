@@ -29,7 +29,7 @@ export function ReturnForm({ of, form, first }: { of: Omit<ReturnRequesting, 'fo
             {unit.chosen && (
               <div className="mo-unit-why">
                 <Select label={t('السبب', 'Reason')} value={unit.reason} error={unit.reasonMissing && RETURN[lang].missingReason} onChange={(event) => change(unit.id, { reason: event.target.value })}>
-                  <option value="">{t('اختر…', 'Choose…')}</option>
+                  <option value="">{RETURN[lang].chooseReason}</option>
                   {Object.entries(RETURN[lang].reasons).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                 </Select>
                 <Words label={t('ملاحظة', 'Note')} optional rows={2} most={RETURN_NOTE_MAX} value={unit.note} onChange={(event) => change(unit.id, { note: event.target.value })} />
@@ -38,7 +38,7 @@ export function ReturnForm({ of, form, first }: { of: Omit<ReturnRequesting, 'fo
           </li>
         ))}</ul>
       </fieldset>
-      <div className="mo-do"><button className="solid" disabled={busy}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل طلب الإرجاع', 'Send the return request')}</button><button type="button" className="outline" onClick={of.close} disabled={busy}>{t('ليس الآن', 'Not now')}</button></div>
+      <div className="mo-do"><button className="solid" aria-disabled={busy || undefined}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل طلب الإرجاع', 'Send the return request')}</button><button type="button" className="outline" onClick={of.close} disabled={busy}>{t('ليس الآن', 'Not now')}</button></div>
     </form>
   );
 }

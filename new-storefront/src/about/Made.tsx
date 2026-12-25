@@ -28,7 +28,7 @@ export function MadeByHand() {
       <div className="ab-made-words">
         <h2 id="ab-made">{t('كيف تستقرّ الصدفة في الخشب؟', 'How does a shell come to sit in wood?')}</h2>
         <p className="ab-verbs">{t('النقش ', 'The pattern is ')}{STEPS.map((step, i) => <span key={step.en}><span>{joints[i]}<button aria-pressed={at === i} onClick={() => setAt((now) => (now === i ? null : i))}>{lang === 'ar' ? step.ar : step.en}</button>{ends[i].trim()}</span>{' '}</span>)}</p>
-        <p className="ab-say" aria-live="polite">{at === null ? t('المس فعلاً، ويضيء مكانه على الصندوق.', 'Touch a word, and its place on the box lights up.') : STEPS[at].say[lang === 'ar' ? 0 : 1]}</p>
+        <p className="ab-say" aria-live="polite">{at === null ? t('اضغط على كلمة تحتها خط، فترى مكانها على الصندوق.', 'Press an underlined word to see its place on the box.') : STEPS[at].say[lang === 'ar' ? 0 : 1]}</p>
       </div>
     </section>
   );

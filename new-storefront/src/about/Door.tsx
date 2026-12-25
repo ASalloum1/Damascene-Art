@@ -21,8 +21,9 @@ export function Door() {
             <li key={one.id}><strong><bdi>{(lang === 'en' && one.english_name) || one.name}</bdi></strong><span><bdi>{(lang === 'en' && one.english_address) || one.address}</bdi></span></li>
           ))}</ul>
         )}
-        <Link className="solid" to="/branches">{t('المواعيد والطريق إلينا', 'Opening hours and directions')}</Link>
-        <p className="ab-far">{t('وإن كنت بعيداً: ', 'And if you are far away: ')}<Link to="/contact">{t('اكتب لنا', 'write to us')}</Link>{t('، أو اقرأ ', ', or read ')}<Link to="/return-policy">{t('سياسة الإرجاع', 'the return policy')}</Link>.</p>
+        <Link className="outline" to="/branches">{t('شاهد الفروع ومواعيدها', 'See the branches and their hours')}</Link>
+        <p>{t('خارج سوريا؟ يمكنك الطلب من الموقع. يتواصل معك الفريق لتوضيح طريقة الشحن وتكلفتها ووسيلة الدفع، ولا نشحن طلبك إلا بعد موافقتك.', 'Outside Syria? You can order on the site. Our team contacts you to explain the shipping method, cost and payment method. We ship only after you agree.')}</p>
+        <p className="ab-far"><Link to="/custom-order">{t('اطلب منتجاً نصنعه لك', 'Order something made for you')}</Link> <Link to="/return-policy">{t('سياسة الإرجاع', 'Return policy')}</Link> <Link to="/contact">{t('اكتب لنا رسالة', 'Write to us')}</Link></p>
       </div>
     </section>
   );

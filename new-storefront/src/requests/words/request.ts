@@ -1,9 +1,10 @@
 import type { Lang } from '../../lib/lang';
 
-// The wording of the current site (requestCopy.js), unchanged.
+// The wording of the current site (requestCopy.js). `requiredIn`, `stepWholesaleBudget`, `lineRemoved` and `restoreLine` are of this site.
 export const REQUEST_COPY = {
   ar: {
     required: 'مطلوب',
+    requiredIn: { orgName: 'اكتب اسم الجهة', orgType: 'اختر نوع الجهة', phone: 'اكتب رقم هاتفك، مثل +963 944 123 456', city: 'اكتب اسم المدينة', budget: 'اكتب مبلغاً تقريبياً بالدولار، مثل 500' },
     fillRequired: 'يرجى تعبئة الحقول المطلوبة',
     reviewFields: 'يرجى مراجعة الحقول المظللة بالأحمر',
 
@@ -77,6 +78,7 @@ export const REQUEST_COPY = {
     stepCustomBudget: 'الميزانية والصورة',
     stepWholesaleItems: 'ماذا تحتاج؟',
     stepWholesaleDetails: 'الجهة والتسليم',
+    stepWholesaleBudget: 'الميزانية والملاحظات',
     stepReview: 'مراجعة وإرسال',
     kindQuestion: 'ماذا تريد أن تطلب؟',
     customChoice: 'منتج بمواصفاتك',
@@ -92,6 +94,8 @@ export const REQUEST_COPY = {
     addLine: 'أضف منتجاً آخر',
     removeLine: 'إزالة',
     removeLineLabel: (n: number) => `إزالة المنتج ${n}`,
+    lineRemoved: (n: number) => `أزلت المنتج ${n} من الطلب.`,
+    restoreLine: 'أعده إلى الطلب',
     reviewIntro: 'راجع طلبك قبل الإرسال. تستطيع تعديل أي خطوة.',
     notProvided: 'لم يُحدَّد',
 
@@ -134,6 +138,7 @@ export const REQUEST_COPY = {
   },
   en: {
     required: 'Required',
+    requiredIn: { orgName: 'Write the name of the organization', orgType: 'Choose the type of organization', phone: 'Write your phone number, such as +963 944 123 456', city: 'Write the name of the city', budget: 'Write an approximate amount in dollars, such as 500' },
     fillRequired: 'Fill in the required fields',
     reviewFields: 'Check the fields marked in red',
 
@@ -204,6 +209,7 @@ export const REQUEST_COPY = {
     stepCustomBudget: 'Budget and photo',
     stepWholesaleItems: 'What do you need?',
     stepWholesaleDetails: 'Organization and delivery',
+    stepWholesaleBudget: 'Budget and notes',
     stepReview: 'Review and send',
     kindQuestion: 'What would you like to request?',
     customChoice: 'A product to your specifications',
@@ -219,6 +225,8 @@ export const REQUEST_COPY = {
     addLine: 'Add another product',
     removeLine: 'Remove',
     removeLineLabel: (n: number) => `Remove product ${n}`,
+    lineRemoved: (n: number) => `You removed product ${n} from the request.`,
+    restoreLine: 'Put it back',
     reviewIntro: 'Check your request before sending. You can edit any step.',
     notProvided: 'Not given',
 

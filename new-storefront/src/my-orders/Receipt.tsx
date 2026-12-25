@@ -31,7 +31,7 @@ export function Receipt({ facts }: { facts: OrderFacts }) {
         {amounts.courier !== null && <><div><dt>{facts.abroad ? t('تكلفة الشحن', 'Shipping cost') : t('الشحن (للمندوب)', 'Shipping (to the courier)')}</dt><dd><Money amount={amounts.courier} /></dd></div>
           <div><dt>{t('المبلغ الكلي', 'Grand total')}</dt><dd><Money amount={amounts.withCourier!} /></dd></div></>}
       </dl>
-      {facts.canSendInvoice && <button className="outline" onClick={() => void send()} disabled={busy}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل الفاتورة إلى بريدي', 'Email me the invoice')}</button>}
+      {facts.canSendInvoice && <button className="outline" onClick={() => void send()} aria-disabled={busy || undefined}>{busy ? t('جارٍ الإرسال…', 'Sending…') : t('أرسل الفاتورة إلى بريدي', 'Email me the invoice')}</button>}
     </Paper>
   );
 }

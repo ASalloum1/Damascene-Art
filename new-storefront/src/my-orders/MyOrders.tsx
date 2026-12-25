@@ -5,6 +5,7 @@ import { counted, PIECES } from '../lib/count';
 import { shortDay } from '../lib/date';
 import { nameOf, useLang, type Lang } from '../lib/lang';
 import { useLoad } from '../lib/load';
+import { useNoQuestions } from '../account/storeRating';
 import { Money } from '../lib/money';
 import { surfaceStyle, useSurface } from '../lib/surface';
 import { orderFacts, type Stage } from '../orders/orderFacts';
@@ -14,6 +15,7 @@ import { ORDER_WORDS } from '../orders/words';
 import { requestFacts } from '../requests/requestFacts';
 import type { CustomerRequest } from '../requests/sentRequests';
 import { SENT_COPY } from '../requests/words/sent';
+import { Help } from '../parts/Help';
 import { Failed } from '../parts/States';
 import { Relief } from '../parts/Relief';
 import { OneOrder, OneRequest } from './OneOrder';
@@ -22,22 +24,23 @@ import '../styles/my-orders.css';
 import { nowOf, shareOf, WORDS } from './words';
 
 /** An order or a request, with only what the list says about it. */
-type Item = { key: string; to: string; kind: string | null; going: boolean; stages: Stage[]; custom: boolean; status: { key: string; text: string }; day: string; pieces: Shown[]; units: number; amount: number | null };
+type Item = { key: string; number: string; to: string; kind: string | null; going: boolean; stages: Stage[]; custom: boolean; status: { key: string; text: string }; day: string; pieces: Shown[]; units: number; amount: number | null };
 
 const ofOrder = (order: Order, lang: Lang): Item => {
   const facts = orderFacts(order, lang);
-  return { key: `o${facts.id}`, to: `/orders/${facts.id}`, kind: null, going: facts.current, stages: facts.stages, custom: false, status: facts.status, day: facts.over.day, units: facts.units, amount: facts.amounts.total,
+  return { key: `o${facts.id}`, number: facts.number, to: `/orders/${facts.id}`, kind: null, going: facts.current, stages: facts.stages, custom: false, status: facts.status, day: facts.over.day, units: facts.units, amount: facts.amounts.total,
     pieces: facts.products.map((one) => ({ key: one.id, name: one.name, picture: one.picture })) };
 };
 const ofRequest = (request: CustomerRequest, lang: Lang): Item => {
   const facts = requestFacts(request, lang);
-  return { key: `r${facts.id}`, to: `/orders?request=${facts.id}`, kind: facts.kindText, going: CURRENT.has(facts.status.key as 'new') || facts.status.key === 'pending', stages: facts.stages, custom: true, status: facts.status, day: facts.sentOn, units: facts.products.reduce((sum, one) => sum + one.quantity, 0), amount: facts.agreedPrice,
+  return { key: `r${facts.id}`, number: `#${facts.id}`, to: `/orders?request=${facts.id}`, kind: facts.kindText, going: CURRENT.has(facts.status.key as 'new') || facts.status.key === 'pending', stages: facts.stages, custom: true, status: facts.status, day: facts.sentOn, units: facts.products.reduce((sum, one) => sum + one.quantity, 0), amount: facts.agreedPrice,
     pieces: facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish })) };
 };
 
 export function MyOrders() {
   const { id } = useParams();
-  return id === undefined ? <List /> : <OneOrder key={id} id={Number(id)} />;
+  useNoQuestions(); // an order has its own button to rate the store
+  return id === undefined ? <div className="easy"><List /><Help /></div> : <OneOrder key={id} id={Number(id)} />;
 }
 
 function List() {
@@ -47,15 +50,16 @@ function List() {
   const request = asked ? mine.requests.all.find((one) => one.id === asked) : undefined;
 
   const { orders, requests } = mine, title = WORDS[lang].title;
-  if (!items.length && (orders.state === 'loading' || requests.state === 'loading')) return <div className="mo-alone" aria-busy="true"><h1>{title}</h1><p role="status">{t('نفتح طلباتك…', 'Opening your orders…')}</p></div>;
+  if (!items.length && (orders.state === 'loading' || requests.state === 'loading')) return <div className="mo-alone" aria-busy="true"><h1>{title}</h1><p role="status">{t('جارٍ تحميل طلباتك…', 'Loading your orders…')}</p></div>;
   if (!items.length && orders.state === 'ready' && requests.state === 'ready') return <Nothing title={title} />;
   const others = request ? items.filter((one) => one.key !== `r${request.id}`) : items, going = others.filter((one) => one.going), past = others.filter((one) => !one.going), Title = request ? 'h2' : 'h1';
   return (
     <div className="mo-all">
       {request && <OneRequest key={request.id} request={request} />}
       <Trouble of={mine} />
-      {going.length > 0 && <><Title className="mo-title">{request ? t('طلباتك الجارية', 'Your other orders on their way') : title}</Title><ul className="mo-going" data-count={Math.min(7, going.length)}>{going.map((one) => <Going key={one.key} of={one} alone={going.length === 1} />)}</ul></>}
-      {!request && !going.length && past.length > 0 && <header className="mo-quiet"><p className="mo-title">{title}</p><h1>{past.every((one) => one.status.key === 'completed') ? t('وصلت كل طلباتك', 'Everything has arrived') : t('لا شيء في الطريق الآن', 'Nothing is on its way now')}</h1><Link className="solid" to="/shop">{t('إلى المتجر', 'Go to the shop')}</Link></header>}
+      {going.length > 0 && <><header className="mo-top"><Title className="mo-title">{request ? t('طلباتك الجارية', 'Your other orders on their way') : title}</Title>{!request && <p>{t('هنا ترى أين وصل كل طلب، وما الخطوة التالية.', 'See where each order is now, and what comes next.')}</p>}</header>
+        <ul className="mo-going" data-count={Math.min(7, going.length)}>{going.map((one, i) => <Going key={one.key} of={one} alone={going.length === 1} first={i === 0} />)}</ul></>}
+      {!request && !going.length && past.length > 0 && <header className="mo-quiet"><p className="mo-title">{title}</p><h1>{past.every((one) => one.status.key === 'completed') ? t('وصلت كل طلباتك', 'Everything has arrived') : t('لا شيء في الطريق الآن', 'Nothing is on its way now')}</h1><p>{t('طلباتك السابقة تحت. اضغط على أي طلب لترى تفاصيله.', 'Your past orders are below. Press an order to see its details.')}</p><Link className="solid" to="/shop">{t('تسوّق المنتجات', 'Shop the products')}</Link></header>}
       {past.length > 0 && <Past of={past} />}
     </div>
   );
@@ -70,19 +74,20 @@ function Trouble({ of: { orders, requests } }: { of: All }) {
 
 const surfaceFrom = (pieces: Shown[]) => pieces.find((one) => one.picture)?.picture ?? undefined;
 
-/** An order that is on its way: its products on the wall, coloured as far as it has come. */
-function Going({ of, alone }: { of: Item; alone: boolean }) {
+/** An order that is on its way: where it is and what comes next, then its products on the wall, coloured as far as it has come. */
+function Going({ of, alone, first }: { of: Item; alone: boolean; first: boolean }) {
   const { t, lang } = useLang();
   const surface = useSurface(surfaceFrom(of.pieces)), words = WORDS[lang][of.custom ? 'request' : 'stage'];
-  const now = nowOf(of.stages)!, next = of.stages[of.stages.indexOf(now) + 1];
+  const now = nowOf(of.stages)!, next = of.stages[of.stages.indexOf(now) + 1], open = t('افتح الطلب', 'Open the order');
   return (
     <li className="mo-way ground" style={surfaceStyle(surface)} data-alone={alone || undefined}>
-      <Pieces of={of.pieces} share={shareOf(of.stages)} eager />
       <div className="mo-way-words">
-        <h2><Link to={of.to}>{words[now.key].name}</Link></h2>
+        <h2>{words[now.key].name}</h2>
+        {next && <p className="mo-next">{t('الخطوة التالية: ', 'Next step: ')}<strong>{words[next.key].name}</strong></p>}
         <p>{of.kind && <>{of.kind}{t('، ', ', ')}</>}{counted(of.units, lang, PIECES, ['product', 'products'])}{of.amount !== null && <>{t('، ', ', ')}<Money amount={of.amount} /></>}{now.day && <>{t('، ', ', ')}<time dateTime={now.day}>{shortDay(now.day, lang)}</time></>}</p>
-        {next && <p className="mo-next">{t('وبعدها: ', 'Next: ')}<span className="carved">{words[next.key].name}</span></p>}
+        <Link className={first ? 'solid' : 'outline'} to={of.to} aria-label={`${open} ${of.number}`}>{open}</Link>
       </div>
+      <Pieces of={of.pieces} share={shareOf(of.stages)} eager />
     </li>
   );
 }
@@ -100,9 +105,9 @@ function Past({ of }: { of: Item[] }) {
           const [first] = one.pieces, whole = one.status.key === 'completed';
           return (
             <li key={one.key}><Link to={one.to}>
-              <Relief src={first?.picture} shown={whole ? 1 : 0} words={first?.wish || first?.name}>{one.pieces.length > 1 && <b><bdi dir="ltr">+{one.pieces.length - 1}</bdi></b>}</Relief>
+              <Relief src={first?.picture} shown={whole ? 1 : 0} words={first?.wish || first?.name} />
               <strong><bdi>{one.kind ?? first?.name}</bdi></strong>
-              <span>{one.status.text}{t('، ', ', ')}<time dateTime={one.day}>{shortDay(one.day, lang)}</time></span>{one.amount !== null && <Money amount={one.amount} />}
+              <span>{one.status.text}{t('، ', ', ')}<time dateTime={one.day}>{shortDay(one.day, lang)}</time></span>{one.pieces.length > 1 && <span>{t('في الطلب ', '')}{counted(one.units, lang, PIECES, ['product', 'products'])}{t('', ' in this order')}</span>}{one.amount !== null && <Money amount={one.amount} />}
             </Link></li>
           );
         })}</ul>
@@ -117,7 +122,7 @@ function Nothing({ title }: { title: string }) {
   const { data } = useLoad('pieces', shop.all), piece = data?.find((one) => one.images[0]);
   return (
     <section className="mo-now mo-nothing">
-      <div className="mo-now-words"><p className="mo-title">{title}</p><h1>{t('لا طلبات بعد', 'No orders yet')}</h1><p className="mo-say">{t('ما تطلبه يأخذ لونه هنا، خطوةً بعد خطوة، حتى يصل إليك.', 'What you order takes its colour here, step by step, until it reaches you.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'Go to the shop')}</Link></div>
+      <div className="mo-now-words"><p className="mo-title">{title}</p><h1>{t('لا طلبات بعد', 'No orders yet')}</h1><p className="mo-say">{t('حين تطلب من المتجر، ترى هنا أين وصل طلبك وما الخطوة التالية.', 'When you order from the shop, you see here where your order is and what comes next.')}</p><Link className="solid" to="/shop">{t('تسوّق المنتجات', 'Shop the products')}</Link></div>
       {piece && <Link className="mo-pieces" data-count="1" to={`/products/${piece.id}`} aria-label={nameOf(piece, lang)}><Relief src={piece.images[0]} className="mo-piece" eager /></Link>}
     </section>
   );

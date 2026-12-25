@@ -75,18 +75,20 @@ function checkLines(lines: RequestLine[], kind: RequestKind, troubles: Troubles)
   }
 }
 
-export const LAST_STEP = 3;
-/** What is wrong on one step. Step 0 is the kind of request and step 3 the review: only steps 1 and 2 have fields. */
+/** The review. An organization says more, so it has one step more: no step asks for more than five things. */
+export const lastStep = (kind: RequestKind | '') => (kind === 'wholesale' ? 4 : 3);
+/** What is wrong on one step. Step 0 is the kind of request, step 1 its products, and the last one the review. */
 export function checkStep(form: RequestForm, kind: RequestKind, step: number): Troubles {
   const troubles: Troubles = {}, budget = form.budget.trim();
   if (step === 1) checkLines(form.lines, kind, troubles);
-  if (step !== 2) return troubles;
-  if (kind === 'wholesale') {
+  if (kind === 'wholesale' && step === 2) {
     for (const field of ['orgName', 'orgType', 'phone', 'city'] as const) if (!form[field].trim()) troubles[field] = 'required';
     if (!troubles.phone && (!/^\+?[\d\s()-]+$/.test(form.phone.trim()) || form.phone.replace(/\D/g, '').length < 7)) troubles.phone = 'phoneInvalid';
     if (form.date && form.date < earliestDelivery()) troubles.date = 'deliveryDatePast';
-    if (form.customizations.includes('other') && !form.notes.trim()) troubles.notes = 'customizationOtherRequired';
-  } else if (!budget) troubles.budget = 'required';
+  }
+  if (step !== lastStep(kind) - 1) return troubles;
+  if (kind === 'wholesale') { if (form.customizations.includes('other') && !form.notes.trim()) troubles.notes = 'customizationOtherRequired'; }
+  else if (!budget) troubles.budget = 'required';
   if (budget && !(Number(budget) > 0)) troubles.budget = 'budgetInvalid';
   if (form.photo && (!PHOTO_TYPES.includes(form.photo.type) || form.photo.size > PHOTO_MAX_BYTES)) troubles.photo = 'photoError';
   return troubles;

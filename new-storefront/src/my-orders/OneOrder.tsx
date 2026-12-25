@@ -1,3 +1,4 @@
+import { MessageCircle } from 'lucide-react';
 import { useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { RATE } from '../account/words/rate';
@@ -7,11 +8,12 @@ import { useLang } from '../lib/lang';
 import { Money } from '../lib/money';
 import { usePageSurface, useSurface } from '../lib/surface';
 import type { OrderFacts } from '../orders/orderFacts';
-import type { Order } from '../orders/orders';
+import type { Order as Ordered } from '../orders/orders';
 import { useOneOrder } from '../orders/useOneOrder';
 import { useReturnRequest } from '../orders/useReturnRequest';
 import { requestFacts, type RequestFacts } from '../requests/requestFacts';
 import type { CustomerRequest } from '../requests/sentRequests';
+import { Help, whatsappFor } from '../parts/Help';
 import { usePictures } from '../parts/Pictures';
 import { Stars } from '../parts/Stars';
 import { Failed } from '../parts/States';
@@ -24,16 +26,17 @@ import { WORDS } from './words';
 type Head = Pick<OrderFacts, 'stages' | 'stopped' | 'status'> | Pick<RequestFacts, 'stages' | 'stopped' | 'status'>;
 
 /** The first screen of an order: its products on the wall, coloured as far as it has come, and where it is now. */
-function Now({ of, pieces, name, custom, reason }: { of: Head; pieces: Shown[]; name: ReactNode; custom?: boolean; reason?: ReactNode }) {
+function Now({ of, pieces, name, custom, reason, about }: { of: Head; pieces: Shown[]; name: ReactNode; custom?: boolean; reason?: ReactNode; about: string }) {
   const { t, lang } = useLang();
   const road = useRoad(of.stages), over = WORDS[lang].over[of.status.key as keyof typeof WORDS.ar.over];
   const surface = useSurface(pieces.find((one) => one.picture)?.picture ?? undefined);
   usePageSurface(of.stopped ? null : surface);
+  const ask = <a className="solid" href={whatsappFor(about)} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> {t('اسأل عن هذا الطلب على واتساب', 'Ask about this order on WhatsApp')}</a>;
   return (
     <section className="mo-now" data-over={of.stopped || undefined}>
       <div className="mo-now-words">
-        <p className="mo-name"><Link to="/orders">{t('طلباتي', 'My orders')}</Link> <span aria-hidden="true">/</span> {name}</p>
-        {of.stopped ? <div className="mo-road"><h1>{over?.name ?? of.status.text}</h1><p className="mo-say">{reason ?? over?.line}</p></div> : <RoadWords stages={of.stages} road={road} custom={custom} />}
+        <p className="mo-name"><Link to="/orders">{t('كل طلباتي', 'All my orders')}</Link> <span aria-hidden="true">/</span> {name}</p>
+        {of.stopped ? <div className="mo-road"><h1>{over?.name ?? of.status.text}</h1><p className="mo-say">{reason ?? over?.line}</p>{ask}</div> : <RoadWords stages={of.stages} road={road} custom={custom}>{ask}</RoadWords>}
       </div>
       <Pieces of={pieces} share={of.stopped ? 0 : road.share} eager />
     </section>
@@ -42,30 +45,32 @@ function Now({ of, pieces, name, custom, reason }: { of: Head; pieces: Shown[]; 
 
 const Says = ({ about, children }: { about: ReactNode; children: ReactNode }) => <div className="mo-says"><h2>{about}</h2><div>{children}</div></div>;
 
-export function OneOrder({ id }: { id: number }) {
+export const OneOrder = ({ id }: { id: number }) => <div className="easy"><Order id={id} /></div>;
+
+function Order({ id }: { id: number }) {
   const { t } = useLang();
   const { state, order, facts, problem, retry } = useOneOrder(id);
-  if (state === 'missing') return <div className="mo-alone"><h1>{t('لم نجد هذا الطلب', 'We could not find this order')}</h1><p>{t('ربما حُذف أو لا يخص حسابك.', 'It may have been removed or belong to another account.')}</p><Link className="solid" to="/orders">{t('كل طلباتي', 'All my orders')}</Link></div>;
-  if (state === 'failed') return <div className="mo-alone"><h1>{t('لم يصلنا الطلب', 'The order did not load')}</h1><Failed onRetry={retry}>{problem}</Failed></div>;
-  if (!order || !facts) return <div className="mo-alone" aria-busy="true"><p role="status">{t('نفتح طلبك…', 'Opening your order…')}</p></div>;
+  if (state === 'missing') return <><div className="mo-alone"><h1>{t('لم نجد هذا الطلب', 'We could not find this order')}</h1><p>{t('ربما حُذف أو لا يخص حسابك.', 'It may have been removed or belong to another account.')}</p><Link className="solid" to="/orders">{t('افتح كل طلباتي', 'Open all my orders')}</Link></div><Help /></>;
+  if (state === 'failed') return <><div className="mo-alone"><h1>{t('تعذّر تحميل الطلب', 'The order did not load')}</h1><Failed onRetry={retry}>{problem}</Failed></div><Help /></>;
+  if (!order || !facts) return <div className="mo-alone" aria-busy="true"><p role="status">{t('جارٍ تحميل الطلب…', 'Loading the order…')}</p></div>;
   return <Opened order={order} facts={facts} />;
 }
 
-function Opened({ order, facts }: { order: Order; facts: OrderFacts }) {
-  const { t, lang } = useLang(), { shipping } = order;
+function Opened({ order, facts }: { order: Ordered; facts: OrderFacts }) {
+  const { t, lang } = useLang(), { shipping } = order, about = t(`مرحباً، عندي سؤال عن الطلب ${facts.number}`, `Hello, I have a question about order ${facts.number}`);
   const { received, rating, ask } = useOrderRating(order), { place, form, first, ...back } = useReturnRequest(order);
   return (
     <article className="mo-order">
-      <Now of={facts} name={<bdi dir="ltr">{facts.number}</bdi>} pieces={facts.products.map((one) => ({ key: one.id, name: one.name, picture: one.picture }))} />
+      <Now of={facts} about={about} name={<bdi dir="ltr">{facts.number}</bdi>} pieces={facts.products.map((one) => ({ key: one.id, name: one.name, picture: one.picture }))} />
       <div className="mo-rest">
         <Receipt facts={facts} />
         <div className="mo-all-says">
           {facts.address && <Says about={facts.status.key === 'completed' ? t('وصل إلى', 'It arrived at') : facts.stopped ? t('كان متجهاً إلى', 'It was going to') : t('يصل إلى', 'It goes to')}><p className="mo-big"><bdi>{facts.address}</bdi></p>{(shipping?.recipient_name || shipping?.recipient_phone) && <p>{shipping.recipient_name && <bdi>{shipping.recipient_name}</bdi>}{shipping.recipient_name && shipping.recipient_phone && t('، ', ', ')}{shipping.recipient_phone && <bdi dir="ltr">{shipping.recipient_phone}</bdi>}</p>}</Says>}
           {facts.payment && <Says about={t('الدفع', 'Payment')}><p className={facts.abroad ? undefined : 'mo-big'}>{facts.payment}</p></Says>}
           {order.note && <Says about={t('ملاحظتك', 'Your note')}><p dir="auto">{order.note}</p></Says>}
-          {(facts.status.key === 'new' || facts.status.key === 'processing') && <Says about={t('تريد الإلغاء أو تغيير شيء؟', 'To cancel or change something')}><p>{t('اكتب لنا قبل أن يخرج الطلب من المتجر، واذكر رقمه.', 'Write to us before the order leaves the shop, and give its number.')}</p><Link className="outline" to="/contact">{t('اكتب لنا', 'Write to us')}</Link></Says>}
+          {(facts.status.key === 'new' || facts.status.key === 'processing') && <Says about={t('تريد الإلغاء أو تغيير شيء؟', 'To cancel or change something')}><p>{t('راسلنا أو اتصل بنا قبل أن يخرج الطلب من المتجر، واذكر رقمه.', 'Message us or call us before the order leaves the shop, and give its number.')}</p><Link className="outline" to="/contact">{t('اكتب لنا رسالة من الموقع', 'Write to us on this site')}</Link></Says>}
           {received && <Says about={t('كيف كان تعاملك معنا؟', 'How was the store?')}>
-            {rating ? <p className="mo-rated"><Stars value={rating.rating} /> {RATE[lang].states[rating.status]}</p> : <button className="solid" onClick={ask}>{RATE[lang].ask}</button>}
+            {rating ? <p className="mo-rated"><Stars value={rating.rating} /> {RATE[lang].states[rating.status]}</p> : <button className="outline" onClick={ask}>{RATE[lang].ask}</button>}
           </Says>}
           {facts.returns && (back.asked || back.offered || back.ended) && <Says about={t('الإرجاع', 'Returns')}><div ref={place as RefObject<HTMLDivElement>} tabIndex={-1} className="mo-back">
             {back.asked && <><p>{back.asked.text} <bdi dir="ltr">{back.asked.reference}</bdi></p><ul>{back.asked.units.map((unit) => <li key={unit.id}><bdi>{unit.name}</bdi><span>{unit.text}</span></li>)}</ul></>}
@@ -75,6 +80,7 @@ function Opened({ order, facts }: { order: Order; facts: OrderFacts }) {
         </div>
       </div>
       {back.offered && back.open && <ReturnForm of={back} form={form} first={first} />}
+      <Help about={about} />
     </article>
   );
 }
@@ -89,14 +95,14 @@ function OwnPhoto({ src }: { src: string }) {
 /** A custom order or a wholesale request, on the same wall. Without a picture, the customer's own words are carved there. */
 export function OneRequest({ request }: { request: CustomerRequest }) {
   const { t, lang } = useLang();
-  const facts = requestFacts(request, lang);
+  const facts = requestFacts(request, lang), about = t(`مرحباً، عندي سؤال عن ${facts.kindText} رقم ${facts.id}`, `Hello, I have a question about request number ${facts.id}`);
   const details = ([
     [t('الجهة', 'Organization'), facts.organization && <><bdi>{facts.organization}</bdi>{facts.organizationType && `، ${facts.organizationType}`}</>], [t('الهاتف', 'Phone'), facts.phone && <bdi dir="ltr">{facts.phone}</bdi>],
     [t('مدينة التسليم', 'Delivery city'), facts.city && <bdi>{facts.city}</bdi>], [t('موعد التسليم', 'Delivery date'), facts.date && calendarDay(facts.date, lang)], [t('إضافات', 'Extras'), facts.extras.join(lang === 'ar' ? '، ' : ', ')],
   ] as [string, ReactNode][]).filter(([, value]) => value);
   return (
     <article className="mo-order">
-      <Now of={facts} name={<>{facts.kindText} <bdi dir="ltr">#{facts.id}</bdi></>} custom reason={facts.reason && <span dir="auto">{facts.reason}</span>}
+      <Now of={facts} about={about} name={<>{facts.kindText} <bdi dir="ltr">#{facts.id}</bdi></>} custom reason={facts.reason && <span dir="auto">{facts.reason}</span>}
         pieces={facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish }))} />
       <div className="mo-rest">
         <Paper label={facts.name}>
@@ -111,7 +117,7 @@ export function OneRequest({ request }: { request: CustomerRequest }) {
           {details.map(([name, value]) => <Says key={name} about={name}><p className="mo-big">{value}</p></Says>)}
           {facts.note && <Says about={t('ما كتبته', 'What you wrote')}><p dir="auto">{facts.note}</p></Says>}
           {facts.photo && <OwnPhoto src={facts.photo} />}
-          <Says about={facts.canAskToCancel ? t('سؤال، أو تريد الإلغاء؟', 'A question, or to cancel it') : t('عندك سؤال؟', 'A question?')}><Link className="outline" to={facts.contact}>{t('اكتب لنا عن هذا الطلب', 'Write to us about it')}</Link></Says>
+          <Says about={facts.canAskToCancel ? t('سؤال، أو تريد الإلغاء؟', 'A question, or to cancel it') : t('عندك سؤال؟', 'A question?')}><Link className="outline" to={facts.contact}>{t('اكتب لنا رسالة من الموقع', 'Write to us on this site')}</Link></Says>
         </div>
       </div>
     </article>

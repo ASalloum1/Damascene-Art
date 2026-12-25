@@ -15,7 +15,7 @@ export function Sent({ sent, said, title, again }: { sent: SentRequest; said: Sh
       <div className="mo-now-words">
         <p className="mo-name" role="status">{words.requestNumber} <bdi dir="ltr">#{sent.id}</bdi>{t('، ', ', ')}{words.statusPending}</p>
         <div className="mo-road"><h1 ref={title} tabIndex={-1}>{wholesale ? words.sentWholesaleTitle : words.sentCustomTitle}</h1><p className="mo-say">{words.sentInOrders}</p>
-          <div className="wr-do"><Link className="solid" to={`/orders?request=${sent.id}`}>{words.goToOrders}</Link><button className="outline" onClick={again}>{words.newRequest}</button></div>
+          <div className="wr-do"><Link className="solid" to={`/orders?request=${sent.id}`}>{t('افتح طلبي', 'Open my request')}</Link><button className="outline" onClick={again}>{words.newRequest}</button></div>
           <Link className="link" to="/shop">{words.keepShopping}</Link></div>
       </div>
       {said.length > 0 && <Pieces of={said} share={0.25} eager />}

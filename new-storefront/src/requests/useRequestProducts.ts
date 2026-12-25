@@ -39,15 +39,17 @@ export type RequestProducts = {
   total: number;
   /** Up to 20 products. */
   canAdd: boolean; add: () => void;
+  /** The product that was just taken off, when something was said about it, and the way to have it back. */
+  removed: { number: number; restore: () => void } | null;
   /** The product that is being chosen now, and which products the others are. `pick(null)` is "other": the customer describes it. */
   choosing: { line: RequestLine; taken: Map<number, number>; pick: (product: Piece | null) => void; cancel: () => void } | null;
 };
 
 type Asked = { kind: RequestKind; lines: RequestLine[]; troubles: Troubles; places: Places; onLines: (change: (lines: RequestLine[]) => RequestLine[], ...settled: string[]) => void };
 /** The products of a request, each with its own quantity and wish. `onLines` also takes the names of the troubles that the change settles. */
-export function useRequestProducts({ kind, lines, troubles, places, onLines }: Asked): RequestProducts & { cancelChoice: () => void } {
+export function useRequestProducts({ kind, lines, troubles, places, onLines }: Asked): RequestProducts & { settle: () => void } {
   const { lang } = useLang();
-  const [choosing, setChoosing] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState<string | null>(null), [removed, setRemoved] = useState<{ line: RequestLine; index: number } | null>(null);
   const current = lines.find((line) => line.key === choosing), least = minPerProduct(kind);
   const register = (name: string): RefCallback<HTMLElement> => (element) => {
     if (!element) return;
@@ -83,18 +85,27 @@ export function useRequestProducts({ kind, lines, troubles, places, onLines }: A
         // The pressed button leaves with its product: the product before it goes on.
         focusPlace(places, lines[index === 0 ? 1 : index - 1].key, 'product');
         onLines((kept) => kept.filter((one) => one.key !== key), `${key}.product`, `${key}.quantity`, `${key}.description`);
+        setRemoved(line.choice || line.description.trim() ? { line, index } : null);
       },
       problems: { product: problem('product'), quantity: problem('quantity'), wish: problem('description') },
     };
   });
   const cancelChoice = () => setChoosing(null);
+  const restore = () => {
+    if (!removed) return;
+    onLines((now) => (now.length >= MAX_LINES || now.some((line) => line.product && line.product.id === removed.line.product?.id) ? now : [...now.slice(0, removed.index), removed.line, ...now.slice(removed.index)]));
+    setRemoved(null);
+    requestAnimationFrame(() => focusPlace(places, removed.line.key, 'product'));
+  };
   return {
     all, total: totalOf(lines), canAdd: lines.length < MAX_LINES,
     add: () => { const line = newLine(kind); onLines((now) => (now.length >= MAX_LINES ? now : [...now, line])); },
+    removed: removed && { number: removed.index + 1, restore },
     choosing: current ? {
       line: current, pick: (product) => pick(current.key, product), cancel: cancelChoice,
       taken: new Map(lines.flatMap((line, index) => (line.product && line !== current ? [[line.product.id, index + 1] as const] : []))),
     } : null,
-    cancelChoice,
+    /** Another step is shown. */
+    settle: () => { setChoosing(null); setRemoved(null); },
   };
 }

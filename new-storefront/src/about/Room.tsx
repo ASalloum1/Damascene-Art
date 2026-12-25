@@ -1,4 +1,6 @@
+import { MoveHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Link } from 'react-router';
 import { useLang } from '../lib/lang';
 import { openRoom, type Room as Made } from './room';
 
@@ -47,6 +49,7 @@ export function Room() {
           <div data-words>
             <i data-gap className="ab-gap" />
             <p>{t('Damascene Art متجر سوري لحِرف دمشق: خشب مطعّم بالصدف، وموزاييك، وقيشاني مرسوم باليد.', 'Damascene Art is a Syrian shop for the crafts of Damascus: wood inlaid with shell, mosaic, and glazed ceramic painted by hand.')}</p>
+            <p className="ab-go"><Link className="solid" to="/shop">{t('تسوّق المنتجات', 'Shop the products')}</Link></p>
             <p>{t('قلّ من يطلب هذه الحِرف في السنوات الأخيرة، وصار بعضها مهدّداً بأن يُنسى. فتحنا المتجر ليصل شغل الحرفي إلى من يقدّره، في سوريا وخارجها.', 'Fewer people have asked for these crafts in recent years, and some of them may be forgotten. We opened the shop so that the work reaches people who value it, in Syria and beyond.')}</p>
           </div>
           <div data-words>
@@ -54,6 +57,7 @@ export function Room() {
             <p>{t('منتجاتنا من صنع حرفيين سوريين مهرة: الحفر والتطعيم والرسم كلها شغل اليد، والمواد طبيعية.', 'Skilled Syrian craftspeople make our products: the carving, the inlay and the painting are all done by hand, in natural materials.')}</p>
             <p>{t('لذلك لا يتطابق منتجان: زهرة أعرض من أختها، وخط يميل قليلاً.', 'So no two products match: one flower is wider than the next, and a line leans a little.')}</p>
             <p className="ab-try" id="ab-try">{t('حرّك الفازة، ويفسح لها الكلام مكاناً أينما وقفت.', 'Move the vase, and the words make room for it wherever it stands.')}</p>
+            <p className="ab-go"><button className="outline" onClick={() => made.current?.next()}><MoveHorizontal aria-hidden /> {t('حرّك الفازة', 'Move the vase')}</button></p>
           </div>
         </div>
         <button ref={vase} className="ab-vase" data-held={holding || undefined} aria-label={t('حرّك الفازة', 'Move the vase')} aria-describedby="ab-try"

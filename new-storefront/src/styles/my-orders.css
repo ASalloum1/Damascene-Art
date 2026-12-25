@@ -2,31 +2,33 @@
 /* The first screen of one order */
 .mo-now { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); min-block-size: max(600px, calc(100svh - 84px)); }
 .mo-now-words { display: grid; align-content: space-between; gap: 28px; padding: clamp(12px, 2vw, 28px) var(--gutter) clamp(28px, 4vw, 56px); }
-.mo-name { font-size: 18px; font-weight: 600; }
+.mo-name { font-size: 1.125rem; font-weight: 600; }
 .mo-name a { display: inline-block; padding-block: 8px; }
 .mo-road { display: grid; gap: clamp(18px, 2vw, 28px); margin-block: auto; }
 .mo-road ol { list-style: none; margin: 0; padding: 0; display: grid; justify-items: start; }
 .mo-road li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; }
-.mo-road li > button { min-block-size: 48px; font: 700 clamp(25px, 2.2vw, 34px)/1.5 var(--display); text-align: start; }
-.mo-road li time { font-size: 17px; color: var(--soft); }
-.mo-road h1 { font-size: clamp(60px, min(9vw, 17svh), 164px); line-height: 1.2; padding-block: 0.06em 0.14em; margin-inline-start: -0.02em; }
-:lang(en) .mo-road h1 { font-size: clamp(50px, min(6.6vw, 13svh), 116px); line-height: 1.02; }
+.mo-road li > button { min-block-size: 48px; font: 700 clamp(1.5625rem, 2.2vw, 2.125rem)/1.5 var(--display); text-align: start; }
+.mo-road li time { font-size: 1.0625rem; color: var(--soft); }
+.mo-road h1 { font-size: clamp(3.75rem, min(9vw, 17svh), 10.25rem); line-height: 1.2; padding-block: 0.06em 0.14em; margin-inline-start: -0.02em; }
+:lang(en) .mo-road h1 { font-size: clamp(3.125rem, min(6.6vw, 13svh), 7.25rem); line-height: 1.02; }
 .mo-road h1 button { font: inherit; letter-spacing: inherit; text-align: start; text-wrap: balance; }
-.mo-road li > .carved { font-size: clamp(30px, 3.2vw, 52px); line-height: 1.45; }
+.mo-road li > .carved { font-size: clamp(1.875rem, 3.2vw, 3.25rem); line-height: 1.45; }
 .mo-road li button[aria-pressed='true']:not([aria-current]) { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.34em; text-decoration-color: var(--ink); }
 @media (hover: hover) and (pointer: fine) { .mo-road li button:not([aria-current]):hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.34em; text-decoration-color: var(--ink); } }
-.mo-say { min-block-size: 3.5em; max-inline-size: 40ch; font-size: clamp(19px, 1.5vw, 23px); }
-.mo-say .link { font-size: 18px; }
+.mo-road > a { justify-self: start; }
+.mo-road li button:not([aria-current]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.34em; text-decoration-color: color-mix(in oklab, var(--ink) 50%, transparent); }
+.mo-say { min-block-size: 1.75em; max-inline-size: 56ch; font-size: clamp(1.1875rem, 1.5vw, 1.4375rem); }
+.mo-say .link { font-size: 1.125rem; }
 
 /* The products on the wall: one, two, three or four in the same space */
 .mo-pieces { display: grid; gap: 0; min-block-size: 0; min-inline-size: 0; }
-.mo-piece { aspect-ratio: auto; block-size: 100%; min-block-size: 0; }
+.relief.mo-piece { aspect-ratio: auto; block-size: 100%; min-block-size: 0; }
 .mo-pieces[data-count='2'] { grid-template-rows: 1fr 1fr; }
 .mo-pieces[data-count='3'] { grid-template: 1.5fr 1fr / 1fr 1fr; }
 .mo-pieces[data-count='3'] > :first-child { grid-column: 1 / -1; }
 .mo-pieces[data-count='4'] { grid-template: 1fr 1fr / 1fr 1fr; }
 .mo-more { display: grid; place-items: center; }
-.mo-more strong { font: 700 clamp(56px, 6vw, 96px)/1 var(--text); }
+.mo-more strong { font: 700 clamp(3.5rem, 6vw, 6rem)/1 var(--text); }
 
 /* The paper of the order and what else there is to say */
 .mo-rest { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); align-items: start; padding-block-end: clamp(72px, 9vw, 128px); }
@@ -35,37 +37,37 @@
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 13px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 28px 14px repeat-x; }
 [data-theme='dark'] .mo-paper > div { --paper: oklch(0.9 0.02 78); }
 .mo-paper > div > :is(header, ul, dl) { inline-size: 100%; }
-.mo-paper header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 18px; font-size: 17px; }
-.mo-paper header p { font-size: 21px; font-weight: 700; }
+.mo-paper header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 18px; font-size: 1.0625rem; }
+.mo-paper header p { font-size: 1.3125rem; font-weight: 700; }
 .mo-bought { display: grid; }
 .mo-bought li > * { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding-block: 12px; border-block-start: 1px solid var(--line); text-decoration: none; font-weight: 600; }
 .mo-bought li > :not(:has(img)) { grid-template-columns: 1fr auto; }
 .mo-bought img { inline-size: 64px; block-size: 80px; object-fit: cover; border-radius: 3px; }
 .mo-bought span { display: grid; line-height: 1.5; min-inline-size: 0; overflow-wrap: anywhere; }
-.mo-bought small, .mo-bought em { font-size: 16px; font-style: normal; font-weight: 500; color: var(--soft); white-space: pre-line; }
+.mo-bought small, .mo-bought em { font-size: 1.0625rem; font-style: normal; font-weight: 500; color: var(--soft); white-space: pre-line; }
 .mo-bought a:hover span > bdi { text-decoration: underline; }
 .mo-paper dl { display: grid; gap: 6px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
 .mo-paper dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; }
 .mo-paper dd { font-weight: 650; }
-.mo-total dt { font: 700 26px/1.4 var(--display); }
-.mo-total dd { font-size: clamp(40px, 4vw, 62px); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.mo-total dt { font: 700 1.625rem/1.4 var(--display); }
+.mo-total dd { font-size: clamp(2.5rem, 4vw, 3.875rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .mo-all-says { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); align-items: start; gap: clamp(28px, 3vw, 48px) 40px; padding: clamp(28px, 3vw, 48px) var(--gutter) 0; }
 .mo-says { display: grid; justify-items: start; gap: 8px; }
 .mo-says:first-child { grid-column: 1 / -1; }
-.mo-says h2 { font: 650 18px/1.5 var(--text); letter-spacing: 0; color: var(--soft); }
-.mo-says > div { display: grid; justify-items: start; gap: 14px; max-inline-size: 48ch; font-size: 19px; }
-.mo-big { font: 700 clamp(28px, 2.7vw, 42px)/1.5 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
+.mo-says h2 { font: 650 1.125rem/1.5 var(--text); letter-spacing: 0; color: var(--soft); }
+.mo-says > div { display: grid; justify-items: start; gap: 14px; max-inline-size: 48ch; font-size: 1.1875rem; }
+.mo-big { font: 700 clamp(1.75rem, 2.7vw, 2.625rem)/1.5 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
 .mo-rated { display: flex; align-items: center; gap: 14px; --star: oklch(from var(--ink) l 0.1 60); }
-.mo-back ul { display: grid; gap: 4px; }
-.mo-back li { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.mo-back ul { display: grid; gap: 12px; }
+.mo-back li { display: grid; }
 .mo-back li bdi { font-weight: 650; }
 .mo-back:focus { outline: none; }
 .mo-own-photo { inline-size: min(100%, 420px); border-radius: 4px; }
 
 /* Choosing what goes back, on the pictures */
 .mo-return { padding: clamp(40px, 5vw, 72px) var(--gutter) clamp(72px, 9vw, 128px); display: grid; gap: 28px; background: var(--raised); }
-.mo-return h2 { font-size: clamp(40px, 5.4vw, 88px); padding-block-end: 0.12em; }
-.mo-return-head p { font-size: 19px; max-inline-size: 60ch; }
+.mo-return h2 { font-size: clamp(2.5rem, 5.4vw, 5.5rem); padding-block-end: 0.12em; }
+.mo-return-head p { font-size: 1.1875rem; max-inline-size: 60ch; }
 .mo-return fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .mo-return ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); align-items: start; gap: 28px 24px; }
 .mo-unit { position: relative; display: grid; gap: 12px; cursor: pointer; }
@@ -76,54 +78,55 @@
 .mo-unit-mark svg { inline-size: 84px; block-size: 84px; stroke-width: 1.5; }
 .mo-unit :checked ~ .relief .mo-unit-mark { opacity: 1; }
 .mo-unit > span { display: grid; line-height: 1.5; }
-.mo-unit small { font-size: 16px; color: var(--soft); }
+.mo-unit small { font-size: 1.0625rem; color: var(--soft); }
 .mo-unit-why { display: grid; gap: 14px; margin-block-start: 14px; }
 .mo-do { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* All orders */
-.mo-title { font: 700 clamp(26px, 2.4vw, 36px)/1.4 var(--display); }
-.mo-all > .mo-title { padding: 4px var(--gutter) 14px; }
+.mo-title { font: 700 clamp(1.625rem, 2.4vw, 2.25rem)/1.4 var(--display); }
+.mo-top { display: grid; gap: 2px; padding: 4px var(--gutter) 18px; }
 .mo-trouble { padding: 8px var(--gutter) 24px; }
 .mo-going { display: flex; flex-wrap: wrap; }
 .mo-way { flex: 1 1 24%; min-inline-size: min(100%, 320px); }
 [data-count='5'] > .mo-way, [data-count='6'] > .mo-way { flex-basis: 30%; }
-.mo-way { position: relative; display: grid; grid-template-rows: auto 1fr; }
+.mo-going[data-count='7'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.mo-way { position: relative; display: grid; grid-template: 1fr auto / minmax(0, 1fr); }
 .mo-way .mo-pieces { block-size: clamp(380px, 62svh, 620px); }
-.mo-way-words { display: grid; align-content: start; gap: 8px; padding: clamp(18px, 2vw, 30px) clamp(16px, 3vw, 48px) clamp(28px, 3vw, 48px); font-size: 19px; }
-.mo-way h2 { font-size: clamp(46px, 4.4vw, 80px); padding-block-end: 0.1em; }
-.mo-way h2 a { text-decoration: none; }
-.mo-way h2 a::after { content: ''; position: absolute; inset: 0; }
-.mo-way h2 a:focus-visible { outline: none; }
+.mo-way-words { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; padding: clamp(18px, 2vw, 30px) clamp(16px, 3vw, 48px) clamp(28px, 3vw, 48px); font-size: 1.1875rem; }
+.mo-way h2 { font-size: clamp(min(2.875rem, 13vw), 4.4vw, 5rem); padding-block-end: 0.1em; }
+.mo-way-words > a { justify-self: start; margin-block-start: 8px; }
+.mo-way-words > a::after { content: ''; position: absolute; inset: 0; }
+.mo-way-words > a:focus-visible { outline: none; }
 .mo-way:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: -6px; }
-.mo-next .carved { font: 700 clamp(26px, 2.2vw, 34px)/1.5 var(--display); }
+.mo-next { font-size: clamp(1.1875rem, 1.5vw, 1.4375rem); }
+.mo-next[data-away] { visibility: hidden; }
 @media (min-width: 901px) {
   .mo-way[data-alone] { grid-template: auto / minmax(0, 1.08fr) minmax(0, 0.92fr); align-items: center; }
   .mo-way[data-alone] .mo-pieces { grid-area: 1 / 2; block-size: calc(100svh - 150px); min-block-size: 520px; }
-  .mo-way[data-alone] .mo-way-words { padding-inline: var(--gutter); gap: 14px; font-size: 21px; }
-  .mo-way[data-alone] h2 { font-size: clamp(60px, min(10vw, 19svh), 180px); }
-  :lang(en) .mo-way[data-alone] h2 { font-size: clamp(50px, min(7vw, 14svh), 124px); }
+  .mo-way[data-alone] .mo-way-words { padding-inline: var(--gutter); gap: 14px; font-size: 1.3125rem; }
+  .mo-way[data-alone] h2 { font-size: clamp(3.75rem, min(10vw, 19svh), 11.25rem); }
+  :lang(en) .mo-way[data-alone] h2 { font-size: clamp(3.125rem, min(7vw, 14svh), 7.75rem); }
 }
 .mo-quiet { display: grid; justify-items: start; gap: 14px; padding: 4px var(--gutter) clamp(20px, 3vw, 40px); }
-.mo-quiet h1 { font-size: clamp(54px, 8.6vw, 148px); padding-block-end: 0.12em; }
+.mo-quiet h1 { font-size: clamp(3.375rem, 8.6vw, 9.25rem); padding-block-end: 0.12em; }
 
 /* Orders that are over run on like a line of writing: the name of a month, then what it brought. */
 .mo-past { --tile: clamp(148px, 14vw, 208px); display: flex; flex-wrap: wrap; align-items: start; gap: clamp(32px, 4vw, 60px) clamp(16px, 2vw, 30px); padding: clamp(48px, 6vw, 96px) var(--gutter) clamp(80px, 10vw, 140px); background-size: 984px 563px; }
 .mo-past > section, .mo-past ul { display: contents; }
-.mo-past h2 { display: grid; align-content: center; block-size: calc(var(--tile) * 1.25); font-size: clamp(56px, 7.4vw, 124px); line-height: 1.2; padding-inline-end: clamp(4px, 1vw, 18px); }
-.mo-past h2 small { font: 600 19px/1.4 var(--text); letter-spacing: 0; color: var(--soft); }
+.mo-past h2 { display: grid; align-content: center; block-size: calc(var(--tile) * 1.25); font-size: clamp(3.5rem, 7.4vw, 7.75rem); line-height: 1.2; padding-inline-end: clamp(4px, 1vw, 18px); }
+.mo-past h2 small { font: 600 1.1875rem/1.4 var(--text); letter-spacing: 0; color: var(--soft); }
 .mo-past li { inline-size: var(--tile); }
 .mo-past li a { display: grid; gap: 2px; text-decoration: none; line-height: 1.5; }
 .mo-past li .relief { margin-block-end: 10px; }
 .mo-past li strong { font-weight: 650; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.mo-past li a > span, .mo-past li a > .money { font-size: 16px; color: var(--soft); }
+.mo-past li a > span, .mo-past li a > .money { font-size: 1.0625rem; color: var(--soft); }
 .mo-past li a > .money { justify-self: start; }
-.mo-past li b { position: absolute; inset-block-end: 8px; inset-inline-end: 8px; padding: 2px 10px; border-radius: 6px; background: var(--fill); color: var(--on-fill); font-size: 16px; }
-@media (hover: hover) and (pointer: fine) { .mo-past li a:hover strong, .mo-way h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; } }
+@media (hover: hover) and (pointer: fine) { .mo-past li a:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; } }
 
 .mo-alone { display: grid; align-content: center; justify-items: start; gap: 20px; min-block-size: 70svh; padding: 40px var(--gutter) 96px; }
-.mo-alone h1 { font-size: clamp(50px, 8vw, 130px); padding-block-end: 0.12em; }
+.mo-alone h1 { font-size: clamp(3.125rem, 8vw, 8.125rem); padding-block-end: 0.12em; }
 .mo-nothing .mo-now-words { align-content: center; justify-items: start; }
-.mo-nothing h1 { font-size: clamp(56px, 9vw, 160px); }
+.mo-nothing h1 { font-size: clamp(3.5rem, 9vw, 10rem); }
 .mo-nothing .mo-say { min-block-size: 0; }
 
 @media (max-width: 900px) {
@@ -131,16 +134,15 @@
   .mo-now { min-block-size: 0; }
   .mo-now-words { gap: 14px; padding-block: 4px 18px; }
   .mo-road { gap: 12px; margin: 0; }
-  .mo-road h1 { font-size: clamp(58px, 19vw, 120px); }
-  :lang(en) .mo-road h1 { font-size: clamp(46px, 14vw, 96px); }
-  .mo-say { min-block-size: 3.4em; }
+  .mo-road h1 { font-size: clamp(3.625rem, 19vw, 7.5rem); }
+  :lang(en) .mo-road h1 { font-size: clamp(2.875rem, 14vw, 6rem); }
   .mo-now .mo-pieces { block-size: min(125vw, 86svh); }
-  .mo-way .mo-pieces { block-size: min(96vw, 74svh); }
+  .mo-way .mo-pieces { block-size: min(72vw, 46svh); }
+  .mo-way[data-alone] .mo-pieces { block-size: min(96vw, 60svh); }
+  .mo-way-words { padding-block-end: 20px; }
   .mo-paper { grid-area: auto; margin: -56px var(--gutter) 0; }
   .mo-all-says { grid-area: auto; padding-block-start: 40px; }
   .mo-past { --tile: calc((100vw - 2 * var(--gutter) - 16px) / 2); gap: 32px 16px; }
-  .mo-past h2 { inline-size: 100%; block-size: auto; font-size: 64px; margin-block-start: 12px; }
+  .mo-past h2 { grid-template-columns: minmax(0, 1fr); inline-size: 100%; block-size: auto; font-size: min(4rem, 16vw); margin-block-start: 12px; }
 }
 
-/* The question about the store opens by itself. Here it stands on the side of the pictures, never over the state of an order. */
-@media (min-width: 901px) { body:has(.mo-all, .mo-order) .rate { inset-inline: auto 24px; inset-block-end: 24px; } }

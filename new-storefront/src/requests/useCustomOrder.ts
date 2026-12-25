@@ -7,7 +7,7 @@ import { useLang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
-import { askedLines, checkStep, emptyForm, fieldTyped, LAST_STEP, newLine, sendRequest, troubleOf, type RequestForm, type RequestKind, type RequestLine, type SentRequest, type Troubles } from './lines';
+import { askedLines, checkStep, emptyForm, fieldTyped, lastStep, newLine, sendRequest, troubleOf, type RequestForm, type RequestKind, type RequestLine, type SentRequest, type Troubles } from './lines';
 import { troubleText } from './names';
 import { forgetScene, pictureFile, sceneHandedOver, type Scene } from './scene';
 import { focusPlace, useRequestProducts, type RequestProducts } from './useRequestProducts';
@@ -18,14 +18,34 @@ import { REQUEST_COPY } from './words/request';
 type Draft = { kind: RequestKind | ''; custom: RequestForm; wholesale: RequestForm; fromScene: boolean };
 /** What each customer typed and did not send, until this tab is closed: another page and back does not lose it. */
 const drafts = new Map<number, Draft>();
+const KEPT = 'damascene.custom-order.v1.';
+/** A reload does not lose the words either: a phone can drop the page while the customer chooses a photo. Only the photo is gone then. */
+function keep(customer: number, draft: Draft) {
+  drafts.set(customer, draft);
+  try { sessionStorage.setItem(`${KEPT}${customer}`, JSON.stringify({ ...draft, fromScene: false, custom: { ...draft.custom, photo: null }, wholesale: { ...draft.wholesale, photo: null } })); } catch { /* without storage only a reload loses it */ }
+}
+function forget(customer: number) {
+  drafts.delete(customer);
+  try { sessionStorage.removeItem(`${KEPT}${customer}`); } catch { /* nothing was kept there */ }
+}
+function keptOf(customer: number): Draft | null {
+  const here = drafts.get(customer);
+  if (here) return here;
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(`${KEPT}${customer}`) ?? 'null') as Draft | null;
+    if (!kept) return null;
+    const form = (kind: RequestKind): RequestForm => ({ ...emptyForm(kind), ...kept[kind], lines: kept[kind].lines.map((line) => ({ ...line, key: newLine(kind).key })) });
+    return { kind: kept.kind, custom: form('custom'), wholesale: form('wholesale'), fromScene: false };
+  } catch { return null; }
+}
 
 function begin(customer: number, search: string): { draft: Draft; scene: Scene | null; step: number } {
-  const query = new URLSearchParams(search), wholesale = query.get('type') === 'wholesale';
-  const kept = drafts.get(customer) ?? { kind: '' as const, custom: emptyForm('custom'), wholesale: emptyForm('wholesale'), fromScene: false };
+  const query = new URLSearchParams(search), type = query.get('type'), wholesale = type === 'wholesale';
+  const kept = keptOf(customer) ?? { kind: '' as const, custom: emptyForm('custom'), wholesale: emptyForm('wholesale'), fromScene: false };
   const asked = wholesale ? [] : askedLines(query);
   // A scene left from an earlier visit has nothing to do with products that were asked for.
   const scene = asked.length ? null : sceneHandedOver();
-  if (!asked.length && !scene) return { draft: { ...kept, kind: wholesale ? 'wholesale' : kept.kind }, scene, step: wholesale ? 1 : 0 };
+  if (!asked.length && !scene) return { draft: { ...kept, kind: wholesale ? 'wholesale' : type === 'custom' ? 'custom' : kept.kind }, scene, step: wholesale || type === 'custom' ? 1 : 0 };
   const lines = asked.length ? asked : [newLine('custom', { description: scene!.prompt })];
   return { draft: { ...kept, kind: 'custom', custom: { ...emptyForm('custom'), lines }, fromScene: false }, scene, step: 1 };
 }
@@ -44,11 +64,14 @@ export type CustomOrdering = {
   /** The request that was just sent: from then on there is no form, only this. `startAgain` opens an empty one. */
   sent: SentRequest | null; startAgain: () => void;
   /**
-   * 0 the kind of request, 1 its products, 2 the budget and the photo (and, for wholesale, the organization and the
-   * delivery), 3 everything said, to check and send. Each step is an entry of the browser's history.
+   * 0 the kind of request, 1 its products, 2 the budget and the photo, 3 everything said, to check and send. An
+   * organization says who it is and where to deliver before the budget, so its review is step 4. Each step is an entry
+   * of the browser's history.
    */
   step: number;
-  /** What each of the four is called, for the chosen kind, and the name or the question of the step that is open. */
+  /** The review, and the step with the budget before it. */
+  last: number;
+  /** What each of them is called, for the chosen kind, and the name or the question of the step that is open. */
   stepNames: string[]; stepTitle: string;
   /** To an earlier step, or one on. To go on with a check, submit the form. */
   goTo: (step: number) => void;
@@ -56,6 +79,8 @@ export type CustomOrdering = {
   kind: RequestKind | ''; wholesale: boolean;
   /** For the <button> of a kind. A press goes on to the products, also on the kind that is chosen already; an arrow key moves the focus to the other one. */
   kindButton: (kind: RequestKind) => { type: 'button'; ref: RefCallback<HTMLButtonElement>; 'aria-pressed': boolean; onClick: () => void; onKeyDown: (event: KeyboardEvent) => void };
+  /** Something was written for this kind already: the button goes on with it. */
+  begun: (kind: RequestKind) => boolean;
   /** Everything typed for this kind. */
   form: RequestForm;
   products: RequestProducts;
@@ -94,9 +119,9 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
   const [sent, setSent] = useState<SentRequest | null>(null);
   const form = useRef<HTMLFormElement>(null), title = useRef<HTMLHeadingElement>(null), clicks = useRef(0);
   const places = useRef(new Map<string, HTMLElement>()), kinds = useRef<Partial<Record<RequestKind, HTMLButtonElement>>>({});
-  const { kind } = draft, wholesale = kind === 'wholesale', values = wholesale ? draft.wholesale : draft.custom;
+  const { kind } = draft, wholesale = kind === 'wholesale', values = wholesale ? draft.wholesale : draft.custom, last = lastStep(kind);
   useTitle(wholesale ? words.wholesaleTitle : words.customTitle);
-  useEffect(() => { if (!sent) drafts.set(customer, draft); }, [customer, draft, sent]);
+  useEffect(() => { if (!sent) keep(customer, draft); }, [customer, draft, sent]);
   useEffect(forgetScene, []);
   useEffect(() => { if (sent) title.current?.focus({ preventScroll: true }); }, [sent]);
 
@@ -105,7 +130,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
   // A change also takes away the sentence about the whole step, until the step is checked again.
   const [checked, setChecked] = useState(false);
   const setLines = (change: (lines: RequestLine[]) => RequestLine[], ...settled: string[]) => { setForm(kind || 'custom', (now) => ({ ...now, lines: change(now.lines) })); settle(settled); setChecked(false); };
-  const { cancelChoice, ...products } = useRequestProducts({ kind: kind || 'custom', lines: values.lines, troubles, places, onLines: setLines });
+  const { settle: settleProducts, ...products } = useRequestProducts({ kind: kind || 'custom', lines: values.lines, troubles, places, onLines: setLines });
 
   // The scene's picture becomes the photo, unless the customer has chosen one by then.
   useEffect(() => {
@@ -144,8 +169,8 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
   };
 
   const show = (next: number) => {
-    setStep(next); setSending('no'); setTroubles({}); setChecked(false); cancelChoice(); // what a step still misses is said on that step only
-    requestAnimationFrame(() => title.current?.focus());
+    setStep(next); setSending('no'); setTroubles({}); setChecked(false); settleProducts(); // what a step still misses is said on that step only
+    requestAnimationFrame(() => { scrollTo({ top: 0, behavior: 'instant' }); title.current?.focus({ preventScroll: true }); });
   };
   const refuse = (found: Troubles) => { setTroubles(found); setChecked(true); focusFirstInvalid(form); };
   const history = useStepHistory(step, (to) => {
@@ -170,7 +195,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     setSending('busy');
     try {
       const request = await sendRequest(values, of);
-      drafts.delete(customer);
+      forget(customer);
       setSent(request);
       history.restart(0, () => requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }))); // Back leaves the page from here instead of opening the sent form again
     } catch (error) {
@@ -185,7 +210,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     const second = clicks.current > 1; // the send button takes the place of "Next": the second press of a double click must not send
     clicks.current = 0;
     if (!kind || step === 0 || sending === 'busy') return;
-    if (step === LAST_STEP) { if (!second) void send(kind); return; }
+    if (step === last) { if (!second) void send(kind); return; }
     const found = checkStep(values, kind, step);
     if (troubleOf(found)) refuse(found);
     else goTo(step + 1);
@@ -203,10 +228,10 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     if (field === 'photo') setDraft((now) => ({ ...now, fromScene: false }));
     settle([field, ...(field === 'customizations' ? ['notes'] : [])]); setChecked(false);
   };
-  const stepNames = wholesale ? [words.stepKind, words.stepWholesaleItems, words.stepWholesaleDetails, words.stepReview] : [words.stepKind, words.stepCustomProduct, words.stepCustomBudget, words.stepReview];
+  const stepNames = wholesale ? [words.stepKind, words.stepWholesaleItems, words.stepWholesaleDetails, words.stepWholesaleBudget, words.stepReview] : [words.stepKind, words.stepCustomProduct, words.stepCustomBudget, words.stepReview];
   const found = checked ? troubleOf(troubles) : sending === 'refused' ? 'reviewFields' : null;
   return {
-    sent, startAgain, step, stepNames, stepTitle: step === 0 ? words.kindQuestion : stepNames[step], goTo, kind, wholesale, form: values, products,
+    sent, startAgain, step, last, stepNames, begun: (one) => draft[one].lines.some((line) => line.choice || line.description.trim()), stepTitle: step === 0 ? words.kindQuestion : stepNames[step], goTo, kind, wholesale, form: values, products,
     kindButton: (one) => ({
       type: 'button', 'aria-pressed': kind === one, onClick: () => { setDraft((now) => ({ ...now, kind: one })); goTo(1); },
       ref: (element) => { if (element) kinds.current[one] = element; },
@@ -214,7 +239,10 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     }),
     missing: step === 1 && kind === 'custom' && absent.length ? { count: absent.length, askAgain: again.length ? askAgain : null } : null,
     set, setCustomization: (value, on) => set('customizations', on ? [...values.customizations, value] : values.customizations.filter((one) => one !== value)),
-    problem: (field) => troubleText(troubles[field], kind || 'custom', lang), trouble: found && words[found], photoFromScene: !wholesale && draft.fromScene, busy: sending === 'busy',
+    problem: (field) => {
+      const trouble = troubles[field], how: Partial<Record<keyof RequestForm, string>> = words.requiredIn;
+      return trouble === 'required' ? how[field] ?? words.required : troubleText(trouble, kind || 'custom', lang);
+    }, trouble: found && words[found], photoFromScene: !wholesale && draft.fromScene, busy: sending === 'busy',
     formProps: { ref: form, noValidate: true, onSubmit: submit, onClickCapture: (event) => { clicks.current = event.detail; } }, title,
   };
 }

@@ -9,10 +9,10 @@
 @media (prefers-reduced-motion: reduce) { .relief :is(img, canvas) { transition: none; } }
 
 /* Words carved in the same wall: a dark floor and one lit edge. In the dark they are light, as if laid in. */
-.carved { --floor: 0.53; --lit: oklch(from var(--ground) min(1, calc(l * 1.14)) c h); color: transparent; background: oklch(from var(--ground) calc(l * var(--floor)) calc(c * 1.2) h); background-clip: text; filter: drop-shadow(0.014em 0.022em 0 var(--lit)); }
+.carved { --floor: 0.48; --lit: oklch(from var(--ground) min(1, calc(l * 1.14)) c h); color: transparent; background: oklch(from var(--ground) calc(l * var(--floor)) calc(c * 1.2) h); background-clip: text; filter: drop-shadow(0.014em 0.022em 0 var(--lit)); }
 [data-theme='dark'] .carved { --floor: 2.75; --lit: oklch(from var(--ground) calc(l * 0.4) c h); }
 /* A product without a photo: its name, or the customer's own words, carved in its place. They take their ink with the same share. */
 .relief { container-type: size; }
-.relief-words { position: absolute; inset: 0; display: grid; align-content: center; padding: min(8cqi, 8cqb) 8cqi; overflow: hidden; font: 700 clamp(17px, calc(min(92cqi, 118cqb) / var(--root)), 15cqi)/1.5 var(--display); white-space: pre-line; overflow-wrap: anywhere; }
+.relief-words { position: absolute; inset: 0; display: grid; align-content: center; padding: min(8cqi, 8cqb) 8cqi; overflow: hidden; font: 700 clamp(1.0625rem, calc(min(92cqi, 118cqb) / var(--root)), 15cqi)/1.5 var(--display); white-space: pre-line; overflow-wrap: anywhere; }
 .relief-words > span { --to: left; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 11; overflow: hidden; padding-block: 0.2em; background-image: linear-gradient(to var(--to), var(--ink) calc(var(--shown) * 100%), transparent calc(var(--shown) * 100%)); }
 .relief-words > span:dir(ltr) { --to: right; }

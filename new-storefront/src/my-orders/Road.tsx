@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { dayOf, shortDay } from '../lib/date';
 import { useLang } from '../lib/lang';
 import type { Stage } from '../orders/orderFacts';
@@ -15,9 +15,9 @@ export type Road = ReturnType<typeof useRoad>;
 
 /**
  * Where the order is, said by its stages: behind it in small ink, the present one as large as the page allows, and what is still
- * to come only carved in the wall. Each one can be pressed: the picture shows how far the order is then.
+ * to come carved in the wall. Each one can be pressed: the picture shows how far the order is then. The next one also stands in plain words.
  */
-export function RoadWords({ stages, road, custom = false, as: Title = 'h1' }: { stages: Stage[]; road: Road; custom?: boolean; as?: 'h1' | 'h2' }) {
+export function RoadWords({ stages, road, custom = false, children }: { stages: Stage[]; road: Road; custom?: boolean; children?: ReactNode }) {
   const { t, lang } = useLang();
   const words = WORDS[lang][custom ? 'request' : 'stage'], { at, real } = road, shown = stages[at];
   return (
@@ -26,7 +26,7 @@ export function RoadWords({ stages, road, custom = false, as: Title = 'h1' }: { 
         const name = <button className={i > real ? 'carved' : undefined} aria-pressed={at === i} aria-current={i === real ? 'step' : undefined} onClick={() => road.look(i)}>{words[stage.key][i < real ? 'done' : 'name']}</button>;
         return (
           <li key={stage.key} data-when={i < real ? 'done' : i === real ? 'now' : 'later'}>
-            {i === real ? <Title>{name}</Title> : name}
+            {i === real ? <h1>{name}</h1> : name}
             {i < real && stage.day && <time dateTime={stage.day}>{shortDay(stage.day, lang)}</time>}
           </li>
         );
@@ -37,6 +37,8 @@ export function RoadWords({ stages, road, custom = false, as: Title = 'h1' }: { 
             : <>{words[shown.key].now}{shown.day && <> <time dateTime={shown.day}>{dayOf(shown.day, lang)}</time></>}</>}
         {road.away && <> <button className="link" onClick={road.back}>{t('أين هو الآن؟', 'Where is it now?')}</button></>}
       </p>
+      {stages[real + 1] && <p className="mo-next" data-away={road.away || undefined}>{t('الخطوة التالية: ', 'Next step: ')}<strong>{words[stages[real + 1].key].name}</strong></p>}
+      {children}
     </div>
   );
 }

@@ -11,22 +11,23 @@ type Asked = RateableOrder & { fromEmail?: boolean };
 /**
  * `prompt` is an order the customer opened from their orders, or from the email that asks for its rating. `emailLink`
  * says that this visit came from such an email: 'open' until the customer closes its window, then 'closed'. In both,
- * the site asks about no order by itself. `rated` and `dismissed` are of this visit.
+ * the site asks about no order by itself, nor while a page is open that asked for quiet. `rated` and `dismissed` are of
+ * this visit.
  */
-type State = { owner: number | null; prompt: Asked | null; emailLink: 'open' | 'closed' | null; rated: Record<number, Rating & { seen?: boolean }>; dismissed: Record<number, true> };
+type State = { owner: number | null; prompt: Asked | null; emailLink: 'open' | 'closed' | null; rated: Record<number, Rating & { seen?: boolean }>; dismissed: Record<number, true>; quiet: number };
 
 // A delivered order and a returned one were both received (ADR 0031).
 const RECEIVED = new Set(['completed', 'returned']);
 export const wasReceived = ({ status }: RateableOrder) => status === undefined || RECEIVED.has(status);
 
 const customer = () => customerSession().user?.id ?? null;
-const fresh = (): State => ({ owner: customer(), prompt: null, emailLink: null, rated: {}, dismissed: {} });
+const fresh = (): State => ({ owner: customer(), prompt: null, emailLink: null, rated: {}, dismissed: {}, quiet: 0 });
 let state = fresh();
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const update = (next: Partial<State>) => { state = { ...state, ...next }; listeners.forEach((listener) => listener()); };
 // It all belongs to one customer.
-onCustomerSession(() => { if (customer() !== state.owner) update(fresh()); });
+onCustomerSession(() => { if (customer() !== state.owner) update({ ...fresh(), quiet: state.quiet }); });
 const useRatingState = () => useSyncExternalStore(subscribe, () => state);
 
 const DISMISSED = 'damascene.storeFeedback.dismissed.v1.';
@@ -44,10 +45,10 @@ type Suggested = { order: RateableOrder | null; rules: ReviewRules & { store_tex
 export function useRatingWindow() {
   const { user } = useSession();
   const { data } = useLoad(user && mine('store-rating'), () => api<{ data: Suggested }>('/customers/store-feedback/pending').then((answer) => answer.data), Infinity);
-  const { owner, prompt, emailLink, rated, dismissed } = useRatingState();
+  const { owner, prompt, emailLink, rated, dismissed, quiet } = useRatingState();
   if (!user || owner !== user.id) return null;
   const suggested = data?.order;
-  const order = prompt ?? (suggested && !emailLink && !dismissed[suggested.id] && !wasDismissed(suggested.id) && !rated[suggested.id]?.seen ? suggested : null);
+  const order = prompt ?? (suggested && !quiet && !emailLink && !dismissed[suggested.id] && !wasDismissed(suggested.id) && !rated[suggested.id]?.seen ? suggested : null);
   return order && { order, opened: order === prompt, rated: rated[order.id] ?? null, most: data?.rules.store_text_max };
 }
 
@@ -88,6 +89,11 @@ export const useRatingOf = (order: RateableOrder) => useRatingState().rated[orde
 export function useOrderRating(order: RateableOrder): { received: boolean; rating: Rating | null; ask: () => void } {
   const rating = useRatingOf(order);
   return { received: wasReceived(order), rating, ask: () => askAbout(order) };
+}
+
+/** While this page is open, the site does not lay its question over it by itself. For pages with their own button for it. */
+export function useNoQuestions() {
+  useEffect(() => { update({ quiet: state.quiet + 1 }); return () => update({ quiet: state.quiet - 1 }); }, []);
 }
 
 /**
