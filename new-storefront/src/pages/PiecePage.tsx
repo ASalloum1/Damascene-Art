@@ -2,6 +2,7 @@ import { Minus, Plus, ShoppingBag, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Heart } from '../account/Heart';
+import { NotFound } from '../edges/NotFound';
 import { ApiError, shop, type Piece } from '../lib/api';
 import { errorText } from '../lib/answer';
 import { counted, REVIEWS } from '../lib/count';
@@ -35,7 +36,7 @@ export function PiecePage() {
   if (!piece) {
     if (full.failed && !gone) return <div className="plain"><h1>{t('تعذّر تحميل المنتج', 'Could not load the product')}</h1><p role="alert">{errorText(full.error, lang)}</p><button className="solid" onClick={full.retry}>{t('إعادة المحاولة', 'Try again')}</button></div>;
     return gone
-      ? <div className="plain"><h1>{t('لم نجد هذا المنتج', 'This product was not found')}</h1><p>{t('ربما أُزيل من المتجر، أو أن الرابط غير صحيح.', 'It may have left the shop, or the link is wrong.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'To the shop')}</Link></div>
+      ? <NotFound what="product" />
       : <div className="piece piece-wait" aria-busy="true"><h1 className="sr">{t('يصل المنتج…', 'The product is on its way…')}</h1><div className="piece-top" aria-hidden="true"><div className="piece-pictures"><span className="piece-main wait-block" /></div><div className="piece-buy"><span className="wait-line" /><span className="wait-line" /><span className="wait-line" /></div></div></div>;
   }
   return <Page key={piece.id} piece={piece} whole={Boolean(full.data)} />;

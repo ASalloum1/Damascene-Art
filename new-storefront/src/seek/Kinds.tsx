@@ -1,10 +1,10 @@
 import { Link, useParams } from 'react-router';
+import { NotFound } from '../edges/NotFound';
 import { useCategories, useCategory, type KindOfProducts } from '../find/useCategories';
 import { CATEGORY } from '../find/words/category';
 import { useLang } from '../lib/lang';
 import { photoProps } from '../lib/picture';
 import { surfaceStyle, usePageSurface, useSurface } from '../lib/surface';
-import { NotFound } from '../pages/NotFound';
 import { Help } from '../parts/Help';
 import { PieceItem } from '../parts/PieceCard';
 import { Failed, Waiting } from '../parts/States';
@@ -47,7 +47,7 @@ function One({ id }: { id: string }) {
   const { t, lang } = useLang(), words = CATEGORY[lang];
   const { state, name, products, count, problem, retry } = useCategory(id);
   usePageSurface(useSurface(products[0]?.images[0]));
-  if (state === 'missing') return <NotFound />;
+  if (state === 'missing') return <NotFound what="category" />;
   return (
     <div className="easy">
       <div className="sk">

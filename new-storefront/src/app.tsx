@@ -1,4 +1,6 @@
 import { createBrowserRouter, Navigate, RouterProvider, useParams } from 'react-router';
+import { PageFailure } from './edges/PageFailure';
+import { PageOpening } from './edges/PageOpening';
 import { LangProvider } from './lib/lang';
 import { SessionProvider } from './lib/session';
 import { Home } from './pages/Home';
@@ -10,7 +12,7 @@ const OldOrder = () => <Navigate to={`/orders/${useParams().id}`} replace />;
 
 // The first screen is in the first file. Every other page arrives when it is asked for.
 const router = createBrowserRouter([
-  { path: '/staff/login', HydrateFallback: () => null, lazy: async () => ({ Component: (await import('./pages/StaffLogin')).StaffLogin }) },
+  { HydrateFallback: PageOpening, errorElement: <PageFailure bare />, children: [{ path: '/staff/login', lazy: async () => ({ Component: (await import('./pages/StaffLogin')).StaffLogin }) }] },
   {
     element: <Frame />,
     HydrateFallback: () => null,
@@ -64,7 +66,7 @@ const router = createBrowserRouter([
       // Addresses of pages that were here before.
       { path: '/tracking', element: <Navigate to="/orders" replace /> },
       { path: '/tracking/:id', element: <OldOrder /> },
-      { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFound')).NotFound }) },
+      { path: '*', lazy: async () => ({ Component: (await import('./edges/NotFound')).NotFound }) },
     ],
   },
 ]);

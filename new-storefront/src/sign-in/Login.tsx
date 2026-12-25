@@ -1,5 +1,6 @@
 import { useRef, useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router';
+import { useSessionEnded } from '../edges/useSessionCheck';
 import { api, ApiError } from '../lib/api';
 import { checkCustomerSession } from '../lib/customer';
 import { useLang } from '../lib/lang';
@@ -27,7 +28,7 @@ export function Login() {
   const { t, lang } = useLang();
   const words = AUTH_COPY[lang].login;
   const { from, state: way, add } = useWayBack();
-  const arrive = useArrival();
+  const arrive = useArrival(), ended = useSessionEnded();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
@@ -57,7 +58,7 @@ export function Login() {
   };
 
   return (
-    <AuthPage title={words.title} lines={add ? [] : [requiredForHint(from ?? null, lang) ?? AUTH_COPY[lang].loginLine]}>
+    <AuthPage title={words.title} lines={ended ? [ended] : add ? [] : [requiredForHint(from ?? null, lang) ?? AUTH_COPY[lang].loginLine]}>
       <WantedProduct />
       <form ref={form} onSubmit={send} noValidate>
         <Field label={words.email} name="email" type="email" autoComplete="email" placeholder="email@example.com" value={email} onChange={(event) => { setEmail(event.target.value); setMissing((was) => ({ ...was, email: false })); }} error={missing.email && words.fieldRequired} required />
