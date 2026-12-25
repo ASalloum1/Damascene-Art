@@ -34,7 +34,8 @@
 .by-more { justify-self: start; margin-inline-start: calc(38px + 1.625rem); }
 @media (hover: hover) { .by-place:not(:has(:checked)):hover { box-shadow: inset 0 0 0 1.5px var(--line); } }
 
-/* The bill */
+/* The bill. On a low screen it scrolls by itself, so the button to confirm is never out of reach. */
+@media (min-width: 901px) { .by-bill { max-block-size: calc(100svh - 48px); overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; } }
 .by-bill { font-size: 1.0625rem; }
 .by-rest { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .by-sum { display: none; }
