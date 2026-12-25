@@ -23,6 +23,19 @@ test('every request a service answered is counted by route and status, health ch
   });
 });
 
+test('the restorations a round asked about are counted together, not one line for each', () => {
+  const log = ['a', 'b'].flatMap((letter) => [
+    'INFO:     127.0.0.1:1 - "POST /restorations HTTP/1.1" 202 Accepted',
+    `INFO:     127.0.0.1:2 - "GET /restorations/${letter.repeat(32)} HTTP/1.1" 200 OK`,
+    `INFO:     127.0.0.1:3 - "GET /restorations/${letter.repeat(32)}/image HTTP/1.1" 200 OK`,
+  ]).join('\n');
+  assert.deepEqual(countCalls(log), {
+    'POST /restorations': { total: 2, byStatus: { 202: 2 } },
+    'GET /restorations/{id}': { total: 2, byStatus: { 200: 2 } },
+    'GET /restorations/{id}/image': { total: 2, byStatus: { 200: 2 } },
+  });
+});
+
 test('a log with no requests counts nothing', () => {
   assert.deepEqual(countCalls('INFO:     Application startup complete.\n'), {});
   assert.deepEqual(countCalls(''), {});
