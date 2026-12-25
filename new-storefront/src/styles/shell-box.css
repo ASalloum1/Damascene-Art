@@ -1,6 +1,6 @@
 /* The shell box: its shell writes a word that is carved into the wall, and goes back into the wood. */
-/* White shell fades on the pearl wall, so this one takes the hue of the box's own photo, stronger: honey. At night it is olive. */
-.shell-scene.ground { --tile: url('/surface/plaster.webp'); --l: 0.755; --c: 0.095; --h: 86; --ink-h: 50; }
+/* White shell fades on the pearl wall, so this one is warm stone (the owner's choice), and the word is cut deep into it. At night it is olive. */
+.shell-scene.ground { --tile: url('/surface/plaster.webp'); --l: 0.71; --c: 0.018; --h: 60; --ink-h: 30; --floor: 0.42; --face: 0.76; }
 [data-theme='dark'] .shell-scene.ground { --c: 0.058; --h: 130; --floor: 0.55; --face: 0.83; }
 .shell-scene {
   --word: min(26vw, 47svh); --piece: min(48vw, 84svh);

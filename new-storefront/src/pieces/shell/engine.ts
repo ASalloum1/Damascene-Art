@@ -4,6 +4,8 @@
 
 export type Piece = { c: [number, number]; area: number; angle: number; v: number[]; t: number[] };
 export type BoxData = { width: number; height: number; heart: [number, number]; pieces: Piece[] };
+/** The colour of the shadows on the wall, and how strong they are. */
+export type Shade = [red: number, green: number, blue: number, strength: number];
 export type Place = { x: number; y: number; scale: number };
 /** `still`: 1 for a piece that lies flat in its carving, 0 for one that floats and rocks a little. */
 export type Seat = { x: number; y: number; scale: number; turn: number; still: 0 | 1 };
@@ -50,11 +52,11 @@ void main() {
 
 const fragment = `#version 300 es
 precision highp float;
-uniform sampler2D uPhotoTex; uniform float uShadow, uTime; uniform vec2 uLight, uView; uniform vec3 uShade;
+uniform sampler2D uPhotoTex; uniform float uShadow, uTime; uniform vec2 uLight, uView; uniform vec4 uShade;
 in vec2 vUv; in vec3 vNormal; in vec3 vWorld; in float vAway; flat in float vSeed; flat in float vFace;
 out vec4 colour;
 void main() {
-  if (uShadow > .5) { float a = .26 * smoothstep(0., .25, vAway) ; colour = vec4(uShade * a, a); return; }
+  if (uShadow > .5) { float a = uShade.a * smoothstep(0., .25, vAway) ; colour = vec4(uShade.rgb * a, a); return; }
   vec3 shell = texture(uPhotoTex, vUv).rgb;
   vec3 n = normalize(vNormal);
   vec3 toLight = normalize(vec3(uLight - vWorld.xy, 520.)), toEye = normalize(vec3(uView * .5 - vWorld.xy, 1500.));
@@ -112,7 +114,7 @@ export class ShellScene {
   private place: Place = { x: 0, y: 0, scale: 1 };
   private light = { x: 0, y: 0 };
   private whole = 1;
-  private frame = 0; private last = 0; private shade: [number, number, number] = [0.12, 0.05, 0.02];
+  private frame = 0; private last = 0; private shade: Shade = [0.12, 0.05, 0.02, 0.26];
   private textures: WebGLTexture[] = [];
   onFrame?: (seconds: number) => boolean;
 
@@ -209,7 +211,7 @@ export class ShellScene {
     this.wake();
   }
 
-  setShade(shade: [number, number, number]) { this.shade = shade; this.wake(); }
+  setShade(shade: Shade) { this.shade = shade; this.wake(); }
 
   /** A hand passing over the box: nearby pieces come up out of the wood and settle again. */
   brush(x: number, y: number, dx: number, dy: number) {
@@ -280,7 +282,7 @@ export class ShellScene {
     gl.uniform1f(at.uT, this.t);
     gl.uniform1f(at.uTime, time);
     gl.uniform2f(at.uLight, this.light.x, this.light.y);
-    gl.uniform3f(at.uShade, ...this.shade);
+    gl.uniform4f(at.uShade, ...this.shade);
     gl.uniform1i(at.uPhotoTex, 0);
     gl.uniform1i(at.uSeats, 2);
     gl.uniform1f(at.uShadow, 1);

@@ -5,7 +5,7 @@ import { useLang } from '../lib/lang';
 import { calm, whenNear, whenSeen } from '../lib/near';
 import { useDark } from '../lib/theme';
 import { PieceLine } from '../parts/PieceLine';
-import type { BoxData, ShellScene } from './shell/engine';
+import type { BoxData, Shade, ShellScene } from './shell/engine';
 
 const load = (src: string) => new Promise<HTMLImageElement>((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = fail; image.src = src; });
 
@@ -113,8 +113,8 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
   );
 }
 
-/** The colour of the shadows the flying pieces throw on the wall. */
-const shadeOf = (dark: boolean): [number, number, number] => (dark ? [0.02, 0.02, 0] : [0.16, 0.08, 0.02]);
+/** The shadows the pieces throw on the wall. On the light stone they are deeper, because white shell is pale there. */
+const shadeOf = (dark: boolean): Shade => (dark ? [0.02, 0.02, 0, 0.26] : [0.13, 0.07, 0.04, 0.46]);
 
 /** The shell pieces of the real box leave the wood, write their own name on the wall, and go back, each to its place. */
 export function ShellBox({ piece }: { piece: Piece }) {
