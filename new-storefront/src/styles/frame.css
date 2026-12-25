@@ -40,7 +40,7 @@
 .foot-brand p:nth-of-type(2) { max-inline-size: 30ch; }
 .foot ul[data-many] { columns: 2; column-gap: 24px; }
 .foot ul[data-many] li { break-inside: avoid; }
-.foot li a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: none; }
+.foot li a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; text-decoration: none; }
 .foot-lines a { gap: 10px; }
 .foot-end { margin-block-start: 44px; padding-block-start: 18px; border-block-start: 1px solid var(--line); font-size: 15px; color: var(--soft); }
 @media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: 19px; gap: 8px; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } .tools .icon { min-inline-size: 44px; } }

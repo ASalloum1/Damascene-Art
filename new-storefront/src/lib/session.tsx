@@ -10,7 +10,10 @@ export type Line = {
   id: number; product_id: number; count: number; current_unit_price: number; current_sum_price: number; in_stock: boolean; quantity_available: boolean;
   max_quantity: number; customer_visible: boolean; product: { id: number; name: string; english_name: string | null; image: string | null; images?: string[] };
 };
-export type Cart = { items_count: number; subtotal: number; discount: number; total: number; product_carts: Line[] };
+export type Cart = {
+  items_count: number; subtotal: number; discount: number; total: number; product_carts: Line[]; cart?: { coupon_name: string | null } | null;
+  payment_method?: string; payment_method_label?: string; payment_method_label_en?: string; price_review_required?: boolean; price_review_token?: string | null;
+};
 /** What a public page needs to know. A customer stays `in` while the server is asked again; Private.tsx reads `status`. */
 type State = 'asking' | 'guest' | 'in';
 type Value = {
@@ -25,6 +28,8 @@ const Context = createContext<Value | null>(null);
 
 export const linePicture = (line: Line) => { const from = line.product.images?.[0] ?? line.product.image; return from ? photo(from) : null; };
 
+/** The cart for a page that works with it: read again each time the page opens. */
+export const useCart = () => useLoad(useSession().user ? mine('cart') : null, askCart, 0);
 const askCart = () => api<{ data: Cart }>('/customers/cart-summary', { passive: true }).then((answer) => answer.data);
 
 /** Who is signed in, and what is in the cart. The cookie is the credential; nothing about it is stored here. */

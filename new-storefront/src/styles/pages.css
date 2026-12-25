@@ -207,7 +207,7 @@
 .line-picture { aspect-ratio: 4 / 5; border-radius: 6px; overflow: hidden; }
 .line-picture img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .line-words { display: grid; align-content: start; gap: 4px; }
-.line-words > a { font-size: 20px; font-weight: 650; line-height: 1.5; }
+.line-words > a { padding-block: 7px; margin-block: -7px; font-size: 20px; font-weight: 650; line-height: 1.5; }
 .line-note:empty { display: none; }
 .line-end { display: grid; justify-items: end; align-content: space-between; gap: 12px; }
 .line-end strong { font-size: 22px; }

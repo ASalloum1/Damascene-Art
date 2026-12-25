@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { shop, type Review } from '../lib/api';
 import { counted, REVIEWS, STARS } from '../lib/count';
+import { dayOf } from '../lib/date';
 import { useLang } from '../lib/lang';
 import { reload, useLoad } from '../lib/load';
 import { useStack } from '../lib/stack';
@@ -17,7 +18,6 @@ export function ReviewSheets({ reviews, total = reviews.length }: { reviews: Rev
   const { t, lang } = useLang();
   const [all, setAll] = useState(false);
   const list = useStack<HTMLUListElement>();
-  const day = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus' });
   return (
     <div className="sheets">
       <ul ref={list}>
@@ -25,7 +25,7 @@ export function ReviewSheets({ reviews, total = reviews.length }: { reviews: Rev
           <li key={`${one.author}${one.submitted_at}${i}`} className="sheet">
             <Stars value={one.rating} />
             {one.text?.trim() && <p className="sheet-words" dir="auto">{one.text}</p>}
-            <p className="sheet-who"><strong><bdi>{one.author ?? t('عميل', 'A customer')}</bdi></strong> {one.submitted_at && <time dateTime={one.submitted_at}>{day.format(new Date(one.submitted_at))}</time>}</p>
+            <p className="sheet-who"><strong><bdi>{one.author ?? t('عميل', 'A customer')}</bdi></strong> {one.submitted_at && <time dateTime={one.submitted_at}>{dayOf(one.submitted_at, lang)}</time>}</p>
             <StoreReply reply={one.reply} />
           </li>
         ))}
