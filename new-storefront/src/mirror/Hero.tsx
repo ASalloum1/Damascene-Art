@@ -142,7 +142,8 @@ export function Hero() {
           : name ? t(`مرآة يد مطعّمة بالصدف، وفيها ${name}`, `A hand mirror inlaid with shell, showing: ${name}`) : t('مرآة يد مطعّمة بالصدف', 'A hand mirror inlaid with shell')} />
       <div className="hero-words">
         <h1>{t('المتجر كلّه في مرآة', 'The whole shop in one mirror')}</h1>
-        <p className="hero-lead">{t('لُفّها، وتريك في كل مرة منتجاً آخر صُنع باليد في سوريا.', 'Turn it, and each time it shows you another product made by hand in Syria.')}</p>
+        <p className="hero-lead">{t('نبيع صناديق وصواني وشناتي من الخشب المطعّم، وفازات قيشاني، صُنعت باليد في سوريا.', 'We sell boxes, trays and bags of inlaid wood, and ceramic vases, made by hand in Syria.')}</p>
+        <Link className="solid hero-shop" to="/shop">{t('تسوّق المنتجات', 'Shop the products')}</Link>
 
         <div className="hero-now" aria-live="polite">
           {camera ? <p className="hero-note">{t('هذا أنت. الصورة تبقى على جهازك، لا نحفظها ولا نرسلها.', 'This is you. The picture stays on your device: we neither keep it nor send it.')}</p>
@@ -166,11 +167,11 @@ export function Hero() {
 
         <div className="hero-verbs">
           {search && search.state !== 'busy'
-            ? <button className="solid" onClick={(event) => { passFocus(event, '.turn-pair .solid'); backToRow(); }}><RotateCw aria-hidden /> {t('ارجع إلى المنتجات', 'Back to the products')}</button>
+            ? <button className="outline" onClick={(event) => { passFocus(event, '.turn-pair .outline'); backToRow(); }}><RotateCw aria-hidden /> {t('ارجع إلى المنتجات', 'Back to the products')}</button>
             : (
               <span className="turn-pair">
                 <button className="round" onClick={() => turn(-1)} aria-label={t('المنتج السابق', 'Previous product')}><Back aria-hidden /></button>
-                <button className="solid" onClick={() => turn(1)}>{t('لُفّ المرآة', 'Turn the mirror')} <Forward aria-hidden /></button>
+                <button className="outline" onClick={() => turn(1)}>{t('لُفّ المرآة', 'Turn the mirror')} <Forward aria-hidden /></button>
               </span>
             )}
           <button className="outline" aria-pressed={Boolean(camera)} onClick={lookIn} disabled={look === 'asking'}>{camera ? <CameraOff aria-hidden /> : <Camera aria-hidden />} {camera ? t('أطفئ الكاميرا', 'Turn the camera off') : t('انظر فيها', 'Look into it')}</button>
