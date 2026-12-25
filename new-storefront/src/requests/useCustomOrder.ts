@@ -15,14 +15,16 @@ import { useStepHistory } from './useStepHistory';
 import { REQUEST_COPY } from './words/request';
 
 /** Each kind has its own form, so changing the kind and back keeps what was typed in both. */
-type Draft = { kind: RequestKind | ''; custom: RequestForm; wholesale: RequestForm; fromScene: boolean };
+/** `lost`: the kinds whose photo a reload took away, until another one is chosen. */
+type Draft = { kind: RequestKind | ''; custom: RequestForm; wholesale: RequestForm; fromScene: boolean; lost?: RequestKind[] };
 /** What each customer typed and did not send, until this tab is closed: another page and back does not lose it. */
 const drafts = new Map<number, Draft>();
 const KEPT = 'damascene.custom-order.v1.';
 /** A reload does not lose the words either: a phone can drop the page while the customer chooses a photo. Only the photo is gone then. */
 function keep(customer: number, draft: Draft) {
   drafts.set(customer, draft);
-  try { sessionStorage.setItem(`${KEPT}${customer}`, JSON.stringify({ ...draft, fromScene: false, custom: { ...draft.custom, photo: null }, wholesale: { ...draft.wholesale, photo: null } })); } catch { /* without storage only a reload loses it */ }
+  const lost = (['custom', 'wholesale'] as const).filter((kind) => draft[kind].photo || draft.lost?.includes(kind));
+  try { sessionStorage.setItem(`${KEPT}${customer}`, JSON.stringify({ ...draft, lost, fromScene: false, custom: { ...draft.custom, photo: null }, wholesale: { ...draft.wholesale, photo: null } })); } catch { /* without storage only a reload loses it */ }
 }
 function forget(customer: number) {
   drafts.delete(customer);
@@ -35,7 +37,7 @@ function keptOf(customer: number): Draft | null {
     const kept = JSON.parse(sessionStorage.getItem(`${KEPT}${customer}`) ?? 'null') as Draft | null;
     if (!kept) return null;
     const form = (kind: RequestKind): RequestForm => ({ ...emptyForm(kind), ...kept[kind], lines: kept[kind].lines.map((line) => ({ ...line, key: newLine(kind).key })) });
-    return { kind: kept.kind, custom: form('custom'), wholesale: form('wholesale'), fromScene: false };
+    return { kind: kept.kind, custom: form('custom'), wholesale: form('wholesale'), fromScene: false, lost: kept.lost };
   } catch { return null; }
 }
 
@@ -95,6 +97,8 @@ export type CustomOrdering = {
   trouble: string | null;
   /** The photo came from the scene editor. */
   photoFromScene: boolean;
+  /** A reload took the photo away: it must be chosen again. */
+  photoLost: boolean;
   /** While it is sent, nothing may be changed. */
   busy: boolean;
   /** For the <form> that holds the step and the buttons. Its submit button goes on, or sends at the last step. */
@@ -225,7 +229,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
   const set: CustomOrdering['set'] = (field, value) => {
     if (!kind) return;
     setForm(kind, (now) => ({ ...now, [field]: fieldTyped(field, value) }));
-    if (field === 'photo') setDraft((now) => ({ ...now, fromScene: false }));
+    if (field === 'photo') setDraft((now) => ({ ...now, fromScene: false, lost: now.lost?.filter((one) => one !== kind) }));
     settle([field, ...(field === 'customizations' ? ['notes'] : [])]); setChecked(false);
   };
   const stepNames = wholesale ? [words.stepKind, words.stepWholesaleItems, words.stepWholesaleDetails, words.stepWholesaleBudget, words.stepReview] : [words.stepKind, words.stepCustomProduct, words.stepCustomBudget, words.stepReview];
@@ -242,7 +246,7 @@ export function useCustomOrder(customer: number, search: string): CustomOrdering
     problem: (field) => {
       const trouble = troubles[field], how: Partial<Record<keyof RequestForm, string>> = words.requiredIn;
       return trouble === 'required' ? how[field] ?? words.required : troubleText(trouble, kind || 'custom', lang);
-    }, trouble: found && words[found], photoFromScene: !wholesale && draft.fromScene, busy: sending === 'busy',
+    }, trouble: found && words[found], photoFromScene: !wholesale && draft.fromScene, photoLost: !values.photo && Boolean(kind && draft.lost?.includes(kind)), busy: sending === 'busy',
     formProps: { ref: form, noValidate: true, onSubmit: submit, onClickCapture: (event) => { clicks.current = event.detail; } }, title,
   };
 }

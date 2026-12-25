@@ -21,7 +21,7 @@ import { Relief } from '../parts/Relief';
 import { OneOrder, OneRequest } from './OneOrder';
 import { Pieces, type Shown } from './Pieces';
 import '../styles/my-orders.css';
-import { nowOf, shareOf, WORDS } from './words';
+import { nextOf, nowOf, shareOf, WORDS } from './words';
 
 /** An order or a request, with only what the list says about it. */
 type Item = { key: string; number: string; to: string; kind: string | null; going: boolean; stages: Stage[]; custom: boolean; status: { key: string; text: string }; day: string; pieces: Shown[]; units: number; amount: number | null };
@@ -78,12 +78,12 @@ const surfaceFrom = (pieces: Shown[]) => pieces.find((one) => one.picture)?.pict
 function Going({ of, alone, first }: { of: Item; alone: boolean; first: boolean }) {
   const { t, lang } = useLang();
   const surface = useSurface(surfaceFrom(of.pieces)), words = WORDS[lang][of.custom ? 'request' : 'stage'];
-  const now = nowOf(of.stages)!, next = of.stages[of.stages.indexOf(now) + 1], open = t('افتح الطلب', 'Open the order');
+  const now = nowOf(of.stages)!, next = nextOf(of.stages, words), open = t('افتح الطلب', 'Open the order');
   return (
     <li className="mo-way ground" style={surfaceStyle(surface)} data-alone={alone || undefined}>
       <div className="mo-way-words">
         <h2>{words[now.key].name}</h2>
-        {next && <p className="mo-next">{t('الخطوة التالية: ', 'Next step: ')}<strong>{words[next.key].name}</strong></p>}
+        {next && <p className="mo-next">{t('الخطوة التالية: ', 'Next step: ')}<strong>{next}</strong></p>}
         <p>{of.kind && <>{of.kind}{t('، ', ', ')}</>}{counted(of.units, lang, PIECES, ['product', 'products'])}{of.amount !== null && <>{t('، ', ', ')}<Money amount={of.amount} /></>}{now.day && <>{t('، ', ', ')}<time dateTime={now.day}>{shortDay(now.day, lang)}</time></>}</p>
         <Link className={first ? 'solid' : 'outline'} to={of.to} aria-label={`${open} ${of.number}`}>{open}</Link>
       </div>

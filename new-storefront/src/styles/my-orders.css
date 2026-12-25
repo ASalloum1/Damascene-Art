@@ -141,7 +141,14 @@
   .mo-way-words { padding-block-end: 20px; }
   .mo-paper { grid-area: auto; margin: -56px var(--gutter) 0; }
   .mo-all-says { grid-area: auto; padding-block-start: 40px; }
-  .mo-past { --tile: calc((100vw - 2 * var(--gutter) - 16px) / 2); gap: 32px 16px; }
-  .mo-past h2 { grid-template-columns: minmax(0, 1fr); inline-size: 100%; block-size: auto; font-size: min(4rem, 16vw); margin-block-start: 12px; }
+  /* What is over is short, a line each: twenty old orders are two screens. */
+  .mo-past { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .mo-past li { inline-size: auto; }
+  .mo-past li a { grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-content: center; min-block-size: 105px; }
+  .mo-past li .relief { grid-row: 1 / span 4; inline-size: 84px; margin: 0; }
+  .mo-past li a > :not(.relief) { grid-column: 2; }
+  .mo-past li strong { -webkit-line-clamp: 1; align-self: end; }
+  .mo-past h2 { block-size: auto; font-size: min(2.75rem, 12vw); margin-block-start: 20px; padding-block-end: 0.1em; }
+  .mo-past h2:first-child { margin-block-start: 0; }
 }
 

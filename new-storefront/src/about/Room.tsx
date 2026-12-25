@@ -54,7 +54,7 @@ export function Room() {
           </div>
           <div data-words>
             <i data-gap className="ab-gap" />
-            <p>{t('منتجاتنا من صنع حرفيين سوريين مهرة: الحفر والتطعيم والرسم كلها شغل اليد، والمواد طبيعية.', 'Skilled Syrian craftspeople make our products: the carving, the inlay and the painting are all done by hand, in natural materials.')}</p>
+            <p>{t('منتجاتنا من صنع حرفيين سوريين مهرة، يحفرون ويطعّمون ويرسمون بأيديهم.', 'Skilled Syrian craftspeople make our products. They carve, inlay and paint by hand.')}</p>
             <p>{t('لذلك لا يتطابق منتجان: زهرة أعرض من أختها، وخط يميل قليلاً.', 'So no two products match: one flower is wider than the next, and a line leans a little.')}</p>
             <p className="ab-try" id="ab-try">{t('حرّك الفازة، ويفسح لها الكلام مكاناً أينما وقفت.', 'Move the vase, and the words make room for it wherever it stands.')}</p>
             <p className="ab-go"><button className="outline" onClick={() => made.current?.next()}><MoveHorizontal aria-hidden /> {t('حرّك الفازة', 'Move the vase')}</button></p>

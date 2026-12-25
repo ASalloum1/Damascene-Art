@@ -20,7 +20,7 @@ export function useAddress(file: File | null) {
 }
 
 /** A place in the wall for the customer's own picture: half of it is carved as soon as it is there. */
-export function Photo({ order: { form, set, problem, busy, photoFromScene } }: { order: Pick<Ordering, 'form' | 'set' | 'problem' | 'busy' | 'photoFromScene'> }) {
+export function Photo({ order: { form, set, problem, busy, photoFromScene, photoLost } }: { order: Pick<Ordering, 'form' | 'set' | 'problem' | 'busy' | 'photoFromScene' | 'photoLost'> }) {
   const { t, lang } = useLang();
   const id = useId(), words = REQUEST_COPY[lang], { photo } = form, address = useAddress(photo), error = problem('photo');
   const [over, setOver] = useState(false), field = useRef<HTMLInputElement>(null);
@@ -28,7 +28,7 @@ export function Photo({ order: { form, set, problem, busy, photoFromScene } }: {
   return (
     <div className="wr-photo" onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop} data-over={over || undefined}>
       <p className="wr-photo-name">{words.photoLabel} <small>{t('(اختياري)', '(optional)')}</small></p>
-      <p id={`${id}-hint`} className="field-hint">{photo ? photoFromScene ? words.fromScene : <bdi>{photo.name}</bdi> : <>{t('صورة لشيء يشبه ما تريده. ', 'A picture of something like what you want. ')}{words.uploadHint}</>}</p>
+      <p id={`${id}-hint`} className="field-hint">{photo ? photoFromScene ? words.fromScene : <bdi>{photo.name}</bdi> : <>{photoLost && <strong>{t('لم تبقَ صورتك بعد إعادة تحميل الصفحة، اخترها من جديد. ', 'Your picture did not stay after the page loaded again. Choose it again. ')}</strong>}{t('صورة لشيء يشبه ما تريده. ', 'A picture of something like what you want. ')}{words.uploadHint}</>}</p>
       <input ref={field} id={id} className="sr" type="file" accept={PHOTO_TYPES.join(',')} disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) set('photo', file); event.target.value = ''; }} aria-invalid={error ? true : undefined} aria-describedby={[`${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')} />
       <label htmlFor={id} className="wr-niche" data-own={address ? true : undefined}>
         {address && <Relief src={address} shown={0.5} words={photo?.name} eager />}
