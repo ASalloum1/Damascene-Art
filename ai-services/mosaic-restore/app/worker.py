@@ -36,9 +36,10 @@ CODES = {"area_limit": "damage_too_large", "uncertain_area": "damage_too_large"}
 NO_LID = ("geometry", "outside_lid")
 # Nothing found to copy from. Another width may help.
 TRY_AGAIN = ("no_match", "boundary", "partial")
-# The engine may leave damaged pixels grey. It is safe to close slits up to about twice
-# this many pixels wide from both sides. Anything wider is a visible hole, not a result.
-MAX_GAP = 4
+# The engine may leave damaged pixels grey. They are closed from both sides, so what counts
+# is how deep the deepest one lies. Up to SLIT nobody sees it. Up to MAX_GAP it is a small
+# smear, taken when no other width leaves less. Anything deeper is a hole, not a result.
+SLIT, MAX_GAP = 4, 7
 # From this share of the lid on, a hole says that too much of the pattern is missing. Below
 # it, that this photo does not show the pattern well enough.
 LARGE = 0.10
@@ -83,23 +84,31 @@ def read(job):
 
 
 def restore(photo, mask, corners, work):
-    """The first complete result, or the reason why there is none."""
+    """The best result, or the first reason why there is none."""
     start = time.monotonic()
-    refusal = None
+    best = refusal = None
     for width in WIDTHS:
         folder = work / f"width-{width}"
         folder.mkdir()
         try:
-            return attempt(photo, widen(mask, scaled(width, mask.shape)), corners, folder)
+            wide = widen(mask, scaled(width, mask.shape))
+            out, facts, gap = attempt(photo, wide, corners, folder)
+            if gap <= scaled(SLIT, photo.shape):
+                return out, facts
+            if best is None or gap < best[2]:
+                best = out, facts, gap
+            refusal = refusal or Refused("partial")
         except Refused as no:
             refusal = refusal or no
-            if refusal.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
-                break
-    raise refusal
+        if refusal.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
+            break
+    if best is None:
+        raise refusal
+    return best[:2]
 
 
 def attempt(photo, mask, corners, work):
-    """The restored photo and what the engine says about it."""
+    """The restored photo, what the engine says about it, and how deep its deepest gap was."""
     import lid
 
     try:
@@ -120,15 +129,16 @@ def attempt(photo, mask, corners, work):
         raise Refused(report["code"], share=job.share)
     result = cv.imread(str(dest / "restored.png"))
     gaps = job.mask & (cv.imread(str(dest / "unresolved_final.png"), 0) > 0)
-    if gaps.any():
-        # Zeros around the picture, so that a gap on its edge has a depth too.
-        depth = cv.distanceTransform(np.uint8(np.pad(gaps, 1)), cv.DIST_L2, 5)
-        if depth.max() > scaled(MAX_GAP, photo.shape):
-            raise Refused("partial", share=job.share)
+    # Zeros around the picture, so that a gap on its edge has a depth too.
+    gap = cv.distanceTransform(np.uint8(np.pad(gaps, 1)), cv.DIST_L2, 5).max()
+    if gap > scaled(MAX_GAP, photo.shape):
+        raise Refused("partial", share=job.share)
+    if gap:
         result = cv.inpaint(result, np.uint8(gaps) * 255, 3, cv.INPAINT_TELEA)
     out = photo.copy()
     out[job.mask] = result[job.mask]
-    return out, dict(detail=report["status"], coverage=report["coverage"], damage_share=job.share)
+    facts = dict(detail=report["status"], coverage=report["coverage"], damage_share=job.share)
+    return out, facts, gap
 
 
 def process(job):

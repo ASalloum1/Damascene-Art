@@ -191,12 +191,30 @@ class Worker(unittest.TestCase):
         # 640 px keeps the smallest margin, 4 px; 2240 px is twice the 1120 px it is set for.
         self.assertEqual(grown, [4, 8])
 
-    def test_a_slit_along_the_rim_is_closed_and_a_wider_one_is_not(self):
+    def slits(self, *widths):
+        """The engine leaves a slit this wide at each try, and covers less when it is wider."""
+        tries = [
+            Engine(box(200, 200, 200 + w, 250), status="partial", coverage=(100 - w) / 100)
+            for w in widths
+        ]
+        answer = self.run_job(
+            lambda *a, **k: tries.pop(0)(*a, **k), box(200, 200, 260, 250), FLAT
+        )
+        return answer, len(widths) - len(tries)
+
+    def test_a_slit_along_the_rim_is_closed_at_once(self):
         # Seven pixels is what a good result left on a real box, beside the rim.
-        for width, code in ((7, "ready"), (11, "image_unsuitable")):
-            slit = Engine(box(200, 200, 200 + width, 250), status="partial", coverage=0.9)
-            answer = self.run_job(slit, box(200, 200, 260, 250), FLAT)
-            self.assertEqual((answer["code"], answer["detail"]), (code, "partial"), width)
+        answer, tries = self.slits(7, 1, 1)
+        self.assertEqual((answer["code"], answer["coverage"], tries), ("ready", 0.93, 1))
+
+    def test_a_wider_slit_is_closed_when_no_width_leaves_less(self):
+        answer, tries = self.slits(13, 9, 11)
+        self.assertEqual((answer["code"], answer["coverage"], tries), ("ready", 0.91, 3))
+        self.assertFalse((cv.imread(str(self.job / "restored.png")) == 127).all(2).any())
+        answer, tries = self.slits(13, 1, 1)
+        self.assertEqual((answer["code"], answer["coverage"], tries), ("ready", 0.99, 2))
+        answer, tries = self.slits(17, 19, 17)
+        self.assertEqual((answer["code"], answer["detail"], tries), ("image_unsuitable", "partial", 3))
 
     def test_a_grey_hole_is_never_ready(self):
         hole = box(220, 210, 240, 230)
