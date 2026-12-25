@@ -1,5 +1,5 @@
 import { Print } from './Print';
+import { READING } from './words/pages';
 import { RETURNS } from './words/returns';
 
-const TITLE = { ar: 'سياسة الإرجاع', en: 'Return Policy' };
-export const ReturnPolicy = () => <Print tab={TITLE} title={TITLE} parts={RETURNS} />;
+export const ReturnPolicy = () => <Print page={READING.returns} parts={RETURNS} />;
