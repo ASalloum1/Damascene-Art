@@ -14,7 +14,17 @@ const Shared = lazy(() => (import('@shared/BranchMap.jsx') as Promise<{ default:
 }));
 
 /** One finger on the map scrolls the page, two move the map: the map hears of a touch only from the second finger on. The page's CSS gives the first one to the browser (`touch-action`). */
-const twoFingers = (event: TouchEvent) => { if (event.touches.length < 2) event.stopPropagation(); };
+const secondFinger = (event: TouchEvent) => { if (event.touches.length < 2) event.stopPropagation(); };
+/**
+ * Two fingers that go up or down together would tilt the map. MapLibre decides that by their first step (TwoFingersTouchPitchHandler), so once it
+ * has heard of both it is told of a first step to the side; it moves the map from the fingers' real places afterwards. (Its own `cooperativeGestures`
+ * does all this, but that option belongs to the shared map.)
+ */
+const noTilt = (event: TouchEvent) => {
+  if (event.touches.length !== 2) return;
+  const touches = [...event.touches].map(({ identifier, target, clientX, clientY }) => ({ identifier, target, clientX: clientX + 4, clientY }));
+  event.target?.dispatchEvent(Object.assign(new Event('touchmove', { bubbles: true, cancelable: true }), { touches, targetTouches: touches, changedTouches: touches }));
+};
 
 type Props = {
   branches: Branch[]; chosen: number | null; onChoose: (id: number) => void; className?: string;
@@ -39,8 +49,10 @@ export function BranchMap({ branches, chosen, onChoose, className, waiting }: Pr
     const watcher = new MutationObserver(look);
     watcher.observe(box, { childList: true, subtree: true });
     look();
-    for (const kind of ['touchstart', 'touchmove'] as const) box.addEventListener(kind, twoFingers, { capture: true, passive: true });
-    return () => { watcher.disconnect(); for (const kind of ['touchstart', 'touchmove'] as const) box.removeEventListener(kind, twoFingers, { capture: true }); };
+    const ended = new AbortController(), { signal } = ended;
+    for (const kind of ['touchstart', 'touchmove'] as const) box.addEventListener(kind, secondFinger, { capture: true, passive: true, signal });
+    box.addEventListener('touchstart', noTilt, { passive: true, signal });
+    return () => { watcher.disconnect(); ended.abort(); };
   }, [lang, branches]);
   return (
     <div ref={watch} className={className} data-state={state}>
