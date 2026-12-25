@@ -10,7 +10,7 @@ Apply the global `AGENTS.md` first. This file adds repository-specific guidance.
 | `frontend/customer-guest/` | Customer storefront (React + Vite) |
 | `frontend/Admin-panel/` | Admin panel (React + Vite) |
 | `frontend/store-manager-dashboard/` | Physical store-manager and online-manager dashboards (React + Vite); the role selects its own protected route group and navigation. |
-| `ai-services/` | Python 3.12 FastAPI services: `damascene-chatbot/`, `visual-search/`, `scene-generation/`, `mosaic-restore/`, plus the `serve_all.py` gateway. `mosaic-restore/engine/` is delivered code under a hash manifest: never reformat or tidy it ([its README](ai-services/mosaic-restore/README.md#the-engine)) |
+| `ai-services/` | Python 3.12 FastAPI services: `damascene-chatbot/`, `visual-search/`, `scene-generation/`, `mosaic-restore/`, plus the `serve_all.py` gateway. `mosaic-restore/engine/` is a colleague's code under a hash manifest: never reformat or tidy it ([its README](ai-services/mosaic-restore/README.md#the-engine)) |
 | `ai-services/review-emotion/` | The #134 review emotion analysis experiment. Keep corpora, benchmark items and the shared Jev spend ledger in the same external `REVIEW_EMOTION_DATA_DIR` across runs. [Jev commands](ai-services/review-emotion/README.md#part-b-jev) are paid and gated on frozen dev. Only the scoring workflow may use benchmark test gold. |
 | `docs/` | Requirements, API reference (`docs/api.md`), agent workflows (`docs/agents/`), approved design references, audits and QA evidence |
 | `docs/academic/` | English research write-ups for the AIU graduation report (`review-emotion/` for #134) |

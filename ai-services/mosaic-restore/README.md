@@ -108,7 +108,7 @@ Every setting, with its default, is in [`app/config.py`](app/config.py).
 
 ## The engine
 
-`engine/` is our project colleague's code. Its results were checked by eye, picture by picture, so do not reformat, rename or tidy anything there. `ACTIVE.sha256` lists the hash of every file except its tests, and the service compares them at startup and for every picture. A deliberate change to the engine needs its own tests run again on the laptop and a new manifest.
+`engine/` is our project colleague's code, with the few changes this service needs. Its results were checked by eye, picture by picture, so do not reformat, rename or tidy anything there. `ACTIVE.sha256` lists the hash of every file except its tests, and the service compares them at startup and for every picture. A deliberate change to the engine needs its own tests run again on the laptop and a new manifest.
 
 Do not add photos or restored pictures to the repository.
 
