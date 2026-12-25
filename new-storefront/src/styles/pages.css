@@ -20,12 +20,23 @@
 .shop-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; padding-block: 56px 24px; }
 .shop-head h1 { font-size: clamp(52px, 8vw, 124px); }
 .shop-head p { font-size: 18px; color: var(--soft); max-inline-size: 48ch; }
-.kinds { display: flex; flex-wrap: wrap; gap: 0 28px; }
-.kinds > * { flex: none; display: inline-flex; align-items: baseline; gap: 7px; min-block-size: 48px; min-inline-size: 44px; font: 700 clamp(22px, 2.1vw, 30px)/1.9 var(--display); text-decoration: none; text-underline-offset: 0.42em; text-decoration-thickness: 2px; }
-.kinds small { font: 600 15px/1 var(--text); color: var(--soft); }
-.kinds [aria-pressed='true'] { text-decoration-line: underline; }
-@media (hover: hover) and (pointer: fine) { .kinds > :hover { text-decoration-line: underline; } }
-.shop-tools { display: grid; gap: 16px; padding-block-end: 34px; }
+.kind-menu { position: relative; max-inline-size: min(100%, 340px); }
+.kind-menu .quiet { min-block-size: 48px; max-inline-size: 100%; }
+.kind-menu .quiet > span { overflow: hidden; text-overflow: ellipsis; }
+.kind-menu .quiet > svg { transition: transform 180ms var(--ease-out); }
+.kind-menu .quiet[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.kind-menu .quiet[data-chosen] { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.kind-menu ul { position: absolute; z-index: 15; inset-block-start: calc(100% + 8px); inset-inline-start: 0; inline-size: max-content; min-inline-size: max(100%, 280px); max-inline-size: min(420px, 100vw - 2 * var(--gutter)); max-block-size: min(62svh, 480px); overflow-y: auto; overscroll-behavior: contain; scroll-margin-block: 16px; padding: 8px; border-radius: 14px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px -16px oklch(0.15 0.04 20 / 0.55); transform-origin: top; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+@starting-style { .kind-menu ul { opacity: 0; transform: translateY(-6px); } }
+.kind-menu a { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-block-size: 48px; padding: 8px 12px; border-radius: 9px; font-size: 17px; font-weight: 600; line-height: 1.45; text-decoration: none; }
+.kind-menu a > span { overflow-wrap: anywhere; }
+.kind-menu a > svg { opacity: 0; }
+.kind-menu a[aria-current] { font-weight: 750; }
+.kind-menu a[aria-current] > svg { opacity: 1; }
+.kind-menu a:focus-visible { outline-offset: -3px; border-radius: 9px; }
+.kind-menu small { min-inline-size: 2ch; font-size: 16px; font-weight: 600; text-align: end; font-variant-numeric: lining-nums tabular-nums; color: var(--soft); }
+@media (hover: hover) and (pointer: fine) { .kind-menu a:hover { background: color-mix(in oklab, var(--ink) 10%, transparent); } }
+.shop-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block-end: 34px; }
 .shop-find { display: flex; flex-wrap: wrap; gap: 12px; }
 .find { position: relative; flex: 1 1 260px; max-inline-size: 440px; display: flex; align-items: center; }
 .find > svg { position: absolute; inset-inline-start: 16px; pointer-events: none; }
@@ -48,7 +59,8 @@
 
 /* Home: the shelf and the end */
 .shelf { display: grid; justify-items: start; gap: 28px; padding: clamp(72px, 9vw, 128px) var(--gutter); }
-.shelf-head { display: grid; gap: 6px; }
+.shelf-head { inline-size: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; }
+@media (min-width: 901px) { .shelf-head .kind-menu ul { inset-inline: auto 0; } }
 .shelf h2, .closing h2, .said h2, .reviews h2, .similar h2 { font-size: clamp(40px, 5vw, 76px); }
 .shelf .grid { inline-size: 100%; }
 .film-band { position: relative; background: #0f0907; color: oklch(0.955 0.014 75); --ink: oklch(0.955 0.014 75); display: grid; }
@@ -185,8 +197,6 @@
   .card-name { padding: 10px 12px 0; font-size: 16px; }
   .card-price { padding-inline: 12px; font-size: 17px; }
   .shop-head { padding-block: 24px 8px; }
-  .kinds { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); gap: 0 22px; scrollbar-width: none; white-space: nowrap; }
-  .shelf .kinds { max-inline-size: 100vw; }
   .narrow { gap: 8px; }
   .narrow legend { float: none; }
   .film video { block-size: 118vw; }

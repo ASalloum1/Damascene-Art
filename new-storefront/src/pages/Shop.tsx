@@ -8,6 +8,7 @@ import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { usePageSurface, useSurface } from '../lib/surface';
 import { useTitle } from '../lib/title';
+import { KindMenu } from '../parts/KindMenu';
 import { PieceCard } from '../parts/PieceCard';
 
 const SORTS = [
@@ -56,12 +57,13 @@ export function Shop() {
   const field = useRef<HTMLInputElement>(null);
 
   // The address itself is the truth: a search that arrives a moment later must not undo a filter chosen meanwhile.
-  const set = (changes: Record<string, string | null>) => {
+  const changed = (changes: Record<string, string | null>) => {
     const next = new URLSearchParams(location.search);
     next.delete('find');
     for (const [key, value] of Object.entries(changes)) if (value) next.set(key, value); else next.delete(key);
-    setQuery(next, { replace: true, preventScrollReset: true });
+    return next;
   };
+  const set = (changes: Record<string, string | null>) => setQuery(changed(changes), { replace: true, preventScrollReset: true });
 
   const [typed, setTyped] = useAddressField(words, (value) => set({ q: value || null }), 280);
   const wantsField = query.get('find') === '1';
@@ -91,15 +93,12 @@ export function Shop() {
 
       {!away && (
         <div className="shop-tools">
-          <nav className="kinds" aria-label={t('التصنيفات', 'Categories')}>
-            <button aria-pressed={!category} onClick={() => set({ category: null })}>{t('الكل', 'All')}</button>
-            {categories?.map((one) => <button key={one.id} aria-pressed={category === one.id} onClick={() => set({ category: String(one.id) })}>{nameOf(one, lang)} <small>{one.products_count}</small></button>)}
-          </nav>
           <div className="shop-find">
             <label className="find"><Search aria-hidden /><span className="sr">{t('ابحث باسم المنتج', 'Search by product name')}</span>
               <input ref={field} type="search" dir={typed ? 'auto' : undefined} enterKeyHint="search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder={t('ابحث باسم المنتج…', 'Search by product name…')} />
               {typed && <button onClick={() => { setTyped(''); field.current?.focus(); }} aria-label={t('امسح البحث', 'Clear the search')}><X aria-hidden /></button>}
             </label>
+            <KindMenu categories={categories ?? []} total={everything.data?.length} chosen={category} to={(id) => ({ pathname: '/shop', search: changed({ category: id ? String(id) : null }).toString() })} />
             <button className="quiet" aria-expanded={tools} aria-controls="narrow" onClick={() => setTools((open) => !open)}><SlidersHorizontal aria-hidden /> {t('السعر والترتيب', 'Price and order')}</button>
           </div>
           {tools && (

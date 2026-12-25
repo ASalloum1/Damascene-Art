@@ -1,7 +1,8 @@
 import { LogOut, Menu, Moon, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { shop } from '../lib/api';
+import { useDropDown } from '../lib/dropdown';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
@@ -28,17 +29,7 @@ function Account() {
   const { t } = useLang();
   const { state, user, signOut } = useSession();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: Event) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
-    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); box.current?.querySelector('button')?.focus(); } };
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('focusin', away);
-    document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away); document.removeEventListener('keydown', key); };
-  }, [open]);
+  const { box, open, setOpen } = useDropDown<HTMLDivElement>();
   if (state !== 'in' || !user) return <Link className="icon" to="/sign-in" state={{ from: pathname }} aria-label={t('تسجيل الدخول', 'Sign in')}><User aria-hidden /></Link>;
   return (
     <div className="account" ref={box}>

@@ -2,9 +2,10 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { shop } from '../lib/api';
 import { counted, PIECES } from '../lib/count';
-import { nameOf, useLang } from '../lib/lang';
+import { useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Hero } from '../mirror/Hero';
+import { KindMenu } from '../parts/KindMenu';
 import { PieceCard } from '../parts/PieceCard';
 import { ReviewSheets } from '../parts/Reviews';
 import { Scene, shownInScene } from '../pieces/scenes';
@@ -41,7 +42,7 @@ function Shelf() {
     <section className="shelf" aria-labelledby="shelf">
       <div className="shelf-head">
         <h2 id="shelf">{t('على الرفّ الآن', 'On the shelf now')}</h2>
-        <nav className="kinds" aria-label={t('التصنيفات', 'Categories')}>{categories?.map((one) => <Link key={one.id} to={`/shop?category=${one.id}`}>{nameOf(one, lang)} <small>{one.products_count}</small></Link>)}</nav>
+        <KindMenu categories={categories!} total={pieces!.length} to={(id) => (id ? `/shop?category=${id}` : '/shop')} />
       </div>
       <ul className="grid">{shelf.map((piece) => <li key={piece.id}><PieceCard piece={piece} /></li>)}</ul>
       <Link className="outline" to="/shop">{t(`اعرض كل المتجر: ${counted(pieces!.length, lang, PIECES, ['product', 'products'])}`, `See the whole shop: ${pieces!.length} products`)}</Link>
