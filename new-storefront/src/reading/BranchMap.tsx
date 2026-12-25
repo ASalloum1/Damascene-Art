@@ -30,21 +30,27 @@ type Props = {
   branches: Branch[]; chosen: number | null; onChoose: (id: number) => void; className?: string;
   /** Shown until the branches are on the map. The map says itself when it cannot be shown. */
   waiting?: ReactNode;
+  /** A picture of the map, instead of `waiting`: it stands until the live one is painted, and stays when that one never comes. */
+  still?: ReactNode;
 };
 /**
  * The branches on a map, each marked with its number (a button with the branch's name, and `data-open` while it is open). It fills the element around it, which needs a height
- * of its own and carries `data-state`: loading, ready or failed. Looks: @shared/BranchMap.module.css, through the variables named there.
+ * of its own and carries `data-state`: loading, ready or failed. Without branches (they are still on their way) only `still` or `waiting` stands in it. Looks: @shared/BranchMap.module.css, through the variables named there.
  */
-export function BranchMap({ branches, chosen, onChoose, className, waiting }: Props) {
+export function BranchMap({ branches, chosen, onChoose, className, waiting, still }: Props) {
   const { lang } = useLang(), dark = useDark();
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // The shared map tells nobody how far it is: its marks, or its sentence, do.
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading'), pictured = Boolean(still);
+  // The shared map tells nobody how far it is: its marks, or its sentence, do. With the marks it moves nearer to the branches and asks for the smaller streets there. A picture has
+  // them already, so it stays until they are here too: that is one more question to the map's service, after the four or so that the map has just waited for.
   const watch = useCallback((box: HTMLDivElement | null) => {
     if (!box) return;
+    let began = performance.now(), settling = 0;
     const look = () => {
-      const marks = box.querySelectorAll<HTMLElement>('[data-branch]');
+      const marks = box.querySelectorAll<HTMLElement>('.maplibregl-map [data-branch]');
       for (const mark of marks) mark.toggleAttribute('data-open', branches.some(({ id, open }) => open && String(id) === mark.dataset.branch));
-      setState(marks.length ? 'ready' : [...box.children].some(({ textContent }) => textContent === BRANCHES[lang].mapFailed) ? 'failed' : 'loading');
+      if (marks.length) { settling ||= window.setTimeout(() => setState('ready'), pictured ? Math.min(Math.max((performance.now() - began) * 0.8, 1200), 8000) : 0); return; }
+      if (settling) { clearTimeout(settling); settling = 0; began = performance.now(); } // another language or theme: it starts again
+      setState([...box.children].some(({ textContent }) => textContent === BRANCHES[lang].mapFailed) ? 'failed' : 'loading');
     };
     const watcher = new MutationObserver(look);
     watcher.observe(box, { childList: true, subtree: true });
@@ -52,12 +58,12 @@ export function BranchMap({ branches, chosen, onChoose, className, waiting }: Pr
     const ended = new AbortController(), { signal } = ended;
     for (const kind of ['touchstart', 'touchmove'] as const) box.addEventListener(kind, secondFinger, { capture: true, passive: true, signal });
     box.addEventListener('touchstart', noTilt, { passive: true, signal });
-    return () => { watcher.disconnect(); ended.abort(); };
-  }, [lang, branches]);
+    return () => { clearTimeout(settling); watcher.disconnect(); ended.abort(); };
+  }, [lang, branches, pictured]);
   return (
-    <div ref={watch} className={className} data-state={state}>
-      {state === 'loading' && waiting}
-      <Suspense fallback={null}><Shared key={`${lang}${dark}`} en={lang === 'en'} dark={dark} branches={branches} selected={chosen} onSelect={onChoose} /></Suspense>
+    <div ref={watch} className={className} data-state={state} data-still={(still && state !== 'ready') || undefined}>
+      {still ? state !== 'ready' && still : state === 'loading' && waiting}
+      <Suspense fallback={null}>{branches.length > 0 && <Shared key={`${lang}${dark}`} en={lang === 'en'} dark={dark} branches={branches} selected={chosen} onSelect={onChoose} />}</Suspense>
     </div>
   );
 }

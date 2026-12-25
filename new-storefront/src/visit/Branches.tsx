@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useMemo, useState, type RefObject } from 'react';
 import { useNoQuestions } from '../account/storeRating';
 import { useLang } from '../lib/lang';
 import { surfaceStyle, usePageSurface } from '../lib/surface';
@@ -6,6 +6,7 @@ import { Help } from '../parts/Help';
 import { BranchMap } from '../reading/BranchMap';
 import { useBranches, type Branch, type Hour } from '../reading/useBranches';
 import { BRANCHES } from '../reading/words/branches';
+import { Still, stillOf } from './Still';
 import '../styles/relief.css';
 import '../styles/visit.css';
 
@@ -45,6 +46,7 @@ export function Branches() {
   const { state, retry, all, chosen, choose, place } = useBranches();
   useNoQuestions();
   usePageSurface(EVENING);
+  const [broken, setBroken] = useState(false), still = useMemo(() => stillOf(all), [all]);
   const open = all.filter((one) => one.open), lead = chosen ?? open[0] ?? all[0];
   return (
     <div className="easy vs">
@@ -55,12 +57,13 @@ export function Branches() {
           {all.length > 0 && <p>{words.timeZone}.</p>}
         </div>
       </header>
-      {state === 'loading' && <div className="vs-map" data-state="loading"><p role="status"><span className="carved">{t('جارٍ التحميل…', 'Loading…')}</span></p></div>}
       {state === 'failed' && <div className="vs-alone" role="alert"><p>{words.failed}</p><p>{t('تحقّق من اتصالك بالإنترنت ثم أعد المحاولة، أو اتصل بنا.', 'Check your internet connection and try again, or call us.')}</p><button type="button" className="solid" onClick={retry}>{t('إعادة المحاولة', 'Try again')}</button></div>}
       {state === 'ready' && all.length === 0 && <div className="vs-alone"><p>{words.none}</p></div>}
-      {all.length > 0 && (
+      {(all.length > 0 || state === 'loading') && (
         <section className="vs-wall" aria-label={t('الفروع على الخريطة', 'The branches on the map')}>
-          <BranchMap className="vs-map" branches={all} chosen={chosen?.id ?? null} onChoose={choose} waiting={<p><span className="carved">{words.mapLoading}</span></p>} />
+          <BranchMap className="vs-map" branches={all} chosen={chosen?.id ?? null} onChoose={choose} waiting={<p><span className="carved">{words.mapLoading}</span></p>}
+            still={still && !broken && <Still still={still} chosen={chosen?.id ?? null} onChoose={choose} onBroken={() => setBroken(true)} />} />
+          {state === 'loading' && <p className="sr" role="status">{words.mapLoading}</p>}
           <p className="vs-fingers">{words.mapFingers}</p>
         </section>
       )}
