@@ -12,9 +12,9 @@ export function ReviewBars({ summary, chosen, onChoose }: { summary: Reviews['su
         const count = summary.distribution[stars] ?? 0;
         return (
           <li key={stars}>
-            <button aria-pressed={chosen === stars} disabled={!count} onClick={() => onChoose(chosen === stars ? null : stars)}
-              aria-label={`${counted(stars, lang, STARS, ['star', 'stars'])}: ${counted(count, lang, REVIEWS, ['review', 'reviews'])}`}>
-              <span>{stars}</span><Star aria-hidden /><i style={{ '--share': count / summary.count } as React.CSSProperties} /><span>{count}</span>
+            <button aria-pressed={chosen === stars} disabled={!count} onClick={() => onChoose(chosen === stars ? null : stars)}>
+              <span aria-hidden="true">{stars}</span><Star aria-hidden /><i style={{ '--share': count / summary.count } as React.CSSProperties} /><span aria-hidden="true">{count}</span>
+              <span className="sr">{counted(stars, lang, STARS, ['star', 'stars'])}{t('، ', ', ')}{counted(count, lang, REVIEWS, ['review', 'reviews'])}</span>
             </button>
           </li>
         );

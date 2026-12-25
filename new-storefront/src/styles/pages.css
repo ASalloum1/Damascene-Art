@@ -156,7 +156,7 @@
 .bars svg { inline-size: 16px; block-size: 16px; fill: currentColor; }
 .bars i { block-size: 6px; border-radius: 3px; background: linear-gradient(var(--ink) 0 0) var(--start, left) / calc(var(--share) * 100%) 100% no-repeat var(--line); transition: block-size 160ms ease; }
 [dir='rtl'] .bars i { --start: right; }
-.bars button > :last-child { text-align: end; }
+.bars button > :nth-last-child(2) { text-align: end; }
 .bars button:disabled { opacity: 0.55; cursor: default; }
 .bars[data-chosen] button:not([aria-pressed='true']) :is(i, svg) { opacity: 0.45; }
 .bars [aria-pressed='true'] { font-weight: 800; }
