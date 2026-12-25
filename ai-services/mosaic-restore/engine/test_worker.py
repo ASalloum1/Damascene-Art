@@ -189,6 +189,19 @@ class Worker(unittest.TestCase):
         )
         self.assertEqual((answer["code"], answer["detail"]), ("ready", "complete"))
 
+    def test_a_wider_mask_that_is_too_large_leaves_the_narrower_one(self):
+        answers = [Engine(code="no_match"), Engine(code="area_limit"), Engine()]
+        answer = self.run_job(
+            lambda *a, **k: answers.pop(0)(*a, **k), box(200, 200, 260, 250), FLAT
+        )
+        self.assertEqual(answer["code"], "ready")
+        # The first reason is the one to report: the damage itself is not too large.
+        answers = [Engine(code="no_match"), Engine(code="area_limit"), Engine(code="no_match")]
+        answer = self.run_job(
+            lambda *a, **k: answers.pop(0)(*a, **k), box(200, 200, 260, 250), FLAT
+        )
+        self.assertEqual((answer["code"], answer["detail"]), ("image_unsuitable", "no_match"))
+
     def test_no_second_try_when_it_cannot_help(self):
         for reason in ("geometry", "quality", "area_limit"):
             calls = []

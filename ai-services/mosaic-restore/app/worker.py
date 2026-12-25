@@ -21,8 +21,9 @@ import active
 
 # How many pixels the painted damage grows before the work starts. A mask painted on a
 # phone-sized preview misses the outermost damaged pixels. The engine can also miss a
-# pattern at one width and find it at another, so the rest are second tries.
-WIDTHS = (4, 2, 8)
+# pattern at one width and find it at another, so the rest are second tries. The wider one
+# goes first: it is the one that most often helped.
+WIDTHS = (4, 8, 2)
 # No second try after this many seconds, so that a job ends within the time limit.
 LAST_TRY = 150
 # The engine refuses more than 64 separate marks.
@@ -83,7 +84,7 @@ def restore(photo, mask, corners, work):
             return attempt(photo, widen(mask, width), corners, folder)
         except Refused as no:
             refusal = refusal or no
-            if no.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
+            if refusal.reason not in TRY_AGAIN or time.monotonic() - start > LAST_TRY:
                 break
     raise refusal
 
