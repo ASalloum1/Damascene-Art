@@ -1,9 +1,9 @@
 import { apiErrorMessage } from '@shared/apiErrorMessages.mjs';
 import type { Lang } from './lang';
 
-/** An answer of the server that is not a success. `message` is the server's own text and stays in the logs. */
+/** An answer of the server that is not a success. `message` is the server's own text and stays in the logs. `wait`: the seconds until a limit lets the next request through. */
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string | null, message: string, readonly body: Record<string, unknown>) { super(message); }
+  constructor(readonly status: number, readonly code: string | null, message: string, readonly body: Record<string, unknown>, readonly wait: number | null = null) { super(message); }
 }
 
 type Words = Record<string | number, [ar: string, en: string]>;

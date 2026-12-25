@@ -8,12 +8,15 @@ export type Scene = { id: number; address: string; prompt: string };
 export type Source = { file: File } | { piece: Piece };
 
 export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
+/** The most characters of a description. */
 export const MOST = 1000;
+/** The characters of a description as the server counts them: without the empty space around it, and a new line as two. */
+export const lengthOf = (text: string) => text.trim().replace(/\n/g, '  ').length;
 
 /** What is wrong with a photo, before it is sent. The server has the same rules. */
-export function photoProblem(file: File): 'imageType' | 'imageSize' | null {
-  if (!PHOTO_TYPES.split(',').includes(file.type)) return 'imageType';
-  return file.size > MAX_AI_PHOTO_BYTES ? 'imageSize' : null;
+export function photoProblem(file: File): 'photoType' | 'photoSize' | null {
+  if (!PHOTO_TYPES.split(',').includes(file.type)) return 'photoType';
+  return file.size > MAX_AI_PHOTO_BYTES ? 'photoSize' : null;
 }
 
 const here = (address: string) => { const { pathname, search } = new URL(address, location.origin); return `${pathname}${search}`; };
@@ -51,16 +54,14 @@ export const markUsed = ({ id }: Scene) => { customerKeepalive(`/api/customers/s
 
 const ENDS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
-/** Saves the scene as a file. A picture that cannot be read is opened in a tab of its own. */
+/** Saves the scene as a file on the customer's device. Fails when the picture does not arrive. */
 export async function saveScene({ id, address }: Scene) {
-  try {
-    const answer = await fetch(address);
-    if (!answer.ok) throw new Error(`The scene answered ${answer.status}.`);
-    const blob = await answer.blob(), file = URL.createObjectURL(blob);
-    const link = Object.assign(document.createElement('a'), { href: file, download: `damascene-scene-${id}.${ENDS[blob.type] ?? 'jpg'}` });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(file), 1500);
-  } catch { window.open(address, '_blank', 'noopener,noreferrer'); }
+  const answer = await fetch(address);
+  if (!answer.ok) throw new Error(`The scene answered ${answer.status}.`);
+  const blob = await answer.blob(), file = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href: file, download: `damascene-scene-${id}.${ENDS[blob.type] ?? 'jpg'}` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(file), 1500);
 }

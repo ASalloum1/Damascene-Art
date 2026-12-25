@@ -17,7 +17,7 @@ export async function api<T>(path: string, { method = 'GET', body, form, signal,
   if (passive) headers['X-Portal-Activity'] = 'passive';
   const answer = await customerFetch(`/api${path}`, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)), signal }, { purpose: guest ? 'guest' : 'protected' });
   const data = await answer.json().catch(() => ({}));
-  if (!answer.ok) throw new ApiError(answer.status, data.code ?? data.error_code ?? null, data.message ?? answer.statusText, data);
+  if (!answer.ok) throw new ApiError(answer.status, data.code ?? data.error_code ?? null, data.message ?? answer.statusText, data, Number(answer.headers.get('Retry-After')) || null);
   return data as T;
 }
 
