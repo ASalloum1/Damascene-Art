@@ -31,6 +31,11 @@
 
 .branch-map { --color-white: var(--raised); --color-text-secondary: var(--ink); --color-navy-deep: var(--ink); --color-ivory: var(--raised); --color-gold: var(--fill); --color-focus: var(--ink); --font-arabic: var(--text); position: sticky; inset-block-start: 24px; block-size: min(640px, 100svh - 48px); border-radius: 10px; overflow: hidden; background: var(--raised); }
 .branch-map:has(> [role='status']) { display: grid; place-items: center; padding: 24px; font-size: 19px; }
+/* Its pins come with the whole map. Until then it would be an empty box, black in the dark theme, so the frame says it is loading. */
+.branch-map-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 19px; color: var(--soft); }
+.branch-map:has([data-branch], > [role='status']) .branch-map-wait { display: none; }
+.branch-map .maplibregl-map { transition: opacity 400ms var(--ease-out), visibility 400ms; }
+.branch-map:not(:has([data-branch])) .maplibregl-map { opacity: 0; visibility: hidden; }
 /* The pin is the row's number with a point under it. */
 .branches .branch-map button[data-branch] { --tail: var(--ink); margin-block-start: -6px; box-shadow: 0 4px 10px oklch(0.15 0.03 20 / 0.35); }
 .branches .branch-map button[data-branch][aria-pressed='true'] { --tail: var(--fill); z-index: 1; }

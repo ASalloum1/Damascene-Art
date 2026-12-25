@@ -75,7 +75,10 @@ function Directory({ branches }: { branches: Branch[] }) {
           );
         })}
       </section>
-      <div className="branch-map"><Suspense fallback={null}><BranchMap key={`${lang}${dark}`} en={lang === 'en'} dark={dark} branches={branches} selected={selected} onSelect={choose} /></Suspense></div>
+      <div className="branch-map">
+        <p className="branch-map-wait">{t('جارٍ التحميل…', 'Loading…')}</p>
+        <Suspense fallback={null}><BranchMap key={`${lang}${dark}`} en={lang === 'en'} dark={dark} branches={branches} selected={selected} onSelect={choose} /></Suspense>
+      </div>
     </div>
   );
 }
