@@ -9,6 +9,8 @@ import { Money } from '../lib/money';
 import { hideBroken } from '../lib/picture';
 import { useTitle } from '../lib/title';
 import { Empty, Failed, PageHead, Waiting } from '../parts/States';
+import { SentRequests } from '../requests/SentRequests';
+import { useSentRequests } from '../requests/sentRequests';
 import { OrderPage } from './OrderPage';
 import { agreedWithStore, courierPrice, CURRENT, orderDay, pastDay, productName, productPicture, stageDays, statusOf, useOrders, type Order } from './orders';
 import { Stages } from './Stages';
@@ -24,20 +26,21 @@ export function Orders() {
 
 function OrderList() {
   const { t, lang } = useLang();
-  const { data: orders, failed, error, retry } = useOrders();
+  const { data: orders, failed, error, retry } = useOrders(), { data: requests } = useSentRequests();
   const current = orders?.filter((order) => CURRENT.has(order.status)) ?? [], past = orders?.filter((order) => !CURRENT.has(order.status)) ?? [];
   const line = t('كل ما طلبته من المتجر، من الأحدث إلى الأقدم.', 'Everything you ordered from the store, newest first.');
   return (
     <div className="page orders">
       <PageHead title={t('طلباتي', 'My orders')}><p>{orders?.length ? `${counted(orders.length, lang, ORDERS, ['order', 'orders'])} · ${line}` : line}</p></PageHead>
       {!orders ? failed ? <Failed onRetry={retry}><strong>{t('تعذّر تحميل طلباتك', 'Could not load your orders')}.</strong> {errorText(error, lang)}</Failed> : <Waiting text={t('جارٍ تحميل الطلبات…', 'Loading orders…')} />
-        : orders.length ? (
+        : orders.length || requests?.length ? (
           <Group id="current" title={t('طلبات جارية', 'Current orders')} count={current.length}>
             {current.length ? <ul className="orders-now">{current.map((order) => <CurrentOrder key={order.id} order={order} />)}</ul> : <p>{t('لا طلبات جارية الآن.', 'No orders in progress right now.')}</p>}
           </Group>
         ) : (
           <Empty action={<Link className="solid" to="/shop">{t('تصفّح المتجر', 'Browse the shop')}</Link>}><p><strong>{t('لا طلبات بعد', 'No orders yet')}</strong></p><p>{t('حين تطلب من المتجر، تجد طلباتك هنا مع حالتها وتفاصيلها.', 'When you order from the store, your orders appear here with their status and details.')}</p></Empty>
         )}
+      {orders && <SentRequests />}
       {past.length > 0 && <Group id="past" title={t('طلبات سابقة', 'Past orders')} count={past.length}><ul className="orders-past">{past.map((order) => <PastOrder key={order.id} order={order} />)}</ul></Group>}
     </div>
   );

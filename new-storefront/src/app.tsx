@@ -22,6 +22,7 @@ const router = createBrowserRouter([
       { path: '/visual-search', lazy: async () => ({ Component: (await import('./find/VisualSearch')).VisualSearch }) },
       { path: '/categories', lazy: async () => ({ Component: (await import('./find/Categories')).Categories }) },
       { path: '/categories/:id', lazy: async () => ({ Component: (await import('./find/Categories')).Categories }) },
+      { path: '/contact', lazy: async () => ({ Component: (await import('./contact/Contact')).Contact }) },
       { path: '/about', lazy: async () => ({ Component: (await import('./reading/About')).About }) },
       { path: '/branches', lazy: async () => ({ Component: (await import('./reading/Branches')).Branches }) },
       { path: '/faq', lazy: async () => ({ Component: (await import('./reading/Faq')).Faq }) },
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
           { path: '/addresses', lazy: async () => ({ Component: (await import('./account/Addresses')).Addresses }) },
           { path: '/wishlist', lazy: async () => ({ Component: (await import('./account/Wishlist')).Wishlist }) },
           { path: '/reviews', lazy: async () => ({ Component: (await import('./account/MyReviews')).MyReviews }) },
+          { path: '/custom-order', lazy: async () => ({ Component: (await import('./requests/CustomOrder')).CustomOrder }) },
         ],
       },
       // Addresses of pages that were here before.
