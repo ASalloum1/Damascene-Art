@@ -148,3 +148,5 @@ textarea.wr-slab[data-long] { font: 550 1.375rem/1.7 var(--text); }
   .wr-do { position: sticky; inset-block-end: 0; z-index: 5; padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--tile) 0 0 / 984px 563px var(--ground); background-blend-mode: soft-light; box-shadow: 0 -1px 0 var(--line); }
 }
 @media (max-width: 420px) and (min-resolution: 1dppx) { .wr-do :is(.solid, .outline) { font-size: 1.0625rem; } }
+.wr-repair { padding: 0 var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 1.125rem; }
+.wr-repair .link { margin-block: 0; }

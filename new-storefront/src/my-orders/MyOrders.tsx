@@ -33,8 +33,8 @@ const ofOrder = (order: Order, lang: Lang): Item => {
 };
 const ofRequest = (request: CustomerRequest, lang: Lang): Item => {
   const facts = requestFacts(request, lang);
-  return { key: `r${facts.id}`, number: `#${facts.id}`, to: `/orders?request=${facts.id}`, kind: facts.kindText, going: CURRENT.has(facts.status.key as 'new') || facts.status.key === 'pending', stages: facts.stages, custom: true, status: facts.status, day: facts.sentOn, units: facts.products.reduce((sum, one) => sum + one.quantity, 0), amount: facts.agreedPrice,
-    pieces: facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish })) };
+  return { key: `r${facts.id}`, number: `#${facts.id}`, to: `/orders?request=${facts.id}`, kind: facts.kindText, going: CURRENT.has(facts.status.key as 'new') || facts.status.key === 'pending', stages: facts.stages, custom: true, status: facts.status, day: facts.sentOn, units: facts.repair ? 0 : facts.products.reduce((sum, one) => sum + one.quantity, 0), amount: facts.agreedPrice,
+    pieces: facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? facts.repair?.photo ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish })) };
 };
 
 export function MyOrders() {
@@ -84,7 +84,7 @@ function Going({ of, alone, first }: { of: Item; alone: boolean; first: boolean 
       <div className="mo-way-words">
         <h2>{words[now.key].name}</h2>
         {next && <p className="mo-next">{t('الخطوة التالية: ', 'Next step: ')}<strong>{next}</strong></p>}
-        <p>{of.kind && <>{of.kind}{t('، ', ', ')}</>}{counted(of.units, lang, PIECES, ['product', 'products'])}{of.amount !== null && <>{t('، ', ', ')}<Money amount={of.amount} /></>}{now.day && <>{t('، ', ', ')}<time dateTime={now.day}>{shortDay(now.day, lang)}</time></>}</p>
+        <p>{of.kind}{of.kind && of.units > 0 && t('، ', ', ')}{of.units > 0 && counted(of.units, lang, PIECES, ['product', 'products'])}{of.amount !== null && <>{t('، ', ', ')}<Money amount={of.amount} /></>}{now.day && <>{t('، ', ', ')}<time dateTime={now.day}>{shortDay(now.day, lang)}</time></>}</p>
         <Link className={first ? 'solid' : 'outline'} to={of.to} aria-label={`${open} ${of.number}`}>{open}</Link>
       </div>
       <Pieces of={of.pieces} share={shareOf(of.stages)} eager />

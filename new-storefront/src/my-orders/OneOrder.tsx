@@ -18,6 +18,7 @@ import { Help, whatsappFor } from '../parts/Help';
 import { usePictures } from '../parts/Pictures';
 import { Stars } from '../parts/Stars';
 import { Failed } from '../parts/States';
+import { SentPictures } from '../repair/SentPictures';
 import { Pieces, type Shown } from './Pieces';
 import { Paper, Receipt } from './Receipt';
 import { ReturnForm } from './ReturnForm';
@@ -104,7 +105,7 @@ export function OneRequest({ request }: { request: CustomerRequest }) {
   return (
     <article className="mo-order">
       <Now of={facts} about={about} name={<>{facts.kindText} <bdi dir="ltr">#{facts.id}</bdi></>} custom reason={facts.reason && <span dir="auto">{facts.reason}</span>}
-        pieces={facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish }))} />
+        pieces={facts.products.map((one) => ({ key: one.position, name: one.name ?? facts.kindText, picture: one.picture ?? facts.repair?.photo ?? (facts.products.length === 1 ? facts.photo : null), wish: one.wish }))} />
       <div className="mo-rest">
         <Paper label={facts.name}>
           <header><p>{facts.kindText} <bdi dir="ltr">#{facts.id}</bdi></p><time dateTime={facts.sentOn}>{dayOf(facts.sentOn, lang)}</time></header>
@@ -117,6 +118,7 @@ export function OneRequest({ request }: { request: CustomerRequest }) {
         <div className="mo-all-says">
           {details.map(([name, value]) => <Says key={name} about={name}><p className="mo-big">{value}</p></Says>)}
           {facts.note && <Says about={t('ما كتبته', 'What you wrote')}><p dir="auto">{facts.note}</p></Says>}
+          {facts.repair && <Says about={t('ما أرسلته إلى المتجر', 'What you sent to the store')}><SentPictures of={facts.repair} /></Says>}
           {facts.photo && <OwnPhoto src={facts.photo} />}
           <Says about={facts.canAskToCancel ? t('سؤال، أو تريد الإلغاء؟', 'A question, or to cancel it') : t('عندك سؤال؟', 'A question?')}><Link className="outline" to={facts.contact}>{t('اكتب لنا رسالة من الموقع', 'Write to us on this site')}</Link></Says>
         </div>

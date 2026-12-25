@@ -13,7 +13,8 @@ export const SENT_COPY = {
     cancelLine: 'لإلغاء الطلب،',
     contactUs: 'تواصل معنا',
     cancelEnd: '',
-    types: { custom: 'طلب مخصص', wholesale: 'طلب جملة' },
+    types: { custom: 'طلب مخصص', wholesale: 'طلب جملة', repair: 'ترميم' },
+    box: 'صندوق موزاييك',
     statuses: { pending: 'بانتظار الموافقة', processing: 'قيد التجهيز', shipped: 'تم الشحن', completed: 'تم التسليم', cancelled: 'ملغي', rejected: 'مرفوض', closed: 'مغلق' },
   },
   en: {
@@ -27,7 +28,8 @@ export const SENT_COPY = {
     cancelLine: 'To cancel this request,',
     contactUs: 'contact us',
     cancelEnd: '.',
-    types: { custom: 'Custom order', wholesale: 'Wholesale request' },
+    types: { custom: 'Custom order', wholesale: 'Wholesale request', repair: 'Repair' },
+    box: 'Mosaic box',
     statuses: { pending: 'Awaiting approval', processing: 'Preparing', shipped: 'Shipped', completed: 'Delivered', cancelled: 'Cancelled', rejected: 'Rejected', closed: 'Closed' },
   },
 } satisfies Record<Lang, unknown>;

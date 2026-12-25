@@ -7,8 +7,8 @@ import type { Ordering } from '../requests/useCustomOrder';
 import { REQUEST_COPY } from '../requests/words/request';
 
 /** An address for a file while it is shown. */
-export function useAddress(file: File | null) {
-  const [made, setMade] = useState<{ file: File; url: string } | null>(null);
+export function useAddress(file: Blob | null) {
+  const [made, setMade] = useState<{ file: Blob; url: string } | null>(null);
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);

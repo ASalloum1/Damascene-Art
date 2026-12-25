@@ -8,7 +8,7 @@ import { SENT_COPY } from './words/sent';
 const STEPS: RequestStatus[] = ['pending', 'processing', 'shipped', 'completed'];
 
 export type RequestFacts = {
-  id: number; kind: 'custom' | 'wholesale';
+  id: number; kind: 'custom' | 'wholesale' | 'repair';
   /** "Custom order" or "Wholesale request", and the same with its number. */
   kindText: string; name: string;
   status: { key: RequestStatus; text: string };
@@ -25,6 +25,8 @@ export type RequestFacts = {
   organization: string | null; organizationType: string | null; phone: string | null; city: string | null; date: string | null; extras: string[]; note: string | null;
   /** The reference photo the customer sent. */
   photo: string | null;
+  /** Only for a repair. */
+  repair: CustomerRequest['repair'] | null;
   /** Why the store said no; only on a rejected request, and not on every one. */
   reason: string | null;
   /** The store has accepted it and it is not delivered yet: the customer can ask the team to cancel it. */
@@ -42,13 +44,13 @@ export function requestFacts(request: CustomerRequest, lang: Lang): RequestFacts
     stopped: step < 0, stages: step < 0 ? [] : stagesOf(step, { new: request.created_at, ...request.stage_dates }, lang, words.statuses.pending),
     sentOn: request.created_at,
     products: request.items.map(({ position, product, product_name, quantity, description }) => ({
-      position, name: (product ? nameOf(product, lang) : product_name) || null, picture: product?.image_url ? photo(product.image_url) : null, quantity, wish: description || null,
+      position, name: (product ? nameOf(product, lang) : request.type === 'repair' ? words.box : product_name) || null, picture: product?.image_url ? photo(product.image_url) : null, quantity, wish: description || null,
     })),
     agreedPrice: request.agreed_price, budget: request.budget ? { amount: request.budget, perUnit: request.budget_basis === 'unit' } : null,
     organization: request.organization?.name || null, organizationType: request.organization?.type ? organizationName(request.organization.type, lang) : null,
     phone: request.contact?.phone || null, city: request.delivery?.city || null, date: request.delivery?.date || null,
     extras: (request.customizations ?? []).map((one) => customizationName(one, lang)), note: request.notes || null,
-    photo: request.photo_url ? photo(request.photo_url) : null,
+    photo: request.photo_url ? photo(request.photo_url) : null, repair: request.repair ?? null,
     reason: (status === 'rejected' && request.rejection_reason) || null,
     canAskToCancel: status === 'processing' || status === 'shipped', contact: requestContact(request.id),
   };

@@ -2,6 +2,7 @@ import { LogOut, Mail, Menu, MessageCircle, MessagesSquare, Moon, Phone, Search,
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { Assistant } from '../assistant/Assistant';
+import { RepairNews } from '../repair/News';
 import { openAssistant } from '../assistant/open';
 import { SiteSays } from '../edges/SiteSays';
 import { photo, shop } from '../lib/api';
@@ -79,6 +80,7 @@ const useLinks = () => {
   return [
     { to: '/shop', text: t('المتجر', 'Shop') },
     { to: '/custom-order', text: t('طلب مخصص', 'Custom order') },
+    { to: '/repair', text: t('الترميم', 'Repair') },
     { to: '/scene-editor', text: t('المنتج في غرفتك', 'In your room') },
     { to: '/branches', text: t('الفروع', 'Branches') },
     { to: '/about', text: t('من نحن', 'About us') },
@@ -158,6 +160,7 @@ export function Frame() {
       <StoreAsks />
       <Footer />
       <Assistant />
+      <RepairNews />
       <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname}${place.hash} ${place.key}`)} />
     </>
   );
@@ -182,6 +185,7 @@ function Footer() {
             <li><Link to="/return-policy">{t('سياسة الإرجاع', 'Return Policy')}</Link></li>
             <li><Link to="/privacy">{t('الخصوصية', 'Privacy Policy')}</Link></li>
             <li><Link to="/custom-order">{t('طلب مخصص', 'Custom order')}</Link></li>
+            <li><Link to="/repair">{t('رمّم صندوقك', 'Repair your box')}</Link></li>
             <li><Link to="/about">{t('من نحن', 'About us')}</Link></li>
           </ul>
         </nav>

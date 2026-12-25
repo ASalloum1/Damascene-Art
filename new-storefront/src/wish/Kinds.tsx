@@ -44,6 +44,7 @@ export function Kinds({ title, choose, back }: Props) {
           <span className="wr-kind-words"><strong>{t('كمية لمؤسستك', 'Many, for your organization')}</strong><span>{words.wholesaleChoiceMeaning} {words.wholesaleAudience} {t('5 خطوات.', '5 steps.')}</span><span className="outline">{go('wholesale')}</span></span>
         </>)}
       </div>
+      <p className="wr-repair">{t('عندك صندوق موزاييك مكسور؟', 'Do you have a broken mosaic box?')} <Link className="link" to="/repair">{t('رمّم صندوقك', 'Repair your box')}</Link></p>
     </>
   );
 }

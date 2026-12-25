@@ -8,7 +8,7 @@ import { useConversation, type Said } from './useConversation';
 
 /** The assistant is a piece of the wall that slides in. What the customer asks is carved in it, and takes its ink when the answer stands under it. */
 export function Window() {
-  const covers = useMedia('(max-width: 1240px)'), id = useId();
+  const covers = useMedia('(max-width: 1340px)'), id = useId();
   const { box, thread, field, follow, words, question, said, busy, fresh, waiting, slow, offline, down, lang, dir, ask, close, startOver } = useConversation({ covers });
   const send = () => { if (!question.go()) field.current?.focus(); };
   return (

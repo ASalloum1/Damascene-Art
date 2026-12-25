@@ -25,7 +25,7 @@ export const WORDS: Record<Lang, Copy> = {
     },
     request: {
       new: { name: 'وصلنا طلبك', done: 'وصلنا طلبك', now: 'يتواصل معك الفريق للاتفاق على التفاصيل والسعر.', later: '', next: 'نراجعه ونرسل لك السعر' },
-      processing: { name: 'نعمل عليه', done: 'صنعناه لك', now: 'قبل المتجر طلبك وبدأ العمل عليه.', later: 'إن قبل المتجر طلبك، يبدأ العمل عليه.' },
+      processing: { name: 'نعمل عليه', done: 'جهّزناه لك', now: 'قبل المتجر طلبك وبدأ العمل عليه.', later: 'إن قبل المتجر طلبك، يبدأ العمل عليه.' },
       shipped: { name: 'في الطريق إليك', done: 'شحنّاه إليك', now: 'خرج طلبك من المتجر.', later: 'حين يجهز، يخرج من المتجر إليك.' },
       completed: { name: 'وصلك طلبك', ahead: 'يصلك طلبك', done: 'وصلك طلبك', now: 'سلّمناك الطلب.', later: 'في النهاية نسلّمك الطلب.' },
     },
@@ -47,7 +47,7 @@ export const WORDS: Record<Lang, Copy> = {
     },
     request: {
       new: { name: 'We have your request', done: 'We received your request', now: 'The team contacts you to agree on the details and the price.', later: '', next: 'We read it and send you the price' },
-      processing: { name: 'We are working on it', done: 'We made it', now: 'The store accepted your request and started the work.', later: 'If the store accepts your request, the work starts.' },
+      processing: { name: 'We are working on it', done: 'We got it ready', now: 'The store accepted your request and started the work.', later: 'If the store accepts your request, the work starts.' },
       shipped: { name: 'On its way to you', done: 'We shipped it', now: 'Your order has left the shop.', later: 'When it is ready, it leaves the shop for you.' },
       completed: { name: 'Your order arrived', ahead: 'Your order arrives', done: 'Your order arrived', now: 'We have delivered it.', later: 'At the end we deliver it.' },
     },
