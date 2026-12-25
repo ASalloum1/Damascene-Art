@@ -1,5 +1,5 @@
 import { focusFirstInvalid } from '@shared/focusFirstInvalid.mjs';
-import { useRef, useState, type RefObject, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type RefObject, type SyntheticEvent } from 'react';
 import { errorText } from '../lib/answer';
 import { calendarDay } from '../lib/date';
 import { useLang } from '../lib/lang';
@@ -43,7 +43,7 @@ export type ReturnRequesting = {
 export function useReturnRequest(order: Order): ReturnRequesting {
   const { lang } = useLang();
   const words = RETURN[lang], say = useToast();
-  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [over, setOver] = useState(0);
   const [checked, setChecked] = useState(false); // after the first try, what is missing is marked
   const [said, setSaid] = useState<Record<string, Said>>({});
   const form = useRef<HTMLFormElement>(null), first = useRef<HTMLInputElement>(null), place = useRef<HTMLElement>(null);
@@ -56,7 +56,9 @@ export function useReturnRequest(order: Order): ReturnRequesting {
   }));
   const chosen = units.filter((unit) => unit.chosen);
   const start = () => { setChecked(false); setOpen(true); }, close = () => { if (!busy) setOpen(false); };
-  const done = (text: string, kind: 'done' | 'error') => { setOpen(false); setBusy(false); say({ kind, text, lasts: 8000 }); requestAnimationFrame(() => place.current?.focus()); };
+  const done = (text: string, kind: 'done' | 'error') => { setOpen(false); setBusy(false); setOver((times) => times + 1); say({ kind, text, lasts: 8000 }); };
+  // After the form has gone: while it stands over the page, nothing under it can take the focus.
+  useEffect(() => { if (over) place.current?.focus(); }, [over]);
 
   const send = async (event: SyntheticEvent) => {
     event.preventDefault();

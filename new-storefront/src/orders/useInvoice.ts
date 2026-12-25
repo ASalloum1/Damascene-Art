@@ -5,12 +5,16 @@ import { useToast } from '../lib/toast';
 import { sendInvoice } from './orders';
 import { INVOICE_ERRORS, ORDER_WORDS } from './words';
 
-/** Asks for the order's invoice again (#382). A toast says where it is going, or why it is not sent. */
+/**
+ * Asks for the order's invoice again (#382). A toast says where it is going, or why it is not sent. A second press while
+ * it is busy does nothing, so the button can be `aria-disabled`: a `disabled` one loses the focus.
+ */
 export function useInvoice(id: number): { busy: boolean; send: () => Promise<void> } {
   const { lang } = useLang();
   const say = useToast();
   const [busy, setBusy] = useState(false);
   const send = async () => {
+    if (busy) return;
     setBusy(true);
     try {
       const email = await sendInvoice(id);
