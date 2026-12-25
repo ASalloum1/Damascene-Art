@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "PROTOTYPE for #202: a customer site from an empty folder. Not production code.",
+  "description": "The new customer site of Damascene Art (#202).",
   "scripts": {
     "dev": "vite --port 5871 --strictPort",
     "build": "tsc --noEmit && vite build",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/alyamama": "^5.3.1",
+    "@fontsource-variable/kufam": "^5.3.1",
     "@fontsource/aref-ruqaa": "^5.3.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

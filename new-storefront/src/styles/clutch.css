@@ -1,23 +1,32 @@
 /* The clutch: the velvet and the wall around it wear the colour of the dress. */
-.clutch-scene { --room: color-mix(in srgb, var(--dress) 34%, #100806); --light: #f9efe0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr); align-items: center; min-height: min(100svh, 60rem); background: var(--room); color: var(--light); overflow: clip; transition: background-color 500ms ease; }
+.clutch-scene { --room: color-mix(in srgb, var(--dress) 34%, #100806); --ink: oklch(0.955 0.012 80); --soft: oklch(0.84 0.02 80); --line: oklch(0.955 0.012 80 / 0.26); --fill: var(--ink); --on-fill: oklch(0.2 0.02 60); --ground: var(--room); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr); align-items: center; min-height: min(100svh, 60rem); background: var(--room); color: var(--ink); overflow: clip; transition: background-color 500ms ease; }
 .clutch-photo { position: relative; height: 100%; min-height: min(100svh, 60rem); mask-image: linear-gradient(to left, transparent, #000 26%); }
 [dir='rtl'] .clutch-photo { mask-image: linear-gradient(to right, transparent, #000 26%); }
 .clutch-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
-.clutch-velvet { position: absolute; inset: 0; isolation: isolate; background: var(--dress); transition: background-color 500ms ease; mask: url('/clutch/folds.webp') 50% 58% / cover; }
+.clutch-velvet { position: absolute; inset: 0; isolation: isolate; background: var(--dress); opacity: 0; transition: opacity 500ms ease, background-color 500ms ease; mask: url('/clutch/folds.webp') 50% 58% / cover; }
 .clutch-velvet::before { content: ''; position: absolute; inset: 0; background: url('/clutch/folds.webp') 50% 58% / cover; mix-blend-mode: multiply; }
-.clutch-words { padding: 5rem 0; padding-inline-end: clamp(1.125rem, 4.5vw, 4rem); position: relative; }
-.clutch-words > p { max-width: 26rem; margin-block: 1.2rem 1.8rem; }
-.dresses { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 1.1rem 1.3rem; margin-bottom: 2.75rem; }
-.dress { position: relative; display: grid; justify-items: center; gap: 0.35rem; font-size: 1rem; line-height: 1.2; min-width: 3.4rem; }
-.dress::before { content: ''; width: 2.6rem; height: 2.6rem; border-radius: 0.8rem; corner-shape: bevel; background: var(--swatch, conic-gradient(from 45deg, #b0213b, #d8b04a, #17906a, #3c55a8, #8d4a9b, #b0213b)); border: 2px solid color-mix(in srgb, var(--light) 65%, transparent); transition: scale 200ms var(--ease-out); }
-.dress input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.dress:has(input:checked)::before, .dress[data-on]::before { scale: 1.18; border-color: var(--light); border-width: 3px; }
-.dress:has(input:checked) span, .dress[data-on] span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
-.dress:has(:focus-visible)::before { outline: 3px solid var(--light); outline-offset: 4px; }
-.clutch-scene :focus-visible { outline-color: var(--light); }
+.clutch-scene[data-dressed] .clutch-velvet { opacity: 1; } /* until a colour is chosen, the photo's own green */
 
-@media (max-width: 759px) {
+/* The words and the form are this site's own. */
+.clutch-words { position: relative; display: grid; gap: 18px; padding-block: 72px; padding-inline-end: var(--gutter); }
+.clutch-words h2 { font-size: clamp(42px, 5.4vw, 84px); margin-block-end: 10px; }
+.clutch-words > p:first-of-type { font-size: 19px; max-inline-size: 36ch; }
+.dresses { display: flex; flex-wrap: wrap; gap: 6px 4px; margin-inline-start: -10px; }
+.dresses > * { position: relative; display: grid; justify-items: center; gap: 6px; inline-size: 72px; padding-block: 8px; border-radius: 12px; font-size: 15px; line-height: 1.3; cursor: pointer; }
+.dresses i { inline-size: 44px; block-size: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px oklch(1 0 0 / 0.42), inset 0 -10px 16px oklch(0 0 0 / 0.28); transition: transform 160ms var(--ease-out); }
+.dresses i[data-empty] { background: conic-gradient(from 20deg, #7c1430, #b8763c, #6d7a3a, #2f6f73, #20327a, #6a4a8c, #7c1430); }
+.dresses [aria-pressed='true'] i, .dress-any:has(i:not([data-empty])) i { outline: 3px solid var(--ink); outline-offset: 3px; }
+.dresses button:active i { transform: scale(0.94); }
+.dress-any input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: pointer; }
+.dress-any:focus-within { outline: 3px solid var(--ink); outline-offset: -2px; }
+.dress-mine { display: flex; align-items: center; gap: 16px; }
+.dress-mine .fine { margin-block-start: 6px; }
+.dress-photo { flex: none; inline-size: 96px; block-size: 120px; border-radius: 10px; overflow: hidden; cursor: crosshair; }
+.dress-photo img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.clutch-said { min-block-size: 32px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-weight: 600; }
+
+@media (max-width: 900px) {
   .clutch-scene { display: block; }
   .clutch-photo, [dir='rtl'] .clutch-photo { min-height: 0; height: auto; aspect-ratio: 9 / 10; mask-image: linear-gradient(to top, transparent, #000 18%); }
-  .clutch-words { padding: 0 1.125rem 4rem; }
+  .clutch-words { padding: 0 var(--gutter) 4rem; }
 }

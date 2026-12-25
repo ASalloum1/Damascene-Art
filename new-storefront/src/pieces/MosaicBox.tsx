@@ -1,18 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
-import { useLanguage, useT, useTheme } from '~/lib/look'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import type { Piece } from '../lib/api'
+import { useLang } from '../lib/lang'
+import { calm, whenSeen } from '../lib/near'
+import { useDark } from '../lib/theme'
+import { PieceLine } from '../parts/PieceLine'
 import type { Mosaic, Placement } from './mosaic/engine'
-import { PriceLine } from './price-line'
 
 /** The part of the photograph that box.webp holds, in the photograph's own pixels. */
 const PHOTO = { x: 92, y: 326, width: 936, height: 746 }
 const LID = { top: 340, bottom: 854, middle: 549, width: 912 }
 const FOOT = 1062
-const PRODUCT = 34
 const MOST_SLICES = 3
 
 interface Layout { placement: Placement; height: number }
 
-/** The whole lid fits the first screen; the sides may run past its lower edge. */
+/** The whole lid fits one screen; the sides may run past its lower edge. */
 function layOut(width: number, screen: number, wordsEnd: number, gap: number): Layout {
   const across = width / 2
   if (width < 900) {
@@ -25,16 +27,17 @@ function layOut(width: number, screen: number, wordsEnd: number, gap: number): L
   return { placement: { scale, x: across - 560 * scale, y: top - LID.top * scale, pitch: 0, slices: 'beside' }, height: top + (FOOT - LID.top + 120) * scale }
 }
 
-export function Hero() {
-  const t = useT()
-  const language = useLanguage()
-  const theme = useTheme()
+/** The star of the lid is a bundle of rods: they rise under the hand, and the whole star can be pulled up and sliced. */
+export function MosaicBox({ piece }: { piece: Piece }) {
+  const { t, lang } = useLang()
+  const dark = useDark()
   const section = useRef<HTMLElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const still = useRef<HTMLImageElement>(null)
   const mosaic = useRef<Mosaic | null>(null)
   const placement = useRef<Placement | null>(null)
+  const [near, setNear] = useState(false)
   const [live, setLive] = useState(false)
   const [slices, setSlices] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -42,7 +45,7 @@ export function Hero() {
   useLayoutEffect(() => {
     const place = () => {
       const from = section.current!.getBoundingClientRect()
-      const layout = layOut(from.width, window.innerHeight, title.current!.getBoundingClientRect().bottom - from.top, language === 'ar' ? -0.012 : 0.012)
+      const layout = layOut(from.width, window.innerHeight, title.current!.getBoundingClientRect().bottom - from.top, lang === 'ar' ? -0.012 : 0.012)
       const { scale, x, y } = layout.placement
       section.current!.style.setProperty('--stage', `${Math.round(layout.height)}px`)
       still.current!.style.width = `${PHOTO.width * scale}px`
@@ -56,11 +59,15 @@ export function Hero() {
     observer.observe(title.current!)
     observer.observe(section.current!)
     return () => observer.disconnect()
-  }, [language])
+  }, [lang])
+
+  // It is not the first section here, so it loads when the page comes near it.
+  useEffect(() => whenSeen(section.current!, () => setNear(true), { margin: '900px 0px' }), [])
 
   useEffect(() => {
+    if (!near) return
     let stopped = false
-    let hello = 0
+    let hello: (() => void) | undefined
     const canvas = document.createElement('canvas')
     canvas.className = 'mosaic-canvas'
     canvas.setAttribute('aria-hidden', 'true')
@@ -70,21 +77,22 @@ export function Hero() {
       if (stopped) return
       stage.current!.append(canvas)
       const made = createMosaic(canvas, assets, {
-        calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
-        side: language === 'ar' ? -1 : 1,
-        shadow: theme === 'dark' ? [0, 0.01, 0.02] : [0.05, 0.12, 0.17],
+        calm: calm(),
+        side: lang === 'ar' ? -1 : 1,
+        shadow: dark ? [0.03, 0.015, 0.012] : [0.13, 0.08, 0.055],
       })
       if (!made) { canvas.remove(); return }
       mosaic.current = made
       made.place(placement.current!)
       setLive(true)
-      canvas.addEventListener('webglcontextlost', () => setLive(false), { once: true })
-      hello = window.setTimeout(() => made.ripple(undefined, undefined, 0.17), 450)
-    }).catch((error: unknown) => console.error('Hero: the live mosaic did not start, the photograph stays', error))
+      // One page holds several live scenes, and a phone may take the graphics back from one: its photo returns.
+      canvas.addEventListener('webglcontextlost', () => { canvas.remove(); mosaic.current = null; setLive(false) }, { once: true })
+      hello = whenSeen(still.current!, () => made.ripple(undefined, undefined, 0.17), { share: 0.6 })
+    }).catch((error: unknown) => console.error('MosaicBox: the live mosaic did not start, the photograph stays', error))
 
     return () => {
       stopped = true
-      clearTimeout(hello)
+      hello?.()
       mosaic.current?.destroy()
       mosaic.current = null
       canvas.remove()
@@ -92,7 +100,7 @@ export function Hero() {
       setSlices(0)
       setBusy(false)
     }
-  }, [language, theme])
+  }, [near, lang, dark])
 
   const at = (event: PointerEvent) => {
     const from = stage.current!.getBoundingClientRect()
@@ -100,47 +108,57 @@ export function Hero() {
   }
   const release = () => mosaic.current?.release()
 
-  async function run(action: (mosaic: Mosaic) => Promise<void>, next: number) {
+  // A finger has no hover, so the rods rise under it as soon as it lands, and the wave runs out from there.
+  const press = (event: PointerEvent) => {
+    if ((event.target as Element).closest('a, button')) return
+    if (event.pointerType !== 'mouse') mosaic.current?.point(...at(event))
+    mosaic.current?.ripple(...at(event), 0.14)
+  }
+
+  async function run(event: MouseEvent, action: (mosaic: Mosaic) => Promise<void>, next: number) {
     const current = mosaic.current
+    const byKey = event.detail === 0
     if (!current || busy) return
     setBusy(true)
     await action(current)
     if (mosaic.current !== current) return
     setSlices(next)
     setBusy(false)
+    // The pressed button may have gone: the keyboard goes on to the one that is left.
+    if (byKey) requestAnimationFrame(() => { if (document.activeElement === document.body) section.current?.querySelector<HTMLElement>('.mosaic-actions button')?.focus() })
   }
 
   return (
-    <section className="mosaic-scene" ref={section} aria-labelledby="mosaic-title"
+    <section className="mosaic-scene ground" ref={section} aria-labelledby="mosaic-title"
       onPointerMove={(event) => mosaic.current?.point(...at(event))}
-      onPointerDown={(event) => { if (!(event.target as Element).closest('a, button')) mosaic.current?.ripple(...at(event), 0.14) }}
+      onPointerDown={press}
       onPointerUp={(event) => { if (event.pointerType !== 'mouse') release() }}
       onPointerLeave={release}
       onPointerCancel={release}>
       <div className="mosaic-stage" ref={stage} data-live={live || undefined}>
-        <img ref={still} src="/mosaic-box/box.webp" width={PHOTO.width} height={PHOTO.height} fetchPriority="high"
+        <img ref={still} src="/mosaic-box/box.webp" width={PHOTO.width} height={PHOTO.height} loading="lazy"
           alt={t('صندوق موزاييك مثمّن، على غطائه نجمة كبيرة من قطع صغيرة ملوّنة', 'Octagonal mosaic box with a large star of small coloured pieces on its lid')} />
       </div>
-      <h1 id="mosaic-title" ref={title}>{t(<>النجمة لا تُرسم،<br />بل تُقطع</>, <>The star is cut,<br />not drawn</>)}</h1>
+      <h2 id="mosaic-title" ref={title}>{t('النجمة لا تُرسم،', 'The star is cut,')}<br />{t('بل تُقطع', 'not drawn')}</h2>
       <div className="mosaic-side">
         <p>{t('عيدان من الخشب والصدف تُجمع في حزمة، ثم تُقطع شرائح رفيعة، وفي كل شريحة النجمة نفسها.', 'Rods of wood and shell are bound into a bundle, then sliced thin. Every slice holds the same star.')}</p>
         {live ? (
           <div className="mosaic-actions">
             {slices < MOST_SLICES ? (
-              <button type="button" className="ink-button" aria-disabled={busy} onClick={() => { void run((m) => m.cut(), slices + 1) }}>
+              <button type="button" className="solid" aria-disabled={busy} onClick={(event) => { void run(event, (m) => m.cut(), slices + 1) }}>
                 {slices === 0 ? t('اقطع شريحة', 'Cut a slice') : t('اقطع شريحة أخرى', 'Cut another slice')}
               </button>
             ) : null}
             {slices > 0 ? (
-              <button type="button" className={slices === MOST_SLICES ? 'ink-button' : 'plain-button'} aria-disabled={busy} onClick={() => { void run((m) => m.restore(), 0) }}>
+              <button type="button" className={slices === MOST_SLICES ? 'solid' : 'outline'} aria-disabled={busy} onClick={(event) => { void run(event, (m) => m.restore(), 0) }}>
                 {t('أعد النجمة', 'Put the star back')}
               </button>
             ) : null}
           </div>
         ) : null}
-        <p className="sr-only" role="status">{slices > 0 ? t(`قُطعت ${slices} من ${MOST_SLICES} شرائح، وعلى كل منها النجمة نفسها.`, `${slices} of ${MOST_SLICES} slices cut, each with the same star.`) : ''}</p>
+        <p className="sr" role="status">{slices > 0 ? t(`قُطعت ${slices} من ${MOST_SLICES} شرائح، وعلى كل منها النجمة نفسها.`, `${slices} of ${MOST_SLICES} slices cut, each with the same star.`) : ''}</p>
       </div>
-      <div className="mosaic-piece"><PriceLine id={PRODUCT} /></div>
+      <div className="mosaic-piece"><PieceLine piece={piece} /></div>
     </section>
   )
 }
