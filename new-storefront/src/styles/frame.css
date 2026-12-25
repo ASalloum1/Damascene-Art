@@ -55,7 +55,7 @@
   .top .brand span { inline-size: min-content; white-space: normal; }
   [dir='rtl'] .top .brand span { text-align: right; }
   .tools .icon { min-inline-size: 48px; min-block-size: 48px; }
-  .tools :is(.menu-open, .word) { font-size: min(1.0625rem, 5.6vw); }
+  .tools :is(.menu-open, .word) { font-size: min(1.0625rem, max(17px, 4.6vw)); }
   .tools .menu-open { padding-inline: 5px 2px; }
   .menu-open svg { display: none; }
 }
@@ -64,6 +64,6 @@
 @media (max-width: 1240px) { .top > nav a:is([href='/about'], [href='/contact']) { display: none; } }
 @media (max-width: 1170px) { .top { gap: 16px; } .top > nav a[href='/branches'], .tools-theme { display: none; } }
 @media (max-width: 1000px) { .top > nav a[href='/scene-editor'] { display: none; } }
-@media (max-width: 380px) { .top .brand { gap: 5px; font-size: min(1.0625rem, 4.5vw); } .brand img { inline-size: 42px; block-size: 42px; } }
-@media (max-width: 345px) { .top .brand span { display: none; } }
+@media (max-width: 380px) { .top, [dir='rtl'] .top { padding-inline: 7px; gap: 5px; } .top .brand { gap: 5px; font-size: min(1.0625rem, 4.5vw); } .brand img { inline-size: 42px; block-size: 42px; } }
+@media (max-width: 352px) { .top .brand span { display: none; } }
 @media (max-width: 900px) { .foot-in { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }
