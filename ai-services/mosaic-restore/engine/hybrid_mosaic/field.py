@@ -3,6 +3,8 @@ The physical origin is unknown: this is an aesthetic rendering hypothesis.
 """
 import argparse
 import json
+from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 import cv2
 import numpy as np
@@ -47,7 +49,22 @@ class OrnamentField(nn.Module):
         return pred
 
 
+fits={}
+
+
 def learn(image,missing,extra_hold,config,plane=None):
+    """Several stages ask for the same fit of the same photo. Compute it once per process."""
+    key=sha256(repr((torch.get_num_threads(),sorted(config.items()))).encode())
+    for part in (image,missing,extra_hold,plane):
+        part=np.asarray(0 if part is None else part)
+        key.update(repr((part.shape,part.dtype.str)).encode()+part.tobytes())
+    key=key.digest()
+    if key not in fits:
+        fits[key]=fit(image,missing,extra_hold,config,plane)
+    return deepcopy(fits[key])
+
+
+def fit(image,missing,extra_hold,config,plane=None):
     torch.manual_seed(config['seed'])
     rng=np.random.default_rng(config['seed'])
     # A shared 90-degree sector in planar coordinates encodes fourfold ornament grammar.
