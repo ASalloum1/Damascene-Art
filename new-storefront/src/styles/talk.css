@@ -102,8 +102,9 @@
 .tk-attach { display: grid; justify-items: start; gap: 10px; }
 
 @media (max-width: 760px) {
-  .tk-digits { justify-self: start; font-size: min(18.4vw, 7rem); line-height: 1.02; }
-  .tk-digits span { display: block; }
+  /* One line, always: the size follows the width of the screen and not the letters, so nothing can break the number. */
+  .tk-way { inline-size: min(100% - 12px, 74rem); }
+  .tk-digits { font-size: 9vw; line-height: 1.3; }
   .tk-arrived > div { margin-inline-start: 20px; }
 }
 @media (min-width: 901px) {

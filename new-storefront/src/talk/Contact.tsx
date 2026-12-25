@@ -15,20 +15,14 @@ import '../styles/talk.css';
 import { OneConversation } from './OneConversation';
 import { Writing } from './Writing';
 
-/** «+963 937 257 257» in two halves, which stand under each other on a narrow page and never break elsewhere. */
-function Digits({ text }: { text: string }) {
-  const all = text.split(' '), half = Math.ceil(all.length / 2);
-  return <bdi className="tk-digits" dir="ltr"><span>{all.slice(0, half).join(' ')}</span> <span>{all.slice(half).join(' ')}</span></bdi>;
-}
-
 /** Two people reach for each other: WhatsApp comes in from one side of the wall, the phone from the other. Each number is one large control. */
 function Lines({ product }: { product: number | null }) {
   const { t, lang } = useLang(), { whatsapp, phone } = waysToReach(lang);
   const about = product ? t(`مرحباً، أريد أن أسأل عن هذا المنتج: ${location.origin}/products/${product}`, `Hello, I want to ask about this product: ${location.origin}/products/${product}`) : undefined;
   return (
     <div className="tk-lines">
-      <a className="tk-way" href={whatsappFor(about)} target="_blank" rel="noreferrer"><span className="tk-do"><MessageCircle aria-hidden /> {t('راسلنا على واتساب', 'Message us on WhatsApp')}</span> <Digits text={whatsapp.text} /></a>
-      <a className="tk-way" data-other href={phone.href}><span className="tk-do"><Phone aria-hidden /> {t('اتصل بنا', 'Call us')}</span> <Digits text={phone.text} /></a>
+      <a className="tk-way" href={whatsappFor(about)} target="_blank" rel="noreferrer"><span className="tk-do"><MessageCircle aria-hidden /> {t('راسلنا على واتساب', 'Message us on WhatsApp')}</span> <bdi className="tk-digits" dir="ltr">{whatsapp.text}</bdi></a>
+      <a className="tk-way" data-other href={phone.href}><span className="tk-do"><Phone aria-hidden /> {t('اتصل بنا', 'Call us')}</span> <bdi className="tk-digits" dir="ltr">{phone.text}</bdi></a>
     </div>
   );
 }
