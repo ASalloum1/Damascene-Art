@@ -48,8 +48,12 @@
 .rp-stage > .rp-pic, .rp-stage > .rp-advice { inline-size: min(100%, calc(var(--ratio) * (100svh - 210px))); margin-inline: auto; }
 .rp-stage > .rp-pic ~ :is(.rp-tools, .rp-map) { justify-content: center; }
 .rp-do { display: flex; flex-wrap: wrap; gap: 12px; }
-.rp-advice { --ratio: 1.3; aspect-ratio: 1.3; overflow: hidden; border-radius: 6px; }
-.rp-advice img { inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 46%; }
+/* What to do, drawn on the wall in ink. The lid has the same colour on the box and on the phone. */
+.rp-advice { --ratio: 1.059; border-radius: 6px; }
+.rp-above { display: block; inline-size: 100%; block-size: auto; fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.rp-side { fill: color-mix(in oklab, var(--ink) 9%, transparent); } .rp-side[data-dim] { fill: color-mix(in oklab, var(--ink) 22%, transparent); }
+.rp-lid { fill: oklch(0.86 0.09 78); } .rp-sight { stroke-width: 1.75; stroke-dasharray: 5 6; }
+.rp-phone { fill: var(--ink); stroke-width: 9; } .rp-glass { fill: var(--raised); stroke: var(--raised); stroke-width: 3; } .rp-frame { stroke-width: 2; }
 .rp-advice[data-over] { outline: 4px solid var(--ink); outline-offset: 4px; }
 .rp-foot .field-error { max-inline-size: 52ch; }
 .rp-foot .link { margin-block: 0; text-align: start; }
@@ -153,7 +157,6 @@
   .rp-how ol { grid-template-columns: minmax(0, 1fr); }
   .rp-past ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rp-closer { inline-size: 100%; }
-  .rp-advice { --ratio: 1.1; aspect-ratio: 1.1; }
 }
 @media (max-width: 22rem) { .rp-past ul { grid-template-columns: minmax(0, 1fr); } }
 

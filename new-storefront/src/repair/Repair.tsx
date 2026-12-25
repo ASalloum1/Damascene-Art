@@ -13,6 +13,7 @@ import { useAddress } from '../wish/Photo';
 import { codeOf, repairs, trial } from './api';
 import { Broken } from './Broken';
 import { dropDraft, keepDraft, keptDraft, type Draft } from './draft';
+import { FromAbove } from './FromAbove';
 import { Paint } from './Paint';
 import { Screen, SendForm } from './parts';
 import { placeOf, prepare, share } from './photo';
@@ -20,7 +21,6 @@ import { How, Past, Start } from './Start';
 import { useRepairs } from './useRepairs';
 import { useTable } from './table';
 
-const EXAMPLE = '/repair/box.webp';
 /** More than this and too little of the lid is left to work from. */
 const TOO_MUCH = 0.4;
 
@@ -80,7 +80,7 @@ export function Repair() {
   return <div className="easy rp">{screen}<Help about={t('مرحباً، عندي صندوق موزاييك مكسور', 'Hello, I have a broken mosaic box')} /><div className="rp-pad" ref={trial} /></div>;
 }
 
-/** Step 1. One piece of advice, as a picture. */
+/** Step 1. One piece of advice, as a drawing. */
 function Photograph({ head, had, onHad, onPhoto }: { head: React.RefObject<HTMLHeadingElement | null>; had: boolean; onHad: () => void; onPhoto: (photo: { photo: Blob; width: number; height: number }) => void }) {
   const { t } = useLang(), touch = useMedia('(pointer: coarse)'), id = useId();
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle'), [over, setOver] = useState(false), device = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null);
@@ -94,7 +94,7 @@ function Photograph({ head, had, onHad, onPhoto }: { head: React.RefObject<HTMLH
   const says = state === 'failed' ? id : undefined;
   return (
     <Screen at={1} head={head} title={t('صوّر غطاء الصندوق من فوق', 'Photograph the lid from above')}
-      stage={<div className="rp-advice" data-over={over || undefined} {...drop}><img src={EXAMPLE} alt={t('مثال: صندوق مصوّر من فوق، ويظهر غطاؤه كله', 'An example: a box seen from above, with its whole lid in the picture')} width={1120} height={1400} /></div>}
+      stage={<div className="rp-advice" data-over={over || undefined} {...drop}><FromAbove /></div>}
       foot={<>
         <input ref={device} type="file" accept="image/*" hidden onChange={chosen} /><input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={chosen} />
         <p className="rp-do">
@@ -105,7 +105,7 @@ function Photograph({ head, had, onHad, onPhoto }: { head: React.RefObject<HTMLH
         {state === 'busy' && <p role="status">{t('نفتح صورتك…', 'Opening your photo…')}</p>}
         {state === 'failed' && <p id={id} className="field-error" role="alert">{t('لم نستطع فتح هذا الملف. اختر صورة أخرى، أو صوّر الصندوق من جديد.', 'We could not open this file. Choose another photo, or photograph the box again.')}</p>}
       </>}>
-      <p>{t('أظهر الغطاء كله في الصورة، والصندوق في الضوء، كما في هذا المثال.', 'Show the whole lid, with the box in good light, as in this example.')}</p>
+      <p>{t('ضع الصندوق في مكان مضيء، وأمسك هاتفك فوقه، وأظهر الغطاء كله داخل الصورة.', 'Put the box in good light, hold your phone above it, and keep the whole lid inside the picture.')}</p>
     </Screen>
   );
 }
