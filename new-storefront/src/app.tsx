@@ -25,9 +25,9 @@ const router = createBrowserRouter([
       { path: '/contact', lazy: async () => ({ Component: (await import('./contact/Contact')).Contact }) },
       { path: '/about', lazy: async () => ({ Component: (await import('./about/About')).About }) },
       { path: '/branches', lazy: async () => ({ Component: (await import('./visit/Branches')).Branches }) },
-      { path: '/faq', lazy: async () => ({ Component: (await import('./reading/Faq')).Faq }) },
-      { path: '/privacy', lazy: async () => ({ Component: (await import('./reading/Privacy')).Privacy }) },
-      { path: '/return-policy', lazy: async () => ({ Component: (await import('./reading/ReturnPolicy')).ReturnPolicy }) },
+      { path: '/faq', lazy: async () => ({ Component: (await import('./read/Faq')).Faq }) },
+      { path: '/privacy', lazy: async () => ({ Component: (await import('./read/Privacy')).Privacy }) },
+      { path: '/return-policy', lazy: async () => ({ Component: (await import('./read/ReturnPolicy')).ReturnPolicy }) },
 
       { path: '/login/google', lazy: async () => ({ Component: (await import('./enter/GoogleReturn')).GoogleReturn }) },
       { path: '/check-email', lazy: async () => ({ Component: (await import('./enter/CheckEmail')).CheckEmail }) },

@@ -17,7 +17,7 @@ export function Register() {
   return (
     <Enter key="register" head={head} near={step ? 0.55 : 0}
       title={step ? t('اختر كلمة المرور', 'Choose a password') : words.title}
-      lines={step ? [<>{t('أهلاً بك يا ', 'Welcome, ')}<bdi>{name}</bdi>{t('. هذه آخر خطوة، وتدخل بها إلى حسابك في كل مرة.', '. This is the last step. You sign in with it each time.')}</>] : [words.line, t('خطوتان قصيرتان: بياناتك، ثم كلمة المرور.', 'Two short steps: your details, then a password.')]}>
+      lines={step ? [<>{t('أهلاً بك يا ', 'Welcome, ')}<bdi>{name}</bdi>{t('. هذه آخر خطوة، وتدخل بها إلى حسابك في كل مرة.', '. This is the last step. You sign in with it each time.')}</>] : [!way.add && words.line, t('خطوتان قصيرتان: بياناتك، ثم كلمة المرور.', 'Two short steps: your details, then a password.')]}>
       {step === 0 && <WantedProduct joining />}
       <form onSubmit={submit} noValidate>
         {step === 1 && <input name="username" autoComplete="username" value={form.values.email ?? ''} readOnly hidden />}
