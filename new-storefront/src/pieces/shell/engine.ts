@@ -201,8 +201,8 @@ export class ShellScene {
     this.data.pieces.forEach((piece, id) => {
       this.write(0, id, place.x + piece.c[0] * place.scale, place.y + piece.c[1] * place.scale, place.scale, 0);
       const seat = seats[id];
-      // in the word it floats above the wall, and the camera stands in the middle: this draws it over its own place
-      const nearer = 1 - (5 + 9 * random(id, 3) * (1 - seat.still)) / CAMERA;
+      // a still piece is 5 px above its carving, and the camera stands in the middle: this draws it over its own place
+      const nearer = seat.still ? 1 - 5 / CAMERA : 1;
       this.write(1, id, width / 2 + (seat.x - width / 2) * nearer, height / 2 + (seat.y - height / 2) * nearer, seat.scale, seat.turn);
       this.write(4, id, piece.c[0], piece.c[1], seat.still, 0);
     });
