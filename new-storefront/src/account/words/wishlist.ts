@@ -7,6 +7,8 @@ export const WISHLIST_COPY = {
     subtitle: 'المنتجات التي حفظتها لتعود إليها.',
     count: (n: number) => countWords('savedProduct', n),
     removeLabel: (name: string) => `إزالة ${name} من المفضلة`,
+    /** Under a saved product, and in its place after that. */
+    remove: 'إزالة من المفضلة', bringBack: 'إعادته إلى المفضلة', taken: 'أزلته من المفضلة',
     emptyTitle: 'لا منتجات في المفضلة بعد',
     emptyText: 'احفظ المنتجات التي تعجبك بالضغط على القلب، لتجدها هنا متى عدت.',
     emptyAction: 'تصفّح المتجر',
@@ -18,6 +20,7 @@ export const WISHLIST_COPY = {
     subtitle: 'The products you saved to come back to.',
     count: (n: number) => countWords('savedProduct', n, 'en'),
     removeLabel: (name: string) => `Remove ${name} from your wishlist`,
+    remove: 'Remove from wishlist', bringBack: 'Put it back', taken: 'You removed it',
     emptyTitle: 'Your wishlist is empty',
     emptyText: 'Save the products you like with the heart, and they will be here when you come back.',
     emptyAction: 'Browse the shop',
