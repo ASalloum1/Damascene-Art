@@ -1,0 +1,40 @@
+import { ImagePlus } from 'lucide-react';
+import { useEffect, useId, useState, type DragEvent } from 'react';
+import { useLang } from '../lib/lang';
+import { Relief } from '../parts/Relief';
+import { PHOTO_TYPES } from '../requests/lines';
+import type { Ordering } from '../requests/useCustomOrder';
+import { REQUEST_COPY } from '../requests/words/request';
+
+/** An address for a file while it is shown. */
+export function useAddress(file: File | null) {
+  const [made, setMade] = useState<{ file: File; url: string } | null>(null);
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address must be made and given back with the file
+    setMade({ file, url });
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return file && made?.file === file ? made.url : null;
+}
+
+/** A place in the wall for the customer's own picture: half of it is carved as soon as it is there. */
+export function Photo({ order: { form, set, problem, busy, photoFromScene } }: { order: Pick<Ordering, 'form' | 'set' | 'problem' | 'busy' | 'photoFromScene'> }) {
+  const { t, lang } = useLang();
+  const id = useId(), words = REQUEST_COPY[lang], { photo } = form, address = useAddress(photo), error = problem('photo');
+  const [over, setOver] = useState(false);
+  const drop = (event: DragEvent) => { event.preventDefault(); setOver(false); const file = event.dataTransfer.files[0]; if (file && !busy) set('photo', file); };
+  return (
+    <div className="wr-photo" onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop} data-over={over || undefined}>
+      <input id={id} className="sr" type="file" accept={PHOTO_TYPES.join(',')} disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) set('photo', file); event.target.value = ''; }} aria-invalid={error ? true : undefined} aria-describedby={[`${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')} />
+      <label htmlFor={id} className="wr-niche" data-own={address ? true : undefined}>
+        {address && <Relief src={address} shown={0.5} words={photo?.name} eager />}
+        <span className={address ? 'wr-niche-name' : 'wr-niche-ask'}>{address ? <u>{t('صورة أخرى', 'Another picture')}</u> : <>{t('أرِنا صورة تشبه ما في بالك', 'Show us a picture like it')}<ImagePlus aria-hidden /></>}</span>
+      </label>
+      <p id={`${id}-hint`} className="field-hint">{photo ? photoFromScene ? words.fromScene : <bdi>{photo.name}</bdi> : <>{t('إن أردت. ', 'If you like. ')}{words.uploadHint}</>}</p>
+      {photo && <button type="button" className="link" onClick={() => set('photo', null)} disabled={busy}>{words.removePhoto}</button>}
+      {error && <p className="field-error" id={`${id}-error`}>{error}</p>}
+    </div>
+  );
+}

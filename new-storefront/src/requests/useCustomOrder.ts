@@ -78,6 +78,9 @@ export type CustomOrdering = {
   title: RefObject<HTMLHeadingElement | null>;
 };
 
+/** What the steps need, without the two that hold refs. */
+export type Ordering = Omit<CustomOrdering, 'formProps' | 'title'>;
+
 /** Writing a custom order or a wholesale request: `?type=wholesale`, or `?product=42,7&quantity=3,1` for products that are sold out. */
 export function useCustomOrder(customer: number, search: string): CustomOrdering {
   const { lang } = useLang();

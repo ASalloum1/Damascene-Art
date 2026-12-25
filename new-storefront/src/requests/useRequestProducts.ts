@@ -22,6 +22,8 @@ export type RequestProduct = {
   arriving: boolean;
   /** For the control that opens the choice of a product: the focus returns to it. */
   control: RefCallback<HTMLElement>; choose: (event: MouseEvent) => void;
+  /** "Other" without opening the choice. Writing a wish before anything is chosen says the same. */
+  describe: () => void;
   /** Digits as typed. `least` is 1, or 2 in a wholesale request. */
   quantity: string; least: number; typeQuantity: (text: string) => void;
   canLess: boolean; less: () => void; more: () => void;
@@ -73,8 +75,9 @@ export function useRequestProducts({ kind, lines, troubles, places, onLines }: A
       control: register(`${key}.product`),
       // The second press of a double click on a kind of request lands here.
       choose: (event) => { if (event.detail <= 1) setChoosing(key); },
+      describe: () => pick(key, null),
       quantity: line.quantity, least, typeQuantity: (text) => quantity(quantityTyped(text)), canLess: now > least, less: () => step(-1), more: () => step(1),
-      wish: line.description, wishRequired: line.choice === 'other', wishNearlyFull: nearlyFull(line.description), typeWish: (text) => change(key, { description: text }, 'description'), wishField: register(`${key}.wish`),
+      wish: line.description, wishRequired: line.choice === 'other', wishNearlyFull: nearlyFull(line.description), typeWish: (text) => (line.choice || line.asked?.status === 'loading' || !text.trim() ? change(key, { description: text }, 'description') : change(key, { description: text, choice: 'other' }, 'description', 'product')), wishField: register(`${key}.wish`),
       canRemove: lines.length > 1,
       remove: () => {
         // The pressed button leaves with its product: the product before it goes on.
