@@ -6,12 +6,14 @@ import { passFocus } from '../lib/focus';
 import { nameOf, useLang } from '../lib/lang';
 import { useLoad } from '../lib/load';
 import { Money } from '../lib/money';
+import { photoProps } from '../lib/picture';
+import { Dialog } from '../parts/Dialog';
 import { MirrorStage } from './MirrorStage';
 
 type Seen = { url: string; piece: Piece | null }; // null: the visitor's own picture
 type Hit = { product: { id: number; name: string; price: number; in_stock: boolean; thumbnail_url: string } };
 type Search = { state: 'busy' | 'none' | 'failed' | 'done'; matches: Piece[]; note?: string };
-type Look = 'off' | 'asking' | 'on' | 'refused' | 'missing';
+type Look = 'off' | 'told' | 'asking' | 'on' | 'refused' | 'missing';
 
 /** One of each category after another, so every turn of the mirror brings another kind of piece. */
 function mixed(pieces: Piece[]) {
@@ -71,8 +73,13 @@ export function Hero() {
     return () => { watch.disconnect(); document.removeEventListener('visibilitychange', hidden); camera.getTracks().forEach((track) => track.stop()); };
   }, [camera, stopLooking]);
 
+  /** Nobody meets the browser's question about the camera without knowing why. Whoever allowed it before is not asked again. */
   const lookIn = async () => {
     if (camera) { stopLooking(); setLook('off'); return; }
+    const allowed = await navigator.permissions?.query({ name: 'camera' as PermissionName }).then((answer) => answer.state === 'granted', () => false);
+    if (allowed) void openCamera(); else setLook('told');
+  };
+  const openCamera = async () => {
     setLook('asking');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false });
@@ -151,7 +158,7 @@ export function Hero() {
             <p id="closest">{t('الأقرب إلى صورتك', 'Closest to your photo')}</p>
             <ul aria-labelledby="closest">
               {search.matches.map((piece) => (
-                <li key={piece.id}><button aria-pressed={now?.piece?.id === piece.id} onClick={() => reveal(piece, at + 1)} aria-label={nameOf(piece, lang)}><img src={piece.images[0]} alt="" width={60} height={60} /></button></li>
+                <li key={piece.id}><button aria-pressed={now?.piece?.id === piece.id} onClick={() => reveal(piece, at + 1)} aria-label={nameOf(piece, lang)}><img {...photoProps(piece.images[0], '60px')} alt="" width={60} height={60} /></button></li>
               ))}
             </ul>
           </div>
@@ -170,6 +177,13 @@ export function Hero() {
           <button className="outline" onClick={() => picker.current?.click()} disabled={search?.state === 'busy'}><ImagePlus aria-hidden /> {t('أرِها صورة', 'Show it a photo')}</button>
           <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void show(file); }} />
         </div>
+        {look === 'told' && (
+          <Dialog title={t('ترى نفسك في المرآة', 'See yourself in the mirror')} onClose={() => setLook('off')}>
+            <div className="dialog-words"><p>{t('نفتح كاميرا جهازك، وتظهر صورتك في زجاج المرآة. سيسألك المتصفح أولاً إن كنت تسمح بذلك.', 'We open the camera of your device, and you appear in the glass. Your browser asks first whether you allow it.')}</p>
+              <p><strong>{t('الصورة تبقى على جهازك، لا نحفظها ولا نرسلها.', 'The picture stays on your device: we neither keep it nor send it.')}</strong></p></div>
+            <div className="dialog-do"><button type="button" className="solid" onClick={() => void openCamera()}><Camera aria-hidden /> {t('افتح الكاميرا', 'Open the camera')}</button><button type="button" className="outline" onClick={() => setLook('off')}>{t('ليس الآن', 'Not now')}</button></div>
+          </Dialog>
+        )}
         <p className="hero-small" role={look === 'refused' || look === 'missing' ? 'alert' : undefined}>
           {look === 'refused' ? t('المتصفح منع الكاميرا. اسمح بها من شريط العنوان ثم حاول.', 'The browser blocked the camera. Allow it from the address bar, then try again.')
             : look === 'missing' ? t('لا توجد كاميرا متاحة على هذا الجهاز.', 'No camera is available on this device.')

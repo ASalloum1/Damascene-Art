@@ -1,8 +1,8 @@
-.piece-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 20px; font-weight: 650; padding-block-start: 18px; border-block-start: 1px solid var(--line); }
+.piece-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 1.25rem; font-weight: 650; padding-block-start: 18px; border-block-start: 1px solid var(--line); }
 .piece-line a { display: inline-flex; align-items: center; min-block-size: 44px; }
-.piece-line > span { font-size: 22px; }
-.piece-line > .piece-away { font-size: 18px; }
-.piece-line s { font-size: 17px; font-weight: 500; color: var(--soft); }
+.piece-line > span { font-size: 1.375rem; }
+.piece-line > .piece-away { font-size: 1.125rem; }
+.piece-line s { font-size: 1.0625rem; font-weight: 500; color: var(--soft); }
 /* The tray: one table seen from above, as wide as the page. It is lit by its own window in both themes. */
 .tray, .board { --ink: oklch(0.955 0.014 75); --soft: oklch(0.86 0.03 75); --line: oklch(0.955 0.014 75 / 0.28); --fill: oklch(0.86 0.1 72); --on-fill: oklch(0.2 0.045 45); --ground: oklch(0.2 0.03 45); position: relative; color: var(--ink); background-color: #1d0f0a; overflow: clip; }
 .tray-table { position: relative; inline-size: 100%; aspect-ratio: 1960 / 1120; container-type: size; direction: ltr; }
@@ -14,11 +14,11 @@
 .tray-words { position: absolute; inset-block: 0; left: 0; inline-size: 36%; padding: 40px 0 40px var(--gutter); display: grid; align-content: center; gap: 16px; }
 [dir='rtl'] .tray-words { padding-inline: 0 var(--gutter); }
 [dir='rtl'] .tray-words h2 { padding-inline-start: 0.2em; } /* the arm of this kaf reaches past its line */
-.tray-words h2, .board-words h2 { font-size: clamp(42px, 5.2vw, 84px); }
-.tray-words > p:first-of-type, .board-words > p:first-of-type { font-size: 19px; max-inline-size: 34ch; }
+.tray-words h2, .board-words h2 { font-size: clamp(2.625rem, 5.2vw, 5.25rem); }
+.tray-words > p:first-of-type, .board-words > p:first-of-type { font-size: 1.1875rem; max-inline-size: 34ch; }
 :is(.tray-words, .board-words) > h2 { margin-block-end: 10px; }
 .tray-verbs, .board-verbs { display: flex; flex-wrap: wrap; gap: 10px; }
-.tray-said, .board-said { min-block-size: 30px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-weight: 600; font-size: 18px; }
+.tray-said, .board-said { min-block-size: 30px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-weight: 600; font-size: 1.125rem; }
 .tray button:disabled, .board button:disabled { opacity: 0.45; cursor: default; }
 /* The board: the photo keeps its room, the words stand in the dark beside it. */
 .board { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); direction: ltr; background-color: #150b07; }

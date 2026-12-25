@@ -7,6 +7,7 @@ import { useWayBack } from '../lib/places';
 import type { User } from '../lib/session';
 import { useTitle } from '../lib/title';
 import { Field } from '../parts/Field';
+import { WantedProduct } from '../parts/WantedProduct';
 import { AuthPage } from './AuthPage';
 import { GoogleButton } from './GoogleButton';
 import { NewLink } from './NewLink';
@@ -25,7 +26,7 @@ const refusalOf = (error: unknown): Refusal => {
 export function Login() {
   const { t, lang } = useLang();
   const words = AUTH_COPY[lang].login;
-  const { from, state: way } = useWayBack();
+  const { from, state: way, add } = useWayBack();
   const arrive = useArrival();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,7 +57,8 @@ export function Login() {
   };
 
   return (
-    <AuthPage title={words.title} lines={[requiredForHint(from ?? null, lang) ?? AUTH_COPY[lang].loginLine]}>
+    <AuthPage title={words.title} lines={add ? [] : [requiredForHint(from ?? null, lang) ?? AUTH_COPY[lang].loginLine]}>
+      <WantedProduct />
       <form ref={form} onSubmit={send} noValidate>
         <Field label={words.email} name="email" type="email" autoComplete="email" placeholder="email@example.com" value={email} onChange={(event) => { setEmail(event.target.value); setMissing((was) => ({ ...was, email: false })); }} error={missing.email && words.fieldRequired} required />
         <Field label={words.password} name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setMissing((was) => ({ ...was, password: false })); }} error={missing.password && words.fieldRequired} required />

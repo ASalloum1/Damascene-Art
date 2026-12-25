@@ -7,7 +7,7 @@
 .mosaic-stage[data-live] img { visibility: hidden; }
 .mosaic-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mosaic-side { position: absolute; inset-inline-end: var(--side); top: 7.4rem; width: min(21rem, 24vw); }
-.mosaic-side > p { font-size: 19px; line-height: 1.5; }
+.mosaic-side > p { font-size: 1.1875rem; line-height: 1.5; }
 .mosaic-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.1rem; }
 .mosaic-actions [aria-disabled='true'] { opacity: 0.55; }
 .mosaic-piece { position: absolute; inset-inline-start: var(--side); bottom: calc(100% - min(100svh, 62.5rem) + 1.5rem); max-width: 13rem; }

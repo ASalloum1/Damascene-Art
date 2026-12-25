@@ -1,20 +1,23 @@
-import { Minus, Plus, Trash2 } from 'lucide-react';
-import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { Minus, Plus, Trash2, Undo2 } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { api, ApiError } from '../lib/api';
 import { errorText, refusedField } from '../lib/answer';
 import { counted, PIECES } from '../lib/count';
 import { nameOf, useLang } from '../lib/lang';
 import { Money } from '../lib/money';
+import { photoProps } from '../lib/picture';
 import { linePicture, useCart, useSession, type Line } from '../lib/session';
 import { useTitle } from '../lib/title';
 import { useToast } from '../lib/toast';
 import { countByProduct, LimitExceeded, LimitHint, StockRefusal } from '../orders/limits';
 import { CART_ERRORS, SOLD_OUT } from '../orders/words';
 import { Field } from '../parts/Field';
+import { Help } from '../parts/Help';
 import '../styles/orders.css';
 
-type Gone = { product: number; count: number; name: string };
+/** `place`: which line it was, so that the way to bring it back stands there and not above the screen. */
+type Gone = { product: number; count: number; name: string; place: number };
 
 export function CartPage() {
   const { t, lang } = useLang();
@@ -25,7 +28,7 @@ export function CartPage() {
   const [gone, setGone] = useState<Gone | null>(null);
   const [returning, setReturning] = useState(false);
   const putBack = async () => {
-    if (!gone) return;
+    if (!gone || returning) return;
     setReturning(true);
     try { await add(gone.product, gone.count); setGone(null); } catch (refused) { say({ kind: 'error', text: errorText(refused, lang, CART_ERRORS.quantity) }); }
     setReturning(false);
@@ -36,19 +39,21 @@ export function CartPage() {
   const groups = [...Map.groupBy(lines, (line) => line.product_id).values()], counts = countByProduct(lines);
   const blocked = lines.some((line) => !line.in_stock || !line.quantity_available || !line.customer_visible || (counts.get(line.product_id) ?? 0) > line.max_quantity);
 
+  const back = gone && <Removed key={gone.product} name={gone.name} busy={returning} onBack={putBack} />;
   return (
+    <>
     <div className="cart">
       <h1>{t('سلتك', 'Your cart')}</h1>
       {refused && <p className="cart-gone" role="alert">{refused === 'cart_quantity_limit' ? t('لم نضف المنتج الذي اخترته: وصلت إلى أقصى كمية منه في الطلب الواحد.', 'The product you chose was not added: you already have the most of it that one order allows.') : refused === 'insufficient_stock' || refused === 'sold_out' || refused === 'product_unavailable' ? t('لم نضف المنتج الذي اخترته: هذه الكمية غير متوفرة الآن.', 'The product you chose was not added: that quantity is not available now.') : t('لم نضف المنتج الذي اخترته. افتح صفحته وحاول مجدداً.', 'The product you chose was not added. Open its page and try again.')}</p>}
-      <p className="cart-gone" role="status">{gone && <>{t('أُزيل من سلتك:', 'Removed from your cart:')} <bdi>{gone.name}</bdi>. <button className="link" onClick={putBack} disabled={returning}>{t('أعده', 'Put it back')}</button></>}</p>
+      <p className="sr" role="status">{gone && <>{t('أُزيل من سلتك:', 'Removed from your cart:')} {gone.name}</>}</p>
       {!cart ? failed
         ? <div className="notice" role="alert"><p>{t('تعذّر تحميل السلة', 'Could not load your cart')}. {errorText(error, lang, CART_ERRORS.load)}</p><button className="solid" onClick={retry}>{t('إعادة المحاولة', 'Try again')}</button></div>
         : <p className="notice" aria-busy="true">{t('تصل سلتك…', 'Your cart is on its way…')}</p>
         : !lines.length ? (
-          <div className="notice"><p>{t('سلتك فارغة.', 'Your cart is empty.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'To the shop')}</Link></div>
+          <>{back}<div className="notice"><p>{t('سلتك فارغة.', 'Your cart is empty.')}</p><Link className="solid" to="/shop">{t('تسوّق المنتجات', 'Shop the products')}</Link></div></>
         ) : (
           <div className="cart-in">
-            <ul className="lines">{groups.map((rows) => <CartLine key={rows[0].product_id} rows={rows} onGone={setGone} />)}</ul>
+            <ul className="lines">{groups.map((rows, i) => <Fragment key={rows[0].product_id}>{gone?.place === i && <li>{back}</li>}<CartLine rows={rows} place={i} onGone={setGone} /></Fragment>)}{gone && gone.place >= groups.length && <li>{back}</li>}</ul>
             <aside className="bill" aria-label={t('الحساب', 'The bill')}>
               <dl>
                 <div><dt>{counted(cart.items_count, lang, PIECES, ['product', 'products'])}</dt><dd><Money amount={cart.subtotal} /></dd></div>
@@ -56,13 +61,22 @@ export function CartPage() {
                 <div className="bill-total"><dt>{t('المجموع', 'Total')}</dt><dd><Money amount={cart.total} /></dd></div>
               </dl>
               <Coupon applied={cart.cart?.coupon_name ?? null} />
-              <p>{t('أجرة الشحن غير محسوبة هنا، وتدفعها للمندوب عند الاستلام.', 'Shipping is not included here. You pay it to the courier on delivery.')}</p>
+              <p>{t('أجرة التوصيل غير محسوبة هنا: تدفعها للمندوب عند الاستلام، ولا نعرف مبلغها قبل ذلك.', 'Delivery is not included here: you pay the courier when your order arrives, and the amount is not known before.')}</p>
               {blocked ? <p role="alert"><strong>{t('عدّل المنتجات المشار إليها أولاً.', 'Change the marked products first.')}</strong></p> : <Link className="solid" to="/checkout">{t('إتمام الطلب', 'Check out')}</Link>}
             </aside>
           </div>
         )}
     </div>
+    <Help>{t('اسألنا عن أي منتج في سلتك، أو عن طريقة الطلب.', 'Ask us about any product in your cart, or about how to order.')}</Help>
+    </>
   );
+}
+
+/** Where a product was: its button is gone with it, so the focus goes to the way to bring it back. */
+function Removed({ name, busy, onBack }: { name: string; busy: boolean; onBack: () => void }) {
+  const { t } = useLang(), button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus({ preventScroll: true }), []);
+  return <div className="line-gone"><p>{t('أُزيل من سلتك:', 'Removed from your cart:')} <bdi>{name}</bdi></p><button ref={button} className="outline" onClick={onBack} aria-disabled={busy || undefined}><Undo2 aria-hidden /> {t('أعده إلى السلة', 'Put it back')}</button></div>;
 }
 
 /** One coupon for a cart. An unknown or refused code is about the field, so it is said under it; any other failure is a toast. */
@@ -99,7 +113,7 @@ function Coupon({ applied }: { applied: string | null }) {
   return (
     <div className="coupon" ref={place}>
       {applied ? (
-        <p>{t('الكوبون المطبّق', 'Applied coupon')}: <strong><bdi dir="ltr">{applied}</bdi></strong> <button className="icon" onClick={remove} disabled={busy} aria-label={t(`إزالة الكوبون ${applied}`, `Remove coupon ${applied}`)}><Trash2 aria-hidden /></button></p>
+        <p>{t('الكوبون المطبّق', 'Applied coupon')}: <strong><bdi dir="ltr">{applied}</bdi></strong> <button className="line-remove" onClick={remove} disabled={busy} aria-label={t(`أزل الكوبون ${applied}`, `Remove coupon ${applied}`)}><Trash2 aria-hidden /> {t('أزل', 'Remove')}</button></p>
       ) : (
         <form onSubmit={apply} noValidate>
           <Field label={t('كوبون الخصم', 'Coupon code')} name="coupon" dir="ltr" autoComplete="off" spellCheck={false} value={code} onChange={(event) => { setCode(event.target.value); setTrouble(null); }}
@@ -111,7 +125,7 @@ function Coupon({ applied }: { applied: string | null }) {
   );
 }
 
-function CartLine({ rows, onGone }: { rows: Line[]; onGone: (gone: Gone | null) => void }) {
+function CartLine({ rows, place, onGone }: { rows: Line[]; place: number; onGone: (gone: Gone | null) => void }) {
   const { t, lang } = useLang();
   const { change, remove, refresh } = useSession();
   const [busy, setBusy] = useState(false);
@@ -130,7 +144,7 @@ function CartLine({ rows, onGone }: { rows: Line[]; onGone: (gone: Gone | null) 
     running.current = false; setBusy(false);
   };
   const fewer = () => change(rows.find((row) => row.count > 1) ?? rows[rows.length - 1], -1);
-  const gone = async () => { for (const row of rows) await remove(row); onGone({ product: line.product_id, count, name }); };
+  const gone = async () => { for (const row of rows) await remove(row); onGone({ product: line.product_id, count, name, place }); };
   const code = refusal?.error instanceof ApiError ? refusal.error.code : null;
 
   let note: ReactNode = null;
@@ -143,7 +157,7 @@ function CartLine({ rows, onGone }: { rows: Line[]; onGone: (gone: Gone | null) 
   else if (count === limit) note = <LimitHint product={line.product_id} limit={limit} />;
   return (
     <li className="line" data-problem={!onSale || !line.quantity_available || count > limit || undefined} aria-busy={busy || undefined}>
-      <Link className="line-picture" to={`/products/${line.product_id}`} tabIndex={-1} aria-hidden="true">{picture && <img src={picture} alt="" width={112} height={140} loading="lazy" />}</Link>
+      <Link className="line-picture" to={`/products/${line.product_id}`} tabIndex={-1} aria-hidden="true">{picture && <img {...photoProps(picture, '112px')} alt="" width={112} height={140} loading="lazy" />}</Link>
       <div className="line-words">
         <Link to={`/products/${line.product_id}`}><bdi>{name}</bdi></Link>
         {onSale && count > 1 && <p className="fine"><Money amount={line.current_unit_price} /> {t('للواحد', 'each')}</p>}
@@ -159,7 +173,7 @@ function CartLine({ rows, onGone }: { rows: Line[]; onGone: (gone: Gone | null) 
               <button onClick={() => run(() => change(line, 1))} disabled={busy || count >= limit} aria-label={t('أكثر', 'More')}><Plus aria-hidden /></button>
             </div>
           )}
-          <button className="icon" onClick={() => run(gone, true)} disabled={busy} aria-label={t(`أزل ${name}`, `Remove ${name}`)}><Trash2 aria-hidden /></button>
+          <button className="line-remove" onClick={() => run(gone, true)} aria-disabled={busy || undefined} aria-label={t(`أزل ${name}`, `Remove ${name}`)}><Trash2 aria-hidden /> {t('أزل', 'Remove')}</button>
         </div>
       </div>
     </li>

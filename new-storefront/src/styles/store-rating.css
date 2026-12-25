@@ -6,8 +6,8 @@
 .rate:focus { outline: none; }
 .rate, .rate form { display: grid; gap: 14px; justify-items: start; }
 .rate-close { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; }
-.rate-question { padding-inline-end: 40px; font-size: 19px; font-weight: 700; line-height: 1.55; }
-.rate-scope { font-size: 16px; line-height: 1.6; color: var(--soft); }
+.rate-question { padding-inline-end: 40px; font-size: 1.1875rem; font-weight: 700; line-height: 1.55; }
+.rate-scope { font-size: 1rem; line-height: 1.6; color: var(--soft); }
 .rate .pick { margin-block: -4px; }
 .rate-note { inline-size: 100%; }
 .rate-note input { text-overflow: ellipsis; }

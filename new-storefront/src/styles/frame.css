@@ -1,5 +1,5 @@
 .top { position: relative; z-index: 20; display: flex; align-items: center; gap: clamp(16px, 3vw, 48px); padding: 14px var(--gutter); }
-.brand { min-block-size: 44px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 25px/1 var(--display); white-space: nowrap; }
+.brand { min-block-size: 44px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 1.5625rem/1 var(--display); white-space: nowrap; }
 .brand img { inline-size: 53px; block-size: 53px; }
 .top nav { display: flex; gap: clamp(14px, 2vw, 32px); }
 .top nav a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: none; font-weight: 600; white-space: nowrap; }
@@ -8,11 +8,11 @@
 .tools-pair { display: inline-flex; gap: 2px; }
 .icon { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 46px; min-block-size: 46px; border-radius: 23px; text-decoration: none; transition: transform 160ms var(--ease-out), background-color 200ms ease; }
 .icon svg { inline-size: 22px; block-size: 22px; }
-.icon.word { font-weight: 700; font-size: 16px; }
+.icon.word { font-weight: 700; font-size: 1rem; }
 .icon.named { padding-inline: 12px; font-weight: 600; }
 .face { inline-size: 30px; block-size: 30px; border-radius: 50%; object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { .icon:hover { background: color-mix(in oklab, var(--ink) 12%, transparent); } }
-.cart-link b { position: absolute; inset-block-start: 3px; inset-inline-end: 1px; min-inline-size: 20px; block-size: 20px; padding-inline: 5px; border-radius: 10px; background: var(--fill); color: var(--on-fill); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; animation: arrive 260ms var(--ease-out); }
+.cart-link b { position: absolute; inset-block-start: 3px; inset-inline-end: 1px; min-inline-size: 1.54em; block-size: 1.54em; padding-inline: 0.38em; border-radius: 0.77em; background: var(--fill); color: var(--on-fill); font-size: min(0.8125rem, 17px); font-weight: 700; line-height: 1.54em; text-align: center; animation: arrive 260ms var(--ease-out); }
 @keyframes arrive { from { transform: scale(0.94); opacity: 0; } }
 .account { position: relative; }
 .account-menu { position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; min-inline-size: 210px; padding: 8px; background: var(--raised); border-radius: 14px; box-shadow: 0 18px 40px -16px oklch(0.15 0.04 20 / 0.55); transform-origin: top right; transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
@@ -28,24 +28,28 @@
 .menu-top > :last-child { margin-inline-start: auto; }
 .menu nav { display: flex; flex-direction: column; margin-block-start: auto; }
 /* Six links and the categories fit a small phone without scrolling far. */
-.menu-big { font: 700 clamp(28px, 8.6vw, 40px)/1.5 var(--display); text-decoration: none; }
+.menu-big { font: 700 clamp(1.75rem, 8.6vw, 2.5rem)/1.5 var(--display); text-decoration: none; }
 .menu-kinds { display: flex; flex-wrap: wrap; gap: 0 22px; margin-block: 22px 26px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
 .menu .find { flex: none; max-inline-size: none; margin-block: 18px 10px; }
 .menu-in-out { display: flex; flex-wrap: wrap; gap: 10px; }
 .menu-kinds a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
+.menu-help { display: grid; gap: 10px; margin-block-end: 26px; }
+.menu-help .outline { justify-content: flex-start; white-space: normal; text-align: start; }
+@media (min-width: 601px) { .menu-help { display: flex; flex-wrap: wrap; } }
 .foot { position: relative; padding: 72px var(--gutter) 56px; border-block-start: 1px solid var(--line); }
-.foot-in { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.6fr; gap: 36px clamp(24px, 4vw, 72px); font-size: 16px; }
-.foot h2 { font-size: 23px; margin-block-end: 8px; }
-.foot-brand p:nth-of-type(1) { font: 700 29px/1.3 var(--display); margin-block: 12px 6px; }
+.foot-in { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.6fr; gap: 36px clamp(24px, 4vw, 72px); font-size: 1rem; }
+.foot h2 { font-size: 1.4375rem; margin-block-end: 8px; }
+.foot-brand p:nth-of-type(1) { font: 700 1.8125rem/1.3 var(--display); margin-block: 12px 6px; }
 .foot-brand p:nth-of-type(2) { max-inline-size: 30ch; }
 .foot ul[data-many] { columns: 2; column-gap: 24px; }
 .foot ul[data-many] li { break-inside: avoid; }
-.foot li a { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; text-decoration: none; }
-.foot-lines a { gap: 10px; }
-.foot-end { margin-block-start: 44px; padding-block-start: 18px; border-block-start: 1px solid var(--line); font-size: 15px; color: var(--soft); }
-@media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: 19px; gap: 8px; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } .tools .icon { min-inline-size: 44px; } }
-/* Between the phone menu and a wide window, what the footer has too stays there. */
-@media (max-width: 1240px) { .top nav a:is([href='/about'], [href='/contact']) { display: none; } }
-@media (max-width: 1080px) { .top nav a[href='/branches'] { display: none; } }
-@media (max-width: 370px) { .top .brand { font-size: 16px; gap: 6px; } .brand img { inline-size: 38px; block-size: 38px; } }
-@media (max-width: 900px) { .foot-in { grid-template-columns: 1fr 1fr; } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }
+.foot li :is(a, button) { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; text-decoration: none; }
+.foot-lines :is(a, button) { gap: 10px; overflow-wrap: anywhere; } .foot-lines :is(a, button) bdi { min-inline-size: 0; } .foot-in > * { min-inline-size: 0; }
+.foot-end { margin-block-start: 44px; padding-block-start: 18px; border-block-start: 1px solid var(--line); font-size: 0.9375rem; color: var(--soft); }
+@media (max-width: 600px) { .top { padding: 10px 12px 10px 8px; gap: 8px; } [dir='rtl'] .top { padding: 10px 12px; } .top .brand { font-size: min(1.1875rem, 5vw); gap: 8px; min-inline-size: 0; } .brand img { inline-size: 46px; block-size: 46px; } .tools { gap: 0; } .tools .icon { min-inline-size: 44px; } }
+/* Where the row has no room for every link, the menu has them all. Only the row's own links go: the menu is inside the header too. */
+@media (min-width: 1241px) { .menu-open { display: none; } }
+@media (max-width: 1240px) { .top > nav a:is([href='/about'], [href='/contact']) { display: none; } }
+@media (max-width: 1080px) { .top > nav a[href='/branches'] { display: none; } }
+@media (max-width: 370px) { .top .brand { font-size: min(1rem, 5vw); gap: 6px; } .brand img { inline-size: 38px; block-size: 38px; } }
+@media (max-width: 900px) { .foot-in { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }

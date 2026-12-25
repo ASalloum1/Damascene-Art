@@ -1,8 +1,9 @@
-import { LogOut, Mail, Menu, MessageCircle, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
+import { LogOut, Mail, Menu, MessageCircle, MessagesSquare, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import { StoreRating } from '../account/StoreRating';
 import { Assistant } from '../assistant/Assistant';
+import { openAssistant } from '../assistant/open';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
 import { useDropDown } from '../lib/dropdown';
@@ -99,7 +100,7 @@ function PhoneMenu() {
   };
   return (
     <>
-      <button className="icon phone-only" onClick={() => dialog.current?.showModal()} aria-label={t('القائمة', 'Menu')} aria-haspopup="dialog"><Menu aria-hidden /></button>
+      <button className="icon menu-open" onClick={() => dialog.current?.showModal()} aria-label={t('القائمة', 'Menu')} aria-haspopup="dialog"><Menu aria-hidden /></button>
       <dialog ref={dialog} className="menu" aria-label={t('القائمة', 'Menu')} onClick={(event) => { if (event.target === dialog.current) close(); }}>
         <div className="menu-in">
           <div className="menu-top"><Controls /><button className="icon" onClick={close} aria-label={t('إغلاق', 'Close')}><X aria-hidden /></button></div>
@@ -107,6 +108,11 @@ function PhoneMenu() {
           <nav aria-label={t('أقسام الموقع', 'Site')}>
             {links.map((link) => <Link key={link.to} className="menu-big" to={link.to} onClick={close}>{link.text}</Link>)}
             <div className="menu-kinds">{categories?.map((one) => <Link key={one.id} to={`/shop?category=${one.id}`} onClick={close}>{nameOf(one, lang)}</Link>)}</div>
+            <div className="menu-help">
+              <a className="outline" href={STORE_CONTACT.whatsapp.href} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> {t('راسلنا على واتساب', 'Message us on WhatsApp')}</a>
+              <a className="outline" href={STORE_CONTACT.phone.href}><Phone aria-hidden /> {t('اتصل بنا', 'Call us')} <bdi dir="ltr">{STORE_CONTACT.phone.text}</bdi></a>
+              <button type="button" className="outline" onClick={() => { close(); openAssistant(); }}><MessagesSquare aria-hidden /> {t('اسأل المساعد في الموقع', 'Ask the assistant on this site')}</button>
+            </div>
             {state !== 'in' && <div className="menu-in-out"><Link className="solid" to="/login" onClick={close}>{t('تسجيل الدخول', 'Sign in')}</Link> <Link className="outline" to="/register" onClick={close}>{t('إنشاء حساب', 'Create account')}</Link></div>}
           </nav>
         </div>
@@ -181,6 +187,7 @@ function Footer() {
             <li><a href={email.href}><Mail aria-hidden /> <bdi dir="ltr">{email.text}</bdi></a></li>
             <li><a href={phone.href}><Phone aria-hidden /> <span className="sr">{t('هاتف:', 'Phone:')}</span> <bdi dir="ltr">{phone.text}</bdi></a></li>
             <li><a href={whatsapp.href} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> <span className="sr">{t('واتساب:', 'WhatsApp:')}</span> <bdi dir="ltr">{whatsapp.text}</bdi></a></li>
+            <li><button type="button" onClick={() => openAssistant()}><MessagesSquare aria-hidden /> {t('اسأل المساعد في الموقع', 'Ask the assistant on this site')}</button></li>
             <li><Link to="/contact">{t('اكتب لنا رسالة', 'Write to us')}</Link></li>
             <li><Link to="/branches">{t('فروعنا', 'Our branches')}</Link></li>
           </ul>

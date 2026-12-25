@@ -20,6 +20,4 @@
 .help h2 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); padding-block-end: 0.12em; }
 .help p { max-inline-size: 60ch; }
 .help ul { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 14px; }
-/* The round button of the assistant would lie over titles and buttons. On these pages it stands in the row above, in words. */
-body:has(.help) .ask-button { display: none; }
 @media (max-width: 640px) { .help ul { display: grid; } .help .outline { inline-size: 100%; } }
