@@ -191,7 +191,7 @@ export function useCheckout() {
         id: one.id, street: one.street, city: one.city, country: countryName(one.country, lang), postalCode: one.zip_code,
         control: { name: 'address', checked: one.id === address?.id, onChange: () => choose(one.id), ref: one.id === address?.id ? place('address') : undefined },
       })),
-      /** The radio button for a new address. Only useful beside saved ones. */
+      /** The radio button for a new address. Only useful when there are saved ones. */
       another: { name: 'address', checked: writing, onChange: () => choose('new') },
       /** For an alert: the server does not take the chosen address. */
       problem: wrong.address ? troubles.address : null,
