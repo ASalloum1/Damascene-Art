@@ -1,0 +1,70 @@
+/* What the customer said: the page of their reviews, their own review on a product's page, and the question about the store. */
+.sd { padding: clamp(12px, 3vw, 44px) var(--gutter) clamp(40px, 5vw, 72px); min-block-size: 70svh; }
+.sd-head { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; }
+.sd-head h1 { font-size: min(clamp(3.75rem, 11vw, 11rem), 21vw); line-height: 1.24; padding-block-end: 0.06em; }
+:lang(en) .sd-head h1 { font-size: min(clamp(3.25rem, 8.5vw, 8.5rem), 17vw); line-height: 1.04; }
+.sd-head > p { max-inline-size: 52ch; font-size: clamp(1.125rem, 1.4vw, 1.3125rem); }
+.sd-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sd section[aria-labelledby] { margin-block-start: clamp(56px, 7vw, 112px); }
+.sd section > h2 { font-size: clamp(1.875rem, 3.2vw, 3rem); padding-block-end: 0.3em; }
+.sd section > ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(56px, 6vw, 96px); }
+.sd-none { max-inline-size: 52ch; font-size: 1.1875rem; }
+
+/* The words run around the product they are about, as text runs around its first letter. */
+.sd-one { display: flow-root; container-type: inline-size; }
+.sd-one figure { float: inline-start; inline-size: min(46cqi, 300px); margin-inline-end: clamp(18px, 4cqi, 52px); margin-block-end: 18px; }
+/* The file of its photo is gone: its name below says enough. */
+.sd-one figure:has(.relief[data-is='gone']) > div { display: none; }
+.sd-one h3 { margin-block-start: 10px; font: 650 1.125rem/1.45 var(--text); letter-spacing: 0; overflow-wrap: anywhere; }
+.sd-one h3 a { text-decoration-thickness: 1px; }
+.sd-one .sd-said > h3 { margin-block: 0 4px; font-size: 1.1875rem; }
+.sd-words { margin: 0; font-size: min(clamp(1.3125rem, calc((44cqi + 3.4rem) / var(--root)), 4.5rem), max(1.1875rem, 8.2cqi)); font-weight: 600; line-height: 1.5; }
+.sd-words p { overflow-wrap: anywhere; white-space: pre-line; text-wrap: pretty; padding-block-end: 0.1em; }
+:lang(en) .sd-words { line-height: 1.38; }
+.sd-five { display: inline-flex; gap: 3px; }
+.sd-five svg { inline-size: min(1.375rem, 8cqi); block-size: min(1.375rem, 8cqi); stroke-width: 1.5; opacity: 0.5; }
+.sd-five svg[data-on] { fill: currentColor; opacity: 1; }
+.sd-five[data-large] { gap: 0.1em; font-size: min(clamp(2.25rem, 9cqi, 4.5rem), 17cqi); }
+.sd-five[data-large] svg { inline-size: 1em; block-size: 1em; stroke-width: 1; }
+.sd-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-block-start: 12px; font-size: 1.0625rem; }
+.sd-note { margin-block-start: 6px; max-inline-size: 62ch; font-size: 1.0625rem; }
+/* Beside the photo the photo's own width counts too. */
+.sd-one:has(figure) .sd-note { max-inline-size: calc(58ch + min(46cqi, 300px)); }
+.sd-said .link { margin-block: 4px 0; }
+.sd-said > .outline { margin-block-start: 14px; }
+.sd-reply { overflow: hidden; margin-block-start: 16px; padding-inline-start: 20px; border-inline-start: 3px solid var(--ink); max-inline-size: 66ch; font-size: 1.125rem; }
+.sd-reply > p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.sd-reply time, .sd-facts time { font-size: 1rem; }
+.sd-reply > p:last-child { overflow-wrap: anywhere; white-space: pre-line; }
+.sd-blank { margin-block-start: clamp(24px, 4vw, 56px); font: 700 min(clamp(5rem, 21vw, 20rem), 26vw)/1.35 var(--display); }
+:lang(en) .sd-blank { font-size: min(clamp(4rem, 15vw, 15rem), 19vw); line-height: 1.1; }
+
+/* Giving stars */
+.sd-pick { display: grid; grid-template-columns: minmax(0, max-content); gap: 4px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.sd-pick legend { padding: 0; font-weight: 650; }
+.sd-pick > div { display: flex; margin-inline-start: -8px; }
+.sd-pick label { flex: 0 1 60px; display: grid; place-items: center; block-size: 60px; cursor: pointer; border-radius: 8px; }
+.sd-pick label svg { inline-size: 40px; block-size: 40px; stroke-width: 1.4; transition: transform 160ms var(--ease-out); }
+.sd-pick label[data-lit] svg { fill: currentColor; }
+.sd-pick label:active svg { transform: scale(0.88); }
+.sd-pick label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -2px; }
+.sd-pick > p[aria-hidden] { display: flex; justify-content: space-between; min-block-size: 1.9em; font-size: 1.0625rem; }
+.sd-pick > p strong { font-size: 1.1875rem; }
+.sd-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.sd-form .sd-note { margin: 0; }
+
+/* On a product's page */
+.sd-own { inline-size: 100%; max-inline-size: 680px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; margin-block-start: 22px; padding-block-start: 22px; border-block-start: 1px solid var(--ink); container-type: inline-size; }
+.sd-own h3 { font-size: 1.875rem; padding-block-end: 0.1em; }
+.sd-own .sd-said { inline-size: 100%; }
+.sd-own .sd-said:focus-visible { outline-offset: 10px; }
+.sd-own .sd-words { font-size: clamp(1.25rem, calc((44cqi + 3.4rem) / var(--root)), 2.25rem); }
+.sd-own .sd-form { inline-size: 100%; }
+
+/* The question about the store: at the end of a page it covers nothing */
+.sd-asks { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: start; gap: clamp(20px, 5vw, 96px); margin: clamp(32px, 4vw, 64px) var(--gutter) 0; padding-block: clamp(28px, 4vw, 56px); border-block-start: 2px solid var(--ink); }
+.sd-asks h2 { font-size: clamp(1.6875rem, 2.9vw, 2.75rem); line-height: 1.4; overflow-wrap: anywhere; }
+:lang(en) .sd-asks h2 { line-height: 1.12; }
+.sd-ask:focus { outline: none; }
+@media (max-width: 900px) { .sd-asks { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .sd-one figure { inline-size: min(44cqi, 220px); } }

@@ -1,9 +1,9 @@
 import { LogOut, Mail, Menu, MessageCircle, MessagesSquare, Moon, Phone, Search, ShoppingBag, Sun, User, X } from 'lucide-react';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
-import { StoreRating } from '../account/StoreRating';
 import { Assistant } from '../assistant/Assistant';
 import { openAssistant } from '../assistant/open';
+import { SiteSays } from '../edges/SiteSays';
 import { photo, shop } from '../lib/api';
 import { STORE_CONTACT } from '../lib/contact';
 import { useDropDown } from '../lib/dropdown';
@@ -12,6 +12,7 @@ import { useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
 import { useSignOut } from '../lib/sign-out';
 import { swapTheme, useDark } from '../lib/theme';
+import { StoreAsks } from '../said/StoreAsks';
 
 function Logo({ size }: { size: 48 | 64 }) {
   const dark = useDark();
@@ -152,9 +153,10 @@ export function Frame() {
           <PhoneMenu />
         </div>
       </header>
+      <SiteSays />
       <main id="main" tabIndex={-1} aria-label={t('محتوى الصفحة', 'Page content')}><Outlet /></main>
+      <StoreAsks />
       <Footer />
-      <StoreRating />
       <Assistant />
       <ScrollRestoration getKey={(place) => (place.pathname === '/shop' ? place.pathname : `${place.pathname} ${place.key}`)} />
     </>

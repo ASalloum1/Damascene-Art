@@ -5,7 +5,7 @@ import { dayOf } from '../lib/date';
 import { useLang } from '../lib/lang';
 import { reload, useLoad } from '../lib/load';
 import { useStack } from '../lib/stack';
-import { OwnReview } from './OwnReview';
+import { Own } from '../said/Own';
 import { ReviewBars } from './ReviewBars';
 import { Stars, StoreReply } from './Stars';
 
@@ -60,7 +60,7 @@ export function ProductReviews({ product }: { product: number }) {
         ) : <p>{t('لا تقييمات لهذا المنتج بعد. أول تقييم يكتبه عميل استلم هذا المنتج.', 'No reviews for this product yet. The first review will come from a customer who received this product.')}</p>}
         {summary.count >= BARS_FROM && <ReviewBars summary={summary} chosen={stars} onChoose={setStars} />}
         {rated && <p className="fine">{t('التقييمات من عملاء استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء.', 'Reviews come only from customers who received their orders. We check every review and publish the positive and the negative alike.')}</p>}
-        <OwnReview product={product} onSent={() => reload(`reviews:${product}`)} />
+        <Own product={product} onSent={() => reload(`reviews:${product}`)} />
       </div>
       {rated && (
         <div className="reviews-list" aria-busy={!shown}>
