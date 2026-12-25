@@ -94,25 +94,24 @@
 
 /* One piece */
 .piece-wait { min-block-size: 90svh; }
-.wait-block { display: block; block-size: min(calc(100svh - 82px), 1080px); background: var(--raised); }
+.wait-block { border-radius: 6px; background: var(--raised); opacity: 0.6; }
 .wait-line { block-size: 56px; border-radius: 8px; background: var(--raised); }
 .wait-line:nth-child(2) { inline-size: 70%; }
 .wait-line:nth-child(3) { inline-size: 40%; }
-@media (max-width: 900px) { .wait-block { block-size: auto; aspect-ratio: 1 / 1.12; } }
 .piece-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: start; }
 .piece-pictures { order: 2; min-inline-size: 0; display: grid; gap: 14px; padding-inline-end: var(--gutter); padding-block-end: 28px; }
-.piece-main { cursor: zoom-in; inline-size: 100%; }
-.piece-main img { inline-size: 100%; block-size: min(calc(100svh - 82px - 122px), 1000px); min-block-size: 480px; object-fit: cover; object-position: 50% 62%; border-radius: 6px; transition: opacity 180ms ease; }
+/* One frame for every photo, tall or wide: the whole photo stands in it, on the page's own surface, and nothing around it moves. */
+.piece-main { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; inline-size: 100%; block-size: max(480px, min(100svh - 204px, 1000px)); cursor: zoom-in; }
+.piece-main img { max-block-size: 100%; border-radius: 6px; transition: opacity 180ms ease; }
 @starting-style { .piece-main img { opacity: 0.35; } }
-.piece-no-picture { display: grid; place-items: center; block-size: 420px; border-radius: 6px; background: var(--raised); cursor: default; }
-.piece-thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+.piece-no-picture { block-size: 420px; border-radius: 6px; background: var(--raised); cursor: default; }
+.piece-thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .piece-thumbs button { inline-size: 80px; block-size: 80px; border-radius: 6px; overflow: hidden; }
 .piece-thumbs img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 .piece-thumbs [aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* A piece that is not for sale keeps to the size of a card. */
 .piece[data-gone] .piece-pictures { justify-content: center; }
-.piece[data-gone] .piece-main { inline-size: min(70vw, 400px); }
-.piece[data-gone] .piece-main img { block-size: auto; min-block-size: 0; aspect-ratio: 4 / 5; border-radius: 6px; }
+.piece[data-gone] .piece-main { inline-size: min(70vw, 400px); block-size: min(87.5vw, 500px); }
 .piece-buy { position: sticky; inset-block-start: 0; display: grid; gap: 14px; padding: 36px clamp(24px, 4vw, 72px) 48px var(--gutter); }
 [dir='rtl'] .piece-buy { padding-inline: var(--gutter) clamp(24px, 4vw, 72px); }
 .piece-kind { justify-self: start; display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
@@ -207,8 +206,9 @@
   .reviews { grid-template-columns: 1fr; }
   .piece-top { grid-template-columns: 1fr; }
   .piece-pictures { order: 0; padding: 0; gap: 12px; }
-  .piece-main img { min-block-size: 0; block-size: auto; aspect-ratio: 1 / 1.12; border-radius: 0; }
-  .piece-thumbs { flex-wrap: nowrap; overflow-x: auto; padding: 5px var(--gutter); scrollbar-width: none; }
+  .piece-main { block-size: min(125vw, 100svh - 96px); }
+  .piece-main img { border-radius: 0; }
+  .piece-thumbs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 5px var(--gutter); scrollbar-width: none; }
   .piece-thumbs li { flex: none; }
   .piece-thumbs button { inline-size: 68px; block-size: 68px; }
   .piece-buy, [dir='rtl'] .piece-buy { position: static; padding: 22px var(--gutter) 40px; }

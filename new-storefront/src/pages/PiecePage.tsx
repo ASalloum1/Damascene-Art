@@ -28,7 +28,7 @@ export function PiecePage() {
   if (!piece) {
     return full.failed || !Number.isInteger(id)
       ? <div className="plain"><h1>{t('لم نجد هذا المنتج', 'This product was not found')}</h1><p>{t('ربما أُزيل من المتجر، أو أن الرابط غير صحيح.', 'It may have left the shop, or the link is wrong.')}</p><Link className="solid" to="/shop">{t('إلى المتجر', 'To the shop')}</Link></div>
-      : <div className="piece piece-wait" aria-busy="true"><h1 className="sr">{t('يصل المنتج…', 'The product is on its way…')}</h1><div className="piece-top" aria-hidden="true"><span className="piece-main wait-block" /><div className="piece-buy"><span className="wait-line" /><span className="wait-line" /><span className="wait-line" /></div></div></div>;
+      : <div className="piece piece-wait" aria-busy="true"><h1 className="sr">{t('يصل المنتج…', 'The product is on its way…')}</h1><div className="piece-top" aria-hidden="true"><div className="piece-pictures"><span className="piece-main wait-block" /></div><div className="piece-buy"><span className="wait-line" /><span className="wait-line" /><span className="wait-line" /></div></div></div>;
   }
   return <Page key={piece.id} piece={piece} whole={Boolean(full.data)} />;
 }
@@ -39,7 +39,6 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
   const [viewer, openPicture] = usePictures(piece.images, name);
   const [at, setAt] = useState(0);
   const shown = piece.images[at];
-  const focus = useSurface(shown);
   const { data: similar } = useLoad(`similar:${piece.id}`, () => shop.similar(piece.id));
   const { data: reviews } = useLoad(`reviews:${piece.id}`, () => shop.reviews(piece.id));
 
@@ -49,7 +48,7 @@ function Page({ piece, whole }: { piece: Piece; whole: boolean }) {
         <div className="piece-pictures">
           {shown ? (
             <button className="piece-main" onClick={() => openPicture(at)} aria-label={t('كبّر الصورة', 'Enlarge the picture')}>
-              <img key={shown} src={shown} alt={name} width={1120} height={1400} fetchPriority="high" style={{ viewTransitionName: 'piece-photo', objectPosition: focus ? `${Math.round(focus.x * 100)}% ${Math.round(focus.y * 100)}%` : undefined }} />
+              <img key={shown} src={shown} alt={name} fetchPriority="high" style={{ viewTransitionName: 'piece-photo' }} />
             </button>
           ) : <span className="piece-main piece-no-picture">{t('لا توجد صورة لهذا المنتج بعد', 'No picture of this product yet')}</span>}
           {piece.images.length > 1 && (
