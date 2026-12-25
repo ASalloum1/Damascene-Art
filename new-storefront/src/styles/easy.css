@@ -2,6 +2,8 @@
    `:where` keeps these below a page's own rules. */
 :where(.easy) { font-size: 1.0625rem; overflow-wrap: break-word; }
 :where(.easy) :is(.solid, .outline, .quiet) { min-block-size: 3.25rem; padding-block: 8px; font-size: 1.0625rem; white-space: normal; text-align: center; text-wrap: balance; }
+/* The Latin letters that hang below the line of a title need room above the sentence under it. */
+:lang(en) :where(.easy) h1 { padding-block-end: 0.14em; }
 :where(.easy) .link { min-block-size: 3rem; font-size: 1.0625rem; }
 :where(.easy) .field > label, :where(.easy) .field :is(input, textarea, select) { font-size: 1.0625rem; }
 :where(.easy) .field :is(input, textarea, select) { min-block-size: 3.5rem; }

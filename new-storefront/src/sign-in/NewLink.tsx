@@ -7,7 +7,7 @@ export function NewLink(options: LinkOptions) {
   if (known) return <button type="button" className="outline" disabled={busy} onClick={send}>{busy ? words.sending : words.send}</button>;
   return (
     <form ref={form} onSubmit={submit} noValidate>
-      <Field label={words.email} name="email" type="email" autoComplete="email" placeholder="email@example.com" value={typed} onChange={type} error={problem} required />
+      <Field label={words.email} name="email" type="email" autoComplete="email" value={typed} onChange={type} error={problem} required />
       <button className="solid" disabled={busy}>{busy ? words.sending : words.send}</button>
     </form>
   );
