@@ -177,6 +177,13 @@ class Worker(unittest.TestCase):
         self.assertFalse((out[gaps > 0] == 127).all(1).any())
         self.assertLess(np.abs(out[210:240, 230] - np.array([10.0, 200, 30])).max(), 12)
 
+    def test_a_slit_along_the_rim_is_closed_and_a_wider_one_is_not(self):
+        # Seven pixels is what a good result left on a real box, beside the rim.
+        for width, code in ((7, "ready"), (11, "image_unsuitable")):
+            slit = Engine(box(200, 200, 200 + width, 250), status="partial", coverage=0.9)
+            answer = self.run_job(slit, box(200, 200, 260, 250), FLAT)
+            self.assertEqual((answer["code"], answer["detail"]), (code, "partial"), width)
+
     def test_a_grey_hole_is_never_ready(self):
         hole = box(220, 210, 240, 230)
         answer = self.run_job(Engine(hole, status="partial", coverage=0.9), box(200, 200, 260, 250), FLAT)

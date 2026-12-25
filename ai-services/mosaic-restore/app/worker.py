@@ -25,7 +25,7 @@ import active
 # goes first: it is the one that most often helped.
 WIDTHS = (4, 8, 2)
 # No second try after this many seconds, so that a job ends within the time limit.
-LAST_TRY = 150
+LAST_TRY = 240
 # The engine refuses more than 64 separate marks.
 MAX_MARKS = 60
 
@@ -36,7 +36,7 @@ NO_LID = ("geometry", "outside_lid")
 TRY_AGAIN = ("no_match", "boundary", "partial")
 # The engine may leave damaged pixels grey. It is safe to close slits up to about twice
 # this many pixels wide from both sides. Anything wider is a visible hole, not a result.
-MAX_GAP = 3
+MAX_GAP = 4
 
 
 class Refused(Exception):
