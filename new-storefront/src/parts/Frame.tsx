@@ -145,7 +145,7 @@ export function Frame() {
         <nav className="wide-only" aria-label={t('أقسام الموقع', 'Site')}>{links.map((link) => <NavLink key={link.to} to={link.to}>{link.text}</NavLink>)}</nav>
         <div className="tools">
           <Link className="icon wide-only" to="/search" aria-label={t('البحث', 'Search')}><Search aria-hidden /></Link>
-          <span className="wide-only"><Theme /></span>
+          <span className="wide-only tools-theme"><Theme /></span>
           <Language />
           <Account />
           <CartLink />

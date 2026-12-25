@@ -1,6 +1,7 @@
 .top { position: relative; z-index: 20; display: flex; align-items: center; gap: clamp(16px, 3vw, 48px); padding: 14px var(--gutter); }
 .brand { min-block-size: 44px; display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font: 700 1.5625rem/1 var(--display); white-space: nowrap; }
 .brand img { inline-size: 53px; block-size: 53px; }
+.brand, .tools { flex: none; }
 .top nav { display: flex; gap: clamp(14px, 2vw, 32px); }
 .top nav a { display: inline-flex; align-items: center; min-block-size: 44px; text-decoration: none; font-weight: 600; white-space: nowrap; }
 .top nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.5em; }
@@ -61,7 +62,8 @@
 /* Where the row has no room for every link, the menu has them all. Only the row's own links go: the menu is inside the header too. */
 @media (min-width: 1241px) { .menu-open { display: none; } }
 @media (max-width: 1240px) { .top > nav a:is([href='/about'], [href='/contact']) { display: none; } }
-@media (max-width: 1080px) { .top > nav a[href='/branches'] { display: none; } }
+@media (max-width: 1170px) { .top { gap: 16px; } .top > nav a[href='/branches'], .tools-theme { display: none; } }
+@media (max-width: 1000px) { .top > nav a[href='/scene-editor'] { display: none; } }
 @media (max-width: 380px) { .top .brand { gap: 5px; font-size: min(1.0625rem, 4.5vw); } .brand img { inline-size: 42px; block-size: 42px; } }
 @media (max-width: 345px) { .top .brand span { display: none; } }
 @media (max-width: 900px) { .foot-in { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); } .foot-brand, .foot-in > :last-child { grid-column: 1 / -1; } .icon.named bdi { display: none; } .icon.named { padding: 0; } }
