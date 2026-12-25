@@ -1,0 +1,1 @@
+{"min_length":10,"min_lines":4,"min_gain":0.032,"min_correlation":0.30,"min_check_pixels":120,"min_detail":0.55,"min_overlap":0.70,"weights":{"connection":0.36,"direction":0.21,"width":0.17,"seam":0.14,"coverage":0.12}}

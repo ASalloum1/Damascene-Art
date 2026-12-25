@@ -1,0 +1,10 @@
+{
+  "version": "1.20",
+  "min_verified_links": 5,
+  "min_alternating_fraction": 0.78,
+  "min_visible_nodes": 8,
+  "min_arm_score": 0.43,
+  "max_shape_error": 0.18,
+  "inlay_mix": 0.68,
+  "separation": 0.80
+}

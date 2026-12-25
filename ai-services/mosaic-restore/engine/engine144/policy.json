@@ -1,0 +1,5 @@
+{
+  "min_gradient":36,"contrast":0.30,"offset":2,"degrees":18,"width_fraction":0.25,"pixels":150,
+  "min_anchors":2,"min_forward_fraction":0.2,"min_span":0.35,"min_span_px":16,
+  "min_width_hits":1,"min_return":1,"long_band_fraction":0.80
+}

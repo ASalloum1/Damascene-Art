@@ -1,0 +1,11 @@
+{
+  "orders":[8,10,12,16],
+  "min_pairs":400,
+  "min_corr":0.44,
+  "min_inner_px":28,
+  "min_triangle_corr":0.66,
+  "min_contrast":45,
+  "min_frame_gain":25,
+  "max_join_ratio":1.08,
+  "seed":130
+}

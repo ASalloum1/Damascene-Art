@@ -1,0 +1,10 @@
+{
+  "development_centers": [-0.5, 1.5],
+  "verification_center": -1.5,
+  "parameter_limits": [3.5,3.5,0.22,0.15,0.20,0.12],
+  "collar_radial_extent": [0.27,0.88],
+  "collar_half_width_periods": 0.53,
+  "regularization_scales": [1.5,1.5,0.12,0.09,0.12,0.08],
+  "acceptance": "Use identical criteria on all three strips: both distinct flanks measurable and matched, at least 99 percent source coverage. Check the source and visible collars of each candidate on the large mask before accepting any pixels.",
+  "seed": 289
+}
