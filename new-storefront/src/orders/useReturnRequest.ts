@@ -24,7 +24,7 @@ export type ReturnRequesting = {
   ended: string | null;
   /** The last day a request is possible, in words, while it still is. */
   lastDay: string | null;
-  /** The form. Closing it keeps what was chosen and typed until the page is left; sending empties it. */
+  /** The form. Closing it keeps what was chosen and typed until the page is left; sending empties it. The buttons that open and close it may go away with a press: the focus goes to `first`, and back to `place`. */
   open: boolean; start: () => void; close: () => void;
   units: ReturnUnit[]; change: (id: string, part: Partial<Said>) => void;
   /** After a first try to send: nothing is chosen. */
@@ -33,9 +33,9 @@ export type ReturnRequesting = {
   busy: boolean; send: (event: SyntheticEvent) => Promise<void>;
   /** On the <form>. A missing reason is found there by `aria-invalid`. */
   form: RefObject<HTMLFormElement | null>;
-  /** On the control that chooses the first unit: it takes the focus when nothing is chosen. */
+  /** On the control that chooses the first unit: it takes the focus when the form opens, and when nothing is chosen. */
   first: RefObject<HTMLInputElement | null>;
-  /** On what stays when the form goes away, with `tabIndex={-1}`: it takes the focus after sending. */
+  /** On what stays when the form goes away, with `tabIndex={-1}`: it takes the focus after sending or closing. */
   place: RefObject<HTMLElement | null>;
 };
 
@@ -55,10 +55,11 @@ export function useReturnRequest(order: Order): ReturnRequesting {
     return { ...own, id, line: line.id, name: productName(line, lang), picture: productPicture(line), price: line.sum_price / line.count, number, of: line.count, reasonMissing: checked && own.chosen && !own.reason };
   }));
   const chosen = units.filter((unit) => unit.chosen);
-  const start = () => { setChecked(false); setOpen(true); }, close = () => { if (!busy) setOpen(false); };
-  const done = (text: string, kind: 'done' | 'error') => { setOpen(false); setBusy(false); setOver((times) => times + 1); say({ kind, text, lasts: 8000 }); };
+  const start = () => { setChecked(false); setOpen(true); }, leave = () => { setOpen(false); setOver((times) => times + 1); }, close = () => { if (!busy) leave(); };
+  const done = (text: string, kind: 'done' | 'error') => { leave(); setBusy(false); say({ kind, text, lasts: 8000 }); };
   // After the form has gone: while it stands over the page, nothing under it can take the focus.
   useEffect(() => { if (over) place.current?.focus(); }, [over]);
+  useEffect(() => { if (open) first.current?.focus(); }, [open]);
 
   const send = async (event: SyntheticEvent) => {
     event.preventDefault();
