@@ -15,8 +15,10 @@ const router = createBrowserRouter([
   { HydrateFallback: PageOpening, errorElement: <PageFailure bare />, children: [{ path: '/staff/login', lazy: async () => ({ Component: (await import('./pages/StaffLogin')).StaffLogin }) }] },
   {
     element: <Frame />,
-    HydrateFallback: () => null,
-    children: [
+    HydrateFallback: PageOpening,
+    errorElement: <PageFailure bare />,
+    // A page that does not arrive keeps the site around it only through a route of its own, without `lazy`.
+    children: [{ errorElement: <PageFailure />, children: [
       { path: '/', element: <Home /> },
       { path: '/shop', lazy: async () => ({ Component: (await import('./pages/Shop')).Shop }) },
       { path: '/products/:id', lazy: async () => ({ Component: (await import('./pages/PiecePage')).PiecePage }) },
@@ -67,7 +69,7 @@ const router = createBrowserRouter([
       { path: '/tracking', element: <Navigate to="/orders" replace /> },
       { path: '/tracking/:id', element: <OldOrder /> },
       { path: '*', lazy: async () => ({ Component: (await import('./edges/NotFound')).NotFound }) },
-    ],
+    ] }],
   },
 ]);
 
