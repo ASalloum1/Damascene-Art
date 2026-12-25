@@ -116,7 +116,8 @@ function writeOut(mine: NonNullable<typeof current>, answer: string) {
 
 async function ask(words: string) {
   stop();
-  const history = state.messages.filter((one) => one.role !== 'system' && !one.error && one.content).slice(-HISTORY).map(({ role, content }) => ({ role, content }));
+  // A question that got no answer stays out as well: the assistant would answer it now.
+  const history = state.messages.filter((one, i, all) => one.role !== 'system' && !one.error && one.content && !all[i + 1]?.error).slice(-HISTORY).map(({ role, content }) => ({ role, content }));
   const now = Date.now(), answer: Message = { id: newId(), role: 'assistant', content: '', createdAt: now, error: null };
   const mine = { id: answer.id, request: new AbortController(), answer: null, frame: 0 };
   current = mine;
