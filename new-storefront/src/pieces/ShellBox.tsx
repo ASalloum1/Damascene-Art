@@ -13,6 +13,8 @@ const load = (src: string) => new Promise<HTMLImageElement>((done, fail) => { co
 /** The letters the shell fills, in the font of the headings, and the space they need around them on the small canvas, in letter sizes. */
 const FACE = { font: (size: number) => `700 ${size}px "Aref Ruqaa"`, beside: 0.5, height: 1.9, above: 1.25, grain: 90 };
 
+const density = () => Math.min(devicePixelRatio || 1, 2);
+
 /** Where the shell is: 0 = all of it in the word, 1 = all of it back in the wood. */
 type Move = { to: number; seconds: number; wait?: number };
 const OPENING: Move[] = [{ to: 1, seconds: 0.01, wait: 0.7 }, { to: 0, seconds: 2.1, wait: 1.3 }, { to: 1, seconds: 3.4 }];
@@ -64,7 +66,7 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
         paper.direction = document.documentElement.dir as 'rtl' | 'ltr'; paper.textAlign = 'left'; paper.textBaseline = 'alphabetic';
         paper.fillText(text.dataset.word!, pad, mark.bottom - top);
         const seats = seatsInWord(paper.getImageData(0, 0, wide, high).data, wide, high, unit, ink.left - frame.left - pad, top - frame.top, data.pieces);
-        made.layout(frame.width, frame.height, Math.min(devicePixelRatio || 1, 2), { x: wood.left - frame.left, y: wood.top - frame.top, scale: wood.width / data.width }, seats);
+        made.layout(frame.width, frame.height, density(), { x: wood.left - frame.left, y: wood.top - frame.top, scale: wood.width / data.width }, seats);
       };
       made.onFrame = (seconds) => {
         const move = moves.current[0];
@@ -76,6 +78,8 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
         if (wait.current >= (move.wait ?? 0)) { moves.current.shift(); wait.current = 0; }
         return moves.current.length > 0;
       };
+      const frame = section.getBoundingClientRect();
+      made.size(frame.width, frame.height, density());
       await nextFrame();
       if (gone || !scene.current) return;
       measure.current();

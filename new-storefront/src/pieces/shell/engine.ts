@@ -189,12 +189,17 @@ export class ShellScene {
     this.seats.set([a, b, c, d], (row * this.count + id) * 4);
   }
 
+  /** The size of the canvas. A new size makes the browser build the whole sheet again, so the same size is not set twice. */
+  size(width: number, height: number, density: number) {
+    this.view = { width, height };
+    const across = Math.round(width * density), down = Math.round(height * density);
+    if (this.canvas.width !== across || this.canvas.height !== down) { this.canvas.width = across; this.canvas.height = down; }
+  }
+
   /** Where the box stands on the canvas and where each piece sits in the word (CSS pixels). */
   layout(width: number, height: number, density: number, place: Place, seats: Seat[]) {
-    this.view = { width, height };
+    this.size(width, height, density);
     this.place = place;
-    this.canvas.width = Math.round(width * density);
-    this.canvas.height = Math.round(height * density);
     this.light = { x: place.x + this.data.width * place.scale * 0.5, y: place.y - 60 };
     this.data.pieces.forEach((piece, id) => {
       this.write(0, id, place.x + piece.c[0] * place.scale, place.y + piece.c[1] * place.scale, place.scale, 0);

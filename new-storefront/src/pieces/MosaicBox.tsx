@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type Poi
 import type { Piece } from '../lib/api'
 import { useLang } from '../lib/lang'
 import { calm, whenNear, whenSeen } from '../lib/near'
-import { oneAtATime } from '../lib/programs'
+import { nextFrame, oneAtATime } from '../lib/programs'
 import { useDark } from '../lib/theme'
 import { PieceLine } from '../parts/PieceLine'
 import type { Mosaic, Placement } from './mosaic/engine'
@@ -85,10 +85,12 @@ export function MosaicBox({ piece }: { piece: Piece }) {
       if (stopped) { made.destroy(); return }
       stage.current!.append(canvas)
       mosaic.current = made
-      made.place(placement.current!)
-      setLive(true)
       // One page holds several live scenes, and a phone may take the graphics back from one: its photo returns.
       canvas.addEventListener('webglcontextlost', () => { canvas.remove(); mosaic.current = null; setLive(false) }, { once: true })
+      made.place(placement.current!)
+      await nextFrame()
+      if (mosaic.current !== made) return
+      setLive(true)
       hello = whenSeen(still.current!, () => made.ripple(undefined, undefined, 0.17), { share: 0.6 })
     }).catch((error: unknown) => console.error('MosaicBox: the live mosaic did not start, the photograph stays', error))
 
