@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@fontsource-variable/alyamama": "^5.3.1",
-    "@fontsource-variable/kufam": "^5.3.1",
     "@fontsource/aref-ruqaa": "^5.3.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

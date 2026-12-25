@@ -1,7 +1,6 @@
 import '@fontsource/aref-ruqaa/arabic-700.css';
 import '@fontsource/aref-ruqaa/latin-700.css';
 import '@fontsource-variable/alyamama/index.css';
-import '@fontsource-variable/kufam/wght.css';
 import './styles/base.css';
 import './styles/frame.css';
 import './styles/hero.css';

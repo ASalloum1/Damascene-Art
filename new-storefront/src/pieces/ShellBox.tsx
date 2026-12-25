@@ -9,13 +9,8 @@ import type { BoxData, ShellScene } from './shell/engine';
 
 const load = (src: string) => new Promise<HTMLImageElement>((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = fail; image.src = src; });
 
-// The letters the shell fills. The owner compares two: ?word=ruqaa shows the second. `room` is the space each needs
-// around it on the small canvas, in letter sizes: beside, whole height, above the line, and steps to a letter.
-const FACES = {
-  kufam: { weight: 900, family: '"Kufam Variable"', room: [0.3, 1.5, 1.15, 72] },
-  ruqaa: { weight: 700, family: '"Aref Ruqaa"', room: [0.5, 1.9, 1.25, 90] },
-};
-const faceName = () => (new URLSearchParams(location.search).get('word') === 'ruqaa' ? 'ruqaa' : 'kufam');
+/** The letters the shell fills, in the font of the headings, and the space they need around them on the small canvas, in letter sizes. */
+const FACE = { font: (size: number) => `700 ${size}px "Aref Ruqaa"`, beside: 0.5, height: 1.9, above: 1.25, grain: 90 };
 
 /** Where the shell is: 0 = all of it in the word, 1 = all of it back in the wood. */
 type Move = { to: number; seconds: number; wait?: number };
@@ -35,7 +30,6 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
   useEffect(() => {
     const section = hero.current, sheet = canvas.current;
     if (!section || !sheet) return;
-    const face = FACES[faceName()], [beside, tall, above, grain] = face.room;
     let gone = false, seen = true, watch: IntersectionObserver | undefined, resize: ResizeObserver | undefined, opening: (() => void) | undefined;
     let last: { x: number; y: number } | null = null;
     const play = (list: Move[]) => { moves.current = list.map((move) => ({ ...move })); wait.current = 0; scene.current?.wake(); };
@@ -50,7 +44,7 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
     const lost = (event: Event) => { event.preventDefault(); scene.current?.sleep(); scene.current = null; setReady(false); };
     sheet.addEventListener('webglcontextlost', lost);
     const start = async () => {
-      const [{ ShellScene, seatsInWord }, data, photo, carved] = await Promise.all([import('./shell/engine'), fetch('/shell-box/pieces.json').then((r) => r.json() as Promise<BoxData>), load('/shell-box/box.webp'), load('/shell-box/box-carved.webp'), document.fonts.load(`${face.weight} 100px ${face.family}`, 'صدف Shell')]);
+      const [{ ShellScene, seatsInWord }, data, photo, carved] = await Promise.all([import('./shell/engine'), fetch('/shell-box/pieces.json').then((r) => r.json() as Promise<BoxData>), load('/shell-box/box.webp'), load('/shell-box/box-carved.webp'), document.fonts.load(FACE.font(100), 'صدف Shell')]);
       if (gone) return;
       const made = new ShellScene(sheet, data, photo, carved);
       scene.current = made;
@@ -58,13 +52,13 @@ function ShellStage({ hero, word, box }: { hero: RefObject<HTMLElement | null>; 
       measure.current = () => {
         const frame = section.getBoundingClientRect(), wood = box.current!.getBoundingClientRect(), text = word.current!;
         const range = document.createRange(); range.selectNodeContents(text);
-        const ink = range.getBoundingClientRect(), style = getComputedStyle(text), size = parseFloat(style.fontSize), unit = Math.max(2, size / grain);
+        const ink = range.getBoundingClientRect(), style = getComputedStyle(text), size = parseFloat(style.fontSize), unit = Math.max(2, size / FACE.grain);
         const mark = text.querySelector('i')!.getBoundingClientRect();
         // the same letters on a small canvas, to know which points of the page are inside them
-        const pad = size * beside, wide = Math.ceil((ink.width + pad * 2) / unit), high = Math.ceil((size * tall) / unit), top = mark.bottom - size * above;
+        const pad = size * FACE.beside, wide = Math.ceil((ink.width + pad * 2) / unit), high = Math.ceil((size * FACE.height) / unit), top = mark.bottom - size * FACE.above;
         const paper = new OffscreenCanvas(wide, high).getContext('2d', { willReadFrequently: true })!;
         paper.scale(1 / unit, 1 / unit);
-        paper.font = `${face.weight} ${size}px ${face.family}`; paper.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
+        paper.font = FACE.font(size); paper.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
         paper.direction = document.documentElement.dir as 'rtl' | 'ltr'; paper.textAlign = 'left'; paper.textBaseline = 'alphabetic';
         paper.fillText(text.dataset.word!, pad, mark.bottom - top);
         const seats = seatsInWord(paper.getImageData(0, 0, wide, high).data, wide, high, unit, ink.left - frame.left - pad, top - frame.top, data.pieces);
@@ -128,7 +122,7 @@ export function ShellBox({ piece }: { piece: Piece }) {
   const hero = useRef<HTMLElement>(null), word = useRef<HTMLDivElement>(null), box = useRef<HTMLImageElement>(null);
   const letters = t('صدف', 'Shell');
   return (
-    <section className="shell-scene ground" ref={hero} data-word={faceName()} aria-labelledby="shell-title">
+    <section className="shell-scene ground" ref={hero} aria-labelledby="shell-title">
       <div className="shell-word" ref={word} data-word={letters} aria-hidden="true">{letters}<i /></div>
       <div className="shell-box">
         <img className="cast" src="/shell-box/shadow.webp" alt="" loading="lazy" />

@@ -5,7 +5,8 @@
 export type Piece = { c: [number, number]; area: number; angle: number; v: number[]; t: number[] };
 export type BoxData = { width: number; height: number; heart: [number, number]; pieces: Piece[] };
 export type Place = { x: number; y: number; scale: number };
-export type Seat = { x: number; y: number; scale: number; turn: number };
+/** `still`: 1 for a piece that lies flat in its carving, 0 for one that floats and rocks a little. */
+export type Seat = { x: number; y: number; scale: number; turn: number; still: 0 | 1 };
 
 const vertex = `#version 300 es
 precision highp float;
@@ -13,7 +14,7 @@ layout(location=0) in vec2 aPos;    // offset from the piece's middle, in photo 
 layout(location=1) in vec3 aNormal;
 layout(location=2) in float aSide;  // +1 front, -1 back
 layout(location=3) in float aPiece;
-uniform sampler2D uSeats;           // per piece: 0 home, 1 word, 2 character, 3 live lift
+uniform sampler2D uSeats;           // per piece: 0 home, 1 word, 2 character, 3 live lift, 4 its middle in the photo and whether it lies still in the word
 uniform vec2 uView; uniform vec3 uBox; uniform float uT, uTime, uShadow, uCamera; uniform vec2 uPhoto;
 out vec2 vUv; out vec3 vNormal; out vec3 vWorld; out float vAway; flat out float vSeed; flat out float vFace;
 const float PI = 3.14159265;
@@ -22,16 +23,16 @@ mat3 around(vec3 a, float r) { float c = cos(r), s = sin(r), k = 1. - c;
 void main() {
   int id = int(aPiece + .5);
   vec4 home = texelFetch(uSeats, ivec2(id, 0), 0), word = texelFetch(uSeats, ivec2(id, 1), 0);
-  vec4 who = texelFetch(uSeats, ivec2(id, 2), 0), live = texelFetch(uSeats, ivec2(id, 3), 0);
+  vec4 who = texelFetch(uSeats, ivec2(id, 2), 0), live = texelFetch(uSeats, ivec2(id, 3), 0), cut = texelFetch(uSeats, ivec2(id, 4), 0);
   // every piece has its own start, so the flight reads as one hand placing them one after another
   float span = .42, t = clamp((uT - who.x * (1. - span)) / span, 0., 1.);
   float e = t * t * t * (t * (t * 6. - 15.) + 10.), air = sin(PI * e);
   vec2 from = word.xy, to = home.xy, mid = (from + to) * .5;
   vec2 bend = vec2(-(to.y - from.y), to.x - from.x) * (who.y - .5) * .9;
   vec2 xy = mix(mix(from, mid + bend, e), mix(mid + bend, to, e), e);
-  float lift = live.z, z = air * (160. + 260. * who.z) + lift + (1. - e) * (5. + 9. * who.z);
+  float lift = live.z, z = air * (160. + 260. * who.z) + lift + (1. - e) * (5. + 9. * who.z * (1. - cut.z));
   float scale = mix(word.z, home.z, e), away = clamp(1. - e + lift * .02, 0., 1.);
-  float idle = (1. - e) * .30 * sin(uTime * (.7 + who.y) + who.z * 40.);
+  float idle = (1. - e) * (1. - cut.z) * .30 * sin(uTime * (.7 + who.y) + who.z * 40.);
   vec3 axis = normalize(vec3(cos(who.z * 6.28), sin(who.z * 6.28), .15));
   mat3 turn = around(axis, air * PI * 2. * (who.y > .5 ? 1. : -1.) + idle + live.w)
             * around(vec3(0., 0., 1.), (1. - e) * word.w);
@@ -43,7 +44,7 @@ void main() {
   vec2 centre = vec2(uView.x * .5, uView.y * .5);
   vec2 screen = (world.xy - centre) / w + centre;
   gl_Position = vec4((screen / uView * 2. - 1.) * vec2(1., -1.) , -world.z / 4000., 1.);
-  vUv = (aPos + texelFetch(uSeats, ivec2(id, 4), 0).xy) / uPhoto;
+  vUv = (aPos + cut.xy) / uPhoto;
   vNormal = turn * aNormal; vWorld = world; vAway = away; vSeed = who.z; vFace = aSide * step(.5, abs(aNormal.z));
 }`;
 
@@ -178,10 +179,9 @@ export class ShellScene {
     for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
     const [hx, hy] = data.heart;
     const reach = data.pieces.map((piece) => Math.hypot(piece.c[0] - hx, (piece.c[1] - hy) * 1.25)), far = Math.max(...reach);
-    data.pieces.forEach((piece, id) => {
+    reach.forEach((away, id) => {
       // the flower in the middle of the lid is set first, then the branches around it
-      this.write(2, id, (reach[id] / far) * 0.86 + random(id, 1) * 0.14, random(id, 2), random(id, 3), 0);
-      this.write(4, id, piece.c[0], piece.c[1], 0, 0);
+      this.write(2, id, (away / far) * 0.86 + random(id, 1) * 0.14, random(id, 2), random(id, 3), 0);
     });
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -201,7 +201,10 @@ export class ShellScene {
     this.data.pieces.forEach((piece, id) => {
       this.write(0, id, place.x + piece.c[0] * place.scale, place.y + piece.c[1] * place.scale, place.scale, 0);
       const seat = seats[id];
-      this.write(1, id, seat.x, seat.y, seat.scale, seat.turn);
+      // in the word it floats above the wall, and the camera stands in the middle: this draws it over its own place
+      const nearer = 1 - (5 + 9 * random(id, 3) * (1 - seat.still)) / CAMERA;
+      this.write(1, id, width / 2 + (seat.x - width / 2) * nearer, height / 2 + (seat.y - height / 2) * nearer, seat.scale, seat.turn);
+      this.write(4, id, piece.c[0], piece.c[1], seat.still, 0);
     });
     this.wake();
   }
@@ -325,17 +328,48 @@ function shapesOf(mask: Uint8ClampedArray, width: number, height: number) {
   return shapes.sort((a, b) => b.length - a.length);
 }
 
-/** Share the letters' surface between the pieces: one even cell each, and the piece lies along its cell. A dot gets one round piece of its own. */
+/**
+ * The piece that fills a dot, and how it lies there. The reed pen leaves a slanted diamond, not a circle: a round piece
+ * stands over its sides and leaves its corners empty. So a dot takes one full piece whose whole edge stays inside the
+ * carving, turned and moved to cover the most of it. In this box that is an almond petal of the flower on the lid.
+ */
+function pieceInDot(dot: number[], mask: Uint8ClampedArray, width: number, height: number, pieces: Piece[], spare: { id: number; area: number; round: number }[]) {
+  const middle = { x: 0, y: 0 }, size = dot.length / 2;
+  for (let i = 0; i < dot.length; i += 2) { middle.x += dot[i] / size; middle.y += dot[i + 1] / size; }
+  // how much of a point is carved: 0 to 255, read between the four cells around it
+  const carved = (x: number, y: number) => {
+    const l = Math.floor(x), t = Math.floor(y), a = x - l, b = y - t;
+    if (l < 0 || t < 0 || l + 1 >= width || t + 1 >= height) return 0;
+    const at = (t * width + l) * 4 + 3, below = at + width * 4;
+    return (mask[at] * (1 - a) + mask[at + 4] * a) * (1 - b) + (mask[below] * (1 - a) + mask[below + 4] * a) * b;
+  };
+  const full = spare.filter((one) => one.round > 0.9 && one.area > 400); // no thin leaf, and none so small that its photo blurs
+  let best = { id: (full[0] ?? spare[0]).id, x: middle.x, y: middle.y, scale: 0, turn: 0, cover: 0 };
+  for (const { id, area } of full) {
+    const { v } = pieces[id], edge: number[] = [];
+    for (let i = 0; i < v.length; i += 2) { const j = (i + 2) % v.length; for (const k of [0, 0.5]) edge.push(v[i] + (v[j] - v[i]) * k, v[i + 1] + (v[j + 1] - v[i + 1]) * k); }
+    for (let step = 0; step < 72; step++) {
+      const turn = (step * Math.PI) / 36, c = Math.cos(turn), s = Math.sin(turn);
+      const fits = (x: number, y: number, scale: number) => { for (let i = 0; i < edge.length; i += 2) if (carved(x + (edge[i] * c - edge[i + 1] * s) * scale, y + (edge[i] * s + edge[i + 1] * c) * scale) < 128) return false; return true; };
+      for (let dx = -2; dx <= 2; dx += 0.5) for (let dy = -2; dy <= 2; dy += 0.5) {
+        const x = middle.x + dx, y = middle.y + dy;
+        let scale = Math.sqrt(best.cover / area) * 1.01 || 0.01;
+        while (fits(x, y, scale)) { best = { id, x, y, scale, turn, cover: scale * scale * area }; scale *= 1.01; }
+      }
+    }
+  }
+  return best;
+}
+
+/** Share the letters' surface between the pieces: one even cell each, and the piece lies along its cell. A dot gets one piece of its own. */
 export function seatsInWord(mask: Uint8ClampedArray, width: number, height: number, unit: number, left: number, top: number, pieces: Piece[]): Seat[] {
   const shapes = shapesOf(mask, width, height), whole = shapes.reduce((sum, shape) => sum + shape.length, 0), seats: Seat[] = new Array(pieces.length);
   const spare = pieces.map((piece, id) => ({ id, area: piece.area, round: roundness(piece) })), inside: number[] = [];
   for (const shape of shapes) {
-    const size = shape.length / 2;
     if (shape.length > whole * 0.09) { for (const n of shape) inside.push(n); continue; }
-    let x = 0, y = 0;
-    for (let i = 0; i < size; i++) { x += shape[i * 2] / size; y += shape[i * 2 + 1] / size; }
-    const [best] = spare.splice(spare.reduce((top, one, i) => (one.round > spare[top].round ? i : top), 0), 1);
-    seats[best.id] = { x: left + (x + 0.5) * unit, y: top + (y + 0.5) * unit, scale: Math.sqrt((size * unit * unit) / best.area) * 0.98, turn: 0 };
+    const { id, x, y, scale, turn } = pieceInDot(shape, mask, width, height, pieces, spare);
+    spare.splice(spare.findIndex((one) => one.id === id), 1);
+    seats[id] = { x: left + (x + 0.5) * unit, y: top + (y + 0.5) * unit, scale: scale * unit, turn, still: 1 };
   }
   const total = inside.length / 2, count = spare.length, cx = new Float32Array(count), cy = new Float32Array(count);
   for (let i = 0; i < count; i++) { const pick = Math.floor(((i + random(i, 9)) / count) * total) % total; cx[i] = inside[pick * 2]; cy[i] = inside[pick * 2 + 1]; }
@@ -357,7 +391,7 @@ export function seatsInWord(mask: Uint8ClampedArray, width: number, height: numb
   }).sort((a, b) => b.area - a.area);
   spare.sort((a, b) => b.area - a.area).forEach(({ id }, rank) => {
     const cell = cells[rank], piece = pieces[id];
-    seats[id] = { x: left + (cell.x + 0.5) * unit, y: top + (cell.y + 0.5) * unit, scale: Math.min(2.4, Math.sqrt((cell.area * unit * unit * 1.02) / piece.area)), turn: cell.angle - piece.angle };
+    seats[id] = { x: left + (cell.x + 0.5) * unit, y: top + (cell.y + 0.5) * unit, scale: Math.min(2.4, Math.sqrt((cell.area * unit * unit * 1.02) / piece.area)), turn: cell.angle - piece.angle, still: 0 };
   });
   return seats;
 }
