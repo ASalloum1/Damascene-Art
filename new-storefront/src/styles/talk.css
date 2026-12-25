@@ -107,6 +107,11 @@
   .tk-digits { font-size: 9vw; line-height: 1.3; }
   .tk-arrived > div { margin-inline-start: 20px; }
 }
+/* Where the assistant's button stands in the margin, the phone's shape still reaches the edge of the wall, but what can be pressed ends before it. */
+@media (min-width: 1241px) {
+  .tk-way[data-other] { margin-inline-end: var(--gutter); inline-size: calc(min(100% - 20px, 74rem) - var(--gutter)); padding-inline-end: 0; }
+  .tk-way[data-other]::before { inset-inline-end: calc(-1 * var(--gutter)); }
+}
 @media (min-width: 901px) {
   .tk-head { grid-template-columns: minmax(0, 1fr) auto; }
   .tk-arrived { inline-size: min(44vw, 620px); }
