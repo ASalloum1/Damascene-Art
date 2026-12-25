@@ -43,6 +43,9 @@ async function change(key: string, product: number, row: number | undefined) {
   } finally { press(id, null); }
 }
 
+/** Takes a saved product out. Throws when the server refuses. */
+export const removeWish = ({ row, piece }: Wish) => { const key = mine('wishlist'); return key ? change(key, piece.id, row) : Promise.resolve(); };
+
 /** One product's place in the signed-in customer's wishlist. `toggle` throws when the server refuses. */
 export function useWish(product: number) {
   const key = useKey();

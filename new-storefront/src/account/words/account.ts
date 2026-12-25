@@ -4,8 +4,9 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const ACCOUNT_COPY = {
   ar: {
     title: 'حسابي',
-    shortcutsLabel: 'أقسام الحساب',
-    shortcuts: { orders: 'طلباتي', wishlist: 'المفضلة', reviews: 'تقييماتي', addresses: 'عناويني' },
+    ownPagesLabel: 'أقسام الحساب',
+    ownPages: { orders: 'طلباتي', wishlist: 'المفضلة', reviews: 'تقييماتي', addresses: 'عناويني' },
+    noneYet: { orders: 'لا طلبات بعد', wishlist: 'لا منتجات محفوظة بعد', reviews: 'لا تقييمات بعد', addresses: 'لا عناوين بعد' },
     countUnavailable: 'غير متاح',
     photo: {
       change: 'تغيير الصورة',
@@ -20,6 +21,7 @@ export const ACCOUNT_COPY = {
     },
     loading: 'جارٍ التحميل',
     signOut: 'تسجيل الخروج',
+    signingOut: 'جارٍ تسجيل الخروج…',
     recentOrders: 'آخر الطلبات',
     allOrders: 'كل الطلبات',
     ordersLoading: 'جارٍ تحميل الطلبات',
@@ -64,10 +66,11 @@ export const ACCOUNT_COPY = {
     passwordSummary: 'تسجّل بها الدخول إلى حسابك. تغييرها ينهي جلساتك على كل الأجهزة.',
     change: 'تغيير',
     changePassword: 'تغيير كلمة المرور',
+    requiredIn: { first_name: 'اكتب اسمك الأول', last_name: 'اكتب اسم العائلة', email: 'اكتب بريدك الإلكتروني' },
     fieldErrors: {
       required: 'هذا الحقل مطلوب',
       email: 'أدخل بريداً إلكترونياً صحيحاً',
-      tooLong: 'القيمة أطول من المسموح',
+      tooLong: 'القيمة أطول من المسموح، اختصرها',
       tooShort: `كلمة المرور الجديدة يجب ألا تقل عن ${MIN_PASSWORD_LENGTH} أحرف`,
       mismatch: 'التأكيد لا يطابق كلمة المرور الجديدة',
       currentRequired: 'أدخل كلمة المرور الحالية',
@@ -84,8 +87,9 @@ export const ACCOUNT_COPY = {
   },
   en: {
     title: 'My account',
-    shortcutsLabel: 'Account sections',
-    shortcuts: { orders: 'My orders', wishlist: 'Wishlist', reviews: 'My reviews', addresses: 'My addresses' },
+    ownPagesLabel: 'Account sections',
+    ownPages: { orders: 'My orders', wishlist: 'Wishlist', reviews: 'My reviews', addresses: 'My addresses' },
+    noneYet: { orders: 'No orders yet', wishlist: 'No saved products yet', reviews: 'No reviews yet', addresses: 'No addresses yet' },
     countUnavailable: 'unavailable',
     photo: {
       change: 'Change photo',
@@ -100,6 +104,7 @@ export const ACCOUNT_COPY = {
     },
     loading: 'Loading',
     signOut: 'Sign out',
+    signingOut: 'Signing out…',
     recentOrders: 'Recent orders',
     allOrders: 'All orders',
     ordersLoading: 'Loading orders',
@@ -143,10 +148,11 @@ export const ACCOUNT_COPY = {
     passwordSummary: 'You sign in with it. Changing it signs you out on every device.',
     change: 'Change',
     changePassword: 'Change password',
+    requiredIn: { first_name: 'Enter your first name', last_name: 'Enter your last name', email: 'Enter your email address' },
     fieldErrors: {
       required: 'This field is required',
       email: 'Enter a valid email address',
-      tooLong: 'This value is too long',
+      tooLong: 'This value is too long, shorten it',
       tooShort: `The new password needs at least ${MIN_PASSWORD_LENGTH} characters`,
       mismatch: 'The confirmation does not match the new password',
       currentRequired: 'Enter your current password',

@@ -1,4 +1,4 @@
-// «عناويني» wording of the current site, in Arabic and English. The labels of the fields are in AddressFields.tsx.
+// «عناويني» wording of the current site, in Arabic and English.
 import { countWords } from '@shared/countWords.mjs';
 
 export const ADDRESSES_COPY = {
@@ -8,7 +8,6 @@ export const ADDRESSES_COPY = {
     count: (n: number) => countWords('address', n),
     add: 'إضافة عنوان',
     newAddress: 'عنوان جديد',
-    editAddressOf: 'تعديل عنوان',
     edit: 'تعديل',
     delete: 'حذف العنوان',
     deleteLabel: (city: string) => `حذف عنوان ${city}`,
@@ -23,6 +22,7 @@ export const ADDRESSES_COPY = {
     zip: 'الرمز البريدي',
     loading: 'جارٍ تحميل العناوين',
     loadError: 'تعذّر تحميل عناوينك',
+    addError: 'تعذّر إضافة العنوان.',
     emptyTitle: 'لا توجد عناوين محفوظة بعد',
     emptyText: 'أضف عنواناً واحداً على الأقل لتختاره عند إتمام الطلب.',
     edited: 'حُفظ التعديل.',
@@ -35,7 +35,6 @@ export const ADDRESSES_COPY = {
     count: (n: number) => countWords('address', n, 'en'),
     add: 'Add an address',
     newAddress: 'New address',
-    editAddressOf: 'Edit address in',
     edit: 'Edit',
     delete: 'Delete address',
     deleteLabel: (city: string) => `Delete the ${city} address`,
@@ -50,10 +49,27 @@ export const ADDRESSES_COPY = {
     zip: 'Postal code',
     loading: 'Loading addresses',
     loadError: 'Could not load your addresses',
+    addError: 'The address could not be added. Try again.',
     emptyTitle: 'No saved addresses yet',
     emptyText: 'Add at least one address to choose it at checkout.',
     edited: 'Changes saved.',
     added: 'Address added.',
     confirmMessage: ['Delete the ', ' address? It will no longer appear at checkout.'],
+  },
+};
+
+/** The fields of a delivery address, on every page that asks for one. */
+export const ADDRESS_FIELD_WORDS = {
+  ar: {
+    labels: { country: 'البلد', city: 'المدينة', street: 'الشارع والبناء', zip_code: 'الرمز البريدي' },
+    chooseCountry: 'اختر بلداً',
+    examples: { city: 'دمشق', street: 'شارع الحمراء، بناء 12', zip_code: '10012' },
+    required: { country: 'اختر بلداً من القائمة.', city: 'اكتب اسم المدينة.', street: 'اكتب اسم الشارع ورقم البناء.', zip_code: 'اكتب الرمز البريدي.' },
+  },
+  en: {
+    labels: { country: 'Country', city: 'City', street: 'Street and building', zip_code: 'Postal code' },
+    chooseCountry: 'Choose a country',
+    examples: { city: 'Damascus', street: 'Al Hamra Street, Building 12', zip_code: '10012' },
+    required: { country: 'Choose a country from the list.', city: 'Enter the city.', street: 'Enter the street and the building number.', zip_code: 'Enter the postal code.' },
   },
 };

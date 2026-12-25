@@ -1,35 +1,51 @@
+import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../lib/answer';
 import type { Piece } from '../lib/api';
-import { useLang } from '../lib/lang';
+import { nameOf, useLang } from '../lib/lang';
 import { useSession } from '../lib/session';
 import { useToast } from '../lib/toast';
 import { useWish } from './wishlist';
+import { SAVING_WORDS } from './words/wishlist';
 
-/** What a press on a product's heart does and says, wherever the heart stands. */
-export function useHeart(piece: Piece) {
-  const { t } = useLang();
+/** Runs a change of the wishlist and says how it went. A guest hears why, and goes to sign in and back. */
+export function useSaving() {
+  const { lang } = useLang();
+  const words = SAVING_WORDS[lang];
   const { state } = useSession();
-  const { saved, busy, toggle } = useWish(piece.id);
   const say = useToast(), go = useNavigate(), { pathname, search } = useLocation();
-
-  const signIn = () => {
-    say({ text: t('سجّل الدخول لتحفظ المنتجات في المفضلة.', 'Sign in to save products to your wishlist.') });
-    // A private page is already on its own way to the sign-in page.
-    if (location.pathname === pathname) void go('/login', { state: { from: `${pathname}${search}` } });
-  };
-  const press = async () => {
-    if (busy) return;
+  return useCallback(async (product: number, saves: boolean, change: () => Promise<void>) => {
+    const signIn = () => {
+      say({ text: words.signIn });
+      // A private page is already on its own way to the sign-in page.
+      if (location.pathname === pathname) void go('/login', { state: { from: `${pathname}${search}` } });
+    };
     if (state !== 'in') { signIn(); return; }
     try {
-      await toggle();
-      say({ kind: 'done', text: saved ? t('أُزيل المنتج من المفضلة.', 'Removed from wishlist.') : t('أُضيف المنتج إلى المفضلة.', 'Added to wishlist.') });
+      await change();
+      say({ kind: 'done', text: saves ? words.added : words.removed });
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0;
       if (status === 401) { signIn(); return; }
-      console.error('useHeart.press: the wishlist did not change', { product: piece.id, saving: !saved, status });
-      say({ kind: 'error', text: saved ? t('تعذّرت إزالة المنتج من المفضلة، أعد المحاولة.', 'Could not remove the product from your wishlist. Try again.') : t('تعذّرت إضافة المنتج إلى المفضلة، أعد المحاولة.', 'Could not add the product to your wishlist. Try again.') });
+      console.error('useSaving: the wishlist did not change', { product, saves, status });
+      say({ kind: 'error', text: saves ? words.notAdded : words.notRemoved });
     }
+  }, [go, pathname, say, search, state, words]);
+}
+
+/** Saving one product to the wishlist, or taking it out, wherever that is offered. */
+export function useHeart(piece: Piece) {
+  const { lang } = useLang();
+  const { saved, busy, toggle } = useWish(piece.id);
+  const change = useSaving();
+  return {
+    /** Shows the new state at once, and the old one again when the server refuses: for `aria-pressed`. */
+    saved,
+    /** A press while `busy` does nothing: `aria-busy`, not `disabled`. */
+    busy, press: async () => { if (!busy) await change(piece.id, !saved, toggle); },
+    /** A sold-out product can only be taken out. When this is false, there is no control. */
+    offered: piece.in_stock || saved,
+    /** «إضافة {name} إلى المفضلة», in both states. */
+    label: SAVING_WORDS[lang].saveLabel(nameOf(piece, lang)),
   };
-  return { saved, busy, press };
 }

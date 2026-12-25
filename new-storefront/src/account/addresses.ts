@@ -1,16 +1,18 @@
+import { toLatinDigits } from '@shared/toLatinDigits.mjs';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { errorText, refusedField, type ErrorWords } from '../lib/answer';
 import type { Lang } from '../lib/lang';
 import { mine, put, reload, useLoad } from '../lib/load';
 import { useSession } from '../lib/session';
+import { ADDRESSES_COPY } from './words/addresses';
 
 export const ADDRESS_FIELDS = ['country', 'city', 'street', 'zip_code'] as const;
 export type AddressField = (typeof ADDRESS_FIELDS)[number];
 /** What the customer types. `country` is a code of the shared country list (ADR 0050). */
 export type AddressForm = Record<AddressField, string>;
 export type Address = AddressForm & { id: number; is_domestic?: boolean };
-/** 'required' or 'refused', worded by AddressFields so that it follows the page's language. */
+/** 'required' or 'refused', worded by addressField so that it follows the page's language. */
 export type AddressTroubles = Partial<Record<AddressField, 'required' | 'refused'>>;
 
 export const EMPTY_ADDRESS: AddressForm = { country: '', city: '', street: '', zip_code: '' };
@@ -42,7 +44,7 @@ function change(how: (list: Address[]) => Address[]) {
 export async function saveAddress(form: AddressForm, id?: number): Promise<Address> {
   const body = Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, form[field].trim()]));
   const { data: { address } } = await api<{ data: { address: Address } }>(`/customers/addresses${id === undefined ? '' : `/${id}`}`, { method: id === undefined ? 'POST' : 'PUT', body });
-  change((list) => (id === undefined ? [...list, address] : list.map((one) => (one.id === id ? address : one))));
+  change((list) => (id === undefined ? [address, ...list] : list.map((one) => (one.id === id ? address : one))));
   return address;
 }
 export const deleteAddress = (id: number) => api('/customers/addresses/delete', { method: 'POST', body: { address_id: id } });
@@ -55,7 +57,7 @@ export function useAddressForm(start: AddressForm) {
   const [troubles, setTroubles] = useState<AddressTroubles>({});
   return {
     form, troubles,
-    change: (field: AddressField, value: string) => { setForm((now) => ({ ...now, [field]: value })); setTroubles((now) => ({ ...now, [field]: undefined })); },
+    change: (field: AddressField, value: string) => { setForm((now) => ({ ...now, [field]: toLatinDigits(value) })); setTroubles((now) => ({ ...now, [field]: undefined })); },
     reset: (next: AddressForm) => { setForm(next); setTroubles({}); },
     /** Gives true when nothing is missing. */
     check: () => { const missing = ADDRESS_FIELDS.filter((field) => !form[field].trim()); setTroubles(Object.fromEntries(missing.map((field) => [field, 'required']))); return !missing.length; },
@@ -63,4 +65,4 @@ export function useAddressForm(start: AddressForm) {
     refuse: (error: unknown) => { const field = refusedField(error, ADDRESS_FIELDS); if (field) setTroubles({ [field]: 'refused' }); return field; },
   };
 }
-export const addressError = (error: unknown, lang: Lang) => errorText(error, lang, { ...ADDRESS_WORDS, fallback: ['تعذّر إضافة العنوان.', 'The address could not be added. Try again.'] });
+export const addressError = (error: unknown, lang: Lang) => errorText(error, lang, { ...ADDRESS_WORDS, fallback: [ADDRESSES_COPY.ar.addError, ADDRESSES_COPY.en.addError] });

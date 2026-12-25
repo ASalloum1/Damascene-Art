@@ -1,4 +1,4 @@
-// «المفضلة» wording of the current site, in Arabic and English. What a press says is in useHeart.ts.
+// «المفضلة» wording of the current site, in Arabic and English.
 import { countWords } from '@shared/countWords.mjs';
 
 export const WISHLIST_COPY = {
@@ -23,5 +23,26 @@ export const WISHLIST_COPY = {
     emptyAction: 'Browse the shop',
     errorTitle: 'Could not load your wishlist',
     loading: 'Loading your wishlist…',
+  },
+};
+
+/** Saving a product and taking it out, wherever it can be done. */
+export const SAVING_WORDS = {
+  ar: {
+    /** The control keeps this name also when the product is saved: `aria-pressed` says which it is. */
+    saveLabel: (name: string) => `إضافة ${name} إلى المفضلة`,
+    signIn: 'سجّل الدخول لتحفظ المنتجات في المفضلة.',
+    added: 'أُضيف المنتج إلى المفضلة.',
+    removed: 'أُزيل المنتج من المفضلة.',
+    notAdded: 'تعذّرت إضافة المنتج إلى المفضلة، أعد المحاولة.',
+    notRemoved: 'تعذّرت إزالة المنتج من المفضلة، أعد المحاولة.',
+  },
+  en: {
+    saveLabel: (name: string) => `Add ${name} to your wishlist`,
+    signIn: 'Sign in to save products to your wishlist.',
+    added: 'Added to wishlist.',
+    removed: 'Removed from wishlist.',
+    notAdded: 'Could not add the product to your wishlist. Try again.',
+    notRemoved: 'Could not remove the product from your wishlist. Try again.',
   },
 };
