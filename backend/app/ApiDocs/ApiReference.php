@@ -134,18 +134,28 @@ final class ApiReference
         // collection of models would lose the type of its items, so it goes first.
         app(Index::class)->getClass(Collection::class);
 
-        return $this->asArrays(json_decode(json_encode(app(Generator::class)($config))));
+        return $this->tidied(self::decoded(json_encode(app(Generator::class)($config), JSON_THROW_ON_ERROR)));
     }
 
     /**
-     * Objects as arrays, except the empty one: `{}` is a schema that says nothing, and `[]` is none.
+     * JSON with its objects as arrays, except the empty one: `{}` and `[]` say different things.
      */
-    private function asArrays(mixed $part): mixed
+    public static function decoded(string $json): mixed
     {
-        if (! is_array($part) && ! $part instanceof stdClass || $part == new stdClass) {
-            return $part;
-        }
-        $part = array_map($this->asArrays(...), (array) $part);
+        $asArrays = function (mixed $part) use (&$asArrays): mixed {
+            return is_array($part) || $part instanceof stdClass && $part != new stdClass ? array_map($asArrays, (array) $part) : $part;
+        };
+
+        return $asArrays(json_decode($json, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @param  array<mixed>  $part
+     * @return array<mixed>
+     */
+    private function tidied(array $part): array
+    {
+        $part = array_map(fn (mixed $inner): mixed => is_array($inner) ? $this->tidied($inner) : $inner, $part);
         // Scramble writes the numbers of an `in:` rule as texts.
         if (($part['type'] ?? null) === 'integer' && isset($part['enum'])) {
             $part['enum'] = array_map(intval(...), $part['enum']);
@@ -193,7 +203,7 @@ final class ApiReference
     /** @return array<string, array{fields?: array<string, mixed>, status: int, answer: mixed}> of the main routes, written by MainRoutesTest */
     private function examples(): array
     {
-        return $this->examples ??= json_decode((string) file_get_contents(__DIR__.'/main-route-examples.json'), true, flags: JSON_THROW_ON_ERROR);
+        return $this->examples ??= self::decoded((string) file_get_contents(__DIR__.'/main-route-examples.json'));
     }
 
     /**

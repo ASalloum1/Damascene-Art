@@ -10,6 +10,7 @@ use App\Models\StoreManager;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
+use stdClass;
 use Tests\Concerns\CreatesPortalFixtures;
 
 /**
@@ -70,7 +71,7 @@ class MainRoutesTest extends ApiReferenceTestCase
     {
         $schema = $this->resolved($schema);
         if (isset($schema['anyOf'])) {
-            $choices = array_map(fn (array $choice): array => $this->problems($value, $choice, $path), $schema['anyOf']);
+            $choices = array_map(fn (array|stdClass $choice): array => $this->problems($value, (array) $choice, $path), $schema['anyOf']);
             // An answer that is not of this kind at all is worse than one with an unknown value.
             $isAnother = fn (array $problems): int => count(preg_grep('/: is (missing|\w+, not)/', $problems));
             usort($choices, fn (array $one, array $other): int => [$isAnother($one), count($one)] <=> [$isAnother($other), count($other)]);
@@ -80,7 +81,7 @@ class MainRoutesTest extends ApiReferenceTestCase
         $types = (array) ($schema['type'] ?? []);
         $fits = match (true) {
             $value === null => ['null'],
-            $value === [] => ['array', 'object'],
+            $value instanceof stdClass => ['object'],
             is_array($value) => [array_is_list($value) ? 'array' : 'object'],
             is_int($value) => ['integer', 'number'],
             default => [['string' => 'string', 'double' => 'number', 'boolean' => 'boolean'][gettype($value)]],
@@ -91,10 +92,10 @@ class MainRoutesTest extends ApiReferenceTestCase
         if (! is_array($value)) {
             return [];
         }
-        $problems = $value === [] ? [] : array_map(fn (string $key): string => "$path.$key: is missing", array_values(array_diff($schema['required'] ?? [], array_keys($value))));
+        $problems = array_is_list($value) ? [] : array_map(fn (string $key): string => "$path.$key: is missing", array_values(array_diff($schema['required'] ?? [], array_keys($value))));
         foreach ($value as $key => $part) {
             $about = array_is_list($value) ? $schema['items'] ?? null : $schema['properties'][$key] ?? $schema['additionalProperties'] ?? null;
-            array_push($problems, ...is_array($about) ? $this->problems($part, $about, "$path.$key") : ["$path.$key: is not on the page"]);
+            array_push($problems, ...is_array($about) || $about instanceof stdClass ? $this->problems($part, (array) $about, "$path.$key") : ["$path.$key: is not on the page"]);
         }
 
         return $problems;
@@ -143,7 +144,7 @@ class MainRoutesTest extends ApiReferenceTestCase
         $this->callRoute('GET', 'api/customers/products');
         $this->callRoute('POST', 'api/customers/products/details', ['product_id' => $box->id]);
         $this->callRoute('POST', 'api/customers/product-carts', ['product_id' => $box->id, 'count' => 2]);
-        $this->callRoute('POST', 'api/customers/carts/apply-coupon', ['coupon_name' => 'WELCOME10']);
+        $this->callRoute('POST', 'api/customers/carts/apply-coupon', ['code' => 'WELCOME10']);
         $this->callRoute('GET', 'api/customers/carts/in-progres');
         $address = $this->postJson('/api/customers/addresses', ['country' => 'SY', 'city' => 'Damascus', 'street' => 'Bab Touma Street', 'zip_code' => '0000'])->assertCreated()->json('data.address.id');
         $this->callRoute('POST', 'api/customers/checkout/quote', ['address_id' => $address, 'shipping_type' => 'standard']);
@@ -222,7 +223,7 @@ class MainRoutesTest extends ApiReferenceTestCase
     {
         $answer = $this->json($method, '/'.($address ?? $uri).($query ? '?'.http_build_query($query) : ''), $body);
         $this->assertTrue($answer->isSuccessful(), "$method $uri: {$answer->getStatusCode()} ".substr($answer->getContent(), 0, 400));
-        $this->calls["$method $uri"] = ['fields' => $body, 'status' => $answer->getStatusCode(), 'answer' => $answer->json()];
+        $this->calls["$method $uri"] = ['fields' => $body, 'status' => $answer->getStatusCode(), 'answer' => ApiReference::decoded($answer->getContent())];
 
         return $answer;
     }

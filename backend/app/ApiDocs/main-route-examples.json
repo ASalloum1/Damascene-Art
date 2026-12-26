@@ -242,7 +242,7 @@
     },
     "POST api/customers/carts/apply-coupon": {
         "fields": {
-            "coupon_name": "WELCOME10"
+            "code": "WELCOME10"
         },
         "status": 200,
         "answer": {
@@ -1367,7 +1367,7 @@
             "data": {
                 "request": {
                     "id": 1,
-                    "reference_code": "RET-1-S3PF4F",
+                    "reference_code": "RET-1-QR63BO",
                     "status": "open",
                     "submitted_at": "2027-01-05T09:30:00.000000Z",
                     "closed_at": null,
@@ -1409,7 +1409,7 @@
                     },
                     "return_request": {
                         "id": 1,
-                        "reference_code": "RET-1-S3PF4F",
+                        "reference_code": "RET-1-QR63BO",
                         "status": "open",
                         "items": [
                             {
@@ -1491,7 +1491,7 @@
                     "return_request": null,
                     "merchandise_due_amount": 72,
                     "shipping_due_amount": 0,
-                    "shipping_refund_by_reason": [],
+                    "shipping_refund_by_reason": {},
                     "due_amount": 72,
                     "preview_valid": true,
                     "actual_paid": null,
@@ -1542,7 +1542,7 @@
                     "return_request": null,
                     "merchandise_due_amount": 72,
                     "shipping_due_amount": 0,
-                    "shipping_refund_by_reason": [],
+                    "shipping_refund_by_reason": {},
                     "due_amount": 72,
                     "preview_valid": true,
                     "actual_paid": 70,

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ApiDocs;
 
+use App\ApiDocs\ApiReference;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BootsApplicationInEnvironment;
 use Tests\TestCase;
@@ -34,7 +35,7 @@ abstract class ApiReferenceTestCase extends TestCase
     /** @return array<string, mixed> */
     protected function reference(): array
     {
-        return self::$reference ??= json_decode($this->openapi(), true);
+        return self::$reference ??= ApiReference::decoded($this->openapi());
     }
 
     /**
