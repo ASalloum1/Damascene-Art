@@ -821,7 +821,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Role' : 'الدور'}</span>
-                {roleOf(viewUser)}
+                <span className={styles.viewUserValue}>{roleOf(viewUser)}</span>
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Status' : 'الحالة'}</span>

@@ -27,16 +27,13 @@ function profileCells(browser): Promise<Record<string, string>> {
   ));
 }
 
-async function expectCompactBadges(browser) {
-  const compact = await browser.evaluate(() => {
-    const cells = [...document.querySelectorAll('[role="dialog"] [class*="viewUserItem"]')];
-    return ['الدور', 'الحالة'].map(label => {
-      const cell = cells.find(item => item.firstElementChild?.textContent === label);
-      // The label spans the cell's content area, excluding its padding and border.
-      return cell && cell.lastElementChild.getBoundingClientRect().width < cell.firstElementChild.getBoundingClientRect().width;
-    });
-  });
-  expect.soft(compact).toEqual([true, true]);
+/** The status is a badge no wider than its word. The label spans the cell's content area, excluding its padding and border. */
+async function expectCompactStatus(browser) {
+  expect.soft(await browser.evaluate(() => {
+    const cell = [...document.querySelectorAll('[role="dialog"] [class*="viewUserItem"]')]
+      .find((item) => item.firstElementChild?.textContent === 'الحالة');
+    return Boolean(cell) && cell.lastElementChild.getBoundingClientRect().width < cell.firstElementChild.getBoundingClientRect().width;
+  })).toBe(true);
 }
 
 test('the admin sees a customer\'s refusals without defect in the user profile and the order window', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -60,8 +57,8 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   await expect(profile.getByText('مرات الرفض بلا عيب')).toBeVisible({ timeout: 10_000 });
   // Customers have no store: the count takes that cell.
   let cells = await profileCells(browser);
-  expect([cells['مرات الرفض بلا عيب'], cells['المتجر']]).toEqual(['1', undefined]);
-  await expectCompactBadges(browser);
+  expect([cells['الدور'], cells['مرات الرفض بلا عيب'], cells['المتجر']]).toEqual(['عميل', '1', undefined]);
+  await expectCompactStatus(browser);
   await app.screenshot('admin-user-refusal-count');
   await profile.getByRole('button', 'إغلاق').first().tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -86,8 +83,10 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   await screen.getByRole('menuitem', 'عرض').tap();
   await expect(profile).toBeVisible();
   await expect(profile.getByText('مرات الرفض بلا عيب')).toHaveCount(0);
-  expect(Object.keys(await profileCells(browser))).toContain('المتجر');
-  await expectCompactBadges(browser);
+  cells = await profileCells(browser);
+  expect(Object.keys(cells)).toContain('المتجر');
+  expect(cells['الدور']).toBe('مدير المتاجر');
+  await expectCompactStatus(browser);
   await profile.getByRole('button', 'إغلاق').first().tap();
 
   // The order window (GET /api/admin/orders/{id}) shows the same count beside «العميل».
