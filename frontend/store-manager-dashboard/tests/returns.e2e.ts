@@ -283,7 +283,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   // In-store damage is recorded from «التالف» through the product picker.
   const sections = main.getByRole('tablist', 'أقسام الإرجاع');
   await sections.getByRole('tab', /^التالف/).tap();
-  await main.getByRole('button', 'إتلاف منتج').tap();
+  await main.getByRole('button', 'تسجيل قطعة تالفة').tap();
   const damageDialog = screen.getByRole('dialog', 'تسجيل تلف داخل الفرع');
   await damageDialog.getByRole('button', 'اختر المنتج').tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');

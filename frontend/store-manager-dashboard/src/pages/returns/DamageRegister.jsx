@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NotebookPen, PackageCheck, ShieldAlert } from 'lucide-react';
 import { ProductPhoto } from '../../../../shared/staff-orders/ProductLine.jsx';
+import { focusWasLost } from '../../../../shared/focusWasLost.js';
 import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { useDesk } from '../../../../shared/staff-orders/deskContext.js';
 import Hint from '../../../../shared/ui/Hint.jsx';
@@ -62,21 +63,37 @@ function Damaged({ item, reasons, note, onNote, saving, busy, onRepair }) {
   );
 }
 
-/** Damaged pieces of every branch: those that wait for their repair first, then those that went back to sale. */
-export default function DamageRegister({ items, reasons, notes, onNote, savingKey, onRepair, onRecord }) {
+/**
+ * Damaged pieces of every branch: those that wait for their repair here, those that wait in other branches, then those
+ * that went back to sale.
+ *
+ * @param {number} storeId — the branch of who looks. A piece of another branch can come back here too (ADR 0011).
+ */
+export default function DamageRegister({ items, storeId, reasons, notes, onNote, savingKey, onRepair, onRecord }) {
   const { t } = useDesk();
+  const heading = useRef(null);
+  const here = (item) => String(item.current_store?.id) === String(storeId);
+  const waiting = items.filter((item) => item.status === 'damaged');
   const groups = [
-    [t('بانتظار الإصلاح والفحص', 'Awaiting repair and inspection'), items.filter((item) => item.status === 'damaged')],
+    [t('بانتظار الإصلاح والفحص', 'Awaiting repair and inspection'), waiting.filter(here)],
+    [t('بانتظار الإصلاح في مواقع أخرى', 'Awaiting repair at other locations'), waiting.filter((item) => !here(item))],
     [t('عادت إلى المخزون السليم', 'Restocked'), items.filter((item) => item.status !== 'damaged')],
   ];
+  // A piece that was received leaves its group with the button that was pressed.
+  const count = waiting.length;
+  const known = useRef(count);
+  useEffect(() => {
+    if (known.current !== count && focusWasLost()) heading.current?.focus();
+    known.current = count;
+  }, [count]);
   return (
     <section className={styles.card} aria-labelledby="damaged-inventory-heading">
       <header className={styles.head}>
-        <h3 id="damaged-inventory-heading">{t('سجل التالف المشترك', 'Shared damage register')}</h3>
+        <h3 id="damaged-inventory-heading" ref={heading} tabIndex={-1}>{t('سجل التالف المشترك', 'Shared damage register')}</h3>
         <Hint label={t('شرح سجل التالف', 'About the damage register')}>
           <p>{t('تظهر هوية من صنّف القطعة والفرع الحالي: لا تدخل القطع التالفة في المخزون المتاح للبيع.', 'See who classified each piece and its current location: damaged goods stay out of available stock.')}</p>
         </Hint>
-        <Button icon={ShieldAlert} onClick={onRecord}>{t('إتلاف منتج', 'Record damaged product')}</Button>
+        <Button icon={ShieldAlert} onClick={onRecord}>{t('تسجيل قطعة تالفة', 'Record damaged product')}</Button>
       </header>
       {items.length ? groups.map(([title, group]) => group.length ? (
         <div className={styles.group} key={title}>

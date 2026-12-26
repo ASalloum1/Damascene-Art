@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { Parcels } from '../../../shared/staff-orders/Parcels.jsx';
@@ -189,6 +190,7 @@ function BranchReturns({ catalog }) {
   const [recording, setRecording] = useState(false);
   const [repairNotes, setRepairNotes] = useState({});
   const [draftToDelete, setDraftToDelete] = useState(null);
+  const [repairElsewhere, setRepairElsewhere] = useState(null);
   const [refundChanges, setRefundChanges] = useState({});
 
   // Going back from the invoice unlocks the pieces even if the saved draft is unchanged.
@@ -831,7 +833,8 @@ function BranchReturns({ catalog }) {
                 : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null })} />
           ) : null}
           {section === 'damage' ? (
-            <DamageRegister items={damagedItems} reasons={DAMAGE_REASONS} notes={repairNotes} savingKey={savingKey} onRepair={receiveRepair} onRecord={() => setRecording(true)}
+            <DamageRegister items={damagedItems} storeId={user.storeId} reasons={DAMAGE_REASONS} notes={repairNotes} savingKey={savingKey} onRecord={() => setRecording(true)}
+              onRepair={(item) => (String(item.current_store?.id) === String(user.storeId) ? receiveRepair(item) : setRepairElsewhere(item))}
               onNote={(id, note) => setRepairNotes((current) => ({ ...current, [id]: note }))} />
           ) : null}
         </div>
@@ -839,6 +842,20 @@ function BranchReturns({ catalog }) {
         {recording ? (
           <DamageDialog catalog={catalog} products={products} saving={savingKey === 'damage'} onSave={classifyDamage} onClose={() => setRecording(false)} />
         ) : null}
+
+        <ConfirmModal
+          isOpen={Boolean(repairElsewhere)}
+          onClose={() => setRepairElsewhere(null)}
+          onConfirm={() => { receiveRepair(repairElsewhere); setRepairElsewhere(null); }}
+          title={t('القطعة مسجلة في موقع آخر', 'The piece is recorded at another location')}
+          danger={false}
+          message={repairElsewhere ? t(
+            `«\u2068${repairElsewhere.product_name ?? repairElsewhere.name}\u2069» مسجلة الآن في \u2068${repairElsewhere.current_store?.name ? storeDisplayName(repairElsewhere.current_store, false) : 'موقع غير معروف'}\u2069. إن كانت القطعة عندك وأُصلحت، تُضاف إلى رصيد فرعك.`,
+            `“\u2068${repairElsewhere.product_name ?? repairElsewhere.name}\u2069” is now recorded at \u2068${repairElsewhere.current_store?.name ? storeDisplayName(repairElsewhere.current_store, true) : 'an unknown location'}\u2069. If you have the repaired piece, it joins your branch stock.`,
+          ) : ''}
+          confirmLabel={t('القطعة عندي، استلمها', 'I have it, receive it')}
+          cancelLabel={t('تراجع', 'Cancel')}
+        />
 
         <ConfirmModal
           isOpen={Boolean(draftToDelete)}
