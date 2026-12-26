@@ -1,6 +1,7 @@
 import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { salesOverview } from '../../tests/support/salesOverview.mjs';
 import { signedMoney } from '../../tests/support/signedMoney.mjs';
 
 test('store manager previews a cash-count variance and keeps the count in the treasury detail', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -180,6 +181,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
             settlements: [],
             receivables: [],
             expenses: { expense_total: '0.00', vendor_payment_total: '0.00', items: [] },
+            overview: salesOverview({ sales: '85.30' }),
           },
         },
       });
@@ -215,21 +217,15 @@ test('store manager report nested tabs and filters persist across reload, back, 
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
 
-  // Nested returns section and date range persist across reload.
+  // An older link to the refunds and two dates of one's own persist across reload.
   await outerTablist.getByRole('tab', 'المبيعات', { exact: true }).tap();
-  const refundsTab = main.getByRole('tab', /^مرتجعات أونلاين دفعها الفرع \(\d+\)$/);
-  await refundsTab.tap();
   await expect(browser).toHaveURL(/tab=sales/);
-  await expect(browser).toHaveURL(/section=returns/);
-  await expect(outerTablist.getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
-  await main.getByLabel('من', { exact: true }).fill('2026-11-10');
-  await main.getByLabel('إلى', { exact: true }).fill('2026-11-15');
+  await main.getByRole('button', 'فترة أخرى').tap();
+  await screen.getByLabel('من', { exact: true }).fill('2026-11-10');
+  await screen.getByLabel('إلى', { exact: true }).fill('2026-11-15');
   await expect(browser).toHaveURL(/from=2026-11-10/);
   await expect(browser).toHaveURL(/to=2026-11-15/);
 
   await browser.reload();
-  await expect(refundsTab).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  await expect(main.getByLabel('من', { exact: true })).toHaveValue('2026-11-10');
-  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue('2026-11-15');
+  await expect(main.getByRole('button', /10\/11\/2026 – 15\/11\/2026/)).toBeVisible({ timeout: 10_000 });
 });

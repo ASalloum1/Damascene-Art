@@ -17,7 +17,7 @@ const zxingPatchSha256 = createHash('sha256')
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    dedupe: ['react', 'react-dom', '@base-ui/react', 'react-day-picker', 'lucide-react', 'gsap', '@gsap/react', '@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+    dedupe: ['react', 'react-dom', '@base-ui/react', 'react-day-picker', 'recharts', 'lucide-react', 'gsap', '@gsap/react', '@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
     alias: {
       'lucide-react': fileURLToPath(new URL('./node_modules/lucide-react', import.meta.url)),
       gsap: fileURLToPath(new URL('./node_modules/gsap', import.meta.url)),
@@ -38,7 +38,7 @@ export default defineConfig({
     // Pre-bundle lucide-react's barrel index (200-800ms cold-start cost)
     // and the patched ZXing decoder.
     // Base UI by its parts: found late on a lazy page, a new part makes Vite bundle React a second time under the open tab.
-    include: ['lucide-react', 'react-day-picker', '@zxing/browser',
+    include: ['lucide-react', 'react-day-picker', 'recharts', '@zxing/browser',
       '@base-ui/react/autocomplete', '@base-ui/react/dialog', '@base-ui/react/direction-provider', '@base-ui/react/menu', '@base-ui/react/popover', '@base-ui/react/tabs', '@base-ui/react/tooltip'],
     rolldownOptions: {
       transform: {

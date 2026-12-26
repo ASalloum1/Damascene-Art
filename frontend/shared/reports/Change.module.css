@@ -1,0 +1,3 @@
+.change { display: inline-flex; align-items: center; gap: 4px; color: var(--wb-ink-body); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.change[data-way='more'] { color: var(--wb-success); }
+.none { color: var(--wb-ink-muted); }

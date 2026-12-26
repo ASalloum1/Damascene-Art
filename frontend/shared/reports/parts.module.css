@@ -59,24 +59,7 @@
 
 .sectionPanel { min-inline-size: 0; }
 
-/* Page heading row */
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* Period presets */
-.period { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-
-.segmented { composes: segments from '../ui/controls.module.css'; }
-.segment { composes: segment from '../ui/controls.module.css'; }
-
-.dates, .siteFilter { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); color: var(--r-muted); }
-
-.dates input, .siteFilter select, .amountInput input, .amountForm textarea {
+.amountInput input, .amountForm textarea {
   min-block-size: 2.5rem;
   padding: 0 var(--space-3);
   border: 1px solid var(--color-field-border);
@@ -86,26 +69,6 @@
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
-
-.siteFilter select { min-inline-size: 12rem; }
-
-.textButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: 2.5rem;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--r-line);
-  border-radius: var(--radius-sm);
-  background: var(--r-card);
-  color: var(--r-ink);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
-.textButton:hover { border-color: var(--r-accent); }
 
 /* States */
 .loading { display: grid; gap: var(--space-3); }
@@ -227,7 +190,6 @@
 
 
 /* The last thing on a toolbar line stands at its end. */
-.lineEnd { margin-inline-start: auto; }
 .table {
   composes: table sticky from '../ui/table.module.css';
 }

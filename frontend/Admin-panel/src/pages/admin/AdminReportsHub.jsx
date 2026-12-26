@@ -37,7 +37,6 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
   const incomingSection = navigationOptions.section || '';
   const mergedFilters = {
     ...(navigationOptions.filters || {}),
-    view: navigationOptions.view,
     ...(incomingDate ? { date: incomingDate } : {}),
     ...(incomingFrom ? { from: incomingFrom } : {}),
     ...(incomingTo ? { to: incomingTo } : {}),
@@ -59,6 +58,7 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
       onFilterChange({
         tab: tabId,
         section: undefined,
+        open: undefined,
         settlement: undefined,
         settlementId: undefined,
         event: undefined,
@@ -86,7 +86,8 @@ export default function AdminReportsHub({ onNavigate, navigationOptions = {}, on
             <Receivables role={role} english={english} api={api} notify={showToast}
               navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
           ) : activeTab === 'sales' ? (
-            <SalesReport role={role} english={english} api={api} filters={mergedFilters} section={incomingSection} onFilterChange={onFilterChange} />
+            <SalesReport role={role} english={english} api={api} filters={mergedFilters} open={navigationOptions.open} section={incomingSection}
+              onFilterChange={onFilterChange} onNavigate={onNavigate} />
           ) : (
             <FinancialReportsPage
               embedded

@@ -115,10 +115,9 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await expect(main.getByRole('heading', 'No coupons available.')).toBeVisible();
   await expect(main.getByText('Add a coupon to get started.')).toBeVisible();
   await app.open('/store/reports');
-  const refunds = main.getByRole('tab', /^Refunds \(\d+\)$/);
-  await expect(refunds).toBeVisible();
-  await refunds.tap();
-  await expect(browser).toHaveURL(/section=returns/);
+  await main.getByRole('region', 'Period summary').getByRole('button', /^Refunds, by refund date: −\$/).tap();
+  await expect(browser).toHaveURL(/open=refunds/);
+  await screen.getByRole('dialog', 'Refunds').getByRole('button', 'Close').tap();
   await choosePreference(screen, 'Language', 'العربية');
   await choosePreference(screen, 'المظهر', 'النظام');
 });

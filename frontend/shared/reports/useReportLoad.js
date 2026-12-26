@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 
-// Never show a previous period's totals under the newly selected dates.
+/**
+ * Loads a report for a key. While another key loads there is no data, so a page cannot show the old totals under the new
+ * dates by mistake. `last` is what stood there before, for a page that says itself which days its figures belong to.
+ */
 export function useReportLoad(load, key, context) {
   const [result, setResult] = useState(null);
   useEffect(() => {
@@ -15,5 +18,5 @@ export function useReportLoad(load, key, context) {
     return () => controller.abort();
   }, [key, load, context]);
 
-  return result?.key === key ? result : { status: 'loading' };
+  return result?.key === key ? result : { status: 'loading', last: result?.data };
 }

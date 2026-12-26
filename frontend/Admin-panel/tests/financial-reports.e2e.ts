@@ -2,6 +2,7 @@ import { openFromRail } from './support/navigation.ts';
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { salesOverview } from '../../tests/support/salesOverview.mjs';
 import { signedMoney } from '../../tests/support/signedMoney.mjs';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 
@@ -47,18 +48,22 @@ test('admin can distinguish an in-store refund from an online payout in the bran
   await signInStaff(browser, credentials.user('admin'));
   await app.open('/reports?tab=sales&section=returns');
   const main = screen.getByRole('main');
+  // An older link to the refunds opens them beside the page.
+  const refunds = screen.getByRole('dialog', 'المبالغ المردودة');
+  await expect(refunds.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
+  await refunds.getByRole('button', 'إغلاق').tap();
+  await expect(refunds).toHaveCount(0);
   const store = main.getByLabel('المتجر', { exact: true });
   const coast = await store.getByRole('option', /Damascene Art Coast/).getAttribute('value');
   if (!coast) throw new Error('Missing Coast store ID');
   await store.selectOption({ value: coast });
   const summary = main.getByRole('region', 'ملخص الفترة');
   await expect(summary).toContainText('المبيعات الحضورية بعد المفاصلة');
-  await expect(main.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
   await agent.assert(
     'في ملخص الفترة، تسمية مبلغ $12.50 وإشارته توضحان أنه ردّ بيع يُخصم من المبيعات الحضورية، بينما مبلغ $20 المدفوع عن مرتجعات الأونلاين مستحقّ للفرع. اعتبر عرض $12.50 كبيع جديد أو عرض $20 كخصم خطأً.',
     { vision: true, timeout: 120_000 },
   );
-  await expect(summary).toContainText('صافي المبيعات \u2066$27.50\u2069');
+  await expect(summary).toContainText('صافي المبيعات $27.50');
   await choosePreference(screen, 'اللغة', 'English');
   const english = main.getByRole('region', 'Period summary');
   await expect(english).toContainText('In-store sale refunds −$12.50');
@@ -66,13 +71,17 @@ test('admin can distinguish an in-store refund from an online payout in the bran
   await choosePreference(screen, 'Language', 'العربية');
 });
 
-test('new report record tabs follow the English preference', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the refunds behind their figure follow the English preference, and Back closes them', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports');
   await choosePreference(screen, 'اللغة', 'English');
-  const refunds = screen.getByRole('main').getByRole('tab', /^Refunds \(\d+\)$/);
-  await expect(refunds).toBeVisible();
-  await refunds.tap();
-  await expect(browser).toHaveURL(/section=returns/);
+  const summary = screen.getByRole('main').getByRole('region', 'Period summary');
+  await summary.getByRole('button', /^Refunds, by refund date: −\$/).tap();
+  await expect(browser).toHaveURL(/open=refunds/);
+  const refunds = screen.getByRole('dialog', 'Refunds');
+  await expect(refunds.getByRole('columnheader', 'Refund recorded by')).toBeVisible();
+  await browser.back();
+  await expect(refunds).toHaveCount(0);
+  await expect(browser).not.toHaveURL(/open=/);
   await choosePreference(screen, 'Language', 'العربية');
 });
 
@@ -126,6 +135,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
           in_store: { sales_amount: '85.30', refunds_amount: '0.00', net_amount: '85.30' },
         }, sales: [], returns: [], settlements: [], receivables: [],
         expenses: { expense_total: '0.00', vendor_payment_total: '0.00', items: [] },
+        overview: salesOverview({ sales: '585.55', refunds: '100.10', net: '485.45' }),
       } } });
       return;
     }
@@ -303,6 +313,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
             settlements: [],
             receivables: [],
             expenses: { expense_total: '0.00', vendor_payment_total: '0.00', items: [] },
+            overview: salesOverview({ sales: '585.55', refunds: '100.10', net: '485.45' }),
           },
         },
       });

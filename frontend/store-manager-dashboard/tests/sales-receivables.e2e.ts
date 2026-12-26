@@ -5,12 +5,11 @@ import { browserApi } from './support/staffSignIn';
 
 // #266: the «المبيعات» and payments tabs as approved on #265 (variant C), for both manager roles.
 
-// The same Arabic money run the reports print: sign, amount and currency kept left to right.
 // ADR 0037: a whole amount stays whole, any other amount shows exactly two decimals.
 const money = (value: number) => {
   const amount = Math.abs(value);
   const digits = Number.isInteger(amount) ? 0 : 2;
-  return `\u2066${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u2069`;
+  return `${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 };
 
 // The server records sales on its own day, which is not the viewer's day around midnight.
@@ -67,11 +66,10 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   await expect(summary).toContainText('دفعه الفرع عن مرتجعات أونلاين');
   await expect(summary).toContainText('مستحق على الأونلاين، لا يُخصم');
   await expect(main.getByRole('row').filter({ hasText: sale.reference })).toContainText(money(Number(sale.amount)));
-  // The branch sees its own store only: no store column, store filter or analytics view.
+  // The branch sees its own store only: no store column, no store filter and no other store beside it.
   await expect(main.getByRole('columnheader', 'المتجر')).toHaveCount(0);
   await expect(main.getByLabel('المتجر', { exact: true })).toHaveCount(0);
-  await expect(main.getByRole('group', 'العرض')).toHaveCount(0);
-  await expect(main.getByRole('tablist', 'التفاصيل').getByRole('tab', `مرتجعات أونلاين دفعها الفرع (${report.returns.length})`)).toBeVisible();
+  await expect(main.getByRole('region', 'المتاجر')).toHaveCount(0);
 
   for (const link of ['/store/reports?section=settlements', '/store/financial-reports?section=settlements']) {
     await app.open(link);
@@ -125,9 +123,9 @@ test('online sales opens on today with online sales only, and the dues board sor
   await expect(summary).toContainText(`قيمة البيع بعد المفاصلة ${money(Number(online.sales_amount))}`);
   await expect(summary).toContainText(`المبالغ المردودة بتاريخ ردّها ${money(-Number(online.refunds_amount))}`);
   await expect(main.getByRole('row').filter({ hasText: 'DA-E2E-76-SETTLEMENT' })).toContainText(money(300));
-  await expect(main.getByRole('group', 'العرض')).toHaveCount(0);
-  await main.getByRole('tablist', 'التفاصيل').getByRole('tab', 'المصاريف ودفعات التجار').tap();
-  await expect(main.getByRole('tabpanel', 'المصاريف ودفعات التجار').getByRole('link', 'المصاريف والدفعات')).toHaveAttribute('href', '/store/expenses-vendors');
+  await expect(main.getByRole('region', 'المتاجر')).toHaveCount(0);
+  await expect(summary).toContainText(`إجمالي المصاريف ${money(Number(report.expenses.expense_total))}`);
+  await expect(summary.getByRole('link').first()).toHaveAttribute('href', '/store/expenses-vendors');
 
   await app.open('/store/financial-reports?section=settlements');
   await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible({ timeout: 15_000 });
