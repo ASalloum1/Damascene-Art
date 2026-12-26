@@ -297,7 +297,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/customers/restorations/{id}/corners` | The corners of the lid, when the box was not found in the photo. |
 | `POST` | `/customers/restorations/{id}/retry` | Repeat a picture that failed. |
 | `DELETE` | `/customers/restorations/{id}` | Delete a picture and everything made from it. |
-| `GET` | `/customers/restorations/{id}/pictures/{kind}` | The photo, the painted damage (`mask`) or the result, for an `<img>` on the same origin. |
+| `GET` | `/customers/restorations/{id}/pictures/{kind}` | The photo, the painted damage (`mask`) or the proposed restoration, for an `<img>` on the same origin. |
 
 ### Physical Store Manager
 
@@ -994,7 +994,7 @@ Settings are `services.mosaic` in [`backend/config/services.php`](../backend/con
 | `POST` | `/customers/restorations/{id}/corners` | `202` | `409`, `422`, `429`, `503` |
 | `POST` | `/customers/restorations/{id}/retry` | `202` | `409`, `429`, `503` |
 | `DELETE` | `/customers/restorations/{id}` | `200` | `503` |
-| `GET` | `/customers/restorations/{id}/pictures/{photo\|mask\|result}` | `200`, the picture | |
+| `GET` | `/customers/restorations/{id}/pictures/{photo\|mask\|proposal}` | `200`, the picture | |
 | `POST` | `/customers/restoration-requests` | `201`, or `200` when it was sent before | `409`, `413`, `422`, `429`, `503` |
 
 A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message is for the customer, in the language of `Accept-Language` (Arabic unless English is asked for). Two answers have no code and an English message: `401`, and the `503` with `Retry-After: 1` that every customer change can get while the database is busy (ADR 0054).
@@ -1033,7 +1033,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
   "corners": null,
   "photo_url": "/api/customers/restorations/12/pictures/photo",
   "mask_url": "/api/customers/restorations/12/pictures/mask",
-  "result_url": "/api/customers/restorations/12/pictures/result",
+  "proposal_url": "/api/customers/restorations/12/pictures/proposal",
   "request_id": null,
   "created_at": "2026-12-26T02:15:00.000000Z",
   "finished_at": "2026-12-26T02:16:20.000000Z"
@@ -1045,7 +1045,7 @@ A refusal has the shape `{ "error_code": "…", "message": "…" }`. The message
 | `queued` | Saved, waiting for its turn | Wait, delete |
 | `processing` | The engine works on it | Wait, delete |
 | `needs_corners` | The box was not found in the photo | Point at the corners, delete |
-| `ready` | `result_url` has the picture | Look, delete |
+| `ready` | `proposal_url` has the proposed restoration | Look, delete |
 | `rejected` | This photo cannot be restored; `reason` says why | Send another photo, delete |
 | `failed` | Our fault: the service was down or stopped | Repeat it without a new upload, delete |
 
@@ -1107,11 +1107,11 @@ Only while the status is `failed`. No body. `202` with the restoration, `queued`
 
 ### DELETE `/customers/restorations/{id}`
 
-At every status, also while the engine works: it is told to stop. The photo, the mask, the corners and the result are deleted for good. `200` with `{ "message": "Restoration deleted." }`.
+At every status, also while the engine works: it is told to stop. The photo, the mask, the corners and the proposal are deleted for good. `200` with `{ "message": "Restoration deleted." }`.
 
-### GET `/customers/restorations/{id}/pictures/{photo|mask|result}`
+### GET `/customers/restorations/{id}/pictures/{photo|mask|proposal}`
 
-The picture itself, through the customer's session. There is no public address, and the answer is `Cache-Control: private, no-store`. The photo and the result are JPEG. The mask is a PNG, white on a transparent ground, so it can be laid over the photo.
+The picture itself, through the customer's session. There is no public address, and the answer is `Cache-Control: private, no-store`. The photo and the proposal are JPEG. The mask is a PNG, white on a transparent ground, so it can be laid over the photo.
 
 ### POST `/customers/restoration-requests`
 
@@ -1119,13 +1119,13 @@ The picture itself, through the customer's session. There is no public address, 
 
 | Body | Field | Rules |
 | --- | --- | --- |
-| From a restoration (JSON or a form) | `restoration_id` | One of the customer's own at `ready`, `needs_corners`, `rejected` or `failed`: with a result or without one, also when the customer does not like the result |
+| From a restoration (JSON or a form) | `restoration_id` | One of the customer's own at `ready`, `needs_corners`, `rejected` or `failed`: with a proposed restoration or without one, also when the customer does not like it |
 | | `note` | Optional, at most 2000 characters |
 | Photo and words (`multipart/form-data`), for a customer who cannot paint | `photo` | As in `POST /customers/restorations`. It is not sent to the engine and is none of the day's ten |
 | | `note` | Required: where the box is broken, at most 2000 characters |
 | | `request_key` | Required: a UUID the page makes once per form (`crypto.randomUUID()`) and sends again when the customer presses again or the answer got lost |
 
-No budget and no products. The request gets copies of the photo and of the result, and a picture of the photo with the damage outlined. So deleting the restoration changes nothing in the request.
+No budget and no products. The request gets copies of the photo and of the proposal, and a picture of the photo with the damage outlined. So deleting the restoration changes nothing in the request.
 
 `201` with `{ "message": …, "data": { "special_order": … } }`, the shape of [`POST /customers/special-orders`](#post-customersspecial-orders) with `restoration` filled in. The same restoration or the same `request_key` a second time answers `200` with the request that exists, also when both arrive at the same moment.
 

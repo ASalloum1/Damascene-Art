@@ -227,18 +227,18 @@ class RestorationLine
 
             return;
         }
-        $result = $this->pictures->storeResult($restoration, $picture);
-        if ($result === null) {
-            $this->end($restoration, new EngineAnswer(EngineAnswer::ERROR, 'unreadable_result'));
+        $proposal = $this->pictures->storeProposal($restoration, $picture);
+        if ($proposal === null) {
+            $this->end($restoration, new EngineAnswer(EngineAnswer::ERROR, 'unreadable_proposal'));
 
             return;
         }
         $saved = false;
         try {
-            $saved = $this->finish($restoration, RestorationStatus::Ready, ['result' => $result, 'damage_share' => $answer->damageShare]);
+            $saved = $this->finish($restoration, RestorationStatus::Ready, ['proposal' => $proposal, 'damage_share' => $answer->damageShare]);
         } finally {
             if (! $saved) {
-                $this->pictures->deleteResult($restoration, $result);
+                $this->pictures->deleteProposal($restoration, $proposal);
             }
         }
     }

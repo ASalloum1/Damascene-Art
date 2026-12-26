@@ -41,7 +41,7 @@ class RestorationTest extends TestCase
         $this->assertSame([400, 300], [$sent['width'], $sent['height']]);
         $this->assertNull($sent['reason']);
         $this->assertNull($sent['damage_share']);
-        $this->assertNull($sent['result_url']);
+        $this->assertNull($sent['proposal_url']);
         $this->assertSame($sent, $this->restoration($sent['id']));
         $this->assertSame('red green / blue yellow', $this->seenIn($this->picture($sent['photo_url'])));
         $mask = $this->picture($sent['mask_url']);

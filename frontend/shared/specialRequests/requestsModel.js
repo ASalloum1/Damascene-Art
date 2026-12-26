@@ -100,7 +100,7 @@ export const STATUS_META = {
 export const TYPE_META = {
   custom: { ar: 'طلب مخصص', en: 'Custom order', short: { ar: 'مخصص', en: 'Custom' } },
   wholesale: { ar: 'طلب جملة', en: 'Wholesale request', short: { ar: 'جملة', en: 'Wholesale' } },
-  restoration: { ar: 'طلب ترميم', en: 'Restoration request', short: { ar: 'ترميم', en: 'Restoration' } },
+  restoration: { ar: 'طلب ترميم', en: 'Restoration request', short: { ar: 'ترميم', en: 'Restoration request' } },
 };
 
 export const OTHER_PRODUCT = { ar: 'أخرى', en: 'Other' };

@@ -20,7 +20,7 @@ The photos show the inside of people's homes. The spec promises that only their 
 - **The job releases itself and never starts its successor.** The database queue puts a released job back in one transaction, and gives a killed worker's job to the next worker. A successor could be lost, or doubled.
 - **A token says which job counts.** Every start of the line writes a new token into the one row of `restoration_line`, and a job with an older one ends at its next step. So a start is always allowed, and there is never a second line.
 - **A line that stopped starts again** when an owner looks at a waiting picture, or when `restorations:tidy` runs (every five minutes where there is a scheduler). It counts as stopped after 150 seconds without a step.
-- **The states live in `restorations`, not in the job.** Each change is written only while the row is as the step found it. A picture that was deleted or finished meanwhile stays so, and a late result is thrown away.
+- **The states live in `restorations`, not in the job.** Each change is written only while the row is as the step found it. A picture that was deleted or finished meanwhile stays so, and a late proposal is thrown away.
 - **A lost picture is sent once more.** A service that was restarted does not know the picture. It goes back to its place in the line one time, and after a second loss it is `failed`. While the service does not answer, a running picture waits one minute. A picture that would only start then fails at once, and its owner can repeat it without a new upload.
 
 **Limits are kept by the database.** A partial unique index allows one picture in preparation per customer, whatever two requests do at the same moment. The number of new pictures of a day is one counter per customer and business day, raised in the transaction that saves the picture. It is a counter because a customer could otherwise delete pictures to send more.
@@ -32,7 +32,7 @@ The photos show the inside of people's homes. The spec promises that only their 
 - They are on Laravel's private disk, in a folder with a random name per picture. The only way to one is a route that checks the customer's session, and no cache keeps the answer.
 - Of the upload only the pixels are kept: turned upright, at most 1600 px (the largest size the engine was measured at), written again as a JPEG. The place, the phone and the original file are gone.
 - The damage is a file of its own, never painted into the photo.
-- The result is kept as JPEG too, a quarter of the size of the engine's PNG.
+- The proposal is kept as JPEG too, a quarter of the size of the engine's PNG.
 - Deleting removes the row and the files and tells the engine to stop. `restorations:tidy` removes folders that a crash left without a row.
 - The admin's table tool shows no rows of these tables.
 
@@ -53,7 +53,7 @@ A small chance stays, because each try holds the lock for some microseconds: in 
 
 - **Emails:** one every 4 seconds left after 1.7 seconds at the median and 2.9 at most without a restoration, 1.8 and 3.4 with one.
 - **Worker killed in the middle of a step:** the picture was ready after 102 seconds instead of 45, because the queue waits 90 seconds before it gives the job out again. It was sent to the engine once. An email left 0.2 seconds after the new worker started.
-- **Everything killed at once and started again:** sent to the engine a second time, one result, counted once.
+- **Everything killed at once and started again:** sent to the engine a second time, one proposal, counted once.
 - **Service killed twice:** `failed` 2 seconds after its second start.
 - **The largest phone photo** (48 megapixels, exactly 10 MB, progressive, lying on its side): accepted in 2.3 seconds. The PHP process reached 405 MB. The largest that is accepted at all, 65 megapixels: 2.5 seconds and 511 MB.
 - **The real engine, from the API:** that photo was finished 58 seconds after sending. A box that was not found asked for its corners after 6 seconds and was finished 13 seconds after they came. A picture deleted while the engine worked was gone at once, and the engine stopped 2 seconds later.

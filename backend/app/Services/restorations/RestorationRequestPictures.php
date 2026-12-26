@@ -27,7 +27,7 @@ class RestorationRequestPictures extends PictureFolders
     public function __construct(private readonly RestorationPictures $restorations) {}
 
     /**
-     * Copies of the restoration's photo and of the restored box, and the damage drawn on the photo.
+     * Copies of the restoration's photo and of its proposal, and the damage drawn on the photo.
      *
      * @return ?array<string, string> contents by kind, or null when its files are gone
      */
@@ -35,15 +35,15 @@ class RestorationRequestPictures extends PictureFolders
     {
         $photo = $this->restorations->photo($restoration);
         $mask = $this->restorations->mask($restoration);
-        $result = $this->restorations->result($restoration);
-        if ($photo === null || $mask === null || $restoration->result !== null && $result === null) {
+        $proposal = $this->restorations->proposal($restoration);
+        if ($photo === null || $mask === null || $restoration->proposal !== null && $proposal === null) {
             return null;
         }
 
         return array_filter([
             self::ORIGINAL => $photo,
             self::MARKED => MarkedPhoto::draw($photo, $mask),
-            self::PROPOSAL => $result,
+            self::PROPOSAL => $proposal,
         ]);
     }
 

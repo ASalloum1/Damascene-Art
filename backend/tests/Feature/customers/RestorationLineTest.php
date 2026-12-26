@@ -60,7 +60,7 @@ class RestorationLineTest extends TestCase
         $this->assertSame('ready', $ready['status']);
         $this->assertSame(0.21, $ready['damage_share']);
         $this->assertNotNull($ready['finished_at']);
-        $this->assertSame('yellow yellow / yellow yellow', $this->seenIn($this->picture($ready['result_url'])));
+        $this->assertSame('yellow yellow / yellow yellow', $this->seenIn($this->picture($ready['proposal_url'])));
         $this->assertSame('red green / blue yellow', $this->seenIn($this->picture($ready['photo_url'])));
 
         // The engine keeps nothing of it, and the line stops by itself.
@@ -88,7 +88,7 @@ class RestorationLineTest extends TestCase
         $this->step();
 
         $end = $this->restoration($id);
-        $this->assertSame([$status, $reason, $share, null], [$end['status'], $end['reason'], $end['damage_share'], $end['result_url']]);
+        $this->assertSame([$status, $reason, $share, null], [$end['status'], $end['reason'], $end['damage_share'], $end['proposal_url']]);
         $this->assertSame(['job-1'], $this->engine->forgotten);
         $this->assertSame(0, DB::table('jobs')->count(), 'The line goes on without a picture.');
     }
@@ -189,8 +189,8 @@ class RestorationLineTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->count());
     }
 
-    /** It is asked for the picture and is gone: the result is not lost. */
-    public function test_a_result_that_could_not_be_fetched_is_fetched_by_the_next_step(): void
+    /** It is asked for the picture and is gone: the proposal is not lost. */
+    public function test_a_proposal_that_could_not_be_fetched_is_fetched_by_the_next_step(): void
     {
         $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: $this->restored());
@@ -204,14 +204,14 @@ class RestorationLineTest extends TestCase
         $this->assertSame('ready', $this->restoration($id)['status']);
     }
 
-    public function test_a_result_that_is_no_picture_fails(): void
+    public function test_a_proposal_that_is_no_picture_fails(): void
     {
         $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: 'not a picture');
 
         $this->step();
 
-        $this->assertSame(['failed', null], [$this->restoration($id)['status'], $this->restoration($id)['result_url']]);
+        $this->assertSame(['failed', null], [$this->restoration($id)['status'], $this->restoration($id)['proposal_url']]);
     }
 
     /** Its jobs live in memory, so after a restart it does not know the picture. */
@@ -246,7 +246,7 @@ class RestorationLineTest extends TestCase
     }
 
     /** The worker was off for an hour: an answer that is there counts more than the time that passed. */
-    public function test_a_result_that_waited_long_is_still_taken(): void
+    public function test_a_proposal_that_waited_long_is_still_taken(): void
     {
         $id = $this->signInAndStart();
         $this->engine->finish('ready', picture: $this->restored());
@@ -373,8 +373,8 @@ class RestorationLineTest extends TestCase
 
         $ready = $this->restoration($id);
         $this->assertSame('ready', $ready['status']);
-        $this->picture($ready['result_url']);
-        $this->assertCount(3, Storage::disk('local')->allFiles(), 'The refused step left its result behind.');
+        $this->picture($ready['proposal_url']);
+        $this->assertCount(3, Storage::disk('local')->allFiles(), 'The refused step left its proposal behind.');
     }
 
     /** `npm run dev` runs no scheduler, so the customer's own page starts a line that lost its job. */

@@ -32,7 +32,7 @@ class RestorationRequestService
     ) {}
 
     /**
-     * One of the customer's restorations, with a result or without one. The second time answers with the
+     * One of the customer's restorations, with a proposal or without one. The second time answers with the
      * request of the first, which `wasRecentlyCreated` tells apart.
      */
     public function sendRestoration(Customer $customer, int $restorationId, ?string $note): SpecialOrder

@@ -23,11 +23,11 @@ return new class extends Migration
             $table->string('reason', 40)->nullable();
             // The box's corners that the customer pointed at, as shares 0..1 of the photo.
             $table->json('corners')->nullable();
-            // On the private disk: the photo, the painted damage and the result (RestorationPictures).
+            // On the private disk: the photo, the painted damage and the proposal (RestorationPictures).
             $table->uuid('folder')->unique();
             $table->unsignedSmallInteger('width');
             $table->unsignedSmallInteger('height');
-            $table->string('result', 60)->nullable();
+            $table->string('proposal', 60)->nullable();
             // How much of the box's lid is damaged, 0..1, once the engine has found the lid.
             $table->float('damage_share')->nullable();
             $table->string('engine_job_id', 100)->nullable();

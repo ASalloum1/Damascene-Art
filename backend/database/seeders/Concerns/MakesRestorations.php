@@ -36,7 +36,7 @@ trait MakesRestorations
             'finished_at' => now(),
         ]);
         if ($withProposal) {
-            $restoration->update(['result' => $pictures->storeResult($restoration, $this->encoded($this->box($width, $height), 'png'))]);
+            $restoration->update(['proposal' => $pictures->storeProposal($restoration, $this->encoded($this->box($width, $height), 'png'))]);
         }
 
         return $restoration;

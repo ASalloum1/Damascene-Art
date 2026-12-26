@@ -163,7 +163,7 @@ class RestorationRequestOnSqliteTest extends TestCase
         $this->assertSame(0, SystemNotification::query()->count());
     }
 
-    /** @return int a restoration with a result, of the customer who is signed in */
+    /** @return int a restoration with a proposal, of the customer who is signed in */
     private function finished(): int
     {
         $this->signedInCustomer();

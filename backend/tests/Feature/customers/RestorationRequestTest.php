@@ -62,7 +62,7 @@ class RestorationRequestTest extends TestCase
     #[TestWith(['rejected'])]
     #[TestWith(['failed'])]
     #[TestWith(['needs_corners'])]
-    public function test_a_restoration_without_a_result_can_be_sent_too(string $status): void
+    public function test_a_restoration_without_a_proposal_can_be_sent_too(string $status): void
     {
         $this->signedInCustomer();
 

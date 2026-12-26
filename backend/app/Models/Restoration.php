@@ -18,7 +18,7 @@ class Restoration extends Model
         'folder',
         'width',
         'height',
-        'result',
+        'proposal',
         'damage_share',
         'engine_job_id',
         'resumes',
