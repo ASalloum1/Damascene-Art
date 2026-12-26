@@ -13,14 +13,15 @@ import Button from '../../../../../shared/ui/Button.jsx';
 import c from '../../../../../shared/ui/controls.module.css';
 import Modal from '../../../../../shared/ui/Modal.jsx';
 import RecordNav from '../../../../../shared/ui/RecordNav.jsx';
-import { MonthSales } from './BranchTable.jsx';
+import Switch from '../../../../../shared/ui/Switch.jsx';
+import { MonthSales, onlineSwitchName } from './branchParts.jsx';
 import s from './Branches.module.css';
 
-/** «10:00» and «22:30» as the staff read the hour. */
+/** «10:00» and «22:30» as the staff read the hour: «10:00 ص», «10:30 م». */
 function clockText(time, english) {
-  const [hour, minute] = String(time).split(':').map(Number);
-  const half = hour >= 12 ? (english ? 'PM' : 'م') : (english ? 'AM' : 'ص');
-  return `${hour % 12 || 12}${minute ? `:${String(minute).padStart(2, '0')}` : ''} ${half}`;
+  const [hour, minute = '00'] = String(time).split(':');
+  const half = Number(hour) >= 12 ? (english ? 'PM' : 'م') : (english ? 'AM' : 'ص');
+  return `${String(Number(hour) % 12 || 12).padStart(2, '0')}:${minute} ${half}`;
 }
 
 // 4 January 2026 was a Sunday, the first number of the week.
@@ -32,9 +33,9 @@ const weekday = (number, english) => weekdayText(`2026-01-${String(4 + number).p
  * @param {boolean} suspended — a window of the page stands above it
  * @param {function} onVisit — `(page, options)`, opens another page about this branch
  */
-export default function BranchPanel({ row, rows, before, manager, english, suspended, locked, onSelect, onClose, onEdit, onPower, onVisit }) {
+export default function BranchPanel({ row, rows, before, manager, english, suspended, locked, busyKey, onSelect, onClose, onEdit, onPower, onToggleOnline, onVisit }) {
   const tx = (ar, en) => (english ? en : ar);
-  const { store, month, day } = row;
+  const { store, month, day, source } = row;
   const list = rows.map((item) => ({ id: item.store.id }));
   const place = useNeighbours(list, store.id);
   const [opened] = useState(() => ({ id: store.id, by: document.activeElement }));
@@ -87,6 +88,13 @@ export default function BranchPanel({ row, rows, before, manager, english, suspe
             </dl>
           ) : <p className={s.quiet}>{active ? tx('تعذّر تحميل حركة اليوم.', "Today's figures could not be loaded.") : tx('المتجر معطّل، فلا حركة له اليوم.', 'The store is disabled, so it has no figures today.')}</p>}
         </section>
+
+        {source ? (
+          <section aria-label={tx('البيع أونلاين', 'Online sales')}>
+            <Switch checked={source.enabled} busy={busyKey === `source-${store.id}`} disabled={locked || Boolean(busyKey)} name={onlineSwitchName(store, english)} onChange={() => onToggleOnline(source)}
+              label={source.enabled ? tx('يبيع أونلاين', 'Sells online') : tx('لا يبيع أونلاين: كل منتجاته مخفية هناك', 'Does not sell online: all its products are hidden there')} />
+          </section>
+        ) : null}
 
         <section aria-label={tx('من يديره', 'Who runs it')}>
           <h3>{tx('من يديره', 'Who runs it')}</h3>

@@ -2,23 +2,15 @@ import { Pencil, Power } from 'lucide-react';
 import { centsText } from '../../../../../shared/home/homeModel.mjs';
 import { pressedRow } from '../../../../../shared/pressedRow.mjs';
 import Change from '../../../../../shared/reports/Change.jsx';
-import { earlierLabel, earlierName, moneyOf } from '../../../../../shared/reports/overviewModel.mjs';
-import { storeDisplayName } from '../../../../../shared/storeDisplayName.mjs';
+import { earlierLabel, earlierName } from '../../../../../shared/reports/overviewModel.mjs';
 import Badge from '../../../../../shared/ui/Badge.jsx';
 import c from '../../../../../shared/ui/controls.module.css';
 import Hint from '../../../../../shared/ui/Hint.jsx';
 import Switch from '../../../../../shared/ui/Switch.jsx';
 import t from '../../../../../shared/ui/table.module.css';
 import { toLatinNum } from '../../../utils/formatters.js';
+import { MonthSales, onlineSwitchName } from './branchParts.jsx';
 import s from './Branches.module.css';
-
-/** The month's net sales of a branch, or why there is none to show. */
-export function MonthSales({ row, tx }) {
-  if (row.sold === null) return <span className={s.none}>—</span>;
-  return row.sold ? <bdi dir="ltr">{moneyOf(row.month.net_amount)}</bdi> : <span className={s.none}>{tx('لا مبيعات بعد', 'No sales yet')}</span>;
-}
-
-const onlineSwitchName = (store, english) => (english ? `Sell the products of ${storeDisplayName(store, true)} online` : `بيع منتجات ${store.name} أونلاين`);
 
 /**
  * How each branch is doing and who runs it, one row each (#404).

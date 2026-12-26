@@ -41,9 +41,11 @@ export function useAdminOnlineVisibility({ english, reload }) {
     try {
       await call();
       reload();
+      return true;
     } catch (runError) {
       console.error('useAdminOnlineVisibility.run: visibility update failed', { key, status: runError?.status });
       showToast({ message: describeApiError(runError, failure), type: 'error' });
+      return false;
     } finally {
       setBusyKey('');
     }

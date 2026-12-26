@@ -1,10 +1,11 @@
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import { focusWasLost } from '../../../../shared/focusWasLost.js';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import { useUnsavedChanges } from '../../../../shared/unsavedChanges.js';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import layout from './ManagementPrototype.module.css';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { PlusCircle, Store } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
@@ -186,7 +187,13 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
     setFormOpen(true);
   }
 
+  function askStatus(store) {
+    touched.current = store.id;
+    setStatusTarget(store);
+  }
+
   function openEditModal(store) {
+    touched.current = store.id;
     setSection('store');
     setEditingStore(store);
     setForm(formOf(store));
@@ -279,6 +286,14 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
     }
   }
 
+  // A save switches the row's buttons off while the list is read again, so the focus they had goes to the row's name.
+  const touched = useRef(null);
+  useEffect(() => {
+    if (isLoading || touched.current === null || document.querySelector('[role="dialog"]') || !focusWasLost()) return;
+    document.querySelector(`[data-branch="${touched.current}"]`)?.focus();
+    touched.current = null;
+  }, [isLoading]);
+
   const isNew = editingStore === null;
   const targetActive = statusTarget?.status === 'active';
   const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
@@ -287,6 +302,15 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
   // Review S3: no edit while a status change or the re-read after a save runs, so the form opens from the refreshed branch.
   const locked = isLoading || isTogglingStatus;
   const rows = useMemo(() => branchRows({ stores, sales, sites, sources }), [stores, sales, sites, sources]);
+  async function toggleOnline(source) {
+    if (!await online.toggleStore(source)) return;
+    showToast({
+      message: source.enabled
+        ? <>{en ? 'Products of' : 'توقّف بيع منتجات'} <bdi>{source.name}</bdi> {en ? 'are no longer sold online.' : 'أونلاين.'}</>
+        : <>{en ? 'Products of' : 'عاد بيع منتجات'} <bdi>{source.name}</bdi> {en ? 'are sold online again.' : 'أونلاين.'}</>,
+      type: 'success',
+    });
+  }
   const openRow = rows.find(({ store }) => String(store.id) === String(navigationOptions.branch));
   const openBranch = (id) => onFilterChange({ branch: id });
   const visit = (page, { from, ...options }) => onNavigate(page, page === 'reports'
@@ -320,7 +344,7 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
     content = (
       <BranchTable
         rows={rows} before={sales?.before ?? null} english={en} openId={openRow?.store.id ?? null} locked={locked} busyKey={online.busyKey}
-        onOpen={openBranch} onEdit={openEditModal} onPower={setStatusTarget} onToggleOnline={online.toggleStore}
+        onOpen={openBranch} onEdit={openEditModal} onPower={askStatus} onToggleOnline={toggleOnline}
       />
     );
   }
@@ -339,7 +363,7 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
         <BranchPanel
           row={openRow} rows={rows} before={sales?.before ?? null} manager={managers.find((manager) => manager.store_manager_id === openRow.store.manager?.store_manager_id)}
           english={en} suspended={formOpen || statusTarget !== null} locked={locked}
-          onSelect={openBranch} onClose={() => openBranch(undefined)} onEdit={openEditModal} onPower={setStatusTarget} onVisit={visit}
+          onSelect={openBranch} onClose={() => openBranch(undefined)} onEdit={openEditModal} onPower={askStatus} onToggleOnline={toggleOnline} busyKey={online.busyKey} onVisit={visit}
         />
       ) : null}
 
@@ -413,9 +437,12 @@ export default function StoresManagementPage({ navigationOptions = {}, onNavigat
             onChange={(e) => updateField('managerId', e.target.value)}
             options={managerOptions}
             error={formErrors.managerId}
-            warning={selectedManager?.status === 'disabled'
-              ? (en ? "This account is disabled and can't sign in until it is enabled." : 'هذا الحساب معطّل ولا يستطيع تسجيل الدخول حتى يُفعَّل.')
-              : undefined}
+            warning={[
+              selectedManager?.status === 'disabled' ? (en ? "This account is disabled and can't sign in until it is enabled." : 'هذا الحساب معطّل ولا يستطيع تسجيل الدخول حتى يُفعَّل.') : null,
+              // A manager runs one branch: choosing them here takes them from the other one.
+              selectedManager?.store && selectedManager.store.id !== editingStore?.id
+                ? (en ? `They run \u2068${selectedManager.store.name}\u2069 now, and it will be left without a manager.` : `يدير الآن \u2068${selectedManager.store.name}\u2069، وسيبقى ذلك المتجر بلا مدير.`) : null,
+            ].filter(Boolean).join(' ') || undefined}
             required
           />
           <SelectField
