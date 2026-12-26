@@ -26,10 +26,10 @@
 [dir='rtl'].as .as-wall::before { inset: 0 -16px 0 0; mask: conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 100% 32px repeat-y; }
 @media (max-width: 35rem) { .as .as-wall::before, [dir='rtl'].as .as-wall::before { inset: 0; mask: none; } }
 
-.as-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(14px, env(safe-area-inset-top)) var(--side) 10px; }
+.as-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(14px, env(safe-area-inset-top)) var(--side) 12px; border-block-end: 1px solid var(--line); }
 .as-head h2 { font-size: min(1.625rem, 8cqi); white-space: nowrap; }
 .as-head .quiet { min-block-size: 48px; }
-.as-thread { overflow-y: auto; overscroll-behavior: contain; padding: 6px var(--side) 28px; outline-offset: -4px; scrollbar-width: thin; }
+.as-thread { overflow-y: auto; overscroll-behavior: contain; padding: 24px var(--side) 28px; outline-offset: -4px; scrollbar-width: thin; }
 .as-thread:focus:not(:focus-visible) { outline: none; }
 
 /* Nothing asked yet: the questions themselves are what one sees. */
@@ -53,8 +53,9 @@
 .as-question[data-long] > p { font: 650 1.25rem/1.65 var(--text); text-wrap: pretty; }
 .as-question[data-asking] > p { color: oklch(from var(--wall) calc(l * 0.45) calc(c * 1.6) h); text-shadow: 0.014em 0.022em 0 oklch(from var(--wall) min(1, calc(l * 1.14)) c h); }
 [data-theme='dark'] .as-question[data-asking] > p { color: oklch(from var(--wall) calc(l * 2.75) c h); text-shadow: 0.012em 0.02em 0 oklch(from var(--wall) calc(l * 0.3) c h); }
-.as-answer + .as-question, .as-question + .as-question { margin-block-start: 40px; }
-.as-answer { margin-block-start: 10px; font-size: 1.125rem; line-height: 1.85; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; }
+/* A line stands between the name of the window and the first question, and between one question and the next. */
+:is(.as-answer, .as-question) + .as-question { margin-block-start: 32px; padding-block-start: 26px; border-block-start: 1px solid var(--line); }
+.as-answer { margin-block-start: 16px; font-size: 1.125rem; line-height: 1.85; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; overflow-wrap: anywhere; }
 .as-answer :is(h3, h4) { font: 700 1.1875rem/1.6 var(--text); letter-spacing: 0; margin-block-start: 4px; }
 .as-answer :is(ul, ol) { display: grid; gap: 6px; padding-inline-start: 1.4em; }
 .as-answer ul { list-style: disc; }
