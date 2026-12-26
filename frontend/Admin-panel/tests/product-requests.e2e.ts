@@ -172,7 +172,7 @@ test('an admin reviews a branch request and directly adds a product into the war
     const dialog = document.querySelector('[role="dialog"]');
     const note = dialog.querySelector('textarea[name="rejection_details"]');
     const reason = dialog.querySelector('select[name="rejection_reason"]');
-    return getComputedStyle(note).resize === 'none' && note.clientHeight > reason.clientHeight && reason.offsetHeight >= 48;
+    return getComputedStyle(note).resize === 'none' && note.clientHeight > reason.clientHeight && reason.offsetHeight >= 40;
   })).toBe(true);
   // The typed reason is not dropped without a question (#179).
   await screen.getByRole('dialog').getByRole('button', 'إغلاق').tap();

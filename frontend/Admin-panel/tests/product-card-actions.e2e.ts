@@ -283,9 +283,10 @@ test('Admin hides and restores a stocked card from the row menu', { session: 'ad
   const row = main.getByRole('row').filter({ hasText: name });
   const search = main.getByLabel('بحث عن منتج أو رمز QR…');
   await search.fill(name);
-  await expect(row.getByRole('cell', 'نشط')).toBeVisible();
+  // Two pieces on sale: the row says that few are left, and a hidden card says only that it is hidden.
+  await expect(row.getByRole('cell', 'مخزون منخفض')).toBeVisible();
 
-  for (const [action, status, label] of [['تعطيل البطاقة', 'hidden', 'مخفي'], ['تفعيل البطاقة', 'active', 'نشط']]) {
+  for (const [action, status, label] of [['تعطيل البطاقة', 'hidden', 'مخفي'], ['تفعيل البطاقة', 'active', 'مخزون منخفض']]) {
     await row.getByRole('button', 'خيارات').tap();
     const [response] = await Promise.all([
       browser.waitForResponse(`**/api/admin/products/${id}/status`),
