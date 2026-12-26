@@ -29,7 +29,7 @@
 
 - `app/ApiDocs/` reads our source and depends on the insides of Scramble. After an update of Scramble, run `php artisan test tests/Feature/ApiDocs`. `MainRoutesTest` compares the main routes with the server's real answers.
 - To read a rule, it runs that expression of our code with empty stand-ins, and sends none of its queries to the database.
-- The second stage changed how the code is written, not what the server does: the answers of the whole test suite and of 15,790 further calls were recorded before it and compared after each area. Four small things differ:
+- The second stage changed how the code is written, not what the server does: the answers of the whole test suite and of 15,790 further calls were recorded before it and compared after each area. Four small things differ, which the owner accepted on 2026-12-27:
   - The fields are checked before the controller's method starts. So on the 47 routes with fields and a number in the address, a word instead of that number no longer always answers `500`: it answers `422` when the fields are wrong too, `403` to a manager without a store, and `404` where the check looks the record up.
   - A check that itself breaks, for example on a list where a text belongs, still answers `500`, with the text `Unable to check the request right now.`
   - The answers that make a cart, an address or a wish, and the one that deletes an address, have the same fields and values in another order.
