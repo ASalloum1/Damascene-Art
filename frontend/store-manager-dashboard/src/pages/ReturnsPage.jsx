@@ -418,7 +418,10 @@ function BranchReturns({ catalog }) {
     }
     if (opened || order) {
       const taken = opened ? counter.current?.take(product.id) : takeOrdered(product.id);
-      if (!taken) say(t(`لا قطعة أخرى من «${product.name}» لتُختار هنا.`, `There is no other “${product.name}” to select here.`));
+      const number = opened?.sale.sale_number ?? order.order_number;
+      // It says from which purchase: the next customer's piece may lie on the counter while the last receipt is still open.
+      if (taken) showToast({ type: 'info', message: t(`اختيرت قطعة «${product.name}» من \u2068${number}\u2069.`, `One “${product.name}” selected from \u2068${number}\u2069.`) });
+      else say(t(`لا قطعة أخرى من «${product.name}» لتُختار هنا.`, `There is no other “${product.name}” to select here.`));
       return;
     }
     const found = sales.filter((sale) => sale.items.some((item) => item.product_id === product.id && item.returned < item.quantity));

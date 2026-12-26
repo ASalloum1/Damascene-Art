@@ -1,58 +1,11 @@
 import { test } from '@e2e-dev/web';
-import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { discardTyped } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
+import { pressEnter, product, scan, sell } from './support/till';
 
 // #404: the way from one customer to the next, and the way back when a sale was wrong. The till sells with Enter alone,
 // a sale just made is returned from its own receipt, and a scan finds the sale.
-
-/** Two Enters closer than 300 ms are one press, so a person's next Enter comes later. */
-async function pressEnter(browser: Browser) {
-  await new Promise((resolve) => { setTimeout(resolve, 350); });
-  await browser.keyboard.press('Enter');
-}
-
-/** A code scanner: a very fast keyboard that ends with Enter. */
-async function scan(browser: Browser, code: string) {
-  await browser.evaluate((text: string) => {
-    for (const key of [...text, 'Enter']) {
-      (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-    }
-  }, code);
-}
-
-/** Sells through the API, as the till does. */
-async function sell(browser: Browser, products: { id: number; quantity: number }[], total: string): Promise<string> {
-  const tab = crypto.randomUUID();
-  const lease = await browserApi(browser, '/api/store-manager/pos/draft/lease', 'POST', { tab_id: tab });
-  expect(lease.status).toBe(200);
-  let { revision, state } = lease.payload;
-  // A finished sale stays on the till until «بيع جديد».
-  if (state !== 'editing') {
-    const next = await browserApi(browser, '/api/store-manager/pos/draft/edit', 'POST', { tab_id: tab, revision });
-    expect(next.status).toBe(200);
-    ({ revision, state } = next.payload);
-  }
-  expect(state).toBe('editing');
-  for (const { id, quantity } of products) {
-    const line = await browserApi(browser, '/api/store-manager/pos/draft/line', 'PUT', { tab_id: tab, revision, product_id: id, quantity });
-    expect(line.status).toBe(200);
-    revision = line.payload.revision;
-  }
-  const draft = { tab_id: tab, revision };
-  expect((await browserApi(browser, '/api/store-manager/pos/draft/review', 'POST', draft)).status).toBe(200);
-  const sold = await browserApi(browser, '/api/store-manager/pos/draft/sale', 'POST', { ...draft, confirmation_key: crypto.randomUUID(), prices: [], final_total: total });
-  expect(sold.status).toBe(201);
-  expect((await browserApi(browser, '/api/store-manager/pos/draft/edit', 'POST', draft)).status).toBe(200);
-  expect((await browserApi(browser, '/api/store-manager/pos/draft/lease', 'DELETE', { tab_id: tab })).status).toBe(204);
-  return sold.payload.sale.sale_number;
-}
-
-async function product(browser: Browser, name: string) {
-  const found = await browserApi(browser, '/api/store-manager/pos/products?search=' + encodeURIComponent(name));
-  return found.payload.data.products.find((row) => row.name === name);
-}
 
 test('a sale runs on the keyboard alone, and its receipt leads to its return', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
@@ -146,8 +99,10 @@ test('a scan of the receipt or of the product finds the sale, and so does the pr
   await expect(main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1')).toBeChecked();
   await expect(main.getByRole('checkbox', 'Mosaic Mirror، القطعة 2')).not.toBeChecked();
   await expect(main.getByText('القطع المختارة: 1، الجاهز: 0', { exact: true })).toBeVisible();
+  // It says from which sale: the next customer's piece may lie on the counter.
+  await expect(toasts.filter({ hasText: 'اختيرت قطعة «Mosaic Mirror»' })).toContainText(first);
   await scan(browser, tray.qr_code);
-  await expect(toasts).toContainText('Stock Transfer Test Tray');
+  await expect(toasts.filter({ hasText: 'لا قطعة أخرى' })).toContainText('Stock Transfer Test Tray');
 
   // Back at the list (the tick is not saved, so the page asks), the product's code opens the one sale it was in.
   await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
@@ -157,8 +112,9 @@ test('a scan of the receipt or of the product finds the sale, and so does the pr
   await expect(main.getByRole('heading', 'منتجات الفاتورة ' + second)).toBeVisible();
   await expect(main.getByRole('checkbox', 'Stock Transfer Test Tray')).toBeChecked();
   await expect(main.getByRole('button', 'تأكيد القرار')).toBeDisabled();
+  // The scan that found the sale ticked its piece, nobody decided anything: leaving asks nothing.
   await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
-  await discardTyped(screen);
+  await expect(main.getByRole('region', 'مبيعات آخر 3 أيام')).toBeVisible();
 
   // Typed words narrow the recent sales, and Enter opens the one that is left.
   await app.open('/store/returns');
