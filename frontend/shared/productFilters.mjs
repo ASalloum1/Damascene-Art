@@ -75,9 +75,9 @@ export function catalogList(products, { q, category, status, price, location }) 
   });
 }
 
-/** The stock list's rows, newest card first, with the counts of its two filters. */
+/** The stock list's rows, the fewest pieces on top, with the counts of its two filters. */
 export function inventoryList(products, { q, status }, lang = 'ar') {
-  const rows = products.toSorted((a, b) => b.id - a.id);
+  const rows = products.toSorted((a, b) => a.stock - b.stock || b.id - a.id);
   const low = rows.filter((product) => stockLevel(product.stock) === 'low');
   const empty = rows.filter((product) => stockLevel(product.stock) === 'empty');
   const typed = q.trim().toLocaleLowerCase(lang);
@@ -87,8 +87,12 @@ export function inventoryList(products, { q, status }, lang = 'ar') {
   return { listed, counts: { all: rows.length, low: low.length, empty: empty.length } };
 }
 
-export function inventoryFilters(query) {
-  return { q: query.q ?? '', status: known(query.status, ['low', 'empty']) || 'all' };
+/** `places` are the ones a role can choose between; a role with one place has no such filter. */
+export function inventoryFilters(query, places = []) {
+  return {
+    q: query.q ?? '', status: known(query.status, ['low', 'empty']) || 'all',
+    location: places.some((place) => String(place.id) === query.location) ? query.location : '',
+  };
 }
 
 /** `types` are the request types the page lists; open requests come first unless the address asks for all. */

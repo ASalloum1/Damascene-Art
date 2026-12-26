@@ -28,7 +28,9 @@ class StockTransferRoleFlowTest extends TestCase
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $destination->id, 'quantity' => 1]);
 
         $this->signInPortal($admin);
-        $this->getJson('/api/admin/transfers')->assertOk()->assertJsonMissingPath('data.notifications');
+        $this->getJson('/api/admin/transfers')->assertOk()->assertJsonMissingPath('data.notifications')
+            ->assertJsonPath('data.products.0.name', 'Directed Transfer Bowl')
+            ->assertJsonPath('data.products.0.total_quantity', 6);
         $transferId = $this->postJson('/api/admin/transfers', [
             'from_store_id' => $source->id,
             'to_store_id' => $destination->id,
@@ -54,6 +56,8 @@ class StockTransferRoleFlowTest extends TestCase
         $this->signInPortal($sender);
         $senderData = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data');
         $this->assertCount(1, $senderData['transfers']);
+        // What the other places hold together is the admin's alone.
+        $this->assertArrayNotHasKey('total_quantity', $senderData['products'][0]);
         $this->assertSame(3, $senderData['balances'][0]['quantity']);
 
         $this->signInPortal($this->createStoreManagerWithStore('outsider@example.com', 'Other Branch')[0]);

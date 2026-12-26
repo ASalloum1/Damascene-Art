@@ -61,9 +61,13 @@ class StockTransferService
             'locations' => $this->activeLocations(),
             'products' => Product::query()
                 ->whereHas('stockBalances')
+                ->withSum('stockBalances', 'quantity')
                 ->orderBy('name')
                 ->get()
-                ->map(fn (Product $product): array => $this->mapProduct($product))
+                ->map(fn (Product $product): array => [
+                    ...$this->mapProduct($product),
+                    'total_quantity' => (int) $product->stock_balances_sum_quantity,
+                ])
                 ->values()
                 ->all(),
             'balances' => $this->balancesAt(),

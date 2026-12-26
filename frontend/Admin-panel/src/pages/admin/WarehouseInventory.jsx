@@ -1,9 +1,16 @@
-// Approved #86 "Inventory & Warehouse" view (BranchInventoryPrototype, stores-manager role):
-// every catalog card with its physical stock summed over the warehouse, branches and online store.
-import { useEffect, useState } from 'react';
+// The admin's stock (#86, #404): every product with what each place holds, what runs out first on top, and a transfer from
+// the place that has pieces to the one that needs them.
+import { useEffect, useMemo, useState } from 'react';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { countWords } from '../../../../shared/countWords.mjs';
 import InventoryTable from '../../../../shared/InventoryTable.jsx';
-import { inventoryFilters, inventoryList } from '../../../../shared/productFilters.mjs';
+import { comingTransfers, restockStateText } from '../../../../shared/openRestock.mjs';
+import { canBeSent, neediest, placeLevel, placeList, placeRows } from '../../../../shared/placeStock.mjs';
+import { inventoryFilters } from '../../../../shared/productFilters.mjs';
+import { stockLevel } from '../../../../shared/stockLevel.mjs';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
+import Peek from '../../../../shared/ui/Peek.jsx';
+import SelectField from '../../../../shared/ui/SelectField.jsx';
 import { canBeGranted } from '../../../../shared/warehouseGrant.mjs';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import '../../../../shared/approvedRestockTheme.css';
@@ -17,13 +24,20 @@ import DirectAddStock from './DirectAddStock.jsx';
 import EditCardDialog from './EditCardDialog.jsx';
 import GrantBatchModal from './GrantBatchModal.jsx';
 import GrantModal from './GrantModal.jsx';
+import NewTransfer from './NewTransfer.jsx';
 import useOpenRestocks from './useOpenRestocks.js';
 import { toLatinNum } from '../../utils/formatters.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 // Same approved stylesheet as the branch and online inventory, so the three stay identical.
 import styles from '../../../../shared/inventoryTable.module.css';
 
-export default function WarehouseInventory({ onTransfer, navigationOptions = {}, onFilterChange }) {
+// More places than this do not fit beside each other: the total opens into them instead.
+const COLUMNS_FIT = 5;
+
+/** A dash where a row has nothing to do, with its reason for a reader and on a rested pointer: the numbers beside it say it already. */
+const Nothing = ({ children }) => <span className={styles.nothing} title={children}><span aria-hidden="true">—</span><span className="visually-hidden">{children}</span></span>;
+
+export default function WarehouseInventory({ navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const lang = english ? 'en' : 'ar';
@@ -38,6 +52,7 @@ export default function WarehouseInventory({ onTransfer, navigationOptions = {},
   const [categories, setCategories] = useState([]);
   const [addFor, setAddFor] = useState(null);
   const [editing, setEditing] = useState(false); // the opened product's form
+  const [transfer, setTransfer] = useState(null); // { productId, toId } of the transfer window
   // The address names the opened product, so Back closes it and a notification's link opens it (#243, #404).
   const openId = navigationOptions.productId ?? null;
   const openProduct = (product) => onFilterChange({ product: product.id, productId: undefined });
@@ -49,6 +64,7 @@ export default function WarehouseInventory({ onTransfer, navigationOptions = {},
     if (!openId) {
       setAddFor(null);
       setEditing(false);
+      setTransfer(null);
     }
   }
 
@@ -58,11 +74,7 @@ export default function WarehouseInventory({ onTransfer, navigationOptions = {},
     Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchWarehouseAllowances(options), fetchOnlineCatalog(options), fetchAdminCategories(options)])
       .then(([catalog, stock, grants, online, categories]) => {
         if (controller.signal.aborted) return;
-        const totals = new Map();
-        for (const balance of stock?.balances ?? []) {
-          totals.set(balance.product_id, (totals.get(balance.product_id) ?? 0) + Number(balance.quantity));
-        }
-        setProducts((catalog?.products ?? []).map((product) => ({ ...product, stock: totals.get(product.id) ?? 0 })));
+        setProducts(placeRows(catalog?.products ?? [], stock));
         setAllowances(new Map((grants?.products ?? []).map((row) => [row.id, row])));
         setStockData(stock);
         setOnline(online);
@@ -81,19 +93,71 @@ export default function WarehouseInventory({ onTransfer, navigationOptions = {},
   const visibility = useAdminOnlineVisibility({ english, reload });
   const opened = products?.find((item) => item.id === openId);
   const detailsProduct = opened ? adminCatalogRows([opened], stockData, online)[0] : null;
-  // The approved details actions. A transfer continues in its own tab.
+  // The approved details actions.
   const detailActions = (product) => [
     { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => setAddFor(product) },
     { label: english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره', onClick: () => setEditing(true) },
-    { label: english ? 'Transfer Stock' : 'نقل بضاعة', onClick: () => onTransfer(product.id) },
+    { label: english ? 'Transfer Stock' : 'نقل بضاعة', onClick: () => setTransfer({ productId: product.id, toId: null }) },
   ];
 
-  const filters = inventoryFilters(navigationOptions);
-  const list = inventoryList(products ?? [], filters, lang);
+  const places = products?.[0]?.places ?? [];
+  const placeName = (place) => (place.kind === 'warehouse' && !english ? 'المستودع المركزي' : storeDisplayName(place, english));
+  const filters = inventoryFilters(navigationOptions, places);
+  const list = placeList(products ?? [], filters);
   const requested = useOpenRestocks(reloadKey);
+  const coming = useMemo(() => comingTransfers(stockData?.transfers), [stockData]);
   const label = english
-    ? { grant: 'Online grant', editGrant: 'Edit grant', nothing: 'None in the warehouse', batch: 'Grant to online store' }
-    : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', nothing: 'لا رصيد في المستودع', batch: 'منح المتجر الإلكتروني' };
+    ? { grant: 'Online grant', editGrant: 'Edit grant', nothing: 'None in the warehouse', batch: 'Grant to online store', transfer: 'Transfer', noStock: 'None to send', total: 'Total', allPlaces: 'All places', place: 'Place' }
+    : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', nothing: 'لا رصيد في المستودع', batch: 'منح المتجر الإلكتروني', transfer: 'نقل', noStock: 'لا رصيد للنقل', total: 'المجموع', allPlaces: 'كل المواقع', place: 'الموقع' };
+
+  // Under a number: what this place already asked for, and what is already moving to it.
+  function atPlace(product, place) {
+    const here = [
+      ...(requested?.get(product.id) ?? []).filter((request) => request.storeId === place.id).map((request) => ({
+        key: `request-${request.id}`,
+        text: `${english ? 'Asked' : 'طلب'}${request.quantity === null ? '' : ` ${toLatinNum(request.quantity)}`}`,
+        full: `${request.number}: ${restockStateText(request.state, english)}`,
+      })),
+      ...(coming.get(product.id) ?? []).filter((transferred) => transferred.toId === place.id).map((transferred) => ({
+        key: `transfer-${transferred.id}`,
+        text: `${english ? 'Coming' : 'قادم'} ${toLatinNum(transferred.quantity)}`,
+        full: `${transferred.reference}: ${transferred.status === 'in_transit' ? (english ? 'on its way' : 'بالطريق') : (english ? 'waiting for its sender' : 'بانتظار المرسل')}`,
+      })),
+    ];
+    return (
+      <>
+        <span className={styles.phoneName}><bdi>{placeName(place)}</bdi></span>
+        {place.stocked
+          ? <strong className={`${styles.balance} ${styles.figure}`} data-level={stockLevel(place.quantity)}>{toLatinNum(place.quantity)}</strong>
+          : <span className={styles.plain} title={english ? 'Not kept here' : 'لا يُحفظ هنا'}>—</span>}
+        {here.map((item) => <small key={item.key} className={styles.coming} title={item.full}>{item.text}<span className="visually-hidden">{`، ${item.full}`}</span></small>)}
+      </>
+    );
+  }
+  // «نافد في موقعين»: out of stock somewhere is not out of stock everywhere.
+  function levelText(level, product) {
+    const count = filters.location || !product.stock ? 0 : product.places.filter((place) => place.stocked && stockLevel(place.quantity) === level).length;
+    if (!count) return null;
+    const where = countWords('location', count, lang, { afterPreposition: true });
+    return level === 'empty' ? (english ? `Out in ${where}` : `نافد في ${where}`) : (english ? `Low in ${where}` : `منخفض في ${where}`);
+  }
+  const total = {
+    key: 'stock', label: label.total, end: true, fit: true, render: (stock, product) => (
+      <>
+        <span className={styles.phoneName}>{label.total}</span>
+        {places.length > COLUMNS_FIT
+          ? <Peek name={`${product.name}: ${toLatinNum(stock)}`} parts={product.places.map((place) => ({ key: place.id, label: <bdi>{placeName(place)}</bdi>, value: atPlace(product, place) }))}>{toLatinNum(stock)}</Peek>
+          : toLatinNum(stock)}
+      </>
+    ),
+  };
+  const stockColumns = places.length > COLUMNS_FIT ? [total] : [
+    ...places.map((place, index) => ({
+      key: `place-${place.id}`, label: <bdi className={styles.placeName}>{placeName(place)}</bdi>, end: true,
+      render: (_, product) => atPlace(product, product.places[index]),
+    })),
+    total,
+  ];
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-approved-type-scale="">
@@ -105,20 +169,39 @@ export default function WarehouseInventory({ onTransfer, navigationOptions = {},
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={openProduct}
         filters={filters} onFilterChange={onFilterChange}
-        actionColumn={{
-          key: 'grant', label: label.grant, render: (_, product) => (canBeGranted(allowances.get(product.id)) ? (
-            <Button size="sm" variant="outline" aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
-              {label.editGrant}
-            </Button>
-          ) : <small>{label.nothing}</small>),
-        }}
+        stockColumns={stockColumns} levelOf={(product) => placeLevel(product, filters.location)} levelText={levelText}
+        tools={places.length ? (
+          <div className={styles.placeFilter}>
+            <SelectField ariaLabel={label.place} value={filters.location} placeholder={label.allPlaces} onChange={(event) => onFilterChange({ location: event.target.value || undefined })}
+              options={places.map((place) => ({ value: String(place.id), label: `\u2068${placeName(place)}\u2069` }))} />
+          </div>
+        ) : null}
+        actionColumns={[
+          {
+            key: 'transfer', label: label.transfer, fit: true, render: (_, product) => {
+              const toId = neediest(product, filters.location);
+              const wanted = placeLevel(product, filters.location) !== 'ok';
+              return canBeSent(product, toId)
+                ? <Button size="sm" variant={wanted ? 'outline' : 'ghost'} aria-label={`${label.transfer}: ${product.name}`} onClick={() => setTransfer({ productId: product.id, toId })}>{label.transfer}</Button>
+                : <Nothing>{label.noStock}</Nothing>;
+            },
+          },
+          {
+            key: 'grant', label: label.grant, render: (_, product) => (canBeGranted(allowances.get(product.id)) ? (
+              <Button size="sm" variant="ghost" aria-label={`${label.editGrant}: ${product.name}`} onClick={() => setGrantId(product.id)}>
+                {label.editGrant}
+              </Button>
+            ) : <Nothing>{label.nothing}</Nothing>),
+          },
+        ]}
       />
 
       {/* A form opened from the product stands in its place, and closing the form comes back to it. */}
-      {detailsProduct && !addFor && !editing ? (
+      {detailsProduct && !addFor && !editing && !transfer ? (
         <AdminProductDetails product={detailsProduct} list={list.listed} onSelect={openProduct} requested={requested?.get(detailsProduct.id)}
           english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeProduct} />
       ) : null}
+      {transfer ? <NewTransfer key={transfer.productId} stock={stockData} {...transfer} english={english} onClose={() => setTransfer(null)} onCreated={reload} /> : null}
       {addFor ? <DirectAddStock key={addFor.id} product={addFor} onClose={() => setAddFor(null)} onAdded={reload} /> : null}
       {detailsProduct && editing ? (
         <EditCardDialog key={detailsProduct.id} product={detailsProduct} categories={categories} english={english} theme={preferences.theme} onClose={() => setEditing(false)} onSaved={reload} />

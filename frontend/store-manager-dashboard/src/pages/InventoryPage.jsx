@@ -25,7 +25,7 @@ import useProductPicker from '../../../shared/useProductPicker.js';
 import { productCode } from '../../../shared/productCode.mjs';
 import { inventoryFilters, inventoryList } from '../../../shared/productFilters.mjs';
 import StockRequested from '../../../shared/StockRequested.jsx';
-import { openRestocks } from '../../../shared/openRestock.mjs';
+import { comingTransfers, openRestocks } from '../../../shared/openRestock.mjs';
 import { stockLevel } from '../../../shared/stockLevel.mjs';
 
 const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
@@ -52,6 +52,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const { request } = useStoreManager();
   const { showToast } = useToast();
   const productsResource = useStoreResource('products');
+  const transfersResource = useStoreResource('transfers');
   const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
   const [selectedIds, setSelectedIds] = useState(() => new Set(initialProductId ? [initialProductId] : []));
@@ -211,21 +212,26 @@ export default function InventoryPage({ onProductAction, initialProductId = null
   const filters = inventoryFilters(navigationOptions);
   const list = inventoryList(inventory, filters, preferences.language);
   const requested = useMemo(() => openRestocks(requestsResource.data?.requests), [requestsResource.data]);
+  const here = transfersResource.data?.current_location?.id;
+  const coming = useMemo(() => comingTransfers(transfersResource.data?.transfers), [transfersResource.data]);
+  const comingTo = (product) => (coming.get(product.id) ?? []).filter((transfer) => transfer.toId === here);
+  // The button leads where pieces run out and nobody has asked yet.
+  const wanted = (product) => stockLevel(product.stock) !== 'ok' && !requested.has(product.id);
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-edited={typed}>
       <InventoryTable
-        list={list} openId={openId} requested={requested} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
+        list={list} openId={openId} requested={requested} comingTo={comingTo} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
         components={{ DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={openProduct}
         filters={filters} onFilterChange={changeAddress}
-        actionColumn={{
+        actionColumns={[{
           key: 'action', label: label.restock, render: (_, product) => {
             const added = selectedIds.has(product.id);
-            return <Button size="sm" variant={added ? 'primary' : 'outline'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
+            return <Button size="sm" variant={added ? 'primary' : wanted(product) ? 'outline' : 'ghost'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
           },
-        }}
+        }]}
       >
         {selectedProducts.length > 0 ? (
           <div className={styles.selectionBar} role="region" aria-label={label.selectionBar}>

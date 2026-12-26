@@ -20,6 +20,13 @@
 .plain { composes: plain from './productCatalog.module.css'; }
 .figure { composes: figure from './productCatalog.module.css'; }
 
+.nothing { composes: plain; }
+.state, .stockTable { min-inline-size: 0; }
+/* A place's name takes two lines rather than a wide column. */
+.placeName { display: inline-block; max-inline-size: 13ch; white-space: normal; text-wrap: balance; }
+.coming { display: block; color: var(--wb-ink-muted); font-size: var(--font-size-xs); line-height: var(--line-tight); white-space: nowrap; }
+.placeFilter { min-inline-size: 170px; max-inline-size: 240px; }
+
 .empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8); color: var(--color-text-secondary); }
 .empty > svg { color: var(--color-gold-dark); }
 
@@ -83,11 +90,6 @@
   gap: 8px 12px;
 }
 
-.tableHeading p {
-  color: var(--wb-ink-muted);
-  font-size: var(--font-size-sm);
-}
-
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -113,21 +115,42 @@
   composes: productName from './productCatalog.module.css';
 }
 
-/* On a phone a product is one block of two columns, so nothing waits off the screen: its name, code and state on one
-   side, its count and its button on the other. */
+/* Beside each other the places need more than a small laptop has: closer cells, and the box scrolls where that is not enough. */
+@media (max-width: 1151px) {
+  .stockTable[data-places] :global(:is(th, td):not(:first-child, :last-child)) { padding-inline: 8px; }
+  .stockTable[data-places] > div > div { overflow-x: auto; }
+}
+
+/* On a phone a product is one block, so nothing waits off the screen. */
+.phoneName { display: none; }
 @media (max-width: 600px) {
-  .searchField { max-inline-size: none; }
+  .tableHeading > :first-child { flex: 1 1 0; max-inline-size: none; }
+  .hint { order: 1; }
+  .filters { order: 2; flex: 1 1 100%; }
+  .placeFilter { order: 3; flex: 1 1 100%; max-inline-size: none; }
   .mobileStatus { display: block; }
   .stockTable :global(:is(table, thead, tbody)) { display: block; }
-  .stockTable :global(:is(thead, tbody) tr) { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; align-items: center; border-block-end: 1px solid var(--wb-border); }
+  .stockTable :global(:is(thead, tbody) tr) { display: grid; align-items: center; border-block-end: 1px solid var(--wb-border); }
   .stockTable :global(tbody tr:last-child) { border-block-end: 0; }
   .stockTable.stockTable :global(:is(th, td)) { block-size: auto; padding-block: 0; border-block-end: 0; }
-  .stockTable.stockTable :global(thead tr) { min-block-size: 40px; }
-  .stockTable.stockTable :global(thead th:nth-child(n + 3)), .stockTable.stockTable :global(td:nth-child(3)) { display: none; }
-  .stockTable.stockTable :global(td:first-child) { grid-row: 1 / span 2; padding-block: 8px; }
+  .stockTable.stockTable :global(td:first-child) { padding-block: 8px; }
   .stockTable.stockTable :global(td:first-child:last-child) { grid-column: 1 / -1; }
+
+  /* One site: name, code and state on one side, the count and its button on the other. */
+  .stockTable:not([data-places]) :global(:is(thead, tbody) tr) { grid-template-columns: minmax(0, 1fr) 11.5rem; }
+  .stockTable:not([data-places]) :global(thead tr) { min-block-size: 40px; }
+  .stockTable.stockTable:not([data-places]) :global(thead th:nth-child(n + 3)), .stockTable.stockTable:not([data-places]) :global(td:nth-child(3)) { display: none; }
+  .stockTable.stockTable:not([data-places]) :global(td:first-child:not(:last-child)) { grid-row: 1 / span 2; }
   /* The number stands at the row's end, over its button and away from the name, in both directions. */
-  .stockTable.stockTable :global(:is(th, td):nth-child(2)) { padding-inline: 12px; text-align: end; }
-  .stockTable.stockTable :global(td:nth-child(2)) { padding-block-start: 8px; }
-  .stockTable.stockTable :global(td:nth-child(4)) { grid-column: 2; padding: 4px 12px 8px; }
+  .stockTable.stockTable:not([data-places]) :global(:is(th, td):nth-child(2)) { padding-inline: 12px; text-align: end; }
+  .stockTable.stockTable:not([data-places]) :global(td:nth-child(2)) { padding-block-start: 8px; }
+  .stockTable.stockTable:not([data-places]) :global(td:nth-child(4)) { grid-column: 2; padding: 4px 12px 8px; }
+
+  /* Every place: the name over them, each place with its number, the buttons below. */
+  .stockTable[data-places] :global(thead) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stockTable[data-places] :global(tbody tr:has(td:nth-child(2))) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 0; padding-block-end: 10px; }
+  .stockTable.stockTable[data-places] :global(td:first-child) { grid-column: 1 / -1; padding-block: 8px 0; }
+  .stockTable.stockTable[data-places] :global(td:not(:first-child)) { align-self: start; padding-inline: 16px; text-align: start; }
+  .stockTable.stockTable[data-places] .phoneName { display: block; color: var(--wb-ink-muted); font-size: var(--font-size-xs); }
+  .stockTable.stockTable[data-places] :global(td):has(> :is(.state, .nothing)) { display: none; }
 }

@@ -39,7 +39,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     <ProductsHubChrome english={english} tabs={TABS} activeTab={activeTab} onSelect={(tab) => goTo(tab)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <WarehouseInventory onTransfer={startTransfer} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <WarehouseInventory navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={transferId} />
         ) : activeTab === 'requests' ? (
