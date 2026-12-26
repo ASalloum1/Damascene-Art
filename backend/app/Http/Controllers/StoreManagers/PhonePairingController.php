@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\StoreManagers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Pos\PairPhoneRequest;
+use App\Http\Requests\Pos\RenamePhoneRequest;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\Auth\PortalActorAccess;
@@ -25,12 +27,11 @@ class PhonePairingController extends Controller
         return response()->json(['devices' => $devices, 'pos_ready' => $this->readyDraft($storeId) !== null])->header('Cache-Control', 'no-store');
     }
 
-    public function rename(Request $request, int $id): JsonResponse
+    public function rename(RenamePhoneRequest $request, int $id): JsonResponse
     {
-        $data = $request->validate(['label' => ['required', 'string', 'max:80']]);
         $storeId = $request->user()->storeManager?->store?->id;
         abort_unless($storeId, 403);
-        $label = trim($data['label']);
+        $label = trim($request->validated('label'));
         abort_if($label === '', 422);
         DB::transaction(function () use ($request, $id, $storeId, $label): void {
             app(EnsurePortalGrant::class)->insideTransaction($request);
@@ -166,13 +167,9 @@ class PhonePairingController extends Controller
         return response()->json(['status' => $status])->header('Cache-Control', 'no-store');
     }
 
-    public function redeem(Request $request): JsonResponse
+    public function redeem(PairPhoneRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'code' => ['required', 'string', 'size:64'],
-            'label' => ['required', 'string', 'max:80'],
-            'device_name' => ['nullable', 'string', 'max:80'],
-        ]);
+        $data = $request->validated();
         $hash = hash('sha256', $data['code']);
         $candidate = DB::table('pos_phone_pairing_codes')->where('code_hash', $hash)->first(['store_id', 'user_id']);
         abort_unless($candidate, 422, 'Pairing code is invalid or expired.');

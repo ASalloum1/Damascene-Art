@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\StoreManagers;
 
 use App\Http\Controllers\Controller;
-use App\Models\Coupon;
+use App\Http\Requests\Pos\ConfirmSaleRequest;
+use App\Http\Requests\Pos\DraftCouponRequest;
+use App\Http\Requests\Pos\DraftRevisionRequest;
+use App\Http\Requests\Pos\DraftTabRequest;
+use App\Http\Requests\Pos\LeaseDraftRequest;
+use App\Http\Requests\Pos\UpdateLineRequest;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
@@ -12,15 +17,14 @@ use App\Services\Auth\PortalActorAccess;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\PosCouponService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class PosDraftController extends Controller
 {
-    public function edit(Request $request): JsonResponse
+    public function edit(DraftRevisionRequest $request): JsonResponse
     {
-        $data = $request->validate(['tab_id' => ['required', 'uuid'], 'revision' => ['required', 'integer', 'min:0']]);
+        $data = $request->validated();
         $storeId = $request->user()->storeManager?->store?->id;
         abort_unless($storeId, 403);
         $result = DB::transaction(function () use ($request, $data, $storeId): array {
@@ -44,12 +48,9 @@ class PosDraftController extends Controller
         return response()->json($result);
     }
 
-    public function coupon(Request $request, PosCouponService $coupons): JsonResponse
+    public function coupon(DraftCouponRequest $request, PosCouponService $coupons): JsonResponse
     {
-        $data = $request->validate([
-            'tab_id' => ['required', 'uuid'], 'revision' => ['required', 'integer', 'min:0'],
-            'coupon_code' => ['present', 'nullable', 'string', Coupon::CODE_RULE],
-        ]);
+        $data = $request->validated();
         $storeId = $request->user()->storeManager?->store?->id;
         abort_unless($storeId, 403);
         $result = DB::transaction(function () use ($request, $data, $storeId, $coupons): array {
@@ -65,15 +66,9 @@ class PosDraftController extends Controller
         return response()->json($result);
     }
 
-    public function sale(Request $request): JsonResponse
+    public function sale(ConfirmSaleRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'tab_id' => ['required', 'uuid'], 'revision' => ['required', 'integer', 'min:0'],
-            'confirmation_key' => ['required', 'uuid'], 'prices' => ['present', 'array'],
-            'prices.*.product_id' => ['required', 'integer', 'distinct'], 'prices.*.unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-            'final_total' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
-            'coupon_code' => ['nullable', 'string', Coupon::CODE_RULE],
-        ]);
+        $data = $request->validated();
         $store = $request->user()->storeManager?->store;
         abort_unless($store instanceof Store, 403);
         $sale = DB::transaction(function () use ($request, $data, $store): array {
@@ -112,9 +107,9 @@ class PosDraftController extends Controller
         return response()->json(['sale' => $sale], 201);
     }
 
-    public function review(Request $request): JsonResponse
+    public function review(DraftRevisionRequest $request): JsonResponse
     {
-        $data = $request->validate(['tab_id' => ['required', 'uuid'], 'revision' => ['required', 'integer', 'min:0']]);
+        $data = $request->validated();
         $storeId = $request->user()->storeManager?->store?->id;
         abort_unless($storeId, 403);
         $result = DB::transaction(function () use ($request, $data, $storeId): array {
@@ -131,12 +126,9 @@ class PosDraftController extends Controller
         return response()->json($result);
     }
 
-    public function updateLine(Request $request): JsonResponse
+    public function updateLine(UpdateLineRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'tab_id' => ['required', 'uuid'], 'revision' => ['required', 'integer', 'min:0'],
-            'product_id' => ['required', 'integer', 'min:1'], 'quantity' => ['required', 'integer', 'min:0'],
-        ]);
+        $data = $request->validated();
         $store = $request->user()->storeManager?->store;
         abort_unless($store instanceof Store, 403);
         $result = DB::transaction(function () use ($request, $data, $store): array {
@@ -168,9 +160,9 @@ class PosDraftController extends Controller
         return response()->json($result);
     }
 
-    public function acknowledge(Request $request, int $id): JsonResponse
+    public function acknowledge(DraftTabRequest $request, int $id): JsonResponse
     {
-        $data = $request->validate(['tab_id' => ['required', 'uuid']]);
+        $data = $request->validated();
         $store = $request->user()->storeManager?->store;
         abort_unless($store instanceof Store, 403);
         $result = DB::transaction(function () use ($request, $data, $store, $id): array {
@@ -219,9 +211,9 @@ class PosDraftController extends Controller
         return response()->json($result)->header('Cache-Control', 'no-store');
     }
 
-    public function lease(Request $request): JsonResponse
+    public function lease(LeaseDraftRequest $request): JsonResponse
     {
-        $data = $request->validate(['tab_id' => ['required', 'uuid'], 'realtime_ready' => ['sometimes', 'boolean']]);
+        $data = $request->validated();
         $storeId = $request->user()->storeManager?->store?->id;
         abort_unless($storeId, 403);
         $draft = DB::transaction(function () use ($request, $data, $storeId): object {
@@ -283,9 +275,9 @@ class PosDraftController extends Controller
         ]);
     }
 
-    public function release(Request $request): Response
+    public function release(DraftTabRequest $request): Response
     {
-        $data = $request->validate(['tab_id' => ['required', 'uuid']]);
+        $data = $request->validated();
         $storeId = $request->user()->storeManager?->store?->id;
         abort_unless($storeId, 403);
         DB::transaction(function () use ($request, $data, $storeId): void {

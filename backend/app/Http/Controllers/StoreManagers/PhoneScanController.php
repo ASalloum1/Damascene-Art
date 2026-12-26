@@ -4,7 +4,8 @@ namespace App\Http\Controllers\StoreManagers;
 
 use App\Events\PosPhoneScanRequested;
 use App\Http\Controllers\Controller;
-use App\Models\Coupon;
+use App\Http\Requests\Pos\PhoneCouponRequest;
+use App\Http\Requests\Pos\PhoneScanRequest;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\backoffice\PosCouponService;
@@ -71,13 +72,9 @@ class PhoneScanController extends Controller
         return $draft;
     }
 
-    public function coupon(Request $request, PosCouponService $coupons): JsonResponse
+    public function coupon(PhoneCouponRequest $request, PosCouponService $coupons): JsonResponse
     {
-        $data = $request->validate([
-            'generation' => ['required', 'integer', 'min:1'],
-            'revision' => ['required', 'integer', 'min:0'],
-            'coupon_code' => ['present', 'nullable', 'string', Coupon::CODE_RULE],
-        ]);
+        $data = $request->validated();
         $device = $request->attributes->get('phone.device');
         $result = DB::transaction(function () use ($coupons, $data, $device): array {
             $this->lockDevice($device);
@@ -91,12 +88,9 @@ class PhoneScanController extends Controller
         return response()->json($result)->header('Cache-Control', 'no-store');
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(PhoneScanRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'request_id' => ['required', 'uuid'],
-            'code' => ['required', 'string', 'regex:/^QR-DA-[0-9]{3,}$/i', 'max:100'],
-        ]);
+        $data = $request->validated();
         $device = $request->attributes->get('phone.device');
         [$scan, $created] = DB::transaction(function () use ($device, $data): array {
             $this->lockDevice($device);
