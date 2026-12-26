@@ -108,7 +108,7 @@ Every setting, with its default, is in [`app/config.py`](app/config.py).
 
 ## The engine
 
-`engine/` is our project colleague's code, with the few changes this service needs. Its results were checked by eye, picture by picture, so do not reformat, rename or tidy anything there. `ACTIVE.sha256` lists the hash of every file except its tests, and the service compares them at startup and for every picture. A deliberate change to the engine needs its own tests run again on the laptop and a new manifest.
+`engine/` is our project colleague's code, with the few changes this service needs. Its results were checked by eye, picture by picture, so do not reformat, rename or tidy anything there. `ACTIVE.sha256` lists the hash of every file except its tests, and the service compares them at startup and for every picture. A deliberate change needs the engine's own tests again and a new manifest ([Tests](#tests)).
 
 Do not add photos or restored pictures to the repository.
 
@@ -121,4 +121,11 @@ The API tests use a fake worker, so they need neither torch nor OpenCV. CI runs 
 .venv/bin/python -m pytest -q
 ```
 
-They prove how the service behaves, not that a restoration looks right. The engine's own tests lie beside its code and run on the laptop, not in CI.
+They prove how the service behaves, not that a restoration looks right. The engine's own tests lie beside its code and run on the laptop, not in CI, because they need torch and OpenCV. One of them restores a drawn lid with the real engine:
+
+```bash
+cd engine
+../.venv/bin/python -B -m unittest $(find . -name 'test_*.py' | sed 's|^\./||; s|/|.|g; s|\.py$||')
+```
+
+A deliberate change to the engine needs a new manifest too: `../.venv/bin/python -B manifest.py`.

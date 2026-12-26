@@ -10,7 +10,7 @@ A customer photographs a mosaic box with a missing part, paints over the damage,
 
 Three of its properties decide how it can be run:
 
-- **It is slow and uneven.** On the development laptop a picture took from 5 seconds to 5.5 minutes, with about 0.9 GB of memory.
+- **It is slow and uneven.** As delivered, a picture took from 5 seconds to 5.5 minutes on the development laptop.
 - **It pins its packages.** Its results were checked with NumPy 1.26.4 and OpenCV 4.11. Visual search runs on NumPy 2.1 and a CUDA build of torch.
 - **It is a chain of versions.** Each step builds on the one before it, and a manifest of file hashes (`engine/ACTIVE.sha256`) says which files make one release. Changing one file can change results that were checked by eye.
 
@@ -22,19 +22,44 @@ Customers' photos are private, so nothing about a restoration may reach another 
 - **Submit, then ask.** `POST /restorations` answers at once with an id, and the caller asks for the result. No request stays open for the length of a restoration.
 - **One picture at a time, in a process of its own.** The service starts `app/worker.py` for each picture, in its own process group. A second picture is answered `busy`; the waiting line belongs to Laravel. Past the time limit, on a cancel and when the service stops, the whole group is ended. Stopping a thread that is inside NumPy or OpenCV is not possible, and a crash there would take the service down with it.
 - **Nothing stays on disk.** A job's files live in one folder under the service's `.work/`, which only this user can read, and the folder is deleted after every job, failed ones included. A start clears what a crash left behind. It is not `/tmp`, which is a small memory disk on the laptop. Finished results stay in memory for a limited time and number, so a restart forgets them and Laravel sends the picture again.
-- **The engine is kept, not rewritten.** Its code is copied into `engine/` without the experiment pictures and changed only where this service needs it: damage as a separate mask, corners marked by the customer, and a shorter running time. Each change is checked against the colleague's version and gets a new manifest. The service compares the files with that manifest at startup and for every picture. A file that does not match stops restorations with `engine_mismatch`, rather than giving results nobody checked.
+- **The engine is kept, not rewritten.** Its code is copied into `engine/` without the experiment pictures and changed only where this service needs it: damage as a separate mask, corners marked by the customer, a shorter running time, and its working copies of the photo inside the job's folder. Each change is checked against the colleague's version and gets a new manifest. The service compares the files with that manifest at startup and for every picture. A file that does not match stops restorations with `engine_mismatch`, rather than giving results nobody checked.
 - **The application runs without it.** `npm run dev` starts it with the other services. When its key or environment is missing or does not match, the launcher leaves it out with a warning and starts the rest, while `npm run doctor` still reports the problem. The other AI services are required.
 - **No route in the public gateway.** `serve_all.py` starts the service but does not route to it, because that gateway can be opened to the internet for a test.
 
 ## Measured
 
-> **To be filled by the engine half of ticket #413.** Until these numbers are here, the ones under Context are the colleague's version before our changes, and the shorter fit is not yet justified.
+On the development laptop, on 2026-12-26: twelve photos of real boxes and three drawn lids, with a finger-like stroke painted over an intact place and the result compared with the intact photo. One picture at a time, two threads, while the application was running, so times vary by about a third. ΔE is a colour difference: lower is better.
 
-- Time per picture, before and after the shorter fit:
-- Difference between the results of the shorter and the original fit:
-- Boxes restored without marked corners, and with them:
-- Memory of one worker at its peak:
-- Largest picture size, and why:
+**The calculation keeps its 2400 steps and takes half the time.** The delivered engine repeated the same work in one picture and spent two thirds of each step in the optimiser's bookkeeping. It now remembers the repeated work and uses PyTorch's compiled Adam step. Pictures went from 113 to 52, 148 to 69, 100 to 65 and 97 to 44 seconds, and differ from the delivered ones by less than another random seed does.
+
+**The shorter calculation that #413 asked about is not adopted.** Of ten small and large damages computed with 300 steps instead of 2400, eight came out identical, because the engine chose another candidate. The two where it shows (box 9 / box 11) got a worse border:
+
+| Steps | Colour ΔE | Border ΔE | Calculation, s |
+| --- | --- | --- | --- |
+| 2400, as delivered | 15.4 / 16.7 | 13.8 / 14.9 | 37 / 44 |
+| 2400, compiled step (adopted) | 15.5 / 16.9 | 13.9 / 14.9 | 23 / 21 |
+| 2400, two other seeds | 15.5 to 15.7 / 16.0 to 16.1 | 13.3 / 14.1 to 14.4 | 16 to 37 / 17 to 39 |
+| 1200 | 16.4 / 15.8 | 14.7 / 14.5 | 16 / 20 |
+| 300 | 15.7 / 16.8 | 16.0 / 17.3 | 5 / 8 |
+
+**Marked corners.** With small damage 9 of 12 boxes finish without corners and all 12 with them. The three octagonal boxes that the engine had refused are the difference.
+
+**The damage grows by 4 px** on a photo of 1120 px and by 6 px at 1600 px. A stroke traced on a phone-sized preview leaves up to 1241 damaged pixels uncovered at 2 px, and at most 8 at 4 px. The engine can miss a pattern at one width and find it at another, so two other widths are tried when the first finds nothing or leaves a hole. A hole that would show is never returned as a finished picture.
+
+**The photo is at most 1600 px on its longest side.** Of ten pairs that finished at both 1120 and 1600 px, the larger had the better border in all ten and the better colour in nine. It costs time, and two of fourteen pictures, both with large damage, finish at 1120 px and are refused at 1600 px.
+
+| Damage, share of the lid | Finished at 1120 px | Finished at 1600 px |
+| --- | --- | --- |
+| 1 to 4% | 12 of 12 | 4 of 4 |
+| about 10% | 6 of 6 | 3 of 4 |
+| about 20% | 4 of 6 | 2 of 3 |
+| 24 to 28% | 2 of 5 | 1 of 3 |
+
+So the engine is dependable up to about a tenth of the lid and unsure from a fifth on. Its own limit of 40% is measured after it trims the rim and comes to 31 to 34% of the lid as the customer sees it.
+
+**Time at 1600 px:** typically 75 seconds, from 48 to 267. Asking for the corners takes 4 to 10. A third width starts only within the first 240 seconds, so a picture ends well inside the limit of 600.
+
+**Memory of one worker at its peak:** 0.2 GB for a small photo that needs no calculation, 1.2 GB at 1600 px with small damage (the CPU build of torch the service installs). Three tries on a large damage reached 1.8 GB with the CUDA build.
 
 ## Alternatives rejected
 

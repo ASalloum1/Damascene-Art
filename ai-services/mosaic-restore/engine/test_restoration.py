@@ -77,7 +77,7 @@ class Restoration(unittest.TestCase):
             answer = json.loads((job / "response.json").read_text())
             self.assertEqual(answer["code"], "ready", answer)
             out = cv.imread(str(job / "restored.png"))
-        self.assertFalse((active.ROOT / "results").exists())
+        self.assertEqual(list((active.ROOT / "results").glob("*")), [])
         # Beside the stroke, and beside the lid, nothing changed.
         around = cv.dilate(stroke, np.ones((13, 13), "uint8")) > 0
         self.assertTrue((out[~around] == photo[~around]).all())
