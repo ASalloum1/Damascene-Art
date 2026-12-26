@@ -122,6 +122,7 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $this->assertContains('type', $request['required']);
         $this->assertSame(['addition', 'modification', 'restock'], $request['properties']['type']['enum']);
         $this->assertArrayNotHasKey('image', $request['properties']);
+        $this->assertSame('array', $this->bodyFields('POST /api/admin/stores')['visit']['properties']['off']['type']);
     }
 
     public function test_known_refusals_come_from_the_code(): void
@@ -137,6 +138,11 @@ class ApiReferenceTest extends ApiReferenceTestCase
             $this->operation('POST /api/admin/transfers/{transfer}/cancel')['responses']['409']['description']);
         // The rate limit in front of a route.
         $this->assertArrayHasKey('429', $this->operation('POST /api/customers/login')['responses']);
+        // Fields that only some refusals have: put together from parts, or written by a form request.
+        $keys = fn (string $route): array => array_keys($this->operation($route)['responses']['422']['content']['application/json']['schema']['properties']);
+        $this->assertEqualsCanonicalizing(['message', 'errors', 'code', 'max_quantity', 'data'], $keys('POST /api/customers/checkout'));
+        $this->assertContains('error_codes', $keys('POST /api/customers/register'));
+        $this->assertContains('global_order_limit', $keys('PUT /api/admin/products/{product}'));
         // Reading needs no CSRF token.
         $this->assertArrayNotHasKey('419', $this->operation('GET /api/customers/orders')['responses']);
     }

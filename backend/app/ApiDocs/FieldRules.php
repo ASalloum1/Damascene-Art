@@ -28,8 +28,11 @@ final class FieldRules
         $told = array_values(array_filter($rules, fn (mixed $rule): bool => ! $rule instanceof ExcludeIf && ! $rule instanceof RequiredIf && ! $rule instanceof ProhibitedIf));
         $sentences = array_filter(array_map(fn (mixed $rule): ?string => is_string($rule) ? self::sentence($rule) : null, $rules));
         $hasCases = $hasCases || count($told) < count($rules) || array_any($rules, fn (mixed $rule): bool => is_string($rule) && Str::startsWith($rule, 'exclude_'));
-        if (! $hasCases && in_array('prohibited', $told, true)) {
+        if (! $hasCases && array_intersect(['prohibited', 'missing'], array_filter($told, is_string(...)))) {
             return null;
+        }
+        if (in_array('list', $told, true)) {
+            $told[] = 'array'; // Scramble does not know the other rule
         }
         if ($hasCases) {
             $isRequiredThen = array_any($rules, fn (mixed $rule): bool => $rule instanceof RequiredIf || in_array($rule, ['required', 'present'], true));

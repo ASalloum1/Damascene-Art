@@ -85,8 +85,8 @@ final class Refusals
             return [new Refusal(422, [], ['errors' => null])];
         }
 
-        return $node->name->name === 'json' && count($node->args) > 1 && $node->args[0]->value instanceof Expr\Array_
-            ? $this->jsonAnswer($node->args[0]->value, $node->args[1]->value, $step)
+        return $node->name->name === 'json' && count($node->args) > 1
+            ? $this->jsonAnswer($this->itemsOf($node->args[0]->value, $step), $node->args[1]->value, $step)
             : [];
     }
 
@@ -119,12 +119,31 @@ final class Refusals
         return [new Refusal($response->getStatusCode(), array_filter([$answer['message'] ?? null]), array_diff_key($answer, ['message' => true]))];
     }
 
-    /** @return list<Refusal> */
-    private function jsonAnswer(Expr\Array_ $body, Expr $status, Step $step): array
+    /**
+     * The fields an answer is put together from, also those it gets only in some cases or from the caller.
+     *
+     * @return list<Node\ArrayItem>
+     */
+    private function itemsOf(Expr $body, Step $step): array
+    {
+        return match (true) {
+            $body instanceof Expr\Array_ => array_merge(...array_map(fn (Node\ArrayItem $item): array => $item->unpack ? $this->itemsOf($item->value, $step) : [$item], $body->items)),
+            $body instanceof Expr\BinaryOp\Plus => [...$this->itemsOf($body->left, $step), ...$this->itemsOf($body->right, $step)],
+            $body instanceof Expr\Ternary => [...$this->itemsOf($body->if ?? $body->cond, $step), ...$this->itemsOf($body->else, $step)],
+            $body instanceof Expr\Variable && is_string($body->name) => ($given = $step->given($body->name)) ? $this->itemsOf(...$given) : [],
+            default => [],
+        };
+    }
+
+    /**
+     * @param  list<Node\ArrayItem>  $items
+     * @return list<Refusal>
+     */
+    private function jsonAnswer(array $items, Expr $status, Step $step): array
     {
         $message = null;
         $fields = [];
-        foreach ($body->items as $item) {
+        foreach ($items as $item) {
             if (! $item->key instanceof Scalar\String_) {
                 continue;
             }

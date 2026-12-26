@@ -187,6 +187,12 @@ final class ApiReference
             $answers[$example['status']]['content']['application/json']['example'] = $example['answer'];
         }
 
+        $refusals = $this->refusalsOf($route, $access);
+        // ValidatesApiRequests adds it for this field only.
+        if (! isset(array_first($body['content'] ?? [])['schema']['properties']['max_quantity_per_order'])) {
+            unset($refusals[422]['content']['application/json']['schema']['properties']['global_order_limit']);
+        }
+
         return array_filter([
             'tags' => [$tag],
             'summary' => $title,
@@ -195,7 +201,7 @@ final class ApiReference
             'parameters' => [...($made['parameters'] ?? []), ...$access->parameters],
             'requestBody' => $body,
         ]) + [
-            'responses' => $this->withValuesAsExamples($answers) + $this->refusalsOf($route, $access),
+            'responses' => $this->withValuesAsExamples($answers) + $refusals,
             'security' => $access->security,
         ];
     }
@@ -276,7 +282,11 @@ final class ApiReference
     private function refusalsOf(Route $route, Access $access): array
     {
         $refusals = $access->refusals;
-        $checksFields = $route->signatureParameters(['subClass' => FormRequest::class]) !== [];
+        $formRequests = $route->signatureParameters(['subClass' => FormRequest::class]);
+        $checksFields = $formRequests !== [];
+        foreach ($formRequests as $parameter) {
+            $refusals = [...$refusals, ...$this->refusals->of($parameter->getType()->getName(), 'failedValidation')];
+        }
         if ($class = $route->getControllerClass()) {
             $refusals = [...$refusals, ...$this->refusals->of($class, $route->getActionMethod())];
             $checksFields = $checksFields || $this->fields->areChecked($class, $route->getActionMethod());
