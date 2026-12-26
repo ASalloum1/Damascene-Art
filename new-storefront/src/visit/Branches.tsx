@@ -1,7 +1,7 @@
 import { useMemo, useState, type RefObject } from 'react';
 import { useNoQuestions } from '../account/storeRating';
 import { useLang } from '../lib/lang';
-import { surfaceStyle, usePageSurface } from '../lib/surface';
+import { surfaceStyle, usePageSurface, type Surface } from '../lib/surface';
 import { Help } from '../parts/Help';
 import { BranchMap } from '../reading/BranchMap';
 import { useBranches, type Branch, type Hour } from '../reading/useBranches';
@@ -10,20 +10,22 @@ import { Still, stillOf } from './Still';
 import '../styles/relief.css';
 import '../styles/visit.css';
 
-// Two tones of one approved photo, the box on the roof at dusk (scene-rooftop): the evening on the wall, and the lamp that stands before it.
-const EVENING = { h: 256, c: 0.037, x: 0.5, y: 0.5 }, LAMP = { h: 66, c: 0.074, x: 0.5, y: 0.5 };
+// The evening on the wall, from an approved photo, the box on the roof at dusk (scene-rooftop).
+const EVENING = { h: 256, c: 0.037, x: 0.5, y: 0.5 };
+// Each branch has a colour of its own, open or closed (the owner): the lamp of that photo, a garden, a rose, a deeper blue. Two that lie beside or below each other are never alike.
+const TONES = [[66, 0.074], [146, 0.046], [18, 0.056], [262, 0.06]].map(([h, c]) => ({ h, c, x: 0.5, y: 0.5 }));
 const NONE: Branch[] = [];
 const at = ({ number, half }: Hour) => `${number}\u00a0${half}`;
 
-/** One branch, said the way a person says it: its name, whether it is open, and its day in one sentence. While it is open its light is on. */
-function OneBranch({ branch, chosen, place }: { branch: Branch; chosen: boolean; place?: RefObject<HTMLElement | null> }) {
+/** One branch, said the way a person says it: its name, whether it is open, and its day in one sentence. While it is open that word is a lit sign, as on the map. */
+function OneBranch({ branch, tone, chosen, place }: { branch: Branch; tone: Surface; chosen: boolean; place?: RefObject<HTMLElement | null> }) {
   const { t, lang } = useLang(), words = BRANCHES[lang];
   const { id, name, address, description, open, days, opens, closes, mobile, landline, directions } = branch;
   return (
-    <article ref={place} className={open ? 'vs-one ground' : 'vs-one'} style={open ? surfaceStyle(LAMP) : undefined} data-chosen={chosen || undefined} aria-labelledby={`vs-${id}`}>
+    <article ref={place} className="vs-one ground" style={surfaceStyle(tone)} data-chosen={chosen || undefined} aria-labelledby={`vs-${id}`}>
       <div className="vs-name">
         <h2 id={`vs-${id}`}><bdi>{name}</bdi></h2>
-        <p>{open ? words.openNow : words.closedNow}</p>
+        <p data-open={open || undefined}>{open ? words.openNow : words.closedNow}</p>
       </div>
       <p className="vs-day"><span>{words.opensAt(at(opens))}{words.and.trim()}</span> <span>{words.closesAt(at(closes))}</span></p>
       <div className="vs-spot">
@@ -69,7 +71,7 @@ export function Branches() {
           <p className="vs-fingers">{words.mapFingers}</p>
         </section>
       )}
-      {all.length > 0 && <div className="vs-all">{all.map((one) => <OneBranch key={one.id} branch={one} chosen={one === chosen} place={one === chosen ? place : undefined} />)}</div>}
+      {all.length > 0 && <div className="vs-all">{all.map((one, i) => <OneBranch key={one.id} branch={one} tone={TONES[i % TONES.length]} chosen={one === chosen} place={one === chosen ? place : undefined} />)}</div>}
       <Help>{t('اسألنا عن الطريق إلى أي فرع.', 'Ask us about the way to any branch.')}</Help>
     </div>
   );
