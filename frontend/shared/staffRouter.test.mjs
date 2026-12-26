@@ -264,6 +264,7 @@ test('an address that only opens or closes a record leaves the page under it', (
   assert.equal(samePageUnder(`${list}&product=5`, list), true);
   assert.equal(samePageUnder('/store/products?product=5&status=low&tab=inventory', list), true);
   assert.equal(samePageUnder('/admin/orders?open=DA-1&customer=3', '/admin/orders?open=DA-2'), true);
+  assert.equal(samePageUnder('/store/returns?receipt=POS-000004', '/store/returns'), true);
   assert.equal(samePageUnder(`${list}&product=5`, '/store/products?tab=catalog&status=low'), false);
   assert.equal(samePageUnder('/store/orders', '/store/products'), false);
 });

@@ -5,7 +5,7 @@ import { unsavedForms } from '../../tests/support/unsavedText.mjs';
 import { browserApi } from './support/staffSignIn';
 import { formatCurrency } from '../../shared/staffCurrency.mjs';
 
-test('invoice errors stay under the input and failed invoice loads can be retried', { session: 'store-manager' }, async ({ app, screen }) => {
+test('invoice errors stay under the input and failed invoice loads can be retried', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/returns');
   const main = screen.getByRole('main');
   const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
@@ -20,9 +20,19 @@ test('invoice errors stay under the input and failed invoice loads can be retrie
   await field.fill('POS-999999');
   await expect(main.getByRole('alert')).toHaveCount(0);
   await field.press('Enter');
-  await expect(main.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
+  // The server knows no such invoice: that is a wrong number, and trying again changes nothing.
+  await expect(main.getByRole('alert')).toHaveText('لم نعثر على فاتورة بهذا الرقم. راجع الرقم وحاول مرة أخرى.');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  // A server that did not answer is another matter.
+  let down = true;
+  await browser.route('**/api/store-manager/pos/return-sales?*', (route) => (down ? route.fulfill({ status: 503, json: {} }) : route.continue()));
+  await field.press('Enter');
+  await expect(main.getByText('تعذّر تحميل الفاتورة')).toBeVisible();
+  await expect(field).toHaveAttribute('aria-invalid', 'false');
+  down = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
+  await expect(main.getByRole('alert')).toHaveText('لم نعثر على فاتورة بهذا الرقم. راجع الرقم وحاول مرة أخرى.');
   await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toHaveCount(0);
 });
 
@@ -53,7 +63,7 @@ test('receipt search routes both number types and the page lists the recent sale
   await expect(main.getByRole('alert')).toContainText('لم نعثر على طلب بهذا الرقم');
   await number.fill('pos-999999');
   await number.press('Enter');
-  await expect(screen.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
+  await expect(main.getByRole('alert')).toContainText('لم نعثر على فاتورة بهذا الرقم');
   await number.fill('');
   await expect(main.getByRole('region', 'مبيعات آخر 3 أيام')).toContainText('لا مبيعات ضمن مهلة الإرجاع.');
 });

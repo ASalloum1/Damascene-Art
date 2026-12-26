@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
@@ -122,6 +123,8 @@ function restoreSelection(visit, previous = {}) {
       }[item.decision];
       return [key, {
         ...item,
+        // The server keeps that a piece was rejected, not in which condition: the decision stands without it.
+        kept: item.decision === 'rejected',
         amount: (item.refund_amount ?? item.refundable_amount).toFixed(2),
         selected: true,
         condition,
@@ -131,8 +134,18 @@ function restoreSelection(visit, previous = {}) {
   );
 }
 
+const NOTHING_OPEN = { receipt: null, invoice: null, posDraft: null };
+const openedIn = (query) => JSON.stringify([query.receipt ?? null, query.invoice ?? null, query.posDraft ?? null]);
+
 export default function ReturnsPage({ navigationOptions: query, onFilterChange, draftGuard }) {
   const { showToast } = useToast();
+  // The page starts anew for another record in the address, but not for the one it opened itself and only wrote there.
+  const address = openedIn(query);
+  const [visit, setVisit] = useState({ address, written: address, id: 0 });
+  if (visit.address !== address) {
+    const stays = visit.written === address || address === openedIn(NOTHING_OPEN);
+    setVisit({ address, written: address, id: stays ? visit.id : visit.id + 1 });
+  }
   const catalog = useStoreResource('products');
   return (
     <Desk
@@ -143,14 +156,19 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       kit={{ products: catalog.data?.products, showToast, Button, money: formatCurrency, date: formatDate }}
     >
       <ProductsFailure catalog={catalog} />
-      <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft])} catalog={catalog} />
+      <BranchReturns key={visit.id} catalog={catalog} write={(record) => {
+        const next = { ...NOTHING_OPEN, ...record };
+        setVisit((current) => ({ ...current, written: openedIn(next) }));
+        onFilterChange(next);
+      }} />
     </Desk>
   );
 }
 
 const SECTIONS = ['receipt', 'parcels', 'drafts', 'damage'];
 
-function BranchReturns({ catalog }) {
+/** @param {(record: { receipt?: string }) => void} write — keeps in the address what is open, as a step that Back undoes */
+function BranchReturns({ catalog, write }) {
   const { t, english, query, change, confirmDiscard, showToast, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, windowEnded, lookupFailure } = returnLabels(t);
@@ -164,6 +182,7 @@ function BranchReturns({ catalog }) {
   const [reload, setReload] = useState(0);
   const { request } = useStoreManager();
   // What stands in the search: the typed text, or the number of what is open.
+  const [arrival] = useState(query);
   const [typed, setTyped] = useState(query.receipt || '');
   // The opened in-store sale, `{ sale, draft, scanned, key }`, or the opened online order. Never both.
   const [opened, setOpened] = useState(null);
@@ -233,10 +252,31 @@ function BranchReturns({ catalog }) {
     [refreshOperations, showToast, t],
   );
 
+  const named = Boolean(query.receipt || query.invoice || query.posDraft);
   const rejectLookup = useEffectEvent((number, error, expiredOn) => {
+    if (!named) return;
     setTyped(number);
-    closeOrder(error, expiredOn);
+    closeOrder(error, expiredOn, number);
   });
+  // What the address asked for has arrived. Back may have taken it out of the address on the way.
+  const showArrival = useEffectEvent((found, saleFound) => {
+    if (!named) return;
+    if (saleFound) {
+      setTyped(saleFound.failure?.number ?? saleFound.sale.sale_number);
+      setSaleFailure(saleFound.failure ?? null);
+      if (saleFound.sale) setOpened(saleFound);
+    }
+    if (found) showOrder(found.order, found.visit);
+  });
+
+  // Back from an opened purchase leads to the recent sales.
+  const leaveRecord = useEffectEvent(() => {
+    // Words typed for the list stay; the number of a purchase that is open, or was still on its way, goes.
+    if (!opened && !order && !saleFailure && !orderNumberError && typed !== arrival.receipt) return;
+    closeAll();
+    setTyped('');
+  });
+  useEffect(() => { if (!named) leaveRecord(); }, [named]);
 
   useEffect(() => {
     let active = true;
@@ -244,8 +284,10 @@ function BranchReturns({ catalog }) {
     const saleReturns = request('posReturns');
     // A draft or the till names an in-store sale.
     async function openSale() {
-      const draft = query.posDraft ? (await saleReturns).find((row) => String(row.id) === query.posDraft) : undefined;
-      const number = draft?.sale_number ?? readNumber(query.receipt ?? '')?.sale;
+      const linked = arrival.posDraft ? undefined : readNumber(arrival.receipt ?? '')?.sale;
+      const draft = arrival.posDraft || linked
+        ? (await saleReturns).find((row) => (linked ? row.sale_number === linked : String(row.id) === arrival.posDraft)) : undefined;
+      const number = draft?.sale_number ?? linked;
       if (!number) return null;
       try {
         return { sale: await request('returnSale', number), draft };
@@ -255,11 +297,12 @@ function BranchReturns({ catalog }) {
     }
     async function openOrder() {
       // The draft identifies the order. A direct receipt link can load alongside both lists.
-      const visit = query.invoice
-        ? (await visits).drafts?.find((draft) => String(draft.id) === query.invoice)
+      const linked = readNumber(arrival.receipt ?? '');
+      const wanted = linked?.sale ? null : linked?.order ?? arrival.receipt;
+      const visit = arrival.invoice || wanted
+        ? (await visits).drafts?.find((draft) => (arrival.invoice ? String(draft.id) === arrival.invoice : draft.order_number === wanted))
         : null;
-      const linked = readNumber(query.receipt ?? '');
-      const number = visit?.order_number ?? (linked?.sale ? null : linked?.order ?? query.receipt);
+      const number = visit?.order_number ?? wanted;
       if (!number || !active) return null;
       try {
         const { order } = await request('lookupReturnOrder', number);
@@ -280,21 +323,7 @@ function BranchReturns({ catalog }) {
         if (!active) return;
         setDrafts([...(draftData?.drafts ?? []), ...returns]);
         setDamagedItems(damageData?.items ?? []);
-        if (initialSale) {
-          setTyped(initialSale.failure?.number ?? initialSale.sale.sale_number);
-          setSaleFailure(initialSale.failure ?? null);
-          if (initialSale.sale) setOpened(initialSale);
-        }
-        if (!initial) return;
-        setOrder(initial.order);
-        setTyped(initial.order.order_number);
-        if (initial.visit) {
-          setCurrentVisit(initial.visit);
-          const restored = restoreSelection(initial.visit);
-          setSelectedUnits(restored);
-          // Keep the saved review for stale drafts and rejections whose inspected condition wasn't stored.
-          setDraftDirty(initial.visit.preview_valid && Object.values(restored).every(item => item.condition));
-        }
+        showArrival(initial, initialSale);
       })
       .catch((loadError) => {
         if (!active) return;
@@ -309,7 +338,7 @@ function BranchReturns({ catalog }) {
     return () => {
       active = false;
     };
-  }, [request, query.receipt, query.invoice, query.posDraft, reload]);
+  }, [request, arrival, reload]);
 
   const requestItemsByUnit = useMemo(
     () =>
@@ -353,14 +382,31 @@ function BranchReturns({ catalog }) {
   }
 
   // A rejected lookup closes the order it replaces, so no stale units stay selectable, and says why.
-  function closeOrder(lookupError, expiredOn) {
+  function closeOrder(lookupError, expiredOn, number) {
     closeAll();
-    setOrderNumberError({ error: lookupError, expiredOn });
+    setOrderNumberError({ error: lookupError, expiredOn, number });
+  }
+
+  /** Shows an order, with the decisions of its saved draft when it has one. */
+  function showOrder(found, visit) {
+    setOrder(found);
+    setTyped(found.order_number);
+    if (!visit) return;
+    setCurrentVisit(visit);
+    setSelectedUnits(restoreSelection(visit));
+    // The pieces come first. Only a draft whose pieces changed since opens on the window that says so.
+    setDraftDirty(visit.preview_valid);
+  }
+
+  // The marks of unsaved text are gone before the address changes, so nobody is asked a second time.
+  function put(change, record) {
+    flushSync(change);
+    write(record);
   }
 
   const mayLeave = async () => !(inspectionEdited || saleDirty) || await confirmDiscard();
 
-  /** Opens an invoice or an order. `scanned` is the product whose scan found the sale. */
+  /** Opens an invoice or an order, and goes on with its draft. `scanned` is the product whose scan found the sale. */
   async function openNumber(number, { draft, scanned } = {}) {
     if (!await mayLeave()) return;
     setTyped(number.sale ?? number.order);
@@ -370,22 +416,35 @@ function BranchReturns({ catalog }) {
     try {
       if (number.sale) {
         const sale = await request('returnSale', number.sale);
-        closeAll();
-        setOpened({ sale, draft, scanned, key: Date.now() });
-        setTyped(sale.sale_number);
+        const saved = draft ?? drafts.find((row) => row.sale_number === sale.sale_number);
+        put(() => {
+          closeAll();
+          setOpened({ sale, draft: saved, scanned, key: Date.now() });
+          setTyped(sale.sale_number);
+        }, { receipt: sale.sale_number });
       } else {
         const { order: found } = await request('lookupReturnOrder', number.order);
-        closeAll();
-        setOrder(found);
-        setTyped(found.order_number);
+        const saved = drafts.find((row) => row.order_number === found.order_number);
+        // A different piece on this order may have a promise that still permits lookup.
+        const expiredOn = found.return_window?.open === false && saved?.return_expired_on;
+        put(() => {
+          if (expiredOn) {
+            closeOrder(null, expiredOn, found.order_number);
+          } else {
+            closeAll();
+            showOrder(found, saved);
+          }
+        }, expiredOn ? {} : { receipt: found.order_number });
       }
     } catch (error) {
       console.error('ReturnsPage.openNumber: failed to open the purchase', { status: error?.status });
-      closeOrder(error);
-      if (number.sale) {
-        setOrderNumberError(null);
-        setSaleFailure({ number: number.sale, draft, error });
-      }
+      put(() => {
+        closeOrder(error, null, number.order);
+        if (number.sale) {
+          setOrderNumberError(null);
+          setSaleFailure({ number: number.sale, draft, error });
+        }
+      }, {});
     } finally {
       setIsSearching(false);
     }
@@ -394,8 +453,10 @@ function BranchReturns({ catalog }) {
   /** Back to the recent sales, with nothing open. */
   async function showRecent(words = '') {
     if (!await mayLeave()) return false;
-    closeAll();
-    setTyped(words);
+    put(() => {
+      closeAll();
+      setTyped(words);
+    }, {});
     return true;
   }
 
@@ -517,7 +578,6 @@ function BranchReturns({ catalog }) {
       setCurrentVisit(result?.visit ?? null);
       setDraftDirty(false);
       setRefundChanges({});
-      await refreshAfterSave('saveDraft');
     } catch (saveError) {
       console.error('ReturnsPage.saveDraft: failed to save the draft', {
         visitId: currentVisit?.id,
@@ -698,10 +758,11 @@ function BranchReturns({ catalog }) {
 
   // The sale is in the books. The address may still name it, and would open it again on a reload.
   function finishSale() {
-    closeAll();
-    setTyped('');
+    put(() => {
+      closeAll();
+      setTyped('');
+    }, {});
     recent.refresh();
-    if (query.receipt || query.posDraft) change({ receipt: null, posDraft: null });
   }
 
   function closeRefund(changes) {
@@ -709,9 +770,11 @@ function BranchReturns({ catalog }) {
     if (currentVisit.status === 'confirmed') {
       const failure = reopenFailure.current;
       showToast({ type: 'success', message: returnDone(t, formatCurrency, order.order_number, currentVisit.actual_paid) });
-      closeAll();
-      if (failure) setOrderNumberError({ error: failure });
-      else setTyped('');
+      put(() => {
+        closeAll();
+        if (failure) setOrderNumberError({ error: failure });
+        else setTyped('');
+      }, {});
       return;
     }
     setSelectedUnits(
@@ -724,6 +787,10 @@ function BranchReturns({ catalog }) {
     setRefundChanges({});
   }
 
+  // The number that did not open is still in the field, and the recent sales under it are the next thing to look at.
+  const refusedNumber = Boolean(orderNumberError || saleFailure);
+  const refusedParcel = orderNumberError?.error?.body?.errors?.order_status
+    ? refused.parcels.find((parcel) => parcel.order_number === orderNumberError.number && (parcel.can_receive || parcel.received_at)) : undefined;
   const waiting = damagedItems.filter((item) => item.status === 'damaged').length;
   const words = (kind, count) => countWords(kind, count, english ? 'en' : 'ar');
   const tabs = [
@@ -743,7 +810,12 @@ function BranchReturns({ catalog }) {
         onType={(value) => { setTyped(value); setOrderNumberError(null); setSaleFailure(null); }}
         busy={busy}
         paused={reviewing || Boolean(order && currentVisit && !draftDirty)}
-        error={orderNumberError && lookupFailure(orderNumberError)}
+        error={refusedParcel ? (
+          <>
+            {t('رفض العميل هذا الطلب عند التسليم، وطرده في «طرود المندوب».', 'The customer refused this order at delivery. Its parcel is in “Courier parcels”.')}{' '}
+            <button type="button" className={styles.lead} onClick={() => change({ section: 'parcels', open: String(refusedParcel.id) })}>{t('افتح الطرد', 'Open the parcel')}</button>
+          </>
+        ) : orderNumberError && lookupFailure(orderNumberError)}
         failure={saleFailure}
         onNumber={(number, draft) => openNumber(number, { draft })}
         onWords={openWords}
@@ -790,7 +862,7 @@ function BranchReturns({ catalog }) {
         </ReturnReceipt>
       ) : (
         <div ref={recentList}>
-          <RecentSales resource={recent} sales={matchingSales(sales, typed)} typed={typed} busy={busy} open={(sale) => openNumber({ sale: sale.sale_number })} />
+          <RecentSales resource={recent} sales={refusedNumber ? sales : matchingSales(sales, typed)} typed={refusedNumber ? '' : typed} busy={busy} open={(sale) => openNumber({ sale: sale.sale_number })} />
         </div>
       )}
     </div>
@@ -806,16 +878,16 @@ function BranchReturns({ catalog }) {
         setReload(reload + 1);
       }}
     >
-      <div className={styles.page} data-edited={edited}>
+      <div className={styles.page} data-record-pane>
         <Tabs
           tabs={tabs}
           activeTab={section}
-          onChange={(key) => { if (!busy) change({ section: key, open: null, posDraft: null, invoice: key === 'receipt' ? query.invoice : null }); }}
+          onChange={(key) => { if (!busy) change({ section: key, open: null }); }}
           label={t('أقسام الإرجاع', 'Return sections')}
           panelId={() => 'returns-panel'}
           tabId={(id) => `returns-tab-${id}`}
         />
-        <div role="tabpanel" id="returns-panel" className={styles.panel} aria-labelledby={`returns-tab-${section}`}>
+        <div role="tabpanel" id="returns-panel" className={styles.panel} data-edited={edited} aria-labelledby={`returns-tab-${section}`}>
           {section === 'receipt' ? receipt : null}
           {section === 'parcels' ? (
             <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>

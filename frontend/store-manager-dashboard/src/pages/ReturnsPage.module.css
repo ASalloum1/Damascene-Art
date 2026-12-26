@@ -1,5 +1,6 @@
 .page { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; color: var(--wb-ink-body); }
 .panel { min-inline-size: 0; }
+.lead { min-block-size: 24px; padding: 0 4px; border: 0; background: transparent; color: var(--wb-ink); font: inherit; font-weight: var(--font-weight-semibold); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .returning { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
 
 /* An opened receipt stands on one screen: its pieces scroll by themselves, and the decision keeps its place under them. */

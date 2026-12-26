@@ -47,7 +47,8 @@ export function wrongRefund({ value, amount, unit }) {
   return value.choice === 'accept' && !isMoneyAmount(amount, { zero: true, max: shareOf(unit) });
 }
 
-/** Whether a chosen piece can go into the refund: a decision, its condition (a rejected piece's too) and a possible amount. */
+/** Whether a chosen piece can go into the refund: a decision, its condition (a rejected piece's too, unless a draft kept only the rejection) and a possible amount. */
 export function isDecided(entry) {
-  return Boolean(entry.value.condition && entry.value.decision) && !wrongRefund(entry);
+  const { condition, decision, kept } = entry.value;
+  return Boolean(decision && (condition || (kept && decision === 'rejected'))) && !wrongRefund(entry);
 }

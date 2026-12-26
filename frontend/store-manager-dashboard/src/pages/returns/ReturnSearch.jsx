@@ -30,7 +30,11 @@ export default function ReturnSearch({ typed, onType, busy, paused, error, failu
     broken: t('أدخل رقم فاتورة مثل POS-123.', 'Enter an invoice number such as POS-123.'),
     unknown: t('لا بيع بهذا الاسم في آخر 3 أيام. أدخل رقم الفاتورة أو الطلب.', 'No sale with this name in the last 3 days. Enter the invoice or order number.'),
   }[wrong];
-  const message = wrongText ?? error;
+  // The server knows the number and says no, or knows none: trying again changes nothing.
+  const refused = failure?.error?.status >= 400 && failure.error.status < 500;
+  const message = wrongText ?? error ?? (refused ? failure.error.status === 404
+    ? t('لم نعثر على فاتورة بهذا الرقم. راجع الرقم وحاول مرة أخرى.', 'Invoice not found. Check the number and try again.')
+    : saleErrorText(failure.error, t) : null);
 
   function type(value) {
     setWrong(null);
@@ -95,7 +99,7 @@ export default function ReturnSearch({ typed, onType, busy, paused, error, failu
         {onRecent ? <Button className={styles.recent} variant="ghost" icon={History} disabled={busy} onClick={onRecent}>{t('مبيعات آخر 3 أيام', 'Sales in the last 3 days')}</Button> : null}
       </form>
       <p id="lookup-status" className={styles.error} role={message ? 'alert' : 'status'}>{message}</p>
-      {failure ? <LoadFailure inPanel compact title={t('تعذّر تحميل الفاتورة', 'Could not load the invoice')} cause={saleErrorText(failure.error, t)} onRetry={() => onNumber({ sale: failure.number }, failure.draft)} /> : null}
+      {failure && !refused ? <LoadFailure inPanel compact title={t('تعذّر تحميل الفاتورة', 'Could not load the invoice')} cause={saleErrorText(failure.error, t)} onRetry={() => onNumber({ sale: failure.number }, failure.draft)} /> : null}
     </section>
   );
 }

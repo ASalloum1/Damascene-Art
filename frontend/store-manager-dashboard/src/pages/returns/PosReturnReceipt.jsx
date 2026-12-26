@@ -44,7 +44,7 @@ export default function PosReturnReceipt({ ref, opened, onDraft, dirty, setDirty
   const { t, showToast, money, english } = useDesk();
   const { request } = useStoreManager();
   const { sale, draft } = opened;
-  const [selection, setSelection] = useState(() => draft ? restore(draft) : onCounter(sale, opened.scanned));
+  const [selection, setSelection] = useState(() => ({ ...onCounter(sale, opened.scanned), ...restore(draft) }));
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
 
