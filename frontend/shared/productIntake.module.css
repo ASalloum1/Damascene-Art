@@ -58,9 +58,9 @@
 }
 
 .qrOptionToggle[aria-pressed='true'] {
-  border-color: var(--color-gold-dark);
-  background: var(--color-gold);
-  color: var(--color-navy-deepest);
+  border-color: var(--wb-ink);
+  background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface));
+  color: var(--wb-ink);
 }
 
 .qrOptionPreview {

@@ -978,9 +978,9 @@
 }
 
 .phoneSwitcherChip[aria-pressed="true"] {
-  background: var(--color-gold);
-  border-color: var(--color-gold-dark);
-  color: var(--color-text-on-gold);
+  background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface));
+  border-color: var(--wb-ink);
+  color: var(--wb-ink);
 }
 
 .phoneBody {

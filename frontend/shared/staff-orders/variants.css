@@ -31,7 +31,7 @@
   display: grid;
   gap: 12px;
   position: sticky;
-  inset-block-start: 76px;
+  inset-block-start: 0;
   min-width: 0;
 }
 .slip-aside .slip-payment {

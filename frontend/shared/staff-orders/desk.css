@@ -10,7 +10,7 @@
   --od-fs-stat: 20px;
   --od-btn-h: 40px;
   --od-btn-h-sm: var(--od-btn-h);
-  --od-input-h: 46px;
+  --od-input-h: var(--control);
   --od-pad-card: var(--space-4) var(--space-5);
   --od-pad-row: 13px 18px;
   --od-gap: var(--space-4);
@@ -138,8 +138,8 @@
 }
 .od-field {
   gap: 7px;
-  font-size: var(--od-fs-body);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 .od-field :is(input, textarea, select) {
   width: 100%;

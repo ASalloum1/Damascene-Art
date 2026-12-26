@@ -197,7 +197,7 @@ test('branch and online managers move split stock through one customer order', a
         expect.soft(appearance.theme).toBe(dark ? 'dark' : 'light');
         expect.soft(appearance.border).toMatch(/^1px solid /);
         expect.soft(appearance.background).not.toBe('rgba(0, 0, 0, 0)');
-        expect.soft([appearance.height, appearance.font, appearance.label]).toEqual(['40px', '14px', '12px']);
+        expect.soft([appearance.height, appearance.font, appearance.label]).toEqual(['40px', '14px', '13px']);
         if ((!english && !dark && width === 1440) || (english && dark && width === 390)) {
           await app.screenshot(english ? 'shipping-price-english-dark-mobile' : 'shipping-price-arabic-light-desktop');
         }

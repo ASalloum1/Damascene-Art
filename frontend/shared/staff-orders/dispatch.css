@@ -128,12 +128,12 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-height: calc(100dvh - 165px);
+  max-height: calc(100dvh - var(--bar, 4rem) - 40px);
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--accent) var(--wash);
   position: sticky;
-  inset-block-start: 76px;
+  inset-block-start: 0;
   padding-inline-end: 2px;
 }
 .queue-entry {
@@ -228,7 +228,6 @@
 .dispatch-sheet,
 .dispatch-single {
   padding: var(--od-pad-card);
-  scroll-margin-block-start: 76px;
 }
 .dispatch-preview {
   display: grid;

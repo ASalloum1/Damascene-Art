@@ -62,8 +62,8 @@
 .od-return-nav button {
   background: transparent;
   color: var(--muted);
-  font-weight: 600;
-  min-height: 46px;
+  font-weight: var(--font-weight-medium);
+  min-height: 44px;
   padding: 8px;
   border: 0;
   border-block-end: 2px solid transparent;
@@ -212,8 +212,8 @@
 }
 .od[data-layout='D'] .receipt63 .search label {
   margin: 0;
-  font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 .od[data-layout='D'] .receipt63 .lookup {
   gap: var(--space-2);
@@ -227,20 +227,35 @@
   font-size: var(--od-fs-body);
   background: var(--white);
 }
-/* Buttons beside a 46px field match the field height, like the «فلاتر» button. */
-.od[data-layout='D'] .receipt63 .lookup button.primary {
-  min-height: var(--od-input-h);
-  padding: 0 18px;
-  border: 0;
-  border-radius: 10px;
+/* The page's buttons have the look of `ui/controls.module.css`: one full button, the others outlined. */
+.od[data-layout='D'] .receipt63 :is(.lookup button, .order-title button, .mobile-review button, #commit) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 0 16px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
   font-size: var(--od-fs-body);
-  font-weight: 700;
-  background: var(--color-gold);
-  color: var(--color-text-on-gold);
+  font-weight: var(--font-weight-medium);
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
-.od[data-layout='D'] .receipt63 .lookup button.primary:hover:not(:disabled) {
-  background: var(--color-gold-light);
-  color: var(--color-text-on-gold);
+.od[data-layout='D'] .receipt63 :is(.lookup button, .order-title button):hover:not(:disabled) {
+  border-color: var(--color-field-border);
+  background: var(--wb-surface-subtle);
+}
+.od[data-layout='D'] .receipt63 :is(.lookup button.primary, .mobile-review button, #commit) {
+  border-color: var(--color-main);
+  background: var(--color-main);
+  color: var(--color-on-main);
+}
+.od[data-layout='D'] .receipt63 :is(.lookup button.primary, .mobile-review button, #commit):hover:not(:disabled) {
+  border-color: var(--color-main-hover);
+  background: var(--color-main-hover);
+  color: var(--color-on-main);
 }
 .od[data-layout='D'] .receipt63 .search .text-button {
   justify-self: start;
@@ -339,7 +354,7 @@
   color: var(--success);
 }
 
-/* Piece choices: toggle buttons that light up like the product QR toggle (_quickQrIconBtn). */
+/* Piece choices: toggle buttons that light up like every chosen chip (tabLook.module.css). */
 .od[data-layout='D'] .receipt63 .form-row {
   display: flex;
   flex-wrap: wrap;
@@ -370,23 +385,21 @@
   gap: 6px;
   min-height: var(--od-btn-h);
   padding: 0 14px;
-  border: 1px solid var(--field-line);
-  border-radius: 8px;
-  background: var(--wash);
-  color: var(--ink);
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
   font-size: var(--od-fs-body);
-  font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  font-weight: var(--font-weight-medium);
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 .od[data-layout='D'] .receipt63 .choice-toggle:hover:not(:disabled, [aria-pressed='true']) {
-  border-color: var(--accent);
-  background: var(--color-gold-bg);
+  border-color: var(--color-field-border);
+  background: var(--wb-surface-subtle);
 }
 .od[data-layout='D'] .receipt63 .choice-toggle[aria-pressed='true'] {
-  border-color: var(--color-gold-dark);
-  background: var(--color-gold);
-  color: var(--color-navy-deepest, var(--color-navy));
-  box-shadow: var(--shadow-sm);
+  border-color: var(--wb-ink);
+  background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface));
 }
 .od[data-layout='D'] .receipt63 .choice-toggle:focus-visible {
   outline: 2px solid var(--accent);
@@ -457,22 +470,6 @@
 .od[data-layout='D'] .receipt63 #hint {
   font-size: var(--od-fs-meta);
   line-height: 1.5;
-}
-.od[data-layout='D'] .receipt63 #commit {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: var(--od-btn-h);
-  padding: 0 18px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--color-gold);
-  color: var(--color-text-on-gold);
-  font-size: var(--od-fs-body);
-  font-weight: 700;
-}
-.od[data-layout='D'] .receipt63 #commit:hover:not(:disabled) {
-  background: var(--color-gold-light);
 }
 .od[data-layout='D'] .receipt63 #commit:disabled {
   opacity: 0.5;
@@ -584,8 +581,8 @@
   }
 }
 .refund-popup-cause label {
-  font-size: var(--od-fs-body);
-  font-weight: 600;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 .refund-popup-cause label + textarea {
   margin-block-end: 0;

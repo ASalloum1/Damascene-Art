@@ -118,7 +118,7 @@
    readers. */
 /* The reasons are choice buttons like the parcel inspection's (owner review, 2026-12-20, rounds 2
    and 3): the same height, radius, border, type and spacing, a bit wider; the chosen reason lights
-   up in the primary gold. */
+   up like every chosen chip (tabLook.module.css). */
 .refusal-form .od-options > label:not(.od-field) {
   position: relative;
   display: inline-flex;
@@ -129,20 +129,19 @@
   padding: 0 14px;
   margin: 4px 0 0;
   margin-inline-end: 8px;
-  border-radius: 10px;
-  border: 1px solid var(--rule);
-  background: var(--wash);
-  color: var(--ink);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--wb-border-strong);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
   font-size: var(--od-fs-body);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .refusal-form .od-options > label:not(.od-field):hover {
-  border-color: var(--accent);
+  border-color: var(--color-field-border);
 }
 .od .refusal-form .od-options > label:has(:checked) {
-  background: var(--color-gold);
-  border-color: var(--color-gold);
-  color: var(--color-text-on-gold);
+  background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface));
+  border-color: var(--wb-ink);
 }
 .refusal-form .od-options input[type='radio'] {
   position: absolute;
@@ -158,7 +157,7 @@
   outline-offset: 2px;
 }
 /* One line that grows with the note (owner review, 2026-12-19). `field-sizing` ships in Chrome 123,
-   Firefox 152 and Safari 26.2 (MDN browser-compat-data); the 46px input height is the one line. */
+   Firefox 152 and Safari 26.2 (MDN browser-compat-data); the input height is the one line. */
 .refusal-form textarea {
   field-sizing: content;
   align-content: safe center;
@@ -286,7 +285,7 @@
   border-radius: 12px;
   overflow: hidden;
   position: sticky;
-  inset-block-start: 76px;
+  inset-block-start: 0;
 }
 .parcel-sections-D .od-return-nav button {
   display: grid;
@@ -307,8 +306,7 @@
   background: var(--tint);
 }
 .parcel-sections-D .od-return-nav button[aria-pressed='true'] {
-  background: var(--deep);
-  color: var(--on-deep);
+  background: color-mix(in srgb, var(--color-gold) 26%, var(--wb-surface));
 }
 .parcel-sections-D .od-return-nav .return-nav-top {
   display: flex;
@@ -328,9 +326,6 @@
 .parcel-sections-D .od-return-nav .return-nav-meta {
   font-size: var(--od-fs-meta);
   color: var(--quiet);
-}
-.parcel-sections-D .od-return-nav button[aria-pressed='true'] .return-nav-meta {
-  color: var(--color-gold-light);
 }
 .od .parcel-sections-D .od-return-nav + section,
 .od .parcel-sections-D .od-return-nav + div {
@@ -471,7 +466,7 @@
   padding: var(--od-pad-card);
   border-radius: 12px;
   position: sticky;
-  inset-block-start: 76px;
+  inset-block-start: 0;
 }
 .parcel-summary h3 {
   font-size: var(--od-fs-sub);
