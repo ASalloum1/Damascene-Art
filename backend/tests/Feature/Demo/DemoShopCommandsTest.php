@@ -36,6 +36,7 @@ class DemoShopCommandsTest extends TestCase
         $this->artisan('demo:build', ['--database' => $this->path, '--as-of' => '2026-12-26 18:00'])->assertSuccessful();
         $running = new PDO('sqlite:'.$this->path);
         $sales = $this->sales($running);
+        $wishes = $running->query('SELECT COUNT(*) FROM wish_lists')->fetchColumn();
         $photo = $running->query('SELECT image_path FROM product_images ORDER BY id LIMIT 1')->fetchColumn();
         Storage::disk('public')->assertExists($photo);
 
@@ -48,7 +49,7 @@ class DemoShopCommandsTest extends TestCase
 
         // The application that was open all along sees it.
         $this->assertSame($sales, $this->sales($running));
-        $this->assertSame(0, (int) $running->query('SELECT COUNT(*) FROM wish_lists')->fetchColumn());
+        $this->assertSame($wishes, $running->query('SELECT COUNT(*) FROM wish_lists')->fetchColumn());
         Storage::disk('public')->assertExists($photo);
         $this->assertSame('kept', Storage::disk('public')->get('product-images/1/of-another-database.jpg'));
 

@@ -23,19 +23,28 @@ final readonly class ShopStory
         $floor = new ShopFloor($this->plan, $calendar, $timeline, $this->photos);
         $stockRooms = new StockRooms($floor);
         $management = new Management($floor);
-        $branchDays = new BranchDays($floor, $stockRooms);
+        $returns = new Returns($floor, $management);
+        $customers = new Customers($floor);
+        $parts = [
+            $stockRooms,
+            new BranchDays($floor, $stockRooms, $returns),
+            $management,
+            $returns,
+            $customers,
+            new OnlineOrders($floor, $stockRooms, $customers, $returns, new Reviews($floor)),
+        ];
 
         // The tables hold a few rows of their own, such as the online store, which open with the shop.
         $timeline->at($calendar->firstDay->setTime(6, 0), fn () => Artisan::call('migrate', ['--force' => true]));
-        $timeline->at($calendar->firstDay->setTime(7, 0), function () use ($floor, $stockRooms, $management, $branchDays): void {
+        $timeline->at($calendar->firstDay->setTime(7, 0), function () use ($floor, $stockRooms, $management, $parts): void {
             $floor->open();
             $stockRooms->fillShelves();
             (new Coupons($floor))->open();
             $management->open();
 
-            $stockRooms->plan();
-            $branchDays->plan();
-            $management->plan();
+            foreach ($parts as $part) {
+                $part->plan();
+            }
         });
 
         $dice = new Dice('names of files and references');

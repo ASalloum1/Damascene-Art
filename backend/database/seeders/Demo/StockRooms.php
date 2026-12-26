@@ -2,9 +2,12 @@
 
 namespace Database\Seeders\Demo;
 
+use App\Models\OrderItemAllocation;
+use App\Models\Product;
 use App\Models\StockTransfer;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\backoffice\RestockReviewService;
+use App\Services\customers\OrderStockAllocator;
 use App\Services\inventory\StockTransferService;
 use App\Services\online\OnlineInventoryService;
 use Carbon\CarbonImmutable;
@@ -42,7 +45,7 @@ final readonly class StockRooms
         foreach ($sources as $source) {
             $online->setSourceEnabled($this->floor->place($source)->id, true);
             foreach (array_keys($this->floor->plan->products) as $product) {
-                $online->setProductSourceVisible($this->floor->productId($product), $this->floor->place($source)->id, true);
+                $online->setProductSourceVisible($this->floor->productId($product), $this->floor->place($source)->id, in_array($source, $this->onlineSourcesOf($product), true));
             }
         }
         $online->setSourceOrder(array_map(fn (string $source): int => $this->floor->place($source)->id, $sources));
@@ -67,6 +70,38 @@ final readonly class StockRooms
                 }
             }
         }
+    }
+
+    /** @return array<string, int> pieces of each product that a customer can order online now */
+    public function onlinePieces(): array
+    {
+        $available = app(OnlineInventoryService::class)->customerAvailability(Product::query()->whereKey($this->floor->productIds)->get());
+
+        return array_map(fn (int $id): int => $available[$id], $this->floor->productIds);
+    }
+
+    /** The place that can send this part of an order instead of the one that lacks it. */
+    public function anotherSource(OrderItemAllocation $part): ?int
+    {
+        return app(OrderStockAllocator::class)->suggestedAlternativeSources($part->fresh())[0]['store_id'] ?? null;
+    }
+
+    /**
+     * Behind the online shelf stand the warehouse and, for each product, one or two of the branches, so
+     * every branch has orders to prepare.
+     *
+     * @return list<string>
+     */
+    private function onlineSourcesOf(string $product): array
+    {
+        $branches = $this->floor->branches();
+        $number = array_search($product, array_keys($this->floor->plan->products), true);
+        $sources = [$branches[$number % count($branches)], ShopFloor::WAREHOUSE];
+        if ($number % 2 === 0) {
+            $sources[] = $branches[($number + 1) % count($branches)];
+        }
+
+        return $sources;
     }
 
     /** Whether the last pieces of the product are being sold, so nothing new comes in. */

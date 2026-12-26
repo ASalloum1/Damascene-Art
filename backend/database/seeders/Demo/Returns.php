@@ -1,0 +1,137 @@
+<?php
+
+namespace Database\Seeders\Demo;
+
+use App\Models\Cart;
+use App\Models\Customer;
+use App\Models\CustomerReturnRequest;
+use App\Services\returns\CustomerReturnRequestService;
+use App\Services\returns\CustomerReturnService;
+use App\Services\returns\InStoreSaleReturnService;
+use App\Services\treasury\BranchSettlementService;
+use App\Services\treasury\FinancialReportService;
+use App\Support\ReturnWindow;
+use Carbon\CarbonImmutable;
+
+/** What customers bring back, to the branch that sold it or from an online order, and how the online store pays the branch. */
+final readonly class Returns
+{
+    /** The online store keeps this much, in cents, whatever it sends to a branch. */
+    private const ONLINE_CHANGE = 150_00;
+
+    public function __construct(private ShopFloor $floor, private Management $management) {}
+
+    /** Every Monday the online store sends each branch what it paid back for online orders. */
+    public function plan(): void
+    {
+        foreach ($this->floor->calendar->days() as $day) {
+            if ($day->dayOfWeek === CarbonImmutable::MONDAY) {
+                $this->floor->timeline->at($this->floor->calendar->during($day, 0.5), fn () => $this->settle());
+            }
+        }
+    }
+
+    /** One piece of a delivered order comes back to a branch while its return window is open. */
+    public function bringBack(Cart $order, Dice $dice): void
+    {
+        [$reason, $decision, $note] = $dice->pick([
+            ['customer_preference', 'accepted_sellable', 'لون الخشب أغمق من المتوقع.'],
+            ['customer_preference', 'accepted_sellable', null],
+            ['arrival_damage', 'accepted_damaged', 'خدش طويل على الغطاء.'],
+            ['arrival_damage', 'accepted_damaged', 'انكسرت الزاوية في الطريق.'],
+            ['store_error', 'accepted_sellable', 'وصل منتج غير المطلوب.'],
+            ['customer_preference', 'rejected', 'عليها آثار استعمال.'],
+        ]);
+        $delivered = $this->floor->calendar->now->setTimestamp(now()->getTimestamp());
+        $this->floor->timeline->at($delivered->addHours($dice->between(2, 9)), fn () => $this->request($order, [[$reason, $note]]));
+        foreach ($dice->happens(50) ? [1, 2, 3] : [2, 3] as $days) {
+            $day = $delivered->startOfDay()->addDays($days);
+            $branches = array_filter($this->floor->branches(), fn (string $branch): bool => $this->floor->isOpen($branch, $day));
+            if ($days <= ReturnWindow::DAYS && $branches !== []) {
+                $branch = $dice->pick($branches);
+                $this->floor->timeline->at($this->floor->calendar->during($day, 0.1 + $dice->share() * 0.8, $this->floor->hoursOf($branch)), fn () => $this->visit($order, $branch, [[$decision, $decision === 'rejected' ? 'customer_damage' : $reason, $note]]));
+
+                return;
+            }
+        }
+    }
+
+    /**
+     * The customer asks on the website to bring back pieces of the order's first product.
+     *
+     * @param  non-empty-list<array{string, ?string}>  $pieces  the reason and the note of each piece
+     */
+    public function request(Cart $order, array $pieces): void
+    {
+        $line = $order->productCarts()->orderBy('id')->firstOrFail();
+        app(CustomerReturnRequestService::class)->submit(Customer::query()->findOrFail($order->customer_id), $order->id, ['items' => array_map(
+            fn (int $index): array => ['product_cart_id' => $line->id, 'unit_ordinal' => $index + 1, 'reason' => $pieces[$index][0], 'note' => $pieces[$index][1]],
+            array_keys($pieces),
+        )]);
+    }
+
+    /**
+     * The branch looks at the pieces of the request and pays, or leaves its draft open.
+     *
+     * @param  non-empty-list<array{string, string, ?string}>  $pieces  the decision, the reason and the note of each piece
+     */
+    public function visit(Cart $order, string $branch, array $pieces, bool $confirm = true): void
+    {
+        $request = CustomerReturnRequest::query()->with('items')->where('cart_id', $order->id)->where('status', 'open')->firstOrFail();
+        $visits = app(CustomerReturnService::class);
+        $draft = $visits->createDraft($this->floor->place($branch), $this->floor->keeperOf($branch), [
+            'order_number' => $order->order_number, 'return_request_id' => $request->id,
+            'items' => array_map(fn (int $index): array => [
+                'product_cart_id' => $request->items[$index]->product_cart_id, 'unit_ordinal' => $request->items[$index]->unit_ordinal,
+                'return_request_item_id' => $request->items[$index]->id,
+                'decision' => $pieces[$index][0], 'reason' => $pieces[$index][1], 'note' => $pieces[$index][2],
+            ], array_keys($pieces)),
+        ]);
+        if ($confirm) {
+            $visits->confirmVisit($this->floor->place($branch), $this->floor->keeperOf($branch), $draft['id'], []);
+        }
+    }
+
+    /** The first piece of a counter sale comes back, and the branch gives its price back. */
+    public function takeBackSale(string $branch, int $sale, string $outcome, bool $confirm = true): void
+    {
+        $returns = app(InStoreSaleReturnService::class);
+        $line = $returns->lookup($this->floor->place($branch), $sale)['items'][0];
+        $return = $returns->save($this->floor->place($branch), $this->floor->keeperOf($branch), ['sale_id' => $sale, 'items' => [[
+            'sale_item_id' => $line['id'], 'unit_ordinal' => 1, 'outcome' => $outcome,
+            'rejected_condition' => $outcome === 'rejected' ? 'damaged' : null,
+        ]]], null);
+        if ($confirm) {
+            $returns->confirm($this->floor->place($branch), $this->floor->keeperOf($branch), $return['id'], $return['revision']);
+        }
+    }
+
+    private function settle(): void
+    {
+        $due = [];
+        foreach (app(BranchSettlementService::class)->onlineIndex($this->floor->onlineManager())['branches'] as $branch) {
+            $due[$branch['id']] = (int) round($branch['available_amount'] * 100);
+        }
+        foreach (array_filter($due) as $storeId => $cents) {
+            $this->send($this->floor->placeOf($storeId), $cents);
+        }
+    }
+
+    /** @param int|null $received what the branch counts when it is not all of it, in cents */
+    public function send(string $branch, int $cents, ?int $received = null): void
+    {
+        $online = $this->floor->place(ShopFloor::ONLINE);
+        $lacking = $cents + self::ONLINE_CHANGE - app(FinancialReportService::class)->balanceCentsForStore($online->id);
+        $key = "demo-settlement-{$branch}-".now()->getTimestamp();
+        if ($lacking > 0) {
+            $this->management->fund($online, (int) ceil($lacking / 100_00) * 100_00, 'لتسديد مرتجعات الطلبات إلى الفروع.', $key.'-fund');
+        }
+        $settlements = app(BranchSettlementService::class);
+        $settlement = $settlements->send($this->floor->onlineManager(), [
+            'branch_store_id' => $this->floor->place($branch)->id, 'amount' => Money::text($cents), 'idempotency_key' => $key,
+        ])['settlement']['id'];
+        $this->floor->timeline->at($this->floor->nextTime($branch, CarbonImmutable::now()->addHours(12), 0.4), fn () => $settlements->receive($this->floor->keeperOf($branch), $settlement, [
+            'amount' => Money::text($received ?? $cents), 'idempotency_key' => $key,
+        ]));
+    }
+}

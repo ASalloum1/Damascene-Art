@@ -20,7 +20,7 @@ final class BranchDays
     /** @var array<string, mixed> */
     private readonly array $papers;
 
-    public function __construct(private readonly ShopFloor $floor, private readonly StockRooms $stockRooms)
+    public function __construct(private readonly ShopFloor $floor, private readonly StockRooms $stockRooms, private readonly Returns $returns)
     {
         $this->papers = require database_path('demo/papers.php');
     }
@@ -81,7 +81,12 @@ final class BranchDays
             $dice->happens(7) => ['final_total' => (string) (intdiv((int) ($this->priceOf($quantities) * 0.95), 5) * 5)],
             default => [],
         };
-        $this->confirm($branch, $dice, $quantities, $terms);
+        $sale = $this->confirm($branch, $dice, $quantities, $terms);
+        if ($dice->happens(5)) {
+            $outcome = $dice->pick(['sellable', 'sellable', 'sellable', 'damaged', 'rejected']);
+            $back = $this->floor->nextTime($branch, CarbonImmutable::now()->addDay(), $dice->share());
+            $this->floor->timeline->at($back, fn () => $this->returns->takeBackSale($branch, $sale, $outcome));
+        }
     }
 
     /** Sells what is over the number of pieces a product that ends may still have on this day. */
@@ -105,15 +110,16 @@ final class BranchDays
      * @param  array<string, int>  $quantities
      * @param  array<string, string>  $terms
      */
-    private function confirm(string $branch, Dice $dice, array $quantities, array $terms = []): void
+    private function confirm(string $branch, Dice $dice, array $quantities, array $terms = []): int
     {
         $items = [];
         foreach ($quantities as $product => $quantity) {
             $items[] = ['product_id' => $this->floor->productId($product), 'quantity' => $quantity];
         }
-        app(PointOfSaleService::class)->confirmSale($this->floor->place($branch), $this->floor->keeperOf($branch), [
+
+        return app(PointOfSaleService::class)->confirmSale($this->floor->place($branch), $this->floor->keeperOf($branch), [
             'confirmation_key' => $dice->uuid(), 'items' => $items, ...$terms,
-        ]);
+        ])['id'];
     }
 
     /** @param array<string, int> $quantities */

@@ -99,6 +99,12 @@ final class ShopFloor
         return $this->people['online'];
     }
 
+    /** @param string $key a name in the plan's `staff` */
+    public function person(string $key): User
+    {
+        return $this->people[$key];
+    }
+
     /** Who answers for a place: its manager, the online manager, or the admin for the warehouse. */
     public function keeperOf(string $place): User
     {
@@ -138,7 +144,8 @@ final class ShopFloor
 
     public function isOpen(string $place, CarbonImmutable $day): bool
     {
-        return ! in_array($day->dayOfWeek, $this->plan->branches[$place]['off'] ?? [], true);
+        // The office behind the warehouse and the online store rests on Friday.
+        return ! in_array($day->dayOfWeek, $this->plan->branches[$place]['off'] ?? [CarbonImmutable::FRIDAY], true);
     }
 
     /** The day itself, or the first working day of the place after it. */
@@ -159,6 +166,16 @@ final class ShopFloor
         }
 
         return $day;
+    }
+
+    /** This part of the place's working day, on the first day it is still to come. */
+    public function nextTime(string $place, CarbonImmutable $from, float $share): CarbonImmutable
+    {
+        $from = $from->setTimezone($this->calendar->now->timezone);
+        $day = $this->workingDay($place, $from->startOfDay());
+        $moment = $this->calendar->during($day, $share, $this->hoursOf($place));
+
+        return $moment->greaterThan($from) ? $moment : $this->calendar->during($this->workingDay($place, $day->addDay()), $share, $this->hoursOf($place));
     }
 
     public function productId(string $key): int
