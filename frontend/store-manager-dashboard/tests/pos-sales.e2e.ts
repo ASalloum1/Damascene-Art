@@ -35,7 +35,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await openFromRail(screen, 'Point of Sale');
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-Store Sale (POS)', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Point of Sale', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeVisible();
@@ -378,11 +378,11 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await openFromRail(screen, 'بيع حضوري');
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'مسح بالكاميرا')).toBeHidden();
-  // Owner, 2026-12-23: the page says its name once, and both actions sit in the navy band beside it.
-  await expect(main.getByRole('heading', 'البيع الحضوري')).toHaveCount(1);
-  const band = browser.locator('main header');
+  // Owner, 2026-12-23: the page says its name once, and both actions sit beside it (since #404 in the top bar).
+  await expect(main.getByRole('heading', 'بيع حضوري')).toHaveCount(1);
+  const band = browser.locator('[data-staff-page-head]');
   await expect(band.getByRole('button', 'ربط الهاتف كقارئ')).toBeVisible();
   await expect(band.getByRole('button', 'الإرجاعات والتالف')).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
@@ -436,7 +436,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
   await openFromRail(screen, 'بيع حضوري');
-  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeVisible();
   await app.screenshot('pos-desktop');
   await browser.setViewport({ width: 390, height: 844 });
@@ -554,7 +554,7 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
   });
 
   await app.open('/store/pos');
-  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 15_000 });
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   const heldElsewhere = toasts.filter({ hasText: 'نقطة البيع مفتوحة في تبويب أو جهاز آخر' });
   await expect(heldElsewhere).toBeVisible({ timeout: 10_000 });

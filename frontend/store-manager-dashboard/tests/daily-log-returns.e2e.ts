@@ -39,7 +39,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
   // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
-  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   // The approved desk (4f95fc67): pick the piece, toggle its condition and decision,
   // confirm the decision, then pay out in the refund window.

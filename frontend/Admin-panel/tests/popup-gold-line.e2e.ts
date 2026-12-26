@@ -2,9 +2,9 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
 import { popupAtRest } from '../../tests/support/popupAtRest.mjs';
-import { popupLine } from '../../tests/support/staffPopupLine.mjs';
+import { popupHead } from '../../tests/support/staffPopupLine.mjs';
 
-test('staff popups outside the daily log draw one gold line along their rounded top', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('staff popups outside the daily log have one plain head and rounded corners', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const popups = [
     // Shared staff popup rule (staffDialogHeader.css).
@@ -46,12 +46,10 @@ test('staff popups outside the daily log draw one gold line along their rounded 
       for (const [name, open] of popups) {
         await expect(await open()).toBeVisible({ timeout: 15_000 });
         await popupAtRest(browser);
-        const line = await browser.evaluate(popupLine);
-        expect.soft(line.top, `${name} ${theme}`).toBe(line.expected);
-        expect.soft(line.frame, `${name} ${theme}`).toEqual(['0px', '0px', '0px']);
-        expect.soft(line.headerTrim, `${name} ${theme}`).toBe('none');
-        expect.soft(line.corners, `${name} ${theme}`).toEqual({ rounded: true, clips: true });
-        expect.soft(line.barGap, `${name} ${theme}: navy bar under the line`).toBe(0);
+        const popup = await browser.evaluate(popupHead);
+        expect.soft(popup, `${name} ${theme}`).toEqual({
+          line: '0px', frame: ['0px', '0px', '0px'], head: 'plain', corners: { rounded: true, clips: true },
+        });
       }
     }
   } catch (error) {

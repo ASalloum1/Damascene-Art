@@ -239,7 +239,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   const navigation = screen.getByRole('navigation', 'Main navigation');
   await expect(navigation.getByRole('link', 'Products')).toBeVisible({ timeout: 15_000 });
   await openFromRail(screen, 'Products');
-  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Products', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
 
   await findProduct(main, 'Mosaic Mirror', true);
@@ -468,7 +468,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
       localStorage.setItem('damascene.auth.staff.theme.v1', selectedTheme);
     }, { selectedLanguage: language, selectedTheme: theme });
     await browser.reload();
-    await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByRole('heading', english ? 'Products' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
     await findProduct(main, 'Mosaic Mirror', english);
     const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
     await row.getByRole('button', english ? 'Select QR label for Mosaic Mirror' : 'تحديد ملصق QR للمنتج Mosaic Mirror').tap();

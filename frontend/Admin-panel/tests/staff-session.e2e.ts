@@ -68,13 +68,13 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 10_000 });
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await app.open('/staff/login?next=%2Fprofile');
   await expect(browser).toHaveURL('/profile');
-  await expect(screen.getByRole('banner').getByText('الملف الشخصي', { visible: true })).toBeVisible();
+  await expect(screen.getByRole('heading', 'الملف الشخصي', { level: 1 })).toBeVisible();
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
@@ -180,7 +180,7 @@ test('a rejected logout request reports the failure and enables another attempt'
 // #243: a refused sign-out says so; the session and the live connection stay until one succeeds.
 test('#243 a failed sign-out says so and keeps the session and its live updates', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/');
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible({ timeout: 15_000 });
   // The header's live notifications ride one Reverb socket (pusher-js keeps every client in Pusher.instances).
   const socketState = () => browser.evaluate(() => {
     const live = (window as typeof window & { __liveSocket?: { connection: { state: string } } }).__liveSocket;
@@ -211,7 +211,7 @@ test('#243 a failed sign-out says so and keeps the session and its live updates'
   await expect(screen.getByRole('alert')).toContainText('تعذّر تسجيل الخروج، أعد المحاولة.');
   expect(signOutRequests).toBe(1);
   expect(await socketState()).toBe('connected');
-  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible();
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible();
   expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
 });
 
@@ -256,7 +256,7 @@ test('#179 a return to the window gives back the focus and the scrolling', { ses
   const edit = screen.getByRole('main').getByRole('button', 'تعديل').last();
   await edit.focus();
   await expect(edit).toBeFocused();
-  const scrolled = () => browser.evaluate(() => document.querySelector('main')!.scrollTop);
+  const scrolled = () => browser.evaluate(() => document.querySelector('#main-content')!.scrollTop);
   const before = await scrolled();
   expect(before).toBeGreaterThan(0);
 

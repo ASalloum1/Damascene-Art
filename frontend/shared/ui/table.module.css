@@ -69,6 +69,8 @@
 .pager label { display: inline-flex; align-items: center; gap: 8px; margin-inline-end: 12px; white-space: nowrap; }
 .pager select { min-block-size: var(--control-sm); padding-inline: 10px; border: 1px solid var(--color-field-border); border-radius: 8px; background-color: var(--wb-surface); color: var(--wb-ink-body); font: inherit; }
 .pageOf { min-inline-size: 56px; text-align: center; }
+/* On a phone the arrows need the room; the choice keeps its name for the reader. */
+@media (max-width: 480px) { .rowsWord { display: none; } .foot { padding-inline: 10px; } .pageOf { min-inline-size: 44px; } }
 .turn:dir(rtl) { transform: scaleX(-1); }
 
 /* What is chosen in a table, and what can be done with it: a line between the filters and the table. */

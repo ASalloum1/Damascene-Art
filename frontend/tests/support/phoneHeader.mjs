@@ -9,14 +9,13 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
     }, language);
     await browser.setViewport({ width: 360, height: 844 });
     await browser.reload();
-    const banner = screen.getByRole('banner');
-    await banner.getByText(title, { visible: true }).boundingBox();
+    await screen.getByRole('heading', title, { level: 1 }).boundingBox();
     for (const width of [360, 390, 430]) {
       await browser.setViewport({ width, height: 844 });
       const sizes = await browser.evaluate(async () => {
         await document.fonts.ready;
         const header = document.querySelector('header');
-        const label = header.querySelector(':scope > div:not(:has(nav)) > strong');
+        const label = document.querySelector('main h1');
         const buttons = [...header.querySelectorAll('button')].filter(button => button.getClientRects().length);
         return {
           height: header.offsetHeight,
@@ -25,13 +24,13 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
           titleWidth: label.clientWidth,
           overflow: getComputedStyle(label).textOverflow,
           buttons: buttons.map(button => [button.offsetWidth, button.offsetHeight]),
-          contentBottom: Math.round(document.querySelector('main').getBoundingClientRect().bottom),
+          contentBottom: Math.round(document.querySelector('#main-content').getBoundingClientRect().bottom),
           screenBottom: window.innerHeight,
         };
       });
       assert.equal(sizes.height, 64);
       assert.equal(sizes.width, width);
-      assert.equal(sizes.font, '16px');
+      assert.equal(sizes.font, '18px');
       assert.ok(sizes.titleWidth >= 160);
       assert.equal(sizes.overflow, 'ellipsis');
       assert.equal(sizes.buttons.length, 3);

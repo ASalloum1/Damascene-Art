@@ -144,7 +144,7 @@ function Pages({ page, pageSize, total, onPageChange, onPageSizeChange, english 
       {total > PAGE_SIZE_OPTIONS[0] ? (
         <div className={t.pager}>
           <label>
-            {english ? 'Rows per page:' : 'صفوف في الصفحة:'}
+            <span className={t.rowsWord}>{english ? 'Rows per page:' : 'صفوف في الصفحة:'}</span>
             <select value={pageSize} onChange={(event) => onPageSizeChange?.(Number(event.target.value))} aria-label={english ? 'Rows per page' : 'عدد الصفوف في الصفحة'}>
               {PAGE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{toLatinNum(size)}</option>)}
             </select>

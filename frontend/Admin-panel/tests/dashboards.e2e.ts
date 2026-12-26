@@ -74,8 +74,8 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
 
   // #132 unified the term to "متجر / فرع": the home says "المتاجر", never "مواقع البيع".
   const workbench = main.getByTestId('daily-workbench');
-  await expect(main.getByRole('heading', /^الرئيسية · جميع المتاجر \(\d+\)$/, { level: 1 })).toBeVisible();
-  await expect(workbench).toContainText('تدقيق كل متجر');
+  await expect(main.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible();
+  await expect(main.getByText(/^جميع المتاجر \(\d+\)$/)).toBeVisible();
   await expect(workbench).toContainText('ملخّص اليوم حسب القناة والمتاجر');
   await expect(main.getByRole('heading', /^مقارنة المتاجر والأفرع وتدقيق حركتها \(\d+\)$/, { level: 2 })).toBeVisible();
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'المتجر / الفرع')).toBeVisible();
@@ -86,8 +86,8 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   // The workbench follows the language and appearance selected in the account menu.
   await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
-  await expect(main.getByRole('heading', /^All Stores \(\d+\): Home$/, { level: 1 })).toBeVisible();
-  await expect(workbench).toContainText('individual store auditing');
+  await expect(main.getByRole('heading', 'Home', { level: 1 })).toBeVisible();
+  await expect(main.getByText(/^All Stores \(\d+\)$/)).toBeVisible();
   await expect(workbench).toContainText('Today by Channel & Stores');
   await expect(main.getByRole('heading', /^Stores Comparison & Audit \(\d+\)$/, { level: 2 })).toBeVisible();
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'Store / Branch')).toBeVisible();
@@ -162,7 +162,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
     return (await response.json()).data.workbench.business_date;
   });
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);

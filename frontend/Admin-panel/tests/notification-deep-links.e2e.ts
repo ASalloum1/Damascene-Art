@@ -80,14 +80,14 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   expect(historyAfter).toBeLessThanOrEqual(historyBefore + 1);
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', 'طلبات التجهيز', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const focusedId = await browser.evaluate(() => document.activeElement?.id || '');
   expect(focusedId).toBe(`dashboard-allocation-${allocationId}`);
 
   // 3. Reload keeps the exact allocation rendered and focused.
   await browser.reload();
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', 'طلبات التجهيز', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const reloadedHasCard = await browser.evaluate((id) => Boolean(document.getElementById(id)), `dashboard-allocation-${allocationId}`);
   expect(reloadedHasCard).toBe(true);

@@ -328,7 +328,9 @@ test('an admin searches users, filters them with role counts, clears the filters
   // The role filter narrows the rows but not the counts. #1, chosen earlier, is visible again and keeps the details.
   await roleFilter.selectOption('عميل (8)');
   await expect(tagged).toHaveCount(8);
-  await expect(main.getByText('1 / 1')).toBeVisible();
+  // Eight results fit the shortest page, so there is nothing to turn.
+  await expect(main.getByText(/^عرض 1 إلى 8 من 8$/)).toBeVisible();
+  await expect(main.getByRole('button', 'الصفحة التالية')).toHaveCount(0);
   await expect(roleFilter.getByRole('option')).toHaveText(['كل الأدوار', 'مدير المتاجر (1)', 'مدير متجر (3)', 'مدير متجر إلكتروني (0)', 'عميل (8)']);
   await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(1) });
 
@@ -561,7 +563,7 @@ test('the users page follows the header language for its labels, details and dir
 
   await choosePreference(screen, 'اللغة', 'English');
   try {
-    await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible();
+    await expect(main.getByRole('heading', 'Users', { level: 1 })).toBeVisible();
     expect(await browser.evaluate(() => [document.documentElement.lang, document.documentElement.dir])).toEqual(['en', 'ltr']);
     await expect(main.getByRole('searchbox', 'Search by name or email…')).toHaveValue(SEED.onlineManagerEmail);
     await expect(main.getByRole('combobox', 'Role').getByRole('option'))
@@ -959,7 +961,7 @@ test('the branch power button speaks English in dark mode on a phone', { session
   try {
     await choosePreference(screen, 'Appearance', 'Dark');
     const storeCard = main.getByRole('article', storeName);
-    await expect(main.getByRole('heading', 'Store management', { level: 1 })).toBeVisible();
+    await expect(main.getByRole('heading', 'Stores', { level: 1 })).toBeVisible();
     await expect(storeCard).toContainText('Active');
 
     const page = await browser.evaluate(() => ({
@@ -1762,7 +1764,7 @@ test('an admin replaces a branch manager and moves a manager from the users page
   await openUsers();
   await choosePreference(screen, 'اللغة', 'English');
   try {
-    await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible();
+    await expect(main.getByRole('heading', 'Users', { level: 1 })).toBeVisible();
     await main.getByRole('button', 'Add user').tap();
     const english = screen.getByRole('dialog', 'Add user');
     await english.getByLabel('First name').fill('Second');
@@ -2115,7 +2117,7 @@ test('account status, bulk changes and the reset dialog speak English in dark mo
   await choosePreference(screen, 'اللغة', 'English');
   try {
     await choosePreference(screen, 'Appearance', 'Dark');
-    await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible();
+    await expect(main.getByRole('heading', 'Users', { level: 1 })).toBeVisible();
     await main.getByRole('searchbox', 'Search by name or email…').fill(tag);
     await expect(main.getByRole('row').filter({ hasText: tag })).toHaveCount(2, { timeout: 15_000 });
     await expectEnglishDarkPhone(browser);
@@ -2189,7 +2191,7 @@ test('the user form, role refusals and a branch move speak English in dark mode 
   await choosePreference(screen, 'اللغة', 'English');
   try {
     await choosePreference(screen, 'Appearance', 'Dark');
-    await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible();
+    await expect(main.getByRole('heading', 'Users', { level: 1 })).toBeVisible();
 
     // The add form: labels, role fields and a field error.
     await main.getByRole('button', 'Add user').tap();
@@ -2251,7 +2253,7 @@ test('the user form, role refusals and a branch move speak English in dark mode 
     expect((await moved).status).toBe(200);
     await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
     await app.open('/users');
-    await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('heading', 'Users', { level: 1 })).toBeVisible({ timeout: 15_000 });
     for (const [email, store] of [[managerEmail, target], [otherEmail, '—']]) {
       await search().fill(email);
       await userRow(main, email).getByRole('button').tap();
@@ -2421,20 +2423,19 @@ test('the store description refits unchanged text when its width changes', { ses
   await expect(description).toHaveValue(text);
 });
 
-test('a pointer resting on the page header edge leaves the header still', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('a pointer resting on the edge of the page head leaves the head still', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/stores');
   await expect(screen.getByRole('main').getByRole('heading', 'إدارة المتاجر', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
-  // The hover lifts the header 2px; a pointer on its bottom edge must not drop out of the hover and back.
   const edge = await browser.evaluate(() => {
-    const header = document.querySelector('main h1').closest('header');
+    const header = document.querySelector('main h1').closest('[data-staff-page-head]');
     const rect = header.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.bottom - 1 };
   });
   await browser.mouse.move(edge.x, edge.y);
   const tops = await browser.evaluate(async () => {
-    const header = document.querySelector('main h1').closest('header');
+    const header = document.querySelector('main h1').closest('[data-staff-page-head]');
     await new Promise(resolve => setTimeout(resolve, 400));
     const seen = new Set();
     for (let frame = 0; frame < 60; frame += 1) {

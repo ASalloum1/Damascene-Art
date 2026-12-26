@@ -142,7 +142,7 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
     return (await response.json()).data.workbench.business_date;
   });
   await main.getByTestId('dashboard-metric-today_pos_sales').tap();
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/SalesReport.jsx')))).toBe(true);
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
@@ -219,7 +219,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   const businessDate = await browser.evaluate(async () => {
     const response = await fetch('/api/online-manager/dashboard', { headers: { accept: 'application/json' } });
@@ -330,19 +330,16 @@ test('branch settlement keeps payment below the scrolling fields in both staff t
     await expect(popup.getByLabel('قيمة الدفعة المدفوعة')).toBeVisible();
     const footer = browser.locator('[data-testid="popup-modal-body"] + [data-staff-dialog-footer]');
     await expect(footer.getByRole('button', 'تأكيد الدفع والإرسال')).toBeVisible();
+    // One calm surface from the title to the buttons, light or dark (#404).
     const colors = await browser.evaluate(() => {
       const dialog = document.querySelector('[data-testid="centered-popup-dialog"]')!;
-      const body = dialog.querySelector('[data-testid="popup-modal-body"]')!;
-      const color = (element: Element) => getComputedStyle(element).backgroundColor;
-      return [
-        color(dialog.querySelector('[data-staff-dialog-header]')!),
-        color(body) === 'rgba(0, 0, 0, 0)' ? color(dialog) : color(body),
-        color(dialog.querySelector('[data-staff-dialog-footer]')!),
-      ];
+      const own = getComputedStyle(dialog).backgroundColor;
+      return ['[data-staff-dialog-header]', '[data-testid="popup-modal-body"]', '[data-staff-dialog-footer]'].map((part) => {
+        const colour = getComputedStyle(dialog.querySelector(part)!).backgroundColor;
+        return colour === 'rgba(0, 0, 0, 0)' ? own : colour;
+      });
     });
-    expect(colors).toEqual(theme === 'فاتح'
-      ? ['rgb(70, 25, 31)', 'rgb(253, 249, 244)', 'rgb(232, 227, 220)']
-      : ['rgb(48, 27, 27)', 'rgb(60, 36, 36)', 'rgb(48, 27, 27)']);
+    expect(colors).toEqual(Array(3).fill(theme === 'فاتح' ? 'rgb(253, 249, 244)' : 'rgb(60, 36, 36)'));
     if (theme === 'فاتح') await app.screenshot('branch-settlement-popup');
     await popup.press('Escape');
     await expect(popup).toHaveCount(0);

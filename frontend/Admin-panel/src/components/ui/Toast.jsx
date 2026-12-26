@@ -130,6 +130,9 @@ export function ToastProvider({ children }) {
       {host ? (
         createPortal(
           <div ref={regionRef} className={styles.container} role="region" aria-label={containerLocale.regionLabel} lang={containerLocale.lang} dir={containerLocale.dir}>
+            {/* An open dialog hides everything from screen readers that holds no live region at that moment; this keeps the
+                place of the coming toasts readable. Every toast is a live region of its own. */}
+            <span aria-live="polite" hidden />
             {toasts.map((t) => (
               <ToastItem
                 key={t.id}

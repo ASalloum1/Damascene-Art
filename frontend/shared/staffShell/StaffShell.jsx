@@ -249,7 +249,7 @@ export default function StaffShell({ children, identity = {}, navigationKey, sho
       <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
       <ShellHeader key={navigationKey} ui={ui} />
       <main id="main-content" ref={main} tabIndex={-1} aria-label={ui.title} className={s.main}>
-        <div className={s.head} ref={setHeadSlot}>
+        <div className={s.head} data-staff-page-head="" ref={setHeadSlot}>
           {/* The open page writes its name and its actions here (PageHead). The branch stands beside every name. */}
         </div>
         <div className={s.content} data-page-body="">

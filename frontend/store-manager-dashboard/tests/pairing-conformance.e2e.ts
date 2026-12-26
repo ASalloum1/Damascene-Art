@@ -48,7 +48,7 @@ test('the phone-width POS keeps the pairing control, fades expired QR and return
   await dialog.getByRole('button', 'Close').last().tap();
   await screen.getByRole('button', 'Open menu').tap();
   await openFromRail(screen, 'Products');
-  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'Products', { level: 1 })).toBeVisible();
 });
 
 test('the badge counts only paired phones with a recent heartbeat', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -161,7 +161,7 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
   await screen.getByRole('button', 'Open menu').tap();
   await openFromRail(screen, 'Products');
-  await expect(screen.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
+  await expect(screen.getByRole('heading', 'Products', { level: 1 })).toBeVisible();
   await expect.poll(async () => (await (await fetch(new URL('/api/pos/phone', app.baseUrl), {
     headers: { authorization: 'Bearer ' + token },
   })).json()).ready, { timeout: 15_000 }).toBe(false);

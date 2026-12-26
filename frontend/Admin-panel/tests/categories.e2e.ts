@@ -124,7 +124,7 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   // English reads left to right with 0-9 digits, and the strip keeps the fixed bucket's English name.
   await app.open('/categories');
   await choosePreference(screen, 'اللغة', 'English');
-  await expect(main.getByRole('heading', 'Category Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'Categories', { level: 1 })).toBeVisible({ timeout: 15_000 });
   expect(await browser.evaluate(() => document.documentElement.dir)).toBe('ltr');
   await expect(cards.first()).toContainText('Copperware');
   await expect(cards.first()).toContainText('#1');

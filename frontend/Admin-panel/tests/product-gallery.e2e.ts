@@ -684,7 +684,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   await setPreferences(app, browser, 'en', 'dark', 'scene-page-en-dark');
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
   await screen.getByRole('navigation').getByRole('link', 'Marketing Scene').tap();
-  await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Marketing Scene', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByRole('button', 'Choose from Catalog').tap();
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');

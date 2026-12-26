@@ -81,7 +81,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
   // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
-  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   // The approved desk (4f95fc67, #272 round 6): pieces are toggles, «تأكيد القرار» saves the
   // draft and opens the refund window, and the receipt summary aside is gone.
@@ -186,7 +186,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await signInStaff({ app, browser, screen }, onlineManager);
   await openFromRail(screen, 'طلبات العملاء');
   await main.getByRole('tab', 'المرتجعات').tap();
-  await expect(main.getByRole('heading', 'المرتجعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', 'المرتجعات', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await main.getByRole('button', /قطع موعودة/).tap();
   await main.getByRole('searchbox', 'بحث').fill(orderNumber);
   await main.getByRole('button', 'بحث').tap();
@@ -220,7 +220,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   const main = screen.getByRole('main');
   await app.open('/store/returns');
   // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
-  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   // The approved desk shows the branch cash balance only in the refund window.
   const treasury = screen.getByText('رصيد الخزينة الحالي');

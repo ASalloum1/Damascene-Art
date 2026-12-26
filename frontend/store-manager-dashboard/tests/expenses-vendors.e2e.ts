@@ -26,7 +26,7 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await openFromRail(screen, 'المصاريف والدفعات');
-  await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'المصاريف والدفعات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مستحق للتجار')).toBeVisible();
   await expectRtlViewport(browser, 1440);
   await app.screenshot('expenses-vendors-desktop');
@@ -119,7 +119,7 @@ for (const persona of [
     });
 
     await app.open('/store/expenses-vendors');
-    await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('heading', 'المصاريف والدفعات', { level: 1 })).toBeVisible({ timeout: 15_000 });
     await main.getByRole('button', 'تسجيل مصروف').tap();
     const dialog = screen.getByRole('dialog');
     const category = dialog.getByLabel('التصنيف');
@@ -146,7 +146,7 @@ for (const persona of [
 
 async function openPage(app, main) {
   await app.open('/store/expenses-vendors');
-  await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'المصاريف والدفعات', { level: 1 })).toBeVisible({ timeout: 15_000 });
 }
 
 async function recordInvoice(main, screen, vendor: string, total: string) {

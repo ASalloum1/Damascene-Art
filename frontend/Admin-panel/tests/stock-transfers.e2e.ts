@@ -45,7 +45,10 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('صلاحية مدير المتاجر: كل الأرصدة');
-  await expect(main).toContainText('يرى مدير المتاجر كل المواقع.');
+  // The rule stands behind the «i» beside the page's name.
+  await main.getByRole('button', 'شرح').tap();
+  await expect(screen.getByText(/يرى مدير المتاجر كل المواقع\./)).toBeVisible();
+  await browser.keyboard.press('Escape');
   await expect(main).not.toContainText('من دون كشف رصيدها');
 
   await main.getByRole('button', 'نقل بضاعة').tap();

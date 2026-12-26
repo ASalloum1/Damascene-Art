@@ -13,27 +13,27 @@ for (const session of ['store-manager', 'online-manager']) {
 
 const EXPECTED_BRANCH_SIDEBAR = [
   'الرئيسية',
-  'إدارة المنتجات',
-  'طلبات التجهيز',
   'بيع حضوري',
+  'طلبات التجهيز',
+  'الرسائل',
+  'إدارة المنتجات',
+  'توليد المشهد التسويقي',
   'السجل اليومي',
   'المصاريف والدفعات',
   'التقارير والإحصائيات',
-  'توليد المشهد التسويقي',
-  'الرسائل',
 ];
 
 const EXPECTED_ONLINE_SIDEBAR = [
   'الرئيسية',
-  'إدارة المنتجات',
   'طلبات العملاء',
+  'الرسائل',
+  'التقييمات والمراجعات',
+  'إدارة المنتجات',
+  'الكوبونات',
+  'توليد المشهد التسويقي',
   'السجل اليومي',
   'المصاريف والدفعات',
   'التقارير والإحصائيات',
-  'توليد المشهد التسويقي',
-  'التقييمات والمراجعات',
-  'الكوبونات',
-  'الرسائل',
 ];
 
 async function checkShell(screen, expected: string[], store: string, role: string) {
@@ -48,8 +48,7 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   }
   await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
   expect((await banner.boundingBox())?.height).toBe(64);
-  const title = banner.getByText('الرئيسية', { visible: true });
-  await expect(title).toBeVisible();
+  await expect(screen.getByRole('heading', 'الرئيسية', { level: 1 })).toBeVisible();
   // The phone drawer has the name too; its dialog comes after the rail.
   const brand = banner.getByText('Damascene Art').first();
   await expect(brand).toBeHidden();
@@ -207,7 +206,7 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await drawer.getByRole('link', 'Products').tap();
   await expect(drawer).toBeHidden();
   await expect(browser).toHaveURL('/store/products');
-  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Products', { level: 1 })).toBeVisible({ timeout: 10_000 });
   expect(await browser.evaluate(() => [
     getComputedStyle(document.documentElement).direction,
     getComputedStyle(document.body).direction,

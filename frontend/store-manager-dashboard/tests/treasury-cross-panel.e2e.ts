@@ -203,7 +203,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
     await app.open('/store/?page=financial-reports&tab=treasury');
-    await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+    await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true');
     const movements = main.getByRole('region', 'حركات إدارية على الخزينة');
     const fundingRow = movements.getByRole('row').filter({ hasText: reference });
     await expect(fundingRow.getByText('$25', { exact: true })).toBeVisible();

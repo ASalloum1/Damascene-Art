@@ -2,28 +2,21 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
 
-// The buttons band and gold line of the open dialog named `name` (ADR 0049). browser.evaluate
-// sends this function as source text, so it must stay self-contained.
+// The surface, head and foot of the open dialog named `name` (#404). browser.evaluate sends this
+// function as source text, so it must stay self-contained.
 function dialogLook(name: string) {
   const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"]')].find((element) =>
     element.checkVisibility()
     && document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === name)!;
-  const footer = dialog.querySelector(':scope > footer, :scope > [data-staff-dialog-footer]');
-  const header = dialog.querySelector(':scope > [data-staff-dialog-header]')!;
   const box = getComputedStyle(dialog);
-  const band = footer && getComputedStyle(footer);
+  const own = (colour: string) => (colour === 'rgba(0, 0, 0, 0)' ? box.backgroundColor : colour);
+  const head = getComputedStyle(dialog.querySelector('[data-staff-dialog-header]')!);
+  const foot = getComputedStyle(dialog.querySelector('[data-staff-dialog-footer]')!);
   return {
     surface: box.backgroundColor,
-    footer: band && { background: band.backgroundColor, border: `${band.borderTopWidth} ${band.borderTopStyle}` },
-    line: {
-      top: `${box.borderTopWidth} ${box.borderTopStyle} ${box.borderTopColor}`,
-      sides: [box.borderLeftWidth, box.borderRightWidth, box.borderBottomWidth],
-      corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
-      // Chrome reports a cascaded border on a pseudo-element without a box, so count only a drawn one.
-      headerTrim: (({ content, borderTopWidth }) => (content === 'none' || borderTopWidth === '0px' ? 'none' : borderTopWidth))(
-        getComputedStyle(header, '::before'),
-      ),
-    },
+    head: own(head.backgroundColor) === box.backgroundColor && head.borderTopWidth === '0px' && box.borderTopWidth === '0px' ? 'plain' : 'painted',
+    foot: { background: own(foot.backgroundColor), line: `${foot.borderTopWidth} ${foot.borderTopStyle} ${foot.borderTopColor}` },
+    corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
   };
 }
 
@@ -95,21 +88,15 @@ async function compareWithCorrection({ app, browser, screen }) {
   return looks;
 }
 
-test('the refused-parcel details footer is the cream buttons band of the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the details dialog has the head, the corners and the foot of the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
   for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
-    // The line colour differs by design: the shared popup band draws --staff-popup-line, the Modal a gold gradient.
-    expect.soft(mine.footer, theme).toEqual(reference.footer);
-    expect.soft(mine.footer?.background, `${theme}: the band stands apart from the details`).not.toBe(mine.surface);
-  }
-});
-
-test('the details dialog has one gold line that follows its corners, like the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
-  for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
-    expect.soft(reference.line.top, theme).toMatch(/^2px solid /);
-    expect.soft(mine.line.top, theme).toBe(reference.line.top);
-    expect.soft(mine.line.sides, theme).toEqual(reference.line.sides);
-    expect.soft(mine.line.headerTrim, theme).toBe('none');
-    expect.soft(mine.line.corners, theme).toEqual({ rounded: true, clips: true });
+    // One surface with a thin line over the buttons (#404).
+    expect.soft(mine.surface, theme).toBe(reference.surface);
+    expect.soft(mine.foot, theme).toEqual(reference.foot);
+    expect.soft(mine.foot.line, theme).toMatch(/^1px solid /);
+    expect.soft(mine.head, theme).toBe('plain');
+    expect.soft(reference.head, theme).toBe('plain');
+    expect.soft(mine.corners, theme).toEqual({ rounded: true, clips: true });
   }
 });
 

@@ -124,7 +124,7 @@ test('a page that could not load says why once, and its button asks again', { se
   await expect(card).toContainText('Could not load categories');
   const again = card.getByRole('button', 'Try again');
   await expect(again).toBeVisible();
-  expect(await browser.evaluate(() => document.querySelector('main [role="alert"] button')!.getBoundingClientRect().height)).toBe(38);
+  expect(await browser.evaluate(() => document.querySelector('main [role="alert"] button')!.getBoundingClientRect().height)).toBe(40);
 
   await again.tap();
   await expect(card).toContainText('Could not load categories');

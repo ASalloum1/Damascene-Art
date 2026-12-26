@@ -10,7 +10,9 @@
   white-space: nowrap;
 }
 
+.scope::before { content: '· '; }
 .scope {
+  flex: none;
   color: var(--wb-ink-muted);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-normal);
@@ -24,8 +26,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.dot { margin-inline: 2px; }
 
 .actions {
   display: flex;

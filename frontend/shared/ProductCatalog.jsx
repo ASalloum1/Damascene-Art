@@ -24,6 +24,8 @@ function CatalogImage({ product, className, resolveImage, width, height }) {
 /** `R-IMG` (#98): a card with more than one photo shows how many it has. */
 const photoCount = (product) => product.images?.length ?? 0;
 const photoLabel = (count, english) => countWords('photo', count, english ? 'en' : 'ar');
+// The bare noun after a figure. Arabic «قطعة واحدة» and «قطعتان» would say the number a second time.
+const pieceWord = (count, english) => (english ? countWords('piece', count, 'en') : countWords('piece', count < 3 ? 11 : count)).replace(/^[\d,]+\s/, '');
 
 function RowActions({ product, english, qrSelected, onToggleQr, actions, ui }) {
   const name = product.name;
@@ -140,9 +142,11 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     const parts = canPublish && product.locations.length > 1
       ? product.locations.map((site) => ({ key: site.key, label: <bdi>{english ? site.nameEn : site.name}</bdi>, value: site.quantity }))
       : null;
+    // The column says «المخزون»; the unit is there for a reader who hears the row.
+    const figure = <>{count}<span className="visually-hidden"> {pieceWord(count, english)}</span></>;
     return parts
-      ? <Peek name={english ? `Stock of ${product.name}: ${count}, by place` : `مخزون ${product.name}: ${count}، حسب الموقع`} parts={parts}>{count}</Peek>
-      : count;
+      ? <Peek name={english ? `Stock of ${product.name}: ${count} ${pieceWord(count, english)}, by place` : `مخزون ${product.name}: ${count} ${pieceWord(count, english)}، حسب الموقع`} parts={parts}>{figure}</Peek>
+      : figure;
   }
 
   const headers = [

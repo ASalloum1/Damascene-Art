@@ -20,7 +20,7 @@ test('a store manager finds and sells an uncategorized product held in the branc
   expect(seeded.available_quantity).toBe(3);
 
   await openFromRail(screen, 'بيع حضوري');
-  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'بيع حضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const catalog = main.getByRole('region', 'منتجات الفرع');
   await catalog.getByLabel('البحث عن منتج بالاسم').fill(product);
   const result = catalog.getByRole('list', 'نتائج البحث عن المنتجات').getByRole('listitem').filter({ hasText: product });

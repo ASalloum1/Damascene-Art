@@ -15,8 +15,8 @@ test('Admin phone scroll reaches the last user details inside the layout', { ses
   await expect(screen.getByRole('main').getByRole('button', 'تعديل بيانات المستخدم')).toBeVisible({ timeout: 15_000 });
   const bounds = await browser.evaluate(async () => {
     await document.fonts.ready;
-    const main = document.querySelector('main');
-    const shell = main.parentElement;
+    const main = document.querySelector('#main-content');
+    const shell = document.querySelector('main').parentElement;
     const layout = shell.parentElement;
     main.scrollTo({ top: main.scrollHeight, behavior: 'instant' });
     const details = main.querySelector('#record-details').getBoundingClientRect();
@@ -38,20 +38,20 @@ test('Admin phone scroll reaches the last user details inside the layout', { ses
 
 const EXPECTED_ADMIN_SIDEBAR = [
   'الرئيسية',
-  'إدارة المستخدمين',
-  'إدارة المتاجر',
-  'إدارة المنتجات',
-  'التصنيفات',
   'طلبات العملاء',
   'الطلبات المخصصة والجملة',
+  'الرسائل',
+  'التقييمات والمراجعات',
+  'إدارة المنتجات',
+  'التصنيفات',
+  'الكوبونات',
+  'توليد المشهد التسويقي',
   'السجل اليومي',
   'المصاريف والدفعات',
-  'التقارير والإحصائيات',
   'إدارة الخزائن',
-  'توليد المشهد التسويقي',
-  'التقييمات والمراجعات',
-  'الكوبونات',
-  'الرسائل',
+  'التقارير والإحصائيات',
+  'إدارة المتاجر',
+  'إدارة المستخدمين',
 ];
 
 test('Admin can skip the navigation with the keyboard', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -91,11 +91,11 @@ test('admin sidebar (15 items), header controls, history sync, 403/404, and matr
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
-  // The page moves over with the open rail, so the rail covers none of it.
+  // The open menu lies over the page, so nothing on the page moves.
   await expect.poll(() => browser.evaluate(() => {
     const rail = document.querySelector('header nav')!.parentElement!.getBoundingClientRect();
-    const page = document.querySelector('main')!.getBoundingClientRect();
-    return rail.width > 300 && Math.abs(page.right - rail.left) < 1;
+    const page = document.querySelector('#main-content')!.getBoundingClientRect();
+    return rail.width > 200 && Math.round(page.right) === Math.round(window.innerWidth - 64);
   })).toBe(true);
   await screen.getByRole('banner').hover();
   await expect(brand).toBeHidden();

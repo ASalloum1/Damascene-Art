@@ -17,7 +17,7 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   await openFromRail(screen, 'طلبات العملاء');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', 'طلبات التجهيز', { exact: true })).toHaveAttribute('aria-selected', 'true');
   const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(task).toContainText('Fulfillment Test Bowl');
   await expect(task).toContainText('المستودع المركزي');
@@ -83,7 +83,7 @@ test('warehouse fulfillment shows translated status labels instead of raw status
   });
 
   await app.open('/orders');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', 'طلبات التجهيز', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const queue = main.getByRole('navigation', 'قائمة الطلبات');
   const card = (orderNumber: string) => queue.getByRole('button').filter({ hasText: orderNumber });
   await expect(card('DA-E2E-243-RCV')).toContainText('مستلم لدى الأونلاين');
@@ -100,7 +100,7 @@ test('a warehouse task changed in another session updates the open page without 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/orders');
-  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', 'طلبات التجهيز', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(task).toContainText('Fulfillment Test Bowl', { timeout: 10_000 });
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });

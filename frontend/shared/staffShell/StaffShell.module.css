@@ -2,8 +2,6 @@
    menu grouped by work. The menu opens by itself near the pointer (the owner, #275) and lies over the page,
    so the page never moves. Page, menu and bar take their colours from palette.css, in light and dark. */
 .shell {
-  --status-selected: var(--color-navy);
-  --status-border: transparent;
   --notification-body: var(--color-text-secondary);
   --notification-unread: var(--color-gold-bg);
   --surface: var(--wb-surface);
@@ -37,16 +35,12 @@
   font-variant-numeric: tabular-nums;
 }
 [data-staff-theme="dark"] .shell {
-  --status-selected: var(--color-navy-mid);
-  --status-border: var(--color-gold-alpha-40);
   --notification-body: var(--color-gold-light);
   --notification-unread: transparent;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   [data-staff-theme="system"] .shell {
-    --status-selected: var(--color-navy-mid);
-    --status-border: var(--color-gold-alpha-40);
     --notification-body: var(--color-gold-light);
     --notification-unread: transparent;
       color-scheme: dark;
@@ -101,7 +95,7 @@
 .skip:focus { inset-block-start: 0; }
 .controls, .account, .brand, .destination, .drawerHead, .headline, .filters, .entry { display: flex; align-items: center; }
 
-.header :is(button, a), .timeline button:where(:not(.readStatus button)), .filters select {
+.header :is(button, a), .timeline :where(.day) button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -281,25 +275,15 @@
 .headline { justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-block-end: 1rem; }
 .headline h1 { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); line-height: 1.45; }
 .headline h2 { font-size: var(--font-size-lg); }
-.headline .readAll, .filters select {
+.headline .readAll {
   padding: .25rem .875rem;
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
 }
 .headline .readAll { color: var(--accent); }
 .headline .readAll:disabled { color: var(--muted); opacity: .7; }
-.filters { flex-wrap: wrap; gap: .375rem; }
-/* Sized like the select and «تحديد الكل كمقروء» beside it (42px), not like the products section tabs. */
-.timeline .readStatus { gap: .25rem; padding: 3px; border-radius: 10px; background: var(--surface); border-color: var(--line); }
-.timeline .readStatus button { display: flex; align-items: center; border: 1px solid transparent; font-weight: var(--font-weight-semibold); min-block-size: 34px; padding: .25rem .875rem; gap: .5rem; border-radius: 8px; font-size: var(--font-size-base); color: var(--muted); }
-.timeline .readStatus button:hover:enabled { color: var(--ink); background: var(--tint); }
-.timeline .readStatus button[aria-pressed=true]:enabled {
-  background: var(--status-selected);
-  color: var(--color-cream);
-  border-color: var(--status-border);
-}
-.timeline .readStatus b { color: inherit; font-variant-numeric: tabular-nums; }
-.filters select { margin-inline-start: auto; background-color: var(--surface); border: 1px solid var(--color-field-border); }
+.filters { flex-wrap: wrap; gap: .75rem; }
+.filters select { inline-size: auto; margin-inline-start: auto; }
 .day { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1rem; margin-block-start: 1.75rem; }
 .day h2 { font-size: var(--font-size-base); padding-block-start: 1rem; color: var(--muted); }
 .day ul { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }

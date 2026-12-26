@@ -101,7 +101,6 @@ test('the Admin bell opens a daily timeline with persistent filters and read act
   await expect(panel.getByRole('button', 'تحديد كمقروء')).toHaveCount(0);
   await panel.getByRole('link', 'جميع الإشعارات').tap();
   await expect(browser).toHaveURL(/\/notifications$/);
-  await expect(banner.getByText('الإشعارات')).toBeVisible();
   await expect(screen.getByRole('heading', { level: 1 })).toHaveCount(1);
   const main = screen.getByRole('main');
   const status = main.getByRole('group', 'حالة القراءة');
@@ -109,7 +108,7 @@ test('the Admin bell opens a daily timeline with persistent filters and read act
   const type = main.getByRole('combobox', 'نوع الإشعار');
   const allRead = main.getByRole('button', 'تحديد الكل كمقروء');
   await expect(main.getByRole('heading', 'الإشعارات', { level: 1 })).toBeVisible();
-  for (const control of [status, type, allRead]) expect((await control.boundingBox())?.height).toBe(42);
+  for (const control of [status, type, allRead]) expect((await control.boundingBox())?.height).toBe(40);
 
   await unread.tap();
   await type.selectOption({ label: 'المالية' });

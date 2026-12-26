@@ -64,7 +64,7 @@ test('online manager keeps return follow-up results loading while an older searc
   // The online returns tab opens on its return requests, with the courier parcels still listed.
   await expect(main.getByRole('button', /طلبات الإرجاع/)).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', /طرود المندوب/)).toHaveAttribute('aria-pressed', 'false');
-  await expect(main.getByRole('heading', 'المرتجعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', 'المرتجعات', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByText('جارٍ تحميل السجل…')).toHaveCount(0);
 
   await browser.route(endpoint, async (route) => {

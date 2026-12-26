@@ -147,9 +147,9 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByRole('tab')).toHaveCount(3);
   await app.screenshot('spec127-admin-reports-one-tab-bar');
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
@@ -354,7 +354,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
@@ -368,7 +368,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await expect(browser).toHaveTitle(/التقارير والإحصائيات/);
 
   await browser.reload();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
   await expect(main.getByLabel('الموقع')).toHaveValue('1');
@@ -432,7 +432,7 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   });
 
   await app.open('/reports?tab=treasury&date=2026-11-18');
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
   const site = main.getByRole('region', `خزينة ${store.name}`);
   await expect(site.getByRole('heading', store.name)).toBeVisible({ timeout: 10_000 });
   const movements = site.getByRole('region', `حركات خزينة ${store.name}`);

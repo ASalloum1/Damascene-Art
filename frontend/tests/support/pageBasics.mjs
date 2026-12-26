@@ -11,11 +11,11 @@ export async function checkPageBasics({ app, browser, screen, expect }, path) {
     const icon = await fetch(document.querySelector('link[rel="icon"]').href);
     return {
       otherHosts: performance.getEntriesByType('resource').map((entry) => new URL(entry.name).hostname).filter((host) => host !== location.hostname),
-      font: [...document.fonts].some((face) => face.family.includes('Tajawal') && face.status === 'loaded'),
+      font: [...document.fonts].some((face) => face.family.includes('IBM Plex Sans Arabic') && face.status === 'loaded'),
       icon: icon.headers.get('content-type'),
     };
   });
-  expect(loaded).toEqual({ otherHosts: [], font: true, icon: 'image/svg+xml' });
+  expect(loaded).toEqual({ otherHosts: [], font: true, icon: 'image/png' });
 
   const direction = () => browser.evaluate((selector) => getComputedStyle(document.querySelector(selector)).direction, field);
   const input = browser.locator(field).first();

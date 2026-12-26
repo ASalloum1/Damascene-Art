@@ -23,7 +23,7 @@ async function openCatalog({ app, browser, screen }, language: 'ar' | 'en', them
   await expect(navigation.getByRole('link', english ? 'Products' : 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
   await openFromRail(screen, english ? 'Products' : 'إدارة المنتجات');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', english ? 'Products' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;
 }
 

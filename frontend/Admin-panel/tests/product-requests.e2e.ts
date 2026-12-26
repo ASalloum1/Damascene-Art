@@ -3,8 +3,8 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
-const headerButtons = (browser) => browser.evaluate(() => [...document.querySelectorAll('main header')]
-  .find((header) => header.querySelector('h1'))?.querySelectorAll('button').length ?? -1);
+const headerButtons = (browser) => browser.evaluate(() => document.querySelector('[data-staff-page-head]:has(h1)')
+  ?.querySelectorAll('button').length ?? -1);
 
 test('an admin can review additions and modifications in English', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');

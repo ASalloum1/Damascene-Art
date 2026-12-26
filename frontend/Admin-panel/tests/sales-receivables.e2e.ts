@@ -30,8 +30,8 @@ test('admin sales opens on today with the report, the analytics view and the sto
 
   const period = main.getByRole('group', 'الفترة');
   await expect(period.getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
-  await expect(main.getByText('كل المتاجر، أو متجر واحد من الفلتر')).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
+  await expect(main.getByRole('combobox', 'المتجر')).toHaveValue('');
 
   const day = await serverDay(browser);
   expect(initial.period.from).toBe(day);

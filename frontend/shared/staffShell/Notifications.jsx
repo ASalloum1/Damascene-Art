@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpLeft, ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet } from 'lucide-react';
 import { isolateMoney } from '../inlineValue.jsx';
-import hub from '../ProductsHubChrome.module.css';
 import LoadFailure from '../LoadFailure.jsx';
 import { SITE_TIME_ZONE, timeText } from '../staffDateTime.mjs';
 import { englishNotificationText } from '../staffNotificationText.mjs';
+import look from '../ui/controls.module.css';
 import s from './StaffShell.module.css';
 import PageLink from './PageLink.jsx';
 import PageHead from './PageHead.jsx';
@@ -52,7 +52,7 @@ function useNotificationList(ui, query = {}) {
   return { ...ui, types, typeOf, rows, unread, setUnread, category, setCategory, date, open };
 }
 
-function ReadAll({ list }) {
+function ReadAll({ list, className }) {
   const { t, feed, fail } = list;
   const [pending, setPending] = useState(false);
   async function markAll() {
@@ -67,7 +67,7 @@ function ReadAll({ list }) {
     fail(t('تعذّرت قراءة الكل، أعد المحاولة.', 'Could not mark all as read. Try again.'));
   }
   return (
-    <button className={s.readAll} type="button" onClick={markAll} disabled={!feed.unreadCount || pending || feed.loading || Boolean(feed.error)}>
+    <button className={className} type="button" onClick={markAll} disabled={!feed.unreadCount || pending || feed.loading || Boolean(feed.error)}>
       <CheckCheck size={18} />{t('تحديد الكل كمقروء', 'Mark all as read')}
     </button>
   );
@@ -77,13 +77,13 @@ function Filters({ list }) {
   const { types, t, feed, formatNumber, category, setCategory, unread, setUnread } = list;
   return (
     <div className={s.filters}>
-      <div className={hub.workbench + ' ' + s.readStatus} role="group" aria-label={t('حالة القراءة', 'Read status')}>
-        <button type="button" aria-pressed={!unread} onClick={() => setUnread(false)}>{t('الكل', 'All')}</button>
-        <button type="button" aria-pressed={unread} onClick={() => setUnread(true)}>
+      <div className={look.segments} role="group" aria-label={t('حالة القراءة', 'Read status')}>
+        <button type="button" className={look.segment} aria-pressed={!unread} onClick={() => setUnread(false)}>{t('الكل', 'All')}</button>
+        <button type="button" className={look.segment} aria-pressed={unread} onClick={() => setUnread(true)}>
           {t('غير مقروءة', 'Unread')} <b><bdi dir="ltr">{formatNumber(feed.unreadCount)}</bdi></b>
         </button>
       </div>
-      <select name="category" aria-label={t('نوع الإشعار', 'Notification type')} value={category} onChange={event => setCategory(event.target.value)}>
+      <select name="category" className={look.field} aria-label={t('نوع الإشعار', 'Notification type')} value={category} onChange={event => setCategory(event.target.value)}>
         <option value="all">{t('كل الأنواع', 'All types')}</option>
         {Object.entries(types).map(([type, [, label]]) => <option key={type} value={type}>{label}</option>)}
       </select>
@@ -137,7 +137,7 @@ export function NotificationPreview({ ui, close }) {
   return (
     <>
       <div className={s.headline}>
-        <h2>{t('الإشعارات', 'Notifications')}</h2><ReadAll list={list} />
+        <h2>{t('الإشعارات', 'Notifications')}</h2><ReadAll list={list} className={s.readAll} />
       </div>
       <div className={s.recent}>
         <Results list={list}>
@@ -157,7 +157,7 @@ export function NotificationPage({ ui }) {
   const days = groupBy(rows, item => date.format(new Date(item.timestamp)));
   return (
     <section className={s.timeline}>
-      <PageHead title={title}><ReadAll list={list} /></PageHead>
+      <PageHead title={title}><ReadAll list={list} className={look.outline} /></PageHead>
       <Filters list={list} />
       <Results list={list}>
         {days.map(([day, items]) => (

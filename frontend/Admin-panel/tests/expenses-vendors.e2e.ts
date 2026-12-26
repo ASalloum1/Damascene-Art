@@ -23,7 +23,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
 
   const navigation = screen.getByRole('navigation');
   await navigation.getByRole('link', 'المصاريف والدفعات').tap();
-  await expect(main.getByRole('heading', 'مراجعة المصاريف والتجار', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'المصاريف والدفعات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('heading', 'E2E Cedar Supplier')).toBeVisible();
   const downtownInvoice = main.getByRole('button', /E2E Cedar Supplier.*Damascene Art Downtown/);
   const coastInvoice = main.getByRole('button', /E2E Cedar Supplier.*Damascene Art Coast/);

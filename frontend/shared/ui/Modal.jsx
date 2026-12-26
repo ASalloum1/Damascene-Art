@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { AuthPreferencesContext } from '../authPreferencesContext.js';
+import { SessionHeldContext } from '../sessionHeld.js';
 import { UnsavedChangesContext } from '../unsavedChanges.js';
 import { useStaffDark } from '../useStaffDark.js';
 import styles from './Modal.module.css';
@@ -21,7 +22,7 @@ const SIZE_MAP = {
  *
  * @param {boolean} isOpen
  * @param {boolean} [suspended] — hide the dialog and pause its keys under one the caller opens above it.
- *   Under the unsaved-changes question every dialog does this by itself.
+ *   Under the unsaved-changes question and the session check every dialog does this by itself.
  * @param {function} onClose — without it the dialog cannot be closed, for example while it saves
  * @param {React.ReactNode} title
  * @param {React.ReactNode} [subtitle] — one line under the title
@@ -59,7 +60,7 @@ export default function Modal({
   const resolvedTheme = theme ?? staffTheme;
   const dark = useStaffDark(resolvedTheme);
   const discardQuestionOpen = Boolean(useContext(UnsavedChangesContext)?.confirming);
-  const paused = Boolean(suspended) || discardQuestionOpen;
+  const paused = useContext(SessionHeldContext) || Boolean(suspended) || discardQuestionOpen;
   const popup = useRef(null);
   const lastControl = useRef(null);
   useEffect(() => { if (!isOpen) lastControl.current = null; }, [isOpen]);

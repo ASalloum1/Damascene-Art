@@ -575,8 +575,8 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(main.getByRole('article').filter({ hasText: requestNumber })).toHaveCount(0);
-  const headerButtons = () => browser.evaluate(() => [...document.querySelectorAll('main header')]
-    .find((header) => header.querySelector('h1'))?.querySelectorAll('button').length ?? -1);
+  const headerButtons = () => browser.evaluate(() => document.querySelector('[data-staff-page-head]:has(h1)')
+    ?.querySelectorAll('button').length ?? -1);
   // The approved Review Requests header has no buttons; direct addition lives on the Products tab, in both languages.
   await expect(main.getByRole('tablist', 'Request type')).toBeVisible();
   expect(await headerButtons()).toBe(0);

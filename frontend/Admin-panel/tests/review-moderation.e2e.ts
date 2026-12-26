@@ -26,7 +26,7 @@ async function showKind(main, kind) {
 async function openReviews(app, screen, kind = 'product') {
   await app.open('/reviews');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'التقييمات والمراجعات', { level: 1 })).toBeVisible();
   const queue = main.getByRole('region', 'قائمة المراجعة');
   await expect(queue).toBeVisible({ timeout: 10_000 });
   if (kind !== 'product') await showKind(main, kind);

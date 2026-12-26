@@ -117,7 +117,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(requestCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
 
   await openFromRail(screen, 'توليد المشهد التسويقي');
-  await expect(main.getByRole('heading', 'إرفاق مشهد تسويقي بطلب المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
   const sourceImageAlt = 'صورة المنتج المرفقة بالطلب';
   await expect(screen.getByRole('img', sourceImageAlt)).toBeVisible();
@@ -430,7 +430,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
 
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
   await openFromRail(screen, 'Marketing Scene');
-  await expect(main.getByRole('heading', 'Attach a Marketing Scene to a Product Request', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Marketing Scene', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Product request').selectOption({ value: String(requestId) });
   await expect(main.getByText('The scene is generated from the request\'s proposed primary photo.')).toBeVisible();
@@ -462,7 +462,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   });
   const before = await gallery();
   await openFromRail(screen, 'Marketing Scene');
-  await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'Marketing Scene', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByRole('button', 'Choose from Catalog').tap();
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');

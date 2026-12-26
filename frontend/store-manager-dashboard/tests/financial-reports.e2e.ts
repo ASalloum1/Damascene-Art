@@ -67,9 +67,9 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-19');
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   await expect(main.getByText('$130', { exact: true })).toBeVisible();
@@ -189,7 +189,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
-  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
@@ -202,7 +202,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   await expect(browser).toHaveTitle(/التقارير والإحصائيات/);
 
   await browser.reload();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('tab', 'الخزينة', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(outerTablist.getByRole('tab', 'الخزينة')).toHaveAttribute('aria-selected', 'true');
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
 

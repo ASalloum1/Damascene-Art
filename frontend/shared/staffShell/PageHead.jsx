@@ -20,8 +20,9 @@ export default function PageHead({ title, scope, help, children, titleRef }) {
     <>
       <div className={s.title}>
         <h1 className={s.name} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>
-          {title ?? pageName}{scope ? <span className={s.scope}><span className={s.dot}> · </span><bdi>{scope}</bdi></span> : null}
+          {title ?? pageName}
         </h1>
+        {scope ? <span className={s.scope}><bdi>{scope}</bdi></span> : null}
         {help ? <Hint>{help}</Hint> : null}
       </div>
       {branch ? <span className={s.branch}><bdi>{branch}</bdi></span> : null}
