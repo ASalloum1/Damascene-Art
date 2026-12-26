@@ -75,6 +75,7 @@ final class ApiReference
             $routes[self::nameOf($route)] = $route;
         }
         $made = $this->fieldsAndAnswers(array_filter($routes, fn (Route $route): bool => self::reasonToLeaveOut($route) === null));
+        $schemas = $this->schemas($made['components']['schemas'] ?? []);
 
         $tags = $groups = $paths = [];
         foreach (self::contents() as $role => $topics) {
@@ -85,7 +86,7 @@ final class ApiReference
                 foreach (array_intersect_key($names, $routes) as $name => $title) {
                     $method = strtolower(Str::before($name, ' '));
                     $uri = self::address($routes[$name]);
-                    $paths[$uri][$method] = $this->operation($routes[$name], $title, $tag, $made['paths'][$uri][$method]);
+                    $paths[$uri][$method] = $this->operation($routes[$name], $title, $tag, $made['paths'][$uri][$method], $schemas);
                 }
             }
         }
@@ -101,7 +102,7 @@ final class ApiReference
             'tags' => $tags,
             'x-tagGroups' => array_map(fn (string $role, array $tags): array => ['name' => $role, 'tags' => $tags], array_keys($groups), $groups),
             'paths' => $paths,
-            'components' => ['securitySchemes' => RouteAccess::SCHEMES, 'schemas' => $this->schemas($made['components']['schemas'] ?? [])],
+            'components' => ['securitySchemes' => RouteAccess::SCHEMES, 'schemas' => $schemas],
         ]);
     }
 
@@ -129,7 +130,7 @@ final class ApiReference
      */
     private function fieldsAndAnswers(array $routes): array
     {
-        config(['scramble.extensions' => [WrappedAnswerType::class, KnownCalls::class, JoinedLists::class, ConditionalValues::class, OptionalKeys::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
+        config(['scramble.extensions' => [WrappedAnswerType::class, ResolvedResource::class, NamedShape::class, KnownCalls::class, JoinedLists::class, ConditionalValues::class, OptionalKeys::class, TransactionResult::class, NumericColumns::class, UnknownAnswerPart::class]]);
         Scramble::throwOnError(); // else its RequestBodyExtension leaves the fields of a route out in silence
         $config = Scramble::registerApi('reference', ['api_path' => ''])
             ->routes(fn (Route $route): bool => isset($routes[self::nameOf($route)]))
@@ -145,9 +146,10 @@ final class ApiReference
 
     /**
      * @param  array<string, mixed>  $made
+     * @param  array<string, array<string, mixed>>  $schemas
      * @return array<string, mixed>
      */
-    private function operation(Route $route, string $title, string $tag, array $made): array
+    private function operation(Route $route, string $title, string $tag, array $made, array $schemas): array
     {
         $access = $this->access->of($route);
         $answers = array_filter($made['responses'] ?? [], fn (int|string $status): bool => (int) $status < 400, ARRAY_FILTER_USE_KEY);
@@ -170,7 +172,7 @@ final class ApiReference
         return array_filter([
             'tags' => [$tag],
             'summary' => $title,
-            'description' => implode("\n\n", array_filter([self::mainRoutes()[$name] ?? null, '**Who may call it:** '.$access->who, $access->limit, ...$this->notesOnTheAddress($route, $made), Schemas::openPartsOf($answers)])),
+            'description' => implode("\n\n", array_filter([self::mainRoutes()[$name] ?? null, '**Who may call it:** '.$access->who, $access->limit, ...$this->notesOnTheAddress($route, $made), Schemas::openPartsOf($answers, $schemas)])),
             'operationId' => Str::camel(Str::slug(strtr($name, ['/' => ' ', '{' => ' ', '}' => ' ', '_' => ' ']))),
             'parameters' => [...array_map(fn (array $parameter): array => $this->withItsWords($parameter, $route), $made['parameters'] ?? []), ...$access->parameters],
             'requestBody' => $body,
@@ -243,7 +245,8 @@ final class ApiReference
     }
 
     /**
-     * A record can be loaded with some of its columns, so none of a model's fields is promised.
+     * A record can be loaded with some of its columns, so none of a model's fields is promised. The
+     * other shapes are our resources.
      *
      * @param  array<string, array<string, mixed>>  $schemas
      * @return array<string, array<string, mixed>>

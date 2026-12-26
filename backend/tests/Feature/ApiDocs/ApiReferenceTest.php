@@ -6,6 +6,7 @@ use App\ApiDocs\ApiReference;
 use App\ApiDocs\FieldRules;
 use App\ApiDocs\ReferencePage;
 use App\ApiDocs\RequestFields;
+use App\ApiDocs\Schemas;
 use App\Http\Controllers\admins\PortalController;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
@@ -204,6 +205,25 @@ class ApiReferenceTest extends ApiReferenceTestCase
     {
         $this->assertStringContainsString('**Not described yet:** `data.withdrawal`.', $this->operation('POST /api/admin/treasury/withdrawals')['description']);
         $this->assertStringNotContainsString('Not described', $this->operation('GET /api/customers/me')['description']);
+    }
+
+    public function test_a_part_inside_a_named_shape_is_marked_as_well(): void
+    {
+        $answer = fn (string $shape): array => ['content' => ['application/json' => ['schema' => ['$ref' => "#/components/schemas/$shape"]]]];
+        $shapes = ['Box' => ['type' => 'object', 'properties' => ['note' => [], 'inner' => ['$ref' => '#/components/schemas/Box']]]];
+
+        $this->assertSame('**Not described yet:** `note`.', Schemas::openPartsOf([200 => $answer('Box')], $shapes));
+    }
+
+    public function test_a_resource_is_described_once_and_every_answer_points_there(): void
+    {
+        foreach (['GET /api/admin/transfers', 'GET /api/store-manager/transfers'] as $route) {
+            $data = $this->operation($route)['responses'][200]['content']['application/json']['schema']['properties']['data'];
+            $this->assertSame('#/components/schemas/StockTransferResource', $data['properties']['transfers']['items']['$ref']);
+        }
+        $transfer = $this->reference()['components']['schemas']['StockTransferResource'];
+        $this->assertSame(['type' => 'integer'], $transfer['properties']['quantity']);
+        $this->assertContains('events', $transfer['required']);
     }
 
     public function test_known_refusals_come_from_the_code(): void
