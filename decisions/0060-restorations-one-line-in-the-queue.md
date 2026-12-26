@@ -61,16 +61,19 @@ The worker found a free moment every time, also beside the writes without a paus
 
 A small chance stays, because each try holds the lock for some microseconds: in a loop made to meet it, 12 of 27,595 writes were refused.
 
-**The worker as it is now.** <!-- FINAL NUMBERS: fill in from lock-load (load.mjs and scene.mjs) on the last commit of the spec, then remove this comment. -->
+**The worker as it is now.** On commit `6efae58c8`, one run each, against the same code with the worker's connection of ADR 0054. The first five rows are one run of 60 seconds with everything at the same time and a stand-in service that takes 20 seconds per picture; the expenses were written without a pause. The last two are runs of 5.5 and 7 minutes with one scene after another from a stand-in service, while a restoration was in the line.
 
-| Commit: _not measured yet_ | Worker as in ADR 0054 | Polite worker |
+| | Worker as in ADR 0054 | Polite worker |
 | --- | --- | --- |
-| Staff writes refused | | |
-| Staff replies (they send an email) refused | | |
-| Customers' changes refused | | |
-| Emails that left, sent twice, and their delay | | |
-| A restoration, from sending to the proposal | | |
-| Drawn scenes that were saved | | |
+| Staff writes refused (expenses) | 26 of 2,408 | 0 of 2,431 |
+| Staff replies (they send an email) refused | 0 of 72 | 0 of 72 |
+| Customers' changes refused | 0 of 450 | 0 of 448 |
+| Emails that left, sent twice, delay (median, most) | 72 of 72, 0, 1.8 s, 3.4 s | 72 of 72, 0, 1.8 s, 3.3 s |
+| The restoration | ready, sent to the service once | ready, sent to the service once |
+| Scenes of 36 to 60 seconds: drawn and saved | 0 of 7 | 7 of 7 |
+| Scenes of 100 to 170 seconds: drawn and saved | 1 of 4 | 3 of 3 |
+
+A scene that is drawn and not saved is paid for and lost. While one is drawn, the line of restorations and the emails wait for it.
 
 Everything below was measured with the first version of the polite worker.
 
