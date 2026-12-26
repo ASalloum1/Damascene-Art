@@ -9,13 +9,14 @@
   gap: 20px;
   background: var(--wb-bg);
   color: var(--wb-ink-body);
-  font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);
+  font-family: var(--font-arabic);
   box-sizing: border-box;
   border-radius: 16px;
 }
 
 .workbench[data-daily-home] {
   padding-block-end: 68px;
+  gap: 16px;
   background: transparent;
 }
 
@@ -74,11 +75,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--wb-success-bg);
   border: 1px solid var(--wb-success-border);
   color: var(--wb-ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -90,12 +91,48 @@
 
 .toastDismiss {
   padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: 9999px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--wb-ink);
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
+}
+
+/* ─── The home's title: one slim row on the page's ground (#404) ─ */
+.workbench[data-daily-home] > .pageHeader {
+  padding: 0;
+  gap: 8px 16px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transition: none;
+}
+
+.workbench[data-daily-home] > .pageHeader::after,
+.workbench[data-daily-home] .pageTitle::after {
+  content: none;
+}
+
+.workbench[data-daily-home] > .pageHeader:hover {
+  transform: none;
+}
+
+.workbench[data-daily-home] .pageHeadingGroup > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+
+.workbench[data-daily-home] .pageTitle {
+  font-size: 20px;
+  color: var(--wb-ink);
+}
+
+.workbench[data-daily-home] .pageSubtitle {
+  font-size: 14px;
+  color: var(--wb-ink-muted);
 }
 
 /* ─── Approved Full-Width Navy Header (#87) ────────────────────── */
@@ -185,7 +222,7 @@
 .pageSubtitle {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.80);
+  color: color-mix(in srgb, var(--color-text-on-navy) 84%, transparent);
 }
 
 .headerActions {
@@ -196,35 +233,64 @@
 }
 
 .pageHeader .secondaryBtn {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(232, 213, 163, 0.34);
+  background: color-mix(in srgb, var(--color-text-on-navy) 9%, transparent);
+  border-color: color-mix(in srgb, var(--color-text-on-navy) 34%, transparent);
   color: var(--color-text-on-navy);
 }
 
 .pageHeader .secondaryBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--color-text-on-navy) 16%, transparent);
   border-color: var(--wb-gold);
+}
+
+/* The main button's own colour is the band's: on a band it takes the quiet copper. */
+.pageHeader .primaryBtn {
+  background: var(--wb-gold);
+  color: var(--wb-on-gold);
+}
+
+.pageHeader .primaryBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-gold) 88%, var(--color-text-on-navy));
+}
+
+.workbench[data-daily-home] > .pageHeader .primaryBtn {
+  background: var(--color-main);
+  color: var(--color-on-main);
+}
+
+.workbench[data-daily-home] > .pageHeader .primaryBtn:hover:not(:disabled) {
+  background: var(--color-main-hover);
+}
+
+.workbench[data-daily-home] > .pageHeader .secondaryBtn {
+  border-color: var(--color-field-border);
+  background: var(--wb-surface);
+  color: var(--wb-ink);
+}
+
+.workbench[data-daily-home] > .pageHeader .secondaryBtn:hover:not(:disabled) {
+  background: var(--wb-surface-hover);
 }
 
 /* ─── Buttons & Semantic Pills ─────────────────────────────────── */
 .primaryBtn {
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 10px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 9999px;
   border: none;
-  background: var(--wb-gold);
-  color: var(--wb-on-gold);
-  font-size: 13px;
-  font-weight: 700;
+  background: var(--color-main);
+  color: var(--color-on-main);
+  font-size: 14px;
+  font-weight: 650;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition: filter 150ms ease;
+  transition: background-color 120ms ease;
 }
 
 .primaryBtn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background: var(--color-main-hover);
 }
 
 .primaryBtn:disabled,
@@ -234,19 +300,19 @@
 }
 
 .secondaryBtn {
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 10px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 9999px;
   background: var(--wb-surface);
   color: var(--wb-ink);
-  border: 1px solid var(--wb-border-strong);
-  font-size: 13px;
-  font-weight: 600;
+  border: 1px solid var(--color-field-border);
+  font-size: 14px;
+  font-weight: 650;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  transition: background-color 150ms ease;
+  transition: background-color 120ms ease;
 }
 
 .secondaryBtn:hover:not(:disabled) {
@@ -254,20 +320,20 @@
 }
 
 .smallBtn {
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: 12px;
-  border-radius: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  border-radius: 9999px;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
+  padding: 2px 10px;
   border-radius: 9999px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 650;
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -316,13 +382,13 @@
 /* ─── Panels & Filter Chips ────────────────────────────────────── */
 .panel {
   background: var(--wb-surface);
-  border: 1px solid var(--wb-border);
-  border-radius: 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   overflow: hidden;
 }
 
 .panelHead {
-  padding: 16px 20px;
+  padding: 12px 18px;
   border-block-end: 1px solid var(--wb-border);
   display: flex;
   align-items: center;
@@ -340,14 +406,14 @@
 
 .panelTitle {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--wb-ink);
 }
 
 .panelHint {
-  margin: 3px 0 0;
-  font-size: 12px;
+  margin: 1px 0 0;
+  font-size: 13px;
   color: var(--wb-ink-muted);
 }
 
@@ -359,11 +425,11 @@
 }
 
 .chip {
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 34px;
+  padding: 0 13px;
   border-width: 1px;
   border-style: solid;
-  font-size: 12px;
+  font-size: 13px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -373,14 +439,14 @@
 .splitGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
-  gap: 20px;
+  gap: 16px;
   align-items: start;
 }
 
 .splitMain {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -394,10 +460,10 @@
 }
 
 .taskSectionLabel {
-  padding: 9px 18px;
+  padding: 5px 18px;
   background: var(--wb-surface-subtle);
   border-block-end: 1px solid var(--wb-border);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--wb-ink);
   display: flex;
@@ -416,7 +482,7 @@
 
 .expandTrigger {
   width: 100%;
-  padding: 15px 18px;
+  padding: 11px 18px;
   border: none;
   background: transparent;
   display: flex;
@@ -448,26 +514,28 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border: 1px solid var(--wb-border);
+  border: 1px solid transparent;
   background: var(--wb-surface-subtle);
   color: var(--wb-ink);
 }
 
 .taskIconUrgent {
   background: var(--wb-danger-bg);
-  border-color: var(--wb-danger-border);
   color: var(--wb-danger);
 }
 
 .taskIconHigh {
   background: var(--wb-warning-bg);
-  border-color: var(--wb-warning-border);
   color: var(--wb-warning);
 }
 
 .taskCopy {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 10px;
   overflow-wrap: anywhere;
 }
 
@@ -476,32 +544,31 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  flex-basis: 100%;
 }
 
 .taskRef {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .taskTitle {
-  margin-block-start: 4px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--wb-ink);
   line-height: 1.4;
 }
 
 .taskSub {
-  margin-block-start: 2px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
   line-height: 1.5;
 }
 
 .taskTime {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -544,14 +611,14 @@
 
 .emptyQueue p {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wb-ink-muted);
   max-width: 420px;
 }
 
 /* ─── Sticky Rail ──────────────────────────────────────────────── */
 .railSection {
-  padding: 16px 18px;
+  padding: 14px 18px;
   border-block-end: 1px solid var(--wb-border);
   display: flex;
   flex-direction: column;
@@ -567,7 +634,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .railRow strong {
@@ -645,13 +712,13 @@
 .dataTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .dataTable th {
-  padding: 12px 8px;
+  padding: 9px 8px;
   text-align: start;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--wb-ink-muted);
   background: var(--wb-surface-subtle);
@@ -661,7 +728,7 @@
 .dataTable td {
   display: table-cell;
   text-align: start;
-  padding: 13px 8px;
+  padding: 10px 8px;
   border-block-end: 1px solid var(--wb-border);
   color: var(--wb-ink-body);
   vertical-align: middle;
@@ -692,6 +759,17 @@
   margin-inline-start: 0;
 }
 
+/* One button of the page is solid: a row's own action is a tint of the same family. */
+.dataTable .primaryBtn {
+  border: 1px solid var(--wb-gold-border);
+  background: var(--wb-gold-bg);
+  color: var(--wb-ink);
+}
+
+.dataTable .primaryBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-gold) 30%, transparent);
+}
+
 .dataTable :is(.smallBtn, .num, .tableMetricBtn) {
   white-space: nowrap;
 }
@@ -708,7 +786,7 @@
 }
 
 .siteNameInner > span:first-of-type {
-  flex: 1;
+  flex: 0 1 auto;
   min-inline-size: 5em;
 }
 
@@ -754,7 +832,7 @@
 }
 
 .field label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--wb-ink);
 }
@@ -798,7 +876,7 @@
   border: 1px solid var(--color-field-border);
   background: var(--wb-surface);
   color: var(--wb-ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease;
@@ -833,7 +911,7 @@
 .varianceNotice {
   padding: 10px 12px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   font-weight: 600;
 }
@@ -854,7 +932,7 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(11, 15, 31, 0.62);
+  background: var(--overlay-bg);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 160;
@@ -868,12 +946,12 @@
   width: min(680px, calc(100vw - 24px));
   max-height: min(88vh, 840px);
   background: var(--wb-surface);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: var(--wb-shadow-overlay);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modalIn 160ms ease-out;
+  animation: modalIn 140ms ease-out;
 }
 
 .modalCompact {
@@ -888,7 +966,7 @@
 .modalHead {
   flex-shrink: 0;
   padding: 18px 22px;
-  border-block-end: 1px solid rgba(212, 176, 98, 0.28);
+  border-block-end: 1px solid color-mix(in srgb, var(--color-gold) 28%, transparent);
   background: var(--gradient-dialog-header);
   color: var(--dark-text);
   display: flex;
@@ -907,8 +985,8 @@
 
 .modalSub {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: rgba(243, 237, 226, 0.78);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--dark-text) 84%, transparent);
 }
 
 .modalBody {
@@ -949,7 +1027,7 @@
   gap: 12px;
   padding: 11px 14px;
   border-block-end: 1px solid var(--wb-border);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .kvRow:last-child {
@@ -1012,7 +1090,7 @@
 }
 
 .adminMovementRef {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--wb-ink);
   font-variant-numeric: tabular-nums;
@@ -1033,7 +1111,7 @@
 
 .acctSectionHead h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--wb-ink);
 }
@@ -1073,7 +1151,7 @@
 }
 
 .acctFinalFormula {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--wb-ink-body);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -1120,14 +1198,14 @@
 }
 
 .cashLogTitle {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--wb-ink);
 }
 
 .cashLogSub {
   margin-block-start: 3px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--wb-ink-muted);
 }
 
@@ -1149,7 +1227,7 @@
 }
 
 .movementDesc {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--wb-ink);
   line-height: 1.45;
@@ -1157,7 +1235,7 @@
 
 .movementMeta {
   margin-block-start: 3px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--wb-ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1231,14 +1309,14 @@
 }
 
 .textSmInk {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--wb-ink);
 }
 
 .textSmMuted {
   margin: 0;
   line-height: 1.55;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--wb-ink-muted);
 }
 
@@ -1261,11 +1339,11 @@
 }
 
 .textXs {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .textSm {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .textLgStrong {
@@ -1380,8 +1458,7 @@
 
 /* ─── Admin treasury actions (approved prototype a4e996fd, #95/#99) ── */
 .mgmtRailCard {
-  border-color: var(--wb-gold-border);
-  box-shadow: var(--wb-shadow-sm);
+  border-color: transparent;
 }
 
 .mgmtRailHead {
@@ -1397,7 +1474,7 @@
 
 .railSubNote {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--wb-ink-muted);
   line-height: 1.45;
 }
@@ -1436,13 +1513,13 @@
 }
 
 .reverseBtn {
-  min-height: 26px;
-  padding-inline: 9px;
-  border-radius: 7px;
+  min-height: 30px;
+  padding-inline: 12px;
+  border-radius: 9999px;
   border: 1px solid var(--wb-danger-border);
   background: var(--wb-danger-bg);
   color: var(--wb-danger);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;

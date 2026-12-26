@@ -1806,7 +1806,6 @@ export default function DailyWorkbench({
     ArrowDownToLine,
     Calculator,
     Eye,
-    LayoutDashboard,
     Send,
     Wallet,
   } = icons;
@@ -2024,9 +2023,6 @@ export default function DailyWorkbench({
 
       <header className={styles.pageHeader} data-testid="workbench-header">
         <div className={styles.pageHeadingGroup}>
-          <div className={styles.headerGlyph} aria-hidden="true">
-            <LayoutDashboard size={26} strokeWidth={2} />
-          </div>
           <div>
             <h1 className={styles.pageTitle}>{headerTitle}</h1>
             <p className={styles.pageSubtitle}>{roleCopy.scopeNote}</p>
