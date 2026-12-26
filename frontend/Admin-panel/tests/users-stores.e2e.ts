@@ -131,11 +131,11 @@ test('an admin lists and creates users, then changes a store status', { session:
   await expect(onlineManagerDialog.getByRole('alert')).toHaveText('يوجد مدير للمتجر الإلكتروني بالفعل: Online Manager');
   await expect(screen.getByRole('alert').filter({ hasText: 'يوجد مدير للمتجر الإلكتروني بالفعل' })).toHaveCount(2);
   await expect(onlineManagerDialog).toBeVisible();
-  await expect(main.getByRole('row').filter({ hasText: attemptedOnlineManagerEmail })).toHaveCount(0);
-  await expect(onlineManagerRow).toContainText('مدير متجر إلكتروني');
   await onlineManagerDialog.getByRole('button', 'إلغاء').tap();
   await discardTyped(screen);
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await expect(onlineManagerRow).toContainText('مدير متجر إلكتروني');
+  await expect(main.getByRole('row').filter({ hasText: attemptedOnlineManagerEmail })).toHaveCount(0);
 
   await browser.setViewport({ width: 1440, height: 900 });
   // Stores list: GET /api/admin/stores.
@@ -922,8 +922,10 @@ test('a failed branch status save keeps the badge, shows an error and can be ret
   await expect(failure).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByText('Unable to update store status right now.')).toHaveCount(0);
   await expect(screen.getByRole('alert').filter({ hasText: 'تم تعطيل المتجر' })).toHaveCount(0);
-  await expect(storeCard).toContainText('نشط');
-  await expect(storeCard.getByText('معطّل')).toHaveCount(0);
+  // Roles see only the open window, so the card behind it is read by its element.
+  const cardBehind = browser.locator('main article').filter({ hasText: storeName });
+  await expect(cardBehind).toContainText('نشط');
+  await expect(cardBehind).not.toContainText('معطّل');
   expect(requests).toHaveLength(1);
 
   // The confirmation stays open for this branch, and confirming again saves.

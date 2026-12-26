@@ -127,9 +127,9 @@ test('an online manager sees each review\'s emotion analysis while no Jev key is
   const layout = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.width);
   await app.screenshot('review-analysis-online-en-dark-phone');
-  // The layout scrolls inside <main>, not the window.
+  // The page scrolls inside the layout, under its head, not the window.
   const scrolled = await browser.evaluate(() => {
-    const scroller = document.querySelector('main');
+    const scroller = document.querySelector('[data-page-body]');
     scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
     return scroller.scrollTop;
   });

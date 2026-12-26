@@ -256,7 +256,7 @@ test('#179 a return to the window gives back the focus and the scrolling', { ses
   const edit = screen.getByRole('main').getByRole('button', 'تعديل').last();
   await edit.focus();
   await expect(edit).toBeFocused();
-  const scrolled = () => browser.evaluate(() => document.querySelector('#main-content')!.scrollTop);
+  const scrolled = () => browser.evaluate(() => document.querySelector('[data-page-body]')!.scrollTop);
   const before = await scrolled();
   expect(before).toBeGreaterThan(0);
 

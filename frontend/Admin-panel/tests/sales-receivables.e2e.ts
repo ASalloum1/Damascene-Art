@@ -118,7 +118,7 @@ test('old settlement links open the dues tab, whose board sorts every payment by
   await browser.setViewport({ width: 1440, height: 900 });
   for (const link of ['/reports?section=settlements', '/reports?tab=sales&section=settlements', '/financial-reports?section=settlements']) {
     await app.open(link);
-    await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(browser).toHaveURL(/tab=settlements/);
     await expect(browser).not.toHaveURL(/section=/);
   }

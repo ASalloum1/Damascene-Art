@@ -191,14 +191,14 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   await app.open('/categories');
   await expect(main.getByRole('heading', 'إدارة التصنيفات', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
-  // The card switch is the shared switch at 32px. The heading shows before the cards load, so wait for one.
+  // The card switch is the shared switch: its track is 38px, the row it is pressed on 32px. The heading shows before the cards load, so wait for one.
   await expect(cardSwitch('أقمشة دامسكو')).toBeVisible({ timeout: 15_000 });
   const cardSwitchBox = () => browser.evaluate(() => {
     const item = [...document.querySelectorAll('[role="switch"]')].find((node) => node.getAttribute('aria-label')?.startsWith('ظهور '))!;
     const { width, height } = item.getBoundingClientRect();
     return [Math.round(width), Math.round(height)];
   });
-  expect(await cardSwitchBox()).toEqual([32, 32]);
+  expect(await cardSwitchBox()).toEqual([38, 32]);
 
   // Staff pickers keep an inactive category selectable and mark it «موقف»: the delete dialog's move list.
   await card('شناتي جلد').getByRole('button', 'حذف').tap();

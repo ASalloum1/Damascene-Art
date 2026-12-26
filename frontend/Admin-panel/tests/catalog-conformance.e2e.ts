@@ -60,6 +60,8 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(row).toBeVisible();
 
+  // The page behind an open window is hidden from roles, so its stock is read first.
+  const stock = countIn(await row.getByRole('cell', /قطع/).textContent());
   await row.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'طباعة ملصقات QR').tap();
   const single = screen.getByRole('dialog', 'طباعة ملصقات QR لمنتج واحد');
@@ -67,7 +69,6 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   await expect(single).toContainText('QR-DA-001');
   await expect(single).toContainText('رمز QR واحد مشترك لكل وحدات هذا المنتج');
   const quantity = single.getByRole('group', 'عدد الملصقات');
-  const stock = countIn(await row.getByRole('cell', /قطع/).textContent());
   await expect(quantity).toHaveText(String(stock));
   await quantity.getByRole('button', 'زيادة عدد الملصقات').tap();
   await expect(quantity).toHaveText(String(stock + 1));
@@ -102,8 +103,8 @@ test('the English label windows mirror the reference layout and the dark catalog
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await row.getByRole('button', 'Options').tap();
   await expect(screen.getByRole('menu')).toBeVisible();
-  expect(isDark(await effectiveBackground(browser, 'main [role="menu"]'))).toBe(true);
-  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('main [role="menuitem"]')!).color))).toBe(false);
+  expect(isDark(await effectiveBackground(browser, '[role="menu"]'))).toBe(true);
+  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('[role="menuitem"]')!).color))).toBe(false);
   await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();

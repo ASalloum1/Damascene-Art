@@ -74,7 +74,7 @@ for (const session of ['store-manager', 'online-manager']) {
       ['', '[data-daily-home]'],
       ['products', '[data-auth-theme] > section[data-approved-theme]'],
       [`products?tab=${requests}`, '[data-auth-theme]'],
-      ['daily-log', 'section[aria-labelledby="daily-log-heading"]'],
+      ['daily-log', 'section.daily-log-page'],
     ];
     for (const [path, selector] of pages) {
       await app.open('/store/' + path);

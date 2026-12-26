@@ -15,11 +15,12 @@ async function assertAuditTableAlignment(browser) {
   await expect.poll(() => browser.evaluate(() => {
     const table = document.querySelector<HTMLTableElement>('[data-testid="admin-sites-table"]');
     if (!table?.tBodies[0]?.rows.length) return false;
-    const centered = [...table.querySelectorAll('th, td')].every((cell) => {
-      const style = getComputedStyle(cell);
-      return style.textAlign === 'center' && style.verticalAlign === 'middle';
-    });
-    return centered && [...table.tBodies[0].rows].every((row) => {
+    // One table for all staff pages: a cell stands under its own column head, so figures line up at their last digit.
+    const side = (cell) => { const { textAlign, direction } = getComputedStyle(cell); return textAlign === 'start' ? (direction === 'rtl' ? 'right' : 'left') : textAlign; };
+    const heads = [...table.tHead.rows[0].cells].map(side);
+    const aligned = [...table.tBodies[0].rows].every((row) => [...row.cells].every((cell, index) => (
+      side(cell) === heads[index] && getComputedStyle(cell).verticalAlign === 'middle')));
+    return aligned && [...table.tBodies[0].rows].every((row) => {
       const cell = row.cells[row.cells.length - 1];
       const withdraw = cell.querySelector('[data-testid^="withdraw-site-"]')?.getBoundingClientRect();
       const audit = cell.querySelector('[data-testid^="audit-site-"]')?.getBoundingClientRect();
@@ -31,7 +32,7 @@ async function assertAuditTableAlignment(browser) {
         && Math.abs(withdraw.left + withdraw.width / 2 - (box.left + box.width / 2)) < 1
         && Math.abs((withdraw.top + audit.bottom) / 2 - (box.top + box.height / 2)) < 1;
     });
-  }), { message: 'center comparison cells and stack equal store actions with withdrawal above audit' }).toBe(true);
+  }), { message: 'line comparison cells up under their heads and stack equal store actions with withdrawal above audit' }).toBe(true);
 }
 
 // B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it

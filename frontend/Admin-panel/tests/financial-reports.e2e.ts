@@ -168,7 +168,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   expect(countListRequests.slice(loadedCountListRequests.length).map((url) => new URL(url).searchParams.get('from'))).toEqual(['2026-11-18']);
   // Preserve old financial-summary bookmarks: the duplicate dues view now opens the dues tab.
   await app.open('/reports?tab=settlements&section=settlements');
-  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible();
   await expect(browser).toHaveURL(/tab=settlements/);
   await expect(browser).not.toHaveURL(/section=/);
 });

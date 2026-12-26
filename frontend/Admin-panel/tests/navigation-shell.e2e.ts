@@ -15,7 +15,7 @@ test('Admin phone scroll reaches the last user details inside the layout', { ses
   await expect(screen.getByRole('main').getByRole('button', 'تعديل بيانات المستخدم')).toBeVisible({ timeout: 15_000 });
   const bounds = await browser.evaluate(async () => {
     await document.fonts.ready;
-    const main = document.querySelector('#main-content');
+    const main = document.querySelector('[data-page-body]');
     const shell = document.querySelector('main').parentElement;
     const layout = shell.parentElement;
     main.scrollTo({ top: main.scrollHeight, behavior: 'instant' });

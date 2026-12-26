@@ -89,8 +89,8 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const lane = (name: string) => main.getByRole('region', name, { exact: true });
   const card = (name: string) => lane(name).getByRole('button').filter({ hasText: 'BS-0001' });
   const detail = screen.getByRole('dialog', 'BS-0001');
-  const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 1, exact: true });
-  const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 1 });
+  const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
+  const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 2 });
 
   await openFromRail(screen, 'التقارير والإحصائيات');
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/);
@@ -258,7 +258,7 @@ async function screenshotFullPage(app, browser, label) {
     fullHeight: Math.max(
       document.body.scrollHeight,
       document.documentElement.scrollHeight,
-      (document.querySelector('main')?.scrollHeight ?? 0) + 64,
+      (document.querySelector('[data-page-body]')?.scrollHeight ?? 0) + 64,
     ),
   }));
   await browser.setViewport({ width: viewport.width, height: viewport.fullHeight });
