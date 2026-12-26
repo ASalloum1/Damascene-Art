@@ -49,7 +49,8 @@ test('daily requests count arrivals and open read-only details only at all locat
   await expect(main.getByLabel('التاريخ')).toHaveValue(arrival.toLocaleDateString('en-CA', site));
   const time = timeText(custom.created_at, false);
   // Other suites and the base seed also submit requests on the current day.
-  const customCount = await table.getByRole('row', /طلب مخصص/).count();
+  // A restoration is a custom order under its own name (#415).
+  const customCount = await table.getByRole('row', /طلب مخصص|طلب ترميم/).count();
   const wholesaleCount = await table.getByRole('row', /طلب جملة/).count();
   await search.fill('Damask');
   await expect(table.getByRole('row')).toHaveCount(3);

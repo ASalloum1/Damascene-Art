@@ -18,7 +18,7 @@ class E2ERestorationsSeeder extends Seeder
     public function run(): void
     {
         $customer = Customer::query()->whereRelation('user', 'email', 'customer1@example.com')->firstOrFail();
-        foreach ([true, true, true, false, false] as $withProposal) {
+        foreach ([true, true, true, true, false, false, false] as $withProposal) {
             $this->makeRestoration($customer, $withProposal);
         }
     }

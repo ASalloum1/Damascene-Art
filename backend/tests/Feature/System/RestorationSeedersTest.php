@@ -32,7 +32,7 @@ class RestorationSeedersTest extends TestCase
         $this->seed(E2ERestorationsSeeder::class);
 
         $this->assertCount($before, $this->requests());
-        $this->assertDatabaseCount('restorations', 5);
+        $this->assertDatabaseCount('restorations', 7);
         $this->assertDatabaseCount('jobs', 0);
     }
 
