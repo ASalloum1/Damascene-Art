@@ -11,6 +11,9 @@ use PDOException;
  * refuses the first write of every request that has already read, and staff requests read first and write
  * last. So a transaction here starts in a moment when nobody else reads or writes: it takes the whole
  * file at once or nothing, and tries again a little later. Whoever comes meanwhile waits (`busy_timeout`).
+ *
+ * The whole file is taken only with a rollback journal, SQLite's default and ours. In WAL mode EXCLUSIVE is the
+ * same as IMMEDIATE: readers get in beside it (https://www.sqlite.org/lang_transaction.html).
  */
 class PoliteSqliteConnection extends SQLiteConnection
 {
