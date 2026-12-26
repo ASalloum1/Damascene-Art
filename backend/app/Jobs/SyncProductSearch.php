@@ -9,6 +9,8 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Brings the search engine's index up to date in the background (ADR 0062). It compares the
@@ -29,26 +31,47 @@ class SyncProductSearch implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public int $backoff = 60;
 
-    public int $timeout = 180;
+    /** Below the queue's retry_after, which would start the job a second time. */
+    public int $timeout = 80;
 
     /** Without a worker, or after a lost job, a later save queues another one. */
     public int $uniqueFor = 3600;
 
-    /** After every change of what customers can find. Nothing to do without an engine. */
+    /**
+     * After every change of what customers can find, once it is committed. Nothing to do without an
+     * engine. A transaction for one write: in a queued job only that leaves staff requests alone.
+     */
     public static function whenConfigured(): void
     {
         if (ProductSearchIndex::configured()) {
-            self::dispatch()->afterCommit();
+            DB::afterCommit(fn () => DB::transaction(function (): void {
+                self::dispatch();
+            }));
         }
     }
 
-    public function handle(ProductSearchIndex $index, Repository $cache): void
+    /** Previews and tests run beside the shop, each with its own database and index. */
+    public function uniqueId(): string
+    {
+        return ProductSearchIndex::name();
+    }
+
+    /**
+     * In files: the lock is asked for with almost every save, so it stays out of the shop's
+     * database, where PostgreSQL would also end the whole transaction over a lock that is taken.
+     */
+    public function uniqueVia(): Repository
+    {
+        return Cache::store('file');
+    }
+
+    public function handle(ProductSearchIndex $index): void
     {
         try {
             $index->sync();
         } catch (SearchEngineUnavailable) {
             // The lock ended when this run started. A save since then has queued its own job.
-            if ((new UniqueLock($cache))->acquire($this)) {
+            if ((new UniqueLock($this->uniqueVia()))->acquire($this)) {
                 $this->release(self::ASK_AGAIN_SECONDS);
             }
         }

@@ -29,7 +29,7 @@ class ProductSearchIndex
     private const MOST_PRODUCTS = 10000;
 
     /** Seconds a change of the index may take, in the background. */
-    private const CHANGE_SECONDS = 60;
+    private const CHANGE_SECONDS = 30;
 
     /**
      * What differs from the engine's own settings. A name counts before a category, though the
@@ -199,7 +199,7 @@ class ProductSearchIndex
     /**
      * One index per database: a test's or a preview's shop never reaches another one's search.
      */
-    private static function name(): string
+    public static function name(): string
     {
         $database = DB::connection()->getConfig();
 

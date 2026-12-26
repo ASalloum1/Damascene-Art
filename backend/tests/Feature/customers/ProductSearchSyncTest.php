@@ -11,6 +11,7 @@ use App\Services\shared\ProductNameTranslator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Tests\Concerns\PretendsToBeTheSearchEngine;
 use Tests\Concerns\SearchesTheShop;
 use Tests\TestCase;
@@ -170,6 +171,21 @@ class ProductSearchSyncTest extends TestCase
             Product::query()->findOrFail($id)->update(['name' => "منتج {$id}"]);
         }
 
+        $this->assertSame(1, DB::table('jobs')->count());
+    }
+
+    public function test_a_save_that_is_taken_back_queues_nothing_and_blocks_nothing(): void
+    {
+        try {
+            DB::transaction(function (): void {
+                Product::query()->findOrFail(1)->update(['name' => 'جرة قيشاني']);
+                throw new RuntimeException('taken back');
+            });
+        } catch (RuntimeException) {
+        }
+        $this->assertSame(0, DB::table('jobs')->count());
+
+        Product::query()->findOrFail(1)->update(['name' => 'جرة قيشاني']);
         $this->assertSame(1, DB::table('jobs')->count());
     }
 
