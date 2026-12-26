@@ -11,7 +11,7 @@ import { Help } from '../parts/Help';
 import '../styles/buy.css';
 import '../styles/my-orders.css';
 
-/** The order is with the store: its products take their first ink, a quarter, and the three things that come are carved below, each with who does it. */
+/** The order is with the store: its products are half photo and half carving, and the three things that come are carved below, each with who does it. */
 export function Placed() {
   const { t, lang } = useLang();
   const order = usePlacedOrder(), words = PLACED[lang], stages = WORDS[lang].stage;
@@ -41,7 +41,7 @@ export function Placed() {
             <div className="by-do"><Link className="solid" to={to}>{t('افتح طلبي', 'Open my order')}</Link><Link className="link" to="/shop">{t('تابع التسوق', 'Continue shopping')}</Link></div>
           </div>
         </div>
-        <Pieces of={products.map(({ id, name, picture }) => ({ key: id, name, picture }))} share={0.25} eager />
+        <Pieces of={products.map(({ id, name, picture }) => ({ key: id, name, picture }))} share={0.5} eager />
       </section>
       <section className="by-after" aria-labelledby="by-after">
         <h2 id="by-after">{t('ماذا يحدث بعد ذلك؟', 'What happens after that?')}</h2>
