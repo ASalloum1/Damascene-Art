@@ -4,7 +4,6 @@ namespace App\Http\Controllers\OnlineManagers;
 
 use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
@@ -13,9 +12,11 @@ use App\Http\Requests\Online\OnlineVisibilityRequest;
 use App\Http\Requests\Online\SourceOrderRequest;
 use App\Http\Requests\Online\SourceStatusRequest;
 use App\Http\Requests\OnlineManagers\AddStockRequest;
+use App\Http\Requests\OnlineManagers\CloseReturnFollowupRequest;
 use App\Http\Requests\OnlineManagers\RefuseOrderRequest;
 use App\Http\Requests\OnlineManagers\ReplaceAllocationRequest;
 use App\Http\Requests\OnlineManagers\RestockRequest;
+use App\Http\Requests\OnlineManagers\SendSettlementRequest;
 use App\Http\Requests\OnlineManagers\ShipOrderRequest;
 use App\Http\Requests\OnlineManagers\UpdateProductRequest;
 use App\Http\Requests\Orders\FulfillmentMessageRequest;
@@ -40,7 +41,6 @@ class PortalController extends Controller
 {
     use ManagesCoupons;
     use ManagesReviews;
-    use ValidatesApiRequests;
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
@@ -122,15 +122,10 @@ class PortalController extends Controller
         }, 'All notifications marked as read successfully.', 'Unable to update notifications right now.');
     }
 
-    public function sendSettlement(Request $request): JsonResponse
+    public function sendSettlement(SendSettlementRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'branch_store_id' => ['required', 'integer', 'min:1', 'exists:stores,id'],
-                'amount' => ['required', 'numeric', 'min:0.01', 'decimal:0,2'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-            $result = $this->branchSettlementService->send($request->user(), $data);
+            $result = $this->branchSettlementService->send($request->user(), $request->validated());
 
             return response()->json([
                 'message' => 'Branch settlement sent successfully.',
@@ -168,15 +163,9 @@ class PortalController extends Controller
         return $this->respond(fn (): array => $this->returnRequestService->managerIndex($request->query('q')), 'Return follow-ups retrieved successfully.', 'Unable to retrieve return follow-ups right now.');
     }
 
-    public function closeReturnFollowup(Request $request, int $visitItem): JsonResponse
+    public function closeReturnFollowup(CloseReturnFollowupRequest $request, int $visitItem): JsonResponse
     {
-        return $this->respond(function () use ($request, $visitItem): array {
-            $data = $this->validateApiRequest($request, [
-                'note' => ['nullable', 'string', 'max:1000'],
-            ]);
-
-            return $this->returnRequestService->closePromise($request->user(), $visitItem, $data['note'] ?? null);
-        }, 'Return follow-up closed successfully.', 'Unable to close return follow-up right now.');
+        return $this->respond(fn (): array => $this->returnRequestService->closePromise($request->user(), $visitItem, $request->validated('note')), 'Return follow-up closed successfully.', 'Unable to close return follow-up right now.');
     }
 
     public function products(): JsonResponse

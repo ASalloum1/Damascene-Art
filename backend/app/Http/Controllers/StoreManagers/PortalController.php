@@ -2,18 +2,25 @@
 
 namespace App\Http\Controllers\StoreManagers;
 
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
+use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Http\Requests\StoreManagers\BranchRequest;
+use App\Http\Requests\StoreManagers\ClassifyDamagedStockRequest;
+use App\Http\Requests\StoreManagers\ConfirmReturnRequest;
+use App\Http\Requests\StoreManagers\CreateReturnDraftRequest;
 use App\Http\Requests\StoreManagers\FulfillmentMessageRequest;
 use App\Http\Requests\StoreManagers\GenerateRequestSceneRequest;
+use App\Http\Requests\StoreManagers\LookupReturnOrderRequest;
 use App\Http\Requests\StoreManagers\OrderStatusRequest;
+use App\Http\Requests\StoreManagers\ReceiveRepairRequest;
 use App\Http\Requests\StoreManagers\ReportShortageRequest;
+use App\Http\Requests\StoreManagers\SearchPosProductsRequest;
 use App\Http\Requests\StoreManagers\SubmitProductRequest;
+use App\Http\Requests\StoreManagers\UpdateReturnDraftRequest;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
@@ -31,10 +38,6 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PortalController extends Controller
 {
-    use ValidatesApiRequests;
-
-    private const REFUND_AMOUNT = ['nullable', 'regex:/^[0-9]{1,12}(?:\.[0-9]{1,2})?$/D'];
-
     public function __construct(
         private readonly BackofficeService $backofficeService,
         private readonly DailyStockLogService $dailyStockLogService,
@@ -73,12 +76,10 @@ class PortalController extends Controller
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 
-    public function posProducts(Request $request): JsonResponse
+    public function posProducts(SearchPosProductsRequest $request): JsonResponse
     {
         return $this->respond($request, function (Store $store) use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'search' => ['sometimes', 'required', 'string', 'max:100'],
-            ]);
+            $data = $request->validated();
 
             return [
                 'products' => $this->pointOfSaleService->searchProducts($store, isset($data['search']) ? trim($data['search']) : null),
@@ -86,27 +87,11 @@ class PortalController extends Controller
         }, 'POS products retrieved successfully.', 'Unable to retrieve POS products right now.');
     }
 
-    public function createReturnVisit(Request $request): JsonResponse
+    public function createReturnVisit(CreateReturnDraftRequest $request): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'order_number' => ['required', 'string', 'max:255'],
-                'return_request_id' => ['nullable', 'integer', 'min:1'],
-                'items' => ['required', 'array', 'min:1', 'max:100'],
-                'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
-                'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
-                'items.*.decision' => ['required', 'in:accepted_sellable,accepted_damaged,rejected,promised'],
-                'items.*.refund_amount' => self::REFUND_AMOUNT,
-                'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage,customer_damage,other'],
-                'items.*.note' => ['nullable', 'string', 'max:1000'],
-                'items.*.fulfills_visit_item_id' => ['nullable', 'integer', 'min:1'],
-                'items.*.return_request_item_id' => ['nullable', 'integer', 'min:1'],
-            ]);
-
-            return [
-                'visit' => $this->customerReturnService->createDraft($store, $request->user(), $data),
-            ];
-        }, 'Return draft created successfully.', 'Unable to create return draft right now.', 201);
+        return $this->respond($request, fn (Store $store): array => [
+            'visit' => $this->customerReturnService->createDraft($store, $request->user(), $request->validated()),
+        ], 'Return draft created successfully.', 'Unable to create return draft right now.', 201);
     }
 
     public function returnVisits(Request $request): JsonResponse
@@ -114,52 +99,23 @@ class PortalController extends Controller
         return $this->respond($request, fn (Store $store): array => $this->customerReturnService->drafts($store), 'Return drafts retrieved successfully.', 'Unable to retrieve return drafts right now.');
     }
 
-    public function lookupReturnOrder(Request $request): JsonResponse
+    public function lookupReturnOrder(LookupReturnOrderRequest $request): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'order_number' => ['required', 'string', 'max:255'],
-            ]);
-
-            return [
-                'order' => $this->customerReturnService->lookupOrder($data['order_number'], $store),
-            ];
-        }, 'Return order retrieved successfully.', 'Unable to retrieve return order right now.');
+        return $this->respond($request, fn (Store $store): array => [
+            'order' => $this->customerReturnService->lookupOrder($request->validated('order_number'), $store),
+        ], 'Return order retrieved successfully.', 'Unable to retrieve return order right now.');
     }
 
-    public function confirmReturnVisit(Request $request, int $visit): JsonResponse
+    public function confirmReturnVisit(ConfirmReturnRequest $request, int $visit): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $visit): array {
-            $data = $this->validateApiRequest($request, [
-                'actual_paid' => self::REFUND_AMOUNT,
-                'preview_fingerprint' => ['sometimes', 'string', 'size:64'],
-                'items' => ['prohibited'],
-            ]);
-
-            return [
-                'visit' => $this->customerReturnService->confirmVisit($store, $request->user(), $visit, $data),
-            ];
-        }, 'Return confirmed successfully.', 'Unable to confirm return right now.');
+        return $this->respond($request, fn (Store $store): array => [
+            'visit' => $this->customerReturnService->confirmVisit($store, $request->user(), $visit, $request->validated()),
+        ], 'Return confirmed successfully.', 'Unable to confirm return right now.');
     }
 
-    public function updateReturnVisit(Request $request, int $visit): JsonResponse
+    public function updateReturnVisit(UpdateReturnDraftRequest $request, int $visit): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $visit): array {
-            $data = $this->validateApiRequest($request, [
-                'preview_fingerprint' => ['required', 'string', 'size:64'],
-                'items' => ['required', 'array', 'min:1', 'max:100'],
-                'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
-                'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
-                'items.*.decision' => ['required', 'in:accepted_sellable,accepted_damaged,rejected,promised'],
-                'items.*.refund_amount' => self::REFUND_AMOUNT,
-                'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage,customer_damage,other'],
-                'items.*.note' => ['nullable', 'string', 'max:1000'],
-                'items.*.fulfills_visit_item_id' => ['nullable', 'integer', 'min:1'],
-                'items.*.return_request_item_id' => ['nullable', 'integer', 'min:1'],
-            ]);
-
-            return ['visit' => $this->customerReturnService->updateDraft($store, $visit, $data)];
-        }, 'Return draft updated successfully.', 'Unable to update return draft right now.');
+        return $this->respond($request, fn (Store $store): array => ['visit' => $this->customerReturnService->updateDraft($store, $visit, $request->validated())], 'Return draft updated successfully.', 'Unable to update return draft right now.');
     }
 
     public function deleteReturnVisit(Request $request, int $visit): JsonResponse
@@ -174,14 +130,10 @@ class PortalController extends Controller
         return $this->respond($request, fn (): array => $this->branchSettlementService->branchIndex($request->user()), 'Settlements retrieved successfully.', 'Unable to retrieve settlements right now.', needsStore: false);
     }
 
-    public function receiveSettlement(Request $request, int $settlement): JsonResponse
+    public function receiveSettlement(ReceiveSettlementRequest $request, int $settlement): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'amount' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-            $result = $this->branchSettlementService->receive($request->user(), $settlement, $data);
+            $result = $this->branchSettlementService->receive($request->user(), $settlement, $request->validated());
 
             return response()->json([
                 'message' => 'Settlement receipt recorded successfully.',
@@ -195,36 +147,21 @@ class PortalController extends Controller
         return $this->respond(request(), fn (): array => $this->damagedInventoryService->index(), 'Damaged inventory retrieved successfully.', 'Unable to retrieve damaged inventory right now.');
     }
 
-    public function classifyDamagedInventory(Request $request): JsonResponse
+    public function classifyDamagedInventory(ClassifyDamagedStockRequest $request): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'product_id' => ['required', 'integer', 'exists:products,id'],
-                'quantity' => ['required', 'integer', 'min:1', 'max:100'],
-                'reason' => ['required', 'in:in_store_damage,handling_damage,other'],
-                'note' => ['nullable', 'string', 'max:1000'],
-            ]);
-
-            return $this->damagedInventoryService->classifyInStoreDamage(
-                $store,
-                $request->user(),
-                (int) $data['product_id'],
-                (int) $data['quantity'],
-                $data['reason'],
-                $data['note'] ?? null,
-            );
-        }, 'Damaged stock recorded successfully.', 'Unable to record damaged stock right now.', 201);
+        return $this->respond($request, fn (Store $store): array => $this->damagedInventoryService->classifyInStoreDamage(
+            $store,
+            $request->user(),
+            (int) $request->validated('product_id'),
+            (int) $request->validated('quantity'),
+            $request->validated('reason'),
+            $request->validated('note'),
+        ), 'Damaged stock recorded successfully.', 'Unable to record damaged stock right now.', 201);
     }
 
-    public function receiveDamagedInventoryRepair(Request $request, int $unit): JsonResponse
+    public function receiveDamagedInventoryRepair(ReceiveRepairRequest $request, int $unit): JsonResponse
     {
-        return $this->respond($request, function (Store $store) use ($request, $unit): array {
-            $data = $this->validateApiRequest($request, [
-                'note' => ['nullable', 'string', 'max:1000'],
-            ]);
-
-            return $this->damagedInventoryService->receiveRepair($store, $request->user(), $unit, $data['note'] ?? null);
-        }, 'Repaired item received into branch stock successfully.', 'Unable to receive repaired item right now.');
+        return $this->respond($request, fn (Store $store): array => $this->damagedInventoryService->receiveRepair($store, $request->user(), $unit, $request->validated('note')), 'Repaired item received into branch stock successfully.', 'Unable to receive repaired item right now.');
     }
 
     /** Refused parcels the online manager sent back to this branch (#302). */

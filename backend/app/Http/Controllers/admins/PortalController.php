@@ -4,7 +4,6 @@ namespace App\Http\Controllers\admins;
 
 use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\admins\ActiveStatusRequest;
 use App\Http\Requests\admins\AddStockRequest;
@@ -12,6 +11,7 @@ use App\Http\Requests\admins\AllocateRestockLineRequest;
 use App\Http\Requests\admins\CreateProductRequest;
 use App\Http\Requests\admins\CreateStoreRequest;
 use App\Http\Requests\admins\CreateUserRequest;
+use App\Http\Requests\admins\ReleaseShortfallRequest;
 use App\Http\Requests\admins\ResetUserPasswordRequest;
 use App\Http\Requests\admins\RestockComparisonRequest;
 use App\Http\Requests\admins\UpdateProductRequest;
@@ -31,6 +31,7 @@ use App\Http\Requests\Orders\FulfillmentMessageRequest;
 use App\Http\Requests\Orders\OrderStatusRequest;
 use App\Http\Requests\Orders\ReportShortageRequest;
 use App\Http\Requests\ProductRequests\ReviewProductRequest;
+use App\Http\Requests\Settlements\ReceiveSettlementRequest;
 use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
@@ -48,7 +49,6 @@ class PortalController extends Controller
 {
     use ManagesCoupons;
     use ManagesReviews;
-    use ValidatesApiRequests;
 
     public function __construct(
         private readonly BackofficeService $backofficeService,
@@ -93,14 +93,10 @@ class PortalController extends Controller
         return $this->respond(fn (): array => $this->branchSettlementService->adminIndex($request->user()), 'Branch settlements retrieved successfully.', 'Unable to retrieve branch settlements right now.');
     }
 
-    public function receiveBranchSettlement(Request $request, int $settlement): JsonResponse
+    public function receiveBranchSettlement(ReceiveSettlementRequest $request, int $settlement): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'amount' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-            $result = $this->branchSettlementService->receive($request->user(), $settlement, $data);
+            $result = $this->branchSettlementService->receive($request->user(), $settlement, $request->validated());
 
             return response()->json([
                 'message' => 'Settlement receipt recorded successfully.',
@@ -109,16 +105,10 @@ class PortalController extends Controller
         }, 'Unable to record the settlement receipt right now.', 'Unable to record the settlement receipt right now.', translateHttpExceptions: true, translateModelNotFound: true);
     }
 
-    public function releaseBranchSettlementShortfall(Request $request, int $settlement): JsonResponse
+    public function releaseBranchSettlementShortfall(ReleaseShortfallRequest $request, int $settlement): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $settlement): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
-                'reason' => ['required', 'string', 'max:1000'],
-                'idempotency_key' => ['required', 'string', 'max:120'],
-            ]);
-
-            $result = $this->branchSettlementService->releaseShortfall($request->user(), $settlement, $data);
+            $result = $this->branchSettlementService->releaseShortfall($request->user(), $settlement, $request->validated());
 
             return response()->json([
                 'message' => 'Settlement shortfall released successfully.',
