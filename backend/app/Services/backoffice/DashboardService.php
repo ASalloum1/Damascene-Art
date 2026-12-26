@@ -1126,7 +1126,9 @@ class DashboardService
     }
 
     /** @param Collection<int, array<string, mixed>> $items
-     * @return array<string, mixed>
+     * @scramble-return array{key: string, count: int, destination: string, items: list<array{
+     *     id: int, reference: string, label: string, destination: string, options: array<string, int>, location?: string
+     * }>}
      */
     private function task(string $key, int $count, string $destination, Collection $items): array
     {
@@ -1140,6 +1142,8 @@ class DashboardService
 
     /** @param array<string, mixed> $options
      * @return array<string, mixed>
+     *
+     * @scramble-return array{key: string, amount: float, destination: string, options: array{tab: string, filters: array{date: string}}}
      */
     private function metric(string $key, float $amount, string $destination, array $options): array
     {

@@ -76,6 +76,12 @@ class DailyStockLogService
     /**
      * @param  array<int, int>|null  $storeIds
      * @return array<int, array<string, mixed>>
+     *
+     * @scramble-return list<array{
+     *     id: string, occurred_at: string|null, type: string, direction: 'in'|'out', quantity_delta: int|null, product_id: int|null,
+     *     product_name: string, store_id: int|null, store_name: string|null, actor: string, reference: string|null,
+     *     image_urls?: list<string>, counterparty?: array{name: string, system_key: string|null}|null,
+     * }>
      */
     private function collectMovements(BusinessDay $day, ?array $storeIds): array
     {

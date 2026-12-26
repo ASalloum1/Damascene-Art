@@ -820,6 +820,7 @@ class CustomerReturnService
                 'refundable_amount' => (float) $snapshot['refundable_unit_prices'][$ordinal - 1],
                 'available_for_return' => ! in_array($ordinal, $acceptedOrdinals, true)
                     && ! $promisesByOrdinal->has($ordinal),
+                /** @var int|null */
                 'open_promise_item_id' => $promisesByOrdinal->get($ordinal)?->id,
             ];
         }
@@ -828,13 +829,20 @@ class CustomerReturnService
             'product_cart_id' => (int) $line->id,
             'quantity' => (int) $line->count,
             'snapshot' => [
+                /** @var int */
                 'product_id' => $snapshot['product_id'] ?? $snapshot['id'] ?? $line->product_id,
+                /** @var string|null */
                 'code' => $snapshot['code'] ?? null,
+                /** @var string|null */
                 'name' => $snapshot['name'] ?? null,
+                /** @var string|null */
                 'image' => $snapshot['image'] ?? null,
                 'price' => (float) $snapshot['price'],
+                /** @var array{id: int, name: string}|string|null */
                 'category' => $snapshot['category'] ?? null,
+                /** @var array{id: int, name: string}|null */
                 'store' => $snapshot['store'] ?? null,
+                /** @var string|null */
                 'specifications' => $snapshot['specifications'] ?? null,
             ],
             'units' => $units,
@@ -930,7 +938,9 @@ class CustomerReturnService
                 'reference_code' => $visit->returnRequest->reference_code,
             ] : null,
             'merchandise_due_amount' => $merchandiseDue,
+            /** @var float */
             'shipping_due_amount' => $shippingDue,
+            /** @var array{store_error?: float, arrival_damage?: float} */
             'shipping_refund_by_reason' => (object) $shippingRefundByReason,
             'due_amount' => $due,
             'preview_valid' => $previewValid,
@@ -944,8 +954,11 @@ class CustomerReturnService
                 'return_request_item_id' => $item->customer_return_request_item_id === null ? null : (int) $item->customer_return_request_item_id,
                 'fulfills_visit_item_id' => $item->fulfills_visit_item_id === null ? null : (int) $item->fulfills_visit_item_id,
                 'snapshot' => [
+                    /** @var string|null */
                     'name' => $item->product_snapshot['name'] ?? null,
+                    /** @var string|null */
                     'image' => $item->product_snapshot['image'] ?? null,
+                    /** @var string|null */
                     'code' => $item->product_snapshot['code'] ?? null,
                     'price' => isset($item->product_snapshot['price']) ? (float) $item->product_snapshot['price'] : null,
                 ],

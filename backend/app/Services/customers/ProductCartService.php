@@ -82,6 +82,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
+                /** @var ProductCart */
                 'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
@@ -114,6 +115,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
+                /** @var ProductCart */
                 'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
@@ -159,6 +161,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
+                /** @var ProductCart */
                 'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });

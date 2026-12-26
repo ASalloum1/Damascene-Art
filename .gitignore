@@ -91,6 +91,8 @@ ai-services/visual-search/data/faiss_index/
 
 # PHP dependencies (Composer)
 vendor/
+# The viewer of the API reference, kept so that the page opens without internet
+!/backend/resources/api-docs/vendor/
 
 # SQLite databases (Laravel creates backend/database/database.sqlite)
 **/database/*.sqlite

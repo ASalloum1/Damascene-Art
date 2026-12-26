@@ -9,6 +9,15 @@ use App\Support\ApiPresenter;
 
 final class Sales
 {
+    /**
+     * @scramble-return list<array{
+     *     id: string, type: 'pos_sale', store_id: int, occurred_at: string, reference: string, amount: string, actor: string,
+     *     lines: list<array{name: string|null, quantity: int, image_urls: list<string>}>,
+     * }|array{
+     *     id: string, type: 'online_sale', store_id: int, occurred_at: string, reference: string, amount: string,
+     *     lines: list<array{name: string|null, quantity: int, image_urls: list<string>}>,
+     * }>
+     */
     public function entries(DailyLogScope $scope): array
     {
         $rows = [];

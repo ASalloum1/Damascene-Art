@@ -1,0 +1,1969 @@
+{
+    "POST api/customers/login": {
+        "fields": {
+            "email": "customer@example.com",
+            "password": "password123"
+        },
+        "status": 200,
+        "answer": {
+            "data": {
+                "user": {
+                    "id": 1,
+                    "type": "customers",
+                    "first_name": "Rama",
+                    "last_name": "Ali",
+                    "email": "customer@example.com",
+                    "phone": "0999000003",
+                    "address": "Damascus",
+                    "broadcast_channel_key": "a token of 64 characters",
+                    "profile_photo_url": null,
+                    "google_picture_waiting": false,
+                    "has_password": true
+                }
+            }
+        }
+    },
+    "GET api/customers/me": {
+        "status": 200,
+        "answer": {
+            "data": {
+                "user": {
+                    "id": 1,
+                    "type": "customers",
+                    "first_name": "Rama",
+                    "last_name": "Ali",
+                    "email": "customer@example.com",
+                    "phone": "0999000003",
+                    "address": "Damascus",
+                    "broadcast_channel_key": "a token of 64 characters",
+                    "profile_photo_url": null,
+                    "google_picture_waiting": false,
+                    "has_password": true
+                }
+            }
+        }
+    },
+    "GET api/customers/products": {
+        "status": 200,
+        "answer": {
+            "message": "Products retrieved successfully.",
+            "data": {
+                "products": [
+                    {
+                        "id": 1,
+                        "category_id": 1,
+                        "name": "صندوق صدف",
+                        "old_price": 95,
+                        "new_price": 80,
+                        "image": "mosaic-mirror.jpg",
+                        "status": "active",
+                        "average_rate": 4.7,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z",
+                        "details": "خشب جوز مطعّم بالصدف",
+                        "qr_enabled": true,
+                        "online_hidden": false,
+                        "in_stock": true,
+                        "images": [],
+                        "english_name": "Mother-of-pearl box",
+                        "category": {
+                            "id": 1,
+                            "name": "صناديق",
+                            "created_at": "2027-01-05T09:30:00.000000Z",
+                            "updated_at": "2027-01-05T09:30:00.000000Z",
+                            "name_en": null,
+                            "position": 0,
+                            "is_active": true,
+                            "english_name": null
+                        },
+                        "product_images": []
+                    }
+                ]
+            }
+        }
+    },
+    "POST api/customers/products/details": {
+        "fields": {
+            "product_id": 1
+        },
+        "status": 200,
+        "answer": {
+            "message": "Product retrieved successfully.",
+            "data": {
+                "product": {
+                    "id": 1,
+                    "category_id": 1,
+                    "name": "صندوق صدف",
+                    "old_price": 95,
+                    "new_price": 80,
+                    "image": "mosaic-mirror.jpg",
+                    "status": "active",
+                    "average_rate": 4.7,
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                    "details": "خشب جوز مطعّم بالصدف",
+                    "qr_enabled": true,
+                    "online_hidden": false,
+                    "in_stock": true,
+                    "max_quantity": 5,
+                    "images": [],
+                    "english_name": "Mother-of-pearl box",
+                    "category": {
+                        "id": 1,
+                        "name": "صناديق",
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z",
+                        "name_en": null,
+                        "position": 0,
+                        "is_active": true,
+                        "english_name": null
+                    },
+                    "product_images": []
+                }
+            }
+        }
+    },
+    "POST api/customers/product-carts": {
+        "fields": {
+            "product_id": 1,
+            "count": 2
+        },
+        "status": 201,
+        "answer": {
+            "message": "Product added to cart successfully.",
+            "data": {
+                "cart": {
+                    "customer_id": 1,
+                    "status": "in-progres",
+                    "total_price_before_coupon": 160,
+                    "total_price_after_coupon": 160,
+                    "pricing_revision": 1,
+                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "id": 1,
+                    "last_items_changed_at": "2027-01-05T09:30:00.000000Z",
+                    "price_review_required": false,
+                    "price_review_token": "a token of 64 characters",
+                    "product_carts": [
+                        {
+                            "id": 1,
+                            "cart_id": 1,
+                            "count": 2,
+                            "sum_price": 160,
+                            "product_id": 1,
+                            "created_at": "2027-01-05T09:30:00.000000Z",
+                            "updated_at": "2027-01-05T09:30:00.000000Z",
+                            "current_unit_price": 80,
+                            "current_sum_price": 160,
+                            "price_changed": false,
+                            "in_stock": true,
+                            "quantity_available": true,
+                            "max_quantity": 5,
+                            "customer_visible": true,
+                            "product": {
+                                "id": 1,
+                                "category_id": 1,
+                                "name": "صندوق صدف",
+                                "old_price": 95,
+                                "new_price": 80,
+                                "image": "mosaic-mirror.jpg",
+                                "status": "active",
+                                "average_rate": 4.7,
+                                "created_at": "2027-01-05T09:30:00.000000Z",
+                                "updated_at": "2027-01-05T09:30:00.000000Z",
+                                "details": "خشب جوز مطعّم بالصدف",
+                                "qr_enabled": true,
+                                "online_hidden": false,
+                                "in_stock": true,
+                                "max_quantity": 5,
+                                "images": [],
+                                "english_name": "Mother-of-pearl box",
+                                "category": {
+                                    "id": 1,
+                                    "name": "صناديق",
+                                    "created_at": "2027-01-05T09:30:00.000000Z",
+                                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                                    "name_en": null,
+                                    "position": 0,
+                                    "is_active": true,
+                                    "english_name": null
+                                }
+                            }
+                        }
+                    ]
+                },
+                "product_cart": {
+                    "id": 1,
+                    "cart_id": 1,
+                    "count": 2,
+                    "sum_price": 160,
+                    "product_id": 1,
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                    "current_unit_price": 80,
+                    "current_sum_price": 160,
+                    "price_changed": false,
+                    "in_stock": true,
+                    "quantity_available": true,
+                    "max_quantity": 5,
+                    "customer_visible": true,
+                    "product": {
+                        "id": 1,
+                        "category_id": 1,
+                        "name": "صندوق صدف",
+                        "old_price": 95,
+                        "new_price": 80,
+                        "image": "mosaic-mirror.jpg",
+                        "status": "active",
+                        "average_rate": 4.7,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z",
+                        "details": "خشب جوز مطعّم بالصدف",
+                        "qr_enabled": true,
+                        "online_hidden": false,
+                        "in_stock": true,
+                        "max_quantity": 5,
+                        "images": [],
+                        "english_name": "Mother-of-pearl box",
+                        "category": {
+                            "id": 1,
+                            "name": "صناديق",
+                            "created_at": "2027-01-05T09:30:00.000000Z",
+                            "updated_at": "2027-01-05T09:30:00.000000Z",
+                            "name_en": null,
+                            "position": 0,
+                            "is_active": true,
+                            "english_name": null
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "POST api/customers/carts/apply-coupon": {
+        "fields": {
+            "code": "WELCOME10"
+        },
+        "status": 200,
+        "answer": {
+            "message": "Coupon applied successfully.",
+            "data": {
+                "cart": {
+                    "id": 1,
+                    "customer_id": 1,
+                    "status": "in-progres",
+                    "feedback": null,
+                    "rate": null,
+                    "note": null,
+                    "secondary_phone": null,
+                    "coupon_name": "WELCOME10",
+                    "total_price_after_coupon": 144,
+                    "total_price_before_coupon": 160,
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                    "order_number": null,
+                    "payment_method": null,
+                    "placed_at": null,
+                    "last_items_changed_at": "2027-01-05T09:30:00.000000Z",
+                    "pricing_revision": 2,
+                    "shipped_by_user_id": null,
+                    "cancelled_by_user_id": null,
+                    "shipped_at": null,
+                    "cancelled_at": null,
+                    "processing_at": null,
+                    "completed_at": null,
+                    "returned_at": null,
+                    "delivered_by_user_id": null,
+                    "refused_at": null,
+                    "language": null,
+                    "invoice_resent_on": null,
+                    "invoice_resends": 0,
+                    "price_review_required": false,
+                    "price_review_token": "a token of 64 characters",
+                    "product_carts": [
+                        {
+                            "id": 1,
+                            "cart_id": 1,
+                            "count": 2,
+                            "sum_price": 160,
+                            "product_id": 1,
+                            "created_at": "2027-01-05T09:30:00.000000Z",
+                            "updated_at": "2027-01-05T09:30:00.000000Z",
+                            "current_unit_price": 80,
+                            "current_sum_price": 160,
+                            "price_changed": false,
+                            "in_stock": true,
+                            "quantity_available": true,
+                            "max_quantity": 5,
+                            "customer_visible": true,
+                            "product": {
+                                "id": 1,
+                                "category_id": 1,
+                                "name": "صندوق صدف",
+                                "old_price": 95,
+                                "new_price": 80,
+                                "image": "mosaic-mirror.jpg",
+                                "status": "active",
+                                "average_rate": 4.7,
+                                "created_at": "2027-01-05T09:30:00.000000Z",
+                                "updated_at": "2027-01-05T09:30:00.000000Z",
+                                "details": "خشب جوز مطعّم بالصدف",
+                                "qr_enabled": true,
+                                "online_hidden": false,
+                                "in_stock": true,
+                                "max_quantity": 5,
+                                "images": [],
+                                "english_name": "Mother-of-pearl box",
+                                "category": {
+                                    "id": 1,
+                                    "name": "صناديق",
+                                    "created_at": "2027-01-05T09:30:00.000000Z",
+                                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                                    "name_en": null,
+                                    "position": 0,
+                                    "is_active": true,
+                                    "english_name": null
+                                }
+                            }
+                        }
+                    ]
+                },
+                "product_carts": [
+                    {
+                        "id": 1,
+                        "cart_id": 1,
+                        "count": 2,
+                        "sum_price": 160,
+                        "product_id": 1,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z",
+                        "current_unit_price": 80,
+                        "current_sum_price": 160,
+                        "price_changed": false,
+                        "in_stock": true,
+                        "quantity_available": true,
+                        "max_quantity": 5,
+                        "customer_visible": true,
+                        "product": {
+                            "id": 1,
+                            "category_id": 1,
+                            "name": "صندوق صدف",
+                            "old_price": 95,
+                            "new_price": 80,
+                            "image": "mosaic-mirror.jpg",
+                            "status": "active",
+                            "average_rate": 4.7,
+                            "created_at": "2027-01-05T09:30:00.000000Z",
+                            "updated_at": "2027-01-05T09:30:00.000000Z",
+                            "details": "خشب جوز مطعّم بالصدف",
+                            "qr_enabled": true,
+                            "online_hidden": false,
+                            "in_stock": true,
+                            "max_quantity": 5,
+                            "images": [],
+                            "english_name": "Mother-of-pearl box",
+                            "category": {
+                                "id": 1,
+                                "name": "صناديق",
+                                "created_at": "2027-01-05T09:30:00.000000Z",
+                                "updated_at": "2027-01-05T09:30:00.000000Z",
+                                "name_en": null,
+                                "position": 0,
+                                "is_active": true,
+                                "english_name": null
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "GET api/customers/carts/in-progres": {
+        "status": 200,
+        "answer": {
+            "message": "In progress cart retrieved successfully.",
+            "data": {
+                "cart": {
+                    "id": 1,
+                    "customer_id": 1,
+                    "status": "in-progres",
+                    "feedback": null,
+                    "rate": null,
+                    "note": null,
+                    "secondary_phone": null,
+                    "coupon_name": "WELCOME10",
+                    "total_price_after_coupon": 144,
+                    "total_price_before_coupon": 160,
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                    "order_number": null,
+                    "payment_method": null,
+                    "placed_at": null,
+                    "last_items_changed_at": "2027-01-05T09:30:00.000000Z",
+                    "pricing_revision": 2,
+                    "shipped_by_user_id": null,
+                    "cancelled_by_user_id": null,
+                    "shipped_at": null,
+                    "cancelled_at": null,
+                    "processing_at": null,
+                    "completed_at": null,
+                    "returned_at": null,
+                    "delivered_by_user_id": null,
+                    "refused_at": null,
+                    "language": null,
+                    "invoice_resent_on": null,
+                    "invoice_resends": 0,
+                    "price_review_required": false,
+                    "price_review_token": "a token of 64 characters",
+                    "product_carts": [
+                        {
+                            "id": 1,
+                            "cart_id": 1,
+                            "count": 2,
+                            "sum_price": 160,
+                            "product_id": 1,
+                            "created_at": "2027-01-05T09:30:00.000000Z",
+                            "updated_at": "2027-01-05T09:30:00.000000Z",
+                            "current_unit_price": 80,
+                            "current_sum_price": 160,
+                            "price_changed": false,
+                            "in_stock": true,
+                            "quantity_available": true,
+                            "max_quantity": 5,
+                            "customer_visible": true,
+                            "product": {
+                                "id": 1,
+                                "category_id": 1,
+                                "name": "صندوق صدف",
+                                "old_price": 95,
+                                "new_price": 80,
+                                "image": "mosaic-mirror.jpg",
+                                "status": "active",
+                                "average_rate": 4.7,
+                                "created_at": "2027-01-05T09:30:00.000000Z",
+                                "updated_at": "2027-01-05T09:30:00.000000Z",
+                                "details": "خشب جوز مطعّم بالصدف",
+                                "qr_enabled": true,
+                                "online_hidden": false,
+                                "in_stock": true,
+                                "max_quantity": 5,
+                                "images": [],
+                                "english_name": "Mother-of-pearl box",
+                                "category": {
+                                    "id": 1,
+                                    "name": "صناديق",
+                                    "created_at": "2027-01-05T09:30:00.000000Z",
+                                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                                    "name_en": null,
+                                    "position": 0,
+                                    "is_active": true,
+                                    "english_name": null
+                                }
+                            }
+                        }
+                    ]
+                },
+                "product_carts": [
+                    {
+                        "id": 1,
+                        "cart_id": 1,
+                        "count": 2,
+                        "sum_price": 160,
+                        "product_id": 1,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z",
+                        "current_unit_price": 80,
+                        "current_sum_price": 160,
+                        "price_changed": false,
+                        "in_stock": true,
+                        "quantity_available": true,
+                        "max_quantity": 5,
+                        "customer_visible": true,
+                        "product": {
+                            "id": 1,
+                            "category_id": 1,
+                            "name": "صندوق صدف",
+                            "old_price": 95,
+                            "new_price": 80,
+                            "image": "mosaic-mirror.jpg",
+                            "status": "active",
+                            "average_rate": 4.7,
+                            "created_at": "2027-01-05T09:30:00.000000Z",
+                            "updated_at": "2027-01-05T09:30:00.000000Z",
+                            "details": "خشب جوز مطعّم بالصدف",
+                            "qr_enabled": true,
+                            "online_hidden": false,
+                            "in_stock": true,
+                            "max_quantity": 5,
+                            "images": [],
+                            "english_name": "Mother-of-pearl box",
+                            "category": {
+                                "id": 1,
+                                "name": "صناديق",
+                                "created_at": "2027-01-05T09:30:00.000000Z",
+                                "updated_at": "2027-01-05T09:30:00.000000Z",
+                                "name_en": null,
+                                "position": 0,
+                                "is_active": true,
+                                "english_name": null
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "POST api/customers/checkout/quote": {
+        "fields": {
+            "address_id": 1,
+            "shipping_type": "standard"
+        },
+        "status": 200,
+        "answer": {
+            "message": "Checkout quote calculated successfully.",
+            "data": {
+                "destination": {
+                    "country": "SY",
+                    "city": "Damascus"
+                },
+                "shipping_type": "standard",
+                "subtotal": 160,
+                "discount": 16,
+                "shipping_cost": 0,
+                "wrapping_cost": 0,
+                "total": 144,
+                "price_review_required": false,
+                "price_review_token": "a token of 64 characters"
+            }
+        }
+    },
+    "POST api/customers/checkout": {
+        "fields": {
+            "first_name": "Rama",
+            "last_name": "Ali",
+            "phone": "0999000003",
+            "address_id": 1,
+            "shipping_type": "standard",
+            "payment_method": "cash_on_delivery"
+        },
+        "status": 201,
+        "answer": {
+            "message": "Order placed successfully.",
+            "data": {
+                "order": {
+                    "id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "status": "new",
+                    "status_label": "جديد",
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "coupon_name": "WELCOME10",
+                    "feedback": null,
+                    "rate": null,
+                    "note": null,
+                    "secondary_phone": "0999000003",
+                    "items_count": 2,
+                    "products_count": 1,
+                    "subtotal": 160,
+                    "discount": 16,
+                    "shipping_cost": 0,
+                    "wrapping_cost": 0,
+                    "total_price": 144,
+                    "total_price_before_coupon": 160,
+                    "total_price_after_coupon": 144,
+                    "customer": {
+                        "id": 1,
+                        "first_name": "Rama",
+                        "last_name": "Ali",
+                        "full_name": "Rama Ali",
+                        "email": "customer@example.com",
+                        "pending_email": null,
+                        "phone": "0999000003",
+                        "address": "Bab Touma Street",
+                        "type": "customers",
+                        "status": "active",
+                        "status_label": "نشط",
+                        "registered_at": "2027-01-05T09:30:00.000000Z",
+                        "last_active_at": "2027-01-05T09:30:00.000000Z"
+                    },
+                    "shipping": {
+                        "id": 1,
+                        "recipient_name": "Rama Ali",
+                        "recipient_phone": "0999000003",
+                        "country": "SY",
+                        "street": "Bab Touma Street",
+                        "city": "Damascus",
+                        "zip_code": "0000",
+                        "shipping_type": "standard",
+                        "shipping_type_label": "شحن عادي",
+                        "wrapping_type": null,
+                        "wrapping_type_label": null,
+                        "shipping_fee": null,
+                        "agreed_shipping_price": null,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z",
+                        "pay_courier_separately": false
+                    },
+                    "is_domestic": true,
+                    "store_review": null,
+                    "product_carts": [
+                        {
+                            "id": 1,
+                            "cart_id": 1,
+                            "product_id": 1,
+                            "count": 2,
+                            "sum_price": 160,
+                            "product": {
+                                "id": 1,
+                                "product_id": 1,
+                                "code": "1",
+                                "name": "صندوق صدف",
+                                "english_name": "Mother-of-pearl box",
+                                "image": "mosaic-mirror.jpg",
+                                "price": 80,
+                                "refundable_unit_prices": [
+                                    "72.00",
+                                    "72.00"
+                                ],
+                                "old_price": 95,
+                                "new_price": 80,
+                                "status": "active",
+                                "status_label": "نشط",
+                                "average_rate": 4.7,
+                                "category": {
+                                    "id": 1,
+                                    "name": "صناديق"
+                                },
+                                "category_id": 1,
+                                "specifications": "خشب جوز مطعّم بالصدف"
+                            },
+                            "allocations": [
+                                {
+                                    "store_id": 3,
+                                    "source_name": "Bab Touma Branch",
+                                    "quantity": 2,
+                                    "stock_type": "location"
+                                }
+                            ],
+                            "returned_ordinals": []
+                        }
+                    ],
+                    "placed_at": "2027-01-05T09:30:00.000000Z",
+                    "shipped_at": null,
+                    "delivered_at": null,
+                    "return_window": null,
+                    "tracking_steps": [
+                        {
+                            "key": "new",
+                            "label": "تم استلام الطلب",
+                            "state": "current",
+                            "date": "2027-01-05T09:30:00.000000Z"
+                        },
+                        {
+                            "key": "processing",
+                            "label": "قيد التجهيز",
+                            "state": "upcoming",
+                            "date": null
+                        },
+                        {
+                            "key": "shipped",
+                            "label": "تم الشحن",
+                            "state": "upcoming",
+                            "date": null
+                        },
+                        {
+                            "key": "completed",
+                            "label": "تم التسليم",
+                            "state": "upcoming",
+                            "date": null
+                        }
+                    ],
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "updated_at": "2027-01-05T09:30:00.000000Z"
+                }
+            }
+        }
+    },
+    "GET api/customers/orders/{cart}": {
+        "status": 200,
+        "answer": {
+            "message": "Order retrieved successfully.",
+            "data": {
+                "order": {
+                    "id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "status": "new",
+                    "status_label": "جديد",
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "coupon_name": "WELCOME10",
+                    "feedback": null,
+                    "rate": null,
+                    "note": null,
+                    "secondary_phone": "0999000003",
+                    "items_count": 2,
+                    "products_count": 1,
+                    "subtotal": 160,
+                    "discount": 16,
+                    "shipping_cost": 0,
+                    "wrapping_cost": 0,
+                    "total_price": 144,
+                    "total_price_before_coupon": 160,
+                    "total_price_after_coupon": 144,
+                    "customer": {
+                        "id": 1,
+                        "first_name": "Rama",
+                        "last_name": "Ali",
+                        "full_name": "Rama Ali",
+                        "email": "customer@example.com",
+                        "pending_email": null,
+                        "phone": "0999000003",
+                        "address": "Bab Touma Street",
+                        "type": "customers",
+                        "status": "active",
+                        "status_label": "نشط",
+                        "registered_at": "2027-01-05T09:30:00.000000Z",
+                        "last_active_at": "2027-01-05T09:30:00.000000Z"
+                    },
+                    "shipping": {
+                        "id": 1,
+                        "recipient_name": "Rama Ali",
+                        "recipient_phone": "0999000003",
+                        "country": "SY",
+                        "street": "Bab Touma Street",
+                        "city": "Damascus",
+                        "zip_code": "0000",
+                        "shipping_type": "standard",
+                        "shipping_type_label": "شحن عادي",
+                        "wrapping_type": null,
+                        "wrapping_type_label": null,
+                        "shipping_fee": null,
+                        "agreed_shipping_price": null,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z",
+                        "pay_courier_separately": false
+                    },
+                    "is_domestic": true,
+                    "store_review": null,
+                    "product_carts": [
+                        {
+                            "id": 1,
+                            "cart_id": 1,
+                            "product_id": 1,
+                            "count": 2,
+                            "sum_price": 160,
+                            "product": {
+                                "id": 1,
+                                "product_id": 1,
+                                "code": "1",
+                                "name": "صندوق صدف",
+                                "english_name": "Mother-of-pearl box",
+                                "image": "mosaic-mirror.jpg",
+                                "price": 80,
+                                "refundable_unit_prices": [
+                                    "72.00",
+                                    "72.00"
+                                ],
+                                "old_price": 95,
+                                "new_price": 80,
+                                "status": "active",
+                                "status_label": "نشط",
+                                "average_rate": 4.7,
+                                "category": {
+                                    "id": 1,
+                                    "name": "صناديق"
+                                },
+                                "category_id": 1,
+                                "specifications": "خشب جوز مطعّم بالصدف"
+                            },
+                            "allocations": [
+                                {
+                                    "store_id": 3,
+                                    "source_name": "Bab Touma Branch",
+                                    "quantity": 2,
+                                    "stock_type": "location"
+                                }
+                            ],
+                            "returned_ordinals": []
+                        }
+                    ],
+                    "placed_at": "2027-01-05T09:30:00.000000Z",
+                    "shipped_at": null,
+                    "delivered_at": null,
+                    "return_window": null,
+                    "tracking_steps": [
+                        {
+                            "key": "new",
+                            "label": "تم استلام الطلب",
+                            "state": "current",
+                            "date": "2027-01-05T09:30:00.000000Z"
+                        },
+                        {
+                            "key": "processing",
+                            "label": "قيد التجهيز",
+                            "state": "upcoming",
+                            "date": null
+                        },
+                        {
+                            "key": "shipped",
+                            "label": "تم الشحن",
+                            "state": "upcoming",
+                            "date": null
+                        },
+                        {
+                            "key": "completed",
+                            "label": "تم التسليم",
+                            "state": "upcoming",
+                            "date": null
+                        }
+                    ],
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "updated_at": "2027-01-05T09:30:00.000000Z",
+                    "return_request": null
+                }
+            }
+        }
+    },
+    "POST api/staff/login": {
+        "fields": {
+            "email": "manager@example.com",
+            "password": "password123"
+        },
+        "status": 200,
+        "answer": {
+            "data": {
+                "user": {
+                    "id": 2,
+                    "type": "store-manager",
+                    "first_name": "Store",
+                    "last_name": "Manager",
+                    "email": "manager@example.com",
+                    "phone": "0999000002",
+                    "address": "Damascus",
+                    "broadcast_channel_key": "a token of 64 characters",
+                    "actor_profile_id": 1,
+                    "store_id": 3
+                }
+            }
+        }
+    },
+    "GET api/staff/me": {
+        "status": 200,
+        "answer": {
+            "data": {
+                "user": {
+                    "id": 2,
+                    "type": "store-manager",
+                    "first_name": "Store",
+                    "last_name": "Manager",
+                    "email": "manager@example.com",
+                    "phone": "0999000002",
+                    "address": "Damascus",
+                    "broadcast_channel_key": "a token of 64 characters",
+                    "actor_profile_id": 1,
+                    "store_id": 3
+                }
+            }
+        }
+    },
+    "GET api/store-manager/order-fulfillment-tasks": {
+        "status": 200,
+        "answer": {
+            "message": "Fulfillment tasks retrieved successfully.",
+            "data": {
+                "tasks": [
+                    {
+                        "id": 1,
+                        "order_number": "ORD-20270105-0001",
+                        "order_status": "new",
+                        "order_cancelled": false,
+                        "product_name": "صندوق صدف",
+                        "unit_price": 80,
+                        "quantity": 2,
+                        "source_name": "Bab Touma Branch",
+                        "destination": {
+                            "name": "المتجر الإلكتروني"
+                        },
+                        "status": "reserved",
+                        "status_label": "محجوز في المصدر",
+                        "shortage_note": null,
+                        "messages": []
+                    }
+                ]
+            }
+        }
+    },
+    "POST api/store-manager/order-fulfillment-tasks/{allocation}/handoff": {
+        "status": 200,
+        "answer": {
+            "message": "Fulfillment handoff recorded successfully.",
+            "data": {
+                "task": {
+                    "id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "order_status": "new",
+                    "order_cancelled": false,
+                    "product_name": "صندوق صدف",
+                    "unit_price": 80,
+                    "quantity": 2,
+                    "source_name": "Bab Touma Branch",
+                    "destination": {
+                        "name": "المتجر الإلكتروني"
+                    },
+                    "status": "in_transit",
+                    "status_label": "بالطريق إلى الأونلاين",
+                    "shortage_note": null,
+                    "messages": []
+                }
+            }
+        }
+    },
+    "POST api/online-manager/orders/{order}/allocations/{allocation}/receive": {
+        "status": 200,
+        "answer": {
+            "message": "Order allocation received successfully.",
+            "data": {
+                "allocation": {
+                    "id": 1,
+                    "source": {
+                        "id": 3,
+                        "name": "Bab Touma Branch",
+                        "kind": "physical"
+                    },
+                    "destination": {
+                        "name": "المتجر الإلكتروني"
+                    },
+                    "quantity": 2,
+                    "stock_type": "location",
+                    "status": "received",
+                    "status_label": "مستلم لدى الأونلاين",
+                    "order_cancelled": false,
+                    "shortage_note": null,
+                    "replacement_for": null,
+                    "replacement": null,
+                    "alternatives": [],
+                    "messages": []
+                }
+            }
+        }
+    },
+    "POST api/online-manager/orders/{order}/ship": {
+        "fields": {
+            "agreed_shipping_price": 5
+        },
+        "status": 200,
+        "answer": {
+            "message": "Order shipped successfully.",
+            "data": {
+                "order": {
+                    "id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "status": "shipped",
+                    "status_label": "تم الشحن",
+                    "customer": {
+                        "name": "Rama Ali",
+                        "email": "customer@example.com",
+                        "phone": "0999000003"
+                    },
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "item_total": 144,
+                    "shipping_fee": 0,
+                    "wrapping_fee": 0,
+                    "total": 144,
+                    "shipping": {
+                        "id": 1,
+                        "recipient_name": "Rama Ali",
+                        "recipient_phone": "0999000003",
+                        "country": "SY",
+                        "street": "Bab Touma Street",
+                        "city": "Damascus",
+                        "zip_code": "0000",
+                        "shipping_type": "standard",
+                        "shipping_type_label": "شحن عادي",
+                        "wrapping_type": null,
+                        "wrapping_type_label": null,
+                        "shipping_fee": null,
+                        "agreed_shipping_price": 5,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z"
+                    },
+                    "max_agreed_shipping_price": 9999999999.99,
+                    "placed_at": "2027-01-05T09:30:00.000000Z",
+                    "shipped_at": "2027-01-05T09:30:00.000000Z",
+                    "cancelled_at": null,
+                    "parcel_count": 1,
+                    "delivered_at": null,
+                    "delivered_by": null,
+                    "refusal": null,
+                    "is_domestic": true,
+                    "can_deliver": true,
+                    "can_refuse": true,
+                    "refusal_destinations": [
+                        {
+                            "store_id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        },
+                        {
+                            "store_id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
+                        }
+                    ],
+                    "customer_no_defect_refusals": 0,
+                    "can_cancel": false,
+                    "can_ship": false,
+                    "items": [
+                        {
+                            "id": 1,
+                            "product_id": 1,
+                            "product_name": "صندوق صدف",
+                            "quantity": 2,
+                            "returned_ordinals": [],
+                            "unit_price": 80,
+                            "line_total": 160,
+                            "allocations": [
+                                {
+                                    "id": 1,
+                                    "source": {
+                                        "id": 3,
+                                        "name": "Bab Touma Branch",
+                                        "kind": "physical"
+                                    },
+                                    "destination": {
+                                        "name": "المتجر الإلكتروني"
+                                    },
+                                    "quantity": 2,
+                                    "stock_type": "location",
+                                    "status": "received",
+                                    "status_label": "مستلم لدى الأونلاين",
+                                    "order_cancelled": false,
+                                    "shortage_note": null,
+                                    "replacement_for": null,
+                                    "replacement": null,
+                                    "alternatives": [],
+                                    "messages": []
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "parcel_count": 1
+            }
+        }
+    },
+    "POST api/online-manager/orders/{order}/deliver": {
+        "status": 200,
+        "answer": {
+            "message": "Order delivered successfully.",
+            "data": {
+                "order": {
+                    "id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "status": "completed",
+                    "status_label": "تم التسليم",
+                    "customer": {
+                        "name": "Rama Ali",
+                        "email": "customer@example.com",
+                        "phone": "0999000003"
+                    },
+                    "payment_method": "cash_on_delivery",
+                    "payment_method_label": "الدفع عند الاستلام",
+                    "payment_method_label_en": "Cash on delivery",
+                    "item_total": 144,
+                    "shipping_fee": 0,
+                    "wrapping_fee": 0,
+                    "total": 144,
+                    "shipping": {
+                        "id": 1,
+                        "recipient_name": "Rama Ali",
+                        "recipient_phone": "0999000003",
+                        "country": "SY",
+                        "street": "Bab Touma Street",
+                        "city": "Damascus",
+                        "zip_code": "0000",
+                        "shipping_type": "standard",
+                        "shipping_type_label": "شحن عادي",
+                        "wrapping_type": null,
+                        "wrapping_type_label": null,
+                        "shipping_fee": null,
+                        "agreed_shipping_price": 5,
+                        "created_at": "2027-01-05T09:30:00.000000Z",
+                        "updated_at": "2027-01-05T09:30:00.000000Z"
+                    },
+                    "max_agreed_shipping_price": 9999999999.99,
+                    "placed_at": "2027-01-05T09:30:00.000000Z",
+                    "shipped_at": "2027-01-05T09:30:00.000000Z",
+                    "cancelled_at": null,
+                    "parcel_count": 1,
+                    "delivered_at": "2027-01-05T09:30:00.000000Z",
+                    "delivered_by": {
+                        "id": 3,
+                        "name": "Online Manager"
+                    },
+                    "refusal": null,
+                    "is_domestic": true,
+                    "can_deliver": false,
+                    "can_refuse": false,
+                    "refusal_destinations": [
+                        {
+                            "store_id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        },
+                        {
+                            "store_id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
+                        }
+                    ],
+                    "customer_no_defect_refusals": 0,
+                    "can_cancel": false,
+                    "can_ship": false,
+                    "items": [
+                        {
+                            "id": 1,
+                            "product_id": 1,
+                            "product_name": "صندوق صدف",
+                            "quantity": 2,
+                            "returned_ordinals": [],
+                            "unit_price": 80,
+                            "line_total": 160,
+                            "allocations": [
+                                {
+                                    "id": 1,
+                                    "source": {
+                                        "id": 3,
+                                        "name": "Bab Touma Branch",
+                                        "kind": "physical"
+                                    },
+                                    "destination": {
+                                        "name": "المتجر الإلكتروني"
+                                    },
+                                    "quantity": 2,
+                                    "stock_type": "location",
+                                    "status": "received",
+                                    "status_label": "مستلم لدى الأونلاين",
+                                    "order_cancelled": false,
+                                    "shortage_note": null,
+                                    "replacement_for": null,
+                                    "replacement": null,
+                                    "alternatives": [],
+                                    "messages": []
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "POST api/store-manager/pos/draft/lease": {
+        "fields": {
+            "tab_id": "6f1c2a7e-3b52-4b0e-9a55-0c9d2f4e8a11"
+        },
+        "status": 200,
+        "answer": {
+            "state": "editing",
+            "generation": 1,
+            "revision": 0,
+            "lines": [],
+            "products": [],
+            "sale": null,
+            "coupon": null
+        }
+    },
+    "PUT api/store-manager/pos/draft/line": {
+        "fields": {
+            "tab_id": "6f1c2a7e-3b52-4b0e-9a55-0c9d2f4e8a11",
+            "revision": 0,
+            "product_id": 1,
+            "quantity": 2
+        },
+        "status": 200,
+        "answer": {
+            "revision": 1,
+            "lines": [
+                {
+                    "product_id": 1,
+                    "quantity": 2
+                }
+            ]
+        }
+    },
+    "POST api/store-manager/pos/draft/review": {
+        "fields": {
+            "tab_id": "6f1c2a7e-3b52-4b0e-9a55-0c9d2f4e8a11",
+            "revision": 1
+        },
+        "status": 200,
+        "answer": {
+            "state": "review",
+            "revision": 1,
+            "lines": [
+                {
+                    "product_id": 1,
+                    "quantity": 2
+                }
+            ]
+        }
+    },
+    "POST api/store-manager/pos/draft/sale": {
+        "fields": {
+            "tab_id": "6f1c2a7e-3b52-4b0e-9a55-0c9d2f4e8a11",
+            "revision": 1,
+            "confirmation_key": "0d3f7f0e-5a86-4a53-8a0e-2a2f2b1f6c01",
+            "prices": [
+                {
+                    "product_id": 1,
+                    "unit_price": 75
+                }
+            ]
+        },
+        "status": 201,
+        "answer": {
+            "sale": {
+                "id": 1,
+                "sale_number": "POS-000001",
+                "store": {
+                    "id": 3,
+                    "name": "Bab Touma Branch"
+                },
+                "confirmed_by": "Store",
+                "confirmed_at": "2027-01-05T09:30:00+00:00",
+                "coupon_code": null,
+                "coupon_discount": 0,
+                "subtotal": 150,
+                "total": 150,
+                "items": [
+                    {
+                        "product_id": 1,
+                        "product_name": "صندوق صدف",
+                        "quantity": 2,
+                        "catalog_unit_price": 80,
+                        "unit_price": 75,
+                        "line_total": 150
+                    }
+                ]
+            }
+        }
+    },
+    "GET api/store-manager/pos/return-sales": {
+        "status": 200,
+        "answer": {
+            "data": {
+                "id": 1,
+                "sale_number": "POS-000001",
+                "confirmed_at": "2027-01-05T09:30:00+00:00",
+                "timezone": "Asia/Damascus",
+                "total": "150.00",
+                "items": [
+                    {
+                        "id": 1,
+                        "product_id": 1,
+                        "product_name": "صندوق صدف",
+                        "quantity": 2,
+                        "unit_price": "75.00",
+                        "units": [
+                            {
+                                "unit_ordinal": 1,
+                                "share": "75.00",
+                                "returned": false
+                            },
+                            {
+                                "unit_ordinal": 2,
+                                "share": "75.00",
+                                "returned": false
+                            }
+                        ]
+                    }
+                ],
+                "treasury_balance": "150.00"
+            }
+        }
+    },
+    "POST api/store-manager/pos/returns": {
+        "fields": {
+            "sale_id": 1,
+            "items": [
+                {
+                    "sale_item_id": 1,
+                    "unit_ordinal": 1,
+                    "outcome": "sellable",
+                    "amount": "75.00"
+                }
+            ]
+        },
+        "status": 201,
+        "answer": {
+            "data": {
+                "id": 1,
+                "revision": 1,
+                "status": "draft",
+                "sale_id": 1,
+                "sale_number": "POS-000001",
+                "created_at": "2027-01-05T09:30:00+00:00",
+                "actual_paid": null,
+                "confirmed_at": null,
+                "items": [
+                    {
+                        "sale_item_id": 1,
+                        "unit_ordinal": 1,
+                        "outcome": "sellable",
+                        "rejected_condition": null,
+                        "share": "75.00",
+                        "amount": "75.00"
+                    }
+                ]
+            }
+        }
+    },
+    "POST api/store-manager/pos/returns/{id}/confirm": {
+        "fields": {
+            "revision": 1
+        },
+        "status": 200,
+        "answer": {
+            "data": {
+                "id": 1,
+                "revision": 1,
+                "status": "confirmed",
+                "sale_id": 1,
+                "sale_number": "POS-000001",
+                "created_at": "2027-01-05T09:30:00+00:00",
+                "actual_paid": "75.00",
+                "confirmed_at": "2027-01-05T09:30:00+00:00",
+                "items": [
+                    {
+                        "sale_item_id": 1,
+                        "unit_ordinal": 1,
+                        "outcome": "sellable",
+                        "rejected_condition": null,
+                        "share": "75.00",
+                        "amount": "75.00"
+                    }
+                ],
+                "replayed": false
+            }
+        }
+    },
+    "POST api/customers/orders/{cart}/return-requests": {
+        "fields": {
+            "items": [
+                {
+                    "product_cart_id": 1,
+                    "unit_ordinal": 1,
+                    "reason": "customer_preference"
+                }
+            ]
+        },
+        "status": 201,
+        "answer": {
+            "message": "Return request submitted successfully.",
+            "data": {
+                "request": {
+                    "id": 1,
+                    "reference_code": "RET-1-QR63BO",
+                    "status": "open",
+                    "submitted_at": "2027-01-05T09:30:00.000000Z",
+                    "closed_at": null,
+                    "items": [
+                        {
+                            "id": 1,
+                            "product_cart_id": 1,
+                            "unit_ordinal": 1,
+                            "product": {
+                                "name": "صندوق صدف",
+                                "image": "mosaic-mirror.jpg"
+                            },
+                            "reason": "customer_preference",
+                            "note": null,
+                            "status": "requested"
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "GET api/store-manager/return-orders": {
+        "status": 200,
+        "answer": {
+            "message": "Return order retrieved successfully.",
+            "data": {
+                "order": {
+                    "id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "status": "completed",
+                    "status_label": "تم التسليم",
+                    "payment_method": "cash_on_delivery",
+                    "shipping_fee": null,
+                    "agreed_shipping_price": 5,
+                    "return_window": {
+                        "ends_at": "2027-01-08T20:59:59Z",
+                        "ends_on": "2027-01-08",
+                        "open": true
+                    },
+                    "return_request": {
+                        "id": 1,
+                        "reference_code": "RET-1-QR63BO",
+                        "status": "open",
+                        "items": [
+                            {
+                                "id": 1,
+                                "product_cart_id": 1,
+                                "unit_ordinal": 1,
+                                "reason": "customer_preference",
+                                "note": null,
+                                "status": "requested"
+                            }
+                        ]
+                    },
+                    "treasury_balance": 75,
+                    "items": [
+                        {
+                            "product_cart_id": 1,
+                            "quantity": 2,
+                            "snapshot": {
+                                "product_id": 1,
+                                "code": "1",
+                                "name": "صندوق صدف",
+                                "image": "mosaic-mirror.jpg",
+                                "price": 80,
+                                "category": {
+                                    "id": 1,
+                                    "name": "صناديق"
+                                },
+                                "store": null,
+                                "specifications": "خشب جوز مطعّم بالصدف"
+                            },
+                            "units": [
+                                {
+                                    "unit_ordinal": 1,
+                                    "gross_unit_amount": 80,
+                                    "refundable_amount": 72,
+                                    "available_for_return": true,
+                                    "open_promise_item_id": null
+                                },
+                                {
+                                    "unit_ordinal": 2,
+                                    "gross_unit_amount": 80,
+                                    "refundable_amount": 72,
+                                    "available_for_return": true,
+                                    "open_promise_item_id": null
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "POST api/store-manager/return-visits": {
+        "fields": {
+            "order_number": "ORD-20270105-0001",
+            "items": [
+                {
+                    "product_cart_id": 1,
+                    "unit_ordinal": 1,
+                    "reason": "customer_preference",
+                    "decision": "accepted_sellable",
+                    "refund_amount": "70.00"
+                }
+            ]
+        },
+        "status": 201,
+        "answer": {
+            "message": "Return draft created successfully.",
+            "data": {
+                "visit": {
+                    "id": 1,
+                    "status": "draft",
+                    "order_id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "store": {
+                        "id": 3,
+                        "name": "Bab Touma Branch"
+                    },
+                    "return_request": null,
+                    "merchandise_due_amount": 72,
+                    "shipping_due_amount": 0,
+                    "shipping_refund_by_reason": {},
+                    "due_amount": 72,
+                    "preview_valid": true,
+                    "actual_paid": null,
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "confirmed_at": null,
+                    "items": [
+                        {
+                            "id": 1,
+                            "product_cart_id": 1,
+                            "unit_ordinal": 1,
+                            "return_request_item_id": null,
+                            "fulfills_visit_item_id": null,
+                            "snapshot": {
+                                "name": "صندوق صدف",
+                                "image": "mosaic-mirror.jpg",
+                                "code": "1",
+                                "price": 80
+                            },
+                            "gross_unit_amount": 80,
+                            "refundable_amount": 72,
+                            "refund_amount": 70,
+                            "decision": "accepted_sellable",
+                            "reason": "customer_preference",
+                            "note": null,
+                            "promise_resolution": null,
+                            "promise_resolution_note": null
+                        }
+                    ],
+                    "preview_fingerprint": "a token of 64 characters"
+                }
+            }
+        }
+    },
+    "POST api/store-manager/return-visits/{visit}/confirm": {
+        "status": 200,
+        "answer": {
+            "message": "Return confirmed successfully.",
+            "data": {
+                "visit": {
+                    "id": 1,
+                    "status": "confirmed",
+                    "order_id": 1,
+                    "order_number": "ORD-20270105-0001",
+                    "store": {
+                        "id": 3,
+                        "name": "Bab Touma Branch"
+                    },
+                    "return_request": null,
+                    "merchandise_due_amount": 72,
+                    "shipping_due_amount": 0,
+                    "shipping_refund_by_reason": {},
+                    "due_amount": 72,
+                    "preview_valid": true,
+                    "actual_paid": 70,
+                    "created_at": "2027-01-05T09:30:00.000000Z",
+                    "confirmed_at": "2027-01-05T09:30:00.000000Z",
+                    "items": [
+                        {
+                            "id": 1,
+                            "product_cart_id": 1,
+                            "unit_ordinal": 1,
+                            "return_request_item_id": null,
+                            "fulfills_visit_item_id": null,
+                            "snapshot": {
+                                "name": "صندوق صدف",
+                                "image": "mosaic-mirror.jpg",
+                                "code": "1",
+                                "price": 80
+                            },
+                            "gross_unit_amount": 80,
+                            "refundable_amount": 72,
+                            "refund_amount": 70,
+                            "decision": "accepted_sellable",
+                            "reason": "customer_preference",
+                            "note": null,
+                            "promise_resolution": null,
+                            "promise_resolution_note": null
+                        }
+                    ],
+                    "preview_fingerprint": null
+                }
+            }
+        }
+    },
+    "GET api/admin/daily-log": {
+        "status": 200,
+        "answer": {
+            "message": "Daily stock log retrieved successfully.",
+            "data": {
+                "date": "2027-01-05",
+                "timezone": "Asia/Damascus",
+                "selected_store_id": null,
+                "stores": [
+                    {
+                        "id": 1,
+                        "name": "المستودع المركزي",
+                        "system_key": "central-warehouse"
+                    },
+                    {
+                        "id": 2,
+                        "name": "المتجر الإلكتروني",
+                        "system_key": "online-store"
+                    },
+                    {
+                        "id": 3,
+                        "name": "Bab Touma Branch",
+                        "system_key": null
+                    }
+                ],
+                "movements": [
+                    {
+                        "id": "alloc-1",
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "type": "online_order",
+                        "direction": "out",
+                        "quantity_delta": -2,
+                        "product_id": 1,
+                        "product_name": "صندوق صدف",
+                        "store_id": 3,
+                        "store_name": "Bab Touma Branch",
+                        "actor": "",
+                        "reference": "ORD-20270105-0001"
+                    },
+                    {
+                        "id": "pos-1",
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "type": "pos_sale",
+                        "direction": "out",
+                        "quantity_delta": -2,
+                        "product_id": 1,
+                        "product_name": "صندوق صدف",
+                        "store_id": 3,
+                        "store_name": "Bab Touma Branch",
+                        "actor": "Store Manager",
+                        "reference": "POS-1"
+                    },
+                    {
+                        "id": "pos-refund-2",
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "type": "pos_return_refund",
+                        "direction": "out",
+                        "quantity_delta": null,
+                        "product_id": null,
+                        "product_name": "",
+                        "store_id": 3,
+                        "store_name": "Bab Touma Branch",
+                        "actor": "Store Manager",
+                        "reference": "POS-000001 · −$75.00"
+                    },
+                    {
+                        "id": "pos-restock-1",
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "type": "pos_return_restock",
+                        "direction": "in",
+                        "quantity_delta": 1,
+                        "product_id": 1,
+                        "product_name": "صندوق صدف",
+                        "store_id": 3,
+                        "store_name": "Bab Touma Branch",
+                        "actor": "",
+                        "reference": "POS-000001"
+                    },
+                    {
+                        "id": "return-1",
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "type": "return_restock",
+                        "direction": "in",
+                        "quantity_delta": 1,
+                        "product_id": 1,
+                        "product_name": "صندوق صدف",
+                        "store_id": 3,
+                        "store_name": "Bab Touma Branch",
+                        "actor": "",
+                        "reference": "RET-1"
+                    }
+                ],
+                "entries": [
+                    {
+                        "id": "online_return:1",
+                        "type": "online_return",
+                        "store_id": 3,
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "reference": "RET-1",
+                        "order_number": "ORD-20270105-0001",
+                        "amount": "70.00",
+                        "actor": "Store Manager",
+                        "lines": [
+                            {
+                                "name": "صندوق صدف",
+                                "quantity": 1,
+                                "image_urls": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "online_sale:1",
+                        "type": "online_sale",
+                        "store_id": 2,
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "reference": "ORD-20270105-0001",
+                        "amount": "144.00",
+                        "lines": [
+                            {
+                                "name": "صندوق صدف",
+                                "quantity": 2,
+                                "image_urls": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "pos_return:2",
+                        "type": "pos_return",
+                        "store_id": 3,
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "reference": "POS-RET-1",
+                        "amount": "75.00",
+                        "actor": "Store Manager",
+                        "invoice_number": "POS-000001",
+                        "lines": [
+                            {
+                                "name": "صندوق صدف",
+                                "quantity": 1,
+                                "image_urls": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "pos_sale:1",
+                        "type": "pos_sale",
+                        "store_id": 3,
+                        "occurred_at": "2027-01-05T09:30:00+00:00",
+                        "reference": "POS-000001",
+                        "amount": "150.00",
+                        "actor": "Store Manager",
+                        "lines": [
+                            {
+                                "name": "صندوق صدف",
+                                "quantity": 2,
+                                "image_urls": []
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    },
+    "GET api/admin/treasury": {
+        "status": 200,
+        "answer": {
+            "message": "Daily treasury retrieved successfully.",
+            "data": {
+                "date": "2027-01-05",
+                "timezone": "Asia/Damascus",
+                "sites": [
+                    {
+                        "store": {
+                            "id": 1,
+                            "name": "المستودع المركزي",
+                            "kind": "warehouse"
+                        },
+                        "date": "2027-01-05",
+                        "timezone": "Asia/Damascus",
+                        "as_of": "2027-01-05T12:30:00+03:00",
+                        "opening_balance": "0.00",
+                        "incoming_amount": "0.00",
+                        "outgoing_amount": "0.00",
+                        "calculated_balance": "0.00",
+                        "movements": [],
+                        "management_movements": [],
+                        "counts": [],
+                        "latest_count": null
+                    },
+                    {
+                        "store": {
+                            "id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        },
+                        "date": "2027-01-05",
+                        "timezone": "Asia/Damascus",
+                        "as_of": "2027-01-05T12:30:00+03:00",
+                        "opening_balance": "0.00",
+                        "incoming_amount": "0.00",
+                        "outgoing_amount": "0.00",
+                        "calculated_balance": "0.00",
+                        "movements": [],
+                        "management_movements": [],
+                        "counts": [],
+                        "latest_count": null
+                    },
+                    {
+                        "store": {
+                            "id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
+                        },
+                        "date": "2027-01-05",
+                        "timezone": "Asia/Damascus",
+                        "as_of": "2027-01-05T12:30:00+03:00",
+                        "opening_balance": "0.00",
+                        "incoming_amount": "150.00",
+                        "outgoing_amount": "145.00",
+                        "calculated_balance": "5.00",
+                        "movements": [
+                            {
+                                "id": 1,
+                                "type": "pos_sale",
+                                "source_type": "in_store_sale",
+                                "source_id": 1,
+                                "reference": null,
+                                "original_reference": null,
+                                "reversed_by": null,
+                                "reason": null,
+                                "signed_amount": "150.00",
+                                "direction": "incoming",
+                                "amount": "150.00",
+                                "posted_at": "2027-01-05T09:30:00+00:00",
+                                "recorded_by": "Store Manager"
+                            },
+                            {
+                                "id": 2,
+                                "type": "pos_return_refund",
+                                "source_type": "in_store_sale_return",
+                                "source_id": 1,
+                                "reference": null,
+                                "original_reference": null,
+                                "reversed_by": null,
+                                "reason": null,
+                                "signed_amount": "-75.00",
+                                "direction": "outgoing",
+                                "amount": "75.00",
+                                "posted_at": "2027-01-05T09:30:00+00:00",
+                                "recorded_by": "Store Manager"
+                            },
+                            {
+                                "id": 3,
+                                "type": "customer_return_refund",
+                                "source_type": "customer_return",
+                                "source_id": 1,
+                                "reference": null,
+                                "original_reference": null,
+                                "reversed_by": null,
+                                "reason": null,
+                                "signed_amount": "-70.00",
+                                "direction": "outgoing",
+                                "amount": "70.00",
+                                "posted_at": "2027-01-05T09:30:00+00:00",
+                                "recorded_by": "Store Manager"
+                            }
+                        ],
+                        "management_movements": [],
+                        "counts": [],
+                        "latest_count": null
+                    }
+                ]
+            }
+        }
+    },
+    "GET api/admin/reports/financial": {
+        "status": 200,
+        "answer": {
+            "message": "Financial report retrieved successfully.",
+            "data": {
+                "period": {
+                    "from": "2027-01-01",
+                    "to": "2027-01-05",
+                    "today": "2027-01-05",
+                    "timezone": "Asia/Damascus"
+                },
+                "sales_by_channel": {
+                    "online": {
+                        "sales_amount": "144.00",
+                        "refunds_amount": "70.00",
+                        "net_amount": "74.00"
+                    },
+                    "in_store": {
+                        "sales_amount": "150.00",
+                        "refunds_amount": "75.00",
+                        "net_amount": "75.00"
+                    }
+                },
+                "sales": [
+                    {
+                        "id": 1,
+                        "channel": "online",
+                        "reference": "ORD-20270105-0001",
+                        "amount": "144.00",
+                        "business_date": "2027-01-05",
+                        "sold_at": "2027-01-05T09:30:00+00:00",
+                        "store": {
+                            "id": 2,
+                            "name": "المتجر الإلكتروني",
+                            "kind": "online"
+                        }
+                    },
+                    {
+                        "id": 1,
+                        "channel": "in_store",
+                        "reference": "POS-1",
+                        "amount": "150.00",
+                        "business_date": "2027-01-05",
+                        "sold_at": "2027-01-05T09:30:00+00:00",
+                        "store": {
+                            "id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
+                        }
+                    }
+                ],
+                "top_products": [
+                    {
+                        "id": 1,
+                        "name": "صندوق صدف",
+                        "english_name": "Mother-of-pearl box",
+                        "sold_count": 4
+                    }
+                ],
+                "returns": [
+                    {
+                        "id": 1,
+                        "channel": "in_store",
+                        "order_number": null,
+                        "reference": "POS-000001",
+                        "amount": "75.00",
+                        "business_date": "2027-01-05",
+                        "refunded_at": "2027-01-05T09:30:00+00:00",
+                        "store": {
+                            "id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
+                        },
+                        "recorded_by": "Store Manager"
+                    },
+                    {
+                        "id": 1,
+                        "channel": "online",
+                        "order_number": "ORD-20270105-0001",
+                        "reference": null,
+                        "amount": "70.00",
+                        "business_date": "2027-01-05",
+                        "refunded_at": "2027-01-05T09:30:00+00:00",
+                        "store": {
+                            "id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
+                        },
+                        "recorded_by": "Store Manager"
+                    }
+                ],
+                "settlements": [],
+                "receivables": [
+                    {
+                        "store": {
+                            "id": 3,
+                            "name": "Bab Touma Branch",
+                            "kind": "physical"
+                        },
+                        "accrued_amount": "70.00",
+                        "received_amount": "0.00",
+                        "receivable_amount": "70.00",
+                        "blocked_amount": "0.00",
+                        "in_transit_amount": "0.00",
+                        "under_review_amount": "0.00"
+                    }
+                ],
+                "settlement_balances_as_of": "2027-01-05T09:30:00+00:00",
+                "expenses": {
+                    "expense_total": "0.00",
+                    "vendor_payment_total": "0.00",
+                    "items": []
+                }
+            }
+        }
+    }
+}

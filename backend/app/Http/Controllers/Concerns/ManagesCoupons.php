@@ -39,6 +39,7 @@ trait ManagesCoupons
                 'name' => ['required', 'string', 'max:255'],
                 'code' => ['required', 'string', Coupon::CODE_RULE, $this->uniqueCouponCode()],
                 'type' => ['required', 'in:fixed,percentage'],
+                /** At most 100 for a percentage. */
                 'value' => $this->couponValueRules($request->input('type')),
                 'audience' => ['required', 'in:public,vip'],
                 'customer_ids' => ['exclude_unless:audience,vip', 'required', 'array', 'size:1'],
@@ -66,7 +67,9 @@ trait ManagesCoupons
                 'name' => ['sometimes', 'string', 'max:255'],
                 'code' => ['sometimes', 'string', Coupon::CODE_RULE, $this->uniqueCouponCode($audience, $stored->id)],
                 'type' => ['sometimes', 'in:fixed,percentage'],
+                /** At most 100 for a percentage. */
                 'value' => ['sometimes', ...$this->couponValueRules($request->input('type', $stored->type))],
+                /** Only for a VIP coupon. */
                 'customer_ids' => $audience === 'vip' ? ['sometimes', 'array', 'size:1'] : ['exclude'],
                 'customer_ids.*' => ['integer', 'exists:customers,id'],
                 'is_active' => ['sometimes', 'boolean'],
@@ -100,7 +103,7 @@ trait ManagesCoupons
      */
     private function uniqueCouponCode(?string $exceptAudience = null, ?int $exceptId = null): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail) use ($exceptAudience, $exceptId): void {
+        return /** No other coupon may have it. */ function (string $attribute, mixed $value, Closure $fail) use ($exceptAudience, $exceptId): void {
             if (is_string($value) && $this->backofficeService->couponCodeTaken($value, $exceptAudience, $exceptId)) {
                 $fail('This coupon code is already in use.');
             }

@@ -2,7 +2,7 @@
 
 Postman-friendly reference for the current Laravel API in `backend/`.
 
-This file reflects the API routes and validation rules currently implemented in code on 2026-12-02. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
+For the exact list of routes, with their fields, answers and refusals, open the [API reference page](../backend/README.md#api-reference-page), which is made from the code. This file adds the explanations and rules that the code does not say; its examples may leave out fields. It also includes a frontend integration comment for every endpoint so the customer site, admin panel, physical store-manager dashboard, and online-manager dashboard can wire against the same source of truth.
 
 ## Base URL
 
@@ -335,8 +335,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
-| `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages. |
-| `POST` | `/store-manager/messages/{kind}/{message}/status` | Store manager reply/close workflow for store-specific messages. |
+| `GET` | `/store-manager/messages` | Always `403`: contact messages are not for branch managers. |
+| `POST` | `/store-manager/messages/{kind}/{message}/status` | Always `403`, like the list above. |
 | `GET` | `/store-manager/notifications` | Store manager notification bell or notification center. |
 | `POST` | `/store-manager/notifications/{notification}/read` | Store manager mark-one-notification-as-read action. |
 | `POST` | `/store-manager/notifications/read-all` | Store manager mark-all-notifications-as-read action. |
@@ -1267,12 +1267,12 @@ Success `200`:
         "category_id": 1,
         "name": "طاولة خشب مطعّمة بالصدف",
         "english_name": "Mother-of-Pearl Inlaid Wooden Table",
-        "old_price": "120.00",
-        "new_price": "95.00",
+        "old_price": 120,
+        "new_price": 95,
         "in_stock": true,
         "image": "table.jpg",
         "status": "available",
-        "average_rate": "4.50",
+        "average_rate": 4.5,
         "category": {
           "id": 1,
           "name": "Woodwork"
@@ -1405,8 +1405,8 @@ Success `200` when cart exists:
       "customer_id": 1,
       "status": "in-progres",
       "coupon_name": null,
-      "total_price_before_coupon": "90.00",
-      "total_price_after_coupon": "90.00",
+      "total_price_before_coupon": 90,
+      "total_price_after_coupon": 90,
       "price_review_required": true,
       "price_review_token": "<64-character HMAC-SHA256 token>"
     },
@@ -1415,7 +1415,7 @@ Success `200` when cart exists:
         "id": 9,
         "cart_id": 5,
         "count": 1,
-        "sum_price": "95.00",
+        "sum_price": 95,
         "current_unit_price": 90,
         "current_sum_price": 90,
         "price_changed": true,
@@ -1482,8 +1482,8 @@ Success `200` when orders exist:
         "items_count": 1,
         "products_count": 1,
         "total_price": 124.99,
-        "total_price_before_coupon": "94.99",
-        "total_price_after_coupon": "89.99",
+        "total_price_before_coupon": 94.99,
+        "total_price_after_coupon": 89.99,
         "shipping": {
           "id": 3,
           "country": "Syria",
@@ -1500,7 +1500,7 @@ Success `200` when orders exist:
             "cart_id": 3,
             "product_id": 5,
             "count": 1,
-            "sum_price": "89.99",
+            "sum_price": 89.99,
             "created_at": "2026-04-14T20:44:39.000000Z",
             "updated_at": "2026-04-14T20:44:39.000000Z",
             "product": {
@@ -1508,8 +1508,8 @@ Success `200` when orders exist:
               "name": "Ceramic Vase",
               "image": "ceramic-vase.jpg",
               "status": "available",
-              "old_price": "48.00",
-              "new_price": "39.00"
+              "old_price": 48,
+              "new_price": 39
             }
           }
         ],
@@ -1604,15 +1604,15 @@ Success `200`:
     "cart": {
       "id": 5,
       "coupon_name": "SAVE10",
-      "total_price_before_coupon": "95.00",
-      "total_price_after_coupon": "85.50"
+      "total_price_before_coupon": 95,
+      "total_price_after_coupon": 85.5
     },
     "product_carts": [
       {
         "id": 9,
         "product_id": 1,
         "count": 1,
-        "sum_price": "95.00"
+        "sum_price": 95
       }
     ]
   }
@@ -1643,15 +1643,15 @@ Success `200`:
     "cart": {
       "id": 5,
       "coupon_name": null,
-      "total_price_before_coupon": "95.00",
-      "total_price_after_coupon": "95.00"
+      "total_price_before_coupon": 95,
+      "total_price_after_coupon": 95
     },
     "product_carts": [
       {
         "id": 9,
         "product_id": 1,
         "count": 1,
-        "sum_price": "95.00"
+        "sum_price": 95
       }
     ]
   }
@@ -1937,14 +1937,14 @@ Success `201`:
       "id": 5,
       "customer_id": 1,
       "status": "in-progres",
-      "total_price_before_coupon": "190.00",
-      "total_price_after_coupon": "190.00"
+      "total_price_before_coupon": 190,
+      "total_price_after_coupon": 190
     },
     "product_cart": {
       "id": 9,
       "cart_id": 5,
       "count": 2,
-      "sum_price": "190.00",
+      "sum_price": 190,
       "product_id": 1,
       "product": {
         "id": 1,
@@ -1982,13 +1982,13 @@ Success `200`:
   "data": {
     "cart": {
       "id": 5,
-      "total_price_before_coupon": "285.00",
-      "total_price_after_coupon": "285.00"
+      "total_price_before_coupon": 285,
+      "total_price_after_coupon": 285
     },
     "product_cart": {
       "id": 9,
       "count": 3,
-      "sum_price": "285.00",
+      "sum_price": 285,
       "product_id": 1
     }
   }
@@ -2025,13 +2025,13 @@ Success `200` when row still exists:
   "data": {
     "cart": {
       "id": 5,
-      "total_price_before_coupon": "190.00",
-      "total_price_after_coupon": "190.00"
+      "total_price_before_coupon": 190,
+      "total_price_after_coupon": 190
     },
     "product_cart": {
       "id": 9,
       "count": 2,
-      "sum_price": "190.00",
+      "sum_price": 190,
       "product_id": 1
     }
   }
@@ -2046,8 +2046,8 @@ Success `200` when row is removed:
   "data": {
     "cart": {
       "id": 5,
-      "total_price_before_coupon": "0.00",
-      "total_price_after_coupon": "0.00"
+      "total_price_before_coupon": 0,
+      "total_price_after_coupon": 0
     },
     "product_cart": null
   }
@@ -2080,8 +2080,8 @@ Success `200`:
   "data": {
     "cart": {
       "id": 5,
-      "total_price_before_coupon": "0.00",
-      "total_price_after_coupon": "0.00"
+      "total_price_before_coupon": 0,
+      "total_price_after_coupon": 0
     },
     "product_cart": null
   }
@@ -2295,8 +2295,8 @@ Success `200`:
         "english_name": null,
         "image": "mirror.jpg",
         "price": 120,
-        "old_price": "120.00",
-        "new_price": "120.00",
+        "old_price": 120,
+        "new_price": 120,
         "in_stock": true,
         "status": "active",
         "status_label": "نشط",
@@ -2729,7 +2729,7 @@ Success `200`:
         "cart_id": 5,
         "product_id": 1,
         "count": 2,
-        "sum_price": "80.00",
+        "sum_price": 80,
         "current_unit_price": 60,
         "current_sum_price": 120,
         "price_changed": true,
@@ -2788,7 +2788,7 @@ Success `200`:
         "payment_method": "cash_on_delivery",
         "payment_method_label": "الدفع عند الاستلام",
         "payment_method_label_en": "Cash on delivery",
-        "total_price_after_coupon": "120.00",
+        "total_price_after_coupon": 120,
         "shipping_cost": 65,
         "wrapping_cost": 30,
         "total_price": 215,
@@ -4324,54 +4324,7 @@ Branch managers have no review routes: `/store-manager/reviews…` returns `404`
 
 ### Store manager messages
 
-Routes:
-
-- `GET /store-manager/messages`
-- `POST /store-manager/messages/{kind}/{message}/status`
-
-Integration note: use on the store manager inbox for store-specific inquiries. Managers have no access to custom orders or wholesale requests.
-
-Query params for `GET /store-manager/messages`:
-
-- `search` optional sender/subject/preview search
-- `type` optional message type filter
-- `unread` optional boolean filter
-- `status` optional message status filter
-
-Path notes:
-
-- `kind` is `contact`; any other kind gets `404`
-
-Update body:
-
-```json
-{
-  "status": "in_progress",
-  "reply": "Your request is being prepared."
-}
-```
-
-Success shape:
-
-```json
-{
-  "message": "Messages retrieved successfully.",
-  "data": {
-    "messages": [
-      {
-        "id": 4,
-        "kind": "contact",
-        "type_key": "inquiry",
-        "type": "استفسارات",
-        "sender": "Rama Ali",
-        "subject": "Question about my order",
-        "status": "new",
-        "urgent": false
-      }
-    ]
-  }
-}
-```
+`GET /store-manager/messages` and `POST /store-manager/messages/{kind}/{message}/status` always answer `403`: customers' contact messages are for the admin and the online manager. Branch managers have no access to custom orders or wholesale requests either.
 
 ### Store manager notifications
 

@@ -216,4 +216,26 @@ The product search is tested against a stand-in for its engine. `npm run test:se
 
 ## API reference
 
-Every endpoint, with request and response examples, is documented in [docs/api.md](../docs/api.md).
+[docs/api.md](../docs/api.md) explains the rules of each endpoint, with request and response examples.
+
+### API reference page
+
+`/docs/api` on the backend's own port, such as `http://127.0.0.1:8000/docs/api`, lists every route by role and topic, with who may call it, its fields, answers and refusals. It is made from the code (`app/ApiDocs/`, with [Scramble](https://scramble.dedoc.co/)), so it changes with it ([ADR 0063](../decisions/0063-api-reference-made-from-the-code.md)). The first opening after a change to the code takes about 15 seconds. The page works without internet. It opens only when `APP_ENV` is `local`; anywhere else, and with no `APP_ENV`, the page and its file answer `404`.
+
+Write the OpenAPI file, and print the number of routes for each role and topic:
+
+```bash
+php artisan api-docs:export storage/app/openapi.json --counts
+```
+
+`ApiReferenceTest` checks the file against the official OpenAPI 3.1 schema. To check it with a second tool, which needs internet:
+
+```bash
+npx --yes @redocly/cli@2.99.0 lint storage/app/openapi.json
+```
+
+- **A new route** needs one line in `app/ApiDocs/contents.php`, under the role that calls it; `ApiReferenceTest` fails without it.
+- **A field that is needed only in some cases** says so itself when the rule names the case (`required_if:type,custom`). When the case is written in PHP, a PHPDoc comment above the rule says it.
+- **A check written as a function** needs a PHPDoc comment on the function that says what it wants. A rule that `app/ApiDocs/FieldRules.php` has no words for stops the page.
+- **An answer that Scramble cannot read** is listed on the page as "Not described yet". Describe it with `@scramble-return` on the method that builds it.
+- **The main routes** (`app/ApiDocs/main-routes.php`) also have a sentence and an example. `MainRoutesTest` calls them and fails when an answer changes; write the examples again with `WRITE_API_EXAMPLES=1 php artisan test tests/Feature/ApiDocs/MainRoutesTest.php`.

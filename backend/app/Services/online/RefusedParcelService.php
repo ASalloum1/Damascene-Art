@@ -140,7 +140,7 @@ class RefusedParcelService
     /**
      * Each purchased unit of the order, listed once, with what the receiver found (null before receipt).
      *
-     * @return list<array<string, mixed>>
+     * @scramble-return list<array{product_cart_id: int, unit_ordinal: int, product_id: int|null, product_name: string, product_image: string|null, unit_price: string, condition: string|null, note: string|null}>
      */
     public static function units(OrderRefusal $refusal): array
     {
@@ -172,7 +172,17 @@ class RefusedParcelService
             ->all();
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     *
+     * @scramble-return array{
+     *     agreed_shipping_price: string|null, courier_paid_max: string, courier_paid: string|null, order_id: int, order_number: string,
+     *     id: int, reason: string, note: string|null, destination: array{store_id: int, name: string|null, kind: string|null},
+     *     refused_at: string, refused_by: array{id: int, name: string}|null, received_at: string|null, received_by: array{id: int, name: string}|null,
+     *     units: list<array{product_cart_id: int, unit_ordinal: int, product_id: int|null, product_name: string, product_image: string|null, unit_price: string, condition: string|null, note: string|null}>,
+     *     can_receive: bool,
+     * }
+     */
     private function mapParcel(OrderRefusal $refusal, Store $viewer): array
     {
         $agreed = $refusal->cart->shipping?->agreed_shipping_price;

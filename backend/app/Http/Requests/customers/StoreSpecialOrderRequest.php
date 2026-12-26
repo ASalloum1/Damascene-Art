@@ -41,6 +41,7 @@ class StoreSpecialOrderRequest extends FormRequest
             'lines.*.product_id' => ['nullable', 'integer', $this->visibleProduct()],
             'lines.*.quantity' => ['required', 'integer', 'min:'.$this->minPerProduct(), 'max:99999'],
             'lines.*.description' => ['nullable', 'string', 'max:2000', 'required_without:lines.*.product_id'],
+            /** Required when `type` is `custom`. */
             'budget' => [$this->isWholesale() ? 'nullable' : 'required', 'numeric', 'gt:0', 'max:99999999'],
             'budget_basis' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'string', Rule::in(SpecialOrder::BUDGET_BASES)],
             'organization' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'array'],
@@ -50,9 +51,11 @@ class StoreSpecialOrderRequest extends FormRequest
             'contact.phone' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', 'max:30', 'regex:/^\+?[\d\s()-]+$/', $this->enoughDigits()],
             'delivery' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'array'],
             'delivery.city' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', 'max:80'],
+            /** After today, by the clock of the store. */
             'delivery.date' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'date_format:Y-m-d', 'after:'.$this->siteToday()],
             'customizations' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'array'],
             'customizations.*' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'string', 'distinct', Rule::in(SpecialOrder::CUSTOMIZATIONS)],
+            /** Only when `type` is `wholesale` and `customizations` holds `other`. Required then. */
             'notes' => $this->otherNoteRules(),
             // Reference image, sent as multipart/form-data. 10 MB like the other
             // customer photos; php/uploads.ini lets PHP accept it.
@@ -92,7 +95,7 @@ class StoreSpecialOrderRequest extends FormRequest
     /** The form's rule: at least 7 digits in the phone number. */
     private function enoughDigits(): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail): void {
+        return /** At least 7 digits. */ function (string $attribute, mixed $value, Closure $fail): void {
             if (strlen((string) preg_replace('/\D/', '', (string) $value)) < 7) {
                 $fail('The phone number is too short.');
             }
@@ -101,7 +104,7 @@ class StoreSpecialOrderRequest extends FormRequest
 
     private function visibleProduct(): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail): void {
+        return /** A product that customers can see. */ function (string $attribute, mixed $value, Closure $fail): void {
             $visible = Product::query()
                 ->customerVisible()
                 ->whereKey($value)

@@ -103,7 +103,7 @@ cd backend
 php artisan test
 ```
 
-See [backend/TESTING.md](backend/TESTING.md) for the test layers and [docs/api.md](docs/api.md) for every endpoint.
+See [backend/TESTING.md](backend/TESTING.md) for the test layers, [docs/api.md](docs/api.md) for the rules of each endpoint, and the [API reference page](backend/README.md#api-reference-page) for every route as the code has it.
 
 #### Frontend (React + Vite)
 
