@@ -5,6 +5,7 @@ namespace App\ApiDocs;
 use FilesystemIterator;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -37,7 +38,7 @@ final class ReferencePage
     public function document(ApiReference $reference): Response
     {
         // Reading all the code takes about 15 seconds, so the answer is kept until the code changes.
-        $version = $this->versionOfTheCode();
+        $version = $this->version();
         $kept = Cache::store('file')->get('api-reference');
         if (($kept['version'] ?? null) !== $version) {
             if ((int) ini_get('max_execution_time') > 0) { // no limit in the console, where the tests run
@@ -55,10 +56,11 @@ final class ReferencePage
         return response()->file(base_path(self::VIEWER), ['Content-Type' => 'text/javascript; charset=utf-8']);
     }
 
-    private function versionOfTheCode(): string
+    /** Changes with everything that the document is read from. */
+    public function version(): string
     {
-        $newest = filemtime(base_path('composer.lock'));
-        $files = 1;
+        $newest = max(array_map(filemtime(...), [base_path('composer.lock'), base_path('bootstrap/app.php')]));
+        $files = 2;
         foreach (['app', 'config', 'routes', 'database/migrations'] as $folder) {
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($folder), FilesystemIterator::SKIP_DOTS)) as $file) {
                 $newest = max($newest, $file->getMTime());
@@ -66,6 +68,7 @@ final class ReferencePage
             }
         }
 
-        return "$newest $files";
+        // The columns come from the database, and running a migration changes no file.
+        return "$newest $files ".DB::table('migrations')->max('id');
     }
 }

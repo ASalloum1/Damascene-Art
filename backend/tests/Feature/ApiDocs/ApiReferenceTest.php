@@ -4,6 +4,7 @@ namespace Tests\Feature\ApiDocs;
 
 use App\ApiDocs\ApiReference;
 use App\ApiDocs\FieldRules;
+use App\ApiDocs\ReferencePage;
 use App\ApiDocs\RequestFields;
 use App\Http\Controllers\admins\PortalController;
 use Illuminate\Routing\Route;
@@ -240,6 +241,15 @@ class ApiReferenceTest extends ApiReferenceTestCase
         $store = $this->resolved($answer['properties']['data']['properties']['stores']['items']);
 
         $this->assertArrayHasKey('name', $store['properties']);
+    }
+
+    public function test_a_migration_makes_the_page_read_the_columns_again(): void
+    {
+        $before = app(ReferencePage::class)->version();
+        $this->assertSame($before, app(ReferencePage::class)->version());
+        DB::table('migrations')->insert(['migration' => '2099_01_01_000000_add_a_column', 'batch' => 2]);
+
+        $this->assertNotSame($before, app(ReferencePage::class)->version());
     }
 
     public function test_making_the_document_sets_no_time_limit_for_the_tests_after_it(): void
