@@ -3,29 +3,22 @@
 namespace App\Http\Controllers\customers;
 
 use App\Exceptions\StockUnavailableException;
-use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
+use App\Http\Requests\customers\CheckoutQuoteRequest;
+use App\Http\Requests\customers\CheckoutRequest;
+use App\Http\Requests\customers\ReturnOrderItemsRequest;
 use App\Http\Requests\customers\UpdateProfileRequest;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProfilePhotoService;
 use App\Services\returns\CustomerReturnRequestService;
-use App\Support\Countries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
-    use ValidatesApiRequests;
-
-    private const SHIPPING_RULES = [
-        'shipping_type' => ['required', 'string', 'in:standard'],
-        'wrapping_type' => ['missing'],
-    ];
-
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
         private readonly CustomerReturnRequestService $returnRequestService,
@@ -151,19 +144,12 @@ class PortalController extends Controller
         }, 'Unable to retrieve cart summary right now.', 'Customer cart summary failed.');
     }
 
-    public function checkoutQuote(Request $request): JsonResponse
+    public function checkoutQuote(CheckoutQuoteRequest $request): JsonResponse
     {
-        return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'address_id' => ['required', 'integer', 'exists:addresses,id'],
-                ...self::SHIPPING_RULES,
-            ]);
-
-            return response()->json([
-                'message' => 'Checkout quote calculated successfully.',
-                'data' => $this->customerPortalService->checkoutQuote($request->user()->customer, $data),
-            ]);
-        }, 'Unable to calculate checkout quote right now.', 'Customer checkout quote failed.', translateHttpExceptions: true);
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Checkout quote calculated successfully.',
+            'data' => $this->customerPortalService->checkoutQuote($request->user()->customer, $request->validated()),
+        ]), 'Unable to calculate checkout quote right now.', 'Customer checkout quote failed.', translateHttpExceptions: true);
     }
 
     public function orders(Request $request): JsonResponse
@@ -201,24 +187,14 @@ class PortalController extends Controller
         ], 202), 'Unable to send the invoice right now.', 'Customers.PortalController.resendInvoice', translateHttpExceptions: true, context: ['order_id' => $cart]);
     }
 
-    public function createReturnRequest(Request $request, int $cart): JsonResponse
+    public function createReturnRequest(ReturnOrderItemsRequest $request, int $cart): JsonResponse
     {
-        return $this->handleRequestFailure(function () use ($request, $cart): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'items' => ['required', 'array', 'min:1', 'max:100'],
-                'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
-                'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
-                'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage'],
-                'items.*.note' => ['nullable', 'string', 'max:1000'],
-            ]);
-
-            return response()->json([
-                'message' => 'Return request submitted successfully.',
-                'data' => [
-                    'request' => $this->returnRequestService->submit($request->user()->customer, $cart, $data),
-                ],
-            ], 201);
-        }, 'Unable to submit return request right now.', 'Customer return request failed.', translateHttpExceptions: true);
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Return request submitted successfully.',
+            'data' => [
+                'request' => $this->returnRequestService->submit($request->user()->customer, $cart, $request->validated()),
+            ],
+        ], 201), 'Unable to submit return request right now.', 'Customer return request failed.', translateHttpExceptions: true);
     }
 
     public function trackOrder(Request $request, int $cart): JsonResponse
@@ -233,24 +209,10 @@ class PortalController extends Controller
         }, 'Unable to retrieve tracking information right now.', 'Customer order tracking failed.', translateHttpExceptions: true);
     }
 
-    public function checkout(Request $request): JsonResponse
+    public function checkout(CheckoutRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'first_name' => ['required', 'string', 'max:255'],
-                'last_name' => ['required', 'string', 'max:255'],
-                /** Required without `address_id`: a saved address supplies its own country, so this one is neither used nor checked. */
-                'country' => [Rule::excludeIf($request->filled('address_id')), ...Countries::rules()],
-                'street' => ['nullable', 'string', 'max:255'],
-                'city' => ['nullable', 'string', 'max:255'],
-                'zip_code' => ['nullable', 'string', 'max:255'],
-                'phone' => ['required', 'string', 'max:255'],
-                'address_id' => ['nullable', 'integer', 'exists:addresses,id'],
-                ...self::SHIPPING_RULES,
-                'payment_method' => ['required', 'string', 'in:cash_on_delivery'],
-                'note' => ['nullable', 'string'],
-                'price_review_token' => ['nullable', 'string', 'size:64'],
-            ], Countries::messages($request));
+            $data = $request->validated();
             // The language the customer is reading the site in; the order's emails use it.
             $data['language'] = $request->getPreferredLanguage(['ar', 'en']);
 
