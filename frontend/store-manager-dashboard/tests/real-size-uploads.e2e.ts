@@ -79,7 +79,7 @@ test('a branch sends an add request with five photos at the size limit', { sessi
     dialog.getByRole('button', 'إرسال طلب الإضافة').tap(),
   ]);
   expect(response.status).toBe(201);
-  const request = main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
+  const request = main.getByRole('row').filter({ hasText: product });
   await expect(request.getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
 });
 

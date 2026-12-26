@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
+import { PAPER_COLORS } from '../../shared/paperColors.mjs';
+
+const rgb = (hex) => hex.match(/\w\w/g).map((part) => parseInt(part, 16)).join(',');
 
 // Inspect the exported sheet. A dashed guide outside a second solid navy frame fails Q62.
 export function labelCutLine(path) {
@@ -13,10 +16,10 @@ export function labelCutLine(path) {
     } catch {
       continue; // Uncompressed streams and image data.
     }
-    for (const [, rgb] of content.matchAll(/^([\d.]+ [\d.]+ [\d.]+) SCN$/gm)) {
-      strokes.push(rgb.split(' ').map(value => Math.round(Number(value) * 255)).join(','));
+    for (const [, stroke] of content.matchAll(/^([\d.]+ [\d.]+ [\d.]+) SCN$/gm)) {
+      strokes.push(stroke.split(' ').map(value => Math.round(Number(value) * 255)).join(','));
     }
     dashed += [...content.matchAll(/^\[[\d.]+ [\d.]+\] 0 d$/gm)].length;
   }
-  return { dashed, light: strokes.includes('197,184,165'), navy: strokes.includes('26,31,58') };
+  return { dashed, light: strokes.includes(rgb(PAPER_COLORS['--color-line-strong'])), navy: strokes.includes(rgb(PAPER_COLORS['--color-navy'])) };
 }
