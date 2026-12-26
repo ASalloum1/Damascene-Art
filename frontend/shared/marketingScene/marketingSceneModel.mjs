@@ -125,7 +125,6 @@ export async function downloadSceneImage(url, id) {
 }
 
 const AR = {
-  pageTitle: 'توليد المشهد التسويقي',
   pageSubtitle: 'ارفع صورة المنتج مباشرة أو اخترها من الكتالوج، ثم اختر النمط لتوليد مشهد جاهز للنشر أو التنزيل.',
   sourceTitle: 'مصدر الصورة',
   sourceHint: 'ارفع صورة من جهازك للتوليد السريع، أو اختر من الكتالوج لربط النتيجة بمنتج.',
@@ -205,8 +204,7 @@ const AR = {
 };
 
 const EN = {
-  pageTitle: 'Marketing Scene Generator',
-  pageSubtitle: 'Upload a piece photo directly or pick one from the catalog, then choose a style to generate a scene ready to publish or download.',
+  pageSubtitle: 'Upload a product photo directly or pick one from the catalog, then choose a style to generate a scene ready to publish or download.',
   sourceTitle: 'Source Photo',
   sourceHint: 'Upload a photo from your device for quick generation, or choose from the catalog to link a product.',
   workspaceHint: 'Upload a photo or pick a product, choose a style, then press Generate Scene.',
@@ -237,11 +235,11 @@ const EN = {
   needTheme: 'Pick a style below to continue.',
   previewTitle: 'Preview',
   previewRegion: 'Marketing scene preview',
-  previewEmptyTitle: 'Preview is ready for your piece',
+  previewEmptyTitle: 'Preview is ready for your product',
   previewEmptyHint: 'Upload a photo or pick one from the catalog, choose a style, then press Generate Scene.',
   previewReadyHint: 'Source photo ready. Pick a style and press Generate Scene.',
   previewLoadingTitle: 'Creating marketing scene…',
-  previewLoadingSub: 'Preserving your piece details and building the chosen setting (5 to 30 seconds).',
+  previewLoadingSub: 'Preserving your product details and building the chosen setting (5 to 30 seconds).',
   viewResult: 'Result',
   viewOriginal: 'Original',
   viewToggleLabel: 'Switch between Result and Original',
