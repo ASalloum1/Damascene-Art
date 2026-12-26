@@ -10,10 +10,11 @@ import '../../../../shared/approvedRestockTheme.css';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import { fetchProducts, fetchStockTransfers, fetchOnlineCatalog, fetchWarehouseAllowances } from '../../api/adminApi.js';
+import { fetchAdminCategories, fetchProducts, fetchStockTransfers, fetchOnlineCatalog, fetchWarehouseAllowances } from '../../api/adminApi.js';
 import AdminProductDetails from './AdminProductDetails.jsx';
 import { adminCatalogRows, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
 import DirectAddStock from './DirectAddStock.jsx';
+import EditCardDialog from './EditCardDialog.jsx';
 import GrantBatchModal from './GrantBatchModal.jsx';
 import GrantModal from './GrantModal.jsx';
 import useOpenRestocks from './useOpenRestocks.js';
@@ -22,7 +23,7 @@ import { resolveImageUrl } from '../../utils/imageUrl.js';
 // Same approved stylesheet as the branch and online inventory, so the three stay identical.
 import styles from '../../../../shared/inventoryTable.module.css';
 
-export default function WarehouseInventory({ onProductAction, navigationOptions = {}, onFilterChange }) {
+export default function WarehouseInventory({ onTransfer, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const lang = english ? 'en' : 'ar';
@@ -34,7 +35,9 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
   const [batchOpen, setBatchOpen] = useState(false);
   const [stockData, setStockData] = useState(null);
   const [online, setOnline] = useState(null);
+  const [categories, setCategories] = useState([]);
   const [addFor, setAddFor] = useState(null);
+  const [editing, setEditing] = useState(false); // the opened product's form
   // The address names the opened product, so Back closes it and a notification's link opens it (#243, #404).
   const openId = navigationOptions.productId ?? null;
   const openProduct = (product) => onFilterChange({ product: product.id, productId: undefined });
@@ -43,14 +46,17 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
   const [closedWith, setClosedWith] = useState(openId);
   if (openId !== closedWith) {
     setClosedWith(openId);
-    if (!openId) setAddFor(null);
+    if (!openId) {
+      setAddFor(null);
+      setEditing(false);
+    }
   }
 
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchWarehouseAllowances(options), fetchOnlineCatalog(options)])
-      .then(([catalog, stock, grants, online]) => {
+    Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchWarehouseAllowances(options), fetchOnlineCatalog(options), fetchAdminCategories(options)])
+      .then(([catalog, stock, grants, online, categories]) => {
         if (controller.signal.aborted) return;
         const totals = new Map();
         for (const balance of stock?.balances ?? []) {
@@ -60,6 +66,7 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
         setAllowances(new Map((grants?.products ?? []).map((row) => [row.id, row])));
         setStockData(stock);
         setOnline(online);
+        setCategories(categories?.categories ?? []);
         setLoadError(null);
       })
       .catch((error) => {
@@ -74,11 +81,11 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
   const visibility = useAdminOnlineVisibility({ english, reload });
   const opened = products?.find((item) => item.id === openId);
   const detailsProduct = opened ? adminCatalogRows([opened], stockData, online)[0] : null;
-  // The approved details actions; editing and transfers continue in their own tabs.
+  // The approved details actions. A transfer continues in its own tab.
   const detailActions = (product) => [
     { label: english ? 'Add Stock' : 'إضافة كمية', onClick: () => setAddFor(product) },
-    { label: english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره', onClick: () => onProductAction?.('edit', product.id) },
-    { label: english ? 'Transfer Stock' : 'نقل بضاعة', onClick: () => onProductAction?.('transfer', product.id) },
+    { label: english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره', onClick: () => setEditing(true) },
+    { label: english ? 'Transfer Stock' : 'نقل بضاعة', onClick: () => onTransfer(product.id) },
   ];
 
   const filters = inventoryFilters(navigationOptions);
@@ -107,11 +114,15 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
         }}
       />
 
-      {detailsProduct && !addFor ? (
+      {/* A form opened from the product stands in its place, and closing the form comes back to it. */}
+      {detailsProduct && !addFor && !editing ? (
         <AdminProductDetails product={detailsProduct} list={list.listed} onSelect={openProduct} requested={requested?.get(detailsProduct.id)}
           english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeProduct} />
       ) : null}
       {addFor ? <DirectAddStock key={addFor.id} product={addFor} onClose={() => setAddFor(null)} onAdded={reload} /> : null}
+      {detailsProduct && editing ? (
+        <EditCardDialog key={detailsProduct.id} product={detailsProduct} categories={categories} english={english} theme={preferences.theme} onClose={() => setEditing(false)} onSaved={reload} />
+      ) : null}
       {batchOpen ? (
         <GrantBatchModal
           allowances={[...allowances.values()]}

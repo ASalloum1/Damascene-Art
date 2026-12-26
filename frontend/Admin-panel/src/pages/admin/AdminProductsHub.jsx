@@ -22,35 +22,30 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     ? navigationOptions.tab
     : 'catalog';
 
-  // A product's «تعديل البطاقة» or «نقل بضاعة» continues in the catalog or the transfers tab, which open their
-  // window for it when they mount. Choosing a tab yourself drops the action, so a later visit opens nothing (#243).
-  const [productAction, setProductAction] = useState(null);
-  const runProductAction = (action, id) => {
-    setProductAction({ action, id });
-    const tab = action === 'transfer' ? 'transfers' : 'catalog';
+  // A product's «نقل بضاعة» continues in the transfers tab, which opens its window for it when it mounts. Choosing a
+  // tab yourself drops it, so a later visit opens nothing (#243).
+  const [transferId, setTransferId] = useState(null);
+  const goTo = (tab, productToTransfer = null) => {
+    setTransferId(productToTransfer);
     onFilterChange({ ...NO_PRODUCT_FILTERS, tab });
   };
-  const selectTab = (tabId) => {
-    setProductAction(null);
-    onFilterChange({ ...NO_PRODUCT_FILTERS, tab: tabId });
-  };
-  const actionFor = (action) => (productAction?.action === action ? productAction : null);
+  const startTransfer = (productId) => goTo('transfers', productId);
 
   const fallback = (
     <div role="status">{english ? 'Loading section…' : 'جارٍ تحميل القسم…'}</div>
   );
 
   return (
-    <ProductsHubChrome english={english} tabs={TABS} activeTab={activeTab} onSelect={selectTab}>
+    <ProductsHubChrome english={english} tabs={TABS} activeTab={activeTab} onSelect={(tab) => goTo(tab)}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <WarehouseInventory onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <WarehouseInventory onTransfer={startTransfer} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={actionFor('transfer')?.id ?? null} />
+          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={transferId} />
         ) : activeTab === 'requests' ? (
           <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : (
-          <AdminCatalog onProductAction={runProductAction} productAction={actionFor('edit')} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <AdminCatalog onTransfer={startTransfer} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         )}
       </Suspense>
     </ProductsHubChrome>
