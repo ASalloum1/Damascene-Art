@@ -5,7 +5,8 @@ namespace App\Http\Controllers\customers;
 use App\Exceptions\StockUnavailableException;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\CustomerAccountRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest;
+use App\Http\Requests\customers\UpdateProfileRequest;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
@@ -103,18 +104,10 @@ class PortalController extends Controller
         }, 'Unable to retrieve profile right now.', 'Customer profile retrieval failed.');
     }
 
-    public function updateProfile(Request $request): JsonResponse
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'first_name' => ['sometimes', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
-                'last_name' => ['sometimes', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
-                'email' => ['sometimes', ...CustomerAccountRequest::EMAIL],
-                'phone' => ['sometimes', 'nullable', 'string', CustomerAccountRequest::NO_NUL_BYTE, 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string', CustomerAccountRequest::NO_NUL_BYTE],
-            ]);
-
-            $profile = $this->customerPortalService->updateProfile($request->user()->customer, $data, $request->getPreferredLanguage(['ar', 'en']));
+            $profile = $this->customerPortalService->updateProfile($request->user()->customer, $request->validated(), $request->getPreferredLanguage(['ar', 'en']));
 
             return response()->json([
                 'message' => 'Profile updated successfully.',
@@ -132,22 +125,15 @@ class PortalController extends Controller
         ]), 'Unable to cancel the email change right now.', 'Customers.PortalController.cancelEmailChange');
     }
 
-    public function updatePassword(Request $request): JsonResponse
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'current_password' => ['required', 'string'],
-                'password' => CustomerAccountRequest::NEW_PASSWORD,
-            ]);
-
             $this->customerPortalService->updatePassword(
                 $request->user(),
-                $data['current_password'],
-                $data['password'],
+                $request->validated('current_password'),
+                $request->validated('password'),
             );
-            if ($request->attributes->has('portal.scope')) {
-                $request->attributes->set('portal.ended', true);
-            }
+            $request->endPortalSession();
 
             return response()->json([
                 'message' => 'Password updated successfully.',

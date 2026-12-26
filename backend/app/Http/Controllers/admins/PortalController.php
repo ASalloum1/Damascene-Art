@@ -6,10 +6,16 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\CustomerAccountRequest;
+use App\Http\Requests\admins\ActiveStatusRequest;
+use App\Http\Requests\admins\CreateStoreRequest;
+use App\Http\Requests\admins\CreateUserRequest;
+use App\Http\Requests\admins\ResetUserPasswordRequest;
+use App\Http\Requests\admins\UpdateStoreRequest;
+use App\Http\Requests\admins\UpdateUserRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
+use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\Store;
-use App\Rules\UniqueEmail;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
@@ -21,7 +27,6 @@ use App\Services\shared\ProductNameTranslator;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
@@ -113,26 +118,11 @@ class PortalController extends Controller
         ], 'Users retrieved successfully.', 'Unable to retrieve users right now.');
     }
 
-    public function storeUser(Request $request): JsonResponse
+    public function storeUser(CreateUserRequest $request): JsonResponse
     {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'first_name' => ['required', 'string', 'max:255'],
-                'last_name' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'email', 'max:255', new UniqueEmail],
-                'password' => CustomerAccountRequest::NEW_PASSWORD,
-                'phone' => ['nullable', 'string', 'max:255'],
-                'address' => ['nullable', 'string'],
-                'role' => ['required', 'string', 'in:admin,store-manager,online-manager,customers'],
-                'status' => ['required', 'string', 'in:active,disabled'],
-                // A branch only: never the Online store or the central warehouse (ADR 0006).
-                'store_id' => ['nullable', 'integer', Rule::exists('stores', 'id')->where('kind', 'physical')],
-            ]);
-
-            return [
-                'user' => $this->backofficeService->createUser($data),
-            ];
-        }, 'User created successfully.', 'Unable to create user right now.', 201);
+        return $this->respond(fn (): array => [
+            'user' => $this->backofficeService->createUser($request->validated()),
+        ], 'User created successfully.', 'Unable to create user right now.', 201);
     }
 
     public function showUser(int $user): JsonResponse
@@ -142,47 +132,24 @@ class PortalController extends Controller
         ], 'User retrieved successfully.', 'Unable to retrieve user right now.');
     }
 
-    public function updateUser(Request $request, int $user): JsonResponse
+    public function updateUser(UpdateUserRequest $request, int $user): JsonResponse
     {
-        return $this->respond(function () use ($request, $user): array {
-            $data = $this->validateApiRequest($request, [
-                'first_name' => ['sometimes', 'string', 'max:255'],
-                'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', CustomerAccountRequest::NO_NUL_BYTE, 'email', 'max:255', new UniqueEmail($user)],
-                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string'],
-                'role' => ['sometimes', 'string', 'in:admin,store-manager,online-manager,customers'],
-                'status' => ['sometimes', 'string', 'in:active,disabled'],
-                'store_id' => ['sometimes', 'nullable', 'integer', Rule::exists('stores', 'id')->where('kind', 'physical')],
-            ]);
-
-            return [
-                'user' => $this->backofficeService->updateUser($user, $data),
-            ];
-        }, 'User updated successfully.', 'Unable to update user right now.');
+        return $this->respond(fn (): array => [
+            'user' => $this->backofficeService->updateUser($user, $request->validated()),
+        ], 'User updated successfully.', 'Unable to update user right now.');
     }
 
-    public function updateUserStatus(Request $request, int $user): JsonResponse
+    public function updateUserStatus(ActiveStatusRequest $request, int $user): JsonResponse
     {
-        return $this->respond(function () use ($request, $user): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'in:active,disabled'],
-            ]);
-
-            return [
-                'user' => $this->backofficeService->updateUserStatus($user, $data['status']),
-            ];
-        }, 'User status updated successfully.', 'Unable to update user status right now.');
+        return $this->respond(fn (): array => [
+            'user' => $this->backofficeService->updateUserStatus($user, $request->validated('status')),
+        ], 'User status updated successfully.', 'Unable to update user status right now.');
     }
 
-    public function resetUserPassword(Request $request, int $user): JsonResponse
+    public function resetUserPassword(ResetUserPasswordRequest $request, int $user): JsonResponse
     {
         return $this->respond(function () use ($request, $user): array {
-            $data = $this->validateApiRequest($request, [
-                'password' => CustomerAccountRequest::NEW_PASSWORD,
-            ]);
-
-            $this->backofficeService->resetUserPassword($user, $data['password']);
+            $this->backofficeService->resetUserPassword($user, $request->validated('password'));
 
             return [];
         }, 'User password reset successfully.', 'Unable to reset user password right now.');
@@ -195,25 +162,11 @@ class PortalController extends Controller
         ], 'Stores retrieved successfully.', 'Unable to retrieve stores right now.');
     }
 
-    public function storeStore(Request $request): JsonResponse
+    public function storeStore(CreateStoreRequest $request): JsonResponse
     {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'max:255'],
-                'description' => ['nullable', 'string'],
-                'manager_id' => ['required', 'integer', 'exists:store_managers,id'],
-                ...$this->visitRules($request, Store::DEFAULT_HOURS),
-                'email' => ['nullable', 'email', 'max:255'],
-                'phone' => ['nullable', 'string', 'max:255'],
-                'landline' => ['nullable', 'string', 'max:255'],
-                'address' => ['nullable', 'string'],
-                'status' => ['required', 'string', 'in:active,disabled'],
-            ], $this->visitMessages($request));
-
-            return [
-                'store' => $this->backofficeService->createStore($data),
-            ];
-        }, 'Store created successfully.', 'Unable to create store right now.', 201);
+        return $this->respond(fn (): array => [
+            'store' => $this->backofficeService->createStore($request->validated()),
+        ], 'Store created successfully.', 'Unable to create store right now.', 201);
     }
 
     public function showStore(int $store): JsonResponse
@@ -223,98 +176,18 @@ class PortalController extends Controller
         ], 'Store retrieved successfully.', 'Unable to retrieve store right now.');
     }
 
-    public function updateStore(Request $request, int $store): JsonResponse
+    public function updateStore(UpdateStoreRequest $request, int $store): JsonResponse
     {
-        return $this->respond(function () use ($request, $store): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['sometimes', 'string', 'max:255'],
-                'description' => ['sometimes', 'nullable', 'string'],
-                'manager_id' => ['sometimes', 'integer', 'exists:store_managers,id'],
-                ...$this->visitRules($request, $this->storedHours($store)),
-                'email' => ['sometimes', 'nullable', 'email', 'max:255'],
-                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'landline' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string'],
-                'status' => ['sometimes', 'string', 'in:active,disabled'],
-            ], $this->visitMessages($request));
-
-            return [
-                'store' => $this->backofficeService->updateStore($store, $data),
-            ];
-        }, 'Store updated successfully.', 'Unable to update store right now.');
+        return $this->respond(fn (): array => [
+            'store' => $this->backofficeService->updateStore($store, $request->validated()),
+        ], 'Store updated successfully.', 'Unable to update store right now.');
     }
 
-    /** A missing branch keeps the defaults here; the service then answers 404. */
-    private function storedHours(int $storeId): array
+    public function updateStoreStatus(ActiveStatusRequest $request, int $store): JsonResponse
     {
-        return Store::query()->where('kind', 'physical')->find($storeId)?->openingHours() ?? Store::DEFAULT_HOURS;
-    }
-
-    /**
-     * @param  array{opens: string, closes: string}  $hours  the times a partial edit leaves as they are
-     */
-    private function visitRules(Request $request, array $hours): array
-    {
-        // Checked with the other fields, so one rejection lists every error (#368). Each time's format is its own rule.
-        $order = /** `closes` is later than `opens`. */ function (string $attribute, mixed $visit, \Closure $fail) use ($request, $hours): void {
-            $time = fn (mixed $value): bool => is_string($value) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value) === 1;
-            $opens = is_array($visit) && array_key_exists('opens', $visit) ? $visit['opens'] : $hours['opens'];
-            $closes = is_array($visit) && array_key_exists('closes', $visit) ? $visit['closes'] : $hours['closes'];
-            if ($time($opens) && $time($closes) && $closes <= $opens) {
-                $fail('visit.closes', BackofficeService::closesBeforeOpensMessage($request));
-            }
-        };
-
-        return [
-            'visit' => ['array:'.implode(',', Store::VISIT_FIELDS), $order],
-            'visit.lat' => ['bail', 'present_with:visit.lng', 'required_with:visit.lng', 'nullable', 'numeric', 'between:-90,90'],
-            'visit.lng' => ['bail', 'present_with:visit.lat', 'required_with:visit.lat', 'nullable', 'numeric', 'between:-180,180'],
-            'visit.opens' => ['date_format:H:i'],
-            'visit.closes' => ['date_format:H:i'],
-            'visit.off' => ['bail', 'list', 'max:6', /** Different days, from 0 (Sunday) to 6. */ function ($attribute, $days, $fail) use ($request) {
-                $remaining = range(0, 6);
-                foreach ($days as $day) {
-                    if (! is_int($day) || ! isset($remaining[$day])) {
-                        $fail($this->visitMessages($request)['visit.off']);
-                        break;
-                    }
-                    unset($remaining[$day]);
-                }
-            }],
-            'visit.name_en' => ['nullable', 'string', 'max:255'],
-            'visit.address_en' => ['nullable', 'string'],
-            'visit.description_en' => ['nullable', 'string'],
-        ];
-    }
-
-    private function visitMessages(Request $request): array
-    {
-        $ar = $request->getPreferredLanguage(['en', 'ar']) === 'ar';
-
-        return [
-            'visit.array' => $ar ? 'تحقق من بيانات زيارة الفرع.' : 'Check the branch visit fields.',
-            'visit.lat' => $ar ? 'أدخل خط العرض بين -90 و90 مع خط الطول.' : 'Enter latitude from -90 to 90 with longitude.',
-            'visit.lng' => $ar ? 'أدخل خط الطول بين -180 و180 مع خط العرض.' : 'Enter longitude from -180 to 180 with latitude.',
-            'visit.opens' => $ar ? 'حدّد وقت فتح صالحاً.' : 'Enter a valid opening time.',
-            'visit.closes' => $ar ? 'حدّد وقت إغلاق صالحاً.' : 'Enter a valid closing time.',
-            'visit.off' => $ar ? 'اختر أيام عطلة مختلفة واترك يوم عمل واحداً على الأقل.' : 'Choose distinct weekdays and keep at least one working day.',
-            'visit.name_en' => $ar ? 'أدخل اسماً لا يتجاوز 255 حرفاً.' : 'Enter a name of up to 255 characters.',
-            'visit.address_en' => $ar ? 'أدخل العنوان كنص.' : 'Enter the address as text.',
-            'visit.description_en' => $ar ? 'أدخل الوصف كنص.' : 'Enter the description as text.',
-        ];
-    }
-
-    public function updateStoreStatus(Request $request, int $store): JsonResponse
-    {
-        return $this->respond(function () use ($request, $store): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'in:active,disabled'],
-            ]);
-
-            return [
-                'store' => $this->backofficeService->updateStoreStatus($store, $data['status']),
-            ];
-        }, 'Store status updated successfully.', 'Unable to update store status right now.');
+        return $this->respond(fn (): array => [
+            'store' => $this->backofficeService->updateStoreStatus($store, $request->validated('status')),
+        ], 'Store status updated successfully.', 'Unable to update store status right now.');
     }
 
     public function warehouseAllowances(): JsonResponse
@@ -760,35 +633,18 @@ class PortalController extends Controller
         ], 'Profile retrieved successfully.', 'Unable to retrieve profile right now.');
     }
 
-    public function updateProfile(Request $request): JsonResponse
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'first_name' => ['sometimes', 'string', 'max:255'],
-                'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', 'email', 'max:255', new UniqueEmail($request->user()->id)],
-                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string'],
-            ]);
-
-            return [
-                'profile' => $this->backofficeService->updateProfile($request->user(), $data),
-            ];
-        }, 'Profile updated successfully.', 'Unable to update profile right now.');
+        return $this->respond(fn (): array => [
+            'profile' => $this->backofficeService->updateProfile($request->user(), $request->validated()),
+        ], 'Profile updated successfully.', 'Unable to update profile right now.');
     }
 
-    public function updatePassword(Request $request): JsonResponse
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'current_password' => ['required', 'string'],
-                'password' => CustomerAccountRequest::NEW_PASSWORD,
-            ]);
-
-            $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);
-            if ($request->attributes->has('portal.scope')) {
-                $request->attributes->set('portal.ended', true);
-            }
+            $this->backofficeService->updatePassword($request->user(), $request->validated('current_password'), $request->validated('password'));
+            $request->endPortalSession();
 
             return [];
         }, 'Password updated successfully.', 'Unable to update password right now.');

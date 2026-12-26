@@ -6,13 +6,13 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\CustomerAccountRequest;
+use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Http\Requests\DailyLogRequest;
 use App\Http\Requests\ReceiveRefusedParcelRequest;
+use App\Http\Requests\Staff\UpdateProfileRequest;
 use App\Models\OrderRefusal;
 use App\Models\Shipping;
 use App\Models\Store;
-use App\Rules\UniqueEmail;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
 use App\Services\backoffice\DashboardService;
@@ -145,32 +145,18 @@ class PortalController extends Controller
         ], 'Profile retrieved successfully.', 'Unable to retrieve profile right now.');
     }
 
-    public function updateProfile(Request $request): JsonResponse
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'first_name' => ['sometimes', 'string', 'max:255'],
-                'last_name' => ['sometimes', 'string', 'max:255'],
-                'email' => ['sometimes', 'email', 'max:255', new UniqueEmail($request->user()->id)],
-                'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
-                'address' => ['sometimes', 'nullable', 'string'],
-            ]);
-
-            return ['profile' => $this->backofficeService->updateProfile($request->user(), $data)];
-        }, 'Profile updated successfully.', 'Unable to update profile right now.');
+        return $this->respond(fn (): array => [
+            'profile' => $this->backofficeService->updateProfile($request->user(), $request->validated()),
+        ], 'Profile updated successfully.', 'Unable to update profile right now.');
     }
 
-    public function updatePassword(Request $request): JsonResponse
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
         return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'current_password' => ['required', 'string'],
-                'password' => CustomerAccountRequest::NEW_PASSWORD,
-            ]);
-            $this->backofficeService->updatePassword($request->user(), $data['current_password'], $data['password']);
-            if ($request->attributes->has('portal.scope')) {
-                $request->attributes->set('portal.ended', true);
-            }
+            $this->backofficeService->updatePassword($request->user(), $request->validated('current_password'), $request->validated('password'));
+            $request->endPortalSession();
 
             return [];
         }, 'Password updated successfully.', 'Unable to update password right now.');
