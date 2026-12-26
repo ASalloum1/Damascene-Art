@@ -78,6 +78,7 @@ A small chance stays, because each try holds the lock for some microseconds: in 
 
 - The queue must stay on the store's own database for "saved together" to hold, as in ADR 0054. On another queue the job is sent after the commit, and a line whose job got lost in between starts again as described above.
 - The worker's transactions behave differently from everybody else's, only for `php artisan queue:work` and only on SQLite. PostgreSQL needs none of this.
+- The protection needs SQLite's rollback journal, its default and ours (`journal_mode` in `config/database.php`). In WAL mode the worker gets in beside a request that has read, and SQLite then refuses that request's write ([SQLite on transactions](https://www.sqlite.org/lang_transaction.html)).
 - PHP needs `gd` and `exif`.
 - An uploaded phone photo needs up to about half a gigabyte for two seconds. Several at the same moment add up, and the laptop's server, which answers one request at a time, answers nobody else meanwhile.
 - The E2E stacks run no queue worker, so a test there has to run the line's steps itself.
