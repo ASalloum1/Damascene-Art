@@ -21,6 +21,7 @@ class RestorationService
     public function __construct(
         private readonly RestorationPictures $pictures,
         private readonly RestorationLine $line,
+        private readonly RestorationAnnouncer $announcer,
     ) {}
 
     /** @return Collection<int, Restoration> newest first */
@@ -94,6 +95,7 @@ class RestorationService
                     'queued_at' => now(),
                 ]);
                 $this->line->start();
+                $this->announcer->announce($restoration, RestorationStatus::Queued);
 
                 return $restoration;
             });
@@ -141,8 +143,20 @@ class RestorationService
             'finished_at' => null,
         ]);
         $this->line->start();
+        $this->announcer->announce($restoration, RestorationStatus::Queued);
 
         return $restoration;
+    }
+
+    /** For good: the row now, the files right after the commit, and the engine as soon as the queue tells it. */
+    public function delete(Customer $customer, int $id): void
+    {
+        $restoration = $this->findFor($customer, $id);
+        $restoration->delete();
+        if ($restoration->engine_job_id !== null) {
+            $this->line->stopEngine($restoration->engine_job_id);
+        }
+        DB::afterCommit(fn () => $this->pictures->delete($restoration->folder));
     }
 
     /** After the page's own transaction, which only reads: SQLite refuses a write after a read at once. */

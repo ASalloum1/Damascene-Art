@@ -3,6 +3,7 @@
 namespace App\Services\restorations;
 
 use App\Jobs\AdvanceRestorations;
+use App\Jobs\ForgetOnEngine;
 use App\Models\Restoration;
 use App\Support\RestorationStatus;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,7 @@ class RestorationLine
     public function __construct(
         private readonly MosaicEngine $engine,
         private readonly RestorationPictures $pictures,
+        private readonly RestorationAnnouncer $announcer,
     ) {}
 
     /**
@@ -51,14 +53,23 @@ class RestorationLine
     {
         $token = (string) Str::uuid();
         DB::table('restoration_line')->upsert(['id' => self::ROW, 'token' => $token, 'stepped_at' => now()], ['id'], ['token', 'stepped_at']);
-        // The database queue saves the job in this transaction: both or neither. Any other queue could
-        // run it before the commit, so it gets the job afterwards.
-        $job = AdvanceRestorations::dispatch($token);
-        if (config('queue.connections.'.config('queue.default').'.driver') === 'database') {
-            $job->beforeCommit();
-        } else {
-            $job->afterCommit();
-        }
+        $this->queueWithThisChange(new AdvanceRestorations($token));
+    }
+
+    /** Call it in the transaction that deletes a picture on which the engine works. */
+    public function stopEngine(string $engineJobId): void
+    {
+        $this->queueWithThisChange(new ForgetOnEngine($engineJobId));
+    }
+
+    /**
+     * The database queue saves the job in the caller's transaction: both or neither. Any other queue could
+     * run it before the commit, so it gets the job afterwards.
+     */
+    private function queueWithThisChange(AdvanceRestorations|ForgetOnEngine $job): void
+    {
+        $job->afterCommit = config('queue.connections.'.config('queue.default').'.driver') !== 'database';
+        dispatch($job);
     }
 
     /**
@@ -135,9 +146,16 @@ class RestorationLine
 
     private function submit(Restoration $restoration): void
     {
+        $photo = $this->pictures->photo($restoration);
+        $mask = $this->pictures->mask($restoration);
+        if ($photo === null || $mask === null) {
+            $this->end($restoration, new EngineAnswer(EngineAnswer::ERROR, 'our_files_are_gone'));
+
+            return;
+        }
         $answer = $this->engine->start(
-            $this->pictures->photo($restoration),
-            $this->pictures->mask($restoration),
+            $photo,
+            $mask,
             $restoration->corners === null ? null : LidCorners::inPixels($restoration->corners, $restoration->width, $restoration->height),
         );
         if ($answer->code === EngineAnswer::BUSY) {
@@ -259,16 +277,21 @@ class RestorationLine
     }
 
     /**
-     * Changes the restoration only while it is as this step found it.
+     * Changes the restoration only while it is as this step found it, and tells its owner of a new state.
      *
      * @param  array<string, mixed>  $changes
      * @return bool false when its owner deleted it meanwhile, or another step changed it
      */
     private function move(Restoration $restoration, array $changes): bool
     {
-        return Restoration::query()->whereKey($restoration->id)
+        $moved = Restoration::query()->whereKey($restoration->id)
             ->where('status', $restoration->status)
             ->where('engine_job_id', $restoration->engine_job_id)
             ->update($changes) === 1;
+        if ($moved && isset($changes['status'])) {
+            $this->announcer->announce($restoration, $changes['status']);
+        }
+
+        return $moved;
     }
 }

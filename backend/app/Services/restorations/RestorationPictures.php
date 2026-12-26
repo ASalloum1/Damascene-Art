@@ -4,6 +4,7 @@ namespace App\Services\restorations;
 
 use App\Models\Restoration;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -36,16 +37,16 @@ class RestorationPictures
         return $folder;
     }
 
-    /** The photo as it goes to the engine. */
-    public function photo(Restoration $restoration): string
+    /** The photo as it goes to the engine, or null when the file is gone. */
+    public function photo(Restoration $restoration): ?string
     {
-        return $this->get($restoration, 'photo');
+        return $this->disk()->get($this->path($restoration, 'photo'));
     }
 
-    /** The painted damage as it goes to the engine. */
-    public function mask(Restoration $restoration): string
+    /** The painted damage as it goes to the engine, or null when the file is gone. */
+    public function mask(Restoration $restoration): ?string
     {
-        return $this->get($restoration, 'mask');
+        return $this->disk()->get($this->path($restoration, 'mask'));
     }
 
     /**
@@ -76,9 +77,13 @@ class RestorationPictures
         }
     }
 
+    /** What the disk refuses to delete now, `restorations:tidy` deletes later. */
     public function delete(string $folder): void
     {
         $this->disk()->deleteDirectory(self::ROOT.'/'.$folder);
+        if ($this->disk()->directoryExists(self::ROOT.'/'.$folder)) {
+            Log::error('RestorationPictures.delete: the private disk kept the pictures of a deleted restoration.');
+        }
     }
 
     /** @return ?string its path on the private disk, or null when the restoration has no such picture */
@@ -91,11 +96,6 @@ class RestorationPictures
         };
 
         return $file === null ? null : self::ROOT.'/'.$restoration->folder.'/'.$file;
-    }
-
-    private function get(Restoration $restoration, string $kind): string
-    {
-        return $this->disk()->get($this->path($restoration, $kind)) ?? throw new RuntimeException('A restoration picture is missing.');
     }
 
     /** The disk answers a failed write with false. */

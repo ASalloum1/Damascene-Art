@@ -71,6 +71,15 @@ class RestorationController extends Controller
         );
     }
 
+    public function destroy(Request $request, int $restoration): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request, $restoration): JsonResponse {
+            $this->restorations->delete($request->user()->customer, $restoration);
+
+            return response()->json(['message' => 'Restoration deleted.']);
+        }, 'Unable to delete this picture right now.', 'RestorationController.destroy', context: ['restoration_id' => $restoration]);
+    }
+
     /** Only its owner gets a picture, through this session; there is no public address. */
     public function picture(Request $request, int $restoration, string $kind): Response
     {
@@ -79,10 +88,8 @@ class RestorationController extends Controller
             throw new RestorationRefused('not_found', 404);
         }
 
-        return Storage::disk('local')->response($path, headers: [
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        // BootstrapPortalSession keeps it out of every cache, like all of the customer's answers.
+        return Storage::disk('local')->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
     }
 
     private function answer(string $message, Restoration $restoration, int $status = 200): JsonResponse
