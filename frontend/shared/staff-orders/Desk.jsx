@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Inbox } from 'lucide-react';
 import LoadFailure from '../LoadFailure.jsx';
 import StaffDialogClose from '../StaffDialogClose.jsx';
@@ -128,6 +128,22 @@ function holds(node, { clientX: x, clientY: y }) {
   return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 }
 
+/** Opens the dialog and returns how to close it. */
+function openModal(node, returnFocus, sheet) {
+  // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
+  const opener = returnFocus?.current ?? document.activeElement;
+  node.showModal();
+  // The first thing read is which record this is, not one of its buttons.
+  if (sheet) node.focus();
+  // A window with a form is opened to fill it.
+  else node.querySelector(':scope > form :is(input, select, textarea)')?.focus();
+  return () => {
+    node.close();
+    const back = (sheet && returnFocus?.current) || opener;
+    if (back?.isConnected) back.focus();
+  };
+}
+
 /**
  * @param sheet — stands at the end side over its list, full screen on a phone, and a press on the list closes it
  * @param returnFocus — a ref to the control that gets the focus back, when a link or a draft decision opened the
@@ -146,21 +162,10 @@ export function Dialog({
 }) {
   const ref = useRef(null);
   const { t } = useDesk();
-  useEffect(() => {
-    const node = ref.current;
-    // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
-    const opener = returnFocus?.current ?? document.activeElement;
-    node.showModal();
-    // The first thing read is which record this is, not one of its buttons.
-    if (sheet) node.focus();
-    // A window with a form is opened to fill it.
-    else node.querySelector(':scope > form :is(input, select, textarea)')?.focus();
-    return () => {
-      node.close();
-      const back = (sheet && returnFocus?.current) || opener;
-      if (back?.isConnected) back.focus();
-    };
-  }, [returnFocus, sheet]);
+  // A link can draw an order together with a window inside it (`?open=refuse`), and React runs the inner effects first.
+  // The sheet opens one phase earlier, or it would lie on top of that window.
+  useLayoutEffect(() => (sheet ? openModal(ref.current, returnFocus, sheet) : undefined), [returnFocus, sheet]);
+  useEffect(() => (sheet ? undefined : openModal(ref.current, returnFocus, sheet)), [returnFocus, sheet]);
   return (
     <dialog
       ref={ref}
