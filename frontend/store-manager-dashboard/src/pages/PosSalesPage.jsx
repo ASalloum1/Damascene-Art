@@ -375,6 +375,12 @@ export default function PosSalesPage({ onNavigate }) {
     focusSearch();
   }
 
+  function takeDoneWords() {
+    // After the click: Chrome drops a selection that already stood when the press began.
+    if (wordsDone.current) setTimeout(() => searchField.current?.select());
+    wordsDone.current = false;
+  }
+
   function leaveSearch() {
     productList.current?.querySelector('button:not(:disabled)')?.focus();
   }
@@ -601,7 +607,7 @@ export default function PosSalesPage({ onNavigate }) {
       <span className="visually-hidden">{searchName}</span>
       <input ref={searchField} dir="auto" aria-label={searchName} type="search" value={search} onKeyDown={searchKeys}
         onChange={(event) => { wordsDone.current = false; setSearch(event.target.value); }}
-        onClick={(event) => { if (wordsDone.current) event.target.select(); wordsDone.current = false; }}
+        onClick={takeDoneWords}
         placeholder={phone ? (english ? 'Product name or code' : 'اسم المنتج أو رمزه') : (english ? 'Product name or code, or scan it' : 'اسم المنتج أو رمزه، أو امسح الرمز بالقارئ')} autoComplete="off" />
       {search ? <button type="button" className={styles.clear} aria-label={english ? 'Clear search' : 'مسح البحث'} onClick={() => { setSearch(''); searchField.current?.focus(); }}><X size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
     </label>
