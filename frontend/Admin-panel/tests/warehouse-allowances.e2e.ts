@@ -116,13 +116,21 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await browser.setViewport({ width: 390, height: 844 });
   await expect(edit).toBeVisible();
   await expectRtlViewport(browser, 390);
-  // The action takes the third column, as the branch inventory does in the approved layout.
-  expect(await browser.evaluate(() => [...document.querySelectorAll('section[aria-label="أرصدة المنتجات"] thead th')].filter((cell) => cell.offsetWidth > 0).length)).toBe(3);
-  // Three tabs on the first row, the fourth centred below, as in the approved design.
+  // A product is one block on a phone: its count, and its button under it, stand whole inside the window.
+  expect(await browser.evaluate(() => {
+    const row = [...document.querySelectorAll('section[aria-label="أرصدة المنتجات"] tbody tr')].find((line) => line.textContent.includes('Mosaic Mirror'));
+    const [count, action] = [row.cells[1], row.querySelector('button[aria-label^="تعديل المنحة"]')].map((node) => node.getBoundingClientRect());
+    return action.top >= count.top && [count, action].every((box) => box.width > 0 && box.left >= 0 && box.right <= innerWidth);
+  })).toBe(true);
+  // The four tabs stay on one row, and the one that starts past the edge comes into sight with the keyboard.
+  const tabs = main.getByRole('tablist', 'أقسام إدارة المنتجات').getByRole('tab');
   const tabTops = await browser.evaluate(() => [...document.querySelectorAll('[role="tablist"] [role="tab"]')].map((tab) => tab.offsetTop));
-  expect(tabTops[1]).toBe(tabTops[0]);
-  expect(tabTops[2]).toBe(tabTops[0]);
-  expect(tabTops[3]).toBeGreaterThan(tabTops[0]);
+  expect(tabTops).toEqual(Array(4).fill(tabTops[0]));
+  await tabs.last().focus();
+  await expect.poll(() => browser.evaluate(() => {
+    const box = [...document.querySelectorAll('[role="tablist"] [role="tab"]')].at(-1).getBoundingClientRect();
+    return box.left >= 0 && box.right <= innerWidth;
+  })).toBe(true);
   await app.screenshot('grant-row-action-ar-light-mobile');
 
   await edit.tap();
