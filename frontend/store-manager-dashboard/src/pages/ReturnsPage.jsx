@@ -141,10 +141,12 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
   const { showToast } = useToast();
   // The page starts anew for another record in the address, but not for the one it opened itself and only wrote there.
   const address = openedIn(query);
-  const [visit, setVisit] = useState({ address, written: address, id: 0 });
+  // `left` counts how often Back took away what was open.
+  const [visit, setVisit] = useState({ address, written: address, id: 0, left: 0 });
   if (visit.address !== address) {
-    const stays = visit.written === address || address === openedIn(NOTHING_OPEN);
-    setVisit({ address, written: address, id: stays ? visit.id : visit.id + 1 });
+    const own = visit.written === address;
+    const back = !own && address === openedIn(NOTHING_OPEN);
+    setVisit({ address, written: address, id: own || back ? visit.id : visit.id + 1, left: visit.left + (back ? 1 : 0) });
   }
   const catalog = useStoreResource('products');
   return (
@@ -156,7 +158,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       kit={{ products: catalog.data?.products, showToast, Button, money: formatCurrency, date: formatDate }}
     >
       <ProductsFailure catalog={catalog} />
-      <BranchReturns key={visit.id} catalog={catalog} write={(record) => {
+      <BranchReturns key={visit.id} catalog={catalog} left={visit.left} write={(record) => {
         const next = { ...NOTHING_OPEN, ...record };
         setVisit((current) => ({ ...current, written: openedIn(next) }));
         onFilterChange(next);
@@ -167,8 +169,11 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
 
 const SECTIONS = ['receipt', 'parcels', 'drafts', 'damage'];
 
-/** @param {(record: { receipt?: string }) => void} write — keeps in the address what is open, as a step that Back undoes */
-function BranchReturns({ catalog, write }) {
+/**
+ * @param {(record: { receipt?: string }) => void} write — keeps in the address what is open, as a step that Back undoes
+ * @param {number} left — goes up when Back took away what was open
+ */
+function BranchReturns({ catalog, write, left }) {
   const { t, english, query, change, confirmDiscard, showToast, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, windowEnded, lookupFailure } = returnLabels(t);
@@ -269,14 +274,14 @@ function BranchReturns({ catalog, write }) {
     if (found) showOrder(found.order, found.visit);
   });
 
-  // Back from an opened purchase leads to the recent sales.
+  // Back from an opened purchase leads to the recent sales. A number the page itself took out of the address keeps its reason.
   const leaveRecord = useEffectEvent(() => {
     // Words typed for the list stay; the number of a purchase that is open, or was still on its way, goes.
-    if (!opened && !order && !saleFailure && !orderNumberError && typed !== arrival.receipt) return;
+    if (named || !opened && !order && !saleFailure && !orderNumberError && typed !== arrival.receipt) return;
     closeAll();
     setTyped('');
   });
-  useEffect(() => { if (!named) leaveRecord(); }, [named]);
+  useEffect(() => { if (left) leaveRecord(); }, [left]);
 
   useEffect(() => {
     let active = true;
