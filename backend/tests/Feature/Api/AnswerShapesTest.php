@@ -90,13 +90,17 @@ class AnswerShapesTest extends TestCase
         ];
         ProductRequest::query()->create([...$request, 'proposal' => []]);
         // A form with pictures sends its values as texts, and older requests keep them so.
-        ProductRequest::query()->create([...$request, 'proposal' => ['name' => 'Box', 'qr_enabled' => '0', 'max_quantity_per_order' => '3']]);
+        ProductRequest::query()->create([...$request, 'proposal' => [
+            'name' => 'Box', 'price' => '12.5', 'qr_enabled' => '0', 'category_id' => '1', 'store_id' => '2', 'quantity' => '4', 'max_quantity_per_order' => '3', 'scene_index' => '0',
+        ]]);
         ProductRequest::query()->create([...$request, 'proposal' => ['name' => 'Tray', 'qr_enabled' => null, 'max_quantity_per_order' => null]]);
 
         $answer = $this->getJson('/api/admin/product-requests')->assertOk();
         $proposals = collect($answer->json('data.requests'))->sortBy('id')->pluck('proposal');
         $this->assertStringContainsString('"proposal":{}', $answer->getContent());
-        $this->assertSame(['name' => 'Box', 'qr_enabled' => false, 'max_quantity_per_order' => 3], $proposals[1]);
+        $this->assertSame([
+            'name' => 'Box', 'price' => 12.5, 'qr_enabled' => false, 'category_id' => 1, 'store_id' => 2, 'quantity' => 4, 'max_quantity_per_order' => 3, 'scene_index' => 0,
+        ], $proposals[1]);
         $this->assertSame(['name' => 'Tray', 'qr_enabled' => null, 'max_quantity_per_order' => null], $proposals[2]);
     }
 }

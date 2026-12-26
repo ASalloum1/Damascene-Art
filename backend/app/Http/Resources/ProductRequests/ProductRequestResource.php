@@ -95,10 +95,12 @@ class ProductRequestResource extends ApiResource
     private function typedProposal(): object
     {
         $proposal = $this->proposal;
-        foreach (['qr_enabled' => 'boolval', 'max_quantity_per_order' => 'intval'] as $field => $typed) {
-            if (isset($proposal[$field])) {
-                $proposal[$field] = $typed($proposal[$field]);
-            }
+        $types = [
+            'price' => 'floatval', 'qr_enabled' => 'boolval',
+            ...array_fill_keys(['category_id', 'store_id', 'quantity', 'max_quantity_per_order', 'scene_index'], 'intval'),
+        ];
+        foreach (array_intersect_key($types, array_filter($proposal, fn (mixed $value): bool => $value !== null)) as $field => $typed) {
+            $proposal[$field] = $typed($proposal[$field]);
         }
 
         return (object) $proposal; // an empty list would be `[]`
