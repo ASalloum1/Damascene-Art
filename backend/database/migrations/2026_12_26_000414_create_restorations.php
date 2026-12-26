@@ -57,7 +57,11 @@ return new class extends Migration
         Schema::create('restoration_line', function (Blueprint $table): void {
             $table->id();
             $table->uuid('token');
-            $table->timestamp('stepped_at');
+            $table->timestamp('started_at');
+            // The last step, and never a start: it tells how long nothing moved the line.
+            $table->timestamp('stepped_at')->nullable();
+            // The first step after everything had been off.
+            $table->timestamp('resumed_at')->nullable();
         });
     }
 

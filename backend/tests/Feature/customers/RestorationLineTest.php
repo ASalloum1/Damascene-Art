@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Concerns\SendsRestorations;
@@ -400,6 +401,101 @@ class RestorationLineTest extends TestCase
         $this->travel(1)->hours();
         $this->getJson($page)->assertOk();
         $this->assertSame(0, DB::table('jobs')->count(), 'Nobody waits, and the line was started.');
+    }
+
+    /**
+     * The laptop was switched off while the service had just gone, and the worker starts before the service is
+     * ready. The hour in between is no outage, whoever starts the line again first.
+     */
+    #[DataProvider('whoeverComesFirst')]
+    public function test_a_running_picture_goes_on_after_everything_was_off(callable $comesFirst): void
+    {
+        $id = $this->signInAndStart();
+        $this->engine->down = true;
+        $this->step();
+        $this->engine->restart();
+        $this->travel(1)->hours();
+        $comesFirst($this);
+
+        $this->step(0);
+        foreach (range(1, 5) as $step) {
+            $this->step();
+        }
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $this->engine->down = false;
+        $this->step();
+
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $this->assertCount(2, $this->engine->received);
+        $this->engine->finish('ready', picture: $this->restored());
+        $this->step();
+        $this->assertSame('ready', $this->restoration($id)['status']);
+    }
+
+    #[DataProvider('whoeverComesFirst')]
+    public function test_a_waiting_picture_keeps_its_place_while_everything_starts(callable $comesFirst): void
+    {
+        $this->signedInCustomer();
+        $id = $this->send()->assertStatus(202)->json('data.restoration.id');
+        $this->engine->down = true;
+        $this->travel(1)->hours();
+        $comesFirst($this);
+
+        $this->step(0);
+        foreach (range(1, 5) as $step) {
+            $this->step();
+        }
+        $this->assertSame('queued', $this->restoration($id)['status']);
+        $this->engine->down = false;
+        $this->step();
+
+        $this->assertSame('processing', $this->restoration($id)['status']);
+        $this->assertCount(1, $this->engine->received);
+    }
+
+    /** @return array<string, array{callable(self): mixed}> */
+    public static function whoeverComesFirst(): array
+    {
+        return [
+            'the worker' => [fn () => null],
+            'the customer' => [fn (self $test) => $test->getJson('/api/customers/restorations')->assertOk()],
+            'the tidying' => [fn (self $test) => $test->artisan('restorations:tidy')->assertSuccessful()->run()],
+            'another customer' => [fn (self $test) => $test->app->make(RestorationLine::class)->start()],
+        ];
+    }
+
+    #[TestWith(['queued'])]
+    #[TestWith(['processing'])]
+    public function test_a_service_that_does_not_come_back_with_the_rest_fails_the_picture_after_a_minute(string $status): void
+    {
+        $this->signedInCustomer();
+        $id = $this->inState($status);
+        $this->engine->down = true;
+        $this->travel(1)->hours();
+
+        $this->step(0);
+        foreach (range(1, 5) as $step) {
+            $this->step();
+        }
+        $this->assertSame($status, $this->restoration($id)['status']);
+        $this->step();
+
+        $this->assertSame('failed', $this->restoration($id)['status']);
+        $this->assertSame(0, DB::table('jobs')->count());
+    }
+
+    /** An hour without a picture is no pause: only a service that starts together with the line gets time. */
+    public function test_a_picture_sent_after_a_quiet_hour_while_the_service_is_off_fails_at_once(): void
+    {
+        $this->signedInCustomer();
+        $this->inState('ready');
+        $this->travel(1)->hours();
+        $this->engine->down = true;
+        $id = $this->send()->assertStatus(202)->json('data.restoration.id');
+
+        $this->step(3);
+
+        $this->assertSame('failed', $this->restoration($id)['status']);
     }
 
     /** The queue gives up a job that it could not even take, when SQLite was too busy. */

@@ -34,7 +34,13 @@ class RestorationLine
     private const ENGINE_MAY_BE_AWAY = 60;
 
     /**
-     * Seconds without a step before the line counts as stopped: longer than the slowest step, the longest wait
+     * Seconds after which the next step came too late for a line that moves: the longest wait, the worker's own
+     * pause between two looks for work (3) and a little room. So everything was off, and it may all be starting.
+     */
+    private const PAUSED_AFTER = 15;
+
+    /**
+     * Seconds without a step or a start before the line counts as stopped: longer than the slowest step, the longest wait
      * and the jobs that may be before it in the queue. A line that was only late gets a second job, and one ends.
      */
     private const STOPPED_AFTER = 150;
@@ -52,7 +58,7 @@ class RestorationLine
     public function start(): void
     {
         $token = (string) Str::uuid();
-        DB::table('restoration_line')->upsert(['id' => self::ROW, 'token' => $token, 'stepped_at' => now()], ['id'], ['token', 'stepped_at']);
+        DB::table('restoration_line')->upsert(['id' => self::ROW, 'token' => $token, 'started_at' => now()], ['id'], ['token', 'started_at']);
         $this->queueWithThisChange(new AdvanceRestorations($token));
     }
 
@@ -78,8 +84,8 @@ class RestorationLine
      */
     public function startIfStopped(): void
     {
-        $steppedAt = DB::table('restoration_line')->where('id', self::ROW)->value('stepped_at');
-        if ($steppedAt !== null && now()->subSeconds(self::STOPPED_AFTER)->lessThan($steppedAt)) {
+        $line = DB::table('restoration_line')->where('id', self::ROW)->first(['started_at', 'stepped_at']);
+        if ($line !== null && now()->subSeconds(self::STOPPED_AFTER)->lessThan(max($line->started_at, $line->stepped_at))) {
             return;
         }
         if (Restoration::query()->whereIn('status', RestorationStatus::IN_PREPARATION)->exists()) {
@@ -106,6 +112,7 @@ class RestorationLine
     public function step(): ?int
     {
         try {
+            $this->noticePause();
             $current = $this->first(RestorationStatus::Processing, 'started_at');
             if ($current !== null) {
                 $this->follow($current);
@@ -127,6 +134,30 @@ class RestorationLine
 
             return self::LATEST;
         }
+    }
+
+    /**
+     * While everything was off, nobody asked the service, so that time is no outage. The service checks itself
+     * when it starts and answers later than the worker asks: from this step on it gets its time once more.
+     */
+    private function noticePause(): void
+    {
+        $waitingSince = Restoration::query()->whereIn('status', RestorationStatus::IN_PREPARATION)->toBase()->min('queued_at');
+        if ($waitingSince === null) {
+            return;
+        }
+        // A line without pictures makes no steps, and that is no pause either.
+        $movedAt = max($waitingSince, DB::table('restoration_line')->where('id', self::ROW)->value('stepped_at'));
+        if (now()->subSeconds(self::PAUSED_AFTER)->greaterThan($movedAt)) {
+            DB::transaction(fn () => DB::table('restoration_line')->where('id', self::ROW)->update(['resumed_at' => now()]));
+        }
+    }
+
+    private function engineMayBeStarting(): bool
+    {
+        $resumedAt = DB::table('restoration_line')->where('id', self::ROW)->value('resumed_at');
+
+        return $resumedAt !== null && now()->subSeconds(self::ENGINE_MAY_BE_AWAY)->lessThan($resumedAt);
     }
 
     private function secondsToNextStep(): ?int
@@ -158,7 +189,7 @@ class RestorationLine
             $mask,
             $restoration->corners === null ? null : LidCorners::inPixels($restoration->corners, $restoration->width, $restoration->height),
         );
-        if ($answer->code === EngineAnswer::BUSY) {
+        if ($answer->code === EngineAnswer::BUSY || $answer->code === EngineAnswer::UNAVAILABLE && $this->engineMayBeStarting()) {
             return; // It keeps its place.
         }
         if ($answer->code !== EngineAnswer::RUNNING) {
@@ -203,7 +234,7 @@ class RestorationLine
     {
         if ($restoration->unreachable_since === null) {
             $this->move($restoration, ['unreachable_since' => now()]);
-        } elseif ($restoration->unreachable_since->diffInSeconds(now()) >= self::ENGINE_MAY_BE_AWAY) {
+        } elseif ($restoration->unreachable_since->diffInSeconds(now()) >= self::ENGINE_MAY_BE_AWAY && ! $this->engineMayBeStarting()) {
             $this->end($restoration, new EngineAnswer(EngineAnswer::UNAVAILABLE));
         }
     }
