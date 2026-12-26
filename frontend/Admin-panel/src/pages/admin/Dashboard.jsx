@@ -1,35 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowDownToLine,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpFromLine,
-  BarChart2,
-  Calculator,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  ClipboardCheck,
-  Eye,
-  Landmark,
-  PackageCheck,
-  PlusCircle,
-  ReceiptText,
-  RefreshCw,
-  Store,
-  Truck,
-  Undo2,
-  Wallet,
-  X,
-} from 'lucide-react';
-import SendIcon from '../../../../shared/SendIcon.jsx';
-import DailyWorkbench from '../../../../shared/DailyWorkbench.jsx';
+import StaffHome from '../../../../shared/home/StaffHome.jsx';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { generateIdempotencyKey } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useWorkbenchLiveRefresh } from '../../../../shared/useWorkbenchLiveRefresh.js';
+import { useToast } from '../../components/ui/Toast.jsx';
 import { useAdmin } from '../../context/adminContext.js';
+import { resolveImageUrl } from '../../utils/imageUrl.js';
 import {
   describeApiError,
   fetchDashboard,
@@ -43,34 +20,9 @@ import { ManagementOperationDialog, WithdrawalDialog } from './TreasuryDialogs.j
 import { useAdminTreasuryTheme } from './useAdminTreasuryTheme.js';
 import { reversalTarget } from './treasuryCorrectionsModel.js';
 
-const WORKBENCH_ICONS = {
-  AlertTriangle,
-  ArrowDownToLine,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpFromLine,
-  BarChart2,
-  Calculator,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  ClipboardCheck,
-  Eye,
-  Landmark,
-  PackageCheck,
-  PlusCircle,
-  ReceiptText,
-  RefreshCw,
-  Send: SendIcon,
-  Store,
-  Truck,
-  Undo2,
-  Wallet,
-  X,
-};
-
 export default function DashboardPage({ onNavigate = () => {} }) {
   const { profile } = useAdmin();
+  const { showToast } = useToast();
   const { preferences } = useAuthPreferences();
   const adminScopeKey = profile?.id ? `${profile.id}:admin` : 'admin';
   const [state, setState] = useState({ scopeKey: adminScopeKey, data: null, error: null, loading: true });
@@ -82,7 +34,6 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   const [withdrawRequest, setWithdrawRequest] = useState(null);
   const [operationRequest, setOperationRequest] = useState(null);
   const [reverseTarget, setReverseTarget] = useState(null);
-  const [notice, setNotice] = useState('');
   const english = preferences.language === 'en';
   useAdminTreasuryTheme(preferences.theme);
 
@@ -155,28 +106,25 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         const site = storeId === null ? null : siteFor(storeId);
         // A missing row target must never fall back to another store's cash.
         if (storeId !== null && !site) {
-          setNotice(english ? 'This store is no longer available.' : 'لم يعد هذا المتجر متاحاً.');
+          showToast({ type: 'error', message: english ? 'This store is no longer available.' : 'لم يعد هذا المتجر متاحاً.' });
           return;
         }
-        setNotice('');
         setWithdrawRequest({ id: Date.now(), site });
       },
       openOperation: (type) => {
-        setNotice('');
         setOperationRequest({ id: Date.now(), type, site: null });
       },
       openLedger: () => onNavigate('treasury-management', { tab: 'ledger' }),
       reverseMovement: (movement, site) => {
-        setNotice('');
         setReverseTarget(reversalTarget({ ...movement, store: { id: site.store_id, name: site.store_name } }, 'store'));
       },
     };
-  }, [treasurySites, treasuryData, onNavigate, english]);
+  }, [treasurySites, treasuryData, onNavigate, english, showToast]);
 
   const posted = useCallback((message) => {
-    setNotice(message);
+    showToast({ type: 'success', message });
     refresh();
-  }, [refresh]);
+  }, [refresh, showToast]);
 
   const reloadTreasury = useCallback(async () => {
     try {
@@ -211,8 +159,9 @@ export default function DashboardPage({ onNavigate = () => {} }) {
 
   return (
     <>
-      <DailyWorkbench
-        icons={WORKBENCH_ICONS}
+      <StaffHome
+        notify={showToast}
+        imageUrl={resolveImageUrl}
         role="admin"
         data={data}
         isLoading={loading}
@@ -226,8 +175,6 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         managementTreasuryError={treasuryError && !treasuryData ? apiErrorMessage(treasuryError, { lang: english ? 'en' : 'ar' }) : ''}
         onRetryManagementTreasury={retryTreasury}
         treasuryActions={treasuryActions}
-        notice={notice}
-        onDismissNotice={() => setNotice('')}
       />
       {treasurySites ? (
         <>

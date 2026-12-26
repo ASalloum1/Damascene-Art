@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Store, UserRound, X } from 'lucide-react';
-import SendIcon from '../../../shared/SendIcon.jsx';
-import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
+import { CheckCircle2, Mail, Phone, Search, Store, UserRound } from 'lucide-react';
+import { BranchReceivablesButton } from '../../../shared/WorkbenchPopups.jsx';
 import { countWords } from '../../../shared/countWords.mjs';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { isolateMoney } from '../../../shared/inlineValue.jsx';
@@ -20,7 +19,6 @@ import '../../../shared/staff-orders/refusals.css';
 import './receipt.css';
 import table from '../../../shared/ui/table.module.css';
 
-const RECEIVABLES_ICONS = { ArrowDownToLine, ChevronDown, Send: SendIcon, X };
 
 function Request({ item }) {
   const { t, money, date } = useDesk();
@@ -385,7 +383,6 @@ export default function ReturnFollowupsPage() {
             </p>
           </div>
           <BranchReceivablesButton
-            icons={RECEIVABLES_ICONS}
             receivables={receivables}
             language={english ? 'en' : 'ar'}
             theme={theme}

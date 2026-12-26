@@ -17,6 +17,8 @@ const WORDS = {
   parcel: { one: 'طرد واحد', two: 'طردان', few: 'طرود', many: 'طرداً', other: 'طرد', en: ['parcel', 'parcels'] },
   order: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً', other: 'طلب', en: ['order', 'orders'] },
   request: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً', other: 'طلب', en: ['request', 'requests'] },
+  task: { one: 'عمل واحد', two: 'عملان', few: 'أعمال', many: 'عملاً', other: 'عمل', en: ['task', 'tasks'] },
+  matter: { one: 'أمر واحد', two: 'أمران', few: 'أمور', many: 'أمراً', other: 'أمر', en: ['matter', 'matters'] },
   draft: { one: 'مسودة واحدة', two: 'مسودتان', few: 'مسودات', many: 'مسودة', other: 'مسودة', en: ['draft', 'drafts'] },
   invoice: { one: 'فاتورة واحدة', two: 'فاتورتان', few: 'فواتير', many: 'فاتورة', other: 'فاتورة', en: ['invoice', 'invoices'] },
   recordedMovement: { one: 'حركة واحدة مسجلة', two: 'حركتان مسجلتان', few: 'حركات مسجلة', many: 'حركة مسجلة', other: 'حركة مسجلة', en: ['recorded movement', 'recorded movements'] },
@@ -33,6 +35,7 @@ const WORDS = {
   connectedPhone: { one: 'هاتف واحد متصل', two: 'هاتفان متصلان', few: 'هواتف متصلة', many: 'هاتفاً متصلاً', other: 'هاتف متصل', en: ['phone connected', 'phones connected'] },
   second: { one: 'ثانية واحدة', two: 'ثانيتان', few: 'ثوانٍ', many: 'ثانية', other: 'ثانية', en: ['second', 'seconds'] },
   minute: { one: 'دقيقة واحدة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة', other: 'دقيقة', en: ['minute', 'minutes'] },
+  hour: { one: 'ساعة واحدة', two: 'ساعتان', few: 'ساعات', many: 'ساعة', other: 'ساعة', en: ['hour', 'hours'] },
   day: { one: 'يوم واحد', two: 'يومان', few: 'أيام', many: 'يوماً', other: 'يوم', en: ['day', 'days'] },
 };
 

@@ -15,6 +15,7 @@ const SHAPES = {
   parts: { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   shortDay: { day: 'numeric', month: 'short' },
   shortDayWithYear: { day: 'numeric', month: 'short', year: 'numeric' },
+  weekday: { weekday: 'long' },
   dayHeading: { weekday: 'short', day: 'numeric', month: 'short' },
 };
 
@@ -92,4 +93,9 @@ export function shortDayTimeText(value, english, timeZone) {
 /** Heading of one day in a list: `الثلاثاء، 22 كانون الأول` / `Tue 22 Dec`. */
 export function dayHeadingText(value, english, timeZone) {
   return named('dayHeading', value, english, timeZone);
+}
+
+/** The day's name: `السبت` / `Saturday`. */
+export function weekdayText(value, english, timeZone) {
+  return named('weekday', value, english, timeZone);
 }

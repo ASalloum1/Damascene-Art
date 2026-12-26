@@ -1,0 +1,165 @@
+import { useEffect, useId, useRef } from 'react';
+import { ArrowLeft, Check, CircleCheck } from 'lucide-react';
+import { countWords } from '../countWords.mjs';
+import { formatNum } from '../dailyWorkbenchHelpers.mjs';
+import { isTaskEdited } from '../taskDrafts.mjs';
+import look from '../tabLook.module.css';
+import Button from '../ui/Button.jsx';
+import { useHome } from './homeContext.js';
+import { ageOf, oldestSince, totalOf } from './homeModel.mjs';
+import Photo from './Photo.jsx';
+import TaskForm from './TaskForm.jsx';
+import { taskText } from './taskText.jsx';
+import s from './Home.module.css';
+
+/** «28 عملاً بانتظارك» and since when, or that nothing waits: the first line of every home. */
+export function Verdict({ role, groups }) {
+  const { lang, t, now } = useHome();
+  const total = totalOf(groups);
+  const age = ageOf(oldestSince(groups), now, lang);
+  if (total === 0) {
+    return (
+      <div className={s.verdict} data-clear="">
+        <CircleCheck size={28} strokeWidth={1.5} aria-hidden="true" />
+        <h2>{t('كل شيء تمام', 'All is well')}</h2>
+        <p>{role === 'admin' ? t('لا فروقات ولا طلبات تنتظر قرارك', 'No differences and no requests wait for you') : t('لا عمل ينتظرك الآن', 'Nothing waits for you now')}</p>
+      </div>
+    );
+  }
+  return (
+    <div className={s.verdict}>
+      <h2 id="home-work">
+        {role === 'admin'
+          ? t(`${countWords('matter', total, 'ar')} بحاجة لمتابعتك`, `${countWords('matter', total, 'en')} for you to follow up`)
+          : t(`${countWords('task', total, 'ar')} بانتظارك`, `${countWords('task', total, 'en')} waiting for you`)}
+      </h2>
+      {age ? <p data-late={age.late || undefined}>{t(`أقدمها ${age.text}`, `Oldest: ${age.text.toLowerCase()}`)}</p> : null}
+    </div>
+  );
+}
+
+/** Shows one kind of work at a time. Its numbers are all that waits, not the few rows on the page. */
+export function KindFilter({ groups, value, onChange }) {
+  const { lang, t } = useHome();
+  if (groups.length < 2) return null;
+  const chip = (id, name, count) => (
+    <button key={id} type="button" className={look.chip} aria-pressed={value === id} onClick={() => onChange(id)}>
+      <span>{name}</span><span className={look.chipCount}>{formatNum(count)}</span>
+    </button>
+  );
+  return (
+    <div className={s.chips} role="group" aria-label={t('تصفية الأعمال', 'Filter the work')}>
+      {chip('all', t('الكل', 'All'), totalOf(groups))}
+      {groups.map((group) => chip(group.key, group.chip[lang === 'en' ? 1 : 0], group.total))}
+    </div>
+  );
+}
+
+/** One kind of work: its name and true count, its oldest rows, and the way to the rest of them. */
+export function WorkGroup({ group, first, work }) {
+  const { lang, t, open } = useHome();
+  const id = useId();
+  const more = group.total - group.rows.length;
+  return (
+    <section className={s.group} aria-labelledby={id} data-urgent={group.urgent}>
+      <h3 id={id} className={s.groupHead}>
+        <span>{lang === 'en' ? group.en : group.ar}</span>
+        <span className={`${s.count} centred-digits`}>{formatNum(group.total)}</span>
+      </h3>
+      <ul className={s.rows}>
+        {group.rows.map((row, index) => <WorkRow key={row.task.id} row={row} lead={first && index === 0} work={work} />)}
+      </ul>
+      {more > 0 ? (
+        <button type="button" className={s.more} data-testid={`home-more-${group.key}`} onClick={() => open(...group.page)}>
+          <span>{t(`عرض الكل، بقي ${formatNum(more)}`, `See all, ${formatNum(more)} more`)}</span>
+          <ArrowLeft size={14} aria-hidden="true" />
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+function WorkRow({ row: { task, done }, lead, work }) {
+  const { lang, now, open, t } = useHome();
+  const formId = useId();
+  const text = taskText(task, lang);
+  const age = ageOf(task.since, now, lang);
+  const busy = work.pending === task.id;
+  const expanded = work.openId === task.id && !done;
+  const openRecord = () => open(task.destination, task.options);
+
+  function act() {
+    if (text.how === 'press') work.act(task, task.action_payload);
+    else if (text.how === 'form') work.toggle(task.id);
+    else if (text.how === 'audit') work.audit(task.action_payload.store_id);
+    else openRecord();
+  }
+
+  return (
+    <li className={s.row} data-done={done || undefined} data-row={task.id} data-testid={`dashboard-task-${task.key}`}>
+      <Photo src={task.image} glyph={text.glyph} />
+      <div className={s.what}>
+        <button type="button" className={s.title} data-testid={`open-task-detail-${task.item_id}`} onClick={openRecord}><bdi>{text.title}</bdi></button>
+        <p className={s.meta}>
+          {text.amount ? <span className={text.strong ? s.strong : undefined}>{text.amount}</span> : null}
+          {text.about ? <span><bdi>{text.about}</bdi></span> : null}
+          {text.reference ? <span><bdi dir="ltr" translate="no">{text.reference}</bdi></span> : null}
+        </p>
+      </div>
+      {age ? <span className={s.age} data-late={age.late || undefined}>{age.text}</span> : null}
+      <Button
+        size="sm"
+        variant={lead && !done ? 'primary' : 'outline'}
+        className={s.act}
+        icon={done ? Check : undefined}
+        loading={busy && !expanded}
+        aria-disabled={done || undefined}
+        aria-expanded={text.how === 'form' && !done ? expanded : undefined}
+        aria-controls={expanded ? formId : undefined}
+        data-testid={`dashboard-task-item-${task.item_id}`}
+        onClick={done ? undefined : act}
+      >
+        {done ? text.done : expanded ? t('إغلاق', 'Close') : text.action}
+      </Button>
+      {expanded ? <TaskForm id={formId} task={task} drafts={work.drafts} onType={work.type} busy={busy} onAction={work.act} /> : null}
+    </li>
+  );
+}
+
+const HOLD_MS = 4000;
+
+/**
+ * The rows of every group, with finished rows left in their place for a moment: the list never moves under a pointer
+ * that is about to press again. They go after four seconds, or once the pointer has left the list.
+ */
+export function useWorkRows(groups, workbench, finished, release) {
+  const inside = useRef(false);
+  const waiting = finished.some((item) => !item.released);
+
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setInterval(() => { if (!inside.current) release(); }, HOLD_MS);
+    return () => clearInterval(timer);
+  }, [waiting, release]);
+
+  const shown = groups.map((group) => {
+    const rows = group.tasks.map((task) => ({ task }));
+    let { total } = group;
+    for (const item of finished.filter(({ task }) => task.key === group.key)) {
+      const at = rows.findIndex(({ task }) => task.id === item.task.id);
+      if (at >= 0 && item.seen !== workbench) continue; // the server still lists it: something is left to do
+      if (at >= 0) { rows.splice(at, 1); total -= 1; }
+      if (!item.released) rows.splice(Math.min(item.index, rows.length), 0, { task: item.task, done: true });
+    }
+    return { ...group, rows, total };
+  });
+  return {
+    groups: shown.filter((group) => group.total > 0 || group.rows.length > 0),
+    boxProps: {
+      onPointerEnter: () => { inside.current = true; },
+      onPointerLeave: () => { inside.current = false; if (waiting) release(); },
+    },
+  };
+}
+
+export const editedWork = (groups, drafts) => groups.some((group) => group.tasks.some((task) => isTaskEdited(drafts, task)));

@@ -3,19 +3,16 @@ import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  ChevronDown,
-  ChevronUp,
   Eye,
   PlusCircle,
   Scale,
   Undo2,
-    X,
 } from 'lucide-react';
 import SendIcon from '../../../../shared/SendIcon.jsx';
 import { describeApiError, fetchDashboard, fetchManagementTreasury } from '../../api/adminApi.js';
 import Button from '../../components/ui/Button.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
-import { SiteAuditDialog } from '../../../../shared/DailyWorkbench.jsx';
+import { SiteAuditDialog } from '../../../../shared/WorkbenchPopups.jsx';
 import LoadFailure from '../../../../shared/LoadFailure.jsx';
 import Tabs from '../../components/ui/Tabs.jsx';
 import { treasuryMovementLabel } from '../../../../shared/treasuryMovementLabels.mjs';
@@ -34,7 +31,6 @@ const TABS = [
   { id: 'summary', label: 'summaryTab', panel: 'spending-summary-panel' },
 ];
 const panelId = (id) => TABS.find((tab) => tab.id === id).panel;
-const AUDIT_ICONS = { ArrowDownToLine, ChevronDown, ChevronUp, Send: SendIcon, Undo2, X };
 const CLOSED_STATEMENT = { siteId: null, status: 'idle', sites: [], businessDate: '' };
 
 export default function TreasuryManagementPage({ navigationOptions, onFilterChange }) {
@@ -295,7 +291,6 @@ export default function TreasuryManagementPage({ navigationOptions, onFilterChan
         onDataRefreshed={setData}
       />
       {statement.status === 'ready' ? <SiteAuditDialog
-        icons={AUDIT_ICONS}
         sites={statement.sites}
         siteId={statement.siteId}
         businessDate={statement.businessDate}

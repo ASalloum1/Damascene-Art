@@ -1211,3 +1211,6 @@
 }
 /* Its long heads take a second line before the last column leaves the screen. */
 .dataTable.dataTable th { white-space: normal; }
+
+/* The last count under the sum of the counting popup. */
+.lastCount { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0; color: var(--wb-ink-muted); }
