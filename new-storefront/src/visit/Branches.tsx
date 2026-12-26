@@ -65,7 +65,7 @@ export function Branches() {
         <section className="vs-wall" aria-label={t('الفروع على الخريطة', 'The branches on the map')}>
           <BranchMap className="vs-map" branches={still && picture === 'coming' ? NONE : all} chosen={chosen?.id ?? null} onChoose={choose} waiting={<p><span className="carved">{words.mapLoading}</span></p>}
             still={still && picture !== 'broken' && <Still still={still} chosen={chosen?.id ?? null} onChoose={choose} onHere={() => setPicture('here')} onBroken={() => setPicture('broken')} />} />
-          {state === 'loading' && <p className="sr" role="status">{words.mapLoading}</p>}
+          {still && picture === 'coming' && <p className="vs-coming" role="status">{words.mapLoading}</p>}
           <p className="vs-fingers">{words.mapFingers}</p>
         </section>
       )}

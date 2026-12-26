@@ -32,6 +32,9 @@
 .vs-map :is(.maplibregl-canvas-container, .maplibregl-canvas, [data-branch]) { touch-action: pan-x pan-y !important; }
 .vs-fingers { display: none; align-items: center; min-block-size: 48px; margin-block: -56px 8px; padding-inline: calc(var(--gutter) + 112px) var(--gutter); line-height: 1.4; }
 @media (any-pointer: coarse) { .vs-map[data-state='ready'] + .vs-fingers { display: grid; } }
+/* On a slow connection the names stand on the wall before the picture does: then a word says that it is coming, where the map's own buttons will be. */
+.vs-coming { display: grid; align-items: center; min-block-size: 48px; margin-block: -56px 8px; padding-inline: var(--gutter); font-size: 1.1875rem; font-weight: 600; animation: vs-coming 200ms 500ms both; }
+@keyframes vs-coming { from { opacity: 0; } }
 /* A branch on the map is a sign with its name; its foot stands on the place itself. The sign of a branch that is open is lit. */
 .vs-map.vs-map button[data-branch] { --sign: var(--fill); translate: 0 -8px; inline-size: max-content; block-size: auto; min-block-size: 48px; max-inline-size: 13rem; padding: 5px 16px; border: 0; border-radius: 8px; font-size: 0; background: var(--sign); color: var(--on-fill); box-shadow: 0 10px 18px -8px oklch(0.15 0.04 250 / 0.6); }
 .vs-map.vs-map button[data-branch][data-open] { --sign: oklch(0.86 0.09 78); color: oklch(0.245 0.055 44); }
