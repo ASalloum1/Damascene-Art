@@ -17,7 +17,7 @@ export function makeFixture(files = {}) {
   const gmailSecretsFile = path.join(root, 'home/.config/damascene-art/gmail.env');
   const googleSecretsFile = path.join(root, 'home/.config/damascene-art/google.env');
   const secrets = { secretsFile, jevSecretsFile, gmailSecretsFile, googleSecretsFile };
-  return { root, layout: createLayout({ root, ...secrets }), ...secrets };
+  return { root, layout: createLayout({ root, ...secrets, searchEngineDir: path.join(root, 'home/meilisearch') }), ...secrets };
 }
 
 // A throwaway Laravel storage folder (LARAVEL_STORAGE_PATH), so tests that run the real

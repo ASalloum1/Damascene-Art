@@ -1,13 +1,13 @@
 // `npm run secrets:sync`: copies the keys shared between Laravel and the AI services from
 // the secrets file outside the repository into both .env files of each pair, copies the Jev
 // key (ADR 0052), the Gmail credentials (ADR 0054) and the Google keys (ADR 0057) from their own
-// files into backend/.env, then gives each frontend the Reverb key of backend/.env. Only those
+// files into backend/.env and the search engine's key (ADR 0062) beside them, then gives each frontend the Reverb key of backend/.env. Only those
 // keys are written; every other line stays as it is. Values are never printed.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { viteReverbKey } from './checks/keys.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
-import { displayPath, GMAIL_KEYS, GOOGLE_KEYS, KEY_PAIRS } from './layout.mjs';
+import { displayPath, GMAIL_KEYS, GOOGLE_KEYS, KEY_PAIRS, SEARCH_KEY } from './layout.mjs';
 
 const JEV_KEY = 'TYPESAFE_API_KEY';
 
@@ -58,9 +58,10 @@ export function syncSecrets(layout, out = console.log) {
     pairs.add(service.envFile, pair.serviceKey, value, service.exampleFile);
   }
   // Optional, so a missing one never fails the sync: without the Jev key reviews stay pending
-  // analysis, the Gmail credentials only matter once MAIL_MAILER=gmail, which is set by hand, and
-  // without the Google keys the site hides its Google button.
-  const optional = [[layout.jevSecretsFile, [JEV_KEY]], [layout.gmailSecretsFile, GMAIL_KEYS], [layout.googleSecretsFile, GOOGLE_KEYS]];
+  // analysis, the Gmail credentials only matter once MAIL_MAILER=gmail, which is set by hand,
+  // without the Google keys the site hides its Google button, and without the search engine's key
+  // the shop's search reads the database.
+  const optional = [[layout.secretsFile, [SEARCH_KEY]], [layout.jevSecretsFile, [JEV_KEY]], [layout.gmailSecretsFile, GMAIL_KEYS], [layout.googleSecretsFile, GOOGLE_KEYS]];
   for (const [file, keys] of optional) {
     const { values } = readEnvFile(file);
     for (const key of keys) {
