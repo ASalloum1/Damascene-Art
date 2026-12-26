@@ -253,11 +253,14 @@ final class ApiReference
         foreach ($schemas as $name => $schema) {
             if (is_a("App\\Models\\$name", Model::class, true)) {
                 unset($schemas[$name]['required']);
+            } else {
+                $schemas[$name] = Schemas::withValuesAsExamples($schema);
             }
         }
         foreach (require __DIR__.'/model-additions.php' as $name => $fields) {
             $schemas[$name] ??= ['type' => 'object', 'title' => $name];
-            $schemas[$name]['properties'] = ($schemas[$name]['properties'] ?? []) + $fields;
+            $hidden = array_flip(array_keys($fields, null, true));
+            $schemas[$name]['properties'] = array_diff_key(($schemas[$name]['properties'] ?? []) + $fields, $hidden);
         }
 
         return $schemas;

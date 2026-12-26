@@ -2,7 +2,8 @@
 
 /*
  * Fields that an answer adds to a model while it runs (`setAttribute`, loaded relations), so they are
- * not in its table. MainRoutesTest fails when a main answer has a field that is neither here nor there.
+ * not in its table, and `null` for a column that every answer hides (`makeHidden`).
+ * MainRoutesTest fails when a main answer has a field that is neither here nor there.
  */
 
 $model = fn (string $name): array => ['$ref' => "#/components/schemas/$name"];
@@ -26,12 +27,14 @@ return [
         'quantity_available' => ['type' => 'boolean', 'description' => 'Whether the wanted count can be bought now.'],
         'max_quantity' => ['type' => 'integer'],
         'customer_visible' => ['type' => 'boolean'],
+        'product_snapshot' => null,
         'allocations' => ['type' => 'array', 'maxItems' => 0, 'items' => ['type' => 'null'], 'description' => 'Empty before the order is placed.'],
     ],
     // ProductService
     'Product' => [
         'category' => ['anyOf' => [$model('Category'), ['type' => 'null']]],
         'product_images' => $list('ProductImage'),
+        'amount' => null,
         'in_stock' => ['type' => 'boolean'],
         'max_quantity' => ['type' => 'integer'],
     ],
