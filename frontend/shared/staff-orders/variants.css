@@ -25,24 +25,10 @@
   border-radius: 8px;
   min-height: 26px;
   padding: 3px 10px;
-  background: var(--tint);
-  border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
+  background: color-mix(in srgb, var(--state) 12%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--state) 28%, transparent);
   color: var(--ink);
 }
-.od[data-layout='G']
-  .od-status:is([data-status='received'], [data-status='completed'], [data-status='ready']) {
-  background: color-mix(in srgb, var(--color-green) 13%, var(--paper));
-  border-color: color-mix(in srgb, var(--color-green) 28%, transparent);
-}
-.od[data-layout='G']
-  .od-status:is([data-status='shortage'], [data-status='cancelled']) {
-  background: color-mix(in srgb, var(--danger) 12%, var(--paper));
-  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
-}
-.od-status[data-status='ready']::before {
-  background: var(--color-green);
-}
-
 .vf-sr-only {
   position: absolute;
   width: 1px;

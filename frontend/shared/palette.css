@@ -165,7 +165,7 @@
   --glow-gold: 0 0 0 1px var(--color-gold-alpha-25), 0 4px 16px var(--color-gold-alpha-15);
   --glow-error: 0 0 0 2px var(--color-error-alpha-20), 0 0 8px var(--color-error-alpha-40);
   --backdrop-blur: blur(12px);
-  --overlay-bg: rgb(43 18 22 / 50%);
+  --overlay-bg: rgb(28 17 17 / 58%);
 }
 
 /* On paper every page stays light. */

@@ -47,7 +47,7 @@
   border-radius: 14px;
   padding: 16px 20px;
   margin-bottom: 0;
-  transition: border-color 300ms ease, background-color 300ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 .op-polished .op-track {
   position: relative;
@@ -111,7 +111,7 @@
   place-items: center;
   border-radius: 50%;
   color: var(--color-stone-dark);
-  transition: border-color 300ms ease, background-color 300ms ease, color 300ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 .op-stop-done {
   color: var(--color-gold-dark);
@@ -503,6 +503,20 @@
 .op-main > .od-stack {
   border-block-start: 1px solid var(--rule);
   padding-block-start: 16px;
+}
+.od-dialog:has(> .op-main > .od-stack > .delivery-actions) {
+  padding-block-end: 0;
+}
+/* The order's one action stays in sight at the foot of its window, however long the order is. */
+.od-dialog > .op-main > .od-stack:has(> .delivery-actions) {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  margin: 0 -16px -14px;
+  padding: 12px 16px;
+  border-end-start-radius: 10px;
+  border-end-end-radius: 10px;
+  background: var(--paper);
 }
 .op-shipping {
   --wb-border-strong: var(--field-line);

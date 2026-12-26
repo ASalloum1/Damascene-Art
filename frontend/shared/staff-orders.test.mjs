@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { label, locationLabel, contact, merchandiseOrder, matchesDateFilter, toIsoDay, selectedRecord } from './staff-orders/labels.js';
+import { label, locationLabel, contact, merchandiseOrder, matchesDateFilter, matchesSearch, toIsoDay, selectedRecord } from './staff-orders/labels.js';
 
 test('staff labels translate custody and named locations without replacing branch names', () => {
   const en = (_, english) => english;
@@ -48,6 +48,18 @@ test('the admin default is today, explicit all overrides it, and custom ranges i
   assert.equal(matchesDateFilter(day, range), true);
   assert.equal(matchesDateFilter('2024-03-01', range), true);
   assert.equal(matchesDateFilter('2024-03-02', range), false);
+});
+
+test('an order is found by its phone, typed with or without spaces and the country code, and by words without vowel marks', () => {
+  const order = {
+    order_number: 'ORD-20261226-0027', customer: 'رَامَة العلي', email: 'rama@example.com',
+    shipping: { recipient_phone: '0999 000 004' }, items: [{ product_name: 'صُندوق موزاييك مُثمّن' }],
+  };
+  for (const typed of ['', '  ', '0027', 'رامه', 'صندوق موزاييك مثمن', 'RAMA@', '0999000004', '+963 999 000 004', '00963999000004', '0004', '\u0660\u0669\u0669\u0669']) {
+    assert.equal(matchesSearch(order, typed), true, typed);
+  }
+  for (const typed of ['0999000005', '123', 'لينا']) assert.equal(matchesSearch(order, typed), false, typed);
+  assert.equal(matchesSearch({ items: [] }, '0999'), false);
 });
 
 test('allocation links select the owning online order or the source task, even with string IDs', () => {

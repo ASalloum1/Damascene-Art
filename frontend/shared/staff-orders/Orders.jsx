@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder, selectedRecord } from './labels.js';
+import { contact, label, locationLabel, matchesDateFilter, matchesSearch, merchandiseOrder, selectedRecord } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
@@ -196,7 +196,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
   );
 }
 
-function AdminFilterBar({ query, filter, statuses, stores, methods, children }) {
+function AdminFilterBar({ query, filter, statuses, stores, methods, defaultMode, children }) {
   const { t } = useDesk();
   const [open, setOpen] = useState(false);
   const anchorRef = useRef(null);
@@ -321,10 +321,10 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
             value={query.q || ''}
             onChange={(event) => filter({ q: event.target.value || null })}
             aria-label={t('بحث', 'Search')}
-            placeholder={t('رقم الطلب، العميل أو المنتج…', 'Order, customer or product…')}
+            placeholder={t('رقم الطلب، العميل، الهاتف أو المنتج…', 'Order, customer, phone or product…')}
           />
         </label>
-        <DateFilter query={query} onFilter={filter} defaultMode="today" />
+        <DateFilter query={query} onFilter={filter} defaultMode={defaultMode} />
         <div className="od-popover-anchor" ref={anchorRef}>
           <button
             type="button"
@@ -390,23 +390,16 @@ export default function Orders({ records, role, request, refresh, notify, listEr
   const methods = new Map(rows.filter((row) => row.payment_method).map((row) => [
     row.payment_method, t(row.payment_method_label, row.payment_method_label_en),
   ]));
+  // The list opens on today's orders. Typed text looks in every day, unless a period was chosen.
+  const everyDay = admin && !query.dateMode && Boolean(query.q?.trim());
+  const defaultMode = everyDay ? 'all' : 'today';
   const results = rows.filter(
     (row) =>
       (!query.status || row.status === query.status) &&
       (!query.store || row.stores?.some((store) => store.name === query.store)) &&
       (!query.payment || row.payment_method === query.payment) &&
-      (!admin || matchesDateFilter(row.date ?? row.placed_at, query, 'today')) &&
-      [
-        row.order_number,
-        row.product_name,
-        row.source_name,
-        contact(row).name,
-        contact(row).email,
-        ...(row.items?.map((i) => i.product_name) ?? []),
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(query.q?.trim().toLowerCase() || ''),
+      (!admin || matchesDateFilter(row.date ?? row.placed_at, query, defaultMode)) &&
+      matchesSearch(row, query.q),
   );
   const value = (row) =>
     sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
@@ -511,7 +504,12 @@ export default function Orders({ records, role, request, refresh, notify, listEr
         <header className="od-line">
           {repeatsHeader ? null : (
             <h1>
-              {title} <small>({results.length})</small>
+              {title}{' '}
+              <small>
+                {admin && results.length < rows.length
+                  ? t(`(${results.length} من ${rows.length})`, `(${results.length} of ${rows.length})`)
+                  : `(${results.length})`}
+              </small>
             </h1>
           )}
           {showSort && !admin && (
@@ -526,6 +524,7 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             statuses={statuses}
             stores={stores}
             methods={methods}
+            defaultMode={defaultMode}
           >
             {showSort ? sortControls : null}
           </AdminFilterBar>
@@ -570,6 +569,11 @@ export default function Orders({ records, role, request, refresh, notify, listEr
             ) : null}
           </div>
         )}
+      {everyDay ? (
+        <p className="od-every-day" role="status">
+          {t('البحث يشمل كل الأيام. امسح الكلمة لتعود إلى طلبات اليوم.', "Searching every day. Clear the text to return to today's orders.")}
+        </p>
+      ) : null}
       {!results.length && !(variant === 'G' && online && selected) ? (
         <State
           empty={t(
@@ -579,6 +583,14 @@ export default function Orders({ records, role, request, refresh, notify, listEr
         />
       ) : variant === 'B' ? (
         <section className="od-register">
+          <div className="od-register-head" aria-hidden="true">
+            <span>{t('رقم الطلب', 'Order')}</span>
+            <span>{t('التاريخ', 'Date')}</span>
+            <span>{t('العميل', 'Customer')}</span>
+            <span>{t('المنتجات', 'Products')}</span>
+            <span>{t('الحالة', 'Status')}</span>
+            <span>{t('المبلغ', 'Amount')}</span>
+          </div>
           {results.map((row) => (
             <div key={row.id}>
               {record(row)}
