@@ -197,9 +197,10 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(table).not.toContainText('ردّ بيع الفرع');
   await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
   await payment.getByRole('button', /^POS-RET-\d+$/).tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
-  await expect(details).toContainText('الفاتورة ' + invoice);
-  await expect(details).toContainText('Mosaic Mirror 1');
+  const details = screen.getByTestId('entry-panel');
+  const returned = details.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell');
+  await expect(details.getByRole('definition').filter({ hasText: invoice })).toBeVisible();
+  await expect(returned).toHaveText(['1']);
   await expect(details).toContainText('$12.50');
   await details.press('Escape');
   await main.getByRole('searchbox').fill(invoice);
@@ -223,8 +224,8 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(unpaid.getByRole('cell').nth(3)).toHaveText('$0');
   await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
   await unpaid.getByRole('button', 'POS-RET-' + id).tap();
-  await expect(details).toContainText('الفاتورة ' + firstSale.invoice);
-  await expect(details).toContainText('Mosaic Mirror 1');
+  await expect(details.getByRole('definition').filter({ hasText: firstSale.invoice })).toBeVisible();
+  await expect(returned).toHaveText(['1']);
 });
 
 test('a stale refund shows the pieces and amount confirmed on another screen', { session: 'store-manager' }, async ({ app, browser, screen }) => {

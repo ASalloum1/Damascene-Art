@@ -8,7 +8,7 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
   await expect(main.getByRole('combobox')).toHaveCount(0);
   await expect(main.getByRole('button', /اللغة|المظهر|تحديث|الطلبات المخصصة/)).toHaveCount(0);
-  await expect(main.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', /^البيع والمرتجعات/)).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByText('المبيعات $50')).toBeVisible();
   const table = main.getByRole('table');
   await expect(table.getByRole('row')).toHaveCount(2);
@@ -23,13 +23,14 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await search.fill('wooden');
   const invoice = table.getByRole('button', /^POS-\d+$/);
   await invoice.press('Enter');
-  const dialog = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const dialog = screen.getByTestId('entry-panel');
+  await expect(dialog.getByRole('heading', /^بيع حضوري POS-\d+$/)).toBeVisible();
   await expect(dialog).toContainText('Damascene Art Downtown');
-  await expect(dialog).toContainText('Mosaic Mirror 1');
-  await expect(dialog).toContainText('Wooden Box 2');
-  const box = dialog.getByRole('term').filter({ hasText: 'Wooden Box' });
-  await expect(box).toBeVisible();
-  await expect(box.getByRole('button')).toHaveCount(0);
+  // The whole sale with the till's own prices.
+  const line = (product: string) => dialog.getByRole('row').filter({ hasText: product });
+  await expect(line('Mosaic Mirror').getByRole('cell')).toHaveText(['1', '$30', '$30']);
+  await expect(line('Wooden Box').getByRole('cell')).toHaveText(['2', '$10', '$20']);
+  await expect(line('Wooden Box').getByRole('button')).toHaveCount(0);
   await expect(dialog).toContainText('$50');
   await expect(dialog).toContainText('المنفّذ');
   const picture = dialog.getByRole('button', 'عرض صور المنتج');
@@ -49,10 +50,10 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await expect(dialog).toHaveCount(0);
   await expect(search).toHaveValue('wooden');
   await expect(invoice).toBeFocused();
-  await main.getByRole('button', 'النقل بين المتاجر').tap();
+  await main.getByRole('button', /^النقل بين المتاجر/).tap();
   await expect(main.getByRole('status')).toContainText('لا توجد سجلات');
   await expect(browser).toHaveURL(/section=transfers/);
-  await main.getByRole('button', 'البيع والمرتجعات').tap();
+  await main.getByRole('button', /^البيع والمرتجعات/).tap();
   await expect(search).toHaveValue('');
   await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByRole('table', 'Sales and returns')).toContainText('$50');
@@ -70,10 +71,44 @@ test('online manager sees only online sales on the correct side of midnight', { 
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(table).toContainText('11:59 م');
   await expect(table).toContainText('DA-349-EARLY');
-  await main.getByLabel('التاريخ').fill('2024-06-11');
+  // One step forward is one press.
+  await expect(main.getByLabel('التاريخ')).toHaveValue('10/06/2024');
+  await main.getByRole('button', 'اليوم التالي').tap();
+  await expect(main.getByLabel('التاريخ')).toHaveValue('11/06/2024');
   await expect(table).toContainText('DA-349-SPLIT');
   await expect(table).toContainText('12:01 ص');
   await expect(table.getByRole('row')).toHaveCount(2);
   await expect(main.getByText('المبيعات $80')).toBeVisible();
   await expect(table).not.toContainText('POS-');
+});
+
+test('a past sale prints the receipt of the till, and nothing else', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/daily-log?date=2024-06-11');
+  const invoice = screen.getByRole('main').getByRole('table').getByRole('button', /^POS-\d+$/);
+  const number = (await invoice.textContent())!;
+  await invoice.tap();
+  await screen.getByTestId('entry-panel').getByRole('button', 'طباعة الفاتورة').waitFor();
+  // What the printer gets when the button calls it: the print rules on, the screen's own rules off.
+  await browser.evaluate(() => {
+    window.print = () => {
+      window.dispatchEvent(new Event('beforeprint'));
+      const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+      for (const rule of rules) {
+        if (!(rule instanceof CSSMediaRule)) continue;
+        if (rule.media.mediaText === 'print') rule.media.mediaText = 'all';
+        else if (rule.media.mediaText === 'screen') rule.media.mediaText = 'not all';
+      }
+      const receipt = document.querySelector<HTMLElement>('[aria-label="فاتورة البيع المؤكد"]')!;
+      const page = rules.concat([...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])).find((rule) => rule instanceof CSSPageRule) as CSSPageRule;
+      const [pageWidth, pageHeight] = page.style.getPropertyValue('size').split(' ').map(Number.parseFloat);
+      document.body.dataset.printed = JSON.stringify({
+        pageWidth, spare: Math.floor(pageHeight - document.body.getBoundingClientRect().height * 25.4 / 96),
+        text: receipt.innerText, onlyReceipt: document.body.innerText.trim() === receipt.innerText.trim(),
+      });
+    };
+  });
+  await screen.getByTestId('entry-panel').getByRole('button', 'طباعة الفاتورة').tap();
+  const { text, ...paper } = JSON.parse(await browser.evaluate(() => document.body.dataset.printed!));
+  expect(paper).toEqual({ pageWidth: 80, spare: 0, onlyReceipt: true });
+  for (const part of [number, 'Damascene Art Downtown', 'Mosaic Mirror', '1 × $30', 'Wooden Box', '2 × $10', '$50']) expect(text).toContain(part);
 });

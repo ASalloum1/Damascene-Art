@@ -64,7 +64,7 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await search.fill(parcel.order_number);
   await expect(total('2.45')).toBeVisible();
   await table.getByRole('button', /^M-\d+$/).tap();
-  const courierDetail = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const courierDetail = screen.getByTestId('entry-panel');
   await expect(courierDetail.getByText(parcel.order_number, { exact: true })).toHaveAttribute('dir', 'ltr');
   await browser.keyboard.press('Escape');
   await choosePreference(screen, 'اللغة', 'English');
@@ -98,7 +98,7 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await expect(total('10')).toBeVisible();
   const reference = table.getByRole('button', expense.expense_number);
   await reference.press('Enter');
-  const detail = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const detail = screen.getByTestId('entry-panel');
   for (const value of ['Damascene Art Downtown', time, 'Wrapping paper', 'مستلزمات', '$10', 'Store Manager One', expense.expense_number]) {
     await expect(detail).toContainText(value);
   }
@@ -128,8 +128,8 @@ test('daily expenses keep the corrected payment, isolate sites and summarize the
   await expect(dialog).toContainText('نقل $1.05');
   await dialog.getByRole('button', 'إغلاق').tap();
   await location.selectOption('المستودع المركزي');
-  await expect(main.getByRole('button', 'النقل بين المتاجر')).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('button', 'المصاريف اليومية')).toHaveCount(0);
+  await expect(main.getByRole('button', /^النقل بين المتاجر/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', /^المصاريف اليومية/)).toHaveCount(0);
 
   const ledger = await browserApi(browser, '/api/admin/expenses-vendors');
   const fee = ledger.payload.data.expenses.find(item => item.order_number === parcel.order_number);

@@ -103,10 +103,11 @@
 .main > .content {
   grid-area: 2 / 1 / -1 / -1;
   --page-top: 20px;
+  --page-end: 64px;
   min-inline-size: 0;
   min-block-size: 0;
   overflow: hidden auto;
-  padding: var(--page-top) 24px 64px;
+  padding: var(--page-top) 24px var(--page-end);
   scroll-padding-block: 56px 5rem;
   scrollbar-gutter: stable;
   background: var(--wb-bg);
@@ -400,7 +401,7 @@
   .head { display: contents; }
   .head > :has(> h1) { grid-area: 1 / 2 / 2 / 3; align-self: center; padding-inline-start: 8px; }
   .head > :has(> h1) ~ div { grid-area: 2 / 1 / 3 / -1; padding: 0 12px 10px; background: var(--menu-bg); }
-  .main > .content { --page-top: 12px; grid-row: 3 / -1; padding: 12px 12px calc(1rem + env(safe-area-inset-bottom)); scroll-padding-block-end: 1rem; scrollbar-gutter: auto; }
+  .main > .content { --page-top: 12px; --page-end: calc(1rem + env(safe-area-inset-bottom)); grid-row: 3 / -1; padding: 12px 12px var(--page-end); scroll-padding-block-end: 1rem; scrollbar-gutter: auto; }
   /* Every pixel here is a letter of the page's name. The four targets keep their 44px, and their icons stand apart by themselves. */
   .header .menu { margin-inline-start: .25rem; }
   .controls { gap: 0; padding-inline: 0 .5rem; }

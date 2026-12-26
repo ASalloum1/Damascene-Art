@@ -56,6 +56,12 @@ class DailyLogReturnsSystemTest extends TestCase
             ->assertJsonPath('data.entries.1.id', 'refused_parcel:'.$refusal->id)
             ->assertJsonPath('data.entries.1.type', 'refused_parcel')->assertJsonPath('data.entries.1.store_id', $branch->id)
             ->assertJsonPath('data.entries.1.reference', $order->order_number)->assertJsonMissingPath('data.entries.1.amount')
+            ->assertJsonPath('data.entries.1.order_id', $order->id)
+            // Nobody paid for the parcel: it stands outside both totals, and the courier's money is an expense.
+            ->assertJsonPath('data.totals', [
+                'sales' => ['in' => '0.00', 'out' => '0.00', 'kinds' => []],
+                'expenses' => ['out' => '12.50', 'kinds' => [['type' => 'transport', 'amount' => '12.50']]],
+            ])
             ->assertJsonPath('data.entries.1.occurred_at', '2026-12-15T21:00:00+00:00')
             ->assertJsonPath('data.entries.1.actor', 'Store Manager')
             ->assertJsonPath('data.entries.1.lines', [
@@ -131,6 +137,7 @@ class DailyLogReturnsSystemTest extends TestCase
             ->assertJsonPath('data.entries.0.store_id', $branch->id)->assertJsonPath('data.entries.0.actor', 'Store Manager')
             ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:00+00:00')
             ->assertJsonPath('data.entries.0.order_number', 'DA-350')->assertJsonPath('data.entries.0.amount', '12.50')
+            ->assertJsonPath('data.entries.0.order_id', $line->cart_id)
             ->assertJsonPath('data.entries.0.lines', [['name' => 'Purchased mirror', 'quantity' => 2, 'image_urls' => [$photo]]])
             ->assertJsonCount(1, 'data.movements')->assertJsonPath('data.movements.0.type', 'return_restock')
             ->assertJsonPath('data.movements.0.quantity_delta', 1)->assertJsonPath('data.movements.0.product_id', $line->product_id)
@@ -150,7 +157,9 @@ class DailyLogReturnsSystemTest extends TestCase
             $this->assertSame($entry['amount'], $refund['amount']);
             $this->getJson('/api/admin/daily-log?store_id='.$entry['store_id'])->assertOk()->assertJsonPath('data.entries', [$entry]);
         }
-        $all = $this->getJson('/api/admin/daily-log')->assertOk()->json('data.entries');
+        $all = $this->getJson('/api/admin/daily-log')->assertOk()->assertJsonPath('data.totals.sales', [
+            'in' => '0.00', 'out' => '16.75', 'kinds' => [['type' => 'online_return', 'amount' => '16.75']],
+        ])->json('data.entries');
         $this->assertEqualsCanonicalizing([$log, $remote], $all);
         $this->assertEquals($balances, StoreStockBalance::pluck('quantity', 'id'));
         $this->assertEquals($cash, TreasuryMovement::pluck('signed_amount', 'id'));
@@ -249,6 +258,7 @@ class DailyLogReturnsSystemTest extends TestCase
             ->assertJsonPath('data.entries.0.invoice_number', $sale['sale_number'])
             ->assertJsonPath('data.entries.0.lines', [['name' => 'Mosaic Mirror', 'quantity' => 2, 'image_urls' => [$photo]]])
             ->assertJsonPath('data.entries.0.actor', 'Store Manager')->assertJsonPath('data.entries.0.amount', '12.50')
+            ->assertJsonPath('data.totals.sales', ['in' => '0.00', 'out' => '12.50', 'kinds' => [['type' => 'pos_return', 'amount' => '12.50']]])
             ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:00+00:00')->json('data');
         $this->assertEqualsCanonicalizing(['pos_return_restock', 'pos_return_refund'], array_column($log['movements'], 'type'));
         $this->getJson('/api/store-manager/reports/financial')->assertOk()->assertJsonCount(1, 'data.returns')

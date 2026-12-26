@@ -4914,7 +4914,20 @@ The optional `date` is a Damascus business day (`YYYY-MM-DD`, default today). Th
 - `401` indicates a missing session. `403` covers the wrong role, a missing assignment or an assignment outside the role’s scope, including a branch manager assigned to a warehouse.
 - `422` identifies an invalid or empty date or an invalid, empty or nonexistent store ID in `errors`.
 
-The response’s `data` contains `date`, `timezone`, `entries` and `movements`. Managers receive `store`. Admins receive `stores` and `selected_store_id` (null for all). Locations contain `id`, `name` and `system_key`. Both activity lists are arrays, empty when there are no results, newest first with natural ID order for ties.
+The response’s `data` contains `date`, `timezone`, `entries`, `totals` and `movements`. Managers receive `store`. Admins receive `stores` and `selected_store_id` (null for all). Locations contain `id`, `name` and `system_key`. Both activity lists are arrays, empty when there are no results, newest first with natural ID order for ties.
+
+### Totals
+
+`totals` adds up the `amount` of the returned `entries`, as two-decimal USD strings, so no screen calculates them again.
+
+```json
+{
+  "sales": { "in": "130.00", "out": "12.50", "kinds": [{ "type": "online_return", "amount": "12.50" }] },
+  "expenses": { "out": "10.35", "kinds": [{ "type": "supplies", "amount": "10.35" }] }
+}
+```
+
+In `sales`, `in` is the in-store and online sales and `out` is what was paid back for returns. `kinds` names only the entry types, or the expense categories, that the day has. A refused parcel has no `amount`, so it stands outside both sections; what the courier was paid for it is an expense.
 
 ### Activity entries
 
@@ -4924,11 +4937,11 @@ Sales, returns and refused parcels include `image_urls` on each line. Transfers 
 
 | Type | Source and time | Additional fields |
 | --- | --- | --- |
-| `pos_sale` | Invoice at confirmation | `amount`, `actor`, `lines` |
-| `online_sale` | Online order at placement, falling back to creation. Excludes carts, cancellations and refusals. | Post-coupon `amount` (zero if missing), `lines` |
-| `online_return` | Confirmed visit at the receiving store with at least one accepted unit | `order_number`, actual `amount`, `actor`, accepted `lines` |
+| `pos_sale` | Invoice at confirmation | `amount`, `actor`, `lines` with `unit_price` and `line_total`, and the rest of the till’s receipt: `subtotal`, nullable `coupon_code`, `coupon_discount` |
+| `online_sale` | Online order at placement, falling back to creation. Excludes carts, cancellations and refusals. | Post-coupon `amount` (zero if missing), `order_id`, `lines` |
+| `online_return` | Confirmed visit at the receiving store with at least one accepted unit | `order_number`, `order_id`, actual `amount`, `actor`, accepted `lines` |
 | `pos_return` | Refund movement or unpaid receipt as described below | `amount`, `actor`, `invoice_number`, accepted `lines`. An unverified local invoice gives null and an empty list. |
-| `refused_parcel` | Refusal at receipt, referenced by order number | `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
+| `refused_parcel` | Refusal at receipt, referenced by order number | `order_id`, `actor`, `lines` grouped by item and `condition` (intact, damaged, missing), `courier_paid` (null for a legacy unknown), `courier_paid_max`. No `amount` or contribution to sales or returns. |
 | `expense` | Operating expense at payment | `description`, `category`, current corrected `amount`, `actor`, nullable `order_number` for linked courier payments |
 | `custom`, `wholesale` | Special request at creation | Current `status`, nullable `description`, `lines` |
 

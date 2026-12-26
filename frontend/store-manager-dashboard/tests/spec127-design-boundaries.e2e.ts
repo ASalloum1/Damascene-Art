@@ -26,7 +26,7 @@ test('daily log separates transfers from intake and sale deductions and totals b
     await route.fulfill({ status: 200, json: { data: { date: '2026-12-03', timezone: 'Asia/Damascus', entries: [
       { id: 'pos_sale:1', type: 'pos_sale', amount: '50.00', reference: 'POS-1', occurred_at: '2026-12-03T09:00:00+03:00' },
       { id: 'pos_return:1', type: 'pos_return', amount: '12.50', reference: 'POS-RET-1', occurred_at: '2026-12-03T11:00:00+03:00' },
-    ], movements: [
+    ], totals: { sales: { in: '50.00', out: '12.50', kinds: [{ type: 'pos_return', amount: '12.50' }, { type: 'pos_sale', amount: '50.00' }] }, expenses: { out: '0.00', kinds: [] } }, movements: [
       { id: 'sent-1', type: 'transfer_out', direction: 'out', quantity_delta: -2, product_name: 'Box', counterparty: { name: 'Coast' }, reference: 'TR-2', occurred_at: '2026-12-03T11:00:00+03:00' },
       { id: 'intake-1', type: 'stock_intake', direction: 'in', quantity_delta: 3, product_name: 'Tray', reference: 'IN-1', occurred_at: '2026-12-03T10:00:00+03:00' },
       { id: 'sale-1', type: 'pos_sale', direction: 'out', quantity_delta: -2, product_name: 'Mosaic Mirror', reference: 'SALE-1', occurred_at: '2026-12-03T09:00:00+03:00' },
@@ -38,10 +38,10 @@ test('daily log separates transfers from intake and sale deductions and totals b
   await expect(main.getByText('المبيعات $50')).toBeVisible();
   await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
   await expect(main.getByRole('row')).toHaveCount(3);
-  await main.getByRole('button', 'توريد المخزون').tap();
+  await main.getByRole('button', /^توريد المخزون/).tap();
   await expect(main.getByRole('row')).toHaveCount(2);
   await expect(main.getByRole('table')).toContainText('IN-1');
-  await main.getByRole('button', 'النقل بين المتاجر').tap();
+  await main.getByRole('button', /^النقل بين المتاجر/).tap();
   await expect(main.getByText('الوارد 4 قطع')).toBeVisible();
   await expect(main.getByText('الصادر قطعتان')).toBeVisible();
   const rows = main.getByRole('row');

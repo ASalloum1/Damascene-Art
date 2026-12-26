@@ -46,7 +46,7 @@ test('daily requests count arrivals and open read-only details only at all locat
   await expect(wholesaleRef).toBeVisible();
   const arrival = new Date(custom.created_at);
   const site = { timeZone: 'Asia/Damascus' };
-  await expect(main.getByLabel('التاريخ')).toHaveValue(arrival.toLocaleDateString('en-CA', site));
+  await expect(main.getByLabel('التاريخ')).toHaveValue(arrival.toLocaleDateString('en-GB', site));
   const time = timeText(custom.created_at, false);
   // Other suites and the base seed also submit requests on the current day.
   const customCount = await table.getByRole('row', /طلب مخصص/).count();
@@ -84,7 +84,7 @@ test('daily requests count arrivals and open read-only details only at all locat
   await summary.getByRole('button', 'إغلاق').tap();
 
   await customRef.press('Enter');
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   for (const text of ['الإدارة', 'طلب مخصص', 'جديد', 'Engrave jasmine vines', 'Copper Tray', 'Damask set of coasters']) {
     await expect(details).toContainText(text);
   }
@@ -103,14 +103,14 @@ test('daily requests count arrivals and open read-only details only at all locat
 
   const location = main.getByLabel('الموقع');
   await location.selectOption('Damascene Art Downtown');
-  await expect(sections.getByRole('button', requests)).toHaveCount(0);
-  await expect(sections.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
+  await expect(sections.getByRole('button', /^الطلبات المخصصة والجملة/)).toHaveCount(0);
+  await expect(sections.getByRole('button', /^البيع والمرتجعات/)).toHaveAttribute('aria-pressed', 'true');
   await expect(browser).toHaveURL(/section=sales/);
   await expect(table).toHaveCount(0);
   await expect(main.getByText(/Damask set|Lobby lamps/)).toHaveCount(0);
   const params = new URL(await browser.url()).searchParams;
   await location.selectOption('كل المواقع');
-  await sections.getByRole('button', requests).tap();
+  await sections.getByRole('button', /^الطلبات المخصصة والجملة/).tap();
   await expect(search).toHaveValue('');
   await expect(customRef).toBeVisible();
   await expect(wholesaleRef).toBeVisible();
@@ -118,7 +118,7 @@ test('daily requests count arrivals and open read-only details only at all locat
   params.set('section', 'requests');
   await app.open(`/daily-log?${params}`);
   await expect(browser).toHaveURL(/section=sales/);
-  await expect(sections.getByRole('button', requests)).toHaveCount(0);
+  await expect(sections.getByRole('button', /^الطلبات المخصصة والجملة/)).toHaveCount(0);
   await expect(main.getByText(/Damask set|Lobby lamps/)).toHaveCount(0);
 });
 
@@ -140,12 +140,12 @@ test('a wrapped description starts at the side of its own language', { session: 
     const { id } = (await response.json()).data.special_order;
     await app.open('/daily-log?section=requests');
     await screen.getByRole('main').getByRole('table').getByRole('button', { name: `#${id}`, exact: true }).tap();
-    const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+    const details = screen.getByTestId('entry-panel');
     await expect(details).toContainText(description);
     await popupAtRest(browser);
     // One entry per wrapped line: how far its text starts from the start edge of its own language.
     const gaps = await browser.evaluate(([text, side]: string[]) => {
-      const dialog = document.querySelector('dialog[open]')!;
+      const dialog = document.querySelector('[data-testid="entry-panel"]')!;
       const value = [...dialog.querySelectorAll('dd')].find(dd => dd.textContent?.includes(text))!;
       const range = document.createRange();
       range.selectNodeContents(value);

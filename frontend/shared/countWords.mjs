@@ -21,6 +21,7 @@ const WORDS = {
   matter: { one: 'أمر واحد', two: 'أمران', few: 'أمور', many: 'أمراً', other: 'أمر', en: ['matter', 'matters'] },
   draft: { one: 'مسودة واحدة', two: 'مسودتان', few: 'مسودات', many: 'مسودة', other: 'مسودة', en: ['draft', 'drafts'] },
   invoice: { one: 'فاتورة واحدة', two: 'فاتورتان', few: 'فواتير', many: 'فاتورة', other: 'فاتورة', en: ['invoice', 'invoices'] },
+  movement: { one: 'حركة واحدة', two: 'حركتان', few: 'حركات', many: 'حركة', other: 'حركة', en: ['entry', 'entries'] },
   recordedMovement: { one: 'حركة واحدة مسجلة', two: 'حركتان مسجلتان', few: 'حركات مسجلة', many: 'حركة مسجلة', other: 'حركة مسجلة', en: ['recorded movement', 'recorded movements'] },
   label: { one: 'ملصق واحد', two: 'ملصقان', few: 'ملصقات', many: 'ملصقاً', other: 'ملصق', en: ['label', 'labels'] },
   photo: { one: 'صورة واحدة', two: 'صورتان', few: 'صور', many: 'صورة', other: 'صورة', en: ['photo', 'photos'] },

@@ -11,6 +11,7 @@ use App\Models\ProductRequest;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Models\TreasuryMovement;
+use App\Services\backoffice\DailyLog\Totals;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 
@@ -21,11 +22,12 @@ class DailyStockLogService
     /**
      * Return stock movements and daily activity for the manager's location.
      *
-     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
      */
     public function forStore(Store $store, ?string $date = null): array
     {
         $day = $this->resolveDay($date);
+        $entries = $this->activity->entries($day, $store);
 
         return [
             'date' => $day->date(),
@@ -36,14 +38,15 @@ class DailyStockLogService
                 'system_key' => $store->system_key,
             ],
             'movements' => $this->collectMovements($day, [$store->id]),
-            'entries' => $this->activity->entries($day, $store),
+            'entries' => $entries,
+            'totals' => Totals::of($entries),
         ];
     }
 
     /**
      * Return stock movements and daily activity across all locations or for one location.
      *
-     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>, totals: array<string, mixed>}
      */
     public function forAdmin(?int $storeId = null, ?string $date = null): array
     {
@@ -53,6 +56,7 @@ class DailyStockLogService
             ->get(['id', 'name', 'system_key']);
 
         $storeIds = $storeId !== null ? [$storeId] : null;
+        $entries = $this->activity->entries($day, $storeId === null ? null : $stores->findOrFail($storeId));
 
         return [
             'date' => $day->date(),
@@ -64,7 +68,8 @@ class DailyStockLogService
                 'system_key' => $store->system_key,
             ])->values()->all(),
             'movements' => $this->collectMovements($day, $storeIds),
-            'entries' => $this->activity->entries($day, $storeId === null ? null : $stores->findOrFail($storeId)),
+            'entries' => $entries,
+            'totals' => Totals::of($entries),
         ];
     }
 

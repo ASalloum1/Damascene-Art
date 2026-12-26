@@ -101,8 +101,13 @@ class DailyLogExpensesSystemTest extends TestCase
         $admin = $this->createAdmin();
         $all = $this->signInPortal($admin)->getJson('/api/admin/daily-log')->assertOk()
             ->assertJsonCount(3, 'data.entries')->json('data.entries');
+        $this->getJson('/api/admin/daily-log')->assertOk()->assertJsonPath('data.totals', [
+            'sales' => ['in' => '0.00', 'out' => '0.00', 'kinds' => []],
+            'expenses' => ['out' => '10.35', 'kinds' => [['type' => 'supplies', 'amount' => '10.35']]],
+        ]);
         $warehouse = Store::where('system_key', 'central-warehouse')->firstOrFail();
-        $this->getJson('/api/admin/daily-log?store_id='.$warehouse->id)->assertOk()->assertJsonPath('data.entries', []);
+        $this->getJson('/api/admin/daily-log?store_id='.$warehouse->id)->assertOk()->assertJsonPath('data.entries', [])
+            ->assertJsonPath('data.totals.expenses.out', '0.00');
         $this->getJson('/api/admin/daily-log?date=2026-12-17')->assertOk()->assertJsonPath('data.entries', []);
         foreach ($sites as [$actor, $site, $role, $description, $amount]) {
             $entry = collect($all)->sole('store_id', $site->id);
@@ -112,7 +117,7 @@ class DailyLogExpensesSystemTest extends TestCase
                 ->assertOk()->assertJsonPath('data.entries', [$entry]);
             $foreign = $site === $branch ? $online : $branch;
             $this->signInPortal($actor)->getJson("/api/$role/daily-log?section=expenses&store_id=".$foreign->id)
-                ->assertOk()->assertJsonPath('data.entries', [$entry]);
+                ->assertOk()->assertJsonPath('data.entries', [$entry])->assertJsonPath('data.totals.expenses.out', $amount);
         }
     }
 }

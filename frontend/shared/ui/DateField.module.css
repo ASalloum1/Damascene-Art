@@ -1,0 +1,44 @@
+/* One control: a step back, the day itself, a step forward. */
+.date { display: inline-flex; align-items: stretch; min-block-size: var(--control); border: 1px solid var(--color-field-border); border-radius: var(--radius-md); background: var(--wb-surface); color: var(--wb-ink-body); }
+.step, .open { display: inline-grid; flex: none; place-items: center; inline-size: 36px; padding: 0; border: 0; background: none; color: var(--wb-ink-muted); cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
+.step:first-child { border-start-start-radius: inherit; border-end-start-radius: inherit; }
+.step:last-child { border-start-end-radius: inherit; border-end-end-radius: inherit; }
+.step:hover:not([aria-disabled='true']), .open:hover { background: var(--wb-surface-hover); color: var(--wb-ink); }
+.step[aria-disabled='true'] { opacity: .4; cursor: default; }
+.field { display: flex; flex: 1; align-items: center; justify-content: space-between; border-inline: 1px solid var(--wb-border); }
+.field:focus-within { outline: 2px solid var(--color-focus); outline-offset: -1px; }
+.word { min-inline-size: 5.2em; padding-inline-start: 12px; color: var(--wb-ink); font-size: var(--font-size-base); font-weight: var(--font-weight-medium); white-space: nowrap; }
+.field input { inline-size: 6.6em; align-self: stretch; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--font-size-base); font-variant-numeric: tabular-nums; text-align: center; outline: none; }
+.field input:focus-visible { outline: none; }
+.field input::placeholder { color: var(--wb-ink-muted); opacity: 1; }
+.field input[aria-invalid='true'] { color: var(--color-red); }
+.open { inline-size: 32px; align-self: stretch; }
+
+.positioner { z-index: 1100; }
+.popup { padding: 12px; border: 1px solid var(--wb-border); border-radius: 12px; background: var(--wb-surface); color: var(--wb-ink-body); box-shadow: var(--shadow-elevated); outline: none; }
+.calendar { position: relative; }
+.caption { display: grid; place-items: center; block-size: 36px; color: var(--wb-ink); font-weight: var(--font-weight-semibold); }
+.nav { position: absolute; inset-block-start: 0; inset-inline: 0; display: flex; justify-content: space-between; pointer-events: none; }
+.turn { display: grid; place-items: center; block-size: 36px; inline-size: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--wb-ink-muted); cursor: pointer; pointer-events: auto; }
+.turn:hover:not([aria-disabled='true']) { background: var(--wb-surface-hover); color: var(--wb-ink); }
+.turn[aria-disabled='true'] { opacity: .4; cursor: default; }
+/* The library's arrows look the same way in both directions. */
+.turn > svg:dir(rtl) { transform: scaleX(-1); }
+.grid { border-collapse: collapse; margin-block-start: 4px; font-variant-numeric: tabular-nums; }
+.weekday { block-size: 28px; color: var(--wb-ink-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); }
+.day { padding: 1px; text-align: center; }
+.dayButton { display: grid; place-items: center; block-size: 36px; inline-size: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: var(--font-size-base); cursor: pointer; }
+.dayButton:hover:not(:disabled) { background: var(--wb-surface-hover); }
+.today .dayButton { border-color: var(--wb-gold-border); font-weight: var(--font-weight-semibold); }
+.selected .dayButton, .selected .dayButton:hover:not(:disabled) { border-color: var(--color-main); background: var(--color-main); color: var(--color-on-main); }
+.disabled .dayButton { color: var(--wb-ink-muted); opacity: .45; cursor: default; }
+.ready { display: flex; gap: 8px; margin-block-start: 8px; padding-block-start: 10px; border-block-start: 1px solid var(--wb-border); }
+.ready > button { flex: 1; }
+.ready > [aria-pressed='true'] { border-color: var(--wb-ink); }
+
+@media (pointer: coarse) {
+  .date { min-block-size: 44px; }
+  .step, .open { inline-size: 44px; }
+  .dayButton, .turn { block-size: 42px; inline-size: 42px; }
+  .caption { block-size: 42px; }
+}

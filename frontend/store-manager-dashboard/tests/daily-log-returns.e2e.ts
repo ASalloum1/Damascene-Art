@@ -111,11 +111,14 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(main.getByText('المرتجعات $12.50')).toBeVisible();
   await expect(main.getByText('المبيعات $0')).toBeVisible();
   await row.getByRole('button', paidRef).tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
-  await expect(details).toContainText('Mosaic Mirror 2');
-  await expect(details).toContainText('الطلب ' + orderNumber);
-  await expect(details).toContainText('المنفّذ Store Manager One');
-  await expect(details).toContainText('المبلغ $12.50');
+  const details = screen.getByTestId('entry-panel');
+  await expect(details.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell')).toHaveText(['2']);
+  await expect(details.getByRole('definition').filter({ hasText: orderNumber })).toBeVisible();
+  await expect(details.getByRole('definition').filter({ hasText: 'Store Manager One' })).toBeVisible();
+  await expect(details).toContainText('المبلغ المُعاد للعميل');
+  await expect(details.getByText('$12.50', { exact: true })).toBeVisible();
+  // A branch has no page of online orders to open.
+  await expect(details.getByRole('button', 'فتح الطلب')).toHaveCount(0);
   await details.press('Escape');
   await expect(search).toHaveValue(orderNumber);
   await search.fill(zeroRef);
@@ -124,7 +127,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(table).toContainText('$0');
   await expect(main.getByText('المرتجعات $0')).toBeVisible();
   await table.getByRole('button', zeroRef).tap();
-  await expect(details).toContainText('المبلغ $0');
+  await expect(details.getByText('$0', { exact: true })).toBeVisible();
   await details.press('Escape');
   await main.getByRole('button', 'ملخّص القسم').tap();
   const summary = screen.getByRole('dialog', 'البيع والمرتجعات');
@@ -132,7 +135,7 @@ test('the receiving branch logs each confirmed visit once, including a zero payo
   await expect(summary).toContainText('مرتجع أونلاين $12.50');
   await summary.press('Escape');
   await expect(search).toHaveValue(zeroRef);
-  await main.getByRole('button', 'توريد المخزون').tap();
+  await main.getByRole('button', /^توريد المخزون/).tap();
   await expect(main.getByRole('status')).toContainText('لا توجد سجلات');
 
   await switchStaff({ app, browser, screen }, credentials.user('online'));
@@ -180,11 +183,12 @@ test('a refused parcel shows each inspection result without a sale or refund', {
   await expect(main.getByText('المبيعات $0')).toBeVisible();
   await expect(main.getByText('المرتجعات $0')).toBeVisible();
   await table.getByRole('button', vase.order_number).tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   for (const result of ['سليمة', 'تالفة', 'ناقصة']) {
-    await expect(details).toContainText('Online Parcel Vase · ' + result + ' 1');
+    await expect(details.getByRole('row').filter({ hasText: 'Online Parcel Vase · ' + result }).getByRole('cell')).toHaveText(['1']);
   }
   await expect(details).not.toContainText('المبلغ');
+  await expect(details).not.toContainText('$');
   await expect(details).toContainText('Online Manager');
   await details.press('Escape');
   await main.getByRole('button', 'ملخّص القسم').tap();

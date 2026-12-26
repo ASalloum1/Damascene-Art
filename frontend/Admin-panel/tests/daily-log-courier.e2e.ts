@@ -2,12 +2,12 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { choosePreference } from './support/account.ts';
 
-// The surface, head and foot of the open dialog named `name` (#404). browser.evaluate sends this
+// The surface, head and foot of the open dialog whose title starts with `name` (#404). browser.evaluate sends this
 // function as source text, so it must stay self-contained.
 function dialogLook(name: string) {
   const dialog = [...document.querySelectorAll('dialog[open], [role="dialog"]')].find((element) =>
     element.checkVisibility()
-    && document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() === name)!;
+    && document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim().startsWith(name))!;
   const box = getComputedStyle(dialog);
   const own = (colour: string) => (colour === 'rgba(0, 0, 0, 0)' ? box.backgroundColor : colour);
   const head = getComputedStyle(dialog.querySelector('[data-staff-dialog-header]')!);
@@ -16,7 +16,7 @@ function dialogLook(name: string) {
     surface: box.backgroundColor,
     head: own(head.backgroundColor) === box.backgroundColor && head.borderTopWidth === '0px' && box.borderTopWidth === '0px' ? 'plain' : 'painted',
     foot: { background: own(foot.backgroundColor), line: `${foot.borderTopWidth} ${foot.borderTopStyle} ${foot.borderTopColor}` },
-    corners: { rounded: parseFloat(box.borderTopLeftRadius) > 0, clips: box.overflowY !== 'visible' },
+    clips: box.overflowY !== 'visible',
   };
 }
 
@@ -34,7 +34,7 @@ async function openInspectedParcel({ app, browser, screen }) {
       reference: order.order_number,
     };
   });
-  await date.fill(day);
+  await date.fill(day.split('-').reverse().join('/'));
   const parcel = main.getByRole('row').filter({ hasText: 'Inspected Parcel Plate' });
   const unpaid = 'لم ندفع شيئاً للمندوب';
   await expect(parcel).toContainText(unpaid);
@@ -42,7 +42,7 @@ async function openInspectedParcel({ app, browser, screen }) {
   async function correct(amount: string, reason: string) {
     await parcel.getByRole('button').tap();
     const action = 'تصحيح مبلغ المندوب';
-    await screen.getByRole('dialog', 'تفاصيل الحركة').getByRole('button', action).tap();
+    await screen.getByTestId('entry-panel').getByRole('button', action).tap();
     const dialog = screen.getByRole('dialog', action);
     await dialog.getByLabel('المبلغ المصحح').fill(amount);
     await dialog.getByLabel('سبب التصحيح').fill(reason);
@@ -53,7 +53,7 @@ async function openInspectedParcel({ app, browser, screen }) {
   return { main, day, reference, parcel, unpaid, correct };
 }
 
-// The refused-parcel details dialog against the correction dialog it opens (the shared Modal),
+// The panel of a refused parcel against the correction dialog it opens (the shared Modal),
 // in light and dark. Nothing is saved.
 async function compareWithCorrection({ app, browser, screen }) {
   const { parcel } = await openInspectedParcel({ app, browser, screen });
@@ -67,10 +67,10 @@ async function compareWithCorrection({ app, browser, screen }) {
     for (const theme of ['فاتح', 'داكن']) {
       await choosePreference(screen, 'المظهر', theme);
       await parcel.getByRole('button').tap();
-      const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+      const details = screen.getByTestId('entry-panel');
       const action = details.getByRole('button', 'تصحيح مبلغ المندوب');
       await expect(action).toBeVisible();
-      const mine = await browser.evaluate(dialogLook, 'تفاصيل الحركة');
+      const mine = await browser.evaluate(dialogLook, 'طرد مرفوض');
       await action.tap();
       const correction = screen.getByRole('dialog', 'تصحيح مبلغ المندوب');
       await expect(correction.getByLabel('المبلغ المصحح')).toBeVisible();
@@ -88,7 +88,7 @@ async function compareWithCorrection({ app, browser, screen }) {
   return looks;
 }
 
-test('the details dialog has the head, the corners and the foot of the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('the panel of a parcel has the head and the foot of the correction dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
   for (const { theme, mine, reference } of await compareWithCorrection({ app, browser, screen })) {
     // One surface with a thin line over the buttons (#404).
     expect.soft(mine.surface, theme).toBe(reference.surface);
@@ -96,7 +96,7 @@ test('the details dialog has the head, the corners and the foot of the correctio
     expect.soft(mine.foot.line, theme).toMatch(/^1px solid /);
     expect.soft(mine.head, theme).toBe('plain');
     expect.soft(reference.head, theme).toBe('plain');
-    expect.soft(mine.corners, theme).toEqual({ rounded: true, clips: true });
+    expect.soft(mine.clips, theme).toBe(true);
   }
 });
 
@@ -133,7 +133,7 @@ test('a refused parcel after its courier amount is corrected to zero', {
   // The expense belongs to today, even though the parcel was received earlier.
   async function checkExpense(total: string) {
     await app.open('/daily-log?section=expenses');
-    await expect(main.getByRole('heading', 'المصاريف اليومية')).toBeVisible();
+    await expect(main.getByRole('table', 'المصاريف اليومية')).toBeVisible();
     await main.getByRole('searchbox').fill(reference);
     await expect(main.getByText(`المجموع $${total}`, { exact: true })).toBeVisible();
   }
@@ -154,10 +154,10 @@ test('a refused parcel after its courier amount is corrected to zero', {
   // The tests above measure what the model cannot see, such as thin lines. It judges only whether the dialog reads well.
   await app.open(`/daily-log?date=${day}`);
   await parcel.getByRole('button').tap();
-  const details = screen.getByRole('dialog', 'تفاصيل الحركة');
+  const details = screen.getByTestId('entry-panel');
   await expect(details.getByRole('button', 'تصحيح مبلغ المندوب')).toBeVisible();
   await agent.assert(
-    'The open تفاصيل الحركة dialog is easy to scan: the title with the place and date under it, then a list where each muted label on the right has its value on the left in darker, heavier words, and one dark wine-red button تصحيح مبلغ المندوب at the bottom. Every value is clear dark text on a light surface, and no part covers or cuts off another.',
+    'The panel طرد مرفوض at the side is easy to scan: the title with the place and date under it, then a list where each muted label on the right has its value on the left in darker, heavier words, a small table of products, and one button تصحيح مبلغ المندوب at the bottom. Every value is clear dark text on a light surface, and no part covers or cuts off another.',
     { vision: 'only', timeout: 120_000 },
   );
 });
